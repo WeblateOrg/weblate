@@ -33,6 +33,7 @@ from weblate.api.serializers import MultiFieldHyperlinkedIdentityField
 from weblate.auth.models import User
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
+from weblate.trans.branch_discovery import should_discover_branch
 from weblate.trans.hooks.repository import (
     normalize_full_name,
     parse_repo_url,
@@ -42,7 +43,7 @@ from weblate.trans.hooks.repository import (
     validate_full_name,
 )
 from weblate.trans.models import Component
-from weblate.trans.tasks import perform_update
+from weblate.trans.tasks import discover_component_branch, perform_update
 from weblate.utils.errors import report_error
 from weblate.vcs.github import (
     GitHubAppCredentials,
@@ -124,6 +125,7 @@ class HandlerResponse(TypedDict):
     project_ids: NotRequired[list[int]]
     component_vcs: NotRequired[str]
     exclude_component_vcs: NotRequired[list[str]]
+    discover_branch: NotRequired[bool]
 
 
 HandlerType = Callable[[dict, Request | None], HandlerResponse | None]
@@ -1030,13 +1032,20 @@ def github_integration_hook_helper(
                 .distinct()
             )
 
-    return _github_push_hook_response(
+    response = _github_push_hook_response(
         data,
         repos=[repo_url],
         exact_match=True,
         project_ids=project_ids,
         component_vcs="github-app",
     )
+    ref = data.get("ref")
+    response["discover_branch"] = (
+        isinstance(ref, str)
+        and ref.startswith("refs/heads/")
+        and not bool(data.get("deleted"))
+    )
+    return response
 
 
 def _gitea_like_hook_helper(
@@ -1342,23 +1351,48 @@ class BaseHookView(APIView):
             )
             perform_update.delay("Component", obj.pk, user_id=user.id)
 
+        discovery_sources: list[Component] = []
+        if branch is not None and service_data.get("discover_branch"):
+            candidates = repo_components.filter(
+                project__enable_hooks=True,
+                project__branch_discovery_component=F("pk"),
+            ).select_related("project")
+            for source in candidates:
+                if not should_discover_branch(source, branch):
+                    continue
+                discovery_sources.append(source)
+                discover_component_branch.delay(source.id, branch, user.id)
+                LOGGER.info(
+                    "%s notification will discover branch %s from %s",
+                    service_long_name,
+                    branch,
+                    source,
+                )
+
         match_status = HookMatchDict(
             repository_matches=repo_components_count,
             branch_matches=all_components_count,
             enabled_hook_matches=len(enabled_components),
         )
 
-        if not updated_components:
+        if not updated_components and not discovery_sources:
             return self.hook_response(
                 "No matching repositories found!",
                 status=202,
                 match_status=match_status,
             )
 
+        if discovery_sources and not updated_components:
+            return self.hook_response(
+                f"Branch discovery triggered: {branch}",
+                match_status=match_status,
+            )
+
         updated_component_slugs = [obj.full_slug for obj in updated_components]
+        discovery_message = "; branch discovery triggered" if discovery_sources else ""
 
         return self.hook_response(
-            f"Update triggered: {', '.join(updated_component_slugs)}",
+            f"Update triggered: {', '.join(updated_component_slugs)}{discovery_message}",
             match_status=match_status,
             updated_components=updated_components,
         )

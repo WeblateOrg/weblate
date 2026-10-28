@@ -1198,6 +1198,10 @@ Projects
     :>json boolean translation_review: :ref:`project-translation_review`
     :>json boolean source_review: :ref:`project-source_review`
     :>json boolean enable_hooks: :ref:`project-enable_hooks`
+    :>json integer branch_discovery_component: Component ID used as
+                                               :ref:`project-branch_discovery_component`,
+                                               or ``null`` when disabled
+    :>json string branch_discovery_exclude: :ref:`project-branch_discovery_exclude`
     :>json string workspace: workspace UUID, or ``null`` when the project is not
                             assigned to a workspace
     :>json string instructions: :ref:`project-instructions`
@@ -1323,6 +1327,12 @@ Projects
     :type contribute_workspace_tm: boolean
     :param autoclean_tm: :ref:`project-autoclean_tm`
     :type autoclean_tm: boolean
+    :param branch_discovery_component: Component ID used as
+                                       :ref:`project-branch_discovery_component`,
+                                       or ``null`` to disable discovery
+    :type branch_discovery_component: integer
+    :param branch_discovery_exclude: :ref:`project-branch_discovery_exclude`
+    :type branch_discovery_exclude: string
     :param workspace: Optional workspace UUID, or ``null`` to move the project
                        out of a workspace. A missing or inaccessible
                        destination workspace UUID returns HTTP 403.
@@ -1357,6 +1367,12 @@ Projects
     :type contribute_workspace_tm: boolean
     :param autoclean_tm: :ref:`project-autoclean_tm`
     :type autoclean_tm: boolean
+    :param branch_discovery_component: Component ID used as
+                                       :ref:`project-branch_discovery_component`,
+                                       or ``null`` to disable discovery
+    :type branch_discovery_component: integer
+    :param branch_discovery_exclude: :ref:`project-branch_discovery_exclude`
+    :type branch_discovery_exclude: string
 
 .. http:delete:: /api/projects/(string:project)/
 

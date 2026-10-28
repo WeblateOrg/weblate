@@ -21,7 +21,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from weblate.trans.actions import ActionEvents
-from weblate.trans.models import Component
+from weblate.trans.models import Component, Project
 from weblate.trans.tests.test_views import ViewTestCase
 from weblate.trans.tests.utils import allow_git_file_transport
 from weblate.utils.data import data_dir
@@ -690,6 +690,91 @@ class TestGitHubAppHooks(ViewTestCase):
         self.assertTrue(
             self.component.change_set.filter(action=ActionEvents.HOOK).exists()
         )
+
+    def test_signed_integration_hook_discovers_branch(self) -> None:
+        self.project.workspace = self.workspace
+        self.project.save(update_fields=["workspace"])
+        GitHubInstallation.objects.create(
+            installation_id="12345",
+            target_type="Organization",
+            target_login="test-org",
+            workspace=self.workspace,
+            repositories=[],
+        )
+        Component.objects.filter(pk=self.component.pk).update(vcs="github-app")
+        self.component.refresh_from_db()
+        Project.objects.filter(pk=self.project.pk).update(
+            branch_discovery_component=self.component
+        )
+        payload = {
+            "ref": "refs/heads/feature/new-ui",
+            "installation": {"id": 12345, "app_id": 99999},
+            "repository": {
+                "name": "local-repo",
+                "owner": {"login": "test-org"},
+                "url": "https://github.com/test-org/local-repo",
+                "clone_url": self.component.repo,
+                "ssh_url": "git@github.com:test-org/local-repo.git",
+                "html_url": "https://github.com/test-org/local-repo",
+            },
+        }
+
+        with patch(
+            "weblate.trans.views.hooks.discover_component_branch.delay"
+        ) as discover:
+            response = self._post("push", payload)
+
+        self.assertContains(response, "Branch discovery triggered: feature/new-ui")
+        discover.assert_called_once()
+        source_id, branch, _user_id = discover.call_args.args
+        self.assertEqual(source_id, self.component.id)
+        self.assertEqual(branch, "feature/new-ui")
+
+    def test_signed_integration_hook_does_not_discover_ignored_refs(self) -> None:
+        self.project.workspace = self.workspace
+        self.project.save(update_fields=["workspace"])
+        GitHubInstallation.objects.create(
+            installation_id="12345",
+            target_type="Organization",
+            target_login="test-org",
+            workspace=self.workspace,
+            repositories=[],
+        )
+        Component.objects.filter(pk=self.component.pk).update(vcs="github-app")
+        self.component.refresh_from_db()
+        Project.objects.filter(pk=self.project.pk).update(
+            branch_discovery_component=self.component,
+            branch_discovery_exclude="release/",
+        )
+        for ref, deleted in (
+            ("refs/tags/v1.0", False),
+            ("refs/heads/feature/removed", True),
+            ("refs/heads/release/1.0", False),
+            # Branch Weblate pushes translations to
+            (f"refs/heads/weblate-{self.project.slug}-{self.component.slug}", False),
+        ):
+            payload = {
+                "ref": ref,
+                "deleted": deleted,
+                "installation": {"id": 12345, "app_id": 99999},
+                "repository": {
+                    "name": "local-repo",
+                    "owner": {"login": "test-org"},
+                    "url": "https://github.com/test-org/local-repo",
+                    "clone_url": self.component.repo,
+                },
+            }
+
+            with (
+                self.subTest(ref=ref),
+                patch(
+                    "weblate.trans.views.hooks.discover_component_branch.delay"
+                ) as discover,
+            ):
+                response = self._post("push", payload)
+
+                self.assertEqual(response.status_code, 202)
+                discover.assert_not_called()
 
     def test_signed_integration_hook_respects_disabled_project_hooks(self) -> None:
         self.project.workspace = self.workspace

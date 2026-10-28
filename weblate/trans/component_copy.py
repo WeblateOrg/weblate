@@ -9,11 +9,14 @@ import shutil
 from typing import TYPE_CHECKING, cast
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.forms import model_to_dict
+from django.utils.text import slugify
 from django.utils.translation import gettext
 
 from weblate.addons.models import Addon
 from weblate.machinery.base import MachineTranslationError
 from weblate.trans.autotranslate import BatchAutoTranslate
+from weblate.trans.defines import COMPONENT_NAME_LENGTH
 from weblate.trans.inherited_settings import INHERITABLE_COMPONENT_FLAGS
 from weblate.utils.change_origin import get_acting_user
 
@@ -65,6 +68,31 @@ BASE_INHERITED_COMPONENT_FIELDS = (
 def get_inherited_component_fields(*extra_fields: str) -> tuple[str, ...]:
     """Return base inherited component fields extended by caller-specific fields."""
     return (*BASE_INHERITED_COMPONENT_FIELDS, *extra_fields)
+
+
+def build_component_for_branch(
+    source_component: Component,
+    branch: str,
+    *,
+    name: str | None = None,
+    slug: str | None = None,
+) -> Component:
+    """Build an unsaved component for another repository branch."""
+    # ruff: ignore[import-outside-top-level]
+    from weblate.trans.models import Component
+
+    kwargs = model_to_dict(source_component, exclude=["id", "links"])
+    kwargs["source_language"] = source_component.source_language
+    kwargs["project"] = source_component.project
+    kwargs["category"] = source_component.category
+    kwargs["branch"] = branch
+    kwargs["name"] = (
+        name or f"{source_component.name} ({branch})"[:COMPONENT_NAME_LENGTH]
+    )
+    kwargs["slug"] = slug or slugify(
+        f"{source_component.slug}-{branch.replace('/', '-')}"
+    )[:COMPONENT_NAME_LENGTH].strip("-")
+    return Component(**kwargs)
 
 
 def should_copy_component_field(field: str, explicit_fields: Collection[str]) -> bool:

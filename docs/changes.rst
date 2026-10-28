@@ -6,6 +6,7 @@ Weblate 2026.12.2
 .. rubric:: New features
 
 * Added :ref:`openSUSE sign-in through SUSEID <opensuse-auth>` using OpenID Connect, including Docker configuration.
+* Projects can :ref:`create components for new GitHub branches <project-branch_discovery_component>` reported by GitHub App webhooks.
 
 .. rubric:: Improvements
 

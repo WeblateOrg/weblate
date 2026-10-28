@@ -70,7 +70,8 @@ feature inventory. *(maintainer)*
    * - Webhooks
      - :ref:`hooks`, project :ref:`project-enable_hooks`,
        :ref:`code-hosting-github-app-webhook`
-     - Background task scheduling and VCS repository updates
+     - Background task scheduling, VCS repository updates, and opt-in branch
+       component creation
      - In scope as a public, deployment-hardened interface. *(documented)* (source: :ref:`hooks`, :ref:`project-enable_hooks`, :ref:`code-hosting-github-app-webhook`)
    * - VCS integration
      - Repository URLs, branches, pushes, pulls, merge requests, local clones,
@@ -237,8 +238,11 @@ repository state, background tasks, outbound requests, and rendered UI.
        GitHub App VCS backend. Registered GitHub App webhooks authenticate with
        a per-app URL token and GitHub signature verification. Opt-in legacy
        GitHub App deliveries to the generic GitHub webhook URL authenticate
-       with a separately configured secret. *(documented)* (source: :ref:`hooks`,
-       :ref:`project-enable_hooks`, :ref:`hooks-target-matching`,
+       with a separately configured secret. A project can opt in to creating
+       components from signed GitHub App branch push events using a designated
+       source component. *(documented)* (source: :ref:`hooks`,
+       :ref:`project-enable_hooks`, :ref:`project-branch_discovery_component`,
+       :ref:`hooks-target-matching`,
        :ref:`code-hosting-github-app-webhook`,
        :setting:`GITHUB_LEGACY_APP_WEBHOOK_SECRET`)
    * - eTranslation service to Weblate

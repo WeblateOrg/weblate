@@ -1776,18 +1776,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 seed_author=seed_author,
             )
 
-        if (
-            self.old_component_settings["check_flags"] != self.check_flags
-            or self.old_component_settings["project_id"] != self.project_id
-            or self.old_component_settings["category_id"] != self.category_id
-        ):
-            transaction.on_commit(
-                capture_change_origin(
-                    lambda: self.schedule_update_checks(update_state=True)
-                )
-            )
-
-        self.old_component_settings = self.get_old_component_settings()
+        self.update_settings_after_save(create=create)
 
         # Invalidate source language cache just to be sure, as it is relatively
         # cheap to update
@@ -1987,6 +1976,40 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 lock_override=repository.lock
             )
             yield locked_component
+
+    def update_settings_after_save(self, *, create: bool) -> None:
+        if (
+            self.old_component_settings["check_flags"] != self.check_flags
+            or self.old_component_settings["project_id"] != self.project_id
+            or self.old_component_settings["category_id"] != self.category_id
+        ):
+            transaction.on_commit(
+                capture_change_origin(
+                    lambda: self.schedule_update_checks(update_state=True)
+                )
+            )
+
+        if not create and (
+            self.old_component_settings["project_id"] != self.project_id
+            or self.old_component_settings["vcs"] != self.vcs
+            or self.old_component_settings["repo"] != self.repo
+        ):
+            self.clear_stale_branch_discovery()
+
+        self.old_component_settings = self.get_old_component_settings()
+
+    def clear_stale_branch_discovery(self) -> None:
+        """Disable branch discovery from this component when it is no longer eligible."""
+        # ruff: ignore[import-outside-top-level]
+        from weblate.trans.branch_discovery import is_branch_discovery_source
+
+        # ruff: ignore[import-outside-top-level]
+        from weblate.trans.models import Project
+
+        projects = Project.objects.filter(branch_discovery_component=self)
+        if is_branch_discovery_source(self):
+            projects = projects.exclude(pk=self.project_id)
+        projects.update(branch_discovery_component=None)
 
     def get_old_component_settings(self) -> OldComponentSettings:
         """

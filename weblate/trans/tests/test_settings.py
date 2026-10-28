@@ -679,6 +679,39 @@ class SettingsTest(ReusableViewTestCase):
         self.assertEqual(custom.name, "Review (2)")
         self.assertTrue(self.project.defined_groups.get(name="Review").internal)
 
+    def test_branch_discovery_requires_github_app_component(self) -> None:
+        self.project.branch_discovery_component = self.component
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Branch discovery source must use the GitHub App version control system",
+        ):
+            self.project.clean()
+
+        self.component.vcs = "github-app"
+        self.project.clean()
+
+    def test_branch_discovery_validates_changed_source_only(self) -> None:
+        Project.objects.filter(pk=self.project.pk).update(
+            branch_discovery_component=self.component
+        )
+        project = Project.objects.get(pk=self.project.pk)
+
+        # An ineligible source stored before does not block saving other settings
+        project.clean()
+
+    def test_branch_discovery_requires_same_project(self) -> None:
+        other = self.create_project(name="Other", slug="other")
+        Component.objects.filter(pk=self.component.pk).update(vcs="github-app")
+        self.component.refresh_from_db()
+        other.branch_discovery_component = self.component
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Branch discovery source must belong to this project.",
+        ):
+            other.clean()
+
     def test_public_sharing_permission(self) -> None:
         form = ProjectSettingsForm(self.get_request(), instance=self.project)
         self.assertTrue(form.fields["public_sharing"].disabled)
@@ -1980,6 +2013,8 @@ class SettingsTest(ReusableViewTestCase):
         self.project.source_review = True
         self.project.commit_policy = CommitPolicyChoices.WITHOUT_NEEDS_EDITING
         self.project.enable_hooks = False
+        self.project.branch_discovery_component = self.component
+        self.project.branch_discovery_exclude = r"^release/"
         self.project.use_shared_tm = False
         self.project.contribute_shared_tm = False
         self.project.use_workspace_tm = True
