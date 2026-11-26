@@ -257,9 +257,12 @@ repository state, background tasks, outbound requests, and rendered UI.
        Usernames in an ordinary user's backup are identity claims: other local
        accounts receive membership invitations and remain anonymous authors
        until informed acceptance. Superuser imports are trusted to map accounts
-       directly. Consent can update covered database authorship, including
-       history created before acceptance and changes propagated to other projects;
-       it does not rewrite actors, existing repository commits, or exported
+       directly. Any importer can attribute historical content to recognized
+       internal bots reconstructed from local definitions. This grants no team
+       access. The importer remains the restore actor. Consent can update covered
+       database authorship, including history created before acceptance and
+       changes propagated to other projects; it does not rewrite actors,
+       existing repository commits, or exported
        copies. *(maintainer)*
 
 Reachability preconditions:
@@ -272,9 +275,11 @@ Reachability preconditions:
   boundary. *(documented)* (source: :doc:`/admin/access`)
 * A webhook finding is in model only when a request can reach an enabled hook
   endpoint and affect repository update scheduling, task volume, or information
-  returned to the caller beyond the documented matching diagnostics.
+  returned to the caller beyond the documented matching diagnostics, or cause
+  disproportionate resource consumption while handling a delivery. This
+  includes parsing before repository matching.
   *(documented)* (source: :ref:`hooks`, :ref:`project-enable_hooks`,
-  :ref:`hooks-target-matching`)
+  :ref:`hooks-target-matching`) *(maintainer)*
 * A VCS finding is in model only when attacker-controlled or less-trusted
   repository data, branch names, URLs, file names, commit metadata, or project
   configuration can influence Weblate's VCS operations. *(maintainer)*
@@ -480,12 +485,26 @@ Build-time and configuration variants
      - Component and add-on managers configure commit messages, generated files,
        paths, and repository browser links. *(documented)* (source: :ref:`markup`)
      - Templates use a fixed set of Django tags and filters with plain-data
-       context. Complex renders execute in a helper with source, context, loop,
-       intermediate-value, output, CPU, and wall-time limits. Supported platforms
-       also enforce an address-space limit. On macOS, the helper can exhaust
-       memory within its time limits because the address-space cap is unavailable.
-       Simple scalar substitutions use bounded in-process rendering. This bounds
-       template work, not arbitrary Python extensions. *(maintainer)*
+       context. The complete context is validated against an exact-type
+       allowlist and copied with size and depth limits, including unused values.
+       The Weblate wrapper expands ``Translation``, ``Component``, and
+       ``Project`` models; other application objects are rejected. Lazy labels
+       must be resolved by callers. The restricted Django renderer enforces source,
+       parsing, nesting, iteration, intermediate-value, output, cumulative work,
+       and operation limits, with an additional deadline. Allocation guards
+       bound each supported operation's inputs and allocation-driving arguments
+       before calling native code.
+       Native serialization permits bounded temporary escaping expansion before
+       checking the result; output checks alone do not provide the allocation
+       bound. Unicode normalization accounts for potentially quadratic work.
+       Arbitrary objects, subclasses, general attribute access, method calls,
+       and unguarded filters are excluded. Unsupported filters are rejected
+       throughout the compiled tree, including untaken branches. Conditions
+       cannot suppress resource failures. Assignment tags use a private root
+       scope, and failures return no partial output. Internal escaping markers
+       are removed from the final plain-text result. This bounds template work,
+       not arbitrary Python extensions. See :ref:`markup` for supported
+       operations and resource limits. *(maintainer)*
      - Existing component and add-on management permissions govern configuration.
        Failed renders return no partial output; generated files are installed
        only after rendering succeeds. See :ref:`markup` for limits. *(maintainer)*
@@ -553,7 +572,7 @@ Input assumptions
    * - GitHub App lifecycle
      - Registration and installation callbacks, GitHub OAuth code, signed
        Weblate state, installation ID, account metadata, component migration
-       selections, and connection-removal requests
+       selections, workspace creation and project moves, and connection-removal requests
      - Yes, from authenticated Weblate users and GitHub redirect query strings.
        *(documented)* (source: :ref:`code-hosting-github-app-register`,
        :ref:`code-hosting-github-app-migrate`)
@@ -562,7 +581,12 @@ Input assumptions
        installation requires management rights for its workspace, and Weblate
        verifies GitHub administration of an installation before connecting it.
        Component migration additionally requires edit permission for every
-       selected component. Removing the last workspace connection also attempts
+       selected component, including in confirmed bulk previews. The site
+       migration interface applies the existing workspace creation and project
+       move permissions. It can assign ownership of a new single-project
+       workspace to that project's explicitly assigned administrators with
+       project edit access. Shared workspace ownership is assigned explicitly
+       by the initiating owner. Removing the last workspace connection also attempts
        to uninstall the App from GitHub. *(documented)*
        (source: :ref:`code-hosting-github-app-register`,
        :ref:`code-hosting-github-app-migrate`)
@@ -620,7 +644,9 @@ Size and rate assumptions:
 * Translation uploads require an authenticated actor, regardless of permissions
   assigned to the Guests team, and retain byte and content-string limits in
   synchronous and background processing. Suggestion uploads have a tighter
-  string-count limit, and browser and API uploads share a per-user rate budget.
+  string-count limit. In the web interface, translation uploads and
+  translation-memory imports share a per-user upload budget. REST translation
+  uploads count toward :ref:`api-rate`.
   Background upload files are private temporary data shared between web and
   worker processes; workers recheck the initiating user's access before applying
   them.
@@ -812,17 +838,26 @@ Security properties Weblate provides
        and proxy settings are correct. Pending second-factor sessions are bound
        to the current password authentication state, and repeated rejected
        second-factor submissions lock password sign-in according to
-       :setting:`AUTH_LOCK_ATTEMPTS`. Access to personal API tokens and
+       :setting:`AUTH_LOCK_ATTEMPTS`. Password and second-factor verification
+       for the same account are serialized so concurrent requests cannot
+       continue verifying against credentials or pending sessions invalidated
+       by the lockout. Access to personal API tokens and
        changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
+       Reading full translation service configurations and changing installations
+       or exclusions also require recent verification for browser sessions.
        Accounts with 2FA use a second factor; other accounts confirm their password or an existing
-       sign-in provider. API tokens remain separate credentials. *(documented)* (source:
+       sign-in provider. Weblate can hold an authorized browser form submission
+       in encrypted server-side storage while verification is pending. The
+       verified session can consume the submission once, subject to current
+       permissions and validation. API tokens remain separate credentials. *(documented)* (source:
        :doc:`/admin/auth`, :setting:`ENABLE_HTTPS`)
      - Production HTTPS and secure-cookie settings are enabled.
      - Session fixation, credential bypass, cross-user session confusion, or a
        pending password sign-in remaining usable after a password change or
-       account lock.
+       account lock. A stored submission running in another session, after a
+       password change or account lock, or more than once.
      - Security-critical.
    * - User-supplied content rendered by Weblate is expected not to execute
        script in other users' browsers. *(maintainer)*
@@ -928,7 +963,7 @@ Security properties Weblate provides
        destination's access policy. *(maintainer)*
    * - Self-service trial creation grants only the designated commercial trial
        plan or the Libre setup plan. *(maintainer)*
-     - The deployment offers self-service hosting trials.
+     - A user requests a self-service trial on Hosted Weblate.
      - An authenticated user can select another public, private, or internal
        billing plan when creating a trial.
      - Security-critical when this bypasses paid service limits.
@@ -1001,7 +1036,8 @@ Security properties Weblate provides
 Resource thresholds in this model are the documented configuration defaults
 where they exist, especially backup import limits and rate limits. Translation
 files have a pre-parse byte limit configured by :setting:`TRANSLATION_MAX_SIZE`
-and a 100,000-content-string acceptance limit before synchronization or import.
+and a content-string acceptance limit configured by
+:setting:`TRANSLATION_MAX_UNITS` before synchronization or import.
 Translation-memory imports enforce the same pre-parse byte and entry-count
 limits, including TMX source-target expansion, before writing entries in bounded
 batches. Browser memory imports share the per-user translation-upload rate
@@ -1036,10 +1072,11 @@ without merging or parsing translation files. Attribution and authenticity are
 weaker than for an authenticated user or token. *(maintainer)*
 
 User-requested background work is authorized when Weblate accepts and queues
-the request. Background tasks do not always verify the initiating user's
-permissions again when they execute. Later changes to the user's account,
-permissions, or team memberships therefore do not reliably prevent
-already-authorized work from completing. *(maintainer)*
+the request. The request handler checks the action and its scope before
+dispatch. Trusted workers execute that authorized scope without repeating
+request-level permission checks unless the operation explicitly requires it.
+Later changes to the user's account, permissions, or team memberships do not
+reliably prevent already-authorized work from completing. *(maintainer)*
 
 Weblate is not a sandbox for malicious administrators, malicious local
 operators, third-party add-ons, custom deployment code, VCS clients, or backup
@@ -1143,9 +1180,10 @@ Known misuse patterns
   permits changing site-wide team scope and granting team members access to
   private projects the manager cannot access directly, while ``user.edit``
   permits changing team memberships and superuser status for editable accounts,
-  including the caller's own account. Delegate permissions through project or
-  workspace teams for limited scopes. *(documented)* (source:
-  :doc:`/admin/access`)
+  including the caller's own account for human users. Bot account mutations
+  through the user API require another authorized actor. Delegate permissions
+  through project or workspace teams for limited scopes. *(documented)* (source:
+  :doc:`/admin/access`, :ref:`api-users`)
 * Sending sensitive source strings or private customer content to machine
   translation providers without treating the provider as a data recipient. This
   is unsafe because Weblate must transmit content to the configured service, and

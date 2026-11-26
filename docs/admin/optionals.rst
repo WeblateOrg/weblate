@@ -100,6 +100,40 @@ If you wish to assign a billing plan to an existing project, this can also be do
 
 Lastly, the `Django admin interface` provides an `Invoice` option for logging your customer payments.
 
+.. _libre-hosting-cleanup:
+
+Libre hosting cleanup
++++++++++++++++++++++
+
+Hosted Weblate checks active subscriptions with zero monthly and yearly prices each day.
+Cleanup covers all projects in the workspace.
+Weblate warns the workspace billing contacts by e-mail after 90 days with no
+components anywhere in the workspace, a missing license, or an unmet Libre
+hosting condition. Persistent repository update,
+push, merge, or recovery failures also qualify, as do outstanding upstream
+or outgoing changes reported by the repository diagnostics. Dismissing a
+diagnostic leaves the underlying issue eligible. A repository can be quiet
+and still be in sync.
+
+The management alerts page lists projects scheduled for removal. The
+:guilabel:`Scheduled removal` warning on the project and billing pages lists
+the issues and the date by which to resolve them. Follow :guilabel:`View affected components`
+in the warning or its e-mail to see diagnostics, including dismissed ones. For
+subscriptions covering several projects, this link opens workspace diagnostics.
+In workspace and project diagnostics and on each component's alerts tab, the
+:guilabel:`May affect Libre hosting` badge identifies issues that can trigger
+a warning if they persist. Workspace and project diagnostics list these issues
+first. Weblate locks all existing components in the
+workspace for translation when it issues the warning. Maintainers can unlock
+them at any time, including after the warning clears or the trial starts.
+
+Fix the listed issues within 30 days to keep active Libre hosting. Moving the
+project to another billing resets the warning. Once Weblate records the last
+qualifying issue as resolved, refresh the page to see the warning clear.
+If a listed issue persists, the subscription enters a 30-day Libre trial. Fix the Libre hosting checklist and
+request approval again from the billing page. An expired trial follows the usual removal grace period
+and backup process.
+
 Externally managed payments
 +++++++++++++++++++++++++++
 
@@ -153,11 +187,10 @@ possible when following conditions are met:
 * The user has :guilabel:`Add projects to workspace` permission for the
   workspace covered by the billing plan.
 
-Upon project creation user is able to choose which workspace should contain the
-project. Projects created in a workspace with billing count against the billing
-plan assigned to that workspace. Users with the :guilabel:`Edit workspace
-settings` permission can view and pay the billing plan; billing notification
-e-mails are sent to these users. See :ref:`workspace-billing` for details.
+When creating a project, users can choose which workspace should contain it.
+Projects created in a workspace with billing count against the billing plan
+assigned to that workspace. See :ref:`workspace-billing` for billing permissions
+and notifications.
 
 
 .. _legal:

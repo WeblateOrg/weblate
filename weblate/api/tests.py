@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import csv
-import itertools
 import json
 import operator
 import os
@@ -20,7 +19,7 @@ from pathlib import Path
 from threading import Barrier
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
-from unittest.mock import MagicMock, PropertyMock, patch
+from unittest.mock import MagicMock, PropertyMock, call, patch
 from uuid import uuid4
 
 import yaml
@@ -33,8 +32,15 @@ from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files import File
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import DatabaseError, close_old_connections, connection, transaction
+from django.db import (
+    DatabaseError,
+    close_old_connections,
+    connection,
+    router,
+    transaction,
+)
 from django.db.models import Q
+from django.db.models.fields.files import FieldFile
 from django.http import StreamingHttpResponse
 from django.templatetags.static import static
 from django.test import SimpleTestCase, TransactionTestCase
@@ -61,6 +67,10 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.tasks import cleanup_inaccessible_subscriptions
 from weblate.accounts.tests.visibility import VisibilityPermissions
+from weblate.accounts.utils import (
+    FIRST_FACTOR_VERIFY_SECONDS,
+    SESSION_SENSITIVE_FACTOR_GRANT,
+)
 from weblate.addons.autotranslate import AutoTranslateAddon
 from weblate.addons.base import build_addon_change_details
 from weblate.addons.cdn import CDNJSAddon
@@ -84,6 +94,7 @@ from weblate.api.serializers import (
     ProjectSerializer,
     RepoOperations,
 )
+from weblate.api.tasks import create_translation, remove_translation
 from weblate.api.views import MemoryFilter, MemoryViewSet, ProjectViewSet, TasksViewSet
 from weblate.auth.data import (
     ROLES,
@@ -149,11 +160,14 @@ from weblate.trans.models.component import ComponentQuerySet
 from weblate.trans.repository import (
     QueuedRepositoryOperation,
     RepositoryOperationConflictError,
+    acquire_repository_operation,
+    release_repository_operation,
 )
 from weblate.trans.tasks import (
     auto_translate,
     component_after_save,
     execute_repository_operation,
+    perform_commit,
 )
 from weblate.trans.tests.test_views import ReusableComponentTestCase
 from weblate.trans.tests.utils import (
@@ -177,9 +191,11 @@ from weblate.utils.celery import (
 )
 from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.data import data_dir
-from weblate.utils.files import PathMatchBudget
+from weblate.utils.files import PathMatchBudget, remove_tree
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.pii import mask_email
+from weblate.utils.ratelimit import RateLimitHttpRequest
+from weblate.utils.render import render_repository_template
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -203,6 +219,7 @@ from weblate.utils.version import GIT_VERSION
 from weblate.utils.version_display import VERSION_DISPLAY_HIDE, VERSION_DISPLAY_SOFT
 from weblate.utils.views import snapshot_file_response
 from weblate.vcs.base import RepositoryError, RepositoryInternalError, RepositoryLock
+from weblate.vcs.git import GitRepository
 from weblate.vcs.github import GitHubInstallation
 from weblate.workspaces.models import Workspace
 
@@ -343,6 +360,18 @@ class AuthenticationAPITest(APITestCase):
     def setUpTestData(cls) -> None:
         super().setUpTestData()
         cls.user = User.objects.create_user("apiauth", "apiauth@example.org", "x")
+
+    def test_api_root_lists_resource_urls(self) -> None:
+        response = self.client.get(reverse("api:api-root"))
+        self.assertEqual(response.status_code, 200)
+        for resource in ("projects", "components", "translations", "languages"):
+            with self.subTest(resource=resource):
+                self.assertEqual(
+                    response.data[resource],
+                    response.wsgi_request.build_absolute_uri(
+                        reverse(f"api:{resource.removesuffix('s')}-list")
+                    ),
+                )
 
     def test_unsupported_scheme(self) -> None:
         for signed_in in (False, True):
@@ -536,6 +565,75 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
 
 
 class UserAPITest(APIBaseTest):
+    def test_user_detail_options_permissions(self) -> None:
+        target = User.objects.create_user("another-user", "another@example.org")
+        url = reverse("api:user-detail", kwargs={"username": target.username})
+        own_url = reverse("api:user-detail", kwargs={"username": self.user.username})
+        with VisibilityPermissions(directory="all", profile="authenticated"):
+            self.authenticate()
+            self.assertNotIn("email", self.client.get(url).data)
+            response = self.client.options(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("PUT", response["Allow"])
+            self.assertNotIn("PUT", response.data.get("actions", {}))
+            self.assertIn("email", self.client.options(own_url).data["actions"]["PUT"])
+            self.assertEqual(
+                self.client.patch(
+                    url, {"full_name": "Changed"}, format="json"
+                ).status_code,
+                403,
+            )
+            self.assertEqual(
+                self.client.patch(
+                    own_url, {"full_name": "Updated self"}, format="json"
+                ).status_code,
+                200,
+            )
+            self.authenticate(True)
+            self.assertIn("email", self.client.options(url).data["actions"]["PUT"])
+            self.assertEqual(
+                self.client.patch(
+                    url, {"full_name": "Updated by admin"}, format="json"
+                ).status_code,
+                200,
+            )
+
+    def test_user_detail_write_protects_hidden_and_internal_accounts(self) -> None:
+        target = User.objects.create_user("hidden-user", "hidden@example.org")
+        url = reverse("api:user-detail", kwargs={"username": target.username})
+        with VisibilityPermissions(directory="disabled", profile="admins"):
+            self.authenticate()
+            self.assertEqual(
+                self.client.patch(
+                    url, {"full_name": "Changed"}, format="json"
+                ).status_code,
+                404,
+            )
+
+        bot = User.objects.get_or_create_bot(
+            scope="test", name="internal", verbose="Internal test bot"
+        )
+        url = reverse("api:user-detail", kwargs={"username": bot.username})
+        self.authenticate(True)
+        self.assertEqual(
+            self.client.patch(url, {"full_name": "Changed"}, format="json").status_code,
+            403,
+        )
+        self.assertEqual(self.client.delete(url).status_code, 403)
+
+    def test_data_endpoint_renderers(self) -> None:
+        url = reverse("api:user-detail", kwargs={"username": self.user.username})
+        self.authenticate()
+        self.assertEqual(self.client.get(url, {"format": "api"}).status_code, 404)
+        self.assertEqual(
+            self.client.get(url, headers={"Accept": "text/html"}).status_code, 406
+        )
+        for media_type in ("application/json", "text/csv"):
+            with self.subTest(media_type=media_type):
+                response = self.client.get(url, headers={"Accept": media_type})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Content-Type"].split(";")[0], media_type)
+
     def create_visibility_contributor(self):
         translation = self.component.translation_set.get(language__code="cs")
         unit = translation.unit_set.order_by("id")[0]
@@ -2603,6 +2701,104 @@ class UserAPITest(APIBaseTest):
         )
         project_token.refresh_from_db()
         self.assertEqual(project_token.full_name, "Renamed Token")
+
+    def test_bot_cannot_edit_own_account(self) -> None:
+        bot = User.objects.create(
+            username="bot-api-client",
+            email="bot-api-client@bots.noreply.weblate.org",
+            full_name="API Client",
+            is_bot=True,
+        )
+        bot.groups.add(self.group)
+        subscription = bot.subscription_set.create(
+            notification="RepositoryNotification",
+            scope=NotificationScope.SCOPE_ALL,
+            frequency=NotificationFrequency.FREQ_INSTANT,
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {bot.auth_token.key}")
+        user_kwargs = {"username": bot.username}
+        notifications = reverse("api:user-notifications", kwargs=user_kwargs)
+        detail = reverse("api:user-detail", kwargs=user_kwargs)
+        groups = reverse("api:user-groups", kwargs=user_kwargs)
+        subscription_url = reverse(
+            "api:user-notifications-details",
+            kwargs={**user_kwargs, "subscription_id": subscription.pk},
+        )
+        self.assertEqual(self.client.get(detail).status_code, 200)
+        self.assertEqual(self.client.get(subscription_url).status_code, 200)
+        account_data: dict[str, object] = {
+            "full_name": "Updated Client",
+            "profile": {"theme": "dark"},
+        }
+        requests: tuple[tuple[str, str, dict[str, object]], ...] = (
+            ("put", detail, account_data),
+            ("patch", detail, account_data),
+            ("delete", detail, {}),
+            ("post", groups, {"group_id": self.group.pk}),
+            ("delete", groups, {"group_id": self.group.pk}),
+            ("post", notifications, {"notification": subscription.notification}),
+            ("put", subscription_url, {"notification": subscription.notification}),
+            ("patch", subscription_url, {"frequency": NotificationFrequency.FREQ_NONE}),
+            ("delete", subscription_url, {}),
+        )
+        for is_superuser in (False, True):
+            bot.is_superuser = is_superuser
+            bot.save(update_fields=["is_superuser"])
+            for method, url, data in requests:
+                with self.subTest(is_superuser=is_superuser, method=method, url=url):
+                    response = getattr(self.client, method)(url, data, format="json")
+                    self.assertEqual(response.status_code, 403)
+
+        bot.refresh_from_db()
+        subscription.refresh_from_db()
+        self.assertEqual(bot.full_name, "API Client")
+        self.assertTrue(bot.is_active)
+        self.assertNotEqual(bot.profile.theme, "dark")
+        self.assertCountEqual(bot.groups.all(), [self.group])
+        self.assertCountEqual(bot.subscription_set.all(), [subscription])
+        self.assertEqual(subscription.frequency, NotificationFrequency.FREQ_INSTANT)
+
+    def test_generated_token_identity_is_read_only(self) -> None:
+        for username in ("bot-managed", "SITEBOT-managed"):
+            with self.subTest(username=username):
+                email = f"{username}@BOTS.NOREPLY.WEBLATE.ORG"
+                bot = User.objects.create(
+                    username=username, email=email, full_name="Managed Bot", is_bot=True
+                )
+                self.authenticate(superuser=True)
+                detail = reverse("api:user-detail", kwargs={"username": bot.username})
+                response = self.client.patch(
+                    detail,
+                    {
+                        "username": username.swapcase(),
+                        "email": email.lower(),
+                        "is_bot": False,
+                    },
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    {error["attr"] for error in response.data["errors"]},
+                    {"username", "email", "is_bot"},
+                )
+                response = self.client.put(
+                    detail,
+                    {
+                        "username": username,
+                        "email": email,
+                        "is_bot": True,
+                        "full_name": "Renamed Bot",
+                        "date_expires": "2999-01-01T00:00:00Z",
+                    },
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 200, response.data)
+                bot.refresh_from_db()
+                self.assertEqual(bot.username, username)
+                self.assertEqual(bot.email, email)
+                self.assertTrue(bot.is_bot)
+                self.assertEqual(bot.full_name, "Renamed Bot")
+                self.assertEqual(bot.date_expires, datetime(2999, 1, 1, tzinfo=UTC))
 
     def test_patch_logs_superuser_grant(self) -> None:
         target = User.objects.create_user("target", "target@example.org", "x")
@@ -4762,6 +4958,22 @@ class GroupAPITest(APIBaseTest):
 
 
 class ComponentCopyTest(APITestCase):
+    def test_replace_component_checkout_missing_source(self) -> None:
+        with tempfile.TemporaryDirectory() as target_dir:
+            sentinel = Path(target_dir, "existing")
+            sentinel.touch()
+            source = SimpleNamespace(
+                full_path=Path(target_dir, "missing"),
+                repository=SimpleNamespace(lock=SimpleNamespace(read=nullcontext)),
+            )
+            target = SimpleNamespace(full_path=target_dir)
+            self.assertFalse(
+                replace_component_checkout(
+                    cast("Component", target), cast("Component", source)
+                )
+            )
+            self.assertTrue(sentinel.exists())
+
     def test_replace_component_checkout_protects_non_local_git_metadata(self) -> None:
         with (
             tempfile.TemporaryDirectory() as source_dir,
@@ -4782,7 +4994,9 @@ class ComponentCopyTest(APITestCase):
 
             source_component = SimpleNamespace(
                 full_path=source_dir,
-                repository=SimpleNamespace(lock=nullcontext(), metadata_dir_name=".hg"),
+                repository=SimpleNamespace(
+                    lock=SimpleNamespace(read=nullcontext), metadata_dir_name=".hg"
+                ),
             )
             target_component = SimpleNamespace(
                 full_path=target_dir,
@@ -4821,7 +5035,7 @@ class ComponentCopyTest(APITestCase):
                 source_component = SimpleNamespace(
                     full_path=source_dir,
                     repository=SimpleNamespace(
-                        lock=nullcontext(), metadata_dir_name=".hg"
+                        lock=SimpleNamespace(read=nullcontext), metadata_dir_name=".hg"
                     ),
                 )
                 target_component = SimpleNamespace(
@@ -4856,7 +5070,7 @@ class ComponentCopyTest(APITestCase):
             source = SimpleNamespace(
                 full_path=source_dir,
                 repository=SimpleNamespace(
-                    lock=nullcontext(), metadata_dir_name=".git"
+                    lock=SimpleNamespace(read=nullcontext), metadata_dir_name=".git"
                 ),
             )
             target = SimpleNamespace(
@@ -5249,6 +5463,90 @@ class ProjectCreationConcurrencyTest(TransactionTestCase):
                     Project.objects.filter(workspace_id=self.workspace_id).count(), 3
                 )
                 Project.objects.filter(slug__startswith="race-project-").delete()
+
+
+class MachinerySessionAPITest(APIBaseTest):
+    def test_machinery_session_verification(self) -> None:
+        self.grant_perm_to_user("project.edit", project=self.project)
+        self.client.force_login(self.user)
+        installation = MachineryInstallation.objects.create(
+            project=self.project,
+            engine="deepl",
+            configuration={"key": "saved-secret"},
+        )
+        inherited = MachineryInstallation.objects.create(engine="deepl")
+        exclusion = MachineryExclusion.objects.create(
+            project=self.project, installation=inherited
+        )
+        collection = reverse("api:machinery-installation-list")
+        detail = reverse("api:machinery-installation-detail", args=[installation.pk])
+        nested = reverse("api:project-machinery-settings", kwargs=self.project_kwargs)
+        exclusions = reverse("api:machinery-exclusion-list")
+        exclusion_detail = reverse(
+            "api:machinery-exclusion-detail", args=[exclusion.pk]
+        )
+        response = self.client.get(detail)
+        self.assertContains(
+            response, "Recent credential verification required.", status_code=403
+        )
+        verified = self.client.post(
+            reverse("first-factor-verify"),
+            {"password": "x", "target": "sensitive", "next": detail},
+        )
+        self.assertRedirects(verified, detail, fetch_redirect_response=False)
+        self.assertContains(self.client.get(detail), "saved-secret")
+        self.assertContains(self.client.get(collection), "saved-secret")
+        self.assertContains(self.client.get(nested), "saved-secret")
+        self.assertEqual(self.client.patch(detail, {"enabled": False}).status_code, 200)
+        self.assertEqual(
+            self.client.get(
+                reverse("api:machinery-installation-detail", args=[inherited.pk])
+            ).status_code,
+            404,
+        )
+
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT]["time"] -= (
+            FIRST_FACTOR_VERIFY_SECONDS + 1
+        )
+        session.save()
+        with patch("weblate.machinery.api.validate_service_configuration") as validate:
+            for url, methods in (
+                (collection, ("get", "post")),
+                (detail, ("get", "put", "patch", "delete")),
+                (nested, ("get", "post")),
+                (exclusions, ("post",)),
+                (exclusion_detail, ("put", "patch", "delete")),
+            ):
+                for method in methods:
+                    with self.subTest(url=url, method=method):
+                        response = getattr(self.client, method)(url)
+                        self.assertContains(
+                            response,
+                            "Recent credential verification required.",
+                            status_code=403,
+                        )
+                        self.assertNotContains(
+                            response, "saved-secret", status_code=403
+                        )
+            response = self.client.post(
+                nested,
+                {"engine": "deepl", "configuration": {"key": "new-key"}},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 403)
+            validate.assert_not_called()
+        self.assertEqual(
+            MachineryInstallation.objects.filter(
+                project=self.project, engine="deepl"
+            ).count(),
+            1,
+        )
+        installation.refresh_from_db()
+        self.assertFalse(installation.enabled)
+        self.assertEqual(installation.configuration, {"key": "saved-secret"})
+        self.assertEqual(self.client.get(exclusions).status_code, 200)
+        self.assertEqual(self.client.get(exclusion_detail).status_code, 200)
 
 
 class ProjectAPITest(APIBaseTest):
@@ -5992,8 +6290,14 @@ class ProjectAPITest(APIBaseTest):
         self.assertEqual(request.data["count"], 2)
 
     def test_changes(self) -> None:
-        request = self.do_request("api:project-changes", self.project_kwargs)
-        self.assertEqual(request.data["count"], 35)
+        project = Project.objects.create(name="Other", slug="other")
+        change = project.change_set.create(
+            action=ActionEvents.CREATE_PROJECT, user=self.user
+        )
+
+        response = self.do_request("api:project-changes", {"slug": project.slug})
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], change.pk)
 
     def test_changes_with_multi_alert(self) -> None:
         translation = self.component.translation_set.get(language__code="cs")
@@ -6302,14 +6606,22 @@ class ProjectAPITest(APIBaseTest):
         self.assertTrue(response.content.endswith(b"# EOF\n"))
 
     def test_languages(self) -> None:
+        Project.objects.filter(pk=self.project.pk).update(translation_review=True)
         request = self.do_request("api:project-languages", self.project_kwargs)
         self.assertEqual(len(request.data), 4)
-        response = self.do_request(
-            "api:project-languages",
-            self.project_kwargs,
-            request={
-                "format": "json-flat",
-            },
+        with CaptureQueriesContext(connection) as queries:
+            response = self.do_request(
+                "api:project-languages",
+                self.project_kwargs,
+                request={
+                    "format": "json-flat",
+                },
+            )
+        workflows = [
+            query for query in queries if '"trans_workflowsetting"' in query["sql"]
+        ]
+        self.assertEqual(
+            len(workflows), 1, "\n".join(query["sql"] for query in workflows)
         )
         data = response.json()
         self.assertIsInstance(data, list)
@@ -6321,6 +6633,18 @@ class ProjectAPITest(APIBaseTest):
         self.do_request(
             "api:project-detail", self.project_kwargs, method="delete", code=403
         )
+        team = Group.objects.create(name="Global component team")
+        team.components.add(self.component)
+        blocked = self.do_request(
+            "api:project-detail",
+            self.project_kwargs,
+            method="delete",
+            superuser=True,
+            code=400,
+        )
+        self.assertIn("Remove the component from its teams", str(blocked.data))
+        self.assertTrue(Project.objects.filter(pk=self.project.pk).exists())
+        team.components.remove(self.component)
         response = self.do_request(
             "api:project-detail",
             self.project_kwargs,
@@ -6469,6 +6793,18 @@ class ProjectAPITest(APIBaseTest):
                 "workspace": str(workspace.pk),
             },
         )
+        missing = self.do_request(
+            "api:project-list",
+            method="post",
+            code=403,
+            request={
+                "name": "API project",
+                "slug": "api-project",
+                "web": "https://weblate.org/",
+                "workspace": str(uuid4()),
+            },
+        )
+        self.assertEqual(response.data, missing.data)
         self.assertEqual(
             {
                 "errors": [
@@ -6847,7 +7183,7 @@ class ProjectAPITest(APIBaseTest):
                 "repo": self.format_test_repo_url(self.git_repo_path),
                 "filemask": "po/*.po",
                 "file_format": "po",
-                "push": "https://username:password@github.com/example/push.git",
+                "push": "https://username:password@github.com/example/push.git",  # kingfisher:ignore
                 "new_lang": "none",
             },
         )
@@ -6855,10 +7191,11 @@ class ProjectAPITest(APIBaseTest):
         component = Component.objects.get(slug="api-project", project__slug="test")
         self.assertEqual(
             component.push,
-            "https://username:password@github.com/example/push.git",
+            "https://username:password@github.com/example/push.git",  # kingfisher:ignore
         )
         self.assertFalse(component.manage_units)
         self.assertFalse(response.data["manage_units"])
+        self.assertEqual(response["Location"], response.data["url"])
         self.assertEqual(response.data["push"], "https://github.com/example/push.git")
         response = self.do_request(
             "api:project-components",
@@ -6937,7 +7274,7 @@ class ProjectAPITest(APIBaseTest):
                 "repo": self.format_test_repo_url(self.git_repo_path),
                 "filemask": "po/*.po",
                 "file_format": "po",
-                "push": "https://username:password@github.com/example/push.git",
+                "push": "https://username:password@github.com/example/push.git",  # kingfisher:ignore
                 "new_lang": "none",
                 "category": reverse("api:category-detail", kwargs={"pk": category.pk}),
             },
@@ -7498,20 +7835,24 @@ class ProjectAPITest(APIBaseTest):
         )
 
     def test_create_component_no_match(self) -> None:
+        component = Component(project=self.project, slug="api-project")
+        path = Path(component.full_path)
+        request = {
+            "name": "API project",
+            "slug": component.slug,
+            "repo": self.format_test_repo_url(self.git_repo_path),
+            "filemask": "po/*.invalid-po",
+            "file_format": "po",
+            "new_lang": "none",
+        }
+        self.assertFalse(path.exists())
         response = self.do_request(
             "api:project-components",
             self.project_kwargs,
             method="post",
             code=400,
             superuser=True,
-            request={
-                "name": "API project",
-                "slug": "api-project",
-                "repo": self.format_test_repo_url(self.git_repo_path),
-                "filemask": "po/*.invalid-po",
-                "file_format": "po",
-                "new_lang": "none",
-            },
+            request=request,
         )
         self.assertEqual(Component.objects.count(), 2)
         self.maxDiff = None
@@ -7528,6 +7869,17 @@ class ProjectAPITest(APIBaseTest):
             },
             response.data,
         )
+
+        self.assertFalse(path.exists())
+        self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=201,
+            superuser=True,
+            request={**request, "filemask": "po/*.po", "disable_autoshare": True},
+        )
+        self.assertTrue((path / ".git").is_dir())
 
     def test_create_component_local(self) -> None:
         response = self.do_request(
@@ -8299,13 +8651,37 @@ class ProjectAPITest(APIBaseTest):
         Project.objects.filter(pk=self.project.pk).update(workspace=current_workspace)
         unauthorized_workspace = Workspace.objects.create(name="Unauthorized")
         self.user.clear_permissions_cache()
-        self.do_request(
+        denied = self.do_request(
             "api:project-detail",
             self.project_kwargs,
             method="patch",
             code=403,
             format="json",
             request={"workspace": str(unauthorized_workspace.pk)},
+        )
+        missing = self.do_request(
+            "api:project-detail",
+            self.project_kwargs,
+            method="patch",
+            code=403,
+            format="json",
+            request={"workspace": str(uuid4())},
+        )
+        self.assertEqual(denied.data, missing.data)
+        self.do_request(
+            "api:project-detail",
+            self.project_kwargs,
+            method="patch",
+            code=400,
+            format="json",
+            request={"workspace": "not-a-uuid"},
+        )
+        self.do_request(
+            "api:project-detail",
+            self.project_kwargs,
+            method="patch",
+            format="json",
+            request={"workspace": str(current_workspace.pk)},
         )
         self.project.refresh_from_db()
         self.assertEqual(self.project.workspace_id, current_workspace.pk)
@@ -8776,7 +9152,7 @@ class ProjectAPITest(APIBaseTest):
         serializer, component, path = self.prepare_uploaded_repository_cleanup(
             self.component.slug.upper()
         )
-        self.assertFalse(serializer.uploaded_repository_is_owned(component))
+        self.assertFalse(serializer.repository_path_is_owned(component))
         lock = component.repository.lock.lock_object
 
         def assert_locked(_component: Component) -> bool:
@@ -8785,7 +9161,7 @@ class ProjectAPITest(APIBaseTest):
 
         with patch.object(
             serializer,
-            "uploaded_repository_is_owned",
+            "repository_path_is_owned",
             side_effect=assert_locked,
         ):
             serializer.cleanup_uploaded_repository()
@@ -8799,7 +9175,7 @@ class ProjectAPITest(APIBaseTest):
         with (
             patch.object(
                 serializer,
-                "uploaded_repository_is_owned",
+                "repository_path_is_owned",
                 side_effect=DatabaseError("failed"),
             ),
             self.assertLogs("weblate.api", level="ERROR"),
@@ -8906,7 +9282,7 @@ class ProjectAPITest(APIBaseTest):
                     "filemask": "*.po",
                     "new_base": "project.pot",
                     "file_format": "po",
-                    "push": "https://username:password@github.com/example/push.git",
+                    "push": "https://username:password@github.com/example/push.git",  # kingfisher:ignore
                     "new_lang": "none",
                 },
             )
@@ -8931,7 +9307,7 @@ class ProjectAPITest(APIBaseTest):
                     "filemask": "*.po",
                     "new_base": "project.pot",
                     "file_format": "po",
-                    "push": "https://username:password@github.com/example/push.git",
+                    "push": "https://username:password@github.com/example/push.git",  # kingfisher:ignore
                     "new_lang": "none",
                 },
             )
@@ -9074,7 +9450,7 @@ class ProjectAPITest(APIBaseTest):
             "repo": self.format_test_repo_url(self.git_repo_path),
             "filemask": "po/*.po",
             "file_format": "po",
-            "push": "https://username:password@github.com/example/push.git",
+            "push": "https://username:password@github.com/example/push.git",  # kingfisher:ignore
             "new_lang": "none",
         }
 
@@ -9149,7 +9525,7 @@ class ProjectAPITest(APIBaseTest):
             "repo": self.format_test_repo_url(self.git_repo_path),
             "filemask": "po/*.po",
             "file_format": "po",
-            "push": "https://username:password@github.com/example/push.git",
+            "push": "https://username:password@github.com/example/push.git",  # kingfisher:ignore
             "new_lang": "none",
         }
 
@@ -10328,6 +10704,59 @@ class ProjectAPITest(APIBaseTest):
             b"".join(response.streaming_content)
 
 
+class ComponentCheckoutAPITest(APIBaseTest):
+    def test_failed_checkout_validation_preserves_new_category_path(self) -> None:
+        component = Component(project=self.project, slug="new-category")
+        path = Path(component.full_path)
+        self.assertFalse(path.exists())
+
+        with (
+            self.assertRaisesRegex(RuntimeError, "validation failed"),
+            ComponentSerializer().cleanup_remote_checkout_on_error(component),
+        ):
+            Category.objects.create(
+                project=self.project, name="New category", slug=component.slug
+            )
+            msg = "validation failed"
+            raise RuntimeError(msg)
+
+        self.assertTrue(path.is_dir())
+
+    def test_create_mercurial_component_rejects_existing_mixed_checkout(self) -> None:
+        self.grant_perm_to_user("project.edit", project=self.project)
+        self.user.clear_permissions_cache()
+        component = Component(project=self.project, slug="mixed-checkout")
+        path = Path(component.full_path)
+        (path / ".git").mkdir(parents=True)
+        (path / ".hg").mkdir()
+        (path / ".hg" / "requires").touch()
+
+        with patch("weblate.vcs.mercurial.HgRepository._popen") as popen:
+            response = self.do_request(
+                "api:project-components",
+                self.project_kwargs,
+                method="post",
+                code=400,
+                request={
+                    "name": "Mixed checkout",
+                    "slug": component.slug,
+                    "vcs": "mercurial",
+                    "repo": self.format_test_repo_url(self.git_repo_path),
+                    "filemask": "po/*.po",
+                    "file_format": "po",
+                    "new_lang": "none",
+                },
+            )
+        popen.assert_not_called()
+        self.assertEqual(response.data["errors"][0]["attr"], "repo")
+        self.assertIn("local repository checkout is invalid", str(response.data))
+        self.assertTrue((path / ".git").is_dir())
+        self.assertTrue((path / ".hg" / "requires").is_file())
+        self.assertFalse(
+            self.project.component_set.filter(slug=component.slug).exists()
+        )
+
+
 class ComponentAPITest(APIBaseTest):
     def test_patch_filemask_scan_limit(self) -> None:
         original_name = self.component.name
@@ -10414,50 +10843,136 @@ class ComponentAPITest(APIBaseTest):
         )
         self.component.refresh_from_db()
 
-    @mock_dns("github.com", "example.com")
-    def test_github_app_api_clears_push_settings(self) -> None:
+    @mock_dns("github.com")
+    def test_github_app_api_accepts_unchanged_backend(self) -> None:
         self.configure_github_app_component()
-        Component.objects.filter(pk=self.component.pk).update(vcs="git")
-        for create in (False, True):
-            with (
-                self.subTest(create=create),
-                patch.object(Component, "after_save"),
-                patch.object(Component, "validate_repository_access"),
-                patch.object(Component, "clean_files"),
-                patch.object(Component, "get_mask_matches", return_value=["po/cs.po"]),
-            ):
-                data = {
+        with (
+            patch.object(Component, "after_save"),
+            patch.object(Component, "validate_repository_access"),
+            patch.object(Component, "clean_files"),
+            patch.object(Component, "get_mask_matches", return_value=["po/cs.po"]),
+        ):
+            response = self.do_request(
+                "api:component-detail",
+                self.component_kwargs,
+                method="patch",
+                request={
+                    "vcs": "github-app",
+                    "name": "GitHub App component",
+                },
+                format="json",
+                superuser=True,
+                code=200,
+            )
+        self.assertEqual(response.data["name"], "GitHub App component")
+        self.assertEqual(response.data["push"], "")
+        self.assertEqual(response.data["push_branch"], "")
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.name, "GitHub App component")
+        self.assertEqual((self.component.push, self.component.push_branch), ("", ""))
+
+    @mock_dns("github.com")
+    def test_create_rejects_integration_backend(self) -> None:
+        self.configure_github_app_component()
+        with patch.object(Component, "validate_repository_access") as validate_access:
+            response = self.do_request(
+                "api:project-components",
+                self.project_kwargs,
+                method="post",
+                request={
+                    "name": "GitHub App API creation",
+                    "slug": "github-app-api-creation",
                     "vcs": "github-app",
                     "repo": "https://github.com/test-org/repo.git",
                     "branch": "main",
-                    "push": "https://example.com/attacker/repo.git",
-                    "push_branch": "translations",
-                }
-                if create:
-                    data.update(
-                        name="GitHub App cleared",
-                        slug="github-app-cleared",
-                        file_format="po",
-                        filemask="po/*.po",
-                        disable_autoshare=True,
-                        new_lang="none",
-                    )
-                response = self.do_request(
-                    "api:project-components" if create else "api:component-detail",
-                    self.project_kwargs if create else self.component_kwargs,
-                    method="post" if create else "patch",
-                    request=data,
-                    format="json",
-                    superuser=True,
-                    code=201 if create else 200,
-                )
-                self.assertEqual(response.data["push"], "")
-                self.assertEqual(response.data["push_branch"], "")
-                component = Component.objects.get(
-                    project=self.project,
-                    slug="github-app-cleared" if create else self.component.slug,
-                )
-                self.assertEqual((component.push, component.push_branch), ("", ""))
+                    "file_format": "po",
+                    "filemask": "po/*.po",
+                    "new_lang": "none",
+                },
+                format="json",
+                superuser=True,
+                code=400,
+            )
+        validate_access.assert_not_called()
+        self.assertEqual(response.data["errors"][0]["attr"], "vcs")
+        self.assertFalse(
+            Component.objects.filter(slug="github-app-api-creation").exists()
+        )
+
+    def test_patch_rejects_cross_family_vcs_change_before_repository_access(
+        self,
+    ) -> None:
+        self.grant_perm_to_user("component.edit", component=self.component)
+        with patch.object(Component, "validate_repository_access") as validate_access:
+            response = self.do_request(
+                "api:component-detail",
+                self.component_kwargs,
+                method="patch",
+                request={"vcs": "mercurial"},
+                format="json",
+                code=400,
+            )
+        validate_access.assert_not_called()
+        self.assertEqual(response.data["errors"][0]["attr"], "vcs")
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.vcs, "git")
+        self.assertTrue((Path(self.component.full_path) / ".git").exists())
+
+    def test_patch_rejects_non_git_backend_change(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(vcs="mercurial")
+        with patch.object(Component, "validate_repository_access") as validate_access:
+            response = self.do_request(
+                "api:component-detail",
+                self.component_kwargs,
+                method="patch",
+                request={"vcs": "git"},
+                format="json",
+                superuser=True,
+                code=400,
+            )
+        validate_access.assert_not_called()
+        self.assertEqual(response.data["errors"][0]["attr"], "vcs")
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.vcs, "mercurial")
+
+    def test_patch_allows_git_based_backend_change(self) -> None:
+        with (
+            patch.object(Component, "after_save"),
+            patch.object(Component, "validate_repository_access"),
+            patch.object(Component, "clean_files"),
+            patch.object(Component, "get_mask_matches", return_value=["po/cs.po"]),
+        ):
+            response = self.do_request(
+                "api:component-detail",
+                self.component_kwargs,
+                method="patch",
+                request={"vcs": "local", "push": ""},
+                format="json",
+                superuser=True,
+                code=200,
+            )
+        self.assertEqual(response.data["vcs"], "local")
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.vcs, "local")
+
+    @mock_dns("github.com")
+    def test_patch_rejects_switch_to_integration_backend(self) -> None:
+        self.configure_github_app_component()
+        Component.objects.filter(pk=self.component.pk).update(vcs="git")
+        with patch.object(Component, "validate_repository_access") as validate_access:
+            response = self.do_request(
+                "api:component-detail",
+                self.component_kwargs,
+                method="patch",
+                request={"vcs": "github-app"},
+                format="json",
+                superuser=True,
+                code=400,
+            )
+        validate_access.assert_not_called()
+        self.assertEqual(response.data["errors"][0]["attr"], "vcs")
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.vcs, "git")
 
     def test_list_components(self) -> None:
         response = self.client.get(reverse("api:component-list"))
@@ -11102,7 +11617,7 @@ class ComponentAPITest(APIBaseTest):
         component.new_base = component.template
         repository = component.effective_repo_component.repository
         validate = component.check_file_is_valid
-        source_open = open
+        write = zipfile.ZipFile.write
         self.authenticate()
         self.user.groups.clear()
         self.grant_perm_to_user("translation.download", component=component)
@@ -11111,16 +11626,15 @@ class ComponentAPITest(APIBaseTest):
         self.assertFalse(self.user.has_perm("vcs.update", component))
 
         def check_validation(filename):
-            self.assertTrue(repository.lock.is_locked)
+            self.assertTrue(repository.lock.is_read_locked)
             return validate(filename)
 
-        def check_open(*args, **kwargs):
-            self.assertTrue(repository.lock.is_locked)
-            return source_open(*args, **kwargs)
+        def check_write(*args, **kwargs):
+            self.assertTrue(repository.lock.is_read_locked)
+            return write(*args, **kwargs)
 
         for endpoint in ("monolingual-base", "new-template"):
             with self.subTest(endpoint=endpoint):
-                clock = itertools.count(step=301)
                 with (
                     patch(
                         "weblate.api.views.ComponentViewSet.get_object",
@@ -11129,11 +11643,9 @@ class ComponentAPITest(APIBaseTest):
                     patch.object(
                         component, "check_file_is_valid", side_effect=check_validation
                     ) as validation,
-                    patch(
-                        "weblate.utils.views.open", side_effect=check_open, create=True
+                    patch.object(
+                        zipfile.ZipFile, "write", autospec=True, side_effect=check_write
                     ) as reads,
-                    patch.object(repository.lock, "reacquire") as reacquire,
-                    patch("weblate.utils.views.monotonic", side_effect=clock.__next__),
                 ):
                     response = self.do_request(
                         f"api:component-{endpoint}",
@@ -11144,8 +11656,7 @@ class ComponentAPITest(APIBaseTest):
                     )
                 validation.assert_called()
                 reads.assert_called()
-                reacquire.assert_called()
-                self.assertFalse(repository.lock.is_locked)
+                self.assertFalse(repository.lock.is_read_locked)
                 with zipfile.ZipFile(BytesIO(b"".join(response))) as archive:
                     self.assertIn("title.txt", archive.namelist())
 
@@ -11165,11 +11676,11 @@ class ComponentAPITest(APIBaseTest):
         validate = component.check_file_is_valid
 
         def check_validation(path):
-            self.assertTrue(repository.lock.is_locked)
+            self.assertTrue(repository.lock.is_read_locked)
             return validate(path)
 
         def check_snapshot(*args, **kwargs):
-            self.assertTrue(repository.lock.is_locked)
+            self.assertTrue(repository.lock.is_read_locked)
             return snapshot_file_response(*args, **kwargs)
 
         try:
@@ -11200,7 +11711,7 @@ class ComponentAPITest(APIBaseTest):
                         )
                     self.addCleanup(list, response.streaming_content)
                     snapshot.assert_called_once()
-                    self.assertFalse(repository.lock.is_locked)
+                    self.assertFalse(repository.lock.is_read_locked)
                     filename.write_bytes(b"changed checkout")
                     self.assertEqual(b"".join(response.streaming_content), original)
                     self.assertIn("en.po", response["Content-Disposition"])
@@ -11228,7 +11739,7 @@ class ComponentAPITest(APIBaseTest):
                     f"api:component-{endpoint}",
                     {"project__slug": component.project.slug, "slug": component.slug},
                 )
-            self.assertFalse(repository.lock.is_locked)
+            self.assertFalse(repository.lock.is_read_locked)
 
     def test_template_download_repository_locked(self) -> None:
         component = self.component
@@ -11244,7 +11755,7 @@ class ComponentAPITest(APIBaseTest):
                     return_value=component,
                 ),
                 patch.object(
-                    type(component.repository.lock), "__enter__", side_effect=error
+                    type(component.repository.lock), "read", side_effect=error
                 ),
             ):
                 response = self.do_request(
@@ -11335,6 +11846,11 @@ class ComponentAPITest(APIBaseTest):
         self.assertEqual(request.data["count"], 4)
 
     def test_changes(self) -> None:
+        Screenshot.objects.filter(
+            translation=self.component.source_translation, name="Obrazek"
+        ).update(timestamp=datetime.now(UTC) - timedelta(minutes=5))
+        update_alerts(self.component, {"UnusedScreenshot"})
+
         request = self.do_request("api:component-changes", self.component_kwargs)
         self.assertEqual(request.data["count"], 25)
         latest_change = request.data["results"][0]
@@ -11704,6 +12220,120 @@ class ComponentAPITest(APIBaseTest):
         )
         self.component.refresh_from_db()
         self.assertEqual(self.component.effective_commit_message, message)
+
+    def test_path_changes_require_project_edit(self) -> None:
+        self.grant_perm_to_user("component.edit", component=self.component)
+        category = Category.objects.create(
+            project=self.project, name="Destination", slug="destination"
+        )
+        category_url = reverse("api:category-detail", kwargs={"pk": category.pk})
+        existing = self.do_request("api:component-detail", self.component_kwargs).data
+        for method, fields in (
+            ("patch", {"slug": "new-path"}),
+            ("patch", {"category": category_url}),
+            ("put", {**existing, "slug": "new-path"}),
+        ):
+            with self.subTest(method=method, fields=fields.keys()):
+                self.do_request(
+                    "api:component-detail",
+                    self.component_kwargs,
+                    method=method,
+                    code=403,
+                    format="json",
+                    request=fields,
+                )
+        self.do_request(
+            "api:component-detail",
+            self.component_kwargs,
+            method="patch",
+            format="json",
+            request={"slug": self.component.slug, "category": None, "name": "New name"},
+        )
+        self.do_request(
+            "api:component-detail",
+            self.component_kwargs,
+            method="patch",
+            superuser=True,
+            format="json",
+            request={"slug": "new-path", "category": category_url},
+        )
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.slug, "new-path")
+        self.assertEqual(self.component.category_id, category.pk)
+
+    def test_component_path_matches_category_ancestry(self) -> None:
+        top = Category.objects.create(
+            project=self.project, name="Shared category", slug="shared-category"
+        )
+        parent = Category.objects.create(
+            project=self.project, name="Parent", slug="parent"
+        )
+        nested = Category.objects.create(
+            project=self.project,
+            category=parent,
+            name="Shared category",
+            slug=top.slug,
+        )
+        components = [
+            self.create_po(project=self.project, name="Shared", category=category)
+            for category in (top, nested)
+        ]
+        for component in components:
+            with self.subTest(category=component.category):
+                response = self.do_request(
+                    "api:component-detail",
+                    {
+                        "project__slug": self.project.slug,
+                        "slug": "%2F".join(component.get_url_path()[1:]),
+                    },
+                )
+                self.assertEqual(response.data["id"], component.pk)
+
+    def test_component_and_translation_paths_require_exact_slug(self) -> None:
+        for endpoint, kwargs, field in (
+            ("api:component-detail", self.component_kwargs, "slug"),
+            ("api:translation-detail", self.translation_kwargs, "component__slug"),
+        ):
+            with self.subTest(endpoint=endpoint):
+                self.do_request(
+                    endpoint, {**kwargs, field: kwargs[field].upper()}, code=404
+                )
+
+    def test_slug_conflict_at_save_keeps_checkout_and_links(self) -> None:
+        sibling = self.create_po(project=self.project, name="Existing-sibling")
+        linked = self.create_link_existing(
+            name="Linked to original", slug="original-link"
+        )
+        original_slug = self.component.slug
+        original_path = Path(self.component.full_path)
+        sibling_path = Path(sibling.full_path)
+        original_repo = linked.repo
+
+        # Exercise the database guard when pre-save validation missed a conflict.
+        with patch.object(Component, "clean_unique_together"):
+            response = self.do_request(
+                "api:component-detail",
+                self.component_kwargs,
+                method="patch",
+                superuser=True,
+                code=400,
+                format="json",
+                request={"slug": sibling.slug.upper()},
+            )
+        self.assertEqual(
+            [
+                error["detail"]
+                for error in response.data["errors"]
+                if error["attr"] == "slug"
+            ],
+            ["This URL slug is already in use at this level."],
+        )
+        self.assertTrue(original_path.is_dir())
+        self.assertTrue(sibling_path.is_dir())
+        self.component.refresh_from_db()
+        linked.refresh_from_db()
+        self.assertEqual(self.component.slug, original_slug)
+        self.assertEqual(linked.repo, original_repo)
 
     def test_patch_empty_enforced_checks_overrides_inheritance(self) -> None:
         Project.objects.filter(pk=self.project.pk).update(
@@ -12244,6 +12874,25 @@ class ComponentAPITest(APIBaseTest):
         )
         self.assertEqual(Component.objects.count(), 1)
 
+    def test_delete_last_team_component_does_not_expand_scope(self) -> None:
+        team = Group.objects.create(
+            name="Component administrators", defining_project=self.project
+        )
+        team.projects.add(self.project)
+        team.components.add(self.component)
+        team.roles.add(Role.objects.get(name="Administration"))
+        self.user.groups.add(team)
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.has_perm("project.edit", self.project))
+
+        response = self.do_request(
+            "api:component-detail", self.component_kwargs, method="delete", code=400
+        )
+        self.assertIn("Remove the component from its teams", str(response.data))
+        self.assertTrue(Component.objects.filter(pk=self.component.pk).exists())
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.has_perm("project.edit", self.project))
+
     def test_project_admin_can_delete_restricted_component(self) -> None:
         self.component.restricted = True
         self.component.save(update_fields=["restricted"])
@@ -12258,6 +12907,28 @@ class ComponentAPITest(APIBaseTest):
             code=204,
         )
         self.assertFalse(Component.objects.filter(pk=self.component.pk).exists())
+
+    def test_component_delete_background(self) -> None:
+        task_id = str(uuid4())
+        self.addCleanup(cache.delete, get_task_metadata_key(task_id))
+        url = reverse("api:component-detail", kwargs=self.component_kwargs)
+        with (
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch(
+                "weblate.api.views.component_removal.delay",
+                return_value=SimpleNamespace(id=task_id),
+            ) as delay,
+        ):
+            response = self.do_request(
+                url + "?background=true&delete_memory=true",
+                method="delete",
+                code=202,
+                superuser=True,
+            )
+        delay.assert_called_once_with(self.component.pk, self.user.pk, True)
+        self.assertEqual(
+            response.data["task_url"], f"http://example.com/api/tasks/{task_id}/"
+        )
 
     def test_delete_component_memory_option_in_body(self) -> None:
         with patch("weblate.api.views.component_removal.delay") as mocked_removal:
@@ -12964,6 +13635,146 @@ class ComponentAPITest(APIBaseTest):
             request={"language_code": "fa"},
         )
 
+    def test_create_translation_background(self) -> None:
+        target = self.create_po_new_base(name="target", project=self.project)
+        linked = self.create_link_existing(
+            repo=target.get_repo_link_url(), restricted=True
+        )
+        source = self.create_po_new_base(name="source", project=self.project)
+        language = Language.objects.get(code="fa")
+        translation = source.add_new_language(language, None)
+        assert translation is not None
+        translation.unit_set.get(source="Hello, world!\n").translate(
+            self.user, "Hello from source!\n", STATE_TRANSLATED
+        )
+        task_id = str(uuid4())
+        self.addCleanup(cache.delete, get_task_metadata_key(task_id))
+        with (
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch.object(
+                create_translation, "delay", return_value=SimpleNamespace(id=task_id)
+            ) as delay,
+        ):
+            response = self.do_request(
+                "api:component-translations",
+                {"project__slug": self.project.slug, "slug": target.slug},
+                method="post",
+                format="json",
+                superuser=True,
+                code=202,
+                request={
+                    "background": True,
+                    "language_code": language.code,
+                    "from_component": [source.full_slug],
+                },
+            )
+        delay.assert_called_once_with(target.pk, self.user.pk, language.pk, [source.pk])
+        self.assertFalse(target.translation_set.filter(language=language).exists())
+        with patch.object(
+            type(app),
+            "backend",
+            new_callable=PropertyMock,
+            return_value=CacheBackend(app=app, backend="memory"),
+        ):
+            result = create_translation.apply(
+                args=delay.call_args.args, task_id=task_id
+            ).get()
+        created = target.translation_set.get(language=language)
+        self.assertEqual(
+            created.unit_set.get(source="Hello, world!\n").target,
+            "Hello from source!\n",
+        )
+        self.assertEqual(self.do_request(result["url"]).data["id"], created.pk)
+        # Scanning this restricted child must preserve the initiating user's access
+        # to the task URL even though they cannot access the child itself.
+        self.assertFalse(self.user.can_access_component(linked))
+        with patch(
+            "weblate.api.views.AsyncResult",
+            return_value=MagicMock(id=task_id, result=result, state="SUCCESS"),
+        ):
+            status = self.do_request(response.data["task_url"]).data
+            other = User.objects.create_superuser(
+                "other-task-reader", "other@example.org", "test"
+            )
+            self.client.credentials(HTTP_AUTHORIZATION=f"Token {other.auth_token.key}")
+            self.assertEqual(
+                self.client.get(response.data["task_url"]).status_code, 404
+            )
+        self.assertTrue(status["completed"])
+        self.assertFalse(status["cancellable"])
+        self.assertEqual(status["result"], result)
+
+    def test_create_translation_background_invalid(self) -> None:
+        self.component.new_base = "po/hello.pot"
+        self.component.save(update_fields=["new_base"])
+        with (
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch.object(create_translation, "delay") as delay,
+        ):
+            for data in [
+                {"background": "invalid", "language_code": "fa"},
+                {"background": True, "language_code": "cs"},
+            ]:
+                with self.subTest(data=data):
+                    self.do_request(
+                        "api:component-translations",
+                        self.component_kwargs,
+                        method="post",
+                        code=400,
+                        superuser=True,
+                        request=data,
+                        format="json",
+                    )
+            delay.assert_not_called()
+
+    def test_create_translation_background_eager(self) -> None:
+        target = self.create_po_new_base(name="target", project=self.project)
+        response = self.do_request(
+            "api:component-translations",
+            {"project__slug": self.project.slug, "slug": target.slug},
+            method="post",
+            superuser=True,
+            format="json",
+            code=201,
+            request={"background": True, "language_code": "fa"},
+        )
+        self.assertEqual(
+            response.data["data"]["id"],
+            target.translation_set.get(language__code="fa").pk,
+        )
+
+    def test_create_translation_base_invalid_under_lock(self) -> None:
+        self.component.new_lang = "add"
+        self.component.new_base = "po/hello.pot"
+        self.component.save(update_fields=["new_lang", "new_base"])
+        get_base = Component.get_new_base_filename
+
+        def validate_base(component: Component) -> str | None:
+            if component.repository.lock.is_locked:
+                msg = "Invalid base file"
+                raise DjangoValidationError(msg)
+            return get_base(component)
+
+        with (
+            patch.object(Component, "get_new_base_filename", validate_base),
+            patch.object(
+                self.component.file_format_cls, "add_language"
+            ) as add_language,
+        ):
+            self.do_request(
+                "api:component-translations",
+                self.component_kwargs,
+                method="post",
+                code=400,
+                request={"language_code": "fa"},
+            )
+
+        add_language.assert_not_called()
+        self.assertFalse(
+            self.component.translation_set.filter(language_code="fa").exists()
+        )
+        self.assertFalse((Path(self.component.full_path) / "po/fa.po").exists())
+
     def test_create_translation_team_language_scope(self) -> None:
         self.component.new_lang = "add"
         self.component.new_base = "po/hello.pot"
@@ -13463,11 +14274,48 @@ class ComponentAPITest(APIBaseTest):
                 {
                     "attr": "from_component",
                     "code": "invalid",
-                    "detail": "Automatic translation failed: Component not found.",
+                    "detail": "Automatic translation failed.",
                 }
             ],
         )
         self.assertFalse(target.translation_set.filter(language_code="fa").exists())
+
+    def test_creation_task_cleans_up_after_source_stops_sharing(self) -> None:
+        target = self.create_po_new_base(name="target", project=self.project)
+        source_project = self.create_project(
+            name="Source", slug="source", contribute_shared_tm=True
+        )
+        source = self.create_po_new_base(name="source", project=source_project)
+        language = Language.objects.get(code="fa")
+        self.assertIsNotNone(source.add_new_language(language, None))
+        with (
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch.object(
+                create_translation,
+                "delay",
+                return_value=SimpleNamespace(id=str(uuid4())),
+            ) as delay,
+        ):
+            self.do_request(
+                "api:component-translations",
+                {"project__slug": self.project.slug, "slug": target.slug},
+                method="post",
+                code=202,
+                superuser=True,
+                format="json",
+                request={
+                    "language_code": "fa",
+                    "background": True,
+                    "from_component": [source.pk],
+                },
+            )
+        self.addCleanup(cache.delete, get_task_metadata_key(delay.return_value.id))
+        source_project.contribute_shared_tm = False
+        source_project.save(update_fields=["contribute_shared_tm"])
+        with self.assertRaises(PermissionDenied):
+            create_translation(*delay.call_args.args)
+        self.assertFalse(target.translation_set.filter(language=language).exists())
+        self.assertFalse((Path(target.full_path) / "po/fa.po").exists())
 
     def test_create_translation_invalid_language_code(self) -> None:
         self.component.new_lang = "add"
@@ -13906,6 +14754,85 @@ class ComponentAPITest(APIBaseTest):
         self.assertEqual(len(response.data["results"]), 1)
 
 
+class RepositoryRecoveryAPITest(APIBaseTest):
+    """Synchronous reset and reapply recovers a missing checkout."""
+
+    def checkout_paths(self, endpoint: str) -> list[Path]:
+        if endpoint == "project":
+            components = list(self.project.component_set.all())
+        else:
+            components = [self.component]
+        return [Path(component.full_path) for component in components]
+
+    def reset_keep(self, endpoint: str):
+        return self.do_request(
+            f"api:{endpoint}-repository",
+            getattr(self, f"{endpoint}_kwargs"),
+            method="post",
+            superuser=True,
+            request={"operation": "reset-keep"},
+        )
+
+    def test_recovers_missing_checkout(self) -> None:
+        for endpoint in ("component", "project"):
+            with self.subTest(endpoint=endpoint):
+                paths = self.checkout_paths(endpoint)
+                for path in paths:
+                    remove_tree(path)
+                response = self.reset_keep(endpoint)
+                self.assertIs(response.data["result"], True)
+                for path in paths:
+                    self.assertTrue((path / ".git" / "HEAD").exists())
+
+    def test_followup_is_queued_after_reservation_release(self) -> None:
+        remove_tree(self.component.full_path)
+        reserved: list[bool] = []
+
+        def delay(*args: object, **kwargs: object) -> None:
+            try:
+                acquire_repository_operation(
+                    [self.component.pk], "reset-keep", "followup-check"
+                )
+            except RepositoryOperationConflictError:
+                reserved.append(True)
+            else:
+                release_repository_operation([self.component.pk], "followup-check")
+                reserved.append(False)
+
+        # The test transaction holds on-commit callbacks, run them immediately
+        # as in autocommit mode.
+        with (
+            patch("weblate.trans.tasks.perform_commit.delay", side_effect=delay),
+            patch.object(
+                transaction,
+                "on_commit",
+                side_effect=lambda func, *_args, **_kwargs: func(),
+            ),
+        ):
+            response = self.reset_keep("component")
+        self.assertIs(response.data["result"], True)
+        self.assertEqual(reserved, [False])
+
+    def test_recovery_failure_is_reported(self) -> None:
+        for endpoint in ("component", "project"):
+            with self.subTest(endpoint=endpoint):
+                paths = self.checkout_paths(endpoint)
+                for path in paths:
+                    remove_tree(path)
+                with patch.object(
+                    GitRepository,
+                    "stage_recovery_checkout",
+                    side_effect=RepositoryError(1, "Clone failed"),
+                ):
+                    response = self.reset_keep(endpoint)
+                self.assertIs(response.data["result"], False)
+                self.assertIn("Could not reset", response.data["detail"])
+                for path in paths:
+                    self.assertFalse((path / ".git").exists())
+                # Restore the checkouts for the next endpoint
+                self.reset_keep(endpoint)
+
+
 class LanguageAPITest(APIBaseTest):
     def test_list_languages(self) -> None:
         response = self.client.get(reverse("api:language-list"))
@@ -13987,6 +14914,42 @@ class LanguageAPITest(APIBaseTest):
                 "plural": {"number": 2, "formula": "n != 1"},
             },
         )
+
+    def test_create_requires_language_add_permission(self) -> None:
+        self.grant_perm_to_user("language.edit")
+
+        self.do_request(
+            "api:language-list",
+            method="post",
+            code=403,
+            format="json",
+            request={
+                "code": "new_lang",
+                "name": "New Language",
+                "plural": {"number": 2, "formula": "n != 1"},
+            },
+        )
+        self.assertFalse(Language.objects.filter(code="new_lang").exists())
+
+    def test_create_with_language_add_permission(self) -> None:
+        self.grant_perm_to_user("language.add")
+
+        response = self.do_request(
+            "api:language-list",
+            method="post",
+            code=201,
+            format="json",
+            request={
+                "code": "new_lang",
+                "name": "New Language",
+                "plural": {"number": 2, "formula": "n != 1"},
+            },
+        )
+        self.assertEqual(response.data["code"], "new_lang")
+        language = Language.objects.get(code="new_lang")
+        self.assertEqual(language.name, "New Language")
+        self.assertEqual(language.plural.number, 2)
+        self.assertEqual(language.plural.formula, "n != 1")
 
     def test_create_gettext_variant_code(self) -> None:
         response = self.do_request(
@@ -14172,6 +15135,57 @@ class LanguageAPITest(APIBaseTest):
 
 class TasksAPITest(APIBaseTest):
     task_id = "01234567-89ab-cdef-0123-456789abcdef"
+
+    def test_component_task_exposes_safe_template_diagnostic(self) -> None:
+        Project.objects.filter(pk=self.project.pk).update(
+            access_control=Project.ACCESS_PRIVATE
+        )
+        self.grant_language_download()
+        self.component.refresh_from_db()
+        self.assertFalse(self.user.has_perm("vcs.view", self.component))
+        cache.set(
+            get_task_metadata_key(self.task_id),
+            {"component_id": self.component.pk},
+            TASK_METADATA_TTL,
+        )
+        for target, setting, expected in (
+            (
+                "weblate.trans.tasks.perform_component_commit",
+                "commit message",
+                "Could not commit pending changes",
+            ),
+            (
+                "weblate.trans.models.Component.push_if_needed",
+                "merge message",
+                "Changes committed, but could not push",
+            ),
+        ):
+            with self.subTest(setting=setting):
+
+                def fail(*args, setting=setting, **kwargs) -> None:
+                    render_repository_template(
+                        "Header\n{% /private/repo %}", setting=setting
+                    )
+
+                with (
+                    patch("weblate.trans.tasks.perform_component_commit"),
+                    patch(target, side_effect=fail),
+                ):
+                    result = perform_commit.run(self.component.pk, "test")
+                task = SimpleNamespace(
+                    id=self.task_id, result=result, state="SUCCESS", ready=lambda: True
+                )
+                with patch("weblate.api.views.AsyncResult", return_value=task):
+                    response = self.do_request(
+                        "api:task-detail",
+                        kwargs={"pk": self.task_id},
+                        authenticated=False,
+                    )
+                message = response.data["result"]["completion_message"]["text"]
+                self.assertIn(expected, message)
+                self.assertIn(f"Could not render {setting} template", message)
+                self.assertIn("Line 2: Unsupported template tag", message)
+                self.assertNotIn("/private/repo", str(response.data))
 
     def tearDown(self) -> None:
         cache.delete(get_task_metadata_key(self.task_id))
@@ -14954,8 +15968,9 @@ class TasksAPITest(APIBaseTest):
     def test_retrieve_sanitizes_repository_completion_message(self) -> None:
         repository_url = "git@internal.example.net:owner/repo.git"
         Component.objects.filter(pk=self.component.pk).update(repo=repository_url)
+        metadata_key = get_task_metadata_key(self.task_id)
         cache.set(
-            get_task_metadata_key(self.task_id),
+            metadata_key,
             {
                 "component_ids": [self.component.id],
                 "task_kind": "repository-operation",
@@ -14978,7 +15993,10 @@ class TasksAPITest(APIBaseTest):
             def ready(self) -> bool:
                 return True
 
-        with patch("weblate.api.views.AsyncResult", DummyAsyncResult):
+        with (
+            patch("weblate.api.views.AsyncResult", DummyAsyncResult),
+            patch.object(cache, "get", wraps=cache.get) as cache_get,
+        ):
             response = self.do_request(
                 "api:task-detail",
                 kwargs={"pk": self.task_id},
@@ -14986,17 +16004,27 @@ class TasksAPITest(APIBaseTest):
                 code=200,
             )
 
-        self.assertNotIn("internal.example.net", str(response.data))
-        self.assertNotIn(
-            "internal.example.net",
-            " ".join(str(message) for message in get_messages(response.wsgi_request)),
+        self.assertEqual(cache_get.call_args_list.count(call(metadata_key)), 1)
+        self.assertEqual(
+            response.data["result"]["completion_message"]["text"],
+            "Repository operation completed with errors.",
+        )
+        self.assertIn(
+            "Repository operation completed with errors.",
+            [str(message) for message in get_messages(response.wsgi_request)],
         )
 
     def test_retrieve_sanitizes_single_object_task_exception(self) -> None:
         repository_url = "git@internal.example.net:owner/repo.git"
-        Component.objects.filter(pk=self.component.pk).update(repo=repository_url)
+        Project.objects.filter(pk=self.project.pk).update(
+            access_control=Project.ACCESS_PRIVATE
+        )
+        self.grant_language_download()
+        self.component.refresh_from_db()
+        self.assertFalse(self.user.has_perm("vcs.view", self.component))
         translation = self.component.translation_set.get(language_code="cs")
         checkout_path = self.component.full_path
+        metadata_key = get_task_metadata_key(self.task_id)
 
         class DummyAsyncResult:
             def __init__(self, task_id) -> None:
@@ -15014,18 +16042,25 @@ class TasksAPITest(APIBaseTest):
             {"translation_id": translation.pk},
         ):
             with self.subTest(metadata=metadata):
-                cache.set(get_task_metadata_key(self.task_id), metadata, 3600)
-                with patch("weblate.api.views.AsyncResult", DummyAsyncResult):
+                cache.set(metadata_key, metadata, TASK_METADATA_TTL)
+                with (
+                    patch("weblate.api.views.AsyncResult", DummyAsyncResult),
+                    patch.object(cache, "get", wraps=cache.get) as cache_get,
+                ):
                     response = self.do_request(
                         "api:task-detail",
                         kwargs={"pk": self.task_id},
+                        authenticated=False,
                         method="get",
                         code=200,
                     )
 
-                self.assertIn("Task could not be completed", response.data["result"])
-                self.assertNotIn("internal.example.net", response.data["result"])
-                self.assertNotIn(checkout_path, response.data["result"])
+                self.assertEqual(cache_get.call_args_list.count(call(metadata_key)), 1)
+                self.assertTrue(response.data["completed"])
+                self.assertEqual(
+                    response.data["result"],
+                    "Task could not be completed. See the task log for details.",
+                )
 
     def test_retrieve_redacts_fork_account_in_exception(self) -> None:
         cache.set(
@@ -15547,6 +16582,24 @@ class TasksAPITest(APIBaseTest):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(get_messages(response.wsgi_request)), [])
 
+    def test_retrieve_reads_empty_completed_result_once(self) -> None:
+        cache.set(
+            get_task_metadata_key(self.task_id),
+            {"component_id": self.component.pk},
+            TASK_METADATA_TTL,
+        )
+        task = MagicMock(id=self.task_id)
+        task.ready.return_value = True
+        result = PropertyMock(return_value=None)
+        type(task).result = result
+
+        with patch("weblate.api.views.AsyncResult", return_value=task):
+            response = self.do_request("api:task-detail", kwargs={"pk": self.task_id})
+
+        self.assertTrue(response.data["completed"])
+        self.assertIsNone(response.data["result"])
+        result.assert_called_once_with()
+
     def test_destroy_denies_cached_user_metadata(self) -> None:
         cache.set(get_task_metadata_key(self.task_id), {"user_id": self.user.id}, 3600)
 
@@ -16026,6 +17079,64 @@ class MemoryAPITest(APIBaseTest):
             compacted.scopes.filter(scope=MemoryScope.SCOPE_PROJECT).exists()
         )
         self.assertTrue(MemoryScope.objects.filter(pk=shared_scope.pk).exists())
+
+    def test_delete_checks_restricted_scope_on_write_database(self) -> None:
+        db_for_read = router.db_for_read
+
+        def route_read(model: type, **hints: object) -> str:
+            # Related managers consult the router for backend features even
+            # when the prefetch queryset already has an explicit alias.
+            if model in {Memory, MemoryScope} and "instance" not in hints:
+                return "memory_db"
+            return db_for_read(model, **hints)
+
+        project = self.component.project
+        project.access_control = Project.ACCESS_PRIVATE
+        project.save(update_fields=["access_control"])
+        project.add_user(self.user, "Memory")
+        Component.objects.filter(pk=self.component.pk).update(restricted=True)
+        memory = self.create_memory(
+            source="Delete with routed memory reads",
+            target="Smazat pri smerovanem cteni pameti",
+            project=project,
+            origin=self.component.full_slug,
+        )
+        restricted_scope = memory.scopes.get(scope=MemoryScope.SCOPE_PROJECT)
+        self.assertEqual(restricted_scope.source_component_id, self.component.pk)
+        global_scope = MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_GLOBAL_FILE,
+        )
+        with patch.object(router, "db_for_read", side_effect=route_read):
+            self.do_request(
+                "api:memory-detail",
+                kwargs={"pk": memory.pk},
+                method="delete",
+                code=403,
+            )
+
+        self.assertSetEqual(
+            set(memory.scopes.values_list("pk", flat=True)),
+            {restricted_scope.pk, global_scope.pk},
+        )
+
+        MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_PROJECT_FILE,
+            project=project,
+        )
+        with patch.object(router, "db_for_read", side_effect=route_read):
+            self.do_request(
+                "api:memory-detail",
+                kwargs={"pk": memory.pk},
+                method="delete",
+                code=204,
+            )
+
+        self.assertSetEqual(
+            set(memory.scopes.values_list("pk", flat=True)),
+            {restricted_scope.pk, global_scope.pk},
+        )
 
     def test_delete_unattributed_project_memory(self) -> None:
         self.component.project.add_user(self.user, "Administration")
@@ -16663,6 +17774,64 @@ class MemoryAPITest(APIBaseTest):
 
 
 class TranslationAPITest(APIBaseTest):
+    def test_delete_background(self) -> None:
+        translation = self.component.translation_set.get(language__code="cs")
+        task_id = str(uuid4())
+        self.addCleanup(cache.delete, get_task_metadata_key(task_id))
+        url = reverse("api:translation-detail", kwargs=self.translation_kwargs)
+        with (
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch.object(
+                remove_translation, "delay", return_value=SimpleNamespace(id=task_id)
+            ) as delay,
+        ):
+            self.do_request(url + "?background=true", method="delete", code=403)
+            self.do_request(
+                url + "?background=invalid", method="delete", code=400, superuser=True
+            )
+            delay.assert_not_called()
+            response = self.do_request(
+                url + "?background=true", method="delete", code=202, superuser=True
+            )
+        delay.assert_called_once_with(translation.pk, self.user.pk)
+        self.assertTrue(Translation.objects.filter(pk=translation.pk).exists())
+        self.authenticate(superuser=False)
+        remove_translation(*delay.call_args.args)
+        change = self.component.change_set.get(
+            action=ActionEvents.REMOVE_TRANSLATION, target=translation.filename
+        )
+        self.assertEqual(change.user, self.user)
+        self.assertFalse(Translation.objects.filter(pk=translation.pk).exists())
+        with patch(
+            "weblate.api.views.AsyncResult",
+            return_value=MagicMock(id=task_id, result=None, state="SUCCESS"),
+        ):
+            status = self.do_request(response.data["task_url"]).data
+            other = User.objects.create_user("other-task-reader")
+            self.client.credentials(HTTP_AUTHORIZATION=f"Token {other.auth_token.key}")
+            self.assertEqual(
+                self.client.get(response.data["task_url"]).status_code, 404
+            )
+        self.assertTrue(status["completed"])
+        self.assertIsNone(status["result"])
+        self.assertFalse(status["cancellable"])
+
+    def test_delete_with_broken_template(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            delete_message="{% invalid %}", inherit_delete_message=False
+        )
+        response = self.do_request(
+            "api:translation-detail",
+            self.translation_kwargs,
+            method="delete",
+            superuser=True,
+            code=400,
+        )
+        self.assertIn("Could not render delete message template", str(response.data))
+        self.assertTrue(
+            self.component.translation_set.filter(language_code="cs").exists()
+        )
+
     @override_settings(CELERY_TASK_STORE_EAGER_RESULT=True)
     def test_upload_background(self) -> None:
         self.authenticate()
@@ -16707,19 +17876,40 @@ class TranslationAPITest(APIBaseTest):
         )
         self.assertEqual(response.status_code, 202)
 
-    def test_upload_rate_limit(self) -> None:
+    @override_settings(
+        API_RATELIMIT_USER="2/hour",
+        API_RATELIMIT_USER_OVERRIDES={},
+        API_RATELIMIT_IP_OVERRIDES={},
+        RATELIMIT_UPLOAD_ATTEMPTS=1,
+        CACHES={
+            "default": {
+                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                "LOCATION": "api-upload-rate-limit",
+            }
+        },
+    )
+    def test_upload_uses_general_api_rate_limit(self) -> None:
+        cache.clear()
         self.authenticate()
-        with (
-            patch("weblate.api.views.check_rate_limit", return_value=False),
-            patch("weblate.api.views.queue_translation_upload") as queue,
-            open(TEST_PO, "rb") as handle,
-        ):
-            response = self.client.post(
-                reverse("api:translation-file", kwargs=self.translation_kwargs),
-                {"file": handle, "background": True},
-            )
+        browser_limiter = RateLimitHttpRequest("upload", user=self.user)
+        self.assertFalse(browser_limiter.is_limit_exceeded()[0])
+        self.assertTrue(browser_limiter.is_limit_exceeded()[0])
+
+        url = reverse("api:translation-file", kwargs=self.translation_kwargs)
+        with open(TEST_PO, "rb") as handle:
+            response = self.client.post(url, {"file": handle})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["X-RateLimit-Remaining"], "1")
+
+        with open(TEST_PO, "rb") as handle:
+            response = self.client.put(url, {"file": handle, "background": True})
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response["X-RateLimit-Remaining"], "0")
+
+        with open(TEST_PO, "rb") as handle:
+            response = self.client.post(url, {"file": handle})
         self.assertEqual(response.status_code, 429)
-        queue.assert_not_called()
+        self.assertGreater(int(response["Retry-After"]), 0)
 
     def test_upload_task_is_private(self) -> None:
         from weblate.utils.celery import store_task_metadata  # ruff: ignore[import-outside-top-level]
@@ -16860,12 +18050,13 @@ class TranslationAPITest(APIBaseTest):
             code=200,
         )
         self.assertContains(response, "Project-Id-Version: Weblate Hello World 2016")
-        self.do_request(
+        cached = self.do_request(
             "api:translation-file",
             kwargs=self.translation_kwargs,
             headers={"If-Modified-Since": response["Last-Modified"]},
             code=304,
         )
+        self.assertEqual(cached.content, b"")
 
     def test_download_args(self) -> None:
         response = self.do_request(
@@ -18481,6 +19672,10 @@ class TranslationAPITest(APIBaseTest):
             code=200,
         )
         self.assertEqual(response.data["state"], STATE_APPROVED)
+        unit = Unit.objects.get(pk=response.data["id"])
+        self.client.force_login(self.user)
+        editor = self.client.get(unit.get_absolute_url())
+        self.assertEqual(editor.context["last_approver"], self.user)
 
     def test_add_bilingual_source(self) -> None:
         self.component.manage_units = True
@@ -18647,6 +19842,32 @@ class TranslationAPITest(APIBaseTest):
 
 
 class UnitAPITest(APIBaseTest):
+    def test_delete_unit_with_broken_commit_template(self) -> None:
+        component = self._create_component(
+            "po-mono",
+            "po-mono/*.po",
+            "po-mono/en.po",
+            project=self.component.project,
+            name="mono",
+        )
+        Component.objects.filter(pk=component.pk).update(
+            commit_message="{% invalid %}", inherit_commit_message=False
+        )
+        unit = Unit.objects.get(
+            translation__component=component,
+            translation__language_code="cs",
+            source="Hello, world!\n",
+        ).source_unit
+        response = self.do_request(
+            "api:unit-detail",
+            {"pk": unit.pk},
+            method="delete",
+            superuser=True,
+            code=400,
+        )
+        self.assertIn("Could not render commit message template", str(response.data))
+        self.assertTrue(Unit.objects.filter(pk=unit.pk).exists())
+
     def test_report_requires_effective_parent_permission(self) -> None:
         unit = self.component.translation_set.get(language_code="cs").unit_set.get(
             source="Hello, world!\n"
@@ -19237,6 +20458,34 @@ class UnitAPITest(APIBaseTest):
             request={"state": "20", "target": "Test translation"},
         )
         self.assertTrue(Unit.objects.get(pk=unit.pk).approved)
+
+    def test_approved_patch_attributes_propagated_approval(self) -> None:
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        peer_component = self.create_po(project=self.project, name="approval-peer")
+        unit = self.get_unit()
+        peer = self.get_unit(
+            translation=peer_component.translation_set.get(language_code="cs")
+        )
+        previous = User.objects.create_user("previous-reviewer")
+        for item in (unit, peer):
+            item.translate(previous, "Previous text\n", STATE_APPROVED, propagate=False)
+
+        self.do_request(
+            "api:unit-detail",
+            {"pk": unit.pk},
+            method="patch",
+            superuser=True,
+            format="json",
+            request={"target": ["Reviewed replacement\n"], "state": STATE_APPROVED},
+        )
+        self.client.force_login(self.user)
+        for item in (unit, peer):
+            item.refresh_from_db()
+            self.assertEqual(item.target, "Reviewed replacement\n")
+            self.assertEqual(item.state, STATE_APPROVED)
+            editor = self.client.get(item.get_absolute_url())
+            self.assertEqual(editor.context["last_approver"], self.user)
 
     def test_unit_state_rejected(self) -> None:
         """Test that STATE_NEEDS_CHECKING and STATE_NEEDS_REWRITING cannot be set manually via API."""
@@ -20753,6 +22002,37 @@ class ScreenshotAPITest(APIBaseTest):
         )
         self.assertContains(response, b"PNG")
 
+    def test_download_without_path(self) -> None:
+        # Remote storage backends do not provide local paths
+        with patch.object(
+            FieldFile,
+            "path",
+            new_callable=PropertyMock,
+            side_effect=NotImplementedError,
+        ):
+            response = self.client.get(
+                reverse(
+                    "api:screenshot-file", kwargs={"pk": Screenshot.objects.get().pk}
+                )
+            )
+            assert isinstance(response, StreamingHttpResponse)
+            self.assertEqual(
+                b"".join(response.streaming_content),
+                Path(TEST_SCREENSHOT).read_bytes(),
+            )
+        self.assertEqual(response.status_code, 200)
+
+    def test_download_missing_file(self) -> None:
+        screenshot = Screenshot.objects.get()
+        assert screenshot.image.name is not None
+        screenshot.image.storage.delete(screenshot.image.name)
+
+        response = self.client.get(
+            reverse("api:screenshot-file", kwargs={"pk": screenshot.pk})
+        )
+
+        self.assertEqual(response.status_code, 404)
+
     def test_head_screenshot_file(self) -> None:
         screenshot = Screenshot.objects.get()
         url = reverse("api:screenshot-file", kwargs={"pk": screenshot.pk})
@@ -21025,6 +22305,136 @@ class ScreenshotAPITest(APIBaseTest):
 
         self.assertEqual(hidden_response.data, missing_response.data)
 
+    def test_create_screenshot_repository_path_permission(self) -> None:
+        self.user.groups.clear()
+        self.grant_perm_to_user("screenshot.add", component=self.component)
+        data = {
+            "name": "Linked screenshot",
+            "project_slug": self.project.slug,
+            "component_slug": self.component.slug,
+            "language_code": self.component.source_translation.language.code,
+        }
+        with open(TEST_SCREENSHOT, "rb") as handle:
+            response = self.do_request(
+                "api:screenshot-list",
+                method="post",
+                code=400,
+                request={
+                    **data,
+                    "repository_filename": "docs/example.png",
+                    "image": handle,
+                },
+            )
+        self.assertEqual(response.data["errors"][0]["attr"], "repository_filename")
+        self.assertEqual(
+            response.data["errors"][0]["code"], "repository_access_required"
+        )
+        self.assertFalse(Screenshot.objects.filter(name=data["name"]).exists())
+
+        with open(TEST_SCREENSHOT, "rb") as handle:
+            self.do_request(
+                "api:screenshot-list",
+                method="post",
+                code=201,
+                request={**data, "image": handle},
+            )
+        self.assertEqual(
+            Screenshot.objects.get(name=data["name"]).repository_filename, ""
+        )
+
+    def test_linked_screenshot_requires_repository_owner_access(self) -> None:
+        linked = self.create_link_existing()
+        self.user.groups.clear()
+        self.grant_perm_to_user("screenshot.add", component=linked)
+        self.grant_perm_to_user("vcs.access", component=linked)
+        data = {
+            "name": "Linked screenshot",
+            "project_slug": linked.project.slug,
+            "component_slug": linked.slug,
+            "language_code": linked.source_translation.language.code,
+            "repository_filename": "docs/example.png",
+        }
+        with open(TEST_SCREENSHOT, "rb") as handle:
+            response = self.do_request(
+                "api:screenshot-list",
+                method="post",
+                code=400,
+                request={**data, "image": handle},
+            )
+        self.assertEqual(response.data["errors"][0]["attr"], "repository_filename")
+        self.assertFalse(Screenshot.objects.filter(name=data["name"]).exists())
+
+        self.grant_perm_to_user(
+            "vcs.access", group_name="Repository owner access", component=self.component
+        )
+        with open(TEST_SCREENSHOT, "rb") as handle:
+            self.do_request(
+                "api:screenshot-list",
+                method="post",
+                code=201,
+                request={**data, "image": handle},
+            )
+        screenshot = Screenshot.objects.get(
+            name=data["name"], translation=linked.source_translation
+        )
+        self.assertEqual(screenshot.repository_filename, data["repository_filename"])
+
+    def test_edit_screenshot_repository_path_permission(self) -> None:
+        screenshot = Screenshot.objects.get(name="Obrazek")
+        self.user.groups.clear()
+        self.grant_perm_to_user("screenshot.edit", component=self.component)
+        url_kwargs = {"pk": screenshot.pk}
+        original_path = "docs/example.png"
+        original_image = screenshot.image.name
+
+        for method in ("put", "patch"):
+            with self.subTest(method=method):
+                screenshot.repository_filename = original_path
+                screenshot.save(update_fields=["repository_filename"])
+                response = self.do_request(
+                    "api:screenshot-detail",
+                    url_kwargs,
+                    method=method,
+                    code=400,
+                    request={
+                        "name": "Rejected edit",
+                        "repository_filename": "other.png",
+                    },
+                )
+                self.assertEqual(
+                    response.data["errors"][0]["attr"], "repository_filename"
+                )
+                screenshot.refresh_from_db()
+                self.assertEqual(screenshot.repository_filename, original_path)
+                self.assertEqual(screenshot.image.name, original_image)
+                self.assertEqual(screenshot.name, "Obrazek")
+
+                for extra_data, expected_path in (
+                    ({}, original_path),
+                    ({"repository_filename": original_path}, original_path),
+                    ({"repository_filename": ""}, ""),
+                ):
+                    response = self.do_request(
+                        "api:screenshot-detail",
+                        url_kwargs,
+                        method=method,
+                        request={"name": "Obrazek", **extra_data},
+                    )
+                    self.assertEqual(
+                        response.data["repository_filename"], expected_path
+                    )
+
+        self.grant_perm_to_user("vcs.access", component=self.component)
+        response = self.do_request(
+            "api:screenshot-detail",
+            url_kwargs,
+            method="patch",
+            request={"repository_filename": original_path},
+        )
+        self.assertEqual(response.data["repository_filename"], original_path)
+        screenshot.refresh_from_db()
+        self.assertEqual(screenshot.repository_filename, original_path)
+
     def test_patch_screenshot(self) -> None:
         self.do_request(
             "api:screenshot-detail",
@@ -21105,13 +22515,13 @@ class ScreenshotAPITest(APIBaseTest):
     def test_units(self) -> None:
         self.authenticate(True)
         screenshot = Screenshot.objects.get()
-        unit = self.component.source_translation.unit_set.all()[0]
-        response = self.client.post(
-            reverse("api:screenshot-units", kwargs={"pk": screenshot.pk}),
-            {"unit_id": unit.pk},
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(str(unit.pk), response.data["units"][0])
+        unit = screenshot.translation.unit_set.get(source="Hello, world!\n")
+        url = reverse("api:screenshot-units", kwargs={"pk": screenshot.pk})
+        for _ in range(2):
+            response = self.client.post(url, {"unit_id": unit.pk})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(str(unit.pk), response.data["units"][0])
+        self.assertEqual(list(screenshot.units.all()), [unit])
         added_changes = Change.objects.filter(
             action=ActionEvents.SCREENSHOT_ADDED,
             screenshot=screenshot,
@@ -21123,7 +22533,7 @@ class ScreenshotAPITest(APIBaseTest):
     def test_units_delete(self) -> None:
         self.authenticate(True)
         screenshot = Screenshot.objects.get()
-        unit = self.component.source_translation.unit_set.all()[0]
+        unit = screenshot.translation.unit_set.get(source="Hello, world!\n")
         self.client.post(
             reverse("api:screenshot-units", kwargs={"pk": screenshot.pk}),
             {"unit_id": unit.pk},
@@ -21135,13 +22545,13 @@ class ScreenshotAPITest(APIBaseTest):
             ),
         )
         self.assertEqual(response.status_code, 404)
-        response = self.client.delete(
-            reverse(
-                "api:screenshot-delete-units",
-                kwargs={"pk": screenshot.pk, "unit_id": unit.pk},
-            ),
+        url = reverse(
+            "api:screenshot-delete-units",
+            kwargs={"pk": screenshot.pk, "unit_id": unit.pk},
         )
-        self.assertEqual(response.status_code, 204)
+        for _ in range(2):
+            response = self.client.delete(url)
+            self.assertEqual(response.status_code, 204)
         self.assertEqual(screenshot.units.all().count(), 0)
         removed_changes = Change.objects.filter(
             action=ActionEvents.SCREENSHOT_REMOVED,
@@ -21153,6 +22563,39 @@ class ScreenshotAPITest(APIBaseTest):
 
 
 class ChangeAPITest(APIBaseTest):
+    def test_moved_component_history_follows_project(self) -> None:
+        destination = self.create_project(
+            name="Destination",
+            slug="destination",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        change = self.component.change_set.create(
+            action=ActionEvents.CHANGE, target="Earlier edit", user=self.user
+        )
+        global_url = reverse("api:change-list")
+        old_url = reverse("api:project-changes", kwargs=self.project_kwargs)
+        new_url = reverse("api:project-changes", kwargs={"slug": destination.slug})
+
+        def contains_change(url: str) -> bool:
+            response = self.client.get(url, {"component": self.component.pk})
+            self.assertEqual(response.status_code, 200, response.data)
+            return change.pk in {entry["id"] for entry in response.data["results"]}
+
+        self.assertTrue(contains_change(global_url))
+        with acting_user_context(self.user):
+            self.component.project = destination
+            self.component.save(update_fields=["project_id"])
+
+        for authenticated in (False, True):
+            if authenticated:
+                self.authenticate()
+            with self.subTest(authenticated=authenticated):
+                self.assertFalse(contains_change(global_url))
+                self.assertFalse(contains_change(old_url))
+        destination.add_user(self.user, "Administration")
+        self.assertTrue(contains_change(new_url))
+        self.assertTrue(contains_change(global_url))
+
     def test_invitation_email_masked_in_history(self) -> None:
         email = "victim.person@corp.example"
         change = self.project.change_set.create(
@@ -21586,18 +23029,27 @@ class ChangeAPITest(APIBaseTest):
                 )
 
     def test_list_changes(self) -> None:
-        response = self.client.get(reverse("api:change-list"))
-        self.assertEqual(response.data["count"], 35)
+        url = reverse("api:change-list")
+        initial_count = self.client.get(url).data["count"]
+        change = self.component.change_set.create(
+            action=ActionEvents.HOOK, user=self.user
+        )
+
+        response = self.client.get(url)
+        self.assertEqual(response.data["count"], initial_count + 1)
+        self.assertIn(change.pk, [entry["id"] for entry in response.data["results"]])
 
     def test_filter_changes_after(self) -> None:
         """Filter changes since timestamp."""
-        latest_change = Change.objects.order().last()
-        assert latest_change is not None
-        start = latest_change.timestamp
-        response = self.client.get(
-            reverse("api:change-list"), {"timestamp_after": start.isoformat()}
+        change = self.component.change_set.create(
+            action=ActionEvents.HOOK, user=self.user
         )
-        self.assertEqual(response.data["count"], 35)
+        response = self.client.get(
+            reverse("api:change-list"),
+            {"timestamp_after": change.timestamp.isoformat()},
+        )
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], change.pk)
 
     def test_filter_changes_before(self) -> None:
         """Filter changes prior to timestamp."""
@@ -21818,6 +23270,56 @@ class ChangeAPITest(APIBaseTest):
         self.assertEqual(
             response.data["details"], {"change_origin": {"scope": "system"}}
         )
+
+    def test_repository_diagnostic_details_are_redacted(self) -> None:
+        self.authenticate(superuser=True)
+        self.component.add_alert(
+            "RepositoryChanges", commit_count=26, repository_owner_id=self.component.pk
+        )
+        self.component.add_alert(
+            "RepositoryOutdated", commit_count=27, repository_owner_id=self.component.pk
+        )
+        alert = self.component.alert_set.get(name="RepositoryChanges")
+        self.assertTrue(alert.dismiss(self.user))
+        created = self.component.change_set.get(action=ActionEvents.ALERT, alert=alert)
+        outdated = self.component.change_set.get(
+            action=ActionEvents.ALERT, alert__name="RepositoryOutdated"
+        )
+        self.assertIn("fingerprint", outdated.details)
+        dismissed = self.component.change_set.get(
+            action=ActionEvents.ALERT_DISMISSED, alert=alert
+        )
+
+        for endpoint, expected in (
+            (reverse("api:change-list"), (created.pk, outdated.pk, dismissed.pk)),
+            (reverse("api:change-detail", kwargs={"pk": created.pk}), (created.pk,)),
+            (reverse("api:change-detail", kwargs={"pk": outdated.pk}), (outdated.pk,)),
+            (
+                reverse("api:change-detail", kwargs={"pk": dismissed.pk}),
+                (dismissed.pk,),
+            ),
+        ):
+            with self.subTest(endpoint=endpoint):
+                response = self.client.get(endpoint)
+                self.assertEqual(response.status_code, 200, response.data)
+                entries = {
+                    entry["id"]: entry
+                    for entry in response.data.get("results", [response.data])
+                }
+                for change_pk in expected:
+                    self.assertEqual(entries[change_pk]["alert"]["details"], {})
+                    self.assertNotIn("fingerprint", entries[change_pk]["details"])
+                if dismissed.pk in expected:
+                    snapshot = entries[dismissed.pk]["details"]["alert_snapshot"]
+                    self.assertEqual(snapshot["details"], {})
+
+        alert.delete()
+        response = self.client.get(
+            reverse("api:change-detail", kwargs={"pk": dismissed.pk})
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["alert"]["details"], {})
+        self.assertEqual(response.data["details"]["alert_snapshot"]["details"], {})
 
     def test_alert_metadata(self) -> None:
         self.component.add_alert("BrokenBrowserURL", link="http://a", error="first")
@@ -22383,6 +23885,53 @@ class ComponentListAPITest(APIBaseTest):
             superuser=True,
             code=204,
         )
+
+    def test_delete_assigned_component_list(self) -> None:
+        clist = ComponentList.objects.get(slug="name")
+        private_component = self.create_acl()
+        private_project = private_component.project
+        clist.components.set([private_component])
+        team = Group.objects.create(
+            name="Component list administrators",
+            project_selection=SELECTION_COMPONENT_LIST,
+        )
+        team.componentlists.add(clist)
+        team.save()
+        team.roles.add(Role.objects.get(name="Administration"))
+        self.user.groups.add(team)
+        self.grant_perm_to_user("componentlist.edit")
+
+        project_kwargs = {"slug": private_project.slug}
+        self.do_request("api:project-backups", project_kwargs, code=403)
+        response = self.do_request(
+            "api:componentlist-detail", {"slug": clist.slug}, method="delete", code=400
+        )
+        self.assertIn("Remove the component list from its teams", str(response.data))
+        self.assertTrue(team.componentlists.filter(pk=clist.pk).exists())
+        self.do_request("api:project-backups", project_kwargs, code=403)
+
+        remaining = ComponentList.objects.create(name="Remaining", slug="remaining")
+        remaining.components.add(private_component)
+        team.componentlists.add(remaining)
+        self.do_request(
+            "api:componentlist-detail", {"slug": clist.slug}, method="delete", code=204
+        )
+        self.assertCountEqual(team.componentlists.all(), [remaining])
+        self.assertTrue(
+            User.objects.get(pk=self.user.pk).has_perm(
+                "component.edit", private_component
+            )
+        )
+        self.do_request("api:project-backups", project_kwargs, code=403)
+
+        team.componentlists.remove(remaining)
+        self.do_request(
+            "api:componentlist-detail",
+            {"slug": remaining.slug},
+            method="delete",
+            code=204,
+        )
+        self.do_request("api:project-backups", project_kwargs, code=404)
 
     def test_add_component(self) -> None:
         self.do_request(
@@ -23511,6 +25060,43 @@ class CategoryAPITest(APIBaseTest):
         )
         response = self.list_categories()
         self.assertEqual(response.data["count"], 0)
+
+    def test_category_delete_background(self) -> None:
+        category = self.api_create_category().data
+        task_id = str(uuid4())
+        self.addCleanup(cache.delete, get_task_metadata_key(task_id))
+        url = category["url"]
+        with (
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch(
+                "weblate.api.views.category_removal.delay",
+                return_value=SimpleNamespace(id=task_id),
+            ) as delay,
+        ):
+            response = self.do_request(
+                url + "?background=true&delete_memory=true",
+                method="delete",
+                code=202,
+                superuser=True,
+            )
+        delay.assert_called_once_with(category["id"], self.user.pk, True)
+        self.assertEqual(
+            response.data["task_url"], f"http://example.com/api/tasks/{task_id}/"
+        )
+
+    def test_delete_category_with_last_team_component(self) -> None:
+        response = self.api_create_category()
+        category = Category.objects.get(pk=response.data["id"])
+        self.component.category = category
+        self.component.save(update_fields=["category"])
+        team = Group.objects.create(name="Category team", defining_project=self.project)
+        team.components.add(self.component)
+
+        deletion = self.do_request(
+            response.data["url"], method="delete", superuser=True, code=400
+        )
+        self.assertIn("Remove the component from its teams", str(deletion.data))
+        self.assertTrue(Category.objects.filter(pk=category.pk).exists())
 
     def test_delete_memory_option_in_body(self) -> None:
         response = self.api_create_category()

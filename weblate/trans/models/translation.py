@@ -7,7 +7,7 @@ from __future__ import annotations
 import codecs
 import os
 import tempfile
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager, nullcontext, suppress
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC
@@ -18,6 +18,7 @@ from typing import (
     BinaryIO,
     Literal,
     NotRequired,
+    Self,
     TypedDict,
     cast,
     overload,
@@ -40,6 +41,8 @@ from translate.storage.fluent import FluentContentError
 
 from weblate.auth.bots import InternalBot
 from weblate.checks.flags import Flags
+from weblate.checks.models import CHECKS, Check
+from weblate.checks.save import save_failure_fingerprint
 from weblate.formats.auto import try_load
 from weblate.formats.base import (
     MAX_DECLARED_LANGUAGES,
@@ -114,7 +117,7 @@ from weblate.utils.change_origin import (
 from weblate.utils.errors import log_handled_exception, report_error, report_message
 from weblate.utils.html import format_html_join_comma
 from weblate.utils.regex import regex_match
-from weblate.utils.render import render_template
+from weblate.utils.render import render_repository_template
 from weblate.utils.site import get_site_url
 from weblate.utils.state import (
     STATE_APPROVED,
@@ -132,6 +135,7 @@ SINGLE_FILE_IMPORT_ALERTS = {"DuplicateString", "ParseError"}
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
+    from contextlib import AbstractContextManager
     from datetime import datetime
 
     from weblate.auth.models import AuthenticatedHttpRequest, User
@@ -141,6 +145,7 @@ if TYPE_CHECKING:
     from weblate.utils.state import (
         StringState,
     )
+    from weblate.workspaces.models import Workspace
 
     from .component import Component
     from .project import Project
@@ -250,7 +255,7 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
         with source_project_gate(project_ids, using=self.db):
             return super().delete()
 
-    def prefetch(self, *, defer_huge: bool = True):
+    def prefetch(self, *, defer_huge: bool = True, alerts: bool = True):
         # ruff: ignore[import-outside-top-level]
         from weblate.trans.models import (
             Component,
@@ -331,9 +336,9 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
             parent_category_project,
             grandparent_category,
             grandparent_category_project,
-        ).prefetch_meta()
+        ).prefetch_meta(alerts=alerts)
 
-    def prefetch_meta(self):
+    def prefetch_meta(self, *, alerts: bool = True):
         from weblate.trans.models import (  # ruff: ignore[import-outside-top-level]
             Component,
             Project,
@@ -344,7 +349,7 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
             Workspace,
         )
 
-        return self.prefetch_related(
+        result = self.prefetch_related(
             "language",
             models.Prefetch(
                 "component__linked_component",
@@ -358,11 +363,20 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
                 "component__linked_component__project__workspace",
                 queryset=Workspace.objects.defer_huge(),
             ),
-            "component__alert_set",
         )
+        if alerts:
+            result = result.prefetch_related("component__alert_set")
+        return result
 
     def prefetch_plurals(self):
         return self.prefetch_related("language__plural_set")
+
+    def for_workspace(self, workspace: Workspace) -> Self:
+        """Select translations owned by or linked into the workspace."""
+        return self.filter(
+            Q(component__project__workspace=workspace)
+            | Q(component__links__workspace=workspace)
+        )
 
     def filter_access(self, user: User):
         """Filter translations by visibility, not by an action permission."""
@@ -468,6 +482,7 @@ class Translation(
         self.addon_commit_files: list[str] = []
         self.reason = ""
         self._invalidate_scheduled = False
+        self._completion_recorded = False
         self._suppress_cache_invalidation_depth = 0
         self._stats_delta_requires_full_rebuild = False
         self.update_changes: list[Change] = []
@@ -602,6 +617,9 @@ class Translation(
     def get_url_path(self) -> tuple[str, ...]:
         return (*self.component.get_url_path(), self.language.code)
 
+    def get_language_team_header(self) -> str:
+        return f"{self.language.name} <{get_site_url(self.get_absolute_url())}>"
+
     def get_widgets_url(self) -> str:
         """Return absolute URL for widgets."""
         return f"{self.component.project.get_widgets_url()}?lang={self.language.code}&component={self.component.pk}"
@@ -655,7 +673,7 @@ class Translation(
                 is_template=self.is_template,
                 existing_units=self.unit_set.all(),
                 file_format_params=self.component.file_format_params,
-                repo_temp_dir=self.component.repository.get_repo_temp_dir(),
+                repo_temp_dir=self.component.repository.get_repo_temp_dir(create=False),
                 file_validator=self.component.check_file_is_valid,
             )
 
@@ -696,6 +714,28 @@ class Translation(
             unit=unit, pos=pos, created=is_new, id_hash=id_hash
         )
         return newunit
+
+    def units_check_lock(self) -> AbstractContextManager[object]:
+        """Hold the check boundary lock once per file instead of per unit."""
+        if self.is_source or not (CHECKS.get("inconsistent") or CHECKS.get("reused")):
+            return nullcontext()
+
+        from weblate.checks.locks import check_project_read_lock  # ruff: ignore[import-outside-top-level]
+
+        return check_project_read_lock(self.component)
+
+    def update_units_from_store_locked(
+        self, *, user: User | None, author: User | None
+    ) -> tuple[dict[int, Unit], dict[int, Unit]]:
+        """Update units from store while holding the check lock."""
+        with self.units_check_lock():
+            try:
+                return self.update_units_from_store(user=user, author=author)
+            except FileParseError as error:
+                # Raise it after leaving the lock, its transaction would roll
+                # back the parse error change recorded while parsing
+                parse_error = error
+        raise parse_error
 
     def update_units_from_store(  # ruff: ignore[complex-structure]
         self, *, user: User | None, author: User | None
@@ -964,7 +1004,7 @@ class Translation(
             self.component.check_template_valid()
 
             try:
-                dbunits, updated = self.update_units_from_store(
+                dbunits, updated = self.update_units_from_store_locked(
                     user=user, author=author
                 )
             except FileParseError as error:
@@ -1475,13 +1515,31 @@ class Translation(
                 if timestamp <= success_times[unit_id]:
                     pending_to_delete.append(pk)
                     if len(pending_to_delete) >= 1000:
+                        Translation.delete_pending_save_checks(pending_to_delete)
                         PendingUnitChange.objects.filter(
                             pk__in=pending_to_delete
                         ).delete()
                         pending_to_delete.clear()
 
         if pending_to_delete:
+            Translation.delete_pending_save_checks(pending_to_delete)
             PendingUnitChange.objects.filter(pk__in=pending_to_delete).delete()
+
+    @staticmethod
+    def delete_pending_save_checks(pending_ids: list[int]) -> None:
+        checks = Check.objects.filter(
+            name="save_failed", metadata__pending_change_id__in=pending_ids
+        )
+        unit_ids = list(checks.values_list("unit_id", flat=True))
+        if not unit_ids:
+            return
+        checks.delete()
+        for unit in Unit.objects.filter(pk__in=unit_ids).select_related(
+            "translation__component__project",
+            "source_unit__translation__component__project",
+        ):
+            unit.source_unit.run_checks()
+            unit.translation.invalidate_cache()
 
     @staticmethod
     def clear_committed_disk_states(units_to_clear_disk_state: set[int]) -> None:
@@ -1570,7 +1628,13 @@ class Translation(
 
     def get_commit_message(self, author: str, template: str, **kwargs):
         """Format commit message based on project configuration."""
-        return render_template(template, translation=self, author=author, **kwargs)
+        return render_repository_template(
+            template,
+            setting="delete message",
+            translation=self,
+            author=author,
+            **kwargs,
+        )
 
     def _is_handled_fluent_content_error(self, error: Exception) -> bool:
         return self.component.file_format == "fluent" and isinstance(
@@ -1594,11 +1658,16 @@ class Translation(
         )
 
     @source_operation_method
-    def _mark_failed_unit(self, unit: Unit) -> None:
+    def _mark_failed_unit(self, unit: Unit) -> Unit:
         """Demote a failed save and block translations which depend on it."""
         from weblate.trans.models.source import propagate_parent_change  # ruff: ignore[import-outside-top-level]
 
-        current = Unit.objects.select_for_update().get(pk=unit.pk)
+        current = (
+            Unit.objects.select_related("source_unit")
+            .select_for_update()
+            .get(pk=unit.pk)
+        )
+        current.translation = self
         if current.translation_parent_blocked:
             unit.state = STATE_READONLY
             unit.original_state = STATE_FUZZY
@@ -1609,24 +1678,72 @@ class Translation(
             unit.state = STATE_FUZZY
             Unit.objects.filter(pk=unit.pk).update(state=STATE_FUZZY)
         propagate_parent_change(self, unit.pk)
+        return current
 
+    @transaction.atomic
     def _store_failed_unit_update(
-        self, unit: Unit, pending_change: PendingUnitChange, error: Exception
+        self,
+        unit: Unit,
+        pending_change: PendingUnitChange,
+        error: Exception,
+        *,
+        blocking: bool = False,
     ) -> None:
-        self._mark_failed_unit(unit)
-        unit.change_set.create(
-            action=ActionEvents.SAVE_FAILED,
-            user=pending_change.get_actor(),
-            author=pending_change.author,
-            target=self.component.get_parse_error_message(error),
-        )
+        current = self._mark_failed_unit(unit)
+        message = self.component.get_parse_error_message(error)
+        if pending_change.metadata.get("last_failed") is None:
+            actor = pending_change.get_actor()
+            # Legacy pending edits may predate actor tracking. Keep their
+            # diagnostic without inventing an initiating account.
+            if actor is not None:
+                unit.change_set.create(
+                    action=ActionEvents.SAVE_FAILED,
+                    user=actor,
+                    author=pending_change.author,
+                    target=message,
+                )
+
+        check_obj = CHECKS.get("save_failed")
+        identity = pending_change.metadata.get("identity")
+        if (
+            check_obj is not None
+            and not check_obj.should_skip(current)
+            and pending_change.target == current.target
+            and pending_change.explanation == current.explanation
+            and pending_change.source_unit_explanation
+            == current.source_unit.explanation
+            and pending_change.automatically_translated
+            == current.automatically_translated
+            and (
+                identity is None
+                or identity == {"source": current.source, "context": current.context}
+            )
+        ):
+            fingerprint = save_failure_fingerprint(current)
+            check, created = current.check_set.get_or_create(name="save_failed")
+            if created or check.metadata.get("fingerprint") != fingerprint:
+                check.dismissed = False
+            check.metadata = {
+                "error": message,
+                "pending_change_id": pending_change.pk,
+                "fingerprint": fingerprint,
+            }
+            check.save(update_fields=["metadata", "dismissed"])
+            current.clear_checks_cache()
+            current.invalidate_checks_cache()
+            unit.clear_checks_cache()
+            unit.invalidate_checks_cache()
+            current.source_unit.clear_checks_cache()
+            current.source_unit.invalidate_checks_cache()
+            current.source_unit.run_checks()
+            self.invalidate_cache()
 
         pending_change.metadata.update(
             {
                 "last_failed": timezone.now().isoformat(),
                 "failed_revision": self.revision,
                 "weblate_version": GIT_VERSION,
-                "blocking_unit": "identity" in pending_change.metadata,
+                "blocking_unit": blocking or "identity" in pending_change.metadata,
             }
         )
         pending_change.save()
@@ -1711,6 +1828,51 @@ class Translation(
             for filename in self.store.get_filenames()
         ]
 
+    def refresh_unit_line_numbers(self) -> None:
+        """
+        Update stored line numbers from the file that is about to be committed.
+
+        Saving can rewrap an entry, drop filtered units, or shift every following
+        entry. Units that were not edited move too. The commit then stores the
+        file hash, so a later sync will not parse the file again.
+        """
+        if not self.filename:
+            return
+        if not self.component.file_format_cls.supports_line_number:
+            return
+        # The template cache still describes the file from before this save.
+        if self.is_template:
+            self.component.drop_template_store_cache()
+
+        try:
+            line_numbers: dict[int, int | None] = {}
+            for store_unit in self.load_store().content_units:
+                # Same first-match rule as import. A duplicate keeps the alert
+                # path there and does not get its own database row.
+                line_numbers.setdefault(store_unit.id_hash, store_unit.line_number)
+        except Exception as error:
+            if not is_expected_parse_error(error) and not isinstance(
+                error, FileParseError | ValueError
+            ):
+                raise
+            self.log_warning(
+                "skipping line number refresh due to parse error: %s", error
+            )
+            return
+
+        if not line_numbers:
+            return
+
+        changed: list[Unit] = []
+        for pk, id_hash, current in self.unit_set.filter(
+            id_hash__in=line_numbers
+        ).values_list("pk", "id_hash", "line_number"):
+            new_line = line_numbers[id_hash]
+            if current != new_line:
+                changed.append(Unit(pk=pk, line_number=new_line))
+        if changed:
+            Unit.objects.bulk_update(changed, ["line_number"], batch_size=500)
+
     def git_commit(
         self,
         user: User | None,
@@ -1746,6 +1908,9 @@ class Translation(
 
             if files is None:
                 files = self.filenames
+            # Contributor headers and pre-commit add-ons can affect line numbers
+            if self.filename and repository.needs_commit(files):
+                self.refresh_unit_line_numbers()
             # Do actual commit with git lock
             committed = self.component.commit_files(
                 template=template,
@@ -1822,7 +1987,7 @@ class Translation(
         store._invalidate_units()  # ruff: ignore[private-member-access]
         return pounit
 
-    def update_units(  # ruff: ignore[complex-structure, too-many-statements]
+    def update_units(  # ruff: ignore[complex-structure]
         self,
         pending_changes: list[PendingUnitChange],
         store: TranslationFormat,
@@ -1844,9 +2009,7 @@ class Translation(
         ):
             if "identity" in change.metadata:
                 identity_changes.setdefault(change.unit_id, []).append(change)
-        for index, pending_change in enumerate(pending_changes, start=1):
-            if index % 1000 == 0:
-                self.component.repository.lock.reacquire()
+        for pending_change in pending_changes:
             unit = pending_change.unit
 
             # update the unit in memory so that get_target_plurals returns
@@ -1918,22 +2081,14 @@ class Translation(
                         project=self.component.project,
                         skip_error_reporting=True,
                     )
-                    self._mark_failed_unit(unit)
-                    unit.change_set.create(
-                        action=ActionEvents.SAVE_FAILED,
-                        user=pending_change.get_actor(),
-                        author=pending_change.author,
-                        target="Could not find string in the translation file",
+                    self._store_failed_unit_update(
+                        unit,
+                        pending_change,
+                        UnitNotFoundError(
+                            "Could not find string in the translation file"
+                        ),
+                        blocking=True,
                     )
-                    pending_change.metadata.update(
-                        {
-                            "last_failed": timezone.now().isoformat(),
-                            "failed_revision": self.revision,
-                            "weblate_version": GIT_VERSION,
-                            "blocking_unit": True,
-                        }
-                    )
-                    pending_change.save()
                     changes_status[pending_change.pk] = False
                     continue
 
@@ -1999,9 +2154,7 @@ class Translation(
 
         # Optionally store language team with link to website
         if GettextSetLanguageTeamHeader.get_value(self.component.file_format_params):
-            headers["language_team"] = (
-                f"{self.language.name} <{get_site_url(self.get_absolute_url())}>"
-            )
+            headers["language_team"] = self.get_language_team_header()
         if GettextLastTranslator.get_value(self.component.file_format_params):
             headers["last_translator"] = author_name
 
@@ -2305,6 +2458,11 @@ class Translation(
 
         Needed for template based translations to add new strings.
         """
+        from weblate.checks.tasks import (  # ruff: ignore[import-outside-top-level]
+            PROPAGATED_CHECK_REFRESH_BATCH_SIZE,
+            coalesce_pending_propagated_check_refreshes,
+        )
+
         skipped = 0
         accepted = 0
         add_fuzzy = method == "fuzzy"
@@ -2334,50 +2492,56 @@ class Translation(
             self.unit_set.prefetch_all_checks().prefetch_source().select_for_update()
         )
 
-        for index, (set_fuzzy, unit2) in enumerate(store2.iterate_merge(fuzzy)):
-            if progress is not None and index % 100 == 0:
-                progress(index, total)
-            try:
-                unit = unit_set.get_unit(unit2)
-            except Unit.DoesNotExist:
-                self.log_upload_not_found(not_found_log, unit2)
-                continue
+        edits = enumerate(store2.iterate_merge(fuzzy))
+        for batch in batched(edits, PROPAGATED_CHECK_REFRESH_BATCH_SIZE):
+            with coalesce_pending_propagated_check_refreshes():
+                for index, (set_fuzzy, unit2) in batch:
+                    if progress is not None and index % 100 == 0:
+                        progress(index, total)
+                    try:
+                        unit = unit_set.get_unit(unit2)
+                    except Unit.DoesNotExist:
+                        self.log_upload_not_found(not_found_log, unit2)
+                        continue
 
-            state = STATE_TRANSLATED
-            if add_fuzzy or set_fuzzy:
-                state = STATE_FUZZY
-            elif add_approve:
-                state = STATE_APPROVED
+                    state = STATE_TRANSLATED
+                    if add_fuzzy or set_fuzzy:
+                        state = STATE_FUZZY
+                    elif add_approve:
+                        state = STATE_APPROVED
 
-            if (
-                (unit.translated and not conflicts)
-                or (unit.approved and conflicts != "replace-approved")
-                or unit.readonly
-                or (not request.user.has_perm("unit.edit", unit))
-                or (unit.target == unit2.target and unit.state == state)
-            ):
-                skipped += 1
-                continue
+                    if (
+                        (unit.translated and not conflicts)
+                        or (unit.approved and conflicts != "replace-approved")
+                        or unit.readonly
+                        or (not request.user.has_perm("unit.edit", unit))
+                        or (unit.target == unit2.target and unit.state == state)
+                    ):
+                        skipped += 1
+                        continue
 
-            accepted += 1
+                    accepted += 1
 
-            # Ensure deferred changes accumulate on this Translation instance
-            unit.translation = self
-            unit.is_batch_update = True
-            try:
-                unit.translate(
-                    request.user,
-                    split_plural(unit2.target),
-                    state,
-                    change_action=ActionEvents.UPLOAD,
-                    propagate=propagate,
-                    author=author,
-                    request=request,
-                    select_for_update=False,
-                )
-            except TranslationTextTooLongError as error:
-                # The transaction in handle_upload discards already merged units.
-                raise self.get_upload_text_length_error(unit2) from error
+                    # Ensure deferred changes accumulate on this Translation instance
+                    unit.translation = self
+                    unit.is_batch_update = True
+                    try:
+                        unit.translate(
+                            request.user,
+                            split_plural(unit2.target),
+                            state,
+                            change_action=ActionEvents.UPLOAD,
+                            change_details={"explicit_approval": True}
+                            if state == STATE_APPROVED
+                            else None,
+                            propagate=propagate,
+                            author=author,
+                            request=request,
+                            select_for_update=False,
+                        )
+                    except TranslationTextTooLongError as error:
+                        # The transaction in handle_upload discards already merged units.
+                        raise self.get_upload_text_length_error(unit2) from error
 
         if accepted > 0:
             self.store_update_changes()
@@ -2986,15 +3150,16 @@ class Translation(
 
         return result
 
-    def _invalidate_trigger(self) -> None:
+    def _invalidate_trigger(self, *, update_stats_parents: bool) -> None:
         self._invalidate_scheduled = False
-        self.stats.update_stats()
+        self._completion_recorded = False
+        self.stats.update_stats(update_parents=update_stats_parents)
         self.component.invalidate_glossary_cache()
         # Delete UnusedComponent alert as the translation has just
         # apparently received some update.
         self.component.delete_alert("UnusedComponent")
 
-    def invalidate_cache(self) -> None:
+    def invalidate_cache(self, *, update_stats_parents: bool = True) -> None:
         """Invalidate any cached stats."""
         if self._suppress_cache_invalidation_depth:
             return
@@ -3002,7 +3167,13 @@ class Translation(
         if self._invalidate_scheduled:
             return
         self._invalidate_scheduled = True
-        transaction.on_commit(capture_change_origin(self._invalidate_trigger))
+        transaction.on_commit(
+            capture_change_origin(
+                lambda: self._invalidate_trigger(
+                    update_stats_parents=update_stats_parents
+                )
+            )
+        )
 
     @contextmanager
     def suppress_cache_invalidation(self):
@@ -3024,6 +3195,8 @@ class Translation(
     def detect_completed_translation(
         self, change: Change, old_translated: int, *, user: User | None
     ) -> None:
+        if self._completion_recorded:
+            return
         translated = self.stats.translated
         if old_translated < translated and translated == self.stats.all:
             self.change_set.create(
@@ -3031,6 +3204,7 @@ class Translation(
                 user=user,
                 author=change.author,
             )
+            self._completion_recorded = True
 
             # check if component is fully translated
             component = self.component
@@ -3057,8 +3231,8 @@ class Translation(
         return super().delete(using=using, keep_parents=keep_parents)
 
     @transaction.atomic
-    def remove(self, user: User) -> None:
-        """Remove translation from the Database and VCS."""
+    def remove(self, user: User, *, commit_message: str | None = None) -> None:
+        """Remove translation, optionally reusing a message prepared for bulk removal."""
         # ruff: ignore[import-outside-top-level]
         from weblate.glossary.tasks import (
             cleanup_stale_glossaries,
@@ -3069,52 +3243,61 @@ class Translation(
 
         author = user.get_author_name()
         component = self.component
-        # Log
-        self.log_info(
-            "removing %s as %s",
-            self.filenames,
-            get_log_user_label(user),
-        )
-
-        # Build commit message before deleting (needs stats from DB)
-        commit_message = self.get_commit_message(
-            author, template=self.component.effective_delete_message
-        )
-
-        # Delete the translation from the database before committing
-        # to ensure add-ons operate on the updated translation set
-        self.delete()
-        transaction.on_commit(capture_change_origin(self.stats.update_parents))
-        transaction.on_commit(capture_change_origin(component.schedule_update_checks))
-        if component.is_glossary:
-            transaction.on_commit(
-                capture_change_origin(
-                    lambda: update_alerts(component, {"UnusedGlossaryLanguage"})
-                )
+        with component.repository.lock:
+            self.drop_store_cache()
+            self.__dict__.pop("filenames", None)
+            filenames = self.filenames
+            # Log
+            self.log_info(
+                "removing %s as %s",
+                filenames,
+                get_log_user_label(user),
             )
 
-        # Remove file from VCS
-        if any(os.path.exists(name) for name in self.filenames):
-            with component.track_local_head_change():
-                # Notify add-ons (they may update LINGUAS, configure, etc.)
-                translation_post_remove.send(sender=self.__class__, translation=self)
-
-                # Remove files and commit together with add-on changes
-                component.repository.remove(
-                    self.filenames,
-                    commit_message,
-                    author,
-                    extra_commit_files=self.addon_commit_files or None,
+            # Build commit message before deleting (needs stats from DB)
+            if commit_message is None:
+                commit_message = self.get_commit_message(
+                    author, template=self.component.effective_delete_message
                 )
-                component.push_if_needed()
 
-        # Remove blank directory if still present (appstore)
-        validated_filename = self.get_filename()
-        if validated_filename is not None:
-            filename = Path(validated_filename)
-            if filename.is_dir():
-                with suppress(OSError):
-                    filename.rmdir()
+            # Delete the translation from the database before committing
+            # to ensure add-ons operate on the updated translation set
+            self.delete()
+            transaction.on_commit(capture_change_origin(self.stats.update_parents))
+            transaction.on_commit(
+                capture_change_origin(component.schedule_update_checks)
+            )
+            if component.is_glossary:
+                transaction.on_commit(
+                    capture_change_origin(
+                        lambda: update_alerts(component, {"UnusedGlossaryLanguage"})
+                    )
+                )
+
+            # Remove file from VCS
+            if any(os.path.exists(name) for name in filenames):
+                with component.track_local_head_change():
+                    # Notify add-ons (they may update LINGUAS, configure, etc.)
+                    translation_post_remove.send(
+                        sender=self.__class__, translation=self
+                    )
+
+                    # Remove files and commit together with add-on changes
+                    component.repository.remove(
+                        [component.check_file_is_valid(name) for name in filenames],
+                        commit_message,
+                        author,
+                        extra_commit_files=self.addon_commit_files or None,
+                    )
+                    component.push_if_needed()
+
+            # Remove blank directory if still present (appstore)
+            validated_filename = self.get_filename()
+            if validated_filename is not None:
+                filename = Path(validated_filename)
+                if filename.is_dir():
+                    with suppress(OSError):
+                        filename.rmdir()
 
         # Record change
         component.change_set.create(
@@ -3592,10 +3775,13 @@ class Translation(
                         translation.unit_set.filter(
                             position__gt=translation_unit.position
                         ).update(position=F("position") - 1)
-                # Delete stale source units
+                # Delete unreferenced source units derived from target files.
                 if not self.is_source and translation == self:
                     source_unit = translation_unit.source_unit
-                    if source_unit.source_unit.unit_set.count() == 1:
+                    if (
+                        not source_unit.translation.filename
+                        and source_unit.unit_set.count() == 1
+                    ):
                         source_unit.delete()
                         source_unit_deleted = True
                         source_unit.translation.notify_deletion(source_unit, user)

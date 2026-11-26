@@ -10,8 +10,10 @@ import os
 import pathlib
 import shutil
 from concurrent.futures import ThreadPoolExecutor
+from queue import Empty, Queue
 from tempfile import TemporaryDirectory
 from threading import Event
+from time import monotonic, sleep
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, call, patch
@@ -21,18 +23,22 @@ from django.contrib.messages import get_messages
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db import close_old_connections, connection
+from django.db import close_old_connections, connection, transaction
 from django.db.models import F
+from django.template import TemplateSyntaxError
 from django.test import SimpleTestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext, override_settings
+from django.urls import reverse
 from django.utils import timezone
 from translate.storage.base import ParseError
 
 from weblate.auth.models import setup_project_groups
 from weblate.checks.models import Check
+from weblate.formats.ttkit import PoFormat
 from weblate.formats.txt import AppStoreFormat, MultiparserError
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.component_copy import replace_component_checkout
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.file_format_params import get_default_params_for_file_format
 from weblate.trans.models import (
@@ -59,7 +65,9 @@ from weblate.trans.tests.test_views import (
 from weblate.trans.tests.utils import (
     TEST_VCS_ALLOW_SCHEMES,
     RepoTestMixin,
+    can_lock_repository,
     create_test_user,
+    get_optional_path,
     get_test_actor,
 )
 from weblate.trans.util import join_plural
@@ -76,13 +84,17 @@ from weblate.utils.state import (
 )
 from weblate.utils.tests.network import mock_dns
 from weblate.vcs.base import (
+    RepositoryCommandError,
     RepositoryError,
+    RepositoryInternalError,
     RepositoryRecoveryEvent,
     RepositoryRedirectError,
+    RepositoryTemplateError,
 )
 from weblate.vcs.git import GitMergeRequestBase, GitRepository
 from weblate.vcs.github import GitHubInstallation
 from weblate.vcs.models import VCS_REGISTRY
+from weblate.vcs.worktree import GitUpdateWorktree, Publication
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -100,6 +112,29 @@ remote: Host key verification failed.
 
 class ComponentTest(RepoTestCase):
     """Component object testing."""
+
+    def test_checkout_copy_shares_only_source(self) -> None:
+        source = self.create_component()
+        target = self.create_po(name="copy-target", project=source.project)
+
+        def copy(*args, **kwargs) -> None:
+            self.assertTrue(can_lock_repository(source.pk, shared=True))
+            self.assertFalse(can_lock_repository(source.pk))
+            self.assertFalse(can_lock_repository(target.pk, shared=True))
+
+        with patch(
+            "weblate.trans.component_copy.shutil.copytree", side_effect=copy
+        ) as copytree:
+            self.assertTrue(replace_component_checkout(target, source))
+        copytree.assert_called_once()
+        self.assertTrue(can_lock_repository(target.pk))
+        self.assertTrue(can_lock_repository(source.pk))
+
+    def test_checkout_copy_rejects_same_path(self) -> None:
+        component = self.create_component()
+        with self.assertRaises(ValidationError):
+            replace_component_checkout(component, component)
+        self.assertTrue(pathlib.Path(component.full_path, ".git").is_dir())
 
     def test_ensure_local_repository_skips_remote_and_linked_repositories(self) -> None:
         for vcs, repo in (
@@ -676,6 +711,17 @@ class ComponentTest(RepoTestCase):
         component = self.create_appstore()
         translation = component.source_translation
         with patch.object(AppStoreFormat, "parse_version", 0):
+            translation.store_hash()
+
+        translation.refresh_from_db()
+        self.assertTrue(translation.check_sync())
+        translation.refresh_from_db()
+        self.assertTrue(translation.revision.split(",", maxsplit=1)[0].endswith(":1"))
+
+    def test_po_parse_version(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        with patch.object(PoFormat, "parse_version", 0):
             translation.store_hash()
 
         translation.refresh_from_db()
@@ -1488,7 +1534,10 @@ class ComponentChangeTest(RepoTestCase):
         current_revision = component.repository.last_revision
         self.assertNotEqual(initial_revision, current_revision)
         self.assertEqual(component.local_revision, current_revision)
-        self.assertEqual(component.processed_revision, current_revision)
+        expected_processed = current_revision
+        if version := component.file_format_cls.parse_version:
+            expected_processed = f"{current_revision}:{version}"
+        self.assertEqual(component.processed_revision, expected_processed)
 
     def test_changed_setup_preserves_check_settings(self) -> None:
         component = self.create_component()
@@ -1794,6 +1843,170 @@ class ComponentResetTransactionTest(RepoTestMixin, TransactionTestCase):
 
         unit.refresh_from_db()
         self.assertNotIn("disk_state", unit.details)
+
+
+class ComponentBranchUpdateTransactionTest(RepoTestMixin, TransactionTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.clone_test_repos()
+
+    def test_pull_can_fetch_fix_for_invalid_published_template(self) -> None:
+        component = self.create_json_mono()
+        actor = get_test_actor(self)
+        self.assertTrue(connection.get_autocommit())
+        initial_revision = component.processed_revision
+        with TemporaryDirectory() as workdir, acting_user_context(actor):
+            upstream = GitRepository.clone(
+                self.format_test_repo_url(self.git_repo_path), workdir, component.branch
+            )
+            template = pathlib.Path(workdir, component.template)
+            with upstream.lock:
+                template.write_text("{", encoding="utf-8")
+                upstream.commit("Break template", files=[component.template])
+                broken_revision = upstream.get_last_revision()
+                upstream.push("")
+            component = Component.objects.get(pk=component.pk)
+            with self.assertRaises(FileParseError):
+                component.do_update()
+            component.refresh_from_db()
+            self.assertEqual(component.local_revision, broken_revision)
+            self.assertEqual(component.processed_revision, initial_revision)
+
+            with upstream.lock:
+                template.write_text(
+                    '{"recovered": "Recovered source"}', encoding="utf-8"
+                )
+                upstream.commit("Fix template", files=[component.template])
+                fixed_revision = upstream.get_last_revision()
+                upstream.push("")
+            component = Component.objects.get(pk=component.pk)
+            self.assertTrue(component.do_update())
+        component.refresh_from_db()
+        self.assertEqual(component.local_revision, fixed_revision)
+        self.assertEqual(
+            component.processed_revision, component.versioned_revision(fixed_revision)
+        )
+        self.assertTrue(
+            component.source_translation.unit_set.filter(
+                source="Recovered source"
+            ).exists()
+        )
+
+
+class ComponentHistoryMoveTest(RepoTestMixin, TransactionTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.clone_test_repos()
+        self.component = self.create_component()
+        self.destination = self.create_project(name="Destination", slug="destination")
+
+    def test_move_and_stale_history_writes(self) -> None:
+        actor = get_test_actor(self)
+        original = self.component.project
+        self.component.category = self.create_category(original)
+        with self.fixture_actor_context():
+            self.component.save(update_fields=["category"])
+        destination_category = self.create_category(self.destination)
+        stale = Component.objects.select_related("project", "category").get(
+            pk=self.component.pk
+        )
+        earlier = stale.change_set.create(action=ActionEvents.LOCK, user=actor)
+        writer_pid: Queue[int] = Queue()
+
+        def write_history() -> int:
+            try:
+                pending = Change(component=stale, action=ActionEvents.LOCK, user=actor)
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_backend_pid()")
+                    writer_pid.put(cursor.fetchone()[0])
+                pending.save()
+                return pending.pk
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with transaction.atomic(), acting_user_context(actor):
+                self.component.project = self.destination
+                self.component.category = destination_category
+                self.component.save(update_fields=["project", "category"])
+                future = executor.submit(write_history)
+                try:
+                    pid = writer_pid.get(timeout=5)
+                except Empty:
+                    if future.done():
+                        future.result()
+                    self.fail("The history writer did not publish its backend PID")
+                deadline = monotonic() + 5
+                with connection.cursor() as cursor:
+                    while monotonic() < deadline:
+                        if future.done():
+                            future.result()
+                            self.fail(
+                                "The history writer finished before the move committed"
+                            )
+                        cursor.execute(
+                            "SELECT pg_backend_pid() = ANY(pg_blocking_pids(%s))", [pid]
+                        )
+                        if cursor.fetchone()[0]:
+                            break
+                        sleep(0.01)
+                    else:
+                        self.fail("The history writer did not wait for the move")
+            concurrent_id = future.result(timeout=10)
+        bulk = Change(component=stale, action=ActionEvents.LOCK, user=actor)
+        Change.objects.bulk_create([bulk])
+        original.delete()
+        self.assertCountEqual(
+            self.destination.change_set.filter(
+                pk__in=[earlier.pk, concurrent_id, bulk.pk],
+                category=destination_category,
+            ).values_list("pk", flat=True),
+            [earlier.pk, concurrent_id, bulk.pk],
+        )
+
+    def test_history_after_category_move_within_project(self) -> None:
+        actor = get_test_actor(self)
+        category = self.create_category(self.component.project)
+        for destination in (category, None):
+            with self.subTest(destination=destination), acting_user_context(actor):
+                stale = Component.objects.select_related("project", "category").get(
+                    pk=self.component.pk
+                )
+                self.component.category = destination
+                self.component.save(update_fields=["category"])
+                move = self.component.change_set.get(
+                    action=ActionEvents.MOVE_COMPONENT,
+                    old=stale.category.slug if stale.category else "",
+                    target=destination.slug if destination else "",
+                )
+                single = stale.change_set.create(action=ActionEvents.LOCK, user=actor)
+                bulk = Change(component=stale, action=ActionEvents.LOCK, user=actor)
+                Change.objects.bulk_create([bulk])
+                self.assertCountEqual(
+                    self.component.change_set.filter(
+                        pk__in=[move.pk, single.pk, bulk.pk], category=destination
+                    ).values_list("pk", flat=True),
+                    [move.pk, single.pk, bulk.pk],
+                )
+
+    def test_failed_move_rolls_back_history(self) -> None:
+        original_id = self.component.project_id
+        change = self.component.change_set.create(
+            action=ActionEvents.LOCK, user=get_test_actor(self)
+        )
+        self.component.project = self.destination
+        with (
+            self.fixture_actor_context(),
+            patch.object(
+                Component, "check_rename", side_effect=RuntimeError("rename failed")
+            ),
+            self.assertRaisesMessage(RuntimeError, "rename failed"),
+        ):
+            self.component.save(update_fields=["project"])
+        self.component.refresh_from_db()
+        change.refresh_from_db()
+        self.assertEqual(self.component.project_id, original_id)
+        self.assertEqual(change.project_id, original_id)
 
 
 class ComponentAlertConcurrencyTest(RepoTestMixin, TransactionTestCase):
@@ -2240,7 +2453,9 @@ class ComponentValidationTest(RepoTestCase):
             path, branch=GitRepository.default_branch, local=True
         )
         with repository.lock:
-            repository.set_committer("Test", "test@example.net")
+            repository.config_update(
+                ("user", "name", "Test"), ("user", "email", "test@example.net")
+            )
             pathlib.Path(path, "README.md").write_text("Unrelated\n", encoding="utf-8")
             repository.commit(
                 "Initial commit",
@@ -2586,7 +2801,6 @@ class ComponentPushOnUpdateTest(RepoTestCase):
                     "Upstream\n", encoding="utf-8"
                 )
             with repository.lock:
-                repository.set_committer("Test", "test@example.com")
                 repository.commit(
                     "Upstream", "Test <test@example.com>", timezone.now(), [filename]
                 )
@@ -2598,8 +2812,18 @@ class ComponentPushOnUpdateTest(RepoTestCase):
 
     def test_pushes_by_default(self) -> None:
         self.add_upstream_commit(translation=False)
-        self.assertTrue(self.component.do_update())
+        previous_head = self.component.repository.last_revision
+        actor = get_test_actor(self)
+        with acting_user_context(actor), self.captureOnCommitCallbacks(execute=True):
+            self.assertTrue(self.component.do_update())
         self.assertFalse(self.component.repo_needs_push())
+        merge = self.component.change_set.get(
+            action=ActionEvents.MERGE,
+            details__previous_head=previous_head,
+        )
+        self.assertEqual(merge.user, actor)
+        self.assertEqual(merge.author, actor)
+        self.assertEqual(merge.details["new_head"], self.component.local_revision)
 
     def test_upstream_change_does_not_push(self) -> None:
         self.disable_push_on_update()
@@ -3091,9 +3315,171 @@ class FileSyncPendingUnitOptimizationTest(ComponentTestCase):
         self.assertEqual(unit.details["disk_state"], disk_state)
 
 
+class AddNewLanguageTest(ComponentTestCase):
+    def create_component(self) -> Component:
+        return self.create_po_new_base(new_lang="add")
+
+    def test_add_language_validates_and_uses_base_under_lock(self) -> None:
+        language = Language.objects.get(code="fa")
+        get_base = self.component.get_new_base_filename
+        add_language = self.component.file_format_cls.add_language
+        base_lock_states: list[bool] = []
+
+        def get_locked_base() -> str | None:
+            base_lock_states.append(self.component.repository.lock.is_locked)
+            return get_base()
+
+        def add_from_base(*args, **kwargs) -> None:
+            self.assertTrue(base_lock_states[-1])
+            self.assertTrue(self.component.repository.lock.is_locked)
+            add_language(*args, **kwargs)
+
+        with (
+            patch.object(self.component, "get_new_base_filename", get_locked_base),
+            patch.object(
+                self.component.file_format_cls,
+                "add_language",
+                side_effect=add_from_base,
+            ) as add,
+        ):
+            translation = self.component.add_new_language(language, self.get_request())
+
+        add.assert_called_once()
+        self.assertIsNotNone(translation)
+
+
 class ExistingIntermediateLanguageFileTest(ComponentTestCase):
     def create_component(self) -> Component:
         return self.create_po_mono(new_lang="add")
+
+    def test_create_missing_template_holds_checkout_lock(self) -> None:
+        owner = self.component
+        linked = Component(
+            project=self.project,
+            repo=owner.get_repo_link_url(),
+            linked_component=owner,
+            source_language=owner.source_language,
+            file_format="po-mono",
+        )
+        for component in (owner, linked):
+            with self.subTest(saved=bool(component.pk)):
+                component.new_base = "po-mono/en.po"
+                component.intermediate = "po-mono/cs.po"
+                component.template = "po-mono/missing.po"
+
+                def check_path(filename, validate=component.check_file_is_valid):
+                    self.assertTrue(owner.repository.lock.is_locked)
+                    return validate(filename)
+
+                def check_write(*args, **kwargs):
+                    self.assertTrue(owner.repository.lock.is_locked)
+
+                def check_commit(**kwargs):
+                    self.assertTrue(owner.repository.lock.is_locked)
+
+                with (
+                    patch.object(
+                        component, "check_file_is_valid", side_effect=check_path
+                    ) as check,
+                    patch.object(
+                        component.file_format_cls,
+                        "add_language",
+                        side_effect=check_write,
+                    ) as add,
+                    patch.object(
+                        component, "commit_files", side_effect=check_commit
+                    ) as commit,
+                ):
+                    component.create_template_if_missing()
+
+                self.assertCountEqual(
+                    [pathlib.Path(args[0]).name for args, _ in check.call_args_list],
+                    ["missing.po", "en.po", "cs.po", "en.po"],
+                )
+                add.assert_called_once()
+                self.assertEqual(commit.call_count, int(bool(component.pk)))
+                self.assertFalse(owner.repository.lock.is_locked)
+
+    def test_eligibility_parses_template_and_base_under_read_lock(self) -> None:
+        component = self.component
+        component.new_base = "po-mono/en.po"
+        load_template = component.load_template_store
+        validate_base = component.file_format_cls.is_valid_base_for_new
+
+        def check_template():
+            self.assertTrue(component.repository.lock.is_read_locked)
+            return load_template()
+
+        def check_base(*args, **kwargs):
+            self.assertEqual(
+                component.repository.lock.is_read_locked, not kwargs["fast"]
+            )
+            return validate_base(*args, **kwargs)
+
+        with (
+            patch.object(
+                component, "load_template_store", side_effect=check_template
+            ) as template,
+            patch.object(
+                component.file_format_cls,
+                "is_valid_base_for_new",
+                side_effect=check_base,
+            ) as base,
+        ):
+            self.assertTrue(component.can_add_new_language(self.user, fast=True))
+            template.assert_not_called()
+            self.assertTrue(component.can_add_new_language(self.user))
+            template.assert_called_once()
+        self.assertEqual(base.call_count, 2)
+        self.assertFalse(component.repository.lock.is_read_locked)
+
+    def test_settings_validate_matches_and_parse_under_checkout_lock(self) -> None:
+        component = self.component
+        component.edit_template = True
+        matches = component.get_mask_matches
+        clean_files = component.clean_files
+
+        def check_lock() -> None:
+            self.assertTrue(component.repository.lock.is_read_locked)
+            self.assertEqual(
+                component.repository.lock.is_locked, bool(component.intermediate)
+            )
+
+        def check_matches(**kwargs):
+            check_lock()
+            return matches(**kwargs)
+
+        def check_files(filenames):
+            check_lock()
+            return clean_files(filenames)
+
+        with (
+            patch.object(
+                component, "get_mask_matches", side_effect=check_matches
+            ) as match,
+            patch.object(component, "clean_files", side_effect=check_files) as parse,
+        ):
+            component.clean()
+            component.intermediate = "po-mono/cs.po"
+            component.clean()
+        self.assertEqual(match.call_count, 2)
+        self.assertEqual(parse.call_count, 2)
+        self.assertFalse(component.repository.lock.is_read_locked)
+
+    def test_new_language_page_reports_busy_checkout(self) -> None:
+        repository_lock = self.component.repository.lock
+        error = WeblateLockTimeoutError(
+            "repository locked", lock=repository_lock.lock_object
+        )
+        self.client.force_login(self.user)
+        with patch.object(type(repository_lock), "read", side_effect=error):
+            response = self.client.get(
+                reverse("new-language", kwargs={"path": self.component.get_url_path()})
+            )
+
+        self.assertContains(
+            response, "Could not obtain the repository lock", status_code=423
+        )
 
     def test_existing_language_file_can_be_used_and_cleared_as_intermediate(
         self,
@@ -3225,15 +3611,29 @@ class ResetReapplyMissingTranslationFileTest(ComponentTestCase):
         def assert_file_restored_before_queue(*_args, **_kwargs) -> None:
             self.assertTrue(os.path.exists(filename))
 
-        with patch.object(
-            Component,
-            "queue_background_task",
-            autospec=True,
-            side_effect=assert_file_restored_before_queue,
-        ) as mock_queue:
+        can_restore = self.component.can_restore_missing_translation_file
+
+        def check_restore_under_lock() -> bool:
+            self.assertTrue(self.component.repository.lock.is_locked)
+            return can_restore()
+
+        with (
+            patch.object(
+                self.component,
+                "can_restore_missing_translation_file",
+                side_effect=check_restore_under_lock,
+            ) as check_restore,
+            patch.object(
+                Component,
+                "queue_background_task",
+                autospec=True,
+                side_effect=assert_file_restored_before_queue,
+            ) as mock_queue,
+        ):
             self.assertTrue(self.component.do_file_sync(self.get_request()))
 
         self.assertTrue(os.path.exists(filename))
+        check_restore.assert_called_once()
         mock_queue.assert_called_once()
         self.assertTrue(
             PendingUnitChange.objects.filter(
@@ -3709,6 +4109,12 @@ class ResetReapplyMissingTranslationFileTest(ComponentTestCase):
         self.prepare_missing_translation_file(self.de_translation)
         lock_states: list[bool] = []
 
+        get_filename = self.de_translation.get_filename
+
+        def get_locked_filename():
+            lock_states.append(self.component.repository.lock.is_locked)
+            return get_filename()
+
         def record_add_language(*args, **kwargs) -> None:
             lock_states.append(self.component.repository.lock.is_locked)
 
@@ -3718,6 +4124,9 @@ class ResetReapplyMissingTranslationFileTest(ComponentTestCase):
 
         self.assertFalse(self.component.repository.lock.is_locked)
         with (
+            patch.object(
+                self.de_translation, "get_filename", side_effect=get_locked_filename
+            ),
             patch.object(
                 self.component.file_format_cls,
                 "add_language",
@@ -3735,7 +4144,7 @@ class ResetReapplyMissingTranslationFileTest(ComponentTestCase):
                 self.de_translation, user=self.user
             )
 
-        self.assertEqual(lock_states, [True, True])
+        self.assertEqual(lock_states, [True, True, True])
 
     def test_restore_missing_translation_file_preserves_post_add_on_silent_commit(
         self,
@@ -3981,6 +4390,56 @@ class ResetDiscardRevisionTest(ComponentTestCase):
 
 
 class TranslationRemoveRevisionTest(ComponentTestCase):
+    def test_remove_reuses_prepared_message(self) -> None:
+        translation = self.component.translation_set.get(language_code="de")
+        message = translation.get_commit_message(
+            self.user.get_author_name(), self.component.effective_delete_message
+        )
+        with patch.object(
+            translation,
+            "get_commit_message",
+            side_effect=RepositoryTemplateError("delete message", "Changed context"),
+        ):
+            translation.remove(self.user, commit_message=message)
+        self.assertFalse(Translation.objects.filter(pk=translation.pk).exists())
+        self.assertEqual(
+            message.strip(),
+            self.component.repository.get_revision_info(
+                self.component.repository.get_last_revision()
+            )["message"].strip(),
+        )
+
+    def test_invalid_delete_message_preserves_translation(self) -> None:
+        translation = self.component.translation_set.get(language_code="de")
+        self.component.delete_message = "{% invalid %}"
+        self.component.inherit_delete_message = False
+        head = self.component.repository.last_revision
+        filename = get_optional_path(translation.get_filename())
+        with self.assertRaises(RepositoryTemplateError):
+            translation.remove(self.user)
+        self.assertTrue(Translation.objects.filter(pk=translation.pk).exists())
+        self.assertTrue(filename.exists())
+        self.assertEqual(self.component.repository.last_revision, head)
+
+    def test_remove_resolves_cached_filenames_under_checkout_lock(self) -> None:
+        translation = self.component.translation_set.get(language_code="de")
+        filename = translation.filenames[0]
+        repository = translation.component.repository
+        validate = translation.component.check_file_is_valid
+
+        def check_path(path):
+            self.assertTrue(repository.lock.is_locked)
+            return validate(path)
+
+        with patch.object(
+            translation.component, "check_file_is_valid", side_effect=check_path
+        ) as check:
+            translation.remove(self.user)
+
+        self.assertGreaterEqual(check.call_args_list.count(call(filename)), 2)
+        self.assertFalse(pathlib.Path(filename).exists())
+        self.assertFalse(repository.lock.is_locked)
+
     def test_remove_updates_stored_local_revision(self) -> None:
         translation = self.component.translation_set.get(language_code="de")
         self.component.store_local_revision()
@@ -4026,6 +4485,155 @@ class LastCommitLookupTest(ComponentTestCase):
 
 
 class UpdateBranchRevisionTest(ComponentTestCase):
+    def test_worktree_conflicts_leave_live_translation_downloadable(self) -> None:
+        repo = self.component.repository
+        root = pathlib.Path(repo.path)
+        conflict = root / "worktree-conflict.txt"
+        script = root / "worktree-script.bat"
+        attributes = root / ".gitattributes"
+        with repo.lock:
+            branch = repo.get_current_branch()
+            conflict.write_text("Base\n")
+            script.write_bytes(b"Base script\r\n")
+            with attributes.open("a", encoding="utf-8") as handle:
+                handle.write(f"\n/{script.name} -text\n")
+            repo.commit(
+                "Common base", files=[conflict.name, script.name, attributes.name]
+            )
+            repo.execute(["checkout", "--detach"], remote_op="none")
+            conflict.write_text("Upstream\n")
+            repo.commit("Upstream change", files=[conflict.name])
+            repo.execute(
+                ["update-ref", f"refs/remotes/{repo.get_remote_branch_name()}", "HEAD"],
+                remote_op="none",
+            )
+            repo.execute(["checkout", branch], remote_op="none")
+            conflict.write_text("Local\n")
+            script.write_bytes(b"Local script\r\n")
+            repo.commit("Local changes", files=[conflict.name, script.name])
+            original = repo.get_last_revision()
+
+        execute = GitUpdateWorktree.execute
+
+        def reproduce_abort_failure(worktree, args):
+            try:
+                return execute(worktree, args)
+            except RepositoryCommandError:
+                if args[0] == "merge":
+                    with (worktree.checkout / attributes.name).open(
+                        "a", encoding="utf-8"
+                    ) as handle:
+                        handle.write(f"/{script.name} text eol=crlf\n")
+                    scratch_script = worktree.checkout / script.name
+                    scratch_script.write_bytes(scratch_script.read_bytes())
+                    with self.assertRaisesRegex(
+                        RepositoryCommandError,
+                        "Entry 'worktree-script.bat' not uptodate",  # codespell:ignore uptodate
+                    ):
+                        execute(worktree, ["merge", "--abort"])
+                raise
+
+        self.client.force_login(self.user)
+        for method, action in (
+            ("merge", ActionEvents.FAILED_MERGE),
+            ("rebase", ActionEvents.FAILED_REBASE),
+        ):
+            with (
+                self.subTest(method=method),
+                patch.object(GitUpdateWorktree, "execute", reproduce_abort_failure),
+            ):
+                self.assertIsNone(
+                    self.component.update_branch(
+                        method=method, user=self.user, raise_update_errors=False
+                    )
+                )
+                change = self.component.change_set.get(action=action, user=self.user)
+                self.assertIn(conflict.name, change.details["status"])
+                alert = self.component.alert_set.get(name="MergeFailure")
+                self.assertIn(conflict.name, alert.details["error"])
+                self.assertEqual(repo.get_last_revision(), original)
+                self.assertIsNone(repo.get_interrupted_operation())
+                self.assertFalse(GitUpdateWorktree(repo).directory.exists())
+                response = self.client.get(
+                    reverse("download", kwargs=self.kw_translation)
+                )
+                self.addCleanup(response.close)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    b"".join(response.streaming_content),
+                    (root / self.translation.filename).read_bytes(),
+                )
+
+    def test_pull_imports_checkout_that_was_published_before_interruption(self) -> None:
+        repo = self.component.repository
+        worktree = GitUpdateWorktree(repo)
+        root = pathlib.Path(repo.path)
+        with repo.lock:
+            branch = repo.get_current_branch()
+            original = repo.get_last_revision()
+            repo.execute(["checkout", "--detach"], remote_op="none")
+            filename = self.translation.filename
+            with (root / filename).open("a", encoding="utf-8") as handle:
+                handle.write('\nmsgid "Recovered source"\nmsgstr "Recovered target"\n')
+            repo.commit("Upstream change", files=[filename])
+            result = repo.get_last_revision()
+            repo.execute(
+                ["update-ref", f"refs/remotes/{repo.get_remote_branch_name()}", result],
+                remote_op="none",
+            )
+            repo.execute(["checkout", branch], remote_op="none")
+            repo.merge()
+            # Simulate a worker stopping just after Git installed the result.
+            worktree.directory.mkdir(parents=True)
+            worktree.record_publication(Publication(branch, result))
+            self.assertEqual(self.component.local_revision, original)
+        with (
+            patch.object(self.component, "update_remote_branch", return_value=True),
+            patch.object(self.component, "push_if_needed") as push,
+        ):
+            self.assertTrue(self.component.do_update())
+        push.assert_not_called()
+        self.assertFalse(worktree.directory.exists())
+        self.assertEqual(self.component.local_revision, result)
+        self.assertEqual(
+            self.component.processed_revision, self.component.versioned_revision(result)
+        )
+        self.assertEqual(
+            self.translation.unit_set.get(source="Recovered source").target,
+            "Recovered target",
+        )
+
+    def test_branch_update_failure_history_uses_untranslated_message(self) -> None:
+        error = RepositoryInternalError(
+            1, "repository_branch_update_dirty", params={"paths": "README.md"}
+        )
+        with patch(
+            "weblate.trans.models.component.gettext",
+            side_effect=lambda message: f"Localized {message}",
+        ):
+            self.assertTrue(self.component.error_text(error).startswith("Localized "))
+            self.component.record_failed_branch_update(
+                ActionEvents.FAILED_MERGE, error, "previous", self.user
+            )
+        change = self.component.change_set.get(action=ActionEvents.FAILED_MERGE)
+        self.assertEqual(change.target, error.get_message())
+        self.assertEqual(change.details["error"], error.get_message())
+
+    def test_invalid_merge_message_does_not_start_or_abort_merge(self) -> None:
+        self.component.merge_message = "{% invalid %}"
+        self.component.inherit_merge_message = False
+        with (
+            override_settings(DEBUG=True),
+            patch.object(self.component.repository, "merge") as merge,
+            patch("weblate.utils.errors.record_error") as report,
+        ):
+            self.assertIsNone(
+                self.component.update_branch(method="merge", raise_update_errors=False)
+            )
+        merge.assert_not_called()
+        report.assert_not_called()
+        self.assertTrue(self.component.alert_set.filter(name="MergeFailure").exists())
+
     def test_update_branch_treats_stale_local_revision_as_update(self) -> None:
         current_head = self.component.repository.last_revision
         self.component.local_revision = ""
@@ -4592,6 +5200,32 @@ class ComponentJSONKeyFilterTest(ComponentKeyFilterTest):
 
 
 class ComponentRepoWebTestCase(FixtureTestCase):
+    def test_invalid_template_omits_link(self) -> None:
+        for template in ("{% invalid %}", "{{ filename|invalid }}"):
+            with self.subTest(template=template):
+                self.component.repoweb = template
+                self.assertIsNone(self.get_url())
+
+    def test_render_limit_omits_link(self) -> None:
+        self.component.repoweb = "https://example.com/{{ filename }}"
+        with patch(
+            "weblate.trans.models.component.render_template",
+            side_effect=TemplateSyntaxError("Template output exceeds its size limit."),
+        ) as render:
+            self.assertIsNone(self.get_url())
+        render.assert_called_once()
+
+    def test_unexpected_render_failure_propagates(self) -> None:
+        self.component.repoweb = "https://example.com/{{ filename }}"
+        with (
+            patch(
+                "weblate.trans.models.component.render_template",
+                side_effect=RuntimeError("bug"),
+            ),
+            self.assertRaisesMessage(RuntimeError, "bug"),
+        ):
+            self.get_url()
+
     def get_url(self) -> str | None:
         return self.component.get_repoweb_link("test.py", "42", user=self.user)
 

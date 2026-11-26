@@ -35,8 +35,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-13 01:19-0600\n"
-"PO-Revision-Date: 2026-11-15 03:51+0000\n"
+"POT-Creation-Date: 2026-11-19 18:05-0600\n"
+"PO-Revision-Date: 2026-11-20 22:06+0000\n"
 "Last-Translator: Hosted Weblate user 54392 "
 "<hamburger2048@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
@@ -1270,6 +1270,20 @@ msgid ""
 "This invitation can be accepted only by the e-mail address chosen by the "
 "inviter; it can't be used by your account."
 msgstr "此邀请只能由邀请者选择的电子邮件地址接受；您的账户无法使用它。"
+
+#, python-brace-format
+msgid ""
+"Your e-mail no longer belongs to a verified account, it has been changed to "
+"{0}."
+msgstr "您的电子邮件地址不再属于已验证账户，已更改为 {0}。"
+
+msgid ""
+"Your account e-mail is no longer verified and has been removed. Add and "
+"verify an e-mail address to recover your password, then select it as your "
+"account e-mail in Account settings to receive notifications."
+msgstr ""
+"您的账户电子邮箱不再是已验证状态并已被删除。添加并验证一个电子邮件地址来恢复"
+"您的密码，然后在账户设置中将它选为您的账户电子邮箱来接收通知。"
 
 msgid ""
 "Your e-mail address has been added. You can now select it as your account e-"
@@ -3678,6 +3692,16 @@ msgid ""
 "Remove the component from project teams before moving it to another project."
 msgstr "在把部件移动到别的项目前将其从项目团队中删除。"
 
+msgid ""
+"Remove the component from its teams before deleting it. Deleting the last "
+"assigned component would expand the team's access."
+msgstr "删除部件前从其团队中删除它。删除最后一个已分配的部件会扩展团队的权限。"
+
+msgid ""
+"Remove the component list from its teams before deleting it. Deleting the "
+"last assigned component list could expand a team's access."
+msgstr "删除部件列表前从其团队中删除它。删除最后分配的部件列表会扩展团队的权限。"
+
 msgid "Roles"
 msgstr "角色"
 
@@ -4361,6 +4385,9 @@ msgstr "账单"
 
 msgid "Billing event"
 msgstr "计费事件"
+
+msgid "Project has no components."
+msgstr "项目没有部件。"
 
 msgid "monthly"
 msgstr "每月"
@@ -6223,9 +6250,6 @@ msgstr "复数公式"
 msgid "Plural type"
 msgstr "复数类型"
 
-msgid "Example counts for this plural form."
-msgstr "该复数形式的示例数。"
-
 msgid "Singular"
 msgstr "单数形式"
 
@@ -7221,6 +7245,13 @@ msgstr "读取你的电子邮件地址"
 
 msgid "Read the version of the legal documents you accepted"
 msgstr "读取你接受的法律文档的版本"
+
+msgid ""
+"When the linked file changes, Weblate can replace the screenshot with the "
+"repository image. Repository access is required to change this path."
+msgstr ""
+"当关联的文件更改时，Weblate 可以用仓库图像替换屏幕截图。需要仓库权限才能更改"
+"这个路径。"
 
 msgid "Image is too big."
 msgstr "图片太大。"
@@ -9463,6 +9494,16 @@ msgid ""
 "above or purchase a subscription."
 msgstr "该订阅不符合自由套餐的要求，请修复上述错误或购买订阅。"
 
+#, python-format
+msgid ""
+"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+msgstr "按 %(date)s 解决下面的问题来保留您项目的自由软件托管。"
+
+msgid ""
+"Weblate locks existing components for translation when it issues this "
+"warning. Project maintainers can unlock them."
+msgstr "Weblate 发布此警告时会锁定翻译的现有部件。项目维护者可以解锁它们。"
+
 msgid "Customer"
 msgstr "客户"
 
@@ -10902,6 +10943,13 @@ msgstr "项目仍然存在，但下次付款需要手动进行。"
 #. Translators: e-mail subject
 msgid "Recurring payment will be disabled for inactive projects"
 msgstr "将对不活跃项目禁用循环付款"
+
+msgid "Review Libre hosting conditions"
+msgstr "查看自由软件托管条件"
+
+#, python-format
+msgid "Libre hosting removal warning for %(project)s"
+msgstr "%(project)s 的自由软件托管删除警告"
 
 msgid "Translation change"
 msgstr "译文的变化"
@@ -12676,6 +12724,9 @@ msgid ""
 "maintenance of Weblate itself."
 msgstr "如果希望给予更多，可选的捐赠资助 Weblate 自身的开发和维护。"
 
+msgid "Example counts for this plural form."
+msgstr "该复数形式的示例数。"
+
 msgid ""
 "The maximal string length is determined from the source string or flags."
 msgstr "最大字符串长度由源字符串或标记确定。"
@@ -12708,12 +12759,11 @@ msgstr ""
 msgid "Source code repository"
 msgstr "源代码仓库"
 
-#, python-format
-msgid "This component is linked to the %(target)s repository."
-msgstr "此部件链接到 %(target)s 仓库。"
-
 msgid "Repository URL copied to clipboard."
 msgstr "仓库 URL 已复制到剪贴板。"
+
+msgid "Linked component"
+msgstr "关联的部件"
 
 msgid "Repository branch"
 msgstr "仓库分支"
@@ -13133,6 +13183,9 @@ msgstr "复数形式：%(source_description)s"
 msgid "Plurals"
 msgstr "复数形式"
 
+msgid "No integer examples found"
+msgstr "未找到整数示例"
+
 msgid "First"
 msgstr "第一个"
 
@@ -13373,8 +13426,8 @@ msgid "Community"
 msgstr "社区"
 
 #, python-format
-msgid "Translate %(object)s using %%23Weblate at %(share_url)s!"
-msgstr "在 %(share_url)s 使用 %%23Weblate 翻译 %(object)s !"
+msgid "Translate %(object)s using #Weblate at %(share_url)s!"
+msgstr "在 %(share_url)s 使用 #Weblate 翻译 %(object)s !"
 
 msgid "Share on Bluesky"
 msgstr "分享到 Bluesky"
@@ -13984,12 +14037,12 @@ msgstr "该部件包含多个重复的译文字符串。"
 msgid "Source"
 msgstr "原文"
 
+msgid "Remove duplicate strings"
+msgstr "删除重复字符串"
+
 #, python-format
 msgid "Remove duplicate strings from %(language)s (%(filename)s)"
 msgstr "从 %(language)s 中删除重复字符串（%(filename)s）"
-
-msgid "Remove duplicate strings"
-msgstr "删除重复字符串"
 
 msgid ""
 "Please fix this by removing duplicated strings with same identifier from the "
@@ -14879,10 +14932,6 @@ msgstr "这条字符串由 %(author)s 自动翻译。"
 msgid "Add term to glossary"
 msgstr "向术语表添加术语"
 
-#, python-format
-msgid "Browse glossary %(name)s"
-msgstr "浏览 %(name)s 术语表"
-
 msgid "Browse glossary"
 msgstr "浏览术语表"
 
@@ -14930,6 +14979,14 @@ msgstr "上次更新"
 #. Translators: Label for timestamp when the source string was first imported into Weblate.
 msgid "Source string age"
 msgstr "源字符串添加时间"
+
+#, python-format
+msgid "%(filename)s, line %(line)s"
+msgstr "%(filename)s，第 %(line)s 行"
+
+#, python-format
+msgid "line %(line)s"
+msgstr "第 %(line)s 行"
 
 #, python-format
 msgid "%(filename)s, string %(position)s"
@@ -16413,11 +16470,11 @@ msgstr "重复检查名。"
 msgid "Referenced category does not exist."
 msgstr "引用的类别不存在。"
 
-msgid "Component filename does not match its category and slug."
-msgstr "部件文件名不匹配其类别和标识串。"
-
 msgid "Duplicate component slug."
 msgstr "重复部件标识串。"
+
+msgid "Component filename does not match its category and slug."
+msgstr "部件文件名不匹配其类别和标识串。"
 
 msgid "Translation revision has an invalid format."
 msgstr "翻译修改有一个无效的格式。"
@@ -16656,6 +16713,9 @@ msgstr "待接受的建议"
 msgid "Needs review"
 msgstr "需要复查"
 
+msgid "The source and destination checkouts must be different."
+msgstr "原文和目标 checkout 必须不同。"
+
 msgid "This component does not exist or you cannot access it."
 msgstr "这个部件不存在或你无法访问它。"
 
@@ -16679,6 +16739,10 @@ msgstr "我可以操作的项目"
 
 msgid "Discovery configuration"
 msgstr "发现配置"
+
+#, python-format
+msgid "Could not render %(setting)s template: %(error)s"
+msgstr "无法渲染 %(setting)s 模板：%(error)s"
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -18552,6 +18616,9 @@ msgstr "如果留空，则此设置将从项目继承。"
 msgid "Use the secondary language configured in the category or project."
 msgstr "使用类别或项目中配置的第二语言。"
 
+msgid "The linked repository path is ambiguous."
+msgstr "关联的仓库路径不明确。"
+
 msgid ""
 "Could not verify the SSH host key. Please add it on the SSH page in the "
 "admin interface."
@@ -18812,6 +18879,9 @@ msgid ""
 msgstr ""
 "不用合并请求进行推送需要仓库的写入权限。配置含凭证的推送 URL，或使用 SSH 仓"
 "库 URL。"
+
+msgid "Version control system cannot be changed to this backend."
+msgstr "无法将版本控制系统更改为这个后端。"
 
 msgid "The file mask is too complex and took too long to evaluate."
 msgstr "文件掩码太复杂，求值时间太长。"
@@ -19340,6 +19410,10 @@ msgstr "长破折号"
 msgid "User configured character: {}"
 msgstr "用户配置的字符：{}"
 
+#, python-format
+msgid "Changes committed, but could not push the repository: %s"
+msgstr "已提交更改，但无法推送仓库：%s"
+
 msgid "Repository operation could not be completed because it remained locked."
 msgstr "无法完成仓库操作，因其仍为锁定状态。"
 
@@ -19442,6 +19516,10 @@ msgstr "字符串 ID %s"
 
 msgid "This language is used for source strings."
 msgstr "该语言用于源字符串。"
+
+#, python-format
+msgid "This component is linked to the %(target)s repository."
+msgstr "此部件链接到 %(target)s 仓库。"
 
 msgid "Fix this component to clear its diagnostics."
 msgstr "修复此部件以清除其诊断信息。"
@@ -20135,6 +20213,12 @@ msgctxt "Status widget name"
 msgid "Vertical language bar chart"
 msgstr "垂直语言条形图"
 
+msgid "Sort languages by"
+msgstr "语言排序依据"
+
+msgid "Translation percentage"
+msgstr "翻译比例"
+
 msgctxt "Status widget name"
 msgid "Horizontal language bar chart"
 msgstr "水平语言条形图"
@@ -20464,18 +20548,6 @@ msgstr "无效的已存储的参数值。"
 msgid "Parameters must be a dictionary of key-value pairs."
 msgstr "参数必须是键值对的字典。"
 
-msgid "Template output exceeds its size limit."
-msgstr "模板输出超过了其大小限制。"
-
-msgid "Template rendering failed or exceeded its resource limits."
-msgstr "模板渲染失败或超出了其资源限制。"
-
-msgid "Oversized template response."
-msgstr "过大的模板响应。"
-
-msgid "Invalid template rendering response."
-msgstr "无效的模板渲染响应。"
-
 msgid "Could not render template: {}"
 msgstr "无法渲染模版：{}"
 
@@ -20484,14 +20556,14 @@ msgid ""
 "instead."
 msgstr "该格式字符串已不再支持，请改用模板语言。"
 
-msgid "Template value exceeds its size limit."
-msgstr "模板值超过了其大小限制。"
+msgid "Template context exceeds its size limit."
+msgstr "模板上下文超出了其大小限制。"
 
 msgid "Template context is nested too deeply."
 msgstr "模板上下文嵌套太深。"
 
-msgid "Template context exceeds its size limit."
-msgstr "模板上下文超出了其大小限制。"
+msgid "Unsupported nonfinite template context value."
+msgstr "不支持的非限定性模板上下文值。"
 
 msgid "Unsupported template context key."
 msgstr "不支持的模板上下文键。"
@@ -20499,30 +20571,279 @@ msgstr "不支持的模板上下文键。"
 msgid "Unsupported template context value."
 msgstr "不支持的模板上下文值。"
 
+msgid "Template value exceeds its size limit."
+msgstr "模板值超过了其大小限制。"
+
+msgid "Template text is not valid UTF-8."
+msgstr "模板文本不是有效的 UTF-8。"
+
+#, python-format
+msgid "Tag \"%(name)s\""
+msgstr "“%(name)s” 标签"
+
+msgid "Invalid template syntax."
+msgstr "无效的模板语法。"
+
+msgid "Undefined template variable."
+msgstr "未定义的模板变量。"
+
+msgid "Text is not valid UTF-8."
+msgstr "文本不是有效的 UTF-8。"
+
+msgid "Division by zero is not supported."
+msgstr "不支持把0作为分母。"
+
+msgid "Numeric value is too large for this operation."
+msgstr "这个操作的数字值太大。"
+
+msgid "Numeric operation failed."
+msgstr "数字操作失败。"
+
+msgid "Value or argument has an unsupported type."
+msgstr "值或变量有一个不支持的类型。"
+
+msgid "Value or argument is incomplete or out of range."
+msgstr "值或变量不完整或超出范围。"
+
+msgid "Value or argument has an invalid format."
+msgstr "值或变量有一个无效的格式。"
+
+#, python-format
+msgid "%(operation)s: %(message)s"
+msgstr "%(operation)s: %(message)s"
+
+#, python-format
+msgid "Line %(line)d: %(message)s"
+msgstr "第 %(line)d 行：%(message)s"
+
 msgid "Template rendering exceeded its time limit."
 msgstr "模板渲染超出了其时间限制。"
+
+#, python-format
+msgid "Template exceeds the operation limit of %(limit)d."
+msgstr "模板超出了 %(limit)d 个操作的限制。"
+
+#, python-format
+msgid "Template exceeds the cumulative work limit of %(limit)d bytes."
+msgstr "翻译文件超出了累计的工作限制 %(limit)d 字节。"
+
+#, python-format
+msgid "Template value exceeds the size limit of %(limit)d bytes."
+msgstr "模板值超过了大小限制 %(limit)d 字节。"
+
+msgid "Template value must be a supported scalar."
+msgstr "模板值必须是受支持的数量。"
+
+msgid "Integer exceeds the numeric limit of 4096 bits."
+msgstr "整数超出了 4096 比特的数字限制。"
+
+msgid "Nonfinite numbers are not supported."
+msgstr "不支持非限定性数字。"
+
+#, python-format
+msgid "Filter \"%(name)s\""
+msgstr "“%(name)s” 筛选器"
+
+#, python-format
+msgid "Template exceeds the filter application limit of %(limit)d."
+msgstr "模板超出了 %(limit)d 的筛选器应用限制。"
 
 msgid "Template rendering exceeded its loop limit."
 msgstr "模板渲染超出了其循环限制。"
 
-msgid "Template intermediate value exceeds its size limit."
-msgstr "模板中间值超出了其大小限制。"
+msgid "Attribute access and method calls are not supported."
+msgstr "不支持属性访问和方法调用。"
 
-msgid "Template replacement exceeds its size limit."
-msgstr "模板替换超出了其大小限制。"
+msgid "Index exceeds the length limit of 128 characters."
+msgstr "索引超出了 128 个字符的长度限制。"
 
-msgid "Template padding exceeds its size limit."
-msgstr "模板填充超出了其大小限制。"
+msgid "Translated template literals are not supported."
+msgstr "不支持翻译好的模板字面量。"
 
-msgid "Template formatting exceeds its size limit."
-msgstr "模板格式超出了其大小限制。"
+msgid "Invalid filter."
+msgstr "无效筛选器。"
 
-msgid "Template join exceeds its size limit."
-msgstr "模板连接超出了其大小限制。"
+msgid "Identity comparisons require None, True, or False."
+msgstr "身份比较需要 None、True 或 False。"
+
+msgid "This condition operator is not supported."
+msgstr "不支持这个条件操作符。"
+
+msgid "Template output exceeds its size limit."
+msgstr "模板输出超过了其大小限制。"
+
+msgid "Loops require a list, string, dictionary, or dictionary view."
+msgstr "循环需要列表、词典或词典视图。"
+
+msgid "Loop unpacking requires a list, tuple, string, or dictionary."
+msgstr "循环解包需要列表、元组、字符串或词典。"
+
+msgid "Loop value cannot be unpacked into its variables."
+msgstr "循环值无法被解包进其变量。"
+
+msgid "This template tag is not supported."
+msgstr "不支持这个模板标签。"
+
+msgid "This template node is not supported."
+msgstr "不支持这个模板节点。"
+
+msgid "Replacement requires string values and arguments."
+msgstr "替换需要字符串值和变量。"
+
+#, python-format
+msgid "Replacement exceeds the intermediate size limit of %(limit)d bytes."
+msgstr "替换超出了中间大小限制 %(limit)d 字节。"
 
 #, python-format
 msgid "Undefined variable: \"%s\""
 msgstr "未定义的变量：“%s”"
+
+msgid "This filter requires scalar values and arguments."
+msgstr "此筛选器要求数量值和变量。"
+
+#, python-format
+msgid "Intermediate value would exceed the size limit of %(limit)d bytes."
+msgstr "中间值会超出大小限制 %(limit)d 字节。"
+
+msgid "Numeric input exceeds the conversion limit of 1240 characters."
+msgstr "数字输入超出了 1240 个字符的转换限制。"
+
+msgid "Decimal exceeds the numeric conversion limit."
+msgstr "十进小数超出了数字转换限制。"
+
+msgid "This filter requires strings."
+msgstr "这个筛选器要求字符串。"
+
+msgid "Choices must be a string."
+msgstr "选项必须是字符串。"
+
+msgid "Length requires a list, string, dictionary, or dictionary view."
+msgstr "长度需要列表、字符串、词典或词典视图。"
+
+msgid "This filter requires a list, tuple, or string."
+msgstr "此筛选器要求列表、元组或字符串。"
+
+msgid "Slicing requires a list, tuple, or string."
+msgstr "Slicing 要求列表、元组或字符串。"
+
+msgid "Slice argument exceeds the length limit of 128 characters."
+msgstr "Slice 变量超出了 128 个字符的长度限制。"
+
+msgid ""
+"Joining requires an iterable and a string separator with escaping disabled."
+msgstr "Joining 要求可迭代对象和禁用了转义的字符串分隔符。"
+
+msgid "Joining requires string elements."
+msgstr "Joining 需要字符串元素。"
+
+#, python-format
+msgid "Joined value would exceed the size limit of %(limit)d bytes."
+msgstr "合并值会超出 %(limit)d 个字节的大小限制。"
+
+msgid "Sequence escaping requires a list, tuple, or string."
+msgstr "序列转义要求列表、元组或字符串。"
+
+msgid "Sequence escaping requires scalar elements."
+msgstr "序列转义要求数字元素。"
+
+msgid "Date formatting requires a date, time, string, or None."
+msgstr "日期格式调整需要日期、时间、字符串或 None。"
+
+msgid "Date format must be a string or None."
+msgstr "日期格式必须是字符串或 None。"
+
+msgid "Time comparison requires a date, time, string, or None."
+msgstr "时间比较需要日期、时间、字符串或 None。"
+
+msgid "Time comparison argument must be a date or None."
+msgstr "时间比较变量必须是日期或 None。"
+
+msgid "Concatenation requires sequences of the same type."
+msgstr "Concatenation 要求一连串相同类型的内容。"
+
+msgid "Plural suffixes must be a string."
+msgstr "复数后缀必须是字符串。"
+
+msgid "Precision argument exceeds the length limit of 128 characters."
+msgstr "精度变量超出了 128 个字符的长度限制。"
+
+msgid "Formatting precision exceeds the limit of 1000 places."
+msgstr "格式精度超过了 1000 位的限制。"
+
+msgid "Format must be a string of at most 128 characters."
+msgstr "格式必须是最多 128 个字符的字符串。"
+
+msgid ""
+"Format must contain one supported conversion without mapping keys or dynamic "
+"widths."
+msgstr "格式必须包含一个没有映射键或动态宽度的支持的转换。"
+
+msgid "Nested template delimiters are not supported."
+msgstr "不支持嵌套的模板定界符。"
+
+msgid "Unclosed template token."
+msgstr "未解决的模板令牌。"
+
+#, python-format
+msgid "Template token exceeds the size limit of %(limit)d bytes."
+msgstr "模板令牌超出了 %(limit)d 个字节的大小限制。"
+
+msgid "Template tokens cannot span multiple lines."
+msgstr "模板标记不能跨越多行。"
+
+#, python-format
+msgid "Template exceeds the parsing limit of %(limit)d tokens."
+msgstr "模板超出了 %(limit)d 个令牌的解析限制。"
+
+#, python-format
+msgid "Template exceeds the parsing limit of %(limit)d filters."
+msgstr "模板超出了 %(limit)d 个筛选器的解析限制。"
+
+#, python-format
+msgid "Template exceeds the parsing work limit of %(limit)d units."
+msgstr "模板超出了 %(limit)d 个单元的解析工作限制。"
+
+#, python-format
+msgid "Unclosed template tag \"%(tag)s\"."
+msgstr "未关闭的模板标签 \"%(tag)s\"。"
+
+msgid "Template tag is empty."
+msgstr "模板标签为空。"
+
+#, python-format
+msgid "Condition exceeds the parsing limit of %(limit)d terms."
+msgstr "Condition 超出了 %(limit)d 个条款的解析限制。"
+
+#, python-format
+msgid "Template exceeds the nesting limit of %(limit)d levels."
+msgstr "模板超出了 %(limit)d 层的嵌套限制。"
+
+#, python-format
+msgid "Unexpected closing tag \"%(tag)s\"."
+msgstr "意外的结束标签 \"%(tag)s\"。"
+
+#, python-format
+msgid "Tag \"%(tag)s\" requires an enclosing \"%(parent)s\" tag."
+msgstr "\"%(tag)s\" 标签需要前后闭合的 \"%(parent)s\" 标签。"
+
+#, python-format
+msgid "Unsupported template tag \"%(tag)s\"."
+msgstr "不支持的模板标签 “%(tag)s”。"
+
+msgid "Unsupported template tag."
+msgstr "不支持的模板标签。"
+
+#, python-format
+msgid "Serialized data exceeds the nesting limit of %(limit)d."
+msgstr "序列化数据超出了 %(limit)d 的嵌套限制。"
+
+#, python-format
+msgid "Serialization exceeds the intermediate size limit of %(limit)d bytes."
+msgstr "序列化超出了 %(limit)d 个字节的中间大小限制。"
+
+#, python-format
+msgid "Serialized value exceeds the size limit of %(limit)d bytes."
+msgstr "序列化的值超出了 %(limit)d 个字节的大小限制。"
 
 #, python-format
 msgid ""
@@ -22061,6 +22382,28 @@ msgid "The workspace has been removed."
 msgstr "删除了工作区。"
 
 #, python-format
+#~ msgid "Browse glossary %(name)s"
+#~ msgstr "浏览 %(name)s 术语表"
+
+#~ msgid "Template rendering failed or exceeded its resource limits."
+#~ msgstr "模板渲染失败或超出了其资源限制。"
+
+#~ msgid "Oversized template response."
+#~ msgstr "过大的模板响应。"
+
+#~ msgid "Invalid template rendering response."
+#~ msgstr "无效的模板渲染响应。"
+
+#~ msgid "Template replacement exceeds its size limit."
+#~ msgstr "模板替换超出了其大小限制。"
+
+#~ msgid "Template padding exceeds its size limit."
+#~ msgstr "模板填充超出了其大小限制。"
+
+#~ msgid "Template formatting exceeds its size limit."
+#~ msgstr "模板格式超出了其大小限制。"
+
+#, python-format
 #~ msgid ""
 #~ "Fedora Messaging publisher service was unavailable; the connection will "
 #~ "be recreated on the next attempt: %(error)s"
@@ -23554,9 +23897,6 @@ msgstr "删除了工作区。"
 #~ msgid "Renamed project"
 #~ msgstr "重命名了项目"
 
-#~ msgid "Renamed component"
-#~ msgstr "重命名了部件"
-
 #~ msgctxt "Name of event in the history"
 #~ msgid "New string to translate"
 #~ msgstr "要翻译的新字符串"
@@ -24960,9 +25300,6 @@ msgstr "删除了工作区。"
 #~| msgid "Repository"
 #~ msgid "Backup pepository"
 #~ msgstr "代码库"
-
-#~ msgid "Your languages"
-#~ msgstr "您的语言"
 
 #~ msgid "Fulltext"
 #~ msgstr "全文匹配"
@@ -27390,9 +27727,6 @@ msgstr "删除了工作区。"
 
 #~ msgid "First name"
 #~ msgstr "名字"
-
-#~ msgid "Username needs to have at least five characters."
-#~ msgstr "用户名至少要 5 个字符。"
 
 #~ msgid ""
 #~ "Your profile has been migrated, you might want to adjust preferences."

@@ -43,7 +43,12 @@ from django.utils.translation import get_language, gettext, gettext_lazy
 from translation_finder import DiscoveryResult, discover
 
 from weblate.accounts.models import AuditLog
-from weblate.auth.models import Group, User
+from weblate.auth.models import (
+    BOT_NOREPLY_EMAIL_SUFFIX,
+    PROJECT_BOT_USERNAME_PREFIX,
+    Group,
+    User,
+)
 from weblate.auth.utils import (
     validate_admin_team_assignment,
     validate_team_assignable_user,
@@ -589,8 +594,10 @@ class PluralTextarea(forms.Textarea):
             textarea = super().render(fieldname, val, attrs, renderer, **kwargs)
             # Label for plural
             label = lang_label
+            plural_examples = ""
             if show_plural_labels:
-                label = format_html("{}, {}", label, plural.get_plural_label(idx))
+                label = format_html("{}, {}", label, plural.get_plural_name(idx))
+                plural_examples = plural.format_plural_examples(idx)
             elif translation.component.is_multivalue and idx > 0:
                 label = format_html("{}, {}", label, gettext("Alternative translation"))
             ret.append(
@@ -600,6 +607,8 @@ class PluralTextarea(forms.Textarea):
                         "toolbar": self.get_toolbar(lang, fieldid, unit, idx, source),
                         "fieldid": fieldid,
                         "label": label,
+                        "show_plural_label": show_plural_labels,
+                        "plural_examples": plural_examples,
                         "textarea": textarea,
                         "max_length": attrs["data-max"],
                         "length": len(val),
@@ -851,12 +860,43 @@ class TranslationForm(UnitForm):
         else:
             self.fields["review"].widget = forms.HiddenInput()
         if component.is_glossary:
+            self.can_save_explanation = not component.locked and (
+                user_can_edit or user.has_perm("meta:unit.flag", translation)
+            )
+            if not self.can_save_explanation:
+                self.fields["explanation"].widget = forms.Textarea(
+                    attrs={"readonly": True, "dir": "auto"}
+                )
+                if user.has_perm("comment.add", translation):
+                    self.fields["explanation"].help_text = gettext(
+                        "To propose an explanation change, leave a comment."
+                    )
             if unit.is_source:
                 self.fields["explanation"].label = gettext("Source string explanation")
             else:
                 self.fields["explanation"].label = gettext("Translation explanation")
         else:
             self.fields["explanation"].widget = forms.HiddenInput()
+
+    def clean_explanation(self) -> str:
+        explanation = self.cleaned_data["explanation"]
+        if (
+            self.unit.translation.component.is_glossary
+            and "suggest" in self.data
+            and "explanation" in self.data
+            and normalize_newlines(explanation)
+            != normalize_newlines(self.unit.explanation.strip())
+        ):
+            message = gettext(
+                "Suggestions can only change the translation. "
+                "To suggest a translation, restore the original explanation."
+            )
+            if self.can_save_explanation:
+                message += " " + gettext(
+                    "To save the explanation directly, use Save and stay."
+                )
+            raise ValidationError(message)
+        return explanation
 
     def clean(self) -> None:
         super().clean()
@@ -1163,7 +1203,7 @@ class SearchForm(forms.Form):
                     allow_save=True,
                 ),
                 Field("sort_by", template="snippets/sort-field.html"),
-                css_class="btn-toolbar",
+                css_class="btn-toolbar column-gap-3",
                 role="toolbar",
             ),
             ContextDiv(
@@ -1545,7 +1585,7 @@ class AutoForm(forms.Form):
         else:
             try:
                 result = self.components.get_by_path(component)
-            except Component.DoesNotExist as error:
+            except (Component.DoesNotExist, Component.MultipleObjectsReturned) as error:
                 raise ValidationError(gettext("Component not found!")) from error
         if (
             isinstance(self.obj, Component)
@@ -2553,6 +2593,21 @@ class ProjectDocsMixin(FieldDocsMixin):
         return ("admin/projects", f"project-{field.name.replace('_', '-')}")
 
 
+class ModelFieldErrorsMixin(forms.Form):
+    """Surface model errors for settings outside the form."""
+
+    def add_error(self, field: str | None, error) -> None:
+        if not isinstance(error, ValidationError):
+            error = ValidationError(error)
+        if field is None and hasattr(error, "error_dict"):
+            mapped_errors: dict[str, list[ValidationError]] = defaultdict(list)
+            for name, field_errors in error.error_dict.items():
+                target = name if name in self.fields else NON_FIELD_ERRORS
+                mapped_errors[target].extend(field_errors)
+            error = ValidationError(mapped_errors)
+        super().add_error(field, error)
+
+
 class HiddenFieldErrorsMixin(forms.Form):
     """Surface validation errors attached to hidden fields."""
 
@@ -2844,17 +2899,10 @@ class ComponentSettingsForm(
                 template="layout/pills.html",
             )
         )
-        vcses: set[str] = {
-            identifier
-            for identifier in VCS_REGISTRY.git_based
-            if VCS_REGISTRY[identifier].manual_component_creation
-            or identifier == self.instance.vcs
-        }
-        if self.instance.vcs not in VCS_REGISTRY.git_based:
-            vcses = {self.instance.vcs}
-        self.fields["vcs"].choices = [
-            c for c in self.fields["vcs"].choices if c[0] in vcses
-        ]
+        vcses = VCS_REGISTRY.allowed_component_vcs_choices(self.instance.vcs)
+        vcs_field = cast("forms.ChoiceField", self.fields["vcs"])
+        vcs_choices = cast("list[tuple[str, object]]", vcs_field.choices)
+        vcs_field.choices = [choice for choice in vcs_choices if choice[0] in vcses]
         vcs_backend = VCS_REGISTRY.get(self.instance.vcs)
         if vcs_backend is not None and vcs_backend.component_lock_fields:
             # Integration-backed repository settings are managed by the
@@ -3006,10 +3054,14 @@ class ComponentCreateForm(
             "vcs_params": VCSParamsField,
         }
 
-    def __init__(self, request: AuthenticatedHttpRequest, *args, **kwargs) -> None:
+    def __init__(
+        self, request: AuthenticatedHttpRequest, *args, source_query=None, **kwargs
+    ) -> None:
         source_component = None
+        if source_query is None:
+            source_query = request.GET
         if (
-            source_component_text := request.GET.get("source_component")
+            source_component_text := source_query.get("source_component")
         ) and "file_format" in kwargs["initial"]:
             try:
                 source_component_id = int(source_component_text)
@@ -3409,7 +3461,9 @@ class ComponentDocCreateForm(ComponentProjectForm):
         super().__init__(*args, **kwargs)
 
 
-class ComponentInitCreateForm(CleanRepoMixin, ComponentProjectForm):
+class ComponentInitCreateForm(
+    ModelFieldErrorsMixin, CleanRepoMixin, ComponentProjectForm
+):
     """Component creation form."""
 
     vcs = forms.ChoiceField(
@@ -3439,11 +3493,10 @@ class ComponentInitCreateForm(CleanRepoMixin, ComponentProjectForm):
         super().__init__(*args, **kwargs)
         # Integration-backed backends are selected by provider import flows,
         # not manually from the generic VCS chooser.
-        self.fields["vcs"].choices = [
-            choice
-            for choice in self.fields["vcs"].choices
-            if VCS_REGISTRY[choice[0]].manual_component_creation
-        ]
+        allowed = VCS_REGISTRY.allowed_component_vcs_choices()
+        vcs_field = cast("forms.ChoiceField", self.fields["vcs"])
+        vcs_choices = cast("list[tuple[str, object]]", vcs_field.choices)
+        vcs_field.choices = [choice for choice in vcs_choices if choice[0] in allowed]
 
     def clean_instance(self, data) -> None:
         params = copy.copy(data)
@@ -3486,7 +3539,7 @@ class ComponentInitCreateForm(CleanRepoMixin, ComponentProjectForm):
             linked_component = (
                 Component.objects.get_linked(repo) if repo is not None else None
             )
-        except Component.DoesNotExist:
+        except (Component.DoesNotExist, Component.MultipleObjectsReturned):
             linked_component = None
         if linked_component is not None and self.request.user.has_perm(
             "component.edit", linked_component
@@ -3610,7 +3663,7 @@ class ComponentDiscoverForm(ComponentInitCreateForm):
 
 
 class ComponentRenameForm(
-    ManagedProjectFormMixin, SettingsBaseForm, ComponentDocsMixin
+    ModelFieldErrorsMixin, ManagedProjectFormMixin, SettingsBaseForm, ComponentDocsMixin
 ):
     """Component rename form."""
 
@@ -3628,18 +3681,6 @@ class ComponentRenameForm(
         super().__init__(request, *args, **kwargs)
         self.fields["project"].queryset = request.user.accessible_managed_projects
         self.fields["category"].queryset = self.instance.project.category_set.all()
-
-    def add_error(self, field: str | None, error) -> None:
-        """Surface model errors for settings outside the rename form."""
-        if not isinstance(error, ValidationError):
-            error = ValidationError(error)
-        if field is None and hasattr(error, "error_dict"):
-            mapped_errors: dict[str, list[ValidationError]] = defaultdict(list)
-            for name, field_errors in error.error_dict.items():
-                target = name if name in self.fields else NON_FIELD_ERRORS
-                mapped_errors[target].extend(field_errors)
-            error = ValidationError(mapped_errors)
-        super().add_error(field, error)
 
 
 class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):
@@ -4265,6 +4306,15 @@ class ProjectCreateForm(
 
 
 class ProjectImportCreateForm(ProjectCreateForm):
+    skip_duplicates = forms.BooleanField(
+        label=gettext_lazy("Skip duplicate target translations"),
+        help_text=gettext_lazy(
+            "The repository files are preserved. Weblate data listed for the skipped translations will be omitted."
+        ),
+        required=True,
+    )
+    duplicate_scope = forms.CharField(widget=forms.HiddenInput)
+
     class Meta:
         model = Project
         fields = ("name", "slug", "workspace")
@@ -4282,6 +4332,14 @@ class ProjectImportCreateForm(ProjectCreateForm):
         }
         super().__init__(request, *args, **kwargs)
         self.projectbackup = projectbackup
+        collision_fields = []
+        if projectbackup.skipped_translations:
+            self.initial["duplicate_scope"] = projectbackup.duplicate_scope
+            collision_fields.extend(
+                [Field("skip_duplicates"), Field("duplicate_scope")]
+            )
+        else:
+            del self.fields["skip_duplicates"], self.fields["duplicate_scope"]
         self.helper.layout = Layout(
             ContextDiv(
                 template="trans/project_import_info.html",
@@ -4294,10 +4352,21 @@ class ProjectImportCreateForm(ProjectCreateForm):
                     ),
                 },
             ),
+            *collision_fields,
             Field("name"),
             Field("slug"),
             Field("workspace"),
         )
+
+    def clean_duplicate_scope(self) -> str:
+        scope = self.cleaned_data["duplicate_scope"]
+        if scope != self.projectbackup.duplicate_scope:
+            raise ValidationError(
+                gettext(
+                    "The conflicting translations changed. Reload this page to review the updated preview."
+                )
+            )
+        return scope
 
 
 class ProjectImportForm(WorkspaceMixin, forms.Form):
@@ -4329,7 +4398,7 @@ class ProjectImportForm(WorkspaceMixin, forms.Form):
         zipfile = self.cleaned_data["zipfile"]
         backup = ProjectBackup(fileio=zipfile)
         try:
-            backup.validate()
+            backup.validate(preview=True)
         except jsonschema.exceptions.ValidationError as error:
             version = backup.data.get("metadata", {}).get("version", "unknown")
             error_message = gettext(
@@ -5227,13 +5296,16 @@ class ProjectTokenCreateForm(forms.ModelForm):
 
     def save(self, *args, acting_user: User | None = None, **kwargs):
         self.instance.is_bot = True
-        base_name = name = f"bot-{self.project.slug}-{slugify(self.instance.full_name)}"
+        base_name = name = (
+            f"{PROJECT_BOT_USERNAME_PREFIX}{self.project.slug}-"
+            f"{slugify(self.instance.full_name)}"
+        )
         while User.objects.filter(
-            Q(username=name) | Q(email=f"{name}@bots.noreply.weblate.org")
+            Q(username=name) | Q(email=f"{name}{BOT_NOREPLY_EMAIL_SUFFIX}")
         ).exists():
             name = f"{base_name}-{token_hex(2)}"
         self.instance.username = name
-        self.instance.email = f"{name}@bots.noreply.weblate.org"
+        self.instance.email = f"{name}{BOT_NOREPLY_EMAIL_SUFFIX}"
         result = super().save(*args, **kwargs)
         self.project.add_user(self.instance, "Administration", allow_bot=True)
         AuditLog.objects.create(

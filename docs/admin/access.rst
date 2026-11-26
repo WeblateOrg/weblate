@@ -186,6 +186,11 @@ Before moving a component to another project, remove it from teams defined in
 its current project. Moving a category requires removing its components from
 such teams as well. Removing the last component from a team grants its roles to
 the whole project, so review the team's membership and roles first.
+Weblate blocks deleting a component when it would remove the last component
+assignment from a team. Assign another component that will remain, or remove
+the team after reviewing its roles and membership, before deleting the component.
+This also applies when deleting a category or project would expand a team that
+survives the deletion.
 
 Teams left with moved components by an earlier release show those assignments
 by component ID. The assignments grant no access to the destination project.
@@ -302,9 +307,10 @@ Site-wide user management is controlled by the global ``user.edit``
 permission. Unlike project access management, this is a trusted administrative
 permission which allows editing user accounts across the whole instance. It
 includes adding or removing the managed account from any site-wide, workspace,
-or project team, and granting or revoking superuser status, even for the
-caller's own account. These actions do not require the :guilabel:`Manage teams`
-permission or separate authority over the affected team.
+or project team, and granting or revoking superuser status. Human callers can
+apply these changes to their own accounts. Bot accounts require a separate
+administrator to manage their accounts. These actions do not require the
+:guilabel:`Manage teams` permission or separate authority over the affected team.
 
 Treat ``user.edit`` as effectively equivalent to superuser access, not as a
 limited helpdesk permission. To delegate access management within a narrower
@@ -659,6 +665,11 @@ the following rules:
   granted for all the projects these components are in. :guilabel:`Components`
   and :guilabel:`Projects` are ignored.
 
+  Weblate blocks deleting the last component list assigned to a team. Remove
+  the assignment after reviewing the team's roles and membership, or assign
+  another list that will remain. A team with :guilabel:`From component list`
+  selected and no assigned lists grants no project or component access.
+
   Using huge component lists might have a performance impact, please consider
   giving access via projects instead.
 
@@ -969,7 +980,7 @@ controls.
    containing them, including customized built-in roles, as trusted administrative
    access because some are effectively equivalent to superuser status. For example, ``group.edit``
    allows changing team scope to grant access to private projects, and
-   ``user.edit`` allows users to change their own team memberships and grant
+   ``user.edit`` allows human users to change their own team memberships and grant
    themselves superuser status. See :ref:`site-wide-team-management` and
    :ref:`site-wide user management <site-wide-user-management>` for details.
 

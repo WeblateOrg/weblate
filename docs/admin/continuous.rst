@@ -103,9 +103,11 @@ triggered, see :ref:`addons`.
 Matching webhook targets
 ++++++++++++++++++++++++
 
-Forge webhooks update components whose :ref:`component-repo` exactly matches a
-repository URL from the payload (HTTPS or SSH as reported by the forge, plus
-common variants such as a trailing slash).
+Forge webhooks match repository-owning components whose :ref:`component-repo`
+exactly matches a repository URL from the payload (HTTPS or SSH as reported by
+the forge, plus common variants such as a trailing slash). Components that
+share a repository through :ref:`internal-urls` are refreshed as part of the
+owner's update and are excluded from webhook matching and diagnostic counts.
 Webhook deliveries containing more than 64 repository URLs are rejected before
 matching components.
 
@@ -334,6 +336,20 @@ language synchronization and cleanup are described in
      - Removes obsolete strings from one PO translation file.
      - Run a one-time PO cleanup without enabling automatic obsolete string removal.
 
+Before merging or rebasing, Weblate attempts to commit pending translations if
+upstream changes affect configured translation files. Git merges and rebases
+run in a temporary worktree. If they conflict, the current translations
+stay available and the component alert shows the conflict. The live checkout
+must have a clean index and working tree for tracked files. If the update
+reports remaining changes, review the listed files and commit or restore them
+before retrying. An untracked or ignored file that would be overwritten also
+blocks the update. Git-SVN updates use Git-SVN's own rebase workflow.
+
+If Git is interrupted while installing the result, Weblate verifies that the
+new commit is fully checked out. If verification fails, preserve any local
+files you need, then use
+:guilabel:`Reset and reapply translations` to repair the checkout.
+
 For Git repositories, both reset actions affect only the configured
 :ref:`component-branch`. They do not reset or remove other local branches.
 :guilabel:`Cleanup` deletes all other local branches, including any commits
@@ -385,8 +401,9 @@ inspect and remove them manually after verifying recovery. Reconstruction cannot
 restore lost Git history or files and metadata that Weblate does not store.
 
 Recovery is explicit: background updates do not automatically rebuild checkouts.
-If a checkout is unexpectedly missing, first verify that the data volume is
-available to the worker performing recovery.
+Use :wladmin:`recovergit` with ``--all`` to queue recovery for all missing
+checkouts at once, for example at container startup. If a checkout is unexpectedly missing, first
+verify that the data volume is available to the worker performing recovery.
 Damaged Git metadata in an existing :file:`.git` directory requires manual
 inspection and repair by an instance administrator.
 

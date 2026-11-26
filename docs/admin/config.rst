@@ -252,6 +252,9 @@ This is currently applied in the following locations:
 * Password reset. Prevents new e-mails from being sent, avoiding spamming
   users with too many password-reset attempts.
 
+The account lockout applies per account, even when requests arrive
+concurrently or from different addresses.
+
 Defaults to 10.
 
 .. seealso::
@@ -275,6 +278,14 @@ The assigned hour determines when updates are queued, not when they finish.
 Execution can be delayed by queued tasks or repository operations. Restarting
 Celery does not change the assigned hour. This setting does not provide a
 configurable update time window.
+
+When a repository update fails because of a temporary problem, such as a
+timeout or an HTTP 500, 502, 503, or 504 server error, Weblate retries it
+before the next assigned hour. The delay before each retry equals how long the
+update has been failing, so retries happen after about 1, 2, 4, 8, and 16 hours
+until the daily update takes over. A successful update stops the retries. Other
+failures, such as rejected credentials or a missing repository, are not retried
+early because a retry cannot fix them.
 
 .. hint::
 
@@ -499,7 +510,7 @@ The following subdirectories usually exist:
 :file:`ssh`
    Generated helper files used for VCS access.
 :file:`fonts`
-   :program:`font-config` cache for :ref:`fonts`.
+   Local copies of uploaded :ref:`fonts` used for rendering.
 :file:`avatar`
    Cached user avatars, see :ref:`avatars`.
 :file:`static`
@@ -665,7 +676,8 @@ The following subdirectories usually exist:
 :file:`backups`
     Daily backup data. Please check :ref:`backup-dumps` for details.
 :file:`fonts`:
-    User-uploaded fonts, see :ref:`fonts`.
+    User-uploaded fonts, see :ref:`fonts`. They can be stored elsewhere, see
+    :ref:`font-storage`.
 :file:`cache`
     Various caches. Can be placed elsewhere using :setting:`CACHE_DIR`.
 
@@ -830,6 +842,10 @@ This identifies Weblate as the committer, separately from the translator recorde
 as the author. To make translators' author e-mail addresses private by default,
 set :setting:`PRIVATE_COMMIT_EMAIL_OPT_IN` to ``False``.
 
+For Git, Weblate applies this address to new commits in all checkouts after
+you restart its services. It takes precedence over the checkout's committer
+configuration.
+
 .. seealso::
 
    :setting:`DEFAULT_COMMITER_NAME`
@@ -844,6 +860,10 @@ Committer name, defaulting to ``Weblate``.
 This identifies Weblate as the committer, separately from the translator recorded
 as the author. To make translators' author names private by default, set
 :setting:`PRIVATE_COMMIT_NAME_OPT_IN` to ``False``.
+
+For Git, Weblate applies this name to new commits in all checkouts after you
+restart its services. It takes precedence over the checkout's committer
+configuration.
 
 .. seealso::
 
@@ -2043,9 +2063,12 @@ PROJECT_BACKUP_IMPORT_MAX_COMPRESSED_ENTRY_SIZE
 Defines the maximum uncompressed size, in bytes, for a single highly
 compressed ZIP entry in an imported project backup.
 
-This limit is only applied to entries that are large enough and compress
-enough to look suspicious. Large low-compression files are intentionally
-allowed here and are expected to be constrained by the HTTP upload limit.
+An entry is rejected only when its uncompressed size exceeds this limit and
+its compression ratio exceeds
+:setting:`PROJECT_BACKUP_IMPORT_MAX_COMPRESSED_ENTRY_RATIO`. Entries at or
+below this limit are allowed regardless of compression ratio. Large entries
+that compress poorly are also allowed. The total uncompressed size remains
+bounded by :setting:`PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE`.
 Defaults to 262144000 bytes (250 MiB).
 
 In Docker, configure this using the
@@ -2063,12 +2086,12 @@ PROJECT_BACKUP_IMPORT_MIN_RATIO_SIZE
 
 .. versionadded:: 5.17
 
-Defines the minimum uncompressed size, in bytes, at which Weblate starts
-considering the ZIP compression ratio during project backup import.
-
-Smaller files are ignored for the compression-ratio-based validation to avoid
-rejecting reasonably sized files that compress well. Defaults to 1048576 bytes
-(1 MiB).
+Defines the minimum uncompressed size, in bytes, for checking the compression
+ratio of an entry that already exceeds
+:setting:`PROJECT_BACKUP_IMPORT_MAX_COMPRESSED_ENTRY_SIZE`. Smaller files are
+allowed regardless of compression ratio. Defaults to 1048576 bytes (1 MiB),
+which is below the default compressed-entry size threshold and therefore does
+not further restrict the check unless the thresholds are changed.
 
 In Docker, configure this using the
 ``WEBLATE_PROJECT_BACKUP_IMPORT_MIN_RATIO_SIZE`` environment variable.
@@ -2449,11 +2472,11 @@ to 60.
 RATELIMIT_UPLOAD_ATTEMPTS
 -------------------------
 
-Maximum translation and translation-memory upload attempts per user during
-:setting:`RATELIMIT_UPLOAD_WINDOW`. Defaults to 10. Browser and API uploads share
-this budget with browser translation-memory uploads, including synchronous and
-background API translation uploads. Superusers are exempt. Uploads rejected
-before the upload permission check do not count.
+Maximum translation and translation-memory upload attempts per user through the
+web interface during :setting:`RATELIMIT_UPLOAD_WINDOW`. Defaults to 10.
+Superusers are exempt. Uploads rejected before the upload permission check do
+not count.
+REST translation uploads count toward :ref:`api-rate`.
 
 .. setting:: RATELIMIT_UPLOAD_WINDOW
 
@@ -2483,8 +2506,8 @@ Interactive requests also allow at most two concurrent calls per user per
 configured service installation. Other installations remain available. Excess
 requests return HTTP 429. Slots are released on completion or failure.
 Disconnected requests retain their slots until the provider work finishes,
-including synchronous calls already running in executor threads. Abandoned
-distributed locks expire after one hour.
+including synchronous calls already running in executor threads. If a worker
+exits, PostgreSQL releases its slots when its database session ends.
 
 .. setting:: RATELIMIT_MACHINERY_WINDOW
 
@@ -2834,7 +2857,11 @@ Configure whether to monitor Celery Beat tasks with Sentry. Defaults to ``True``
 SENTRY_PROFILES_SAMPLE_RATE
 ---------------------------
 
-Configure sampling rate for performance monitoring. Set to 1 to profile all traced events (the default), 0 disables profiling.
+Configure Sentry's profiler session sampling rate. At ``1`` (the default),
+sampled traces start profiling. At ``0``, profiling is disabled. The profiler
+captures Python stacks across the process while sampled spans are active,
+so overlapping requests can share a profiler session. Fractional rates
+select profiler sessions when the SDK initializes.
 
 .. seealso::
 
@@ -2845,7 +2872,9 @@ Configure sampling rate for performance monitoring. Set to 1 to profile all trac
 SENTRY_SEND_PII
 ---------------
 
-Allow Sentry to collect certain personally identifiable information. Turned off by default.
+Allow Sentry to collect user information, incoming request bodies, and
+non-sensitive cookies. Turned off by default. Weblate filters known credentials
+in both modes.
 
 .. versionchanged:: 5.7
 
@@ -2856,7 +2885,8 @@ Allow Sentry to collect certain personally identifiable information. Turned off 
 SENTRY_TRACES_SAMPLE_RATE
 -------------------------
 
-Configure sampling rate for profiling monitoring. Set to 1 to trace all events, 0 (the default) disables tracing.
+Configure the base sampling rate for :ref:`Sentry traces <sentry-integration>`.
+Set to ``0`` (the default) to disable sampling for new traces.
 
 .. seealso::
 
@@ -3065,11 +3095,27 @@ Uploads must also satisfy :setting:`TRANSLATION_UPLOAD_MAX_SIZE`, even when
 ``TRANSLATION_MAX_SIZE`` is higher. This byte limit does not bound decompression
 or other expansion performed by a parser.
 
-Translation files are also limited to 100,000 logical content strings per file
-before database synchronization or import. Existing tighter limits for
-compressed formats remain in effect.
+Translation files must also satisfy :setting:`TRANSLATION_MAX_UNITS`.
 
 In Docker, configure this using :envvar:`WEBLATE_TRANSLATION_MAX_SIZE`.
+
+.. setting:: TRANSLATION_MAX_UNITS
+
+TRANSLATION_MAX_UNITS
+---------------------
+
+.. versionadded:: 2026.12
+
+Maximum number of logical content strings in a translation file before
+database synchronization or import. Set this to a positive integer. Defaults
+to 200,000.
+
+The same limit applies to data rows while parsing :ref:`CSV files <csv>`,
+worksheet rows while reading :ref:`XLSX files <xlsx>`, and entries in
+:doc:`translation-memory imports </admin/memory>`. File size, compressed
+format extraction, and suggestion uploads have separate limits.
+
+In Docker, configure this using :envvar:`WEBLATE_TRANSLATION_MAX_UNITS`.
 
 .. setting:: TRANSLATION_UPLOAD_MAX_SIZE
 
@@ -3211,6 +3257,9 @@ VCS_ALLOW_SCHEMES
 
 A set of URL schemes to allow when configuring VCS URL. Only ``https`` and
 ``ssh`` are allowed by default.
+
+Weblate also applies this setting when launching Git. Restart the Weblate
+services after changing it.
 
 The ``file`` scheme and bare filesystem paths are disabled for security reasons
 because they could allow component editors to access repositories on the server

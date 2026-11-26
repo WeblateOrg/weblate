@@ -41,9 +41,9 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-13 01:19-0600\n"
-"PO-Revision-Date: 2026-11-13 10:37+0000\n"
-"Last-Translator: fserrador <fserrador@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-11-19 18:05-0600\n"
+"PO-Revision-Date: 2026-11-26 07:18+0000\n"
+"Last-Translator: Adolfo Jayme Barrientos <fito@libreoffice.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/weblate/"
 "application/es/>\n"
 "Language: es\n"
@@ -223,7 +223,7 @@ msgstr ""
 "es posible que no podamos tramitar su solicitud."
 
 msgid "E-mail"
-msgstr "Correo"
+msgstr "Correo-e"
 
 msgid "An e-mail with a confirmation link will be sent here."
 msgstr "Un correo electrónico con un enlace de confirmación se enviará aquí."
@@ -438,7 +438,7 @@ msgid ""
 "Project and category paths summarize inherited settings and component "
 "exceptions."
 msgstr ""
-"Introduzca identificadores separados por barras diagonales, por ejemplo, "
+"Introduzca indicaciones separadas por barras diagonales, por ejemplo, "
 "proyecto/categoría/componente/cs. Las rutas de proyecto y categoría resumen "
 "los ajustes heredados y las excepciones de los componentes."
 
@@ -1392,6 +1392,24 @@ msgstr ""
 "Esta invitación solo puede aceptarse desde la dirección de correo "
 "electrónico elegida por la persona que invita; no puede utilizarse desde su "
 "cuenta."
+
+#, python-brace-format
+msgid ""
+"Your e-mail no longer belongs to a verified account, it has been changed to "
+"{0}."
+msgstr ""
+"Su correo electrónico ya no pertenece a una cuenta verificada; se ha "
+"cambiado a {0}."
+
+msgid ""
+"Your account e-mail is no longer verified and has been removed. Add and "
+"verify an e-mail address to recover your password, then select it as your "
+"account e-mail in Account settings to receive notifications."
+msgstr ""
+"Tu correo electrónico de cuenta ya no está verificado y ha sido retirado. "
+"Agrega y verifica una dirección de correo electrónico para recuperar tu "
+"contraseña y luego selecciónala como tu correo electrónico de cuenta en la "
+"configuración de la cuenta para recibir notificaciones."
 
 msgid ""
 "Your e-mail address has been added. You can now select it as your account e-"
@@ -2739,13 +2757,14 @@ msgid "Choose which change events should trigger this add-on."
 msgstr "Elija cuales cambios de eventos saltarían este complemento."
 
 msgid "Webhook URL"
-msgstr "URL de Webhook"
+msgstr "URL de Actuador Web"
 
 msgid "Webhook secret"
-msgstr "Secreto Webhook"
+msgstr "Actuador web secreto"
 
 msgid "The Standard Webhooks secret is a base64 encoded string."
-msgstr "El secreto estándar de webhooks es una cadena codificada en base64."
+msgstr ""
+"El secreto estándar de actuador web es una cadena codificada en base64."
 
 msgid "AMQP broker URL"
 msgstr "URL de interruptor AMQP"
@@ -3120,7 +3139,7 @@ msgid ""
 "the Standard Webhooks specification."
 msgstr ""
 "Envía notificaciones a servicios externos en función de los sucesos "
-"seleccionados, siguiendo la especificación estándar de «webhooks»."
+"seleccionados, siguiendo la especificación estándar de «actuador web»."
 
 msgid "Slack Webhooks"
 msgstr "Actuadores web de Slack"
@@ -3192,7 +3211,7 @@ msgid "The resource is locked."
 msgstr "El recurso está bloqueado."
 
 msgid "The API request rate limit was exceeded."
-msgstr "Se superó el límite de solicitudes de la API."
+msgstr "Se superó el límite de solicitudes del API."
 
 msgid "An unexpected server error occurred."
 msgstr "Se produjo un error inesperado en el servidor."
@@ -3204,7 +3223,7 @@ msgstr ""
 "varias acciones."
 
 msgid "Allowed number of requests to perform"
-msgstr "Número permitido de solicitudes a realizar"
+msgstr "Número de solicitudes concedido a realizar"
 
 msgid "Remaining number of requests to perform"
 msgstr "Número restante de solicitudes por realizar"
@@ -3217,7 +3236,7 @@ msgid "Invalid component path."
 msgstr "Ruta de componente no válida."
 
 msgid "URL slug"
-msgstr "URL amigable"
+msgstr "URL de indicación"
 
 msgid "Name used in URLs and filenames."
 msgstr "Nombre utilizado en los URL y nombres de archivo."
@@ -3469,16 +3488,16 @@ msgstr ""
 "gestión de accesos. Los permisos de todos los roles asignados son aditivos."
 
 msgid "Built-in"
-msgstr "Embebido"
+msgstr "Integrado"
 
 msgid "Customized"
 msgstr "Personalizado"
 
 msgid "Reset built-in roles to defaults"
-msgstr "Restaurar roles embebidos a predeterminados"
+msgstr "Restaurar roles integrados a predeterminados"
 
 msgid "Built-in role permissions reset."
-msgstr "Restablece permisos de rol embebido."
+msgstr "Restablece permisos de rol integrados."
 
 msgid "Personal info"
 msgstr "Información personal"
@@ -4015,6 +4034,20 @@ msgid ""
 msgstr ""
 "Retira el componente de los equipos del proyecto antes de trasladarlo a otro "
 "proyecto."
+
+msgid ""
+"Remove the component from its teams before deleting it. Deleting the last "
+"assigned component would expand the team's access."
+msgstr ""
+"Retira el componente de los equipos antes de eliminarlo. Eliminando el "
+"último componente asignado expandiría el acceso del equipo."
+
+msgid ""
+"Remove the component list from its teams before deleting it. Deleting the "
+"last assigned component list could expand a team's access."
+msgstr ""
+"Retire el listado del componente de sus equipos antes de borrarlo. Borrar el "
+"último listado de componente asignado pudo expandir un acceso del equipo."
 
 msgid "Roles"
 msgstr "Papeles"
@@ -4770,6 +4803,9 @@ msgstr "Facturación"
 msgid "Billing event"
 msgstr "Suceso de facturación"
 
+msgid "Project has no components."
+msgstr "Proyecto que no tiene componentes."
+
 msgid "monthly"
 msgstr "mensualmente"
 
@@ -5027,10 +5063,10 @@ msgstr[0] "Falta un espacio indivisible antes del signo de puntuación {}."
 msgstr[1] "Falta un espacio indivisible antes de los signos de puntuación {}."
 
 msgid "Multiple capitals"
-msgstr "Varias mayúsculas"
+msgstr "Varias capitalinas"
 
 msgid "Translation contains words with multiple misplaced capital letters."
-msgstr "La traducción contiene palabras con varias mayúsculas mal colocadas."
+msgstr "La traducción contiene palabras con letras capitalinas mal colocadas."
 
 msgid "Missing plurals"
 msgstr "Faltan plurales"
@@ -5045,7 +5081,7 @@ msgid "Some plural forms are translated in the same way."
 msgstr "Algunas formas plurales se traducen de la misma manera."
 
 msgid "Inconsistent"
-msgstr "Incoherente"
+msgstr "Inconsistencia"
 
 msgid ""
 "This string has more than one translation in its propagation group or is "
@@ -5952,7 +5988,7 @@ msgid "Weblate configuration"
 msgstr "Configuración de Weblate"
 
 msgid "Your translation is foo"
-msgstr "Su traducción es un fulano"
+msgstr "Su traducción es una chapuza"
 
 msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
@@ -6137,7 +6173,8 @@ msgstr ""
 
 #, python-format
 msgid "Translation file exceeds the maximum allowed size of %d bytes."
-msgstr "El archivo de traducción supera el tamaño máximo concedido de %d bytes."
+msgstr ""
+"El archivo de traducción supera el tamaño máximo concedido de %d bytes."
 
 #, python-format
 msgid "Translation file exceeds the maximum allowed count of %d strings."
@@ -6737,9 +6774,6 @@ msgstr "Fórmula de plurales"
 msgid "Plural type"
 msgstr "Tipo de plurales"
 
-msgid "Example counts for this plural form."
-msgstr "Los ejemplos cuentan para esta forma plural."
-
 msgid "Singular"
 msgstr "Singular"
 
@@ -7337,7 +7371,9 @@ msgstr "Contexto de traducción"
 msgid ""
 "Describe the context of the translation to improve the accuracy of the "
 "translation."
-msgstr "Describa el contexto de la traducción para mejorar su precisión."
+msgstr ""
+"Describa el contexto de la traducción para mejorar su precisión de la "
+"traducción."
 
 msgctxt "Automatic suggestion service configuration"
 msgid "Use next-gen model"
@@ -7425,7 +7461,7 @@ msgstr "URL del API de OpenAI"
 
 msgid "Base URL of the OpenAI API, if it differs from the OpenAI default URL"
 msgstr ""
-"URL de base de la API de OpenAI, si difiere del URL predeterminado de OpenAI"
+"URL de base del API de OpenAI, si difiere de URL predeterminado de OpenAI"
 
 msgctxt "Automatic suggestion service configuration"
 msgid "OpenAI model"
@@ -7469,8 +7505,7 @@ msgstr "La URL base del API Mistral"
 
 msgid "Base URL of the Mistral API, if it differs from the Mistral default URL"
 msgstr ""
-"URL de base de la API de Mistral, si difiere del URL predeterminado de "
-"Mistral"
+"URL de base del API de Mistral, si difiere del URL predeterminado de Mistral"
 
 msgctxt "Automatic suggestion service configuration"
 msgid "Mistral model"
@@ -7523,7 +7558,7 @@ msgstr "URL del API Anthropic"
 
 msgid "Base URL of the Anthropic API. Leave empty to use the default URL."
 msgstr ""
-"URL de base de la API de Anthropic. Déjelo vacío para utilizar el URL "
+"URL de base del API de Anthropic. Déjelo vacío para utilizar el URL "
 "predeterminado."
 
 msgctxt "Automatic suggestion service configuration"
@@ -7539,7 +7574,7 @@ msgid "Max tokens"
 msgstr "Max. de vales"
 
 msgid "Maximum number of tokens in the generated response."
-msgstr "Número máximo de vales internos a respuesta generada."
+msgstr "Número máximo de fichas internos a respuesta generada."
 
 msgctxt "LLM translation example"
 msgid "Hello, @@PH1@@!"
@@ -7557,7 +7592,7 @@ msgid "Choose only one installation scope."
 msgstr "Elija solamente un ámbito de instalación."
 
 msgid "A numeric slug is reserved for installation IDs."
-msgstr "Hay reservada una ruta amigable numérica para los ID de instalación."
+msgstr "Una indicación numérica está reservada para los ID de instalación."
 
 msgid "This scope already has 20 service installations."
 msgstr "Este ámbito ya tiene 20 instalaciones del servicio."
@@ -7569,8 +7604,7 @@ msgid "Exclude the inherited installation before enabling this service."
 msgstr "Excluya la instalación heredada antes de habilitar este servicio."
 
 msgid "This slug is already used in an affected project."
-msgstr ""
-"Esta ruta amigable ya está siendo utilizada dentro de un proyecto afectado."
+msgstr "Esta indicación ya está utilizada dentro de un proyecto afectado."
 
 msgid "Choose one exclusion scope."
 msgstr "Elija un ámbito de exclusión."
@@ -7830,6 +7864,14 @@ msgstr "Lea su dirección del correo-e"
 
 msgid "Read the version of the legal documents you accepted"
 msgstr "Lea la versión de los documentos legales aceptados"
+
+msgid ""
+"When the linked file changes, Weblate can replace the screenshot with the "
+"repository image. Repository access is required to change this path."
+msgstr ""
+"Cuando el archivo enlazado cambie, Weblate pude sustituir la captura de "
+"pantalla con la imagen del repo. El acceso al repo se requiere para cambiar "
+"esta ruta."
 
 msgid "Image is too big."
 msgstr "La imagen es demasiado grande."
@@ -8879,11 +8921,11 @@ msgid ""
 "The API key can be used to control Weblate via the HTTP REST API and to "
 "access Weblate Git repositories."
 msgstr ""
-"La clave de API se puede usar para controlar Weblate a través de la API REST "
+"La clave de API se puede usar para controlar Weblate a través del API REST "
 "de HTTP y para acceder a los repositorios Git de Weblate."
 
 msgid "Your personal API key:"
-msgstr "Su clave personal de la API:"
+msgstr "Su clave personal del API:"
 
 msgid "Toggle API key visibility"
 msgstr "Alternar visibilidad de clave API"
@@ -8898,7 +8940,7 @@ msgid "API root URL:"
 msgstr "URL de raíz de API:"
 
 msgid "API usage example:"
-msgstr "Ejemplo de uso de la API:"
+msgstr "Ejemplo de uso del API:"
 
 msgid "CLI usage example:"
 msgstr "Ejemplo de uso de la CLI:"
@@ -9353,7 +9395,7 @@ msgid "Disables password authentication for the user."
 msgstr "Deshabilita autenticación por contraseña para el usuario."
 
 msgid "Leave enabled to revoke the current API key and generate a new one."
-msgstr "Dejar activado para revocar la clave API actual y generar una nueva."
+msgstr "Dejar activado para revocar la clave de API actual y generar una nueva."
 
 msgid "Disable password"
 msgstr "Desactivar contraseña"
@@ -9813,13 +9855,13 @@ msgid "Component name"
 msgstr "Nombre de componente"
 
 msgid "Component URL slug"
-msgstr "URL amigable del componente"
+msgstr "Indicación de URL del componente"
 
 msgid "Project name"
 msgstr "Nombre del proyecto"
 
 msgid "Project URL slug"
-msgstr "URL amigable del proyecto"
+msgstr "Indicación de URL del proyecto"
 
 #, python-format
 msgid ""
@@ -9990,13 +10032,13 @@ msgid ""
 "Create an <a href=\"%(url)s\">incoming webhook in Slack</a> for the channel "
 "that should receive notifications."
 msgstr ""
-"Crea un <a href=\"%(url)s\">gancho web en proceso al Slack</a> para el canal "
-"en el que se recibirían las notificaciones."
+"Crea un <a href=\"%(url)s\">actuador web en proceso al Slack</a> para el "
+"canal en el que se recibirían las notificaciones."
 
 msgid ""
 "Enter the webhook URL below and select the events to send to the channel."
 msgstr ""
-"Introduzca la URL del gancho de web y seleccione los eventos a enviar al "
+"Introduzca la URL del actuador de web y seleccione los eventos a enviar al "
 "canal."
 
 msgid "See the add-on documentation for more information."
@@ -10059,7 +10101,7 @@ msgid ""
 "Reset these built-in roles to the current default permissions? This discards "
 "their customizations."
 msgstr ""
-"¿Restablezca estos roles embebidos para los permisos por defecto actuales? "
+"¿Restablezca estos roles integrados para los permisos por defecto actuales? "
 "Esto descartas sus personalizaciones."
 
 msgid "Reset permissions"
@@ -10227,7 +10269,7 @@ msgid "Translation memory"
 msgstr "Memoria de traducción"
 
 msgid "Sign out"
-msgstr "Salir"
+msgstr "Cerrar sesión"
 
 msgid "Help"
 msgstr "Ayuda"
@@ -10346,6 +10388,21 @@ msgid ""
 msgstr ""
 "Esta suscripción no es elegible para el plan libre; corrija los errores "
 "anteriores o compre una suscripción."
+
+#, python-format
+msgid ""
+"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+msgstr ""
+"Resuelve las incidencias antes de %(date)s para mantener el hospedaje de "
+"Libre para su proyecto."
+
+msgid ""
+"Weblate locks existing components for translation when it issues this "
+"warning. Project maintainers can unlock them."
+msgstr ""
+"Weblate bloque componentes existentes para traducción cuando tenga "
+"incidencias de este aviso. Los mantenedores del proyecto pueden "
+"desbloquearlos."
 
 msgid "Customer"
 msgstr "Cliente"
@@ -11604,7 +11661,7 @@ msgid "Manage this installation"
 msgstr "Gestiona esta instalación"
 
 msgid "Installation slug (optional)"
-msgstr "Ruta amigable de instalación (opcional)"
+msgstr "Indicación de instalación (opcional)"
 
 msgid "This service has no settings."
 msgstr "Este servicio no tiene ajustes."
@@ -11620,22 +11677,21 @@ msgstr ""
 "traducción automática utilizando su ID numérica:"
 
 msgid "You can also select it using its slug:"
-msgstr "Además puede seleccionarlo utilizando ruta amigable:"
+msgstr "Además puede seleccionarlo utilizando su indicación:"
 
 msgid ""
 "The numeric ID always selects this installation. The slug selects the "
 "installation currently using that name in the project."
 msgstr ""
-"El ID numérico siempre selecciona esta instalación. La ruta amigable "
-"selecciona la instalación actualmente utilizando ese nombre dentro del "
-"proyecto."
+"El ID numérico siempre selecciona esta instalación. La indicación selecciona "
+"la instalación actualmente utilizando ese nombre dentro del proyecto."
 
 msgid ""
 "Set an installation slug above to give this service a readable name in your "
 "automations."
 msgstr ""
-"Establece una ruta amigable de instalación por encima para dar este servicio "
-"un nombre legible en su automatizaciones."
+"Establece una indicación de instalación por encima para dar este servicio un "
+"nombre legible en su automatizaciones."
 
 msgid "Rate limit"
 msgstr "Límite de solicitudes"
@@ -11956,6 +12012,13 @@ msgstr ""
 #. Translators: e-mail subject
 msgid "Recurring payment will be disabled for inactive projects"
 msgstr "Los pagos recurrentes serán inhabilitados para proyectos no activos"
+
+msgid "Review Libre hosting conditions"
+msgstr "Revisión de condiciones de hospedaje Libre"
+
+#, python-format
+msgid "Libre hosting removal warning for %(project)s"
+msgstr "Aviso de retirada de hospedaje Libre para %(project)s"
 
 msgid "Translation change"
 msgstr "Cambio en la traducción"
@@ -12289,7 +12352,7 @@ msgid "View audit log"
 msgstr "Visualiza registro de control"
 
 msgid "Report"
-msgstr "Auditoría"
+msgstr "Parte"
 
 msgid ""
 "Please click on the confirmation button below. In case it doesn't work you "
@@ -13893,6 +13956,9 @@ msgstr ""
 "Si desea aportar más, puede realizar una donación voluntaria que se "
 "destinará al desarrollo y mantenimiento de la propia plataforma Weblate."
 
+msgid "Example counts for this plural form."
+msgstr "Los ejemplos cuentan para esta forma plural."
+
 msgid ""
 "The maximal string length is determined from the source string or flags."
 msgstr ""
@@ -13928,12 +13994,11 @@ msgstr ""
 msgid "Source code repository"
 msgstr "Repositorio de código fuente"
 
-#, python-format
-msgid "This component is linked to the %(target)s repository."
-msgstr "Este componente está ligado al repositorio %(target)s."
-
 msgid "Repository URL copied to clipboard."
 msgstr "Se copió el URL del repositorio en el portapapeles."
+
+msgid "Linked component"
+msgstr "Componente enlazado"
 
 msgid "Repository branch"
 msgstr "Rama del repositorio"
@@ -14205,7 +14270,6 @@ msgstr ""
 "Esta invitación aceptada además le creará un administrador de equipo, "
 "concediéndole añadir o quitar miembros del equipo."
 
-#, fuzzy
 msgid ""
 "A restored project backup attributes earlier contributions to your username. "
 "Accepting this invitation will claim that imported authorship, including "
@@ -14213,7 +14277,7 @@ msgid ""
 "contributions may use your configured commit name and e-mail address. "
 "Existing repository commits will remain unchanged."
 msgstr ""
-"Una copia de seguridad restaurada del proyecto atribuye las contribuciones "
+"Una copia de respaldo restaurada del proyecto atribuye las contribuciones "
 "anteriores a tu nombre de usuario. Si aceptas esta invitación, reclamarás la "
 "autoría importada, incluido el historial y los cambios propagados a otros "
 "proyectos. Las futuras confirmaciones de estas contribuciones podrán "
@@ -14381,6 +14445,9 @@ msgstr "Plural: %(source_description)s"
 
 msgid "Plurals"
 msgstr "Plurales"
+
+msgid "No integer examples found"
+msgstr "No se encontraron ejemplos de entero"
 
 msgid "First"
 msgstr "Primero"
@@ -14618,31 +14685,31 @@ msgid ""
 "<a href=\"%(url)s\">Organize the project</a> to change its URL slug, move "
 "it, or remove it."
 msgstr ""
-"<a href=\"%(url)s\">Organice el proyecto</a> para cambiar su URL amigable, "
-"moverlo o quitarlo."
+"<a href=\"%(url)s\">Organice el proyecto</a> para cambiar su indicación de "
+"URL, moverlo o quitarlo."
 
 #, python-format
 msgid ""
 "<a href=\"%(url)s\">Organize the component</a> to change its URL slug, move "
 "or remove it."
 msgstr ""
-"<a href=\"%(url)s\">Organice el componente</a> para cambiar su URL amigable, "
-"moverlo o quitarlo."
+"<a href=\"%(url)s\">Organice el componente</a> para cambiar su indicación de "
+"URL, moverlo o quitarlo."
 
 #, python-format
 msgid ""
 "<a href=\"%(url)s\">Organize the category</a> to change its URL slug, move "
 "or remove it."
 msgstr ""
-"<a href=\"%(url)s\">Organice la categoría</a> para cambiar su URL amigable, "
-"moverla o quitarla."
+"<a href=\"%(url)s\">Organice la categoría</a> para cambiar su indicación de "
+"URL, moverla o quitarla."
 
 msgid "Community"
 msgstr "Comunidad"
 
 #, python-format
-msgid "Translate %(object)s using %%23Weblate at %(share_url)s!"
-msgstr "¡Traduzca %(object)s con %%23Weblate en %(share_url)s!"
+msgid "Translate %(object)s using #Weblate at %(share_url)s!"
+msgstr "¡Traduzca %(object)s con #Weblate en %(share_url)s!"
 
 msgid "Share on Bluesky"
 msgstr "Compartir en Bluesky"
@@ -15169,7 +15236,7 @@ msgid ""
 "GitHub rejected the API credentials. Check whether the configured token has "
 "expired or been revoked, and replace it if necessary."
 msgstr ""
-"GitHub rechazó las credenciales de API. Comprueba si el vale configurado ha "
+"GitHub rechazó las credenciales del API. Comprueba si el vale configurado ha "
 "vencido o ha sido revocado, y lo remplaza si es necesario."
 
 #, python-format
@@ -15354,12 +15421,12 @@ msgstr "El componente contiene varias cadenas de traducción duplicadas."
 msgid "Source"
 msgstr "Original"
 
+msgid "Remove duplicate strings"
+msgstr "Quitar cadenas duplicadas"
+
 #, python-format
 msgid "Remove duplicate strings from %(language)s (%(filename)s)"
 msgstr "Quita cadenas duplicadas desde %(language)s %(filename)s"
-
-msgid "Remove duplicate strings"
-msgstr "Quitar cadenas duplicadas"
 
 msgid ""
 "Please fix this by removing duplicated strings with same identifier from the "
@@ -16391,10 +16458,6 @@ msgstr "Esta cadena fue traducida automáticamente por %(author)s."
 msgid "Add term to glossary"
 msgstr "Añadir término al glosario"
 
-#, python-format
-msgid "Browse glossary %(name)s"
-msgstr "Explorar glosario «%(name)s»"
-
 msgid "Browse glossary"
 msgstr "Explorar glosario"
 
@@ -16442,6 +16505,14 @@ msgstr "Última actualizada"
 #. Translators: Label for timestamp when the source string was first imported into Weblate.
 msgid "Source string age"
 msgstr "Antigüedad de cadena de origen"
+
+#, python-format
+msgid "%(filename)s, line %(line)s"
+msgstr "%(filename)s, línea %(line)s"
+
+#, python-format
+msgid "line %(line)s"
+msgstr "línea %(line)s"
 
 #, python-format
 msgid "%(filename)s, string %(position)s"
@@ -16882,7 +16953,7 @@ msgid ""
 "This deletes the stored credentials for the <code>%(slug)s</code> App on "
 "<code>%(host)s</code>."
 msgstr ""
-"Esto elimina las credenciales almacenadas para la aplicación <code>%(slug)s</"
+"Esto borra las credenciales almacenadas para la aplicación <code>%(slug)s</"
 "code> en <code>%(host)s</code>."
 
 msgid ""
@@ -17123,7 +17194,7 @@ msgid "Translation changed"
 msgstr "Traducción modificada"
 
 msgid "A comment was added to a string."
-msgstr "Se ha añadido un comentario a una cadena."
+msgstr "Un comentario se ha añadido a una cadena."
 
 msgid "Comment added"
 msgstr "Comentario añadido"
@@ -17169,7 +17240,7 @@ msgstr "Traducción cargada"
 
 msgid "A source string was added outside repository or upload updates."
 msgstr ""
-"Se añadió una cadena de origen fuera del repositorio o de las "
+"Una cadena de origen fue agregada fuera del repositorio o de las "
 "actualizaciones cargadas."
 
 msgid "Source string added"
@@ -17610,7 +17681,7 @@ msgid "Screenshot removed"
 msgstr "Captura de pantalla eliminada"
 
 msgid "A label was added to a string."
-msgstr "Se añadió una etiqueta a una cadena."
+msgstr "Se agregó una etiqueta a una cadena."
 
 msgid "Label added"
 msgstr "Etiqueta añadida"
@@ -17628,16 +17699,16 @@ msgid "Repository cleanup"
 msgstr "Purga de repositorio"
 
 msgid "A source string was added while processing an uploaded file."
-msgstr "Se añadió una cadena de origen al procesar un archivo cargado."
+msgstr "Se agregó una cadena de origen al procesar un archivo cargado."
 
 msgid "Source string added in the upload"
-msgstr "Cadena de origen añadida en la carga"
+msgstr "Se agregó cadena de origen en la carga"
 
 msgid "A source string was added while synchronizing from the repository."
-msgstr "Una cadena origen fue añadida al sincronizar desde el repositorio."
+msgstr "Se agregó una cadena origen al sincronizar desde el repositorio."
 
 msgid "Source string added in the repository"
-msgstr "Cadena de origen añadida en el repositorio"
+msgstr "Se agregó cadena de origen en el repositorio"
 
 msgid "A project backup was created."
 msgstr "Se ha creado un respaldo del proyecto."
@@ -18027,13 +18098,13 @@ msgid "Too deep nesting of categories!"
 msgstr "Anidamiento de categorías demasiado profundo!"
 
 msgid "Duplicate category or component slug."
-msgstr "Duplicar categoría o ruta amigable del componente."
+msgstr "Duplicar categoría o indicación del componente."
 
 msgid "Duplicate category or component name."
 msgstr "Duplicar nombre de categoría o componente."
 
 msgid "Duplicate category slug."
-msgstr "Duplicar ruta amigable de categoría."
+msgstr "Duplica indicación de categoría."
 
 msgid "Duplicate label name."
 msgstr "Nombre de etiqueta duplicado."
@@ -18057,12 +18128,13 @@ msgstr "Nombre de comprobación duplicado."
 msgid "Referenced category does not exist."
 msgstr "La categoría referida no existe."
 
+msgid "Duplicate component slug."
+msgstr "Duplica indicación del componente."
+
 msgid "Component filename does not match its category and slug."
 msgstr ""
-"El nombre de archivo del componente no coincide con su categoría y slug."
-
-msgid "Duplicate component slug."
-msgstr "Duplicar ruta amigable del componente."
+"El nombre de archivo del componente no coincide con su categoría e "
+"indicación."
 
 msgid "Translation revision has an invalid format."
 msgstr "La revisión de la traducción tiene un formato no válido."
@@ -18327,6 +18399,9 @@ msgstr "Sugerencias pendientes"
 msgid "Needs review"
 msgstr "Necesita revisión"
 
+msgid "The source and destination checkouts must be different."
+msgstr "La extracción de origen y el destino deben ser diferentes."
+
 msgid "This component does not exist or you cannot access it."
 msgstr "Este componente no existe o no puede accederlo."
 
@@ -18351,6 +18426,10 @@ msgstr "Me puedo encargar"
 
 msgid "Discovery configuration"
 msgstr "Configuración de detección"
+
+#, python-format
+msgid "Could not render %(setting)s template: %(error)s"
+msgstr "No pudo representar la plantilla %(setting)s: %(error)s"
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -18658,10 +18737,11 @@ msgid ""
 "content as text. With placeables supported, tags such as <x id=\"name\"\\/> "
 "or <g> stay in the string and appear as placeholders in the editor"
 msgstr ""
-"Controla si los elementos XML alineados internos a cadenas de XLIFF están "
-"preservados como lugares editables. El texto sin formato solo escapa marcaje "
-"de XML y trata el contenido como texto. Con colocables admitidos, etiquetas "
-"tales como <x id=\"name\" \\=\"\"> o </x>"
+"Determina si los elementos XML en línea que se encuentran dentro de las "
+"cadenas XLIFF se conservan como colocables editables. La opción «Solo texto "
+"sin formato» elimina los caracteres de marcado XML y trata el contenido como "
+"texto. Cuando se admiten los colocables, las etiquetas como <x id=\"name\" \\"
+"=\"\"> o </x>"
 
 msgid "FlatXML Root name"
 msgstr "Nombre raíz de FlatXML"
@@ -18906,7 +18986,7 @@ msgid ""
 "Strings are usually marked as \"Needs editing\" after the source string is "
 "updated, or when marked as such manually."
 msgstr ""
-"Las cadenas suelen marcarse como «Requiere trabajo» tras actualizarse la "
+"Las cadenas suelen marcarse como \"Requiere trabajo\" tras actualizarse la "
 "cadena de origen, o cuando se marcan como tal manualmente."
 
 msgid "Review state"
@@ -19012,7 +19092,7 @@ msgid ""
 msgstr ""
 "Con {count} o más componentes de origen elegibles, una ruta de proyecto/"
 "componente también es aceptable. En ese caso, las operaciones del componente "
-"y proyecto además aceptan una ruta amigable del componente desde el proyecto "
+"y proyecto además aceptan una indicación del componente desde el proyecto "
 "del destino."
 
 msgid ""
@@ -19073,7 +19153,7 @@ msgid ""
 "You can also enter a component slug from the current project or a project/"
 "component path."
 msgstr ""
-"Además puede introducir una ruta amigable del componente desde el proyecto "
+"Además puede introducir una indicación del componente desde el proyecto "
 "actual o una ruta de proyecto/componente."
 
 msgid "You can also enter a project/component path."
@@ -19550,13 +19630,13 @@ msgid "I accept the contributor license agreement"
 msgstr "Acepto el acuerdo de licencia del colaborador"
 
 msgid "The slug does not match the one marked for deletion!"
-msgstr "La ruta no coincide con la que se marcó para eliminar."
+msgstr "La indicación no coincide con la que se marcó para eliminar."
 
 msgid "Removal confirmation"
 msgstr "Confirmar la eliminación"
 
 msgid "Please type in the full slug of the translation to confirm."
-msgstr "Digite la ruta completa de la traducción para confirmar."
+msgstr "Teclee la indicación completa de la traducción para confirmar."
 
 msgid "Delete translation memory created from this component"
 msgstr "Eliminar memoria de traducción creada a partir de este componente"
@@ -19572,10 +19652,10 @@ msgstr ""
 "conservados."
 
 msgid "Please type in the full slug of the component to confirm."
-msgstr "Digite la ruta completa del componente para confirmar."
+msgstr "Teclee la indicación completa del componente para confirmar."
 
 msgid "Please type in the slug of the project to confirm."
-msgstr "Digite la ruta del proyecto para confirmar."
+msgstr "Teclee la indicación del proyecto para confirmar."
 
 msgid "Delete translation memory created from components in this category"
 msgstr ""
@@ -19593,13 +19673,13 @@ msgstr ""
 "subidas son siempre preservados."
 
 msgid "Please type in the slug of the category to confirm."
-msgstr "Digite la ruta de la categoría para confirmar."
+msgstr "Teclee la indicación de la categoría para confirmar."
 
 msgid "Please type in the slug of the project and language to confirm."
-msgstr "Digite la ruta del proyecto y el idioma para confirmar."
+msgstr "Teclee la indicación del proyecto y el idioma para confirmar."
 
 msgid "Please type in the slug of the category and language to confirm."
-msgstr "Digite la ruta de la categoría y el idioma para confirmar."
+msgstr "Teclee en la indicación de la categoría y el idioma para confirmar."
 
 msgid "The date cannot be in the future."
 msgstr "La fecha no puede estar en el futuro."
@@ -19753,7 +19833,7 @@ msgstr ""
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr ""
-"Ya existe un componente o una categoría con la misma ruta amigable en este "
+"Ya existe un componente o una categoría con la misma indicación en este "
 "nivel."
 
 msgid "Component or category with the same name already exists at this level."
@@ -20052,7 +20132,7 @@ msgstr "Creada por una automatización."
 
 msgctxt "Change origin tooltip"
 msgid "Initiated through the API using an authentication token."
-msgstr "Iniciada a través de la API mediante un vale de autenticación."
+msgstr "Iniciada a través del API mediante un vale de autenticación."
 
 msgctxt "Change origin tooltip"
 msgid "Initiated through the web interface."
@@ -20477,6 +20557,9 @@ msgid "Use the secondary language configured in the category or project."
 msgstr ""
 "Utilice el idioma secundario configurado en la categoría o el proyecto."
 
+msgid "The linked repository path is ambiguous."
+msgstr "La ruta del repositorio enlazado es ambigua."
+
 msgid ""
 "Could not verify the SSH host key. Please add it on the SSH page in the "
 "admin interface."
@@ -20799,6 +20882,10 @@ msgstr ""
 "repositorio. Configure una subida URL con credenciales, o utilice una URL "
 "del repositorio en SSH."
 
+msgid "Version control system cannot be changed to this backend."
+msgstr ""
+"El sistema de control de la versión no puede ser cambiada a este backend."
+
 msgid "The file mask is too complex and took too long to evaluate."
 msgstr ""
 "La máscara del fichero usado es muy compleja y tomó mucho tiempo en evaluar."
@@ -20893,7 +20980,7 @@ msgstr "Expresión regular del proyecto"
 
 msgid "Regular expression which is used to match project slug."
 msgstr ""
-"Expresión regular que se utiliza para hacer coincidir el URL amigable del "
+"Expresión regular la cual se utiliza para hacer coincidir la indicación del "
 "proyecto."
 
 msgid "Component regular expression"
@@ -20901,7 +20988,7 @@ msgstr "Expresión regular del componente"
 
 msgid "Regular expression which is used to match component slug."
 msgstr ""
-"Expresión regular que se utiliza para hacer coincidir el URL amigable del "
+"Expresión regular que se utiliza para hacer coincidir la indicación del "
 "componente."
 
 msgid "Component list to assign"
@@ -21089,7 +21176,7 @@ msgstr ""
 
 msgid "Translation service slugs conflict with the new workspace."
 msgstr ""
-"Los identificadores del servicio de traducción entran en conflicto con el "
+"Las indicaciones del servicio de traducción entran en conflicto con el "
 "espacio de trabajo nuevo."
 
 msgid ""
@@ -21409,6 +21496,10 @@ msgstr "Raya"
 msgid "User configured character: {}"
 msgstr "Carácter configurado por el usuario: {}"
 
+#, python-format
+msgid "Changes committed, but could not push the repository: %s"
+msgstr "Cambios efectuados, pero no pudo subir al repositorio: %s"
+
 msgid "Repository operation could not be completed because it remained locked."
 msgstr ""
 "No se pudo completar la operación en el repositorio porque permanecía "
@@ -21523,6 +21614,10 @@ msgstr "id. de cadena %s"
 
 msgid "This language is used for source strings."
 msgstr "Este idioma se utiliza para las cadenas de origen."
+
+#, python-format
+msgid "This component is linked to the %(target)s repository."
+msgstr "Este componente está ligado al repositorio %(target)s."
 
 msgid "Fix this component to clear its diagnostics."
 msgstr "Arregle este componente para vaciar sus diagnósticos."
@@ -22291,7 +22386,7 @@ msgid "SVG status badge"
 msgstr "Insignia de estado SVG"
 
 msgid "Capitalize"
-msgstr "Poner mayúscula"
+msgstr "Capitalizar"
 
 msgid "translated"
 msgstr "traducido"
@@ -22303,6 +22398,12 @@ msgstr "Insignia de estado PNG"
 msgctxt "Status widget name"
 msgid "Vertical language bar chart"
 msgstr "Gráfico de barras de idiomas, vertical"
+
+msgid "Sort languages by"
+msgstr "Ordenar idiomas por"
+
+msgid "Translation percentage"
+msgstr "Porcentaje de traducción"
 
 msgctxt "Status widget name"
 msgid "Horizontal language bar chart"
@@ -22687,19 +22788,6 @@ msgstr "El valor del parámetro almacenado no es válido."
 msgid "Parameters must be a dictionary of key-value pairs."
 msgstr "Los parámetros deben ser un diccionario de parejas clave-valor."
 
-msgid "Template output exceeds its size limit."
-msgstr "La plantilla saliente supera su límite de tamaño."
-
-msgid "Template rendering failed or exceeded its resource limits."
-msgstr ""
-"Representación de plantilla incorrecta o ha superado su límite de recurso."
-
-msgid "Oversized template response."
-msgstr "Plantilla de respuesta demasiado grande."
-
-msgid "Invalid template rendering response."
-msgstr "Respuesta de representación de la plantilla no válida."
-
 msgid "Could not render template: {}"
 msgstr "Error al visualizar la plantilla: {}"
 
@@ -22710,51 +22798,307 @@ msgstr ""
 "Ya no se admiten las cadenas de formato; en su lugar, utilice el lenguaje de "
 "plantillas."
 
-msgid "Template value exceeds its size limit."
-msgstr "El valor de la plantilla supera el límite de tamaño."
-
-#, fuzzy
-#| msgid "The HTML {tag} tag is nested too deeply."
-msgid "Template context is nested too deeply."
-msgstr "La etiqueta HTML {tag} está demasiado profundamente anidada."
-
 msgid "Template context exceeds its size limit."
 msgstr "El contexto de la plantilla supera el límite de tamaño."
 
-#, fuzzy
-#| msgid "Unsupported ITS rule content."
-msgid "Unsupported template context key."
-msgstr "No se admite el contenido de la regla ITS."
+msgid "Template context is nested too deeply."
+msgstr ""
+"El contexto de la plantilla está anidado a un nivel demasiado profundo."
 
-#, fuzzy
-#| msgid "Unsupported ITS rule content."
+msgid "Unsupported nonfinite template context value."
+msgstr "Valor de contexto de plantilla no finito no compatible."
+
+msgid "Unsupported template context key."
+msgstr "Clave de contexto de plantilla no admitida."
+
 msgid "Unsupported template context value."
-msgstr "No se admite el contenido de la regla ITS."
+msgstr "Valor de contexto de plantilla no admitido."
+
+msgid "Template value exceeds its size limit."
+msgstr "El valor de la plantilla supera el límite de tamaño."
+
+msgid "Template text is not valid UTF-8."
+msgstr "El texto de plantilla no es un UTF-8 válido."
+
+#, python-format
+msgid "Tag \"%(name)s\""
+msgstr "Etiqueta \"%(name)s\""
+
+msgid "Invalid template syntax."
+msgstr "Sintaxis de plantilla no válida."
+
+msgid "Undefined template variable."
+msgstr "Variable de plantilla indefinida."
+
+msgid "Text is not valid UTF-8."
+msgstr "El texto no es UTF-8 válido."
+
+msgid "Division by zero is not supported."
+msgstr "No se admite división entre cero."
+
+msgid "Numeric value is too large for this operation."
+msgstr "Valor numérico es muy grande para esta operación."
+
+msgid "Numeric operation failed."
+msgstr "Operación numérica incorrecta."
+
+msgid "Value or argument has an unsupported type."
+msgstr "El valor o el argumento tiene un tipo no admitido."
+
+msgid "Value or argument is incomplete or out of range."
+msgstr "El valor o argumento es incompleto o fuera del rango."
+
+msgid "Value or argument has an invalid format."
+msgstr "El valor o argumento tiene un formato no válido."
+
+#, python-format
+msgid "%(operation)s: %(message)s"
+msgstr "%(operation)s: %(message)s"
+
+#, python-format
+msgid "Line %(line)d: %(message)s"
+msgstr "Línea %(line)d: %(message)s"
 
 msgid "Template rendering exceeded its time limit."
 msgstr "La representación de la plantilla ha superado el límite de tiempo."
 
+#, python-format
+msgid "Template exceeds the operation limit of %(limit)d."
+msgstr "La plantilla supera el límite de operación de %(limit)d."
+
+#, python-format
+msgid "Template exceeds the cumulative work limit of %(limit)d bytes."
+msgstr ""
+"La plantilla supera el límite de trabajo acumulativo de %(limit)d bytes."
+
+#, python-format
+msgid "Template value exceeds the size limit of %(limit)d bytes."
+msgstr "El valor de la plantilla supera el límite de tamaño de %(limit)d bytes."
+
+msgid "Template value must be a supported scalar."
+msgstr "Valor de plantilla debe ser un escalar admitido."
+
+msgid "Integer exceeds the numeric limit of 4096 bits."
+msgstr "Entero supera el límite numérico de 4.096 bit."
+
+msgid "Nonfinite numbers are not supported."
+msgstr "Los números no finitos no son admitidos."
+
+#, python-format
+msgid "Filter \"%(name)s\""
+msgstr "Filtrar \"%(name)s\""
+
+#, python-format
+msgid "Template exceeds the filter application limit of %(limit)d."
+msgstr "La plantilla supera el limite de aplicación del filtro de %(limit)d."
+
 msgid "Template rendering exceeded its loop limit."
 msgstr "La representación de la plantilla ha superado el límite del bucle."
 
-msgid "Template intermediate value exceeds its size limit."
-msgstr "El valor intermedio de la plantilla supera su límite de tamaño."
+msgid "Attribute access and method calls are not supported."
+msgstr "Acceso al atributo y llamadas de método no son admitidos."
 
-msgid "Template replacement exceeds its size limit."
-msgstr "La sustitución de la plantilla supera el límite de tamaño."
+msgid "Index exceeds the length limit of 128 characters."
+msgstr "El índice supera el límite de longitud de 128 caracteres."
 
-msgid "Template padding exceeds its size limit."
-msgstr "El relleno de la plantilla supera el límite de tamaño."
+msgid "Translated template literals are not supported."
+msgstr "No se admiten literales de plantilla traducidos."
 
-msgid "Template formatting exceeds its size limit."
-msgstr "El formato de la plantilla supera su límite de tamaño."
+msgid "Invalid filter."
+msgstr "Filtro no válido."
 
-msgid "Template join exceeds its size limit."
-msgstr "La unión de plantilla supera su límite de tamaño."
+msgid "Identity comparisons require None, True, or False."
+msgstr "Comparaciones de identidad requiere None, True, o False."
+
+msgid "This condition operator is not supported."
+msgstr "Este operador de condición no está admitido."
+
+msgid "Template output exceeds its size limit."
+msgstr "La plantilla saliente supera su límite de tamaño."
+
+msgid "Loops require a list, string, dictionary, or dictionary view."
+msgstr ""
+"Los bucles requieren un listado, cadena, diccionario, o vista de diccionario."
+
+msgid "Loop unpacking requires a list, tuple, string, or dictionary."
+msgstr ""
+"Desempaquetado de bucle requiere un listado, tupla, cadena, o diccionario."
+
+msgid "Loop value cannot be unpacked into its variables."
+msgstr "Valor de bucle no puede ser desempaquetado a sus variables."
+
+msgid "This template tag is not supported."
+msgstr "Esta etiqueta de plantilla no está admitida."
+
+msgid "This template node is not supported."
+msgstr "Este nodo de plantilla no está admitido."
+
+msgid "Replacement requires string values and arguments."
+msgstr "Remplazo requiere valores de cadena y argumentos."
+
+#, python-format
+msgid "Replacement exceeds the intermediate size limit of %(limit)d bytes."
+msgstr ""
+"El reemplazo supera el limite del tamaño intermediado de %(limit)d bytes."
 
 #, python-format
 msgid "Undefined variable: \"%s\""
 msgstr "Variable indefinida: «%s»"
+
+msgid "This filter requires scalar values and arguments."
+msgstr "Este filtro requiere valores escalares y argumentos."
+
+#, python-format
+msgid "Intermediate value would exceed the size limit of %(limit)d bytes."
+msgstr "El valor intermediado excedería el límite de tamaño de %(limit)d bytes."
+
+msgid "Numeric input exceeds the conversion limit of 1240 characters."
+msgstr "La entrada numérica supera el límite de conversión de 1.240 caracteres."
+
+msgid "Decimal exceeds the numeric conversion limit."
+msgstr "Decimal supera el límite de conversión numérico."
+
+msgid "This filter requires strings."
+msgstr "Este filtro requiere cadenas."
+
+msgid "Choices must be a string."
+msgstr "Las elecciones deben ser una cadena."
+
+msgid "Length requires a list, string, dictionary, or dictionary view."
+msgstr ""
+"La longitud requiere un listado, cadena, diccionario o vista de diccionario."
+
+msgid "This filter requires a list, tuple, or string."
+msgstr "Este filtro requiere un listado, tupla, o cadena."
+
+msgid "Slicing requires a list, tuple, or string."
+msgstr "Ranura requiere un listado, tupla, o cadena."
+
+msgid "Slice argument exceeds the length limit of 128 characters."
+msgstr "Argumento de ranura supera el límite de longitud de 128 caracteres."
+
+msgid ""
+"Joining requires an iterable and a string separator with escaping disabled."
+msgstr ""
+"Unir requiere un iterable y un separador de cadena con escape deshabilitado."
+
+msgid "Joining requires string elements."
+msgstr "La fusión requiere elementos de cadena."
+
+#, python-format
+msgid "Joined value would exceed the size limit of %(limit)d bytes."
+msgstr "Valor unido excedería el límite de tamaño de %(limit)d bytes."
+
+msgid "Sequence escaping requires a list, tuple, or string."
+msgstr "El escape de secuencias requiere un listado, una tupla o una cadena."
+
+msgid "Sequence escaping requires scalar elements."
+msgstr "El escape de secuencias requiere elementos escalares."
+
+msgid "Date formatting requires a date, time, string, or None."
+msgstr ""
+"El formato de fecha requiere una fecha, una hora, una cadena de texto o None."
+
+msgid "Date format must be a string or None."
+msgstr "El formato de fecha debe ser una cadena o None."
+
+msgid "Time comparison requires a date, time, string, or None."
+msgstr "La comparación de hora requiere una fecha, hora, cadena o None."
+
+msgid "Time comparison argument must be a date or None."
+msgstr "El argumento de comparación de hora debe ser una fecha o None."
+
+msgid "Concatenation requires sequences of the same type."
+msgstr "La concatenación requiere secuencias del mismo tipo."
+
+msgid "Plural suffixes must be a string."
+msgstr "Sufijos plural debe ser una cadena."
+
+msgid "Precision argument exceeds the length limit of 128 characters."
+msgstr "Argumento de precisión supera el límite de longitud de 128 caracteres."
+
+msgid "Formatting precision exceeds the limit of 1000 places."
+msgstr "La precisión del formato supera el límite de 1.000 caracteres."
+
+msgid "Format must be a string of at most 128 characters."
+msgstr "El formato debe ser una cadena de no más de 128 caracteres."
+
+msgid ""
+"Format must contain one supported conversion without mapping keys or dynamic "
+"widths."
+msgstr ""
+"El formato debe contener una conversión compatible sin claves de asignación "
+"ni anchos dinámicos."
+
+msgid "Nested template delimiters are not supported."
+msgstr "Delimitadores de platilla anidada no son admitidos."
+
+msgid "Unclosed template token."
+msgstr "Vale de plantilla no cerrada."
+
+#, python-format
+msgid "Template token exceeds the size limit of %(limit)d bytes."
+msgstr "Vale de plantilla supera su límite de tamaño de %(limit)d bytes."
+
+msgid "Template tokens cannot span multiple lines."
+msgstr "Los vales de plantilla no pueden abarcar varias líneas."
+
+#, python-format
+msgid "Template exceeds the parsing limit of %(limit)d tokens."
+msgstr "Plantilla supera el límite de interpretación de %(limit)d vales."
+
+#, python-format
+msgid "Template exceeds the parsing limit of %(limit)d filters."
+msgstr "La plantilla supera el límite de intérprete de %(limit)d filtros."
+
+#, python-format
+msgid "Template exceeds the parsing work limit of %(limit)d units."
+msgstr ""
+"La plantilla supera el límite de trabajo de intérprete de %(limit)d unidades."
+
+#, python-format
+msgid "Unclosed template tag \"%(tag)s\"."
+msgstr "Etiqueta \"%(tag)s\" de plantilla no cerrada."
+
+msgid "Template tag is empty."
+msgstr "La etiqueta de plantilla está vacía."
+
+#, python-format
+msgid "Condition exceeds the parsing limit of %(limit)d terms."
+msgstr "Condición supera el límite de intérprete de %(limit)d términos."
+
+#, python-format
+msgid "Template exceeds the nesting limit of %(limit)d levels."
+msgstr "La plantilla supera el límite anidado de %(limit)d niveles."
+
+#, python-format
+msgid "Unexpected closing tag \"%(tag)s\"."
+msgstr "Etiqueta de cierre inesperada \"%(tag)s\"."
+
+#, python-format
+msgid "Tag \"%(tag)s\" requires an enclosing \"%(parent)s\" tag."
+msgstr ""
+"La etiqueta \"%(tag)s\" requiere una etiqueta \"%(parent)s\" que la contenga."
+
+#, python-format
+msgid "Unsupported template tag \"%(tag)s\"."
+msgstr "Etiqueta de plantilla \"%(tag)s\" no admitida."
+
+msgid "Unsupported template tag."
+msgstr "Etiqueta de plantilla no admitida."
+
+#, python-format
+msgid "Serialized data exceeds the nesting limit of %(limit)d."
+msgstr "Los datos serializados superan el límite de anidamiento de %(limit)d."
+
+#, python-format
+msgid "Serialization exceeds the intermediate size limit of %(limit)d bytes."
+msgstr ""
+"la serialización supera el límite de tamaño intermediado de %(limit)d bytes."
+
+#, python-format
+msgid "Serialized value exceeds the size limit of %(limit)d bytes."
+msgstr "Valor serializado supera el límite de tamaño de %(limit)d bytes."
 
 #, python-format
 msgid ""
@@ -23220,8 +23564,8 @@ msgid ""
 "%(service)s API request failed while customizing a pull request: %(status)s "
 "Please retry later."
 msgstr ""
-"Solicitud de %(service)s API incorrecta mientras adaptaba una solicitud de "
-"extracción: %(status)s. Inténtelo más tarde."
+"Solicitud de %(service)s de API incorrecta mientras adaptaba una solicitud "
+"de extracción: %(status)s. Inténtelo más tarde."
 
 #, python-format
 msgid ""
@@ -23236,8 +23580,8 @@ msgid ""
 "%(service)s API request failed while customizing a pull request "
 "(%(status)s): %(error)s Please retry later."
 msgstr ""
-"Solicitud de %(service)s API incorrecto mientras adaptaba una solicitud de "
-"extracción (%(status)s): %(error)s Reintente más tarde."
+"Solicitud de %(service)s de API incorrecto mientras adaptaba una solicitud "
+"de extracción (%(status)s): %(error)s Reintente más tarde."
 
 #, python-format
 msgid "GitHub did not assign the requested users: %(assignees)s"
@@ -24483,6 +24827,29 @@ msgstr ""
 
 msgid "The workspace has been removed."
 msgstr "Se quitó el espacio de trabajo."
+
+#, python-format
+#~ msgid "Browse glossary %(name)s"
+#~ msgstr "Explorar glosario «%(name)s»"
+
+#~ msgid "Template rendering failed or exceeded its resource limits."
+#~ msgstr ""
+#~ "Representación de plantilla incorrecta o ha superado su límite de recurso."
+
+#~ msgid "Oversized template response."
+#~ msgstr "Plantilla de respuesta demasiado grande."
+
+#~ msgid "Invalid template rendering response."
+#~ msgstr "Respuesta de representación de la plantilla no válida."
+
+#~ msgid "Template replacement exceeds its size limit."
+#~ msgstr "La sustitución de la plantilla supera el límite de tamaño."
+
+#~ msgid "Template padding exceeds its size limit."
+#~ msgstr "El relleno de la plantilla supera el límite de tamaño."
+
+#~ msgid "Template formatting exceeds its size limit."
+#~ msgstr "El formato de la plantilla supera su límite de tamaño."
 
 #, python-format
 #~ msgid ""
@@ -26170,9 +26537,6 @@ msgstr "Se quitó el espacio de trabajo."
 #~ msgid "Renamed project"
 #~ msgstr "Cambiado el nombre del proyecto"
 
-#~ msgid "Renamed component"
-#~ msgstr "Cambiado el nombre del componente"
-
 #~ msgctxt "Name of event in the history"
 #~ msgid "New string to translate"
 #~ msgstr "Cadena nueva por traducir"
@@ -27669,9 +28033,6 @@ msgstr "Se quitó el espacio de trabajo."
 #~| msgid "Repository"
 #~ msgid "Backup pepository"
 #~ msgstr "Repositorio"
-
-#~ msgid "Your languages"
-#~ msgstr "Sus idiomas"
 
 #~ msgid "Fulltext"
 #~ msgstr "Texto completo"
@@ -30236,9 +30597,6 @@ msgstr "Se quitó el espacio de trabajo."
 
 #~ msgid "First name"
 #~ msgstr "Nombre"
-
-#~ msgid "Username needs to have at least five characters."
-#~ msgstr "El nombre de usuario debe tener al menos 5 caracteres."
 
 #~ msgid ""
 #~ "Your profile has been migrated, you might want to adjust preferences."

@@ -56,6 +56,7 @@ from selenium.webdriver.support.expected_conditions import (
 )
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+from weblate.accounts.avatar import get_fallback_avatar
 from weblate.auth.audit import record_team_event
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import AutoGroup, Group, Role, User
@@ -67,7 +68,7 @@ from weblate.machinery.base import MACHINERY_DEFAULT_THRESHOLD
 from weblate.machinery.dummy import DummyTranslation
 from weblate.machinery.models import MachineryExclusion, MachineryInstallation
 from weblate.machinery.weblatetm import WeblateTranslation
-from weblate.memory.machine import WeblateMemory
+from weblate.memory.machine import CONTEXT_MATCH_QUALITY, WeblateMemory
 from weblate.memory.models import Memory
 from weblate.metrics.models import Metric
 from weblate.metrics.wrapper import MetricsWrapper
@@ -97,6 +98,7 @@ from weblate.trans.tests.test_views import RegistrationTestMixin
 from weblate.trans.tests.utils import (
     RepoTestMixin,
     TempDirMixin,
+    allow_git_file_transport,
     clear_users_cache,
     create_another_user,
     create_test_billing,
@@ -335,6 +337,47 @@ class SeleniumOriginsTranslation(DummyTranslation):
         }
 
 
+class SeleniumContextMatchTranslation(DummyTranslation):
+    """Dummy machine translation scoring as the memory does for a context match."""
+
+    name = "Selenium Context Match"
+
+    def download_translations(
+        self,
+        source_language,
+        target_language,
+        text: str,
+        unit,
+        user,
+        threshold: int = MACHINERY_DEFAULT_THRESHOLD,
+    ) -> DownloadTranslations:
+        _ = (source_language, target_language, unit, user, threshold)
+        yield {
+            "text": "source match target",
+            "quality": 100,
+            "service": self.name,
+            "source": text,
+            "show_quality": True,
+            "origin": "Component source",
+        }
+        yield {
+            "text": "context match target",
+            "quality": CONTEXT_MATCH_QUALITY,
+            "service": self.name,
+            "source": text,
+            "show_quality": True,
+            "origin": "Component context",
+        }
+        # Without an origin, the score is shown with the service name
+        yield {
+            "text": "context match target",
+            "quality": CONTEXT_MATCH_QUALITY,
+            "service": self.name,
+            "source": text,
+            "show_quality": True,
+        }
+
+
 TEST_BACKENDS = (
     "social_core.backends.email.EmailAuth",
     "social_core.backends.google.GoogleOAuth2",
@@ -438,6 +481,12 @@ class SeleniumTests(
 
     @classmethod
     def setUpClass(cls) -> None:
+        def local_avatar(_email: str, _username: str, size: int) -> bytes:
+            return get_fallback_avatar(size)
+
+        cls.enterClassContext(
+            patch("weblate.accounts.avatar.download_avatar_image", new=local_avatar)
+        )
         # Screenshots storage
         if not os.path.exists(cls.image_path):
             os.makedirs(cls.image_path)
@@ -500,6 +549,7 @@ class SeleniumTests(
 
     def setUp(self) -> None:
         super().setUp()
+        self.enterContext(allow_git_file_transport())
         # TransactionTestCase replaces users between tests; cached prototypes
         # must refer to the current database before the live server handles requests.
         clear_users_cache()
@@ -1789,6 +1839,75 @@ class SeleniumTests(
         )
         self.assertEqual(text_box.get_attribute("value"), "")
 
+    def test_flag_editor_check_alias(self) -> None:
+        with self.wait_for_page_load():
+            self.driver.get(f"{self.live_server_url}{reverse('languages')}")
+
+        self.driver.execute_script(
+            """
+            window.addTestFlagEditor = (id, value) => {
+              const input = document.createElement("input");
+              input.id = id;
+              input.className = "flag-editor";
+              input.dataset.flagChoicesUrl = arguments[0];
+              input.value = value;
+              document.body.appendChild(input);
+              window.initFlagEditor(input);
+            };
+            window.addTestFlagEditor("alias-flags", "");
+            """,
+            reverse("js-flag-choices"),
+        )
+        text_box = self.driver.find_element(By.ID, "alias-flags-ts-input")
+        hidden_input = self.driver.find_element(By.ID, "alias-flags")
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script(
+                """
+                const ts = document.querySelector(".flag-editor-select").tomselect;
+                return ts.options["c-sharp-format"]?.aliases?.includes("csharp-format");
+                """
+            )
+        )
+        self.assertTrue(
+            self.driver.execute_script(
+                """
+                const ts = document.querySelector(".flag-editor-select").tomselect;
+                ts.addOption({name: "example-format", aliases: ["example++-format"]});
+                return ts.search("example++-format").items.some(
+                  (item) => item.id === "example-format"
+                );
+                """
+            )
+        )
+
+        text_box.send_keys("csharp-format")
+        WebDriverWait(self.driver, 10).until(
+            element_to_be_clickable(
+                (
+                    By.CSS_SELECTOR,
+                    '.ts-dropdown [data-selectable][data-value="c-sharp-format"]',
+                )
+            )
+        ).click()
+        self.assertEqual(hidden_input.get_attribute("value"), "c-sharp-format")
+
+        text_box.send_keys("csharp-format,")
+        WebDriverWait(self.driver, 10).until(
+            lambda _driver: (
+                hidden_input.get_attribute("value") == "c-sharp-format, csharp-format"
+            )
+        )
+        self.driver.execute_script(
+            'window.addTestFlagEditor("saved-alias", arguments[0].value);', hidden_input
+        )
+        self.assertEqual(
+            self.driver.find_element(
+                By.CSS_SELECTOR,
+                '.ts-wrapper:has(#saved-alias-ts-input) .item[data-value="csharp-format"]',
+            ).get_attribute("data-value"),
+            "csharp-format",
+        )
+
     def test_flag_editor_quoted_comma(self) -> None:
         """Check that a comma inside a quoted value does not split the flag."""
         # Load a page so that flag-editor.js and TomSelect are loaded
@@ -2294,6 +2413,220 @@ class SeleniumTests(
         unit.refresh_from_db()
         self.assertEqual(unit.state, STATE_FUZZY)
 
+    def test_long_translation_uses_plain_text_editor(self) -> None:
+        fixture = RepoTestMixin()
+        fixture.clone_test_repos()
+        project = Project.objects.create(name="Long HTML", slug="long-html")
+        component = fixture.create_po(project=project)
+        unit = component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        short_value = "<strong>Paragraph</strong>"
+        long_value = "<div>\n" + (" " * 42 + "<p>Paragraph</p>\n") * 400 + "</div>"
+        source_unit_id = unit.source_unit_id
+        assert source_unit_id is not None
+        Unit.objects.filter(pk__in=(unit.pk, source_unit_id)).update(
+            source=long_value, target=long_value, extra_flags="xml-text"
+        )
+        self.do_login(superuser=True)
+        with self.wait_for_page_load():
+            self.driver.get(f"{self.live_server_url}{unit.get_absolute_url()}")
+
+        editor = self.driver.find_element(
+            By.CSS_SELECTOR, ".translator .translation-editor"
+        )
+        overlay = self.driver.find_element(
+            By.CSS_SELECTOR, ".translator .translation-item .highlighted-output"
+        )
+
+        def assert_plain(value: str) -> None:
+            self.assertEqual(editor.get_property("value"), value)
+            self.assertNotEqual(
+                editor.value_of_css_property("color"), "rgba(0, 0, 0, 0)"
+            )
+            self.assertFalse(overlay.is_displayed())
+            self.assertEqual(overlay.get_property("childElementCount"), 0)
+
+        assert_plain(long_value)
+        long_height = editor.size["height"]
+        self.assertEqual(editor.get_dom_attribute("data-mode"), "xml")
+        for selector, limit in (
+            (".source-language-group", 5_000),
+            (".unit-listing-body", 10_000),
+        ):
+            self.assertLess(
+                self.driver.execute_script(
+                    "return document.querySelector(arguments[0]).querySelectorAll('*').length;",
+                    selector,
+                ),
+                limit,
+                selector,
+            )
+
+        modifier = (
+            Keys.COMMAND
+            if self.driver.capabilities.get("platformName") == "mac"
+            else Keys.CONTROL
+        )
+        editor.send_keys(modifier, "a", Keys.NULL, short_value)
+        self.assertEqual(editor.get_property("value"), short_value)
+        self.assertLess(editor.size["height"], long_height)
+        self.assertTrue(overlay.is_displayed())
+        self.assertTrue(
+            overlay.find_element(By.CSS_SELECTOR, ".token.tag").is_displayed()
+        )
+
+        self.driver.execute_cdp_cmd(
+            "Browser.grantPermissions",
+            {
+                "origin": self.live_server_url,
+                "permissions": ["clipboardReadWrite", "clipboardSanitizedWrite"],
+            },
+        )
+        try:
+            self.driver.execute_script(
+                "return navigator.clipboard.writeText(arguments[0]);", long_value
+            )
+            editor.send_keys(modifier, "a", "v", Keys.NULL)
+            assert_plain(long_value)
+            self.assertEqual(self.driver.switch_to.active_element, editor)
+            self.assertEqual(editor.get_property("selectionStart"), len(long_value))
+            self.assertEqual(editor.get_property("selectionEnd"), len(long_value))
+
+            self.driver.execute_script("""
+                const highlight = Prism.highlight;
+                window.prismCalls = 0;
+                Prism.highlight = (...args) => {
+                    window.prismCalls += 1;
+                    return highlight(...args);
+                };
+                """)
+            editor.send_keys("abc")
+            assert_plain(f"{long_value}abc")
+            self.assertEqual(self.driver.execute_script("return window.prismCalls;"), 0)
+
+            editor.send_keys(modifier, "a", Keys.NULL, Keys.BACKSPACE)
+            self.assertEqual(editor.get_property("value"), "")
+            self.assertEqual(self.driver.switch_to.active_element, editor)
+            editor.send_keys(short_value)
+            self.assertTrue(
+                overlay.find_element(By.CSS_SELECTOR, ".token.tag").is_displayed()
+            )
+        finally:
+            self.driver.execute_cdp_cmd("Browser.resetPermissions", {})
+
+    def test_icu_xml_highlighting(self) -> None:
+        """XML tags in ICU strings are highlighted only with XML support enabled."""
+        fixture = RepoTestMixin()
+        fixture.clone_test_repos()
+        project = Project.objects.create(name="ICU XML", slug="icu-xml")
+        component = fixture.create_po(project=project)
+        unit = component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        # Markup present in the source would be highlighted as placeables
+        source = "Cart {count, plural, one {# item} other {# items}}"
+        value = (
+            "<em>Cart</em> &amp; "
+            "{count, plural, one {<b>#</b> item} other {<b>#</b> items}}"
+        )
+        source_unit_id = unit.source_unit_id
+        assert source_unit_id is not None
+        units = Unit.objects.filter(pk__in=(unit.pk, source_unit_id))
+        units.update(source=source, target=source)
+        Unit.objects.filter(pk=unit.pk).update(target=value)
+        self.do_login(superuser=True)
+
+        for flags, mode, top_tags, nested_tags, entities in (
+            ("icu-message-format", "icu-message-format", [], [], []),
+            (
+                "icu-message-format, icu-flags:xml",
+                "icu-message-format-xml",
+                ["<em>", "</em>"],
+                ["<b>", "</b>", "<b>", "</b>"],
+                ["&amp;"],
+            ),
+        ):
+            with self.subTest(flags=flags):
+                units.update(extra_flags=flags)
+                with self.wait_for_page_load():
+                    self.driver.get(f"{self.live_server_url}{unit.get_absolute_url()}")
+
+                editor = self.driver.find_element(
+                    By.CSS_SELECTOR, ".translator .translation-editor"
+                )
+                overlay = self.driver.find_element(
+                    By.CSS_SELECTOR,
+                    ".translator .translation-item .highlighted-output",
+                )
+
+                def token_texts(
+                    selector: str, root: WebElement = overlay
+                ) -> list[str | None]:
+                    return [
+                        element.get_property("textContent")
+                        for element in root.find_elements(By.CSS_SELECTOR, selector)
+                    ]
+
+                self.assertEqual(editor.get_dom_attribute("data-mode"), mode)
+                self.assertEqual(editor.get_property("value"), value)
+                # The overlay has to contain the same text to stay aligned
+                self.assertEqual(overlay.get_property("textContent"), value)
+                # ICU syntax stays highlighted in both modes
+                self.assertEqual(token_texts(".token.argument-name"), ["count"])
+                self.assertEqual(
+                    token_texts(".token.selector > .token.keyword"), ["one", "other"]
+                )
+                # Tag tokens contain an inner tag token with the tag name
+                tag = ".token.tag:not(.token.tag .token.tag)"
+                nested = ".token.nested-message"
+                self.assertEqual(
+                    token_texts(f"{tag}:not({nested} .token)"),
+                    top_tags,
+                )
+                self.assertEqual(token_texts(f"{nested} {tag}"), nested_tags)
+                self.assertEqual(token_texts(".token.entity"), entities)
+
+                if mode != "icu-message-format-xml":
+                    continue
+
+                for edited, arguments, edited_tags, quoted in (
+                    # Stray or unfinished tag should not hide ICU arguments
+                    (
+                        "if <{limit}: <b>bold</b>",
+                        ["limit"],
+                        ["<b>", "</b>"],
+                        [],
+                    ),
+                    (
+                        "<b {n, plural, one {<i>x</i>} other {y}}",
+                        ["n"],
+                        ["<i>", "</i>"],
+                        [],
+                    ),
+                    # Quoted tags are literal text
+                    ("Use '<b>' {a}", ["a"], [], ["'<b>'"]),
+                    ("'<b {x}>' {a}", ["a"], [], ["'<b {x}>'"]),
+                    (
+                        "{n, plural, one {'<b>' #} other {<b>#</b>}}",
+                        ["n"],
+                        ["<b>", "</b>"],
+                        ["'<b>'"],
+                    ),
+                ):
+                    with self.subTest(edited=edited):
+                        self.driver.execute_script(
+                            "arguments[0].value = arguments[1];"
+                            "arguments[0].dispatchEvent("
+                            "new Event('input', {bubbles: true}));",
+                            editor,
+                            edited,
+                        )
+                        self.assertEqual(overlay.get_property("textContent"), edited)
+                        self.assertEqual(token_texts(".token.argument-name"), arguments)
+                        self.assertEqual(token_texts(tag), edited_tags)
+                        self.assertEqual(token_texts(".token.string"), quoted)
+
     def test_translation_search_refresh(self) -> None:
         """Refresh and query Enter replace results; navigation preserves them."""
         fixture = RepoTestMixin()
@@ -2311,12 +2644,26 @@ class SeleniumTests(
 
         def assert_compact_refresh() -> None:
             original_size = self.driver.get_window_size()
+            query_input = self.driver.find_element(
+                By.CSS_SELECTOR, '.query-field .editor-wrap textarea[name="q"]'
+            )
+            self.assertEqual(query_input.get_dom_attribute("data-lt-active"), "false")
+            editor = self.driver.find_element(By.CSS_SELECTOR, ".translation-editor")
+            self.assertIsNone(editor.get_dom_attribute("data-lt-active"))
             for width in (1280, 768, 480):
                 self.driver.set_window_size(width, 900)
                 refresh = self.driver.find_element(
                     By.CSS_SELECTOR, '.query-field button[name="refresh"]'
                 )
-                query_input = self.driver.find_element(By.CSS_SELECTOR, '[name="q"]')
+                if width == 1280:
+                    group = self.driver.find_element(By.CSS_SELECTOR, ".query-field")
+                    self.assertGreater(group.rect["width"], 400)
+                self.assertAlmostEqual(
+                    query_input.rect["x"] + query_input.rect["width"],
+                    refresh.rect["x"],
+                    delta=2,
+                )
+                self.assertLessEqual(refresh.rect["x"] + refresh.rect["width"], width)
                 self.assertEqual(refresh.get_attribute("aria-label"), "Refresh results")
                 self.assertAlmostEqual(
                     refresh.rect["y"], query_input.rect["y"], delta=1
@@ -2927,7 +3274,17 @@ class SeleniumTests(
 
         self.assertTrue(indicator().is_displayed())
         self.assertEqual(indicator_count(), "2")
-        self.assertEqual(indicator().get_attribute("title"), "2 suggestions")
+        self.assertEqual(
+            indicator()
+            .find_element(By.CSS_SELECTOR, ".zen-suggestions-label.d-md-inline")
+            .text,
+            "2 suggestions",
+        )
+        self.assertFalse(
+            indicator()
+            .find_element(By.CSS_SELECTOR, ".zen-suggestions-count")
+            .is_displayed()
+        )
         self.assertEqual(indicator().get_attribute("aria-expanded"), "false")
 
         # Clicking it shows the suggestions and moves to those of the string
@@ -2976,7 +3333,30 @@ class SeleniumTests(
             By.CSS_SELECTOR, f'{row_selector} button[name="delete"][value="{first.pk}"]'
         ).click()
         WebDriverWait(self.driver, 15).until(lambda _driver: indicator_count() == "1")
-        self.assertEqual(indicator().get_attribute("title"), "1 suggestion")
+        self.assertEqual(
+            indicator()
+            .find_element(By.CSS_SELECTOR, ".zen-suggestions-label.d-md-inline")
+            .text,
+            "1 suggestion",
+        )
+        self.driver.set_window_size(375, 900)
+        self.assertTrue(
+            indicator()
+            .find_element(By.CSS_SELECTOR, ".zen-suggestions-count")
+            .is_displayed()
+        )
+        self.assertFalse(
+            indicator()
+            .find_element(By.CSS_SELECTOR, ".zen-suggestions-label.d-md-inline")
+            .is_displayed()
+        )
+        self.assertEqual(
+            indicator()
+            .find_element(By.CSS_SELECTOR, ".zen-suggestions-label.visually-hidden")
+            .get_attribute("textContent"),
+            "1 suggestion",
+        )
+        self.driver.set_window_size(1200, 1024)
 
         self.driver.find_element(
             By.CSS_SELECTOR, f'{row_selector} button[name="accept"]'
@@ -4060,6 +4440,43 @@ class SeleniumTests(
             [
                 "Component 5 (75%)",
                 "Component 6 (70%)",
+            ],
+        )
+
+    @reuse_demo_fixture
+    @override_settings(
+        WEBLATE_MACHINERY=(
+            "weblate.trans.tests.test_selenium.SeleniumContextMatchTranslation",
+        )
+    )
+    def test_machinery_context_match(self) -> None:
+        """A context match is listed first and shown as 100%, not above it."""
+        self.open_machinery_unit(SeleniumContextMatchTranslation.get_identifier())
+        self.wait_for_machinery_rows(2)
+
+        rows = self.driver.find_elements(
+            By.CSS_SELECTOR, "#machinery-translations .machinery-row"
+        )
+        self.assertEqual(
+            [
+                [
+                    element.text
+                    for element in row.find_elements(
+                        By.CSS_SELECTOR,
+                        ".machinery-service-name, div.machinery-origin-detail",
+                    )
+                ]
+                for row in rows
+            ],
+            [
+                [
+                    f"{SeleniumContextMatchTranslation.name} (100% · Context match)",
+                    "Component context (100% · Context match)",
+                ],
+                [
+                    SeleniumContextMatchTranslation.name,
+                    "Component source (100%)",
+                ],
             ],
         )
 
@@ -5845,7 +6262,6 @@ class SeleniumTests(
         self.assert_text_contains("#upload", "File upload mode")
         self.screenshot("file-import-methods.png")
         self.click("Customize download")
-        self.click("Files")
         self.screenshot("file-download.png")
         self.click("Operations")
         self.click("Batch automatic translation")

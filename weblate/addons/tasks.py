@@ -32,6 +32,7 @@ from weblate.addons.models import (
     handle_daily_addon_event,
     handle_scoped_addon_event,
 )
+from weblate.addons.utils import is_remote_cdn_source
 from weblate.lang.models import Language
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.models import Change, Component, Project
@@ -63,7 +64,11 @@ def evaluate_quality(
     scheduled: bool = False,
     activity_log_id: int | None = None,
 ) -> None:
-    from weblate.addons.ai import AIEvaluationAddon, evaluate_component  # ruff: ignore[import-outside-top-level]
+    from weblate.addons.ai import (  # ruff: ignore[import-outside-top-level]
+        AIEvaluationAddon,
+        evaluate_component,
+        log_evaluation_error,
+    )
     from weblate.machinery.base import MachineTranslationError  # ruff: ignore[import-outside-top-level]
 
     storage = Addon.objects.filter(pk=addon_id, name=AIEvaluationAddon.name).first()
@@ -79,10 +84,16 @@ def evaluate_quality(
                     unit_ids,
                     scheduled=scheduled,
                 )
-            except (MachineTranslationError, httpx2.HTTPError):
-                result = {"evaluated": 0, "failed": 1, "skipped": 0}
+            except (MachineTranslationError, httpx2.HTTPError) as error:
+                result = {
+                    "evaluated": 0,
+                    "failed": 0,
+                    "skipped": 0,
+                    "errors": [log_evaluation_error(component, error)],
+                }
+            result.pop("rate_limited", None)
             results[component.full_slug] = result
-            if result["failed"]:
+            if result.get("errors"):
                 status = AddonActivityLogStatus.ERROR
         if results and status != AddonActivityLogStatus.ERROR:
             status = AddonActivityLogStatus.SUCCESS
@@ -92,12 +103,14 @@ def evaluate_quality(
 
 def read_component_file(component: Component, filename: str) -> str:
     validate_filename(filename)
-    resolved = component.repository.resolve_symlinks(filename)
-    return Path(component.full_path, resolved).read_text(encoding="utf-8")
+    repository = component.repository
+    with repository.lock.read():
+        resolved = repository.resolve_symlinks(filename)
+        return Path(repository.path, resolved).read_text(encoding="utf-8")
 
 
 def read_cdn_file(component: Component, filename: str) -> str:
-    if not filename.startswith(("http://", "https://")):
+    if not is_remote_cdn_source(filename):
         return read_component_file(component, filename)
 
     return fetch_restricted_asset_url(
@@ -115,17 +128,17 @@ def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
     units: dict[str, str] = {}
     errors: list[dict[str, str]] = []
 
-    for filename in addon.configuration["files"].splitlines():
+    for line, filename in enumerate(addon.configuration["files"].splitlines(), start=1):
         filename = filename.strip()
+        remote = is_remote_cdn_source(filename)
+        source_label = f"Remote source (line {line})" if remote else filename
         try:
             content = read_cdn_file(component, filename)
         except (OSError, httpx2.HTTPError, ValidationError, ValueError) as error:
             errors.append(
                 {
-                    "addon": addon.name,
-                    "addon_id": str(addon.pk),
-                    "filename": filename,
-                    "error": str(error),
+                    "filename": source_label,
+                    "error": "Could not read remote source" if remote else str(error),
                 }
             )
             continue
@@ -143,10 +156,10 @@ def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
                 or text in units
             ):
                 continue
-            units[text] = filename
+            units[text] = source_label
 
     # Actually create units
-    for text, filename in units.items():
+    for text, source_label in units.items():
         try:
             source_translation.add_unit(
                 request=None,
@@ -157,7 +170,9 @@ def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
             )
         except TranslationTextTooLongError:
             # Alert occurrences are stored, so the message is not localized
-            errors.append({"filename": filename, "error": "Translation text too long"})
+            errors.append(
+                {"filename": source_label, "error": "Translation text too long"}
+            )
 
     if errors:
         for occurrence in errors:
@@ -215,7 +230,6 @@ def enforce_language_consistency(
                 continue
             component.commit_pending("language consistency", None)
             for language in missing:
-                component.refresh_lock()
                 new_lang = component.add_new_language(
                     language,
                     fake_request,  # type: ignore[arg-type]

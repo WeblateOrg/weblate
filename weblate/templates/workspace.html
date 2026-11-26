@@ -55,22 +55,22 @@
           <li>
             <a class="dropdown-item"
                href="{% url 'download' path=object.get_url_path %}?format=zip"
-               title="{% translate "Download for offline translation." %}">{% blocktranslate %}Download translation files as ZIP file{% endblocktranslate %}</a>
+               title="{% translate "Download for offline translation."|force_escape %}">{% blocktranslate %}Download translation files as ZIP file{% endblocktranslate %}</a>
           </li>
           <li>
             <a class="dropdown-item"
                href="{% url 'download' path=object.get_url_path %}?format=zip:csv"
-               title="{% translate "Download for offline translation." %}">{% blocktranslate %}Download translations as CSV in a ZIP file{% endblocktranslate %}</a>
+               title="{% translate "Download for offline translation."|force_escape %}">{% blocktranslate %}Download translations as CSV in a ZIP file{% endblocktranslate %}</a>
           </li>
           <li>
             <a class="dropdown-item"
                href="{% url 'download' path=object.get_url_path %}?format=zip:xliff11"
-               title="{% translate "Download for offline translation." %}">{% blocktranslate %}Download translations as XLIFF 1.1 in a ZIP file{% endblocktranslate %}</a>
+               title="{% translate "Download for offline translation."|force_escape %}">{% blocktranslate %}Download translations as XLIFF 1.1 in a ZIP file{% endblocktranslate %}</a>
           </li>
           <li>
             <a class="dropdown-item"
                href="{% url 'download' path=object.get_url_path %}?format=zip:xlsx"
-               title="{% translate "Download for offline translation." %}">{% blocktranslate %}Download translations as XLSX in a ZIP file{% endblocktranslate %}</a>
+               title="{% translate "Download for offline translation."|force_escape %}">{% blocktranslate %}Download translations as XLSX in a ZIP file{% endblocktranslate %}</a>
           </li>
         {% endif %}
         <li>
@@ -81,7 +81,7 @@
         </li>
       </ul>
     </li>
-    {% if bulk_state_form or autoform or billing or can_edit_workspace or can_manage_access or create_project_url %}
+    {% if bulk_state_form or autoform or billing or can_edit_workspace or can_manage_access or create_project_url or can_access_integrations %}
       <li class="nav-item dropdown">
         <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#">{% translate "Operations" %}</a>
         <ul class="dropdown-menu shadow">
@@ -106,7 +106,7 @@
               <a class="dropdown-item" href="{{ create_project_url }}">{% translate "Add new translation project" %}</a>
             </li>
           {% endif %}
-          {% if billing or can_edit_workspace or can_manage_access %}
+          {% if billing or can_edit_workspace or can_manage_access or can_access_integrations %}
             {% if bulk_state_form or autoform or create_project_url %}
               <li>
                 <hr class="dropdown-divider">
@@ -130,9 +130,11 @@
                 <a class="dropdown-item"
                    href="{% url 'workspace-machinery' workspace=workspace.pk %}">{% translate "Translation services" %}</a>
               </li>
+            {% endif %}
+            {% if can_access_integrations %}
               <li>
                 <a class="dropdown-item"
-                   href="{% url 'account-vcs' %}?workspace={{ workspace.pk }}">{% translate "Code-hosting connections" %}</a>
+                   href="{% url 'workspace-integrations' workspace.pk %}">{% translate "Code-hosting connections" %}</a>
               </li>
             {% endif %}
             {% if can_manage_access %}
@@ -233,7 +235,9 @@
             </div>
             <div class="card-body">{% crispy bulk_state_form %}</div>
             <div class="card-footer">
-              <input type="submit" value="{% translate "Apply" %}" class="btn btn-primary" />
+              <input type="submit"
+                     value="{% translate "Apply"|force_escape %}"
+                     class="btn btn-primary" />
             </div>
           </div>
         </form>
@@ -266,7 +270,7 @@
               <div class="card-footer">
                 <input type="submit"
                        class="btn btn-danger"
-                       value="{% translate "I understand the consequences, delete this workspace" %}">
+                       value="{% translate "I understand the consequences, delete this workspace"|force_escape %}">
               </div>
             </div>
           </form>

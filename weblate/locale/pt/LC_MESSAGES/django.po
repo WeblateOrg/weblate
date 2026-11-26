@@ -19,9 +19,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-13 01:19-0600\n"
-"PO-Revision-Date: 2026-11-15 03:51+0000\n"
-"Last-Translator: Horus68 <horus68@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-11-19 18:05-0600\n"
+"PO-Revision-Date: 2026-11-24 22:59+0000\n"
+"Last-Translator: Manuela Silva "
+"<mansil_alfalb@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese <https://hosted.weblate.org/projects/weblate/"
 "application/pt/>\n"
 "Language: pt\n"
@@ -418,7 +419,7 @@ msgid ""
 msgstr ""
 
 msgid "Enter a valid object path."
-msgstr "Insira um caminho objeto válido."
+msgstr "Insira um caminho de objeto válido."
 
 msgid "The target does not exist or you cannot access it."
 msgstr "O destino não existe ou não pode acedê-lo."
@@ -433,15 +434,15 @@ msgid ""
 "A lookalike e-mail identity was removed, the password was disabled, and API "
 "tokens were revoked."
 msgstr ""
-"Uma identidade de e-mail semelhante foi removida, a palavra-passe foi "
-"desativada e os códigos de API foram revogados."
+"Foi removida uma identidade de ''e-mail'' semelhante, a palavra-passe foi "
+"desativada, e os códigos de API foram revogados."
 
 msgid ""
 "Password disabled as reported leaked credential matched the password; API "
 "tokens revoked."
 msgstr ""
-"A palavra-passe foi desativada porque a credencial que foi divulgada "
-"reportada correspondia à palavra-passe; Códigos de API revogados."
+"A palavra-passe foi desativada porque a credencial divulgada e reportada "
+"correspondia à palavra-passe; Códigos de API revogados."
 
 #. Translators: Audit log entry
 msgid "Password changed."
@@ -759,10 +760,8 @@ msgstr "Cópia de segurança criada"
 msgid "Team changed"
 msgstr "Última alteração"
 
-#, fuzzy
-#| msgid "Font deleted."
 msgid "Team deleted"
-msgstr "Letra foi apagada."
+msgstr "Equipa eliminada"
 
 #, fuzzy
 #| msgid "Label added"
@@ -1149,7 +1148,7 @@ msgstr "Ocorreram erros da análise"
 
 msgctxt "Notification name"
 msgid "String is available for translation"
-msgstr "A cadeia de carateres está disponível para tradução"
+msgstr "A frase está disponível para tradução"
 
 msgctxt "Notification name"
 msgid "Strings are available for translation"
@@ -1377,6 +1376,23 @@ msgstr ""
 "Este convite pode ser aceite apenas pelo endereço de correio eletrónico "
 "escolhido pelo anfitrião; este não pode ser utilizado pela sua conta."
 
+#, fuzzy, python-brace-format
+#| msgid ""
+#| "Your e-mail no longer belongs to verified account, it has been changed to "
+#| "{0}."
+msgid ""
+"Your e-mail no longer belongs to a verified account, it has been changed to "
+"{0}."
+msgstr ""
+"O seu endereço de correio eletrónico já não pertence à conta verificada, "
+"este foi alterado para {0}."
+
+msgid ""
+"Your account e-mail is no longer verified and has been removed. Add and "
+"verify an e-mail address to recover your password, then select it as your "
+"account e-mail in Account settings to receive notifications."
+msgstr ""
+
 msgid ""
 "Your e-mail address has been added. You can now select it as your account e-"
 "mail address in Account settings."
@@ -1560,11 +1576,9 @@ msgstr "A redefinição da palavra-passe já foi concluída."
 msgid " and %s more"
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "String could not be propagated to %d component."
-#| msgid_plural "String could not be propagated to %d components."
+#, python-format
 msgid "Some settings could not be imported: %s"
-msgstr "Não foi possível propagar a cadeia de carateres para %d componente."
+msgstr "Não foi possível importar algumas definições: %s:"
 
 #, fuzzy
 #| msgid "Your profile has been updated."
@@ -2137,14 +2151,12 @@ msgid ""
 "Choose how extraction writes source locations to the POT file. Use this to "
 "keep locations in the template while omitting them from translated PO files."
 msgstr ""
-"Escolha como a extração escreve localizações fonte para o ficheiro POT. "
-"Utilize isto para manter localizações no modelo enquanto que os omite dos "
+"Escolha como a extração escreve as localizações fonte para o ficheiro POT. "
+"Utilize isto para manter as localizações no modelo enquanto que os omite dos "
 "ficheiros PO traduzidos."
 
-#, fuzzy
-#| msgid "Could not remove the string: %s"
 msgid "Keyword entries have to be strings."
-msgstr "Não foi possível remover a cadeia: %s"
+msgstr "As entradas de palavra-chave têm de ter cadeias de carateres."
 
 #, fuzzy
 #| msgid "Data directory latency"
@@ -2182,8 +2194,8 @@ msgstr "Tag do comentário"
 msgid ""
 "Tag passed to xgettext for comment extraction when using tagged comment mode."
 msgstr ""
-"Tag passada para o xgettext para extração de comentários ao usar o modo de "
-"comentário taggeado."
+"Etiqueta passada para o xgettext para extração de comentários quando "
+"utilizar o modo de comentário sinalizado."
 
 msgid "xgettext checks"
 msgstr "Verificações do xgettext"
@@ -2213,40 +2225,34 @@ msgstr ""
 "chave adicional, desativando todas as palavras chaves de maneira que apenas "
 "a palavra chave é reconhecida."
 
-#, fuzzy
-#| msgid "Component alerts"
 msgid "Comment extraction"
-msgstr "Alertas de componente"
+msgstr "Extração de comentário"
 
-#, fuzzy
-#| msgid "words"
 msgid "Keywords"
-msgstr "palavras"
+msgstr "Palavras-chave"
 
 msgid "Checks and ITS data"
-msgstr ""
+msgstr "Verificações e dados de ITS"
 
-#, fuzzy
-#| msgid "Update preview"
 msgid "Update behavior"
-msgstr "Atualizar pré-visualização"
+msgstr "Atualizar comportamento"
 
 msgid "This field is required."
 msgstr "Este campo é obrigatório."
 
 msgid "An additional keyword is required when using keywords exclusively."
 msgstr ""
-"Uma palavra chave adicional é necessária quando se utiliza exclusivamente "
-"palavras chave."
+"Uma palavra-chave adicional é necessária quando utiliza exclusivamente as "
+"palavras-chave."
 
 msgid "Input source"
 msgstr "Fonte de entrada"
 
 msgid "Source file patterns"
-msgstr "Padrões de ficheiro-fonte"
+msgstr "Padrões de ficheiro fonte"
 
 msgid "POTFILES manifest"
-msgstr "Manifesto POTFILES"
+msgstr "Manifesto de POTFILES"
 
 msgid ""
 "Choose whether xgettext should read source files from glob patterns or from "
@@ -2285,10 +2291,8 @@ msgstr ""
 "são resolvidas em relação à raiz do repositório. Se presente junto ao "
 "manifesto, POTFILES.skip exclui os ficheiros listados da extração."
 
-#, fuzzy
-#| msgid "Font file"
 msgid "Input files"
-msgstr "Ficheiro do tipo de letra"
+msgstr "Ficheiros de entrada"
 
 msgid "Invalid symbolic link in a repository."
 msgstr "Ligação simbólica inválida no repositório."
@@ -2343,8 +2347,8 @@ msgid ""
 "Optionally remove strings that are not useful to translate after Sphinx "
 "extraction."
 msgstr ""
-"Opcionalmente, remove cadeias que não são úteis para traduzir após a "
-"extração de Sphinx."
+"Opcionalmente, remove as cadeias de carateres que não são úteis para "
+"traduzir depois da extração de Sphinx."
 
 msgid ""
 "The Sphinx add-on expects the template for new translations to be a .pot "
@@ -2497,10 +2501,8 @@ msgstr ""
 "criação das cadeias de carateres fonte atuais. Este modelo deve incluir "
 "{{ component }}."
 
-#, fuzzy
-#| msgid "Duplicated file mask."
 msgid "Define the file mask"
-msgstr "Máscara de ficheiros duplicada."
+msgstr "Definir a máscara de ficheiro"
 
 msgid ""
 "Leave empty to match translation files directly. When set, discovery matches "
@@ -2624,12 +2626,12 @@ msgstr "Não pode utilizar uma tradução monolingue sem um ficheiro base."
 msgid "You can not use a base file for bilingual translation."
 msgstr "Não pode utilizar o ficheiro base para a tradução bilingue."
 
-#, fuzzy
-#| msgid "Define the base file for new translations"
 msgid ""
 "Define the base file for new translations when creating components from a "
 "template."
-msgstr "Defina o ficheiro base para as novas traduções"
+msgstr ""
+"Defina o ficheiro base para as novas traduções quando criar componentes a "
+"partir de um modelo."
 
 #, fuzzy
 #| msgid ""
@@ -3005,10 +3007,8 @@ msgstr "Nenhum ficheiro fonte está configurado."
 msgid "ITS directories must be a list of strings."
 msgstr ""
 
-#, fuzzy
-#| msgid "Invalid text direction"
 msgid "Invalid ITS directory path."
-msgstr "Direção do texto inválida"
+msgstr "Caminho da diretoria ITS inválido."
 
 msgid "ITS rules must not contain a document type."
 msgstr ""
@@ -3026,10 +3026,8 @@ msgstr "O ficheiro ZIP contém demasiadas entradas."
 msgid "Unsupported ITS rule content."
 msgstr "Formato não suportado."
 
-#, fuzzy
-#| msgid "Unsupported file!"
 msgid "Unsupported ITS locating rule."
-msgstr "Ficheiro não suportado!"
+msgstr "Regra de localização de ITS não suportada."
 
 #, fuzzy
 #| msgid "Blank strings require an empty state."
@@ -3061,10 +3059,9 @@ msgstr ""
 msgid "ITS directories must not contain symbolic links."
 msgstr "O ficheiro ZIP contém links simbólicos não suportados."
 
-#, fuzzy, python-format
-#| msgid "Referenced category does not exist."
+#, python-format
 msgid "ITS directory does not exist: %(path)s"
-msgstr "A categoria referenciada não existe."
+msgstr "A diretoria ITS não existe: %(path)s"
 
 msgid "ITS rules must be regular files, not symbolic links."
 msgstr ""
@@ -3164,10 +3161,8 @@ msgctxt "Add-on scope"
 msgid "Site"
 msgstr "Site"
 
-#, fuzzy
-#| msgid "The requested resource was not found or is not accessible."
 msgid "a component you cannot access"
-msgstr "O recurso pedido não foi encontrado ou é inacessível."
+msgstr "um componente que não pode aceder"
 
 #, python-format
 msgid "Invalid add-on name: ”%s”"
@@ -3355,8 +3350,8 @@ msgid ""
 "If you’re an admin, you can attribute this comment to another user by their "
 "email."
 msgstr ""
-"Se for um administrador, pode atribuir este comentário a outro utilizador "
-"pelo seu e-mail."
+"Se é um administrador, pode atribuir este comentário a outro utilizador pelo "
+"seu ''e-mail''."
 
 msgid "Cannot change this on a built-in team."
 msgstr "Não é possível alterar isto numa equipa integrada."
@@ -3373,10 +3368,8 @@ msgstr "Já existe uma equipa com este nome neste espaço de trabalho."
 msgid "Cannot change this on a scoped team."
 msgstr "Não foi possível alterar isto numa equipa dedicada."
 
-#, fuzzy
-#| msgid "Inherit from workspace"
 msgid "Inherit enforced checks from the workspace."
-msgstr "Herdado do espaço de trabalho"
+msgstr "Verificações obrigatórias herdadas do espaço de trabalho."
 
 #, fuzzy
 #| msgid "Choose either a project or a workspace."
@@ -4100,6 +4093,16 @@ msgid ""
 "Remove the component from project teams before moving it to another project."
 msgstr ""
 
+msgid ""
+"Remove the component from its teams before deleting it. Deleting the last "
+"assigned component would expand the team's access."
+msgstr ""
+
+msgid ""
+"Remove the component list from its teams before deleting it. Deleting the "
+"last assigned component list could expand a team's access."
+msgstr ""
+
 msgid "Roles"
 msgstr "Funções"
 
@@ -4452,10 +4455,8 @@ msgstr "Os utilizadores inativos não podem ser atribuídos às equipas."
 msgid "Project tokens can not be assigned to teams here."
 msgstr "Os códigos de projeto não podem ser atribuídos às equipas aqui."
 
-#, fuzzy
-#| msgid "View audit log"
 msgid "Team audit log"
-msgstr "Ver registo de auditoria"
+msgstr "Registo de auditoria da equipa"
 
 #, fuzzy
 #| msgid "Team administrator"
@@ -4500,10 +4501,8 @@ msgstr "Selecione uma configuração de componente existente para copiar."
 msgid "The component is outside this add-on's scope or is incompatible."
 msgstr "Este componente está configurado incorretamente."
 
-#, fuzzy
-#| msgid "Browse all changes for this language"
 msgid "Select a change for this automation."
-msgstr "Explorar todas as alterações deste idioma"
+msgstr "Selecione uma alteração para esta automação."
 
 #, fuzzy
 #| msgid "Category does not belong to this project."
@@ -4520,10 +4519,8 @@ msgstr "A categoria não pertence a este projeto."
 msgid "Trigger scope requires a change with a string."
 msgstr "Uma captura de ecrã foi associada com uma cadeia de carateres."
 
-#, fuzzy
-#| msgid "Automatic translation mode"
 msgid "Automation nesting is too deep."
-msgstr "Modo de tradução automática"
+msgstr "A integração de automação é demasiada profunda."
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr ""
@@ -4545,10 +4542,9 @@ msgstr "Cadeias de carateres traduzidas automaticamente"
 msgid "Invalid automation YAML or JSON."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "%(email)s: %(error)s"
+#, python-format
 msgid "%(path)s: %(error)s"
-msgstr "%(email)s: %(error)s"
+msgstr "%(path)s: %(error)s"
 
 msgid "Automation exceeds 100 nodes or eight nesting levels."
 msgstr ""
@@ -4633,10 +4629,8 @@ msgstr "Chegou ao fim da tradução."
 msgid "Category path"
 msgstr "Nome da categoria"
 
-#, fuzzy
-#| msgid "Parent category has to be in the same project!"
 msgid "Slash-separated category path inside the project."
-msgstr "A categoria fonte deve estar no mesmo projeto!"
+msgstr "O caminho da categoria separado por barra dentro do projeto."
 
 msgid "Language code"
 msgstr "Código do idioma"
@@ -4649,10 +4643,8 @@ msgstr "Todos os eventos de alteração"
 msgid "String state"
 msgstr "Estado da cadeia de carateres"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Action ID"
-msgstr "Ação"
+msgstr "Id. da Ação"
 
 msgid "Optional identifier so that later actions can use its results."
 msgstr ""
@@ -4763,10 +4755,8 @@ msgstr "Má configuração"
 msgid "Action"
 msgstr "Ação"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Add action"
-msgstr "Ação"
+msgstr "Adicionar ação"
 
 msgid "Conditions"
 msgstr "Condições"
@@ -4916,10 +4906,8 @@ msgid_plural "Contains %d components"
 msgstr[0] "Contém %d componente"
 msgstr[1] "Contém %d componentes"
 
-#, fuzzy
-#| msgid "Suggestions are not allowed on this translation!"
 msgid "Restricted components are not allowed by this billing plan."
-msgstr "Não são aceites sugestões nesta tradução!"
+msgstr "Componentes restritos não são permitidos por este plano de faturação."
 
 msgid "Missing license"
 msgstr "Licença em falta"
@@ -4932,6 +4920,11 @@ msgstr "Faturação"
 
 msgid "Billing event"
 msgstr "Evento de faturação"
+
+#, fuzzy
+#| msgid "Projects without components"
+msgid "Project has no components."
+msgstr "Projetos sem componentes"
 
 #, fuzzy
 #| msgid "Monthly"
@@ -5153,10 +5146,9 @@ msgstr "A fonte e a tradução não terminam ambas com reticências."
 msgid "Mismatched \\n"
 msgstr "Não correspondido \\n"
 
-#, fuzzy, python-brace-format
-#| msgid "Number of \\n literals in translation does not match source."
+#, python-brace-format
 msgid "Number of {newline} literals in translation does not match source."
-msgstr "O número de\\n literais na tradução não coincide com a fonte."
+msgstr "O número de {newline} literais na tradução não coincide com a fonte."
 
 msgid "Mismatching line breaks"
 msgstr "Quebras de linha não coincidentes"
@@ -5458,7 +5450,7 @@ msgid ""
 "The HTML {name} attribute value {value} for the {tag} tag is not a valid "
 "quoted value."
 msgstr ""
-"O valor do atributo HTML {name} {value} para a etiqueta {tag} não é um valor "
+"O valor {value} do atributo HTML {name} para a etiqueta {tag} não é um valor "
 "entre aspas válido."
 
 #, python-brace-format
@@ -6185,10 +6177,8 @@ msgstr "É utilizada a letra predefinida a menos que o idioma se sobreponha."
 msgid "Font"
 msgstr "Tipo de Letra"
 
-#, fuzzy
-#| msgid "Parent category has to be in the same project!"
 msgid "Font has to be in the same project as the font group."
-msgstr "A categoria fonte deve estar no mesmo projeto!"
+msgstr "O tipo de letra tem de estar no mesmo projeto que o grupo fonte."
 
 msgid "Unsupported file format."
 msgstr "Formato não suportado."
@@ -6943,9 +6933,6 @@ msgstr "Fórmula de plural"
 msgid "Plural type"
 msgstr "Tipo de plural"
 
-msgid "Example counts for this plural form."
-msgstr "O exemplo conta para esta forma plural."
-
 msgid "Singular"
 msgstr "Singular"
 
@@ -7231,10 +7218,8 @@ msgstr "Não foi possível obter a tradução: %s"
 msgid "Unknown eTranslation domain: %s"
 msgstr "Domínio de tradução"
 
-#, fuzzy
-#| msgid "Invalid revert request!"
 msgid "Invalid eTranslation request ID"
-msgstr "Pedido de reversão inválido!"
+msgstr "Id. do pedido de eTranslation inválido"
 
 msgid "Timed out waiting for eTranslation callback"
 msgstr ""
@@ -8090,6 +8075,11 @@ msgstr "Utilizar endereço de correio eletrónico da conta"
 msgid "Read the version of the legal documents you accepted"
 msgstr ""
 
+msgid ""
+"When the linked file changes, Weblate can replace the screenshot with the "
+"repository image. Repository access is required to change this path."
+msgstr ""
+
 msgid "Image is too big."
 msgstr "A imagem é muito grande."
 
@@ -8336,10 +8326,8 @@ msgstr "Apoiar o Weblate"
 msgid "Welcome and thank you for supporting Weblate"
 msgstr "Bem-vindo e obrigado por apoiar o Weblate"
 
-#, fuzzy
-#| msgid "Contribute to Weblate"
 msgid "Continue to Weblate"
-msgstr "Contribuir para o Weblate"
+msgstr "Continuar para Weblate"
 
 msgctxt "Label on donate page"
 msgid "GitHub star"
@@ -8888,12 +8876,11 @@ msgstr "Projetos Monitorizados"
 msgid "Notification languages"
 msgstr "Notificar sobre novo pedido de idioma"
 
-#, fuzzy, python-format
-#| msgid "Failed to find matching language!"
+#, python-format
 msgid "%(count)s notification language."
 msgid_plural "%(count)s notification languages."
-msgstr[0] "Impossível encontrar um idioma idêntico!"
-msgstr[1] "Impossível encontrar um idioma idêntico!"
+msgstr[0] "%(count)s notificação de idiomas."
+msgstr[1] "%(count)s notificações de idiomas."
 
 msgid ""
 "No notification languages selected. Language-filtered notifications will not "
@@ -9104,12 +9091,11 @@ msgstr "Códigos de Segurança (WebAuthn)"
 msgid "No WebAuthn keys registered yet."
 msgstr "Ainda não existem códigos WebAuthn registados."
 
-#, fuzzy, python-format
-#| msgid "The security key %s was registered."
+#, python-format
 msgid "%(count)s security key registered."
 msgid_plural "%(count)s security keys registered."
-msgstr[0] "O código de segurança %s foi registado."
-msgstr[1] "O código de segurança %s foi registado."
+msgstr[0] "%(count)s código de segurança registado."
+msgstr[1] "%(count)s códigos de segurança registados."
 
 msgid "Add security key"
 msgstr "Adicionar código de segurança"
@@ -9123,12 +9109,11 @@ msgstr "Aplicações de Autenticação (TOTP)"
 msgid "No authenticator apps registered yet."
 msgstr "Ainda não existem aplicações de autenticação registadas."
 
-#, fuzzy, python-format
-#| msgid "No authenticator apps registered yet."
+#, python-format
 msgid "%(count)s authenticator app registered."
 msgid_plural "%(count)s authenticator apps registered."
-msgstr[0] "Ainda não existem aplicações de autenticação registadas."
-msgstr[1] "Ainda não existem aplicações de autenticação registadas."
+msgstr[0] "%(count)s aplicação de autenticação registada."
+msgstr[1] "%(count)s aplicações de autenticação registadas."
 
 msgid "Register new authenticator app"
 msgstr "Registar Nova Aplicação de Autenticação"
@@ -9977,11 +9962,8 @@ msgid ""
 "manually."
 msgstr ""
 
-#, fuzzy
-#| msgid "All components are now open for translation updates."
 msgid "All conditions have to pass before any action runs."
-msgstr ""
-"Todos os componentes estão agora abertos para atualizações de tradução."
+msgstr "Todas as condições tem de passar antes de executar qualquer ação."
 
 #, fuzzy
 #| msgctxt "Notification name"
@@ -10171,11 +10153,12 @@ msgid_plural ""
 "  "
 msgstr[0] ""
 "\n"
-"    A pré-visualização abaixo mostra %(action_count)s ficheiro de tradução.\n"
+"    A pré-visualização em baixo mostra %(action_count)s ficheiro de "
+"tradução.\n"
 "  "
 msgstr[1] ""
 "\n"
-"    A pré-visualização abaixo mostra %(action_count)s ficheiros de "
+"    A pré-visualização em baixo mostra %(action_count)s ficheiros de "
 "tradução.\n"
 "  "
 
@@ -10650,6 +10633,16 @@ msgstr ""
 "Esta subscrição não é elegível para o plano gratuito, por favor, corrija os "
 "erros em cima ou compre uma subscrição."
 
+#, python-format
+msgid ""
+"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+msgstr ""
+
+msgid ""
+"Weblate locks existing components for translation when it issues this "
+"warning. Project maintainers can unlock them."
+msgstr ""
+
 msgid "Customer"
 msgstr "Cliente"
 
@@ -10863,12 +10856,8 @@ msgstr ""
 msgid "Select"
 msgstr "Selecionar"
 
-#, fuzzy
-#| msgctxt "Label on engage page"
-#| msgid "String"
-#| msgid_plural "Strings"
 msgid "String"
-msgstr "Cadeia"
+msgstr "Frase"
 
 msgid "Changes"
 msgstr "Alterações"
@@ -12321,6 +12310,16 @@ msgstr ""
 msgid "Recurring payment will be disabled for inactive projects"
 msgstr "Pagamento recorrente será desativado para projetos inativos"
 
+#, fuzzy
+#| msgid "Does not meet Libre hosting conditions."
+msgid "Review Libre hosting conditions"
+msgstr "Não satisfaz as condições de alojamento Gratuito."
+
+#, fuzzy, python-format
+#| msgid "Number of entries for %(project)s"
+msgid "Libre hosting removal warning for %(project)s"
+msgstr "Quantidade de entradas para %(project)s"
+
 msgid "Translation change"
 msgstr "Alteração da tradução"
 
@@ -12988,10 +12987,8 @@ msgstr ""
 msgid "Expired challenge"
 msgstr "Alteração da fonte"
 
-#, fuzzy
-#| msgid "Invalid suggestion!"
 msgid "Invalid solution"
-msgstr "Sugestão inválida!"
+msgstr "Solução inválida"
 
 #, fuzzy
 #| msgctxt "Label on donate page"
@@ -13162,10 +13159,8 @@ msgstr "Mostrar componentes sem um VCS remoto"
 msgid "This repository is linked to:"
 msgstr "Este repositório está associado a:"
 
-#, fuzzy
-#| msgid "Confirm registration"
 msgid "Confirm security action"
-msgstr "Confirme o registo"
+msgstr "Confirmar ação de segurança"
 
 #, python-format
 msgid "Selected %(count)s findings affecting %(accounts)s accounts."
@@ -13297,10 +13292,8 @@ msgstr "Tradução concluída"
 msgid "Legacy e-mail identity check completed."
 msgstr ""
 
-#, fuzzy
-#| msgid "Activation completed."
 msgid "Security action completed."
-msgstr "Ativação concluída."
+msgstr "Ação de segurança concluída."
 
 #, fuzzy
 #| msgid "Parsing failed"
@@ -13379,12 +13372,11 @@ msgstr "Última sessão"
 msgid "Row %(row)s: %(identifier)s (%(method)s)"
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Comments (%(count)s)"
+#, python-format
 msgid "View details (%(count)s match)"
 msgid_plural "View details (%(count)s matches)"
-msgstr[0] "Comentários (%(count)s)"
-msgstr[1] "Comentários (%(count)s)"
+msgstr[0] "Ver detalhes (%(count)s correspondência)"
+msgstr[1] "Ver detalhes (%(count)s correspondências)"
 
 #, fuzzy
 #| msgid "Font deleted."
@@ -14370,6 +14362,9 @@ msgid ""
 "maintenance of Weblate itself."
 msgstr ""
 
+msgid "Example counts for this plural form."
+msgstr "O exemplo conta para esta forma plural."
+
 msgid ""
 "The maximal string length is determined from the source string or flags."
 msgstr ""
@@ -14405,12 +14400,13 @@ msgstr ""
 msgid "Source code repository"
 msgstr "Repositório do código fonte"
 
-#, python-format
-msgid "This component is linked to the %(target)s repository."
-msgstr "Este componente está associado ao repositório do %(target)s."
-
 msgid "Repository URL copied to clipboard."
 msgstr "URL do repositório copiado para a área de transferência."
+
+#, fuzzy
+#| msgid "Renamed component"
+msgid "Linked component"
+msgstr "Componente renomeado"
 
 msgid "Repository branch"
 msgstr "Ramo do repositório"
@@ -14863,6 +14859,11 @@ msgstr "Plural: %(source_description)s"
 msgid "Plurals"
 msgstr "Plurais"
 
+#, fuzzy
+#| msgid "No strings found!"
+msgid "No integer examples found"
+msgstr "Nenhuma cadeia encontrada!"
+
 msgid "First"
 msgstr "Primeira"
 
@@ -15134,8 +15135,8 @@ msgid "Community"
 msgstr "Comunidade"
 
 #, python-format
-msgid "Translate %(object)s using %%23Weblate at %(share_url)s!"
-msgstr "Traduzir %(object)s utilizando %%23Weblate em %(share_url)s!"
+msgid "Translate %(object)s using #Weblate at %(share_url)s!"
+msgstr "Traduzir %(object)s utilizando #Weblate em %(share_url)s!"
 
 msgid "Share on Bluesky"
 msgstr "Partilhar no Bluesky"
@@ -15796,13 +15797,13 @@ msgstr "O componente contém várias cadeias de tradução duplicadas."
 msgid "Source"
 msgstr "Fonte"
 
+msgid "Remove duplicate strings"
+msgstr "Remover cadeias de carateres duplicadas"
+
 #, fuzzy, python-format
 #| msgid "Remove duplicated strings from the translation file"
 msgid "Remove duplicate strings from %(language)s (%(filename)s)"
 msgstr "Remover cadeias de carateres duplicadas do ficheiro de tradução"
-
-msgid "Remove duplicate strings"
-msgstr "Remover cadeias de carateres duplicadas"
 
 msgid ""
 "Please fix this by removing duplicated strings with same identifier from the "
@@ -16280,19 +16281,17 @@ msgid "The following translations will be removed:"
 msgstr "As seguintes traduções serão removidas:"
 
 msgid "Project language to remove"
-msgstr "Idioma do projeto para remover"
+msgstr "Idioma do projeto a remover"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This action cannot be undone. This will permanently delete the %(object)s "
-#| "category and all related content."
+#, python-format
 msgid ""
 "This action cannot be undone. This will permanently delete the %(object)s "
 "category and its directly related content. Translation memory is handled "
 "separately below."
 msgstr ""
 "Esta ação não pode ser anulada. Isto irá eliminar permanentemente a "
-"categoria %(object)s e todo o conteúdo relacionado."
+"categoria %(object)s e todo o seu conteúdo relacionado. A memória de "
+"tradução é tratada separadamente em baixo."
 
 #, fuzzy
 #| msgid ""
@@ -16827,10 +16826,6 @@ msgstr ""
 msgid "Add term to glossary"
 msgstr "Adicionar termo ao glossário"
 
-#, python-format
-msgid "Browse glossary %(name)s"
-msgstr "Explorar o glossário %(name)s"
-
 msgid "Browse glossary"
 msgstr "Explorar o glossário"
 
@@ -16884,6 +16879,15 @@ msgstr "Última atualização"
 #. Translators: Label for timestamp when the source string was first imported into Weblate.
 msgid "Source string age"
 msgstr "Idade da cadeia de carateres fonte"
+
+#, fuzzy, python-format
+#| msgid "%(filename)s, string %(position)s"
+msgid "%(filename)s, line %(line)s"
+msgstr "%(filename)s, cadeia de carateres %(position)s"
+
+#, python-format
+msgid "line %(line)s"
+msgstr ""
 
 #, python-format
 msgid "%(filename)s, string %(position)s"
@@ -17381,13 +17385,13 @@ msgid ""
 "installing the app on GitHub again."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "The following components would be created"
+#, python-format
 msgid "The following component will lose access to its repository:"
 msgid_plural ""
 "The following %(counter)s components will lose access to their repositories:"
-msgstr[0] "Os componentes seguintes seriam criados"
-msgstr[1] "Os componentes seguintes seriam criados"
+msgstr[0] "O componente seguinte irá perder o acesso ao seu repositório:"
+msgstr[1] ""
+"Os %(counter)s componentes seguintes irão perder o acesso ao seu repositório:"
 
 #, fuzzy, python-format
 #| msgid "%(count)s more affected component."
@@ -18512,13 +18516,13 @@ msgstr "Nome de verificação duplicado."
 msgid "Referenced category does not exist."
 msgstr "A categoria referenciada não existe."
 
+msgid "Duplicate component slug."
+msgstr "Duplicar abreviação de componente."
+
 msgid "Component filename does not match its category and slug."
 msgstr ""
 "O nome de ficheiro do componente não corresponde à sua categoria e "
 "abreviação."
-
-msgid "Duplicate component slug."
-msgstr "Duplicar abreviação de componente."
 
 #, fuzzy
 #| msgid "Translation reviews are not enabled."
@@ -18636,10 +18640,8 @@ msgstr "Parâmetros do formato do ficheiro"
 msgid "The project repository directory already exists."
 msgstr "O diretório do repositório do projeto já existe."
 
-#, fuzzy
-#| msgid "Invalid search query!"
 msgid "Invalid search type."
-msgstr "Consulta de procura inválida!"
+msgstr "Tipo de procura inválida."
 
 msgid "Enter a search string to replace."
 msgstr ""
@@ -18784,6 +18786,11 @@ msgid "Needs review"
 msgstr "Necessita de revisão"
 
 #, fuzzy
+#| msgid "The source and target have to be different languages."
+msgid "The source and destination checkouts must be different."
+msgstr "A origem e o destino devem ter idiomas diferentes."
+
+#, fuzzy
 #| msgid "The requested resource was not found or is not accessible."
 msgid "This component does not exist or you cannot access it."
 msgstr "O recurso pedido não foi encontrado ou é inacessível."
@@ -18809,6 +18816,11 @@ msgstr "Que eu posso executar"
 
 msgid "Discovery configuration"
 msgstr "Configuração de descoberta"
+
+#, fuzzy, python-format
+#| msgid "Could not render template: {}"
+msgid "Could not render %(setting)s template: %(error)s"
+msgstr "Não foi possível renderizar o modelo: {}"
 
 #, fuzzy
 #| msgid ""
@@ -19285,13 +19297,13 @@ msgid "Strings waiting for review"
 msgstr "Cadeias de carateres a aguardarem revisão"
 
 msgid "Strings without screenshots"
-msgstr "Cadeias de carateres sem capturas de ecrã"
+msgstr "Frases sem capturas de ecrã"
 
 msgid "Strings without a label"
-msgstr "Cadeias de carateres sem uma etiqueta"
+msgstr "Frases sem uma etiqueta"
 
 msgid "Pluralized string"
-msgstr "Cadeia pluralizada"
+msgstr "Frase pluralizada"
 
 msgid "Failing check: {}"
 msgstr "Falha na verificação: {}"
@@ -19300,7 +19312,7 @@ msgid "Custom search"
 msgstr "Pesquisa personalizada"
 
 msgid "Labeled: {}"
-msgstr "Rotulado: {}"
+msgstr "Etiquetado: {}"
 
 #. Translators: Glossary term formatting used in a tooltip
 #, python-brace-format
@@ -19358,49 +19370,52 @@ msgid "Alternative translation"
 msgstr "Tradução alternativa"
 
 msgid "The string you wanted to translate is no longer available."
-msgstr "A cadeia de carateres que deseja traduzir já não está disponível."
+msgstr "A frase que deseja traduzir já não está disponível."
 
-#, fuzzy
-#| msgid "The string you wanted to translate is no longer available."
 msgid ""
 "The string you wanted to translate could not be identified. Please reopen it "
 "and try again."
-msgstr "A cadeia de carateres que deseja traduzir já não está disponível."
+msgstr ""
+"Não foi possível identificar a frase que deseja traduzir. Por favor, reabra-"
+"a e tente novamente."
 
 msgid ""
 "Strings are usually marked as \"Needs editing\" after the source string is "
 "updated, or when marked as such manually."
 msgstr ""
-"As cadeias de carateres são normalmente sinalizadas como \"Precisa de "
-"edição\" depois da cadeia de carateres fonte ser atualizada, ou quando "
-"sinalizada como tal manualmente."
+"As frases são normalmente sinalizadas como \"Precisa de edição\" depois da "
+"frase fonte ter sido atualizada, ou quando sinalizada como tal manualmente."
 
 msgid "Review state"
 msgstr "Estado da Revisão"
 
 msgid "The original review state is missing. Reload the editor and try again."
 msgstr ""
+"O estado da revisão original está em falta. Recarregue o editor e tente "
+"novamente."
 
 msgid "The original review state is invalid. Reload the editor and try again."
 msgstr ""
+"O estado da revisão original é inválido. Recarregue o editor e tente "
+"novamente."
 
 msgid ""
 "This review state is not available for this string. Reload the editor and "
 "select an available state."
 msgstr ""
+"O estado da revisão não está disponível para esta frase. Recarregue o editor "
+"e selecione um estado disponível."
 
 msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr ""
-"Explicação adicional para esclarecer o significado ou utilização da cadeia "
-"de carateres."
+"Explicação adicional para esclarecer o significado ou utilização da frase."
 
 msgid "Source string explanation"
-msgstr "Explicação da cadeia de carateres fonte"
+msgstr "Explicação da frase fonte"
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr ""
-"Entretanto, a cadeia de carateres fonte foi alterada. Por favor, reveja as "
-"suas alterações."
+"Entretanto, a frase fonte foi alterada. Por favor, reveja as suas alterações."
 
 msgid ""
 "The translation of the string has changed meanwhile. Please check your "
@@ -19409,13 +19424,12 @@ msgstr ""
 "Entretanto, a tradução da cadeia de carateres foi alterada. Por favor, "
 "reveja as suas alterações."
 
-#, fuzzy
-#| msgid "No language limit"
 msgid "Ignore language mismatch"
-msgstr "Sem limite de idiomas"
+msgstr "Ignorar incompatibilidade de idioma"
 
 msgid "Allow uploading a file that declares a different translation language."
 msgstr ""
+"Permitir o envio de um ficheiro que declara um idioma de tradução diferente."
 
 msgid "File upload mode"
 msgstr "Modo de envio do ficheiro"
@@ -20963,6 +20977,11 @@ msgstr "Esta definição importada do projeto se deixada em branco."
 msgid "Use the secondary language configured in the category or project."
 msgstr "Usar o idioma secundário configurado na categoria ou projeto."
 
+#, fuzzy
+#| msgid "The project repository directory already exists."
+msgid "The linked repository path is ambiguous."
+msgstr "O diretório do repositório do projeto já existe."
+
 msgid ""
 "Could not verify the SSH host key. Please add it on the SSH page in the "
 "admin interface."
@@ -21284,6 +21303,11 @@ msgid ""
 "Pushing without a merge request needs write access to the repository. "
 "Configure a push URL with credentials, or use an SSH repository URL."
 msgstr ""
+
+#, fuzzy
+#| msgid "This role cannot be assigned to this team."
+msgid "Version control system cannot be changed to this backend."
+msgstr "Esta função não pode ser atribuída a esta equipa."
 
 #, fuzzy
 #| msgid "The regular expression is too complex and took too long to evaluate."
@@ -21940,6 +21964,11 @@ msgstr "Travessão"
 msgid "User configured character: {}"
 msgstr "Caráter configurado pelo utilizador: {}"
 
+#, fuzzy, python-format
+#| msgid "Could not push the repository."
+msgid "Changes committed, but could not push the repository: %s"
+msgstr "Não foi possível empurrar o repositório."
+
 #, fuzzy
 #| msgid ""
 #| "Automatic translation cannot be started because the target is locked."
@@ -22064,6 +22093,10 @@ msgstr "Id. da cadeia de carateres %s"
 
 msgid "This language is used for source strings."
 msgstr "Este idioma é utilizado para as cadeias de carateres fonte."
+
+#, python-format
+msgid "This component is linked to the %(target)s repository."
+msgstr "Este componente está associado ao repositório do %(target)s."
 
 msgid "Fix this component to clear its diagnostics."
 msgstr "Corrija este componente para limpar os seus diagnósticos."
@@ -22897,6 +22930,16 @@ msgctxt "Status widget name"
 msgid "Vertical language bar chart"
 msgstr "Gráfico vertical de barras de idiomas"
 
+#, fuzzy
+#| msgid "Your languages"
+msgid "Sort languages by"
+msgstr "Os seus idiomas"
+
+#, fuzzy
+#| msgid "Translation change"
+msgid "Translation percentage"
+msgstr "Alteração da tradução"
+
 msgctxt "Status widget name"
 msgid "Horizontal language bar chart"
 msgstr "Gráfico horizontal de barras de idiomas"
@@ -23259,10 +23302,8 @@ msgstr "Não foi possível resolver o domínio da URL: {}"
 msgid "Could not resolve the URL domain."
 msgstr "Não foi possível resolver o domínio da URL."
 
-#, fuzzy
-#| msgid "Invalid parameters!"
 msgid "Invalid stored parameter value."
-msgstr "Parâmetros inválidos!"
+msgstr "Valor do parâmetro guardado inválido."
 
 #, fuzzy
 #| msgid "File format parameters must be a dictionary of key-value pairs."
@@ -23270,20 +23311,6 @@ msgid "Parameters must be a dictionary of key-value pairs."
 msgstr ""
 "Os parâmetros do formato de ficheiro devem ser um dicionário de pares chave-"
 "valor."
-
-msgid "Template output exceeds its size limit."
-msgstr ""
-
-msgid "Template rendering failed or exceeded its resource limits."
-msgstr ""
-
-msgid "Oversized template response."
-msgstr ""
-
-#, fuzzy
-#| msgid "Invalid translation flag: \"%s\""
-msgid "Invalid template rendering response."
-msgstr "Marcador de tradução inválido: \"%s\""
 
 msgid "Could not render template: {}"
 msgstr "Não foi possível renderizar o modelo: {}"
@@ -23295,7 +23322,7 @@ msgstr ""
 "As cadeias de formatação já não são suportadas, por favor, utilize o modelo "
 "de linguagem em vez disso."
 
-msgid "Template value exceeds its size limit."
+msgid "Template context exceeds its size limit."
 msgstr ""
 
 #, fuzzy
@@ -23304,8 +23331,10 @@ msgid "Template context is nested too deeply."
 msgstr ""
 "A etiqueta HTML {tag} não tem uma etiqueta final correspondente: {end}."
 
-msgid "Template context exceeds its size limit."
-msgstr ""
+#, fuzzy
+#| msgid "Unsupported file format."
+msgid "Unsupported nonfinite template context value."
+msgstr "Formato não suportado."
 
 #, fuzzy
 #| msgid "Unsupported file format."
@@ -23317,30 +23346,339 @@ msgstr "Formato não suportado."
 msgid "Unsupported template context value."
 msgstr "Formato não suportado."
 
+msgid "Template value exceeds its size limit."
+msgstr ""
+
+#, fuzzy
+#| msgid "The entered token is not valid."
+msgid "Template text is not valid UTF-8."
+msgstr "O código inserido não é válido."
+
+#, python-format
+msgid "Tag \"%(name)s\""
+msgstr ""
+
+#, fuzzy
+#| msgid "Invalid request."
+msgid "Invalid template syntax."
+msgstr "Pedido inválido."
+
+#, fuzzy
+#| msgid "Undefined variable: \"%s\""
+msgid "Undefined template variable."
+msgstr "Variável indefinida: \"%s\""
+
+#, fuzzy
+#| msgid "The translation is not valid XML."
+msgid "Text is not valid UTF-8."
+msgstr "A tradução não é um XML válido."
+
+#, fuzzy
+#| msgid "The chosen sorting is not supported."
+msgid "Division by zero is not supported."
+msgstr "A ordenação escolhida não é suportada."
+
+#, fuzzy
+#| msgid "Select a change for this automation."
+msgid "Numeric value is too large for this operation."
+msgstr "Selecione uma alteração para esta automação."
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Repository operation failed"
+msgid "Numeric operation failed."
+msgstr "A operação do repositório falhou"
+
+msgid "Value or argument has an unsupported type."
+msgstr ""
+
+msgid "Value or argument is incomplete or out of range."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation reviews are not enabled."
+msgid "Value or argument has an invalid format."
+msgstr "As revisões de tradução não estão ativadas."
+
+#, fuzzy, python-format
+#| msgid "%(path)s: %(error)s"
+msgid "%(operation)s: %(message)s"
+msgstr "%(path)s: %(error)s"
+
+#, python-format
+msgid "Line %(line)d: %(message)s"
+msgstr ""
+
 msgid "Template rendering exceeded its time limit."
+msgstr ""
+
+#, python-format
+msgid "Template exceeds the operation limit of %(limit)d."
+msgstr ""
+
+#, python-format
+msgid "Template exceeds the cumulative work limit of %(limit)d bytes."
+msgstr ""
+
+#, python-format
+msgid "Template value exceeds the size limit of %(limit)d bytes."
+msgstr ""
+
+msgid "Template value must be a supported scalar."
+msgstr ""
+
+msgid "Integer exceeds the numeric limit of 4096 bits."
+msgstr ""
+
+#, fuzzy
+#| msgid "The chosen sorting is not supported."
+msgid "Nonfinite numbers are not supported."
+msgstr "A ordenação escolhida não é suportada."
+
+#, fuzzy, python-format
+#| msgid "File names"
+msgid "Filter \"%(name)s\""
+msgstr "Nomes de ficheiros"
+
+#, python-format
+msgid "Template exceeds the filter application limit of %(limit)d."
 msgstr ""
 
 msgid "Template rendering exceeded its loop limit."
 msgstr ""
 
-msgid "Template intermediate value exceeds its size limit."
+#, fuzzy
+#| msgid "The chosen sorting is not supported."
+msgid "Attribute access and method calls are not supported."
+msgstr "A ordenação escolhida não é suportada."
+
+#, fuzzy
+#| msgid "Username needs to have at least five characters."
+msgid "Index exceeds the length limit of 128 characters."
+msgstr "O nome de utilizador precisa de ter pelo menos cinco caracteres."
+
+#, fuzzy
+#| msgid "The chosen sorting is not supported."
+msgid "Translated template literals are not supported."
+msgstr "A ordenação escolhida não é suportada."
+
+#, fuzzy
+#| msgid "Invalid unit."
+msgid "Invalid filter."
+msgstr "Unidade inválida."
+
+msgid "Identity comparisons require None, True, or False."
 msgstr ""
 
-msgid "Template replacement exceeds its size limit."
+#, fuzzy
+#| msgid "The chosen sorting is not supported."
+msgid "This condition operator is not supported."
+msgstr "A ordenação escolhida não é suportada."
+
+msgid "Template output exceeds its size limit."
 msgstr ""
 
-msgid "Template padding exceeds its size limit."
+msgid "Loops require a list, string, dictionary, or dictionary view."
 msgstr ""
 
-msgid "Template formatting exceeds its size limit."
+msgid "Loop unpacking requires a list, tuple, string, or dictionary."
 msgstr ""
 
-msgid "Template join exceeds its size limit."
+msgid "Loop value cannot be unpacked into its variables."
+msgstr ""
+
+#, fuzzy
+#| msgid "The chosen sorting is not supported."
+msgid "This template tag is not supported."
+msgstr "A ordenação escolhida não é suportada."
+
+#, fuzzy
+#| msgid "The detected file format is not supported."
+msgid "This template node is not supported."
+msgstr "O formato de ficheiro detectado não é suportado."
+
+msgid "Replacement requires string values and arguments."
+msgstr ""
+
+#, python-format
+msgid "Replacement exceeds the intermediate size limit of %(limit)d bytes."
 msgstr ""
 
 #, python-format
 msgid "Undefined variable: \"%s\""
 msgstr "Variável indefinida: \"%s\""
+
+msgid "This filter requires scalar values and arguments."
+msgstr ""
+
+#, python-format
+msgid "Intermediate value would exceed the size limit of %(limit)d bytes."
+msgstr ""
+
+msgid "Numeric input exceeds the conversion limit of 1240 characters."
+msgstr ""
+
+msgid "Decimal exceeds the numeric conversion limit."
+msgstr ""
+
+#, fuzzy
+#| msgid "This field is required."
+msgid "This filter requires strings."
+msgstr "Este campo é obrigatório."
+
+#, fuzzy
+#| msgid "Automatically translated strings"
+msgid "Choices must be a string."
+msgstr "Cadeias de carateres traduzidas automaticamente"
+
+msgid "Length requires a list, string, dictionary, or dictionary view."
+msgstr ""
+
+msgid "This filter requires a list, tuple, or string."
+msgstr ""
+
+msgid "Slicing requires a list, tuple, or string."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username needs to have at least five characters."
+msgid "Slice argument exceeds the length limit of 128 characters."
+msgstr "O nome de utilizador precisa de ter pelo menos cinco caracteres."
+
+msgid ""
+"Joining requires an iterable and a string separator with escaping disabled."
+msgstr ""
+
+#, fuzzy
+#| msgid "Source string length"
+msgid "Joining requires string elements."
+msgstr "Tamanho da cadeia de carateres fonte"
+
+#, python-format
+msgid "Joined value would exceed the size limit of %(limit)d bytes."
+msgstr ""
+
+msgid "Sequence escaping requires a list, tuple, or string."
+msgstr ""
+
+msgid "Sequence escaping requires scalar elements."
+msgstr ""
+
+msgid "Date formatting requires a date, time, string, or None."
+msgstr ""
+
+#, fuzzy
+#| msgid "Automatically translated strings"
+msgid "Date format must be a string or None."
+msgstr "Cadeias de carateres traduzidas automaticamente"
+
+#, fuzzy
+#| msgid "A screenshot was associated with a string."
+msgid "Time comparison requires a date, time, string, or None."
+msgstr "Uma captura de ecrã foi associada com uma cadeia de carateres."
+
+msgid "Time comparison argument must be a date or None."
+msgstr ""
+
+msgid "Concatenation requires sequences of the same type."
+msgstr ""
+
+#, fuzzy
+#| msgid "Automatically translated strings"
+msgid "Plural suffixes must be a string."
+msgstr "Cadeias de carateres traduzidas automaticamente"
+
+#, fuzzy
+#| msgid "Username needs to have at least five characters."
+msgid "Precision argument exceeds the length limit of 128 characters."
+msgstr "O nome de utilizador precisa de ter pelo menos cinco caracteres."
+
+msgid "Formatting precision exceeds the limit of 1000 places."
+msgstr ""
+
+msgid "Format must be a string of at most 128 characters."
+msgstr ""
+
+msgid ""
+"Format must contain one supported conversion without mapping keys or dynamic "
+"widths."
+msgstr ""
+
+#, fuzzy
+#| msgid "The chosen sorting is not supported."
+msgid "Nested template delimiters are not supported."
+msgstr "A ordenação escolhida não é suportada."
+
+#, fuzzy
+#| msgid "Unsupported file format."
+msgid "Unclosed template token."
+msgstr "Formato não suportado."
+
+#, python-format
+msgid "Template token exceeds the size limit of %(limit)d bytes."
+msgstr ""
+
+msgid "Template tokens cannot span multiple lines."
+msgstr ""
+
+#, python-format
+msgid "Template exceeds the parsing limit of %(limit)d tokens."
+msgstr ""
+
+#, python-format
+msgid "Template exceeds the parsing limit of %(limit)d filters."
+msgstr ""
+
+#, python-format
+msgid "Template exceeds the parsing work limit of %(limit)d units."
+msgstr ""
+
+#, python-format
+msgid "Unclosed template tag \"%(tag)s\"."
+msgstr ""
+
+#, fuzzy
+#| msgid "The resource is locked."
+msgid "Template tag is empty."
+msgstr "O recurso está bloqueado."
+
+#, python-format
+msgid "Condition exceeds the parsing limit of %(limit)d terms."
+msgstr ""
+
+#, python-format
+msgid "Template exceeds the nesting limit of %(limit)d levels."
+msgstr ""
+
+#, python-format
+msgid "Unexpected closing tag \"%(tag)s\"."
+msgstr ""
+
+#, python-format
+msgid "Tag \"%(tag)s\" requires an enclosing \"%(parent)s\" tag."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Unsupported file format."
+msgid "Unsupported template tag \"%(tag)s\"."
+msgstr "Formato não suportado."
+
+#, fuzzy
+#| msgid "Unsupported file format."
+msgid "Unsupported template tag."
+msgstr "Formato não suportado."
+
+#, python-format
+msgid "Serialized data exceeds the nesting limit of %(limit)d."
+msgstr ""
+
+#, python-format
+msgid "Serialization exceeds the intermediate size limit of %(limit)d bytes."
+msgstr ""
+
+#, python-format
+msgid "Serialized value exceeds the size limit of %(limit)d bytes."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23578,8 +23916,8 @@ msgstr ""
 msgid ""
 "Profile URL should link to a profile page, not directly to a file download."
 msgstr ""
-"O URL do perfil deve ser um link para uma página de perfil, não diretamente "
-"para um descarregamento de ficheiro."
+"O URL do perfil deveria interligar para uma página de perfil, não "
+"diretamente para uma transferência de ficheiro."
 
 msgid ""
 "Code site URL should link to a user profile or repository page on a code-"
@@ -23597,8 +23935,8 @@ msgid ""
 "Contact URL should link to a contact or profile page, not directly to a file "
 "download."
 msgstr ""
-"O URL de contacto deve ser um link para um contacto ou página de perfil, não "
-"diretamente para o descarregamento de ficheiro."
+"O URL de contacto deveria interligar para um contacto ou página de perfil, "
+"não diretamente para uma transferência de ficheiro."
 
 msgid "Fediverse URL should link to a Fediverse user profile."
 msgstr ""
@@ -24525,21 +24863,18 @@ msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
 msgstr[0] "Migrado um componente para a aplicação Weblate GitHub."
 msgstr[1] "Migrado %(count)d componentes para a aplicação Weblate GitHub."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "Component %(component)s was skipped because its linked repository is "
-#| "unavailable."
+#, python-format
 msgid ""
 "One component was not migrated because its repository is no longer available."
 msgid_plural ""
 "%(count)d components were not migrated because their repositories are no "
 "longer available."
 msgstr[0] ""
-"O componente %(component)s foi ignorado porque o repositório referente ao "
-"link estava indisponível."
+"Um componente não foi migrado porque o seu repositório já não está "
+"disponível."
 msgstr[1] ""
-"O componente %(component)s foi ignorado porque o repositório referente ao "
-"link estava indisponível."
+"%(count)d componentes não foram migrados porque o seu repositório já não "
+"está disponível."
 
 #, fuzzy, python-format
 #| msgid "Could not push %(component)s: %(error_text)s"
@@ -24947,10 +25282,8 @@ msgstr "Rejeitada"
 msgid "Skipped findings"
 msgstr "Adições ignoradas"
 
-#, fuzzy
-#| msgid "Unsupported file!"
 msgid "Unsupported actions"
-msgstr "Ficheiro não suportado!"
+msgstr "Ações não suportadas"
 
 #, fuzzy
 #| msgid "Verify new e-mail address"
@@ -25202,6 +25535,15 @@ msgstr ""
 
 msgid "The workspace has been removed."
 msgstr "O espaço de trabalho foi removido."
+
+#, python-format
+#~ msgid "Browse glossary %(name)s"
+#~ msgstr "Explorar o glossário %(name)s"
+
+#, fuzzy
+#~| msgid "Invalid translation flag: \"%s\""
+#~ msgid "Invalid template rendering response."
+#~ msgstr "Marcador de tradução inválido: \"%s\""
 
 #, python-format
 #~ msgid ""
@@ -26839,9 +27181,6 @@ msgstr "O espaço de trabalho foi removido."
 #~ msgid "Renamed project"
 #~ msgstr "Projeto renomeado"
 
-#~ msgid "Renamed component"
-#~ msgstr "Componente renomeado"
-
 #~ msgctxt "Name of event in the history"
 #~ msgid "New string to translate"
 #~ msgstr "Nova cadeia para traduzir"
@@ -28300,9 +28639,6 @@ msgstr "O espaço de trabalho foi removido."
 
 #~ msgid "Backup pepository"
 #~ msgstr "Repositório de backup"
-
-#~ msgid "Your languages"
-#~ msgstr "Os seus idiomas"
 
 #~ msgid "Fulltext"
 #~ msgstr "Texto completo"
@@ -30812,9 +31148,6 @@ msgstr "O espaço de trabalho foi removido."
 
 #~ msgid "First name"
 #~ msgstr "Primeiro nome"
-
-#~ msgid "Username needs to have at least five characters."
-#~ msgstr "O nome de utilizador precisa de ter pelo menos cinco caracteres."
 
 #~ msgid ""
 #~ "Your profile has been migrated, you might want to adjust preferences."

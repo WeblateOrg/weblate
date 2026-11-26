@@ -14,7 +14,6 @@ import shutil
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
-from configparser import RawConfigParser
 from contextlib import ExitStack, nullcontext
 from datetime import datetime
 from io import BytesIO
@@ -29,6 +28,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import httpx2
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.db import connections
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
@@ -41,9 +41,10 @@ from weblate.trans.tests.utils import (
     TEST_VCS_ALLOW_SCHEMES,
     RepoTestMixin,
     TempDirMixin,
+    can_lock_repository,
 )
 from weblate.utils.files import REPO_TEMP_DIRNAME
-from weblate.utils.lock import WeblateLock, WeblateLockTimeoutError
+from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.render import render_template
 from weblate.utils.tests import http_mock
 from weblate.utils.zip import ZipSafetyLimits
@@ -84,9 +85,12 @@ from weblate.vcs.git import (
 )
 from weblate.vcs.mercurial import HgRepository
 from weblate.vcs.ssh import SSH_WRAPPER, add_host_key
+from weblate.vcs.worktree import GitUpdateWorktree, Publication
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
+
+    from weblate.vcs.base import RepositoryRecoveryEvent
 
 
 class AzureDevOpsFakeRepository(AzureDevOpsRepository):
@@ -161,7 +165,7 @@ class BrokenGitChildRepository(BrokenGitRepository):
         return "1.0"
 
 
-class RepositoryTest(SimpleTestCase):
+class RepositoryTest(TestCase):
     def create_git_repository(
         self,
         tempdir: str,
@@ -237,16 +241,28 @@ class RepositoryTest(SimpleTestCase):
             with (
                 patch.object(repository, "ensure_lock_session_recovered"),
                 repository.lock,
-                patch.object(repository, "execute") as execute,
+                patch.object(repository, "execute", side_effect=[None, b""]) as execute,
             ):
                 repository.finalize_backup_restore()
-        execute.assert_called_once_with(
-            ["read-tree", "--reset", "HEAD"],
-            remote_op="none",
-            environment={
-                "GIT_DIR": str(Path(repository.path) / ".git"),
-                "GIT_WORK_TREE": repository.path,
-            },
+        environment = {
+            "GIT_DIR": str(Path(repository.path) / ".git"),
+            "GIT_WORK_TREE": repository.path,
+        }
+        self.assertEqual(
+            execute.call_args_list,
+            [
+                call(
+                    ["read-tree", "--reset", "HEAD"],
+                    remote_op="none",
+                    environment=environment,
+                ),
+                call(
+                    ["ls-files", "--stage", "-z"],
+                    remote_op="none",
+                    environment=environment,
+                    raw=True,
+                ),
+            ],
         )
 
     def make_stale_lock(self, lockfile: Path) -> None:
@@ -346,10 +362,39 @@ class RepositoryTest(SimpleTestCase):
 
         self.assertEqual(str(error), "Can not switch subversion URL (-1)")
 
+    def test_repository_error_diagnoses_not_temporary(self) -> None:
+        for message in (
+            "The requested URL returned error: 401",
+            "The requested URL returned error: 403",
+            "The requested URL returned error: 404",
+            "The requested URL returned error: 501",
+            "The requested URL returned error: 5020",
+            (
+                "fatal: could not read Username for 'https://git.example': "
+                "terminal prompts disabled"
+            ),
+            "fatal: repository 'https://git.example/repo/' not found",
+        ):
+            with self.subTest(message=message):
+                self.assertNotIn(
+                    "temporary_failure",
+                    {
+                        diagnosis["code"]
+                        for diagnosis in get_repository_error_diagnoses(message)
+                    },
+                )
+
     def test_repository_error_diagnoses(self) -> None:
         cases = (
             ("The requested URL returned error: 301", "repository_redirect"),
             ("fatal: terminal prompts disabled", "missing_credentials"),
+            (
+                (
+                    "remote: Authentication failed: your SSH key has expired. To restore "
+                    "access, visit https://aka.ms/ado-ssh-public-key-expired for guidance."
+                ),
+                "azure_devops_ssh_key_expired",
+            ),
             ("rejected: fetch first", "branch_behind"),
             ("Repository not found.", "repository_not_found"),
             ("push denied to user", "repository_permission"),
@@ -363,6 +408,10 @@ class RepositoryTest(SimpleTestCase):
                 "git_lfs_missing_objects",
             ),
             ("Connection timed out", "temporary_failure"),
+            ("The requested URL returned error: 500", "temporary_failure"),
+            ("The requested URL returned error: 502", "temporary_failure"),
+            ("The requested URL returned error: 503", "temporary_failure"),
+            ("The requested URL returned error: 504", "temporary_failure"),
             ("Host key verification failed", "ssh_host_key_unverified"),
             (
                 (
@@ -653,6 +702,75 @@ class RepositoryTest(SimpleTestCase):
             self.assertIn(
                 "Failed to clean repository temp entry", captured_logs.output[0]
             )
+
+    def test_status_uses_shared_lock_and_exclusive_retry(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            self.create_git_repository(tempdir)
+            component = Component(
+                pk=123, slug="component", project=Project(slug="project")
+            )
+            repo = GitRepository(tempdir, component=component, local=True)
+            check_key = get_config_check_cache_key(123)
+            cache.delete(check_key)
+            self.addCleanup(cache.delete, check_key)
+            attempts = []
+
+            def run(args, **kwargs) -> str:
+                if args[0] == "branch":
+                    return "main"
+                exclusive = repo.lock.is_locked
+                self.assertTrue(repo.lock.is_read_locked)
+                self.assertEqual(
+                    can_lock_repository(component.pk, shared=True), not exclusive
+                )
+                self.assertFalse(can_lock_repository(component.pk))
+                attempts.append(exclusive)
+                if not exclusive:
+                    self.assertFalse(kwargs["retry"])
+                    if args[-1] == "stale":
+                        raise RepositoryCommandError(1, "stale index lock")
+                return " M file"
+
+            def configure() -> None:
+                self.assertTrue(repo.lock.is_locked)
+
+            with (
+                patch.object(repo, "_popen", side_effect=run),
+                patch.object(repo, "check_config", side_effect=configure) as config,
+                patch.object(repo, "ensure_lock_session_recovered"),
+            ):
+                self.assertTrue(repo.needs_commit())
+                self.assertTrue(repo.needs_commit(["file"]))
+                self.assertTrue(repo.needs_commit(["stale"]))
+                with repo.lock:
+                    self.assertTrue(repo.needs_commit())
+                self.assertFalse(repo.needs_commit([]))
+            self.assertEqual(attempts, [True, False, False, True, True])
+            config.assert_called_once_with()
+
+    def test_read_lock_recovers_interrupted_checkout_exclusively(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            repo, git_dir = self.create_git_repository(tempdir)
+            marker = git_dir / "MERGE_HEAD"
+            marker.touch()
+
+            def recover() -> list[RepositoryRecoveryEvent]:
+                self.assertTrue(repo.lock.is_locked)
+                marker.unlink()
+                return []
+
+            with (
+                patch.object(repo, "get_current_branch", return_value="main"),
+                patch.object(
+                    repo, "recover_lock_session", side_effect=recover
+                ) as recovery,
+            ):
+                for _ in range(2):
+                    with repo.lock.read():
+                        self.assertFalse(repo.lock.is_locked)
+                        self.assertTrue(repo.lock.is_read_locked)
+                        self.assertFalse(marker.exists())
+                recovery.assert_called_once_with()
 
     def test_lock_session_recovery_runs_once_per_outer_lock(self) -> None:
         with tempfile.TemporaryDirectory() as tempdir:
@@ -1193,7 +1311,7 @@ class RepositoryTest(SimpleTestCase):
         )
 
 
-class GitCrashRecoveryTest(SimpleTestCase, RepoTestMixin, TempDirMixin):
+class GitCrashRecoveryTest(TestCase, RepoTestMixin, TempDirMixin):
     def setUp(self) -> None:
         super().setUp()
         if not GitRepository.is_supported():
@@ -1259,7 +1377,6 @@ class GitCrashRecoveryTest(SimpleTestCase, RepoTestMixin, TempDirMixin):
         conflict_path = Path(self.tempdir) / "recovery-conflict.txt"
         with self.repo.lock:
             original_revision = self.repo.get_last_revision()
-            self.repo.set_committer("Weblate Test", "weblate@example.com")
             conflict_path.write_text("TRACKED\n", encoding="utf-8")
             self.assertTrue(
                 self.repo.commit("Add recovery conflict", files=[conflict_path.name])
@@ -1287,12 +1404,365 @@ class GitCrashRecoveryTest(SimpleTestCase, RepoTestMixin, TempDirMixin):
                 ).strip()
             )
 
+    def prepare_worktree_update(self) -> tuple[str, str]:
+        with self.repo.lock:
+            original = self.repo.get_last_revision()
+            self.repo.execute(["checkout", "--detach"], remote_op="none")
+            Path(self.tempdir, "worktree-update.txt").write_text(
+                "Updated\n", encoding="utf-8"
+            )
+            Path(self.tempdir, "README.md").write_text(
+                "Upstream README\n", encoding="utf-8"
+            )
+            self.assertTrue(
+                self.repo.commit(
+                    "Upstream update", files=["worktree-update.txt", "README.md"]
+                )
+            )
+            result = self.repo.get_last_revision()
+            self.repo.execute(
+                ["update-ref", "refs/remotes/origin/main", result], remote_op="none"
+            )
+            self.repo.execute(["checkout", "main"], remote_op="none")
+        return original, result
+
+    def test_partial_publication_preserves_files_for_repair(self) -> None:
+        unrelated = Path(self.tempdir, "unrelated.txt")
+        unrelated.write_text("Committed\n", encoding="utf-8")
+        with self.repo.lock:
+            self.repo.commit("Track another file", files=[unrelated.name])
+        original, _ = self.prepare_worktree_update()
+        worktree = GitUpdateWorktree(self.repo)
+        root = Path(self.tempdir)
+        readme = root / "README.md"
+        execute = self.repo.execute
+
+        def interrupt_checkout(args, **kwargs):
+            if args[:2] == ["checkout", "--no-overwrite-ignore"]:
+                readme.write_text("Upstream README\n", encoding="utf-8")
+                (root / "worktree-update.txt").write_text("Updated\n", encoding="utf-8")
+                self.repo.get_git_file_path("index.lock").touch()
+                raise RepositoryCommandError(1, "Interrupted before replacing index")
+            return execute(args, **kwargs)
+
+        lockfile = self.repo.get_git_file_path("index.lock")
+        self.addCleanup(lockfile.unlink, missing_ok=True)
+        with self.repo.lock, patch.object(self.repo, "execute", interrupt_checkout):
+            with self.assertRaisesRegex(RepositoryCommandError, "Interrupted"):
+                self.repo.merge()
+            self.assertEqual(self.repo.get_last_revision(), original)
+            self.assertEqual(
+                self.repo.execute(
+                    ["diff", "--cached", "--name-only"], remote_op="none"
+                ),
+                "",
+            )
+        unrelated.write_text("Keep this file\n", encoding="utf-8")
+        with self.assertRaises(RepositoryInternalError), self.repo.lock.read():
+            self.fail("An interrupted checkout requires repair")
+        self.assertEqual(readme.read_text(encoding="utf-8"), "Upstream README\n")
+        self.assertEqual(unrelated.read_text(encoding="utf-8"), "Keep this file\n")
+        self.assertTrue((root / "worktree-update.txt").exists())
+        self.assertTrue(lockfile.exists())
+        self.assertTrue(worktree.marker.exists())
+
+    def test_branch_update_ref_lock_requires_explicit_repair(self) -> None:
+        original, result = self.prepare_worktree_update()
+        worktree = GitUpdateWorktree(self.repo)
+        with self.repo.lock:
+            lockfile = self.repo.get_git_file_path("refs/heads/main.lock")
+            lockfile.touch()
+            try:
+                with self.assertRaises(RepositoryCommandError):
+                    self.repo.merge()
+                self.assertTrue(worktree.marker.exists())
+                self.assertEqual(self.repo.get_last_revision(), original)
+                self.assertTrue(Path(self.tempdir, "worktree-update.txt").exists())
+                registrations = self.repo.execute(
+                    ["worktree", "list", "--porcelain"], remote_op="none"
+                )
+                self.assertIn(f"HEAD {result}\ndetached\n", registrations)
+            finally:
+                lockfile.unlink()
+
+        with self.assertRaises(RepositoryInternalError), self.repo.lock.read():
+            self.fail("An interrupted checkout requires repair")
+        self.assertTrue(worktree.marker.exists())
+        self.assertTrue(Path(self.tempdir, "worktree-update.txt").exists())
+        with self.repo.lock.without_recovery(), self.repo.lock:
+            self.repo.reset()
+        self.assertFalse(worktree.directory.exists())
+        self.assertFalse(self.repo.needs_commit())
+
+    def test_branch_update_interrupted_after_only_adding_a_file(self) -> None:
+        repo = self.repo
+        original, _ = self.prepare_worktree_update()
+        incoming = Path(self.tempdir, "worktree-update.txt")
+        execute = repo.execute
+
+        def interrupt_checkout(args, **kwargs):
+            if args[:2] == ["checkout", "--no-overwrite-ignore"]:
+                incoming.write_text("Updated\n", encoding="utf-8")
+                raise RepositoryCommandError(1, "Interrupted before replacing index")
+            return execute(args, **kwargs)
+
+        with repo.lock, patch.object(repo, "execute", interrupt_checkout):
+            with self.assertRaisesRegex(RepositoryCommandError, "Interrupted"):
+                repo.merge()
+            self.assertEqual(repo.get_last_revision(), original)
+        with self.assertRaises(RepositoryInternalError), repo.lock.read():
+            self.fail("An interrupted checkout requires repair")
+        self.assertTrue(GitUpdateWorktree(repo).marker.exists())
+        self.assertEqual(incoming.read_text(encoding="utf-8"), "Updated\n")
+
+    def test_partial_publication_preserves_file_directory_replacements(self) -> None:
+        root = Path(self.tempdir)
+        readme = root / "README.md"
+        original_dir = root / "original-dir"
+        original_file = original_dir / "child"
+        original_dir.mkdir()
+        original_file.write_text("Original child\n", encoding="utf-8")
+        repo = self.repo
+        worktree = GitUpdateWorktree(repo)
+        execute = repo.execute
+
+        def make_replacements():
+            readme.unlink()
+            readme.mkdir()
+            (readme / "child").write_text("Replacement child\n", encoding="utf-8")
+            original_file.unlink()
+            original_dir.rmdir()
+            original_dir.write_text("Replacement file\n", encoding="utf-8")
+
+        def interrupt_checkout(args, **kwargs):
+            if args[:2] == ["checkout", "--no-overwrite-ignore"]:
+                make_replacements()
+                raise RepositoryCommandError(1, "Interrupted before replacing index")
+            return execute(args, **kwargs)
+
+        with repo.lock:
+            repo.commit(
+                "Track a directory", files=[str(original_file.relative_to(root))]
+            )
+            repo.execute(["checkout", "--detach"], remote_op="none")
+            make_replacements()
+            repo.execute(
+                ["add", "-A", "--", readme.name, original_dir.name], remote_op="none"
+            )
+            repo.commit("Replace a file and a directory")
+            repo.execute(
+                ["update-ref", "refs/remotes/origin/main", "HEAD"], remote_op="none"
+            )
+            repo.execute(["checkout", "main"], remote_op="none")
+            with (
+                patch.object(repo, "execute", interrupt_checkout),
+                self.assertRaisesRegex(RepositoryCommandError, "Interrupted"),
+            ):
+                repo.merge()
+        unrelated = readme / "unrelated"
+        unrelated.write_text("Keep me\n", encoding="utf-8")
+        with self.assertRaises(RepositoryInternalError), repo.lock.read():
+            self.fail("An interrupted checkout requires repair")
+        self.assertEqual(unrelated.read_text(encoding="utf-8"), "Keep me\n")
+        self.assertTrue((readme / "child").exists())
+        self.assertEqual(original_dir.read_text(encoding="utf-8"), "Replacement file\n")
+        self.assertTrue(worktree.marker.exists())
+
+    def test_branch_update_preserves_merge_order_and_rebase_refs(self) -> None:
+        _, upstream = self.prepare_worktree_update()
+        repo = self.repo
+        with repo.lock:
+            Path(self.tempdir, "worktree-local.txt").write_text(
+                "Local change\n", encoding="utf-8"
+            )
+            repo.commit("Local change", files=["worktree-local.txt"])
+            original = repo.get_last_revision()
+            repo.execute(["branch", "other-local"], remote_op="none")
+            repo.config_update(("rebase", "updateRefs", True))
+        forge = GitMergeRequestBase(
+            repo.path, branch=repo.branch, component=repo.component
+        )
+
+        for backend, expected in (
+            (repo, [upstream, original]),
+            (forge, [original, upstream]),
+        ):
+            with self.subTest(backend=type(backend)), backend.lock:
+                backend.execute(["checkout", "-B", "main", original], remote_op="none")
+                backend.merge(no_ff=True)
+                parents = backend.execute(
+                    ["show", "-s", "--format=%P", "HEAD"], remote_op="none"
+                ).split()
+                self.assertEqual(parents, expected)
+                self.assertFalse(backend.needs_commit())
+
+        with repo.lock:
+            repo.execute(["checkout", "-B", "main", original], remote_op="none")
+            repo.rebase()
+            self.assertNotEqual(repo.get_last_revision(), original)
+            self.assertEqual(
+                repo.execute(
+                    ["rev-parse", "HEAD^", "other-local"], remote_op="none"
+                ).splitlines(),
+                [upstream, original],
+            )
+            self.assertEqual(
+                repo.execute(
+                    ["rev-parse", "--abbrev-ref", "main@{u}"],
+                    remote_op="none",
+                ).strip(),
+                "origin/main",
+            )
+            self.assertFalse(repo.needs_commit())
+
+    def test_branch_update_publish_preserves_local_file_collisions(self) -> None:
+        original, _ = self.prepare_worktree_update()
+        filename = "worktree-update.txt"
+        local = Path(self.tempdir, filename)
+        local.write_text("Keep this file\n", encoding="utf-8")
+        for ignored in (False, True):
+            with self.subTest(ignored=ignored):
+                if ignored:
+                    self.repo.get_git_file_path("info/exclude").write_text(
+                        f"/{filename}\n", encoding="utf-8"
+                    )
+                with self.repo.lock, self.assertRaises(RepositoryCommandError):
+                    self.repo.merge()
+                with self.repo.lock.read():
+                    self.assertEqual(self.repo.get_last_revision(), original)
+                    self.assertEqual(
+                        local.read_text(encoding="utf-8"), "Keep this file\n"
+                    )
+                    self.assertFalse(GitUpdateWorktree(self.repo).directory.exists())
+
+    def test_branch_update_rejects_tracked_edit(self) -> None:
+        original, _ = self.prepare_worktree_update()
+        readme = Path(self.tempdir, "README.md")
+        readme.write_text("Keep this tracked edit\n", encoding="utf-8")
+        with (
+            self.repo.lock,
+            self.assertRaisesRegex(RepositoryError, "README.md"),
+        ):
+            self.repo.rebase()
+        self.assertEqual(self.repo.get_last_revision(), original)
+        self.assertEqual(readme.read_text(encoding="utf-8"), "Keep this tracked edit\n")
+        self.assertFalse(GitUpdateWorktree(self.repo).directory.exists())
+
+    def test_branch_update_recovery_keeps_ambiguous_live_changes(self) -> None:
+        original, result = self.prepare_worktree_update()
+        worktree = GitUpdateWorktree(self.repo)
+        with self.repo.lock:
+            self.repo.merge()
+            worktree.directory.mkdir(parents=True)
+            worktree.record_publication(Publication("main", result))
+            readme = Path(self.tempdir, "README.md")
+            readme.write_text(
+                "Unrecognized change after publishing\n", encoding="utf-8"
+            )
+        with self.assertRaises(RepositoryError), self.repo.lock:
+            self.fail("Recovery must reject an ambiguous checkout")
+        self.assertEqual(self.repo.get_last_revision(), result)
+        self.assertEqual(
+            readme.read_text(encoding="utf-8"), "Unrecognized change after publishing\n"
+        )
+        self.assertTrue(worktree.marker.exists())
+        with self.repo.lock.without_recovery(), self.repo.lock:
+            self.repo.reset()
+        self.assertFalse(worktree.marker.exists())
+        self.assertNotEqual(original, self.repo.get_last_revision())
+
+    def test_branch_update_changes_parent_submodule_pointer(self) -> None:
+        repo = self.repo
+        module = Path(self.tempdir, "nested")
+        with repo.lock:
+            module.mkdir()
+
+            def nested(*args: str) -> str:
+                return repo.execute(
+                    ["-C", str(module), *args],
+                    remote_op="none",
+                    environment={
+                        "GIT_DIR": str(module / ".git"),
+                        "GIT_WORK_TREE": str(module),
+                    },
+                )
+
+            nested("init")
+            nested("commit", "--allow-empty", "-m", "Nested original")
+            old_module_head = nested("rev-parse", "HEAD").strip()
+            nested("commit", "--allow-empty", "-m", "Nested update")
+            new_module_head = nested("rev-parse", "HEAD").strip()
+            nested("checkout", "--detach", old_module_head)
+
+            def stage_pointer(revision: str) -> None:
+                repo.execute(
+                    [
+                        "update-index",
+                        "--add",
+                        "--cacheinfo",
+                        f"160000,{revision},nested",
+                    ],
+                    remote_op="none",
+                )
+
+            stage_pointer(old_module_head)
+            repo.execute(["commit", "-m", "Track nested repository"], remote_op="none")
+            original = repo.get_last_revision()
+            stage_pointer(new_module_head)
+            tree = repo.execute(["write-tree"], remote_op="none").strip()
+            upstream = repo.execute(
+                ["commit-tree", tree, "-p", original, "-m", "Update nested pointer"],
+                remote_op="none",
+            ).strip()
+            repo.execute(
+                ["update-ref", "refs/remotes/origin/main", upstream], remote_op="none"
+            )
+
+            with self.assertRaisesRegex(RepositoryInternalError, "nested"):
+                repo.merge()
+            stage_pointer(old_module_head)
+            self.assertEqual(
+                repo.execute(["rev-parse", "HEAD:nested"], remote_op="none").strip(),
+                old_module_head,
+            )
+            repo.merge()
+            self.assertEqual(
+                repo.execute(["rev-parse", ":nested"], remote_op="none").strip(),
+                new_module_head,
+            )
+            self.assertEqual(nested("rev-parse", "HEAD").strip(), old_module_head)
+            self.assertFalse(GitUpdateWorktree(repo).directory.exists())
+
+    def test_branch_update_recovers_only_its_abandoned_worktree(self) -> None:
+        worktree = GitUpdateWorktree(self.repo)
+        other = Path(self.tempdir, ".git", "other-worktree")
+        with self.repo.lock:
+            worktree.directory.mkdir(parents=True)
+            self.repo.execute(
+                ["worktree", "add", "--detach", str(worktree.checkout)],
+                remote_op="none",
+            )
+            self.repo.execute(
+                ["worktree", "add", "--detach", str(other)], remote_op="none"
+            )
+            for path in (worktree.checkout, other):
+                self.repo.execute(["worktree", "lock", str(path)], remote_op="none")
+        with self.repo.lock.read():
+            self.assertFalse(worktree.directory.exists())
+            self.assertTrue(other.is_dir())
+            registrations = self.repo.execute(
+                ["worktree", "list", "--porcelain"],
+                remote_op="none",
+                needs_lock=False,
+            )
+            self.assertNotIn(str(worktree.checkout), registrations)
+            self.assertIn(str(other), registrations)
+
 
 class GitBranchValidationTest(SimpleTestCase):
     def test_remote_branch_lookup_timeout(self) -> None:
         repo = GitRepository(".", local=True)
         with (
-            patch.object(GitRepository, "get_auth_args", return_value=[]),
             patch.object(GitRepository, "get_auth_environment", return_value={}),
             patch.object(
                 GitRepository, "execute", return_value="abc\trefs/heads/feature\n"
@@ -1309,7 +1779,6 @@ class GitBranchValidationTest(SimpleTestCase):
         repo.local = False
         error = RepositoryCommandError(1, "Remote lookup failed")
         with (
-            patch.object(GitRepository, "get_auth_args", return_value=[]),
             patch.object(GitRepository, "get_auth_environment", return_value={}),
             patch.object(GitRepository, "validate_pull_url", return_value=None),
             patch.object(GitRepository, "_popen", side_effect=error) as popen,
@@ -1464,6 +1933,23 @@ class GitBranchValidationTest(SimpleTestCase):
         )
         self.assertIsInstance(component.repository, GitRepository)
 
+    def test_invalid_pull_message_is_repository_error(self) -> None:
+        component = Component(
+            slug="test",
+            name="Test",
+            project=Project(name="Test", slug="test", pk=-1),
+            source_language_id=1,
+            branch="main",
+            vcs="git",
+            repo="https://example.invalid/repo.git",
+            pk=-1,
+            pull_message="{% invalid %}",
+            inherit_pull_message=False,
+        )
+        repo = GithubFakeRepository(".", branch="main", component=component, local=True)
+        with self.assertRaisesMessage(RepositoryError, "pull request message"):
+            repo.get_merge_message()
+
     def test_default_pull_message_title_ignores_multiline_names(self) -> None:
         component = Component(
             slug="test",
@@ -1591,7 +2077,128 @@ class RepositoryHostKeyErrorTest(SimpleTestCase):
         )
 
 
+class GitRuntimeConfigTest(SimpleTestCase):
+    def test_global_setup_only_writes_installation_config(self) -> None:
+        execute = GitRepository._popen  # ruff: ignore[private-member-access]
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            override_settings(DATA_DIR=directory),
+            patch.object(
+                GitRepository,
+                "get_merge_driver",
+                return_value="/bin/git-merge-gettext-po",
+            ),
+        ):
+            home = Path(directory, "home")
+            home.mkdir()
+            GitRepository.global_setup()
+
+            self.assertEqual(
+                execute(["config", "--global", "--name-only", "--list"]).splitlines(),
+                [
+                    "merge.weblate-merge-gettext-po.name",
+                    "merge.weblate-merge-gettext-po.driver",
+                ],
+            )
+            self.assertEqual(
+                (home / ".config" / "git" / "attributes").read_text(encoding="utf-8"),
+                "*.po merge=weblate-merge-gettext-po\n",
+            )
+
+    def test_runtime_policy_overrides_persisted_git_config(self) -> None:
+        execute = GitRepository._popen  # ruff: ignore[private-member-access]
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            override_settings(
+                DATA_DIR=directory,
+                DEFAULT_COMMITER_NAME="Weblate Ž",
+                DEFAULT_COMMITER_EMAIL="weblate@example.org",
+            ),
+        ):
+            home = Path(directory, "home")
+            home.mkdir()
+            shared_config = home / ".gitconfig"
+            shared_config.write_text(
+                '[protocol "http"]\n    allow = never\n'
+                "[maintenance]\n    auto = true\n",
+                encoding="utf-8",
+            )
+            checkout = Path(directory, "repo")
+            GitRepository.create_blank_repository(str(checkout))
+            checkout_config = checkout / ".git" / "config"
+            with checkout_config.open("a", encoding="utf-8") as config:
+                config.write(
+                    "[user]\n    name = Stale\n    email = stale@example.org\n"
+                    "[committer]\n    name = Stale\n    email = stale@example.org\n"
+                    "[gc]\n    auto = 100\n"
+                    "[push]\n    default = nothing\n"
+                )
+
+            original_shared = shared_config.read_bytes()
+            checkout_defaults = checkout_config.read_text(encoding="utf-8")
+            for schemes, stale, expected in (
+                ({"http", "https", "ssh"}, "never", "always"),
+                ({"https", "ssh"}, "always", "never"),
+            ):
+                checkout_config.write_text(
+                    checkout_defaults + f'[protocol "http"]\n    allow = {stale}\n',
+                    encoding="utf-8",
+                )
+                original_checkout = checkout_config.read_bytes()
+                with (
+                    self.subTest(schemes=schemes),
+                    override_settings(VCS_ALLOW_SCHEMES=schemes),
+                ):
+                    for key, value in (
+                        ("protocol.http.allow", expected),
+                        ("maintenance.auto", "0"),
+                        ("gc.auto", "0"),
+                        ("push.default", "current"),
+                    ):
+                        self.assertEqual(
+                            execute(
+                                ["config", "--get", key], cwd=str(checkout)
+                            ).strip(),
+                            value,
+                        )
+                    self.assertEqual(checkout_config.read_bytes(), original_checkout)
+
+            original_checkout = checkout_config.read_bytes()
+            execute(
+                [
+                    "commit",
+                    "--allow-empty",
+                    "--author=Translator <translator@example.org>",
+                    "--message=Test identity",
+                ],
+                cwd=str(checkout),
+            )
+            self.assertEqual(
+                execute(
+                    ["log", "-1", "--format=%an <%ae>%n%cn <%ce>"],
+                    cwd=str(checkout),
+                ).splitlines(),
+                [
+                    "Translator <translator@example.org>",
+                    "Weblate Ž <weblate@example.org>",
+                ],
+            )
+            self.assertEqual(
+                (shared_config.read_bytes(), checkout_config.read_bytes()),
+                (original_shared, original_checkout),
+            )
+
+
 class RepositoryRemotePinningTest(SimpleTestCase):
+    @staticmethod
+    def get_command_config(environment: dict[str, str]) -> dict[str, str]:
+        return {
+            environment[f"GIT_CONFIG_KEY_{index}"]: environment[
+                f"GIT_CONFIG_VALUE_{index}"
+            ]
+            for index in range(int(environment["GIT_CONFIG_COUNT"]))
+        }
+
     def test_git_lfs_transfers_are_disabled(self) -> None:
         # ruff: ignore[private-member-access]
         environment = GitRepository._getenv(
@@ -1648,7 +2255,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
         request = http_mock.calls[0].request
         self.assertEqual(
             str(http_mock.get_transport_url(request)),
-            "https://user:secret@93.184.216.34/owner/repo/"
+            "https://user:secret@93.184.216.34/owner/repo/"  # kingfisher:ignore
             "info/refs?service=git-upload-pack",
         )
         self.assertEqual(request.headers["Host"], "git.example")
@@ -1838,17 +2445,13 @@ class RepositoryRemotePinningTest(SimpleTestCase):
             branch = GitRepository.get_remote_branch("https://git.example/repo.git")
 
         self.assertEqual(branch, "main")
-        args = popen.call_args.args[0]
         self.assertEqual(
-            args[:6],
-            [
-                "-c",
-                "http.proxy=",
-                "-c",
-                "http.curloptResolve=git.example:443:93.184.216.34,[2001:4860:4860::8888]",
-                "-c",
-                "http.followRedirects=false",
-            ],
+            self.get_command_config(popen.call_args.kwargs["environment"]),
+            {
+                "http.proxy": "",
+                "http.curloptResolve": "git.example:443:93.184.216.34,[2001:4860:4860::8888]",
+                "http.followRedirects": "false",
+            },
         )
 
     @override_settings(
@@ -1877,27 +2480,12 @@ class RepositoryRemotePinningTest(SimpleTestCase):
 
         self.assertEqual(branch, "main")
         getaddrinfo.assert_not_called()
-        args = popen.call_args.args[0]
-        self.assertNotIn(
-            "http.curloptResolve=git.example:443:93.184.216.34",
-            args,
-        )
-        self.assertNotIn("http.proxy=", args)
-        self.assertIn("http.followRedirects=false", args)
-        environment = popen.call_args.kwargs["environment"]
         self.assertEqual(
-            environment,
+            self.get_command_config(popen.call_args.kwargs["environment"]),
             {
-                "GIT_CONFIG_COUNT": "1",
-                "GIT_CONFIG_KEY_0": "http.proxy",
-                "GIT_CONFIG_VALUE_0": "http://proxy.example:8080",
+                "http.proxy": "http://proxy.example:8080",
+                "http.followRedirects": "false",
             },
-        )
-        self.assertEqual(
-            GitRepository._getenv(environment)[  # ruff: ignore[private-member-access]
-                "GIT_CONFIG_VALUE_0"
-            ],
-            "http://proxy.example:8080",
         )
 
     def test_https_proxy_preserves_command_authentication(self) -> None:
@@ -1917,14 +2505,24 @@ class RepositoryRemotePinningTest(SimpleTestCase):
             target,  # type: ignore[arg-type]
         )
 
+        self.assertIsNotNone(environment)
+        runtime_environment = GitRepository._getenv(  # ruff: ignore[private-member-access]
+            environment
+        )
+        config = self.get_command_config(runtime_environment)
+        self.assertEqual(config["http.extraHeader"], "Authorization: Basic secret")
+        self.assertEqual(config["http.proxy"], "http://proxy.example:8080")
+        self.assertEqual(config["http.followRedirects"], "false")
+        self.assertEqual(config["protocol.https.allow"], "always")
+        self.assertEqual(authentication["GIT_CONFIG_COUNT"], "1")
+
+    def test_url_password_enables_proactive_authentication(self) -> None:
+        repository = GitRepository(".", local=True)
+        environment = repository._get_auth_environment(  # ruff: ignore[private-member-access]
+            "https://user:password@git.example/repo.git"
+        )
         self.assertEqual(
-            environment,
-            {
-                **authentication,
-                "GIT_CONFIG_COUNT": "2",
-                "GIT_CONFIG_KEY_1": "http.proxy",
-                "GIT_CONFIG_VALUE_1": "http://proxy.example:8080",
-            },
+            self.get_command_config(environment), {"http.proactiveAuth": "auto"}
         )
 
     @override_settings(
@@ -1947,9 +2545,11 @@ class RepositoryRemotePinningTest(SimpleTestCase):
         ):
             GitRepository.get_remote_branch("https://faß.example/repo.git")
 
-        self.assertIn(
-            "http.curloptResolve=xn--fa-hia.example:443:93.184.216.34",
-            popen.call_args.args[0],
+        self.assertEqual(
+            self.get_command_config(popen.call_args.kwargs["environment"])[
+                "http.curloptResolve"
+            ],
+            "xn--fa-hia.example:443:93.184.216.34",
         )
         self.assertEqual(getaddrinfo.call_args.args[0], "xn--fa-hia.example")
 
@@ -1974,12 +2574,10 @@ class RepositoryRemotePinningTest(SimpleTestCase):
             ):
                 GitRepository.get_remote_branch(url)
 
-            args = popen.call_args.args[0]
-            self.assertFalse(
-                any(arg.startswith("http.curloptResolve=") for arg in args)
+            self.assertEqual(
+                self.get_command_config(popen.call_args.kwargs["environment"]),
+                {"http.proxy": "", "http.followRedirects": "false"},
             )
-            self.assertIn("http.followRedirects=false", args)
-            self.assertIn("http.proxy=", args)
 
     @override_settings(
         VCS_ALLOW_HOSTS=set(),
@@ -2002,11 +2600,142 @@ class RepositoryRemotePinningTest(SimpleTestCase):
 
         args = popen.call_args.args[0]
         getaddrinfo.assert_called_once()
-        self.assertIn(
-            "http.curloptResolve=git.example:443:93.184.216.34",
-            args,
+        self.assertEqual(
+            self.get_command_config(popen.call_args.kwargs["environment"])[
+                "http.curloptResolve"
+            ],
+            "git.example:443:93.184.216.34",
         )
         self.assertIn("https://git.example/repo.git", args)
+
+    @override_settings(
+        VCS_ALLOW_HOSTS=set(),
+        VCS_ALLOW_SCHEMES={"ssh"},
+        VCS_RESTRICT_PRIVATE=True,
+    )
+    def test_first_ssh_connection_retries_with_validated_host_key(self) -> None:
+        url = "git@alias.example:repo.git"
+        unknown_key = RepositoryCommandError(
+            255,
+            "No ED25519 host key is known for [alias.example]:2222.\n"
+            "Host key verification failed.\n",
+        )
+        changed_key = RepositoryCommandError(
+            255,
+            "REMOTE HOST IDENTIFICATION HAS CHANGED!\nHost key verification failed.",
+        )
+        for clone in (True, False):
+            for error, retry in ((unknown_key, True), (changed_key, False)):
+                with (
+                    self.subTest(clone=clone, error=error),
+                    tempfile.TemporaryDirectory() as tempdir,
+                    patch("weblate.vcs.ssh.SSH_WRAPPER.create"),
+                    patch(
+                        "weblate.vcs.git.resolve_ssh_destination",
+                        return_value=("effective.example", 2222),
+                    ),
+                    patch(
+                        "weblate.utils.outbound.socket.getaddrinfo",
+                        return_value=[(0, 0, 0, "", ("93.184.216.34", 2222))],
+                    ) as getaddrinfo,
+                    patch.object(
+                        GitRepository, "validate_branch_name", return_value="main"
+                    ),
+                    patch.object(
+                        GitRepository,
+                        "_popen",
+                        side_effect=[error, "ref: refs/heads/main\tHEAD\n"],
+                    ) as popen,
+                    patch("weblate.vcs.base.add_host_key") as scan,
+                ):
+                    if clone:
+                        repository = GitRepository(tempdir, branch="main", local=True)
+                        operation = repository.clone_from
+                    else:
+                        operation = GitRepository.get_remote_branch
+                    if retry:
+                        self.assertEqual(operation(url), None if clone else "main")
+                        scan.assert_called_once_with(
+                            None,
+                            "alias.example",
+                            2222,
+                            restrict_private=True,
+                            validated_addresses=("93.184.216.34",),
+                        )
+                        self.assertEqual(popen.call_args_list, [popen.call_args] * 2)
+                    else:
+                        with self.assertRaises(RepositoryCommandError) as raised:
+                            operation(url)
+                        self.assertIs(raised.exception, error)
+                        scan.assert_not_called()
+                        popen.assert_called_once()
+                    getaddrinfo.assert_called_once()
+
+    @override_settings(VCS_ALLOW_HOSTS={"alias.example"}, VCS_ALLOW_SCHEMES={"ssh"})
+    def test_first_ssh_connection_scans_effective_allowlisted_destination(self) -> None:
+        error = RepositoryCommandError(
+            255,
+            "Host key verification failed.\n",
+        )
+        for url, explicit_port, effective_port, host_key_alias in (
+            ("git@alias.example:repo.git", None, 2222, "repo-key"),
+            ("ssh://git@alias.example:2022/repo.git", 2022, 2022, None),
+        ):
+            configuration = f"hostname effective.example\nport {effective_port}\n"
+            if host_key_alias:
+                configuration += f"hostkeyalias {host_key_alias}\n"
+            scanned_host = f"[effective.example]:{effective_port}"
+            key = "ssh-ed25519 AAAATEST"
+            for clone in (True, False):
+                with (
+                    self.subTest(url=url, clone=clone),
+                    tempfile.TemporaryDirectory() as tempdir,
+                    patch.object(SSH_WRAPPER, "create"),
+                    patch("weblate.vcs.ssh.data_path", return_value=Path(tempdir)),
+                    patch(
+                        "weblate.vcs.ssh.subprocess.run",
+                        side_effect=[
+                            SimpleNamespace(stdout=configuration),
+                            SimpleNamespace(stdout=f"{scanned_host} {key}\n"),
+                        ],
+                    ) as run,
+                    patch.object(
+                        GitRepository, "validate_branch_name", return_value="main"
+                    ),
+                    patch.object(
+                        GitRepository,
+                        "_popen",
+                        side_effect=[error, "ref: refs/heads/main\tHEAD\n"],
+                    ) as popen,
+                ):
+                    if clone:
+                        repository = GitRepository(tempdir, branch="main", local=True)
+                        repository.clone_from(url)
+                    else:
+                        self.assertEqual(GitRepository.get_remote_branch(url), "main")
+
+                    resolve_args = [SSH_WRAPPER.filename.as_posix(), "-G"]
+                    if explicit_port is not None:
+                        resolve_args.extend(("-p", str(explicit_port)))
+                    resolve_args.extend(("--", "git@alias.example"))
+                    self.assertEqual(
+                        [invocation.args[0] for invocation in run.call_args_list],
+                        [
+                            resolve_args,
+                            [
+                                "ssh-keyscan",
+                                "-p",
+                                str(effective_port),
+                                "--",
+                                "effective.example",
+                            ],
+                        ],
+                    )
+                    self.assertEqual(
+                        (Path(tempdir) / "known_hosts").read_text(),
+                        f"{host_key_alias or scanned_host} {key}\n",
+                    )
+                    self.assertEqual(popen.call_args_list, [popen.call_args] * 2)
 
     @override_settings(
         VCS_ALLOW_HOSTS=set(),
@@ -2236,6 +2965,32 @@ class HostingAPIOutboundTest(SimpleTestCase):
         )
         cache.clear()
 
+    @override_settings(VCS_API_DELAY=120)
+    def test_throttle_contention_retries_with_configured_budget(self) -> None:
+        lock = WeblateLock(
+            scope=LockScope.VCS_API_THROTTLE, key=self.repo.get_identifier()
+        )
+        busy = WeblateLockTimeoutError("busy", lock=lock)
+        response = httpx2.Response(200)
+        with (
+            patch("weblate.vcs.git.WeblateLock", return_value=lock) as constructor,
+            patch.object(
+                self.repo,
+                "send_api_request",
+                side_effect=[busy, (False, {}, response, False)],
+            ) as send,
+        ):
+            self.assertEqual(
+                self.repo.request("get", self.credentials, self.credentials["url"]),
+                ({}, response, ""),
+            )
+        self.assertEqual(send.call_count, 2)
+        constructor.assert_called_with(
+            scope=LockScope.VCS_API_THROTTLE,
+            key=self.repo.get_identifier(),
+            timeout=360,
+        )
+
     @http_mock.activate
     def test_public_redirect_pins_each_request(self) -> None:
         http_mock.register(
@@ -2399,7 +3154,9 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
         GitRepository.create_blank_repository(path)
         unrelated = GitRepository(path, branch=GitRepository.default_branch, local=True)
         with unrelated.lock:
-            unrelated.set_committer("Test", "test@example.net")
+            unrelated.config_update(
+                ("user", "name", "Test"), ("user", "email", "test@example.net")
+            )
             Path(path, "README.md").write_text("Unrelated\n", encoding="utf-8")
             unrelated.commit(
                 "Initial commit",
@@ -2463,7 +3220,6 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
             self.fixup_repo(repo)
 
             with repo.lock:
-                repo.set_committer("Second Bar", "second@example.net")
                 if rename:
                     shutil.move(
                         os.path.join(tempdir, "README.md"),
@@ -2499,6 +3255,31 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
         else:
             dirname = f".{self._vcs}"
         self.assertTrue(os.path.exists(os.path.join(self.tempdir, dirname)))
+
+    @override_settings(VCS_CLONE_DEPTH=1)
+    def test_clone_does_not_fetch_tags(self) -> None:
+        if self._class is not GitRepository:
+            self.skipTest("GitRepository-specific regression test")
+
+        with self.repo.lock:
+            self.repo.execute(
+                ["update-ref", "refs/tags/--list", self.repo.last_revision],
+                remote_op="none",
+            )
+            self.repo.execute(
+                ["push", "origin", "refs/tags/--list:refs/tags/--list"],
+                remote_op="push",
+            )
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            cloned = self.clone_repo(tempdir)
+            with cloned.lock:
+                self.assertEqual(
+                    "",
+                    cloned.execute(
+                        ["tag", "--list"], remote_op="none", merge_err=False
+                    ),
+                )
 
     def test_revision(self) -> None:
         self.assertEqual(self.repo.last_revision, self.repo.last_remote_revision)
@@ -2598,6 +3379,21 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
             patch.object(self.repo, "execute", side_effect=mocked_execute),
         ):
             self.repo.remove_stale_branches()
+
+    def test_maintenance_deletes_option_like_tag(self) -> None:
+        if self._class is not GitRepository:
+            self.skipTest("GitRepository-specific regression test")
+
+        with self.repo.lock:
+            self.repo.execute(
+                ["update-ref", "refs/tags/--list", self.repo.last_revision],
+                remote_op="none",
+            )
+            self.repo.maintenance()
+            self.assertEqual(
+                "",
+                self.repo.execute(["tag", "--list"], remote_op="none", merge_err=False),
+            )
 
     def test_update_remote_runtime_private_url_rejected(self) -> None:
         if self._class in {SubversionRepository, HgRepository, LocalRepository}:
@@ -2884,7 +3680,9 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
             )
             work = GitRepository(work_path, branch=branch, local=True)
             with work.lock:
-                work.set_committer("Test", "test@example.net")
+                work.config_update(
+                    ("user", "name", "Test"), ("user", "email", "test@example.net")
+                )
                 Path(work_path, "README.md").write_text("A\n", encoding="utf-8")
                 work.commit(
                     "A", "Test <test@example.net>", timezone.now(), ["README.md"]
@@ -3039,16 +3837,8 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
     def test_get_version(self) -> None:
         self.assertNotEqual(self._class.get_version(), "")
 
-    def test_set_committer(self) -> None:
-        with self.repo.lock:
-            self.repo.set_committer("Foo Bar Žač", "foo@example.net")
-        self.assertEqual(self.repo.get_config("user.name"), "Foo Bar Žač")
-        self.assertEqual(self.repo.get_config("user.email"), "foo@example.net")
-
     def test_commit(self, committer="Foo Bar") -> None:
         committer_email = f"{committer} <foo@example.com>"
-        with self.repo.lock:
-            self.repo.set_committer(committer, "foo@example.net")
         # Create test file
         Path(os.path.join(self.tempdir, "testfile")).write_bytes(b"TEST FILE\n")
 
@@ -3104,8 +3894,6 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
         self.test_commit("Zkouška Sirén")
 
     def test_remove(self) -> None:
-        with self.repo.lock:
-            self.repo.set_committer("Foo Bar", "foo@example.net")
         self.assertTrue(os.path.exists(os.path.join(self.tempdir, "po/cs.po")))
         with self.repo.lock:
             self.repo.remove(["po/cs.po"], "Remove Czech translation")
@@ -3156,16 +3944,6 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
 
                 with self.assertRaises(RepositoryError):
                     self.repo.get_config("remote.origin.pushURL")
-
-    def test_check_config_disables_git_auto_maintenance(self) -> None:
-        if not issubclass(self._class, GitRepository):
-            self.skipTest("Git specific configuration")
-
-        self.repo.check_config()
-
-        self.assertEqual(self.repo.get_config("push.default"), "current")
-        self.assertEqual(self.repo.get_config("maintenance.auto"), "0")
-        self.assertEqual(self.repo.get_config("gc.auto"), "0")
 
     def test_configure_branch(self) -> None:
         # Existing branch
@@ -3270,7 +4048,7 @@ class VCSGiteaTest(VCSGitUpstreamTest):
     _repo_override = "https://try.gitea.io/WeblateOrg/test.git"
 
     def test_fork_remote_name_from_url_credentials(self) -> None:
-        url = "https://--output=.:token@try.gitea.io/WeblateOrg/test.git"
+        url = "https://--output=.:token@try.gitea.io/WeblateOrg/test.git"  # kingfisher:ignore
         for field in ("push", "repo"):
             with self.subTest(field=field):
                 self.repo.component.repo = self._repo_override
@@ -3301,7 +4079,7 @@ class VCSGiteaTest(VCSGitUpstreamTest):
 
     def test_fork_remote_name_accepts_valid_url_credentials(self) -> None:
         self.repo.component.push = (
-            "https://alice:token@try.gitea.io/WeblateOrg/test.git"
+            "https://alice:token@try.gitea.io/WeblateOrg/test.git"  # kingfisher:ignore
         )
         self.assertEqual(self.repo.get_credentials()["username"], "alice")
 
@@ -3845,9 +4623,7 @@ class VCSAzureDevOpsTest(VCSGitUpstreamTest):
 
     def test_api_url_visualstudio_com(self) -> None:
         # HTTPS with PAT
-        self.repo.component.repo = (
-            "https://username:PAT@summanv.visualstudio.com/Lancelot/_git/GoSuite"
-        )
+        self.repo.component.repo = "https://username:PAT@summanv.visualstudio.com/Lancelot/_git/GoSuite"  # kingfisher:ignore
         self.assertEqual(
             self.repo.get_credentials()["url"],
             "https://summanv.visualstudio.com/Lancelot/_apis/git/repositories/GoSuite",
@@ -4077,6 +4853,18 @@ class VCSGitHubTest(VCSGitUpstreamTest):
     _vcs = "git"
     _sets_push = False
     _repo_override = "https://github.com/WeblateOrg/test.git"
+
+    def test_merge_commit_message_uses_real_refs(self) -> None:
+        self.test_merge_remote_no_ff()
+        with self.repo.lock:
+            message = self.repo.execute(
+                ["log", "-1", "--format=%s"], remote_op="none"
+            ).strip()
+        self.assertEqual(
+            message,
+            f"Merge remote-tracking branch '{self.repo.get_remote_branch_name()}'"
+            f" into {self.repo.get_local_branch_name()}",
+        )
 
     def mock_responses(
         self,
@@ -5408,7 +6196,9 @@ class VCSGitLabTest(VCSGitUpstreamTest):
             self.repo.get_credentials()["url"],
             "http://gitlab.com/api/v4/projects/WeblateOrg%2Ftest",
         )
-        self.repo.component.repo = "https://user:pass@gitlab.com/WeblateOrg/test.git"
+        self.repo.component.repo = (
+            "https://user:pass@gitlab.com/WeblateOrg/test.git"  # kingfisher:ignore
+        )
         self.assertEqual(
             self.repo.get_credentials()["url"],
             "https://gitlab.com/api/v4/projects/WeblateOrg%2Ftest",
@@ -5454,7 +6244,7 @@ class VCSGitLabTest(VCSGitUpstreamTest):
         )
         self.assertEqual(
             self.repo.parse_repo_url(
-                "https://bot:glpat@gitlab.com/path/group/repo.git"
+                "https://bot:glpat@gitlab.com/path/group/repo.git"  # kingfisher:ignore
             ),
             ("https", "bot", "glpat", "gitlab.com", "path", "group/repo"),
         )
@@ -6425,19 +7215,6 @@ class VCSLocalTest(VCSGitTest):
         # Global setup to configure git committer
         GitRepository.global_setup()
 
-    def test_global_setup_disables_git_auto_maintenance(self) -> None:
-        with tempfile.TemporaryDirectory() as data_dir:
-            home = Path(data_dir) / "home"
-            home.mkdir()
-
-            with override_settings(DATA_DIR=data_dir):
-                GitRepository.global_setup()
-
-            config = RawConfigParser()
-            config.read(home / ".gitconfig")
-            self.assertEqual(config.get("maintenance", "auto"), "0")
-            self.assertEqual(config.get("gc", "auto"), "0")
-
     def test_status(self) -> None:
         status = self.repo.status()
         # Older git print up-to-date, newer up to date
@@ -6470,18 +7247,16 @@ class VCSLocalTest(VCSGitTest):
         lock = RepositoryLock(
             LocalRepository(target),
             WeblateLock(
-                scope="repository",
+                scope=LockScope.REPOSITORY,
                 key="local-initialization-test",
-                slug="shared-lock",
                 timeout=0,
             ),
         )
 
         def acquire_competing_lock() -> bool:
             competing = WeblateLock(
-                scope="repository",
+                scope=LockScope.REPOSITORY,
                 key="local-initialization-test",
-                slug="shared-lock",
                 timeout=0,
             )
             try:
@@ -6489,6 +7264,8 @@ class VCSLocalTest(VCSGitTest):
                     return True
             except WeblateLockTimeoutError:
                 return False
+            finally:
+                connections.close_all()
 
         original_remove_tree = git_module.remove_tree
         with ThreadPoolExecutor(max_workers=1) as executor:

@@ -325,15 +325,30 @@ the user's organization role and the organization's GitHub App installation
 restrictions. On GitHub.com, public apps can be installed on other accounts;
 private apps can only be installed on the account that owns the app.
 
+.. _code-hosting-github-app-connect:
+
 Connecting a workspace
 ^^^^^^^^^^^^^^^^^^^^^^
 
 Connected GitHub accounts are bound to a Weblate :ref:`workspace <workspaces>`.
-A user with project administration rights for any project in a workspace can
-connect a GitHub account on that workspace. After connecting, every project in
-the workspace can import components from repositories the GitHub App
-installation has access to. For organization accounts, Weblate verifies that
+Connecting a GitHub account requires ``workspace.edit`` on the destination
+workspace or the site-wide ``management.use`` permission.
+After connecting, every project in the workspace can import components from
+repositories the GitHub App installation has access to. For organization
+accounts, Weblate verifies that
 the install-time GitHub user can administer the organization installation.
+
+To reuse an installation from another workspace you manage, select
+:guilabel:`Connect GitHub account` for the destination workspace and choose the
+existing account. Authorize Weblate on GitHub to confirm that you administer
+the installation. Both workspaces can then use all repositories selected for
+that installation on GitHub. Site-wide managers see accounts from workspaces
+they explicitly own first. Expand :guilabel:`Other accounts` to see the rest.
+
+If GitHub returns you to Weblate after updating an installation that is not yet
+connected, select the workspace and GitHub host, then choose :guilabel:`Authorize
+on GitHub`. If GitHub rejects the authorization code, choose :guilabel:`Authorize
+again` to finish connecting the same installation.
 
 Projects that are not in a workspace cannot connect a GitHub account through
 the GitHub App.
@@ -364,11 +379,36 @@ the :guilabel:`Migrate to GitHub App` link from the diagnostic to review all
 eligible components in the workspace.
 
 Connect or update the GitHub account for the workspace, grant the App access
-to the listed repositories, and select the components to migrate. Weblate
+to the listed repositories, and select the :guilabel:`Ready` components in the
+migration table. Choose :guilabel:`Migrate selected components`. Weblate
 changes the selected components to the
 :guilabel:`GitHub (via Weblate GitHub app)` VCS backend, replaces their
 repository addresses with canonical HTTPS clone URLs, and removes separate
 push URLs because the App authenticates pushes to the source repository.
+Components using the App stay in the table. Follow a component link to return
+to its overview.
+
+To review all ready components at once, open :guilabel:`Operations` ↓
+:guilabel:`Code-hosting connections` in the workspace and choose
+:guilabel:`Migrate all eligible components`. Review and confirm each batch.
+Use the component migration table to migrate individual components.
+
+Site administrators can open :guilabel:`Manage` ↓
+:guilabel:`Code-hosting connections` and choose :guilabel:`Migrate to GitHub App`
+for an app. Use this page to organize workspace-less projects, connect
+workspaces to GitHub, and review components. Project administrators can
+complete the remaining steps. Connecting a GitHub account requires workspace
+management rights.
+
+When creating one workspace per project, Weblate makes each project's active,
+explicitly assigned administrators with project edit permission owners of
+that workspace. For a shared workspace, the initiating site administrator
+assigns additional owners. Workspace owners can manage all GitHub connections
+in the workspace. See :ref:`workspaces`.
+
+For sites with up to 25 candidate components for the selected App, the site
+administrator can also confirm a migration across workspaces. For larger
+sets, use the workspace migration pages.
 
 .. _code-hosting-github-app-webhook:
 

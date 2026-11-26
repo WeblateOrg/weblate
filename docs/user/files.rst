@@ -40,6 +40,7 @@ Several file formats are available via the :guilabel:`Files` ↓
 * gettext PO (``po``)
 * XLIFF 1.1 with gettext extensions (``xliff``)
 * XLIFF 1.1 (``xliff11``)
+* XLIFF 1.1 (plain text) (``xliff11-plain``)
 * TermBase eXchange (``tbx``)
 * Translation Memory eXchange (``tmx``)
 * gettext MO (only available when translation is using gettext PO) (``mo``)
@@ -49,6 +50,13 @@ Several file formats are available via the :guilabel:`Files` ↓
 * JSON nested structure file (only available for monolingual translations) (``json-nested``)
 * Android String Resource (only available for monolingual translations) (``aresource``)
 * iOS strings (only available for monolingual translations) (``strings``)
+
+Choose :guilabel:`XLIFF 1.1 (plain text)` to edit markup as text in another
+translation tool. For example, a link such as ``<a href="/">Home</a>`` appears
+as editable text in the tool. Keep the tags when translating, then upload the
+edited ``.xlf`` file to your gettext PO or plain-text XLIFF component.
+For XLIFF components configured to support placeables, choose :guilabel:`XLIFF 1.1`
+to preserve inline elements when uploading the edited file.
 
 Android String Resource exports preserve valid resource names. Empty keys and
 keys that are not valid Android resource names are replaced with identifiers
@@ -93,15 +101,17 @@ You must be logged in to upload translations, even if upload permissions have
 been assigned to the Guests team.
 
 Uploads are processed in the background, with progress and results shown in the
-notification. You can have one browser upload queued or running at a time.
+notification. You can have one upload queued or running at a time through the
+web interface.
 Suggestion uploads are limited to 20,000 content strings present in the uploaded
 file, including strings which are skipped or do not match. Source-template
 strings absent from the upload do not count toward this limit. Split larger
 suggestion files before uploading.
-Other upload methods retain the general 100,000-string limit.
+Other upload methods use the general :setting:`TRANSLATION_MAX_UNITS` limit.
 
-Browser and API uploads share the per-user :setting:`RATELIMIT_UPLOAD_ATTEMPTS`
-limit. The API supports multiple outstanding uploads; see :doc:`/api`.
+In the web interface, translation uploads and translation-memory imports share
+the per-user :setting:`RATELIMIT_UPLOAD_ATTEMPTS` budget. The API supports
+multiple outstanding uploads.
 
 .. image:: /screenshots/file-upload.webp
 

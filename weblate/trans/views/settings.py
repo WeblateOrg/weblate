@@ -14,7 +14,7 @@ from django.core.cache import cache
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404, JsonResponse
-from django.shortcuts import aget_object_or_404, redirect
+from django.shortcuts import aget_object_or_404, get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext
@@ -22,9 +22,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView, View
 
+from weblate.accounts.continuation import (
+    Submission,
+    sensitive_operation,
+    stage_sensitive_submission,
+)
 from weblate.accounts.utils import (
     has_recent_sensitive_verification,
-    sensitive_verification_redirect,
 )
 from weblate.auth.utils import get_team_rename_warnings
 from weblate.trans.backups import (
@@ -66,16 +70,26 @@ from weblate.trans.tasks import (
     create_project_backup,
     project_removal,
     remove_project_backup_download,
+    validate_category_removal,
+    validate_component_removal,
+    validate_project_removal,
 )
 from weblate.trans.util import redirect_param, render
 from weblate.trans.workspace_move import get_project_move_plan_error
 from weblate.utils import messages
 from weblate.utils.celery import get_task_metadata
+from weblate.utils.errors import log_handled_exception
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.messages import store_task_completion_message
 from weblate.utils.random import get_random_identifier
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
-from weblate.utils.views import aparse_path, parse_path, show_form_errors
+from weblate.utils.views import (
+    aparse_path,
+    handle_repository_lock_timeout,
+    parse_path,
+    show_form_errors,
+)
+from weblate.vcs.base import RepositoryTemplateError
 from weblate.workspaces.forms import WorkspaceSettingsForm
 from weblate.workspaces.models import Workspace
 
@@ -112,7 +126,9 @@ def change(request: AuthenticatedHttpRequest, path):
 
     if isinstance(obj, Component):
         try:
-            return change_component(request, obj)
+            return change_component(
+                request, obj, request.POST if request.method == "POST" else None
+            )
         except WeblateLockTimeoutError:
             if request.method != "POST":
                 raise
@@ -122,7 +138,9 @@ def change(request: AuthenticatedHttpRequest, path):
         return change_category(request, obj)
     if isinstance(obj, ProjectLanguage):
         return change_project_language(request, obj)
-    return change_project(request, obj)
+    return change_project(
+        request, obj, request.POST if request.method == "POST" else None
+    )
 
 
 def change_workspace(request: AuthenticatedHttpRequest, obj: Workspace):
@@ -145,14 +163,16 @@ def change_workspace(request: AuthenticatedHttpRequest, obj: Workspace):
     )
 
 
-def change_project(request: AuthenticatedHttpRequest, obj):
-    if request.method == "POST":
-        settings_form = ProjectSettingsForm(request, request.POST, instance=obj)
+def change_project(request: AuthenticatedHttpRequest, obj, data=None):
+    if data is not None:
+        settings_form = ProjectSettingsForm(request, data, instance=obj)
         if settings_form.is_valid():
             if {"access_control", "public_sharing", "enforced_2fa"} & set(
                 settings_form.changed_data
             ) and not has_recent_sensitive_verification(request):
-                return sensitive_verification_redirect(request, request.path)
+                return stage_sensitive_submission(
+                    request, "project-settings", request.path, object_id=obj.pk
+                )
             settings_form.save()
             messages.success(request, gettext("Settings saved"))
             for warning in get_team_rename_warnings(obj.renamed_teams):
@@ -226,20 +246,22 @@ def change_category(request: AuthenticatedHttpRequest, obj):
     )
 
 
-def change_component(request: AuthenticatedHttpRequest, obj):
+def change_component(request: AuthenticatedHttpRequest, obj, data=None):
     if not request.user.has_perm("component.edit", obj):
         raise Http404
 
-    if request.method == "POST":
+    if data is not None:
         with obj.locked_for_update() as locked_obj:
-            form = ComponentSettingsForm(request, request.POST, instance=locked_obj)
+            form = ComponentSettingsForm(request, data, instance=locked_obj)
             # Check before validation: Component.clean() can switch the branch
             # of the live checkout and commit pending changes.
             if (
                 form.changes_sensitive_access()
                 and not has_recent_sensitive_verification(request)
             ):
-                return sensitive_verification_redirect(request, request.path)
+                return stage_sensitive_submission(
+                    request, "component-settings", request.path, object_id=obj.pk
+                )
             if form.is_valid():
                 form.save()
                 messages.success(request, gettext("Settings saved"))
@@ -270,6 +292,28 @@ def change_component(request: AuthenticatedHttpRequest, obj):
     )
 
 
+@sensitive_operation("project-settings")
+def submit_project_settings(request, submission: Submission, object_id: int):
+    obj = get_object_or_404(Project, pk=object_id)
+    request.user.check_access(obj)
+    if not request.user.has_perm(obj.settings_permission, obj):
+        raise Http404
+    return change_project(request, obj, submission.data)
+
+
+@sensitive_operation("component-settings")
+def submit_component_settings(request, submission: Submission, object_id: int):
+    obj = get_object_or_404(Component.objects.select_related("project"), pk=object_id)
+    request.user.check_access_component(obj)
+    if not request.user.has_perm(obj.settings_permission, obj):
+        raise Http404
+    try:
+        return change_component(request, obj, submission.data)
+    except WeblateLockTimeoutError:
+        _show_repository_lock_timeout(request)
+        return redirect("settings", path=obj.get_url_path())
+
+
 @never_cache
 @login_required
 @require_POST
@@ -291,6 +335,7 @@ def dismiss_alert(request: AuthenticatedHttpRequest, path):
 
 @login_required
 @require_POST
+@handle_repository_lock_timeout
 @transaction.atomic
 def remove(request: AuthenticatedHttpRequest, path):
     obj = parse_path(
@@ -313,6 +358,32 @@ def remove(request: AuthenticatedHttpRequest, path):
         show_form_errors(request, form)
         return redirect_param(obj, "#organize")
 
+    try:
+        _validate_removal_scope(obj)
+    except ValidationError as error:
+        form.add_error(None, error)
+        show_form_errors(request, form)
+        return redirect_param(obj, "#organize")
+
+    try:
+        return _perform_removal(request, obj, form)
+    except RepositoryTemplateError as error:
+        log_handled_exception("Could not remove translation")
+        messages.error(request, error.get_message(gettext))
+        return redirect_param(obj, "#organize")
+
+
+@transaction.atomic
+def _perform_removal(
+    request: AuthenticatedHttpRequest,
+    obj: Translation
+    | Component
+    | Category
+    | Project
+    | ProjectLanguage
+    | CategoryLanguage,
+    form: BaseDeleteForm,
+) -> HttpResponseRedirect:
     parent: Component | Category | Project | str
     if isinstance(obj, Translation):
         parent = obj.component
@@ -324,7 +395,8 @@ def remove(request: AuthenticatedHttpRequest, path):
             obj.pk, request.user.pk, form.cleaned_data["delete_memory"]
         )
         messages.success(
-            request, gettext("The translation component was scheduled for removal.")
+            request,
+            gettext("The translation component was scheduled for removal."),
         )
     elif isinstance(obj, Category):
         parent = obj.category or obj.project
@@ -336,20 +408,48 @@ def remove(request: AuthenticatedHttpRequest, path):
         parent = reverse("home")
         project_removal.delay(obj.pk, request.user.pk)
         messages.success(request, gettext("The project was scheduled for removal."))
-    elif isinstance(obj, ProjectLanguage):
-        parent = obj.project
-        for translation in obj.action_translation_set.prefetch():
-            translation.remove(request.user)
+    elif isinstance(obj, (ProjectLanguage, CategoryLanguage)):
+        author = request.user.get_author_name()
+        # Database rollback cannot undo repository commits. Render every message
+        # before removing anything, then reuse the prepared messages.
+        removals = [
+            (
+                translation,
+                translation.get_commit_message(
+                    author, template=translation.component.effective_delete_message
+                ),
+            )
+            for translation in obj.action_translation_set.prefetch().order_by("pk")
+        ]
+        for translation, commit_message in removals:
+            translation.remove(request.user, commit_message=commit_message)
 
-        messages.success(request, gettext("A language in the project was removed."))
-    elif isinstance(obj, CategoryLanguage):
-        parent = obj.category
-        for translation in obj.action_translation_set.prefetch():
-            translation.remove(request.user)
-
-        messages.success(request, gettext("A language in the category was removed."))
+        if isinstance(obj, ProjectLanguage):
+            parent = obj.project
+            messages.success(request, gettext("A language in the project was removed."))
+        else:
+            parent = obj.category
+            messages.success(
+                request, gettext("A language in the category was removed.")
+            )
 
     return redirect(parent)
+
+
+def _validate_removal_scope(
+    obj: Component
+    | Category
+    | Project
+    | Translation
+    | ProjectLanguage
+    | CategoryLanguage,
+) -> None:
+    if isinstance(obj, Component):
+        validate_component_removal(obj.pk)
+    elif isinstance(obj, Category):
+        validate_category_removal(obj)
+    elif isinstance(obj, Project):
+        validate_project_removal(obj)
 
 
 @contextmanager

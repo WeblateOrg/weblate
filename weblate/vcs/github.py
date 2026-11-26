@@ -39,7 +39,7 @@ from weblate.trans.hooks.repository import (
 from weblate.utils.errors import report_error
 from weblate.utils.requests import VCS_RESPONSE_SIZE, async_fetch_validated_url
 from weblate.vcs.base import RepositoryInternalError, RepositoryRedirectError
-from weblate.vcs.git import GithubRepository
+from weblate.vcs.git import GithubRepository, with_git_config
 from weblate.vcs.models import Installation, InstallationProvider
 
 if TYPE_CHECKING:
@@ -274,6 +274,7 @@ def get_github_repository_import_url(
     installation_id: int,
     project_id: str | int | None = None,
     category_id: str | int | None = None,
+    for_creation: bool = False,
 ) -> str:
     """Return the GitHub App repository import URL."""
     params = {}
@@ -282,7 +283,9 @@ def get_github_repository_import_url(
     if category_id:
         params["category"] = str(category_id)
     url = reverse(
-        "github-app-repository-import",
+        "github-app-creation-repository-import"
+        if for_creation
+        else "github-app-repository-import",
         kwargs={"pk": int(installation_id), "repo_full_name": repo["full_name"]},
     )
     if params:
@@ -411,11 +414,9 @@ def get_github_git_auth_environment(username: str, token: str) -> dict[str, str]
     Use Git's environment-backed config instead of ``git -c`` so installation
     tokens are not exposed in process arguments or VCS breadcrumbs.
     """
-    return {
-        "GIT_CONFIG_COUNT": "1",
-        "GIT_CONFIG_KEY_0": "http.extraHeader",
-        "GIT_CONFIG_VALUE_0": get_github_basic_auth_header(username, token),
-    }
+    return with_git_config(
+        None, ("http.extraHeader", get_github_basic_auth_header(username, token))
+    )
 
 
 def get_github_api_base(hostname: str) -> str:
@@ -699,6 +700,10 @@ class GitHubAppOAuthError(Exception):
     """Raised when the user-authorization step of the install flow fails."""
 
 
+class GitHubAppInvalidCodeError(GitHubAppOAuthError):
+    """GitHub rejected a code and requires fresh user authorization."""
+
+
 def get_github_oauth_base(hostname: str) -> str:
     """Return the base URL hosting the OAuth ``login/oauth`` endpoints."""
     hostname = normalize_github_app_hostname(hostname)
@@ -725,6 +730,8 @@ async def exchange_github_user_code(config: GitHubAppCredentials, code: str) -> 
     token = payload.get("access_token")
     if not token:
         msg = f"GitHub did not return a user access token: {payload.get('error')}"
+        if payload.get("error") == "bad_verification_code":
+            raise GitHubAppInvalidCodeError(msg)
         raise GitHubAppOAuthError(msg)
     return token
 
@@ -1517,11 +1524,9 @@ class GithubAppRepository(GithubRepository):
         if app_creds is None:
             raise RepositoryInternalError(0, "github_app_installation_missing")
 
-        environment = super()._get_auth_environment(repo)
-        environment.update(
-            get_github_git_auth_environment(app_creds["username"], app_creds["token"])
+        return get_github_git_auth_environment(
+            app_creds["username"], app_creds["token"]
         )
-        return environment
 
     def get_auth_environment(self) -> dict[str, str]:
         if self.component is None:

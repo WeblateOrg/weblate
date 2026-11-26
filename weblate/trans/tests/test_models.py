@@ -85,6 +85,7 @@ from weblate.trans.validators import get_translation_text_max_length
 from weblate.utils.files import remove_tree
 from weblate.utils.state import (
     STATE_APPROVED,
+    STATE_EMPTY,
     STATE_FUZZY,
     STATE_NEEDS_CHECKING,
     STATE_NEEDS_REWRITING,
@@ -99,7 +100,7 @@ from weblate.utils.stats import (
     TranslationStats,
 )
 from weblate.utils.version import GIT_VERSION
-from weblate.workspaces.models import Workspace
+from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
 if TYPE_CHECKING:
     from weblate.formats.base import TranslationFormat, TranslationUnit
@@ -1506,6 +1507,181 @@ class TranslationTest(RepoTestCase):
         self.assertEqual(translation.stats.fuzzy, 0)
         self.assertEqual(translation.stats.all_words, 19)
 
+    def test_line_number_imported_on_sync(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, world!\n")
+        store_unit = next(
+            item
+            for item in translation.store.content_units
+            if item.source == unit.source
+        )
+        self.assertIsNotNone(unit.line_number)
+        self.assertEqual(unit.line_number, store_unit.line_number)
+
+    def test_line_number_only_update_is_metadata(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, world!\n")
+        original_line = unit.line_number or 0
+        original_target = unit.target
+        change_count = Change.objects.filter(unit=unit).count()
+
+        filename = get_optional_path(translation.get_filename())
+        filename.write_text(
+            "\n" + filename.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        translation.drop_store_cache()
+        component.unload_sources()
+
+        self.assertTrue(translation.check_sync(force=True))
+        unit.refresh_from_db()
+        self.assertEqual(unit.line_number, original_line + 1)
+        self.assertEqual(unit.target, original_target)
+        self.assertFalse(PendingUnitChange.objects.filter(unit=unit).exists())
+        self.assertEqual(Change.objects.filter(unit=unit).count(), change_count)
+
+    def test_translation_sync_does_not_overwrite_source_line(self) -> None:
+        component = self.create_po_mono()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, world!\n")
+        source_unit = unit.source_unit
+        self.assertIsNotNone(unit.line_number)
+        original_cs_line = unit.line_number or 0
+        original_source_line = source_unit.line_number
+
+        filename = get_optional_path(translation.get_filename())
+        filename.write_text(
+            "\n" + filename.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        translation.drop_store_cache()
+        component.unload_sources()
+
+        self.assertTrue(translation.check_sync(force=True))
+        unit.refresh_from_db()
+        source_unit.refresh_from_db()
+        self.assertEqual(unit.line_number, original_cs_line + 1)
+        self.assertEqual(source_unit.line_number, original_source_line)
+
+    def _assert_commit_refreshes_shifted_line_numbers(
+        self, component: Component
+    ) -> None:
+        translation = component.translation_set.get(language_code="cs")
+        edited = translation.unit_set.get(source="Hello, world!\n")
+        shifted = translation.unit_set.get(source="Thank you for using Weblate.")
+        original_shifted_line = shifted.line_number
+        original_shifted_target = shifted.target
+        original_shifted_updated = shifted.last_updated
+        shifted_changes = Change.objects.filter(unit=shifted).count()
+        source_lines = dict(
+            component.source_translation.unit_set.values_list("pk", "line_number")
+        )
+        self.assertIsNotNone(original_shifted_line)
+
+        edited.translate(
+            create_test_user(),
+            f"{'wrapped ' * 30}\n",
+            STATE_TRANSLATED,
+        )
+        component.commit_pending("test", None)
+
+        translation.drop_store_cache()
+        parsed = {
+            unit.id_hash: unit.line_number for unit in translation.store.content_units
+        }
+        for unit in translation.unit_set.all():
+            self.assertEqual(unit.line_number, parsed[unit.id_hash])
+
+        shifted.refresh_from_db()
+        self.assertNotEqual(shifted.line_number, original_shifted_line)
+        self.assertEqual(shifted.target, original_shifted_target)
+        self.assertEqual(shifted.last_updated, original_shifted_updated)
+        self.assertEqual(Change.objects.filter(unit=shifted).count(), shifted_changes)
+        translation.refresh_from_db()
+        self.assertFalse(translation.check_sync())
+        for pk, line_number in component.source_translation.unit_set.values_list(
+            "pk", "line_number"
+        ):
+            self.assertEqual(line_number, source_lines[pk])
+
+    def test_commit_refreshes_shifted_line_numbers(self) -> None:
+        self._assert_commit_refreshes_shifted_line_numbers(self.create_component())
+
+    def test_commit_refreshes_monolingual_line_numbers(self) -> None:
+        self._assert_commit_refreshes_shifted_line_numbers(self.create_po_mono())
+
+    def test_commit_populates_line_numbers_after_first_write(self) -> None:
+        component = self.create_po_mono()
+        translation = component.translation_set.get(language_code="cs")
+        translation.unit_set.update(line_number=None)
+        unit = translation.unit_set.get(source="Hello, world!\n")
+        unit.translate(create_test_user(), "Ahoj, světě!\n", STATE_TRANSLATED)
+        component.commit_pending("test", None)
+        unit.refresh_from_db()
+        self.assertIsNotNone(unit.line_number)
+        translation.drop_store_cache()
+        store_unit = next(
+            item
+            for item in translation.store.content_units
+            if item.source == unit.source
+        )
+        self.assertEqual(unit.line_number, store_unit.line_number)
+
+    def test_nearby_prefers_line_order(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        units = list(
+            translation.unit_set.exclude(line_number=None).order_by("line_number")
+        )
+        self.assertGreaterEqual(len(units), 3)
+        middle_index = len(units) // 2
+        unit = units[middle_index]
+        expected = units[middle_index - 1 : middle_index + 2]
+        self.assertEqual(
+            [item.pk for item in unit.nearby(1)],
+            [item.pk for item in expected],
+        )
+
+        translation.unit_set.update(line_number=None)
+        chosen = list(translation.unit_set.order_by("pk")[:3])
+        for unit_item, line in zip(chosen, (20, 30, 10), strict=True):
+            unit_item.line_number = line
+            unit_item.save(update_fields=["line_number"])
+        current = chosen[0]
+        self.assertEqual(
+            [item.pk for item in current.nearby(1)],
+            [chosen[2].pk, chosen[0].pk, chosen[1].pk],
+        )
+
+        position_unit = translation.unit_set.order_by("position")[0]
+        position_unit.line_number = None
+        position_unit.save(update_fields=["line_number"])
+        count = 1
+        expected_position = list(
+            translation.unit_set.filter(
+                position__gte=position_unit.position - count,
+                position__lte=position_unit.position + count,
+            ).order_by("position")
+        )
+        self.assertEqual(
+            [item.pk for item in position_unit.nearby(count)],
+            [item.pk for item in expected_position],
+        )
+
+    def test_nearby_same_line_around_current(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        units = list(translation.unit_set.order_by("position"))
+        self.assertEqual(len(units), 4)
+        for unit_item in units:
+            unit_item.line_number = 10
+            unit_item.save(update_fields=["line_number"])
+        current = units[2]
+        self.assertEqual(
+            [item.pk for item in current.nearby(1)],
+            [item.pk for item in units[1:4]],
+        )
+
     def test_metadata_only_updates_are_batched(self) -> None:
         component = self.create_component()
         translation = component.translation_set.get(language_code="cs")
@@ -2411,11 +2587,16 @@ class TranslationTest(RepoTestCase):
         # blocking failed change makes future changes to same unit ineligible for commit
         self.assertEqual(translation.count_pending_units, 0)
 
-        # add back missing unit and update revision to make changes eligible for commit
+        # Restoring the string does not bypass the failed edit cooldown.
         translation.store.new_unit(unit.context, unit.get_source_plurals())
         translation.store.save()
         translation.store_hash()
 
+        self.assertEqual(translation.count_pending_units, 0)
+        change.metadata["last_failed"] = (
+            timezone.now() - timedelta(days=7)
+        ).isoformat()
+        change.save()
         self.assertEqual(translation.count_pending_units, 1)
         component.commit_pending("test", None)
         self.assertEqual(PendingUnitChange.objects.count(), 0)
@@ -2548,7 +2729,7 @@ class TranslationTest(RepoTestCase):
         self.assertIsNone(failure.user_id)
         self.assertEqual(failure.author, author)
 
-    def test_failed_pending_write_reports_missing_actor(self) -> None:
+    def test_failed_pending_write_with_missing_actor_creates_only_check(self) -> None:
         user = create_test_user()
         component = self.create_ftl()
         translation = component.translation_set.get(language_code="cs")
@@ -2556,19 +2737,152 @@ class TranslationTest(RepoTestCase):
         unit.translate(user, "Pending ${ name }", STATE_TRANSLATED, propagate=False)
         pending = PendingUnitChange.objects.get(unit=unit)
         pending.metadata.pop("actor_id")
-        with (
-            patch("weblate.trans.models.change.report_message") as report,
-            self.assertWarnsRegex(
-                RuntimeWarning, "History entry created without a user"
-            ),
-        ):
+        with patch("weblate.trans.models.change.report_message") as report:
             translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
                 unit, pending, ValueError("Cannot write")
             )
-        report.assert_called_once()
-        failure = unit.change_set.get(action=ActionEvents.SAVE_FAILED)
-        self.assertIsNone(failure.user_id)
-        self.assertEqual(failure.author, user)
+        report.assert_not_called()
+        self.assertFalse(
+            unit.change_set.filter(action=ActionEvents.SAVE_FAILED).exists()
+        )
+        self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+
+    def test_save_failure_check_and_history_survive_retries(self) -> None:
+        user = create_test_user()
+        component = self.create_ftl()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, ${ name }!")
+        unit.translate(user, "Broken ${ name }", STATE_TRANSLATED, propagate=False)
+        pending = PendingUnitChange.objects.get(unit=unit)
+        for message in ("Cannot write <script>", "Still cannot write"):
+            translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+                unit, pending, ValueError(message)
+            )
+            unit.refresh_from_db()
+            unit.clear_checks_cache()
+            unit.run_checks()
+            check = unit.check_set.get(name="save_failed")
+            self.assertEqual(check.get_plain_description(), message)
+            self.assertNotIn("<script>", str(check.get_description()))
+            check.set_dismiss(user=user)
+        self.assertEqual(
+            unit.change_set.filter(action=ActionEvents.SAVE_FAILED).count(), 1
+        )
+        self.assertTrue(unit.check_set.get(name="save_failed").dismissed)
+        self.assertFalse(
+            PendingUnitChange.objects.for_translation(translation).exists()
+        )
+
+        # Repository and deployment changes cannot bypass the cooldown.
+        pending.metadata["failed_revision"] = "old-revision"
+        pending.metadata["weblate_version"] = "old-version"
+        pending.save()
+        self.assertFalse(
+            PendingUnitChange.objects.for_translation(translation).exists()
+        )
+        self.assertFalse(
+            PendingUnitChange.objects.for_component(
+                component, apply_filters=True
+            ).exists()
+        )
+        self.assertEqual(translation.count_pending_units, 0)
+        self.assertFalse(
+            PendingUnitChange.objects.find_committable_components(hours=0).exists()
+        )
+        failed_at = timezone.now()
+        pending.metadata["last_failed"] = failed_at.isoformat()
+        pending.save()
+        with patch(
+            "weblate.trans.models.pending.timezone.now",
+            return_value=failed_at + timedelta(days=7),
+        ):
+            self.assertTrue(
+                PendingUnitChange.objects.for_translation(translation).exists()
+            )
+            self.assertTrue(
+                PendingUnitChange.objects.for_component(
+                    component, apply_filters=True
+                ).exists()
+            )
+            self.assertTrue(
+                PendingUnitChange.objects.find_committable_components(hours=0).exists()
+            )
+
+    def test_save_failure_check_removed_on_edit_and_success(self) -> None:
+        user = create_test_user()
+        component = self.create_ftl()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, ${ name }!")
+        unit.translate(user, "Pending ${ name }", STATE_TRANSLATED, propagate=False)
+        pending = PendingUnitChange.objects.get(unit=unit)
+        translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+            unit, pending, ValueError("Cannot write")
+        )
+        self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+        component.commit_pending("test", None)
+        self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+
+        # A corrected edit can be committed immediately and supersedes the old failure.
+        unit.refresh_from_db()
+        unit.translate(user, "Corrected ${ name }", STATE_TRANSLATED, propagate=False)
+        self.assertFalse(unit.check_set.filter(name="save_failed").exists())
+        component.commit_pending("test", None)
+        self.assertFalse(PendingUnitChange.objects.filter(unit=unit).exists())
+
+        unit.translate(user, "Retry ${ name }", STATE_TRANSLATED, propagate=False)
+        pending = PendingUnitChange.objects.get(unit=unit)
+        translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+            unit, pending, ValueError("Cannot write")
+        )
+        pending.metadata["last_failed"] = (
+            timezone.now() - timedelta(days=8)
+        ).isoformat()
+        pending.save()
+        component.commit_pending("test", None)
+        self.assertFalse(unit.check_set.filter(name="save_failed").exists())
+        self.assertFalse(PendingUnitChange.objects.filter(unit=unit).exists())
+
+    def test_save_failure_check_rechecks_for_source_and_readonly_strings(self) -> None:
+        user = create_test_user()
+        component = self.create_ftl()
+        translation = component.translation_set.get(language_code="cs")
+        target = translation.unit_set.get(source="Hello, ${ name }!")
+        for unit in (target, target.source_unit):
+            with self.subTest(source=unit.is_source):
+                pending = PendingUnitChange.store_unit_change(
+                    unit=unit, author=user, user=user
+                )
+                unit.translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+                    unit, pending, ValueError("Cannot write")
+                )
+                for state in (STATE_EMPTY, STATE_FUZZY, STATE_READONLY):
+                    Unit.objects.filter(pk=unit.pk).update(state=state)
+                    unit.refresh_from_db()
+                    unit.clear_checks_cache()
+                    unit.invalidate_checks_cache()
+                    unit.run_checks()
+                    self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+                unit.translation.component.is_glossary = True
+                unit.clear_checks_cache()
+                unit.invalidate_checks_cache()
+                unit.run_checks()
+                self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+
+    def test_historical_save_failure_does_not_flag_new_content(self) -> None:
+        user = create_test_user()
+        component = self.create_ftl()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, ${ name }!")
+        unit.translate(user, "Old ${ name }", STATE_TRANSLATED, propagate=False)
+        pending = PendingUnitChange.objects.get(unit=unit)
+        unit.translate(user, "New ${ name }", STATE_TRANSLATED, propagate=False)
+        translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+            unit, pending, ValueError("Cannot write old edit")
+        )
+        self.assertFalse(unit.check_set.filter(name="save_failed").exists())
+        self.assertEqual(
+            unit.change_set.filter(action=ActionEvents.SAVE_FAILED).count(), 1
+        )
 
     def test_commit_retry_unit_fluent_content_error_uses_handled_logging(self) -> None:
         """Dedicated Fluent content errors should be logged locally, not reported."""
@@ -2928,6 +3242,34 @@ class UnitTest(ModelTestCase):
         unit = Unit.objects.filter(translation__language_code="cs")[0]
         unit.flags = "no-wrap, ignore-same"
         self.assertEqual(unit.all_flags.items(), {"no-wrap", "ignore-same"})
+
+    def test_edit_mode(self) -> None:
+        unit_id = (
+            self.component.translation_set.get(language_code="cs")
+            .unit_set.get(source="Hello, world!\n")
+            .pk
+        )
+        for flags, expected in (
+            ("", "none"),
+            ("xml-text", "xml"),
+            ("icu-message-format", "icu-message-format"),
+            ("icu-message-format, xml-text", "icu-message-format"),
+            ("icu-message-format, icu-flags:-extra", "icu-message-format"),
+            ("icu-message-format, icu-flags:xml", "icu-message-format-xml"),
+            ("icu-message-format, icu-flags:strict-xml", "icu-message-format-xml"),
+            ("icu-message-format, icu-flags:-extra:xml", "icu-message-format-xml"),
+            (
+                'icu-message-format, icu-flags:xml, icu-tag-prefix:"x:"',
+                "icu-message-format-xml",
+            ),
+            # ICU flags alone do not enable ICU MessageFormat
+            ("icu-flags:xml", "none"),
+        ):
+            with self.subTest(flags=flags):
+                # New object to clear all_flags and edit_mode cache
+                unit = Unit.objects.get(pk=unit_id)
+                unit.flags = flags
+                self.assertEqual(unit.edit_mode, expected)
 
     def test_order_by_request(self) -> None:
         unit = Unit.objects.filter(translation__language_code="cs")[0]
@@ -3582,6 +3924,94 @@ class ChangeTest(ModelTestCase):
 
         self.assertIn(workspace_change, changes)
         self.assertIn(project_change, changes)
+
+    def test_last_changes_hides_invisible_workspace_rows(self) -> None:
+        empty = Workspace.objects.create(name="Invisible empty workspace")
+        occupied = Workspace.objects.create(name="Visible project workspace")
+        Project.objects.filter(pk=self.component.project_id).update(workspace=occupied)
+        self.component.project.refresh_from_db()
+        user = User.objects.create_user(
+            "workspace-history", "workspace-history@example.com", "workspace-history"
+        )
+
+        hidden_change = Change.objects.create(
+            user=get_test_actor(self),
+            workspace=empty,
+            action=ActionEvents.CREATE_WORKSPACE,
+        )
+        visible_change = Change.objects.create(
+            user=get_test_actor(self),
+            workspace=occupied,
+            action=ActionEvents.CREATE_WORKSPACE,
+        )
+        project_change = Change.objects.create(
+            user=get_test_actor(self),
+            project=self.component.project,
+            action=ActionEvents.LOCK,
+        )
+
+        self.assertTrue(user.can_access_project(self.component.project))
+
+        changes = Change.objects.last_changes(user)
+
+        self.assertNotIn(hidden_change, changes)
+        self.assertIn(visible_change, changes)
+        self.assertIn(project_change, changes)
+
+        # The anonymous user must not see the invisible workspace either.
+        anonymous = get_anonymous()
+        self.assertNotIn(hidden_change, Change.objects.last_changes(anonymous))
+        self.assertIn(visible_change, Change.objects.last_changes(anonymous))
+
+        # A user with an explicit workspace permission still sees the row.
+        groups = empty.setup_groups()
+        user.add_team(None, groups[WORKSPACE_PROJECT_CREATORS_GROUP])
+        user = User.objects.get(pk=user.pk)
+        self.assertIn(hidden_change, Change.objects.last_changes(user))
+
+    def test_last_changes_keeps_workspace_rows_for_superuser(self) -> None:
+        empty = Workspace.objects.create(name="Superuser empty workspace")
+        user = User.objects.create_user(
+            "workspace-history-admin",
+            "workspace-history-admin@example.com",
+            "workspace-history-admin",
+        )
+        user.is_superuser = True
+        user.save(update_fields=["is_superuser"])
+        workspace_change = Change.objects.create(
+            user=get_test_actor(self),
+            workspace=empty,
+            action=ActionEvents.CREATE_WORKSPACE,
+        )
+
+        self.assertIn(workspace_change, Change.objects.last_changes(user))
+
+    def test_last_changes_keeps_project_history_after_workspace_move(self) -> None:
+        original = Workspace.objects.create(name="Left workspace")
+        other = Workspace.objects.create(name="Receiving workspace")
+        project = self.component.project
+        Project.objects.filter(pk=project.pk).update(workspace=original)
+        project.refresh_from_db()
+        user = User.objects.create_user(
+            "workspace-move-history",
+            "workspace-move-history@example.com",
+            "workspace-move-history",
+        )
+        moved_change = Change.objects.create(
+            user=get_test_actor(self),
+            project=project,
+            action=ActionEvents.LOCK,
+        )
+        self.assertEqual(moved_change.workspace_id, original.pk)
+
+        # The project leaves for another workspace; the user cannot view the
+        # one the history was recorded in, but can access the project.
+        Project.objects.filter(pk=project.pk).update(workspace=other)
+        project.refresh_from_db()
+        self.assertFalse(original.can_view(user))
+        self.assertTrue(user.can_access_project(project))
+
+        self.assertIn(moved_change, Change.objects.last_changes(user))
 
     def test_change_workspace_backfill_migration(self) -> None:
         migration = importlib.import_module(

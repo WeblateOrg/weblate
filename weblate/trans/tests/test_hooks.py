@@ -18,6 +18,7 @@ from rest_framework.exceptions import ParseError
 
 from weblate.trans.actions import ActionEvents
 from weblate.trans.hooks.repository import validate_full_name
+from weblate.trans.models import Component
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.trans.views.hooks import (
     HOOK_HANDLERS,
@@ -940,7 +941,7 @@ AZURE_PAYLOAD_OLD = """
           "date": "2015-02-25T19:01:00Z"
         },
         "comment": "Fixed bug in web.config file",
-        "url": "https://f.visualstudio.com/c/_git/ATEST/commit/33b55f7cb7e7e2453239"
+        "url": "https://My-Org2.visualstudio.com/c/_git/ATEST/commit/33b55f7cb7e7e2453239"
       }
     ],
     "refUpdates": [
@@ -953,17 +954,17 @@ AZURE_PAYLOAD_OLD = """
     "repository": {
       "id": "278d5cd2-584d-4b63-824a-2ba458937249",
       "name": "ATEST",
-      "url": "https://f.visualstudio.com/c/_apis/git/repositories/278d5cd2-584d-4b63",
+      "url": "https://My-Org2.visualstudio.com/c/_apis/git/repositories/278d5cd2-584d-4b63",
       "project": {
         "id": "be9b3917-87e6-42a4-a549-2bc06a7a878f",
         "name": "c",
-        "url": "https://f.visualstudio.com/c/_apis/projects/6ce954b1-ce1f-45d1",
+        "url": "https://My-Org2.visualstudio.com/c/_apis/projects/6ce954b1-ce1f-45d1",
         "state": "wellFormed",
         "visibility": "unchanged",
         "lastUpdateTime": "0001-01-01T00:00:00"
       },
       "defaultBranch": "refs/heads/main",
-      "remoteUrl": "https://f.visualstudio.com/c/_git/ATEST"
+      "remoteUrl": "https://My-Org2.visualstudio.com/c/_git/ATEST"
     },
     "pushedBy": {
       "displayName": "Jamal Hartnett",
@@ -972,7 +973,7 @@ AZURE_PAYLOAD_OLD = """
     },
     "pushId": 14,
     "date": "2014-05-02T19:17:13.3309587Z",
-    "url": "https://f.visualstudio.com/c/_apis/git/repositories/278d5cd2/pushes/14"
+    "url": "https://My-Org2.visualstudio.com/c/_apis/git/repositories/278d5cd2/pushes/14"
   },
   "resourceVersion": "1.0",
   "resourceContainers": {
@@ -1575,7 +1576,9 @@ class HooksViewTest(ReusableViewTestCase):
     @override_settings(ENABLE_HOOKS=True)
     def test_hook_github_auth(self) -> None:
         # Adjust matching repo
-        self.component.repo = "https://user:pwd@github.com/defunkt/github.git"
+        self.component.repo = (
+            "https://user:pwd@github.com/defunkt/github.git"  # kingfisher:ignore
+        )
         self.component.save()
         response = self.client.post(
             reverse("webhook", kwargs={"service": "github"}),
@@ -1746,6 +1749,53 @@ class HooksViewTest(ReusableViewTestCase):
         self.assertContains(
             response, "No matching repositories found!", status_code=202
         )
+
+    @override_settings(ENABLE_HOOKS=True)
+    def test_hook_skips_linked_components(self) -> None:
+        owner = self.component
+        project = self.create_project(name="Linked project", slug="linked-project")
+        linked = self.create_po(project=project, name="Linked")
+        repo = owner.get_repo_link_url()
+        Component.objects.filter(pk=linked.pk).update(
+            repo=repo, linked_component=owner, branch="", push=""
+        )
+        service_data = {
+            "service_long_name": "GitHub",
+            "repo_url": repo,
+            "repos": [repo],
+            "branch": None,
+            "full_name": owner.full_slug,
+        }
+
+        for vcs in ("git", "github-app"):
+            with (
+                self.subTest(vcs=vcs),
+                patch.dict(
+                    HOOK_HANDLERS, {"github": lambda _data, _request: service_data}
+                ),
+                patch("weblate.trans.views.hooks.perform_update.delay") as enqueue,
+            ):
+                Component.objects.filter(pk=owner.pk).update(vcs=vcs)
+                response = self.client.post(
+                    reverse("webhook", kwargs={"service": "github"}),
+                    {"payload": GITHUB_PAYLOAD},
+                )
+
+                self.assertContains(
+                    response, "No matching repositories found!", status_code=202
+                )
+                self.assertEqual(
+                    response.json()["match_status"],
+                    {
+                        "repository_matches": 0,
+                        "branch_matches": 0,
+                        "enabled_hook_matches": 0,
+                    },
+                )
+                enqueue.assert_not_called()
+                self.assertFalse(
+                    linked.change_set.filter(action=ActionEvents.HOOK).exists()
+                )
 
     @override_settings(ENABLE_HOOKS=True)
     def test_unauthenticated_hooks_skip_github_app_components(self) -> None:
@@ -2179,7 +2229,7 @@ class AzureBackendTest(HookBackendTestCase):
         self.assert_hook('{"diagnostics": "ping"}', None)
 
     def test_git_old(self) -> None:
-        url = "https://f.visualstudio.com/c/_git/ATEST"
+        url = "https://My-Org2.visualstudio.com/c/_git/ATEST"
         self.assert_hook(
             AZURE_PAYLOAD_OLD,
             {
@@ -2187,14 +2237,14 @@ class AzureBackendTest(HookBackendTestCase):
                 "full_name": "ATEST",
                 "repo_url": url,
                 "repos": [
-                    "https://dev.azure.com/f/c/_git/ATEST",
+                    "https://dev.azure.com/My-Org2/c/_git/ATEST",
                     (
-                        "https://dev.azure.com/f/be9b3917-87e6-42a4-a549-2bc06a7a878f/"
+                        "https://dev.azure.com/My-Org2/be9b3917-87e6-42a4-a549-2bc06a7a878f/"
                         "_git/278d5cd2-584d-4b63-824a-2ba458937249"
                     ),
-                    "git@ssh.dev.azure.com:v3/f/c/ATEST",
-                    "https://f.visualstudio.com/c/_git/ATEST",
-                    "f@vs-ssh.visualstudio.com:v3/f/c/ATEST",
+                    "git@ssh.dev.azure.com:v3/My-Org2/c/ATEST",
+                    url,
+                    "My-Org2@vs-ssh.visualstudio.com:v3/My-Org2/c/ATEST",
                 ],
                 "service_long_name": "Azure",
             },

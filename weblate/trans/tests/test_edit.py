@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest import TestCase
@@ -1918,6 +1919,32 @@ class EditPropagateTest(EditTest):
         )
         return result
 
+    def test_approved_edit_attributes_peer_approval(self) -> None:
+        self.make_manager()
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        unit = self.get_unit()
+        peer = Unit.objects.get(
+            translation__component__slug="second",
+            translation__language_code="cs",
+            source=unit.source,
+        )
+        for item in (unit, peer):
+            item.translate(
+                self.anotheruser, self.target, STATE_APPROVED, propagate=False
+            )
+
+        response = self.edit_unit(
+            self.source, self.second_target, review=str(STATE_APPROVED)
+        )
+        self.assertEqual(response.status_code, 302)
+        for item in (unit, peer):
+            item.refresh_from_db()
+            self.assertEqual(item.target, self.second_target)
+            self.assertEqual(item.state, STATE_APPROVED)
+            editor = self.client.get(item.get_absolute_url())
+            self.assertEqual(editor.context["last_approver"], self.user)
+
     def test_edit_restricted_component(self) -> None:
         self.component.restricted = True
         self.component.save(update_fields=["restricted"])
@@ -2058,6 +2085,18 @@ class EditTSMonoTest(EditTest):
 
 
 class ZenViewTest(ReusableViewTestCase):
+    def test_broken_link_template_keeps_editor_available(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            repoweb="{% invalid %}", repoweb_translations="{% invalid %}"
+        )
+        unit = self.get_unit()
+        unit.location = "source.py:42"
+        unit.save(update_fields=["location"], only_save=True)
+        for view in ("translate", "load_zen"):
+            with self.subTest(view=view):
+                response = self.client.get(reverse(view, kwargs=self.kw_translation))
+                self.assertEqual(response.status_code, 200)
+
     def test_project_language_zen_hides_restricted_component_state(self) -> None:
         self.create_po(name="Visible locked peer", locked=True, project=self.project)
         hidden = self.create_po(
@@ -2447,7 +2486,16 @@ class ZenViewTest(ReusableViewTestCase):
         self.add_zen_suggestion("Ahoj svete!\n")
         response = self.client.get(reverse("zen", kwargs=self.kw_translation))
         self.assertContains(response, "zen-suggestions-indicator", count=1)
-        self.assertContains(response, 'title="2 suggestions"')
+        (indicator,) = html.fromstring(response.content).find_class(
+            "zen-suggestions-indicator"
+        )
+        self.assertNotIn("title", indicator.attrib)
+        desktop_label, mobile_label = indicator.find_class("zen-suggestions-label")
+        self.assertEqual(desktop_label.text_content(), "2 suggestions")
+        self.assertIn("d-md-inline", desktop_label.classes)
+        self.assertEqual(mobile_label.text_content(), "2 suggestions")
+        self.assertIn("visually-hidden", mobile_label.classes)
+        self.assertIn("d-md-none", mobile_label.classes)
 
     def test_zen_suggestions_toggle(self) -> None:
         # The visibility is remembered client side, the toggle is always there
@@ -2505,14 +2553,22 @@ class ZenViewTest(ReusableViewTestCase):
         self.project.translation_review = True
         self.project.save(update_fields=["translation_review"])
         self.make_manager()
-        suggestion = self.add_zen_suggestion()
         unit = self.get_unit()
+        unit.translate(self.anotheruser, "Previously approved\n", STATE_APPROVED)
+        suggestion, _ = Suggestion.objects.add(
+            unit, ["Replacement\n"], request=None, user=self.anotheruser
+        )
+        assert suggestion is not None
         data = self.post_zen_suggestion(unit, accept_approve=suggestion.pk)
         self.assertEqual(data["state"], "success")
         self.assertEqual(data["mode"], "accept_approve")
         self.assertEqual(data["review"], str(STATE_APPROVED))
         self.assertEqual(data["unit_state_class"], "unit-state-approved")
         self.assertEqual(self.get_unit().state, STATE_APPROVED)
+        self.assertEqual(data["target"], ["Replacement\n"])
+        editor = self.client.get(unit.get_absolute_url())
+        self.assertEqual(editor.context["last_translator"], self.anotheruser)
+        self.assertEqual(editor.context["last_approver"], self.user)
 
     def test_zen_suggestion_accept_edit(self) -> None:
         suggestion = self.add_zen_suggestion()
@@ -2719,6 +2775,23 @@ class ZenViewTest(ReusableViewTestCase):
 
 class EditComplexTest(ReusableViewTestCase):
     """Test for complex manipulating translation."""
+
+    def test_remove_unit_with_broken_commit_template(self) -> None:
+        self.component.manage_units = True
+        self.component.save()
+        self.user.is_superuser = True
+        self.user.save()
+        Component.objects.filter(pk=self.component.pk).update(
+            commit_message="{% invalid %}", inherit_commit_message=False
+        )
+        unit = self.get_unit()
+        response = self.client.post(reverse("delete-unit", kwargs={"unit_id": unit.pk}))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Unit.objects.filter(pk=unit.pk).exists())
+        self.assertIn(
+            "Could not render commit message template",
+            str(list(get_messages(response.wsgi_request))),
+        )
 
     def setUp(self) -> None:
         super().setUp()
@@ -3952,6 +4025,54 @@ class EditComplexTest(ReusableViewTestCase):
         # The source unit should be now removed as well
         self.assertFalse(Unit.objects.filter(pk=source_unit.pk).exists())
         self.assertEqual(unit_count - 4, Unit.objects.count())
+
+    def test_remove_last_target_unit_preserves_file_backed_source(self) -> None:
+        component = self.create_po(
+            project=self.project,
+            name="Gettext-template",
+            new_base="po/project.pot",
+            manage_units=True,
+        )
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, world!\n")
+        source_unit = unit.source_unit
+        source_translation = source_unit.translation
+        self.assertEqual(source_translation.filename, "po/project.pot")
+        source_file = Path(component.full_path) / source_translation.filename
+        source_contents = source_file.read_bytes()
+
+        for sibling in source_unit.unit_set.exclude(pk__in=[unit.pk, source_unit.pk]):
+            response = self.client.post(
+                reverse("delete-unit", kwargs={"unit_id": sibling.pk})
+            )
+            self.assertEqual(response.status_code, 302)
+        self.assertCountEqual(
+            source_unit.unit_set.values_list("pk", flat=True), [source_unit.pk, unit.pk]
+        )
+
+        response = self.client.post(reverse("delete-unit", kwargs={"unit_id": unit.pk}))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(translation.unit_set.filter(id_hash=unit.id_hash).exists())
+        self.assertTrue(source_translation.unit_set.filter(pk=source_unit.pk).exists())
+        self.assertEqual(source_file.read_bytes(), source_contents)
+        self.assertFalse(
+            source_translation.change_set.filter(
+                action=ActionEvents.STRING_REMOVE
+            ).exists()
+        )
+        translation.drop_store_cache()
+        self.assertNotIn(
+            unit.id_hash, {entry.id_hash for entry in translation.store.content_units}
+        )
+
+        component.create_translations_immediate(force=True)
+
+        self.assertTrue(source_translation.unit_set.filter(pk=source_unit.pk).exists())
+        self.assertFalse(translation.unit_set.filter(id_hash=unit.id_hash).exists())
 
     def test_remove_source_unit(self) -> None:
         self.component.manage_units = True

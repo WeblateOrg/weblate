@@ -12,7 +12,7 @@ from urllib.parse import quote, urlparse
 from asgiref.sync import async_to_sync
 from django.conf import settings
 from django.db.models import Q
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import parsers, serializers
 from rest_framework.exceptions import (
     APIException,
@@ -166,8 +166,8 @@ def get_hook_components(
     component_vcs: str | None = None,
     exclude_component_vcs: list[str] | None = None,
 ) -> QuerySet[Component]:
-    """Return hook target components matched by repository URL."""
-    components = Component.objects.all()
+    """Return repository owners matched by repository URL."""
+    components = Component.objects.filter(linked_component__isnull=True)
     if project_ids is not None:
         components = components.filter(project_id__in=project_ids)
     if component_vcs is not None:
@@ -1147,15 +1147,15 @@ def azure_hook_helper(data: dict, request: Request | None) -> HandlerResponse | 
 
     match = re.match(
         r"^https?:\/\/dev\.azure\.com\/"
-        r"(?P<organization>[a-zA-Z0-9]+[a-zA-Z0-9-]*[a-zA-Z0-9]*)",
+        r"(?P<organization>[A-Za-z0-9][A-Za-z0-9-]*)",
         http_url,
     )
 
-    # Fallback to support old url structure {organization}.visualstudio.com
+    # Keep the organization scan linear when checking the legacy domain suffix.
     if match is None:
         match = re.match(
             r"^https?:\/\/"
-            r"(?P<organization>[a-zA-Z0-9]+[a-zA-Z0-9-]*[a-zA-Z0-9]*)"
+            r"(?P<organization>[A-Za-z0-9][A-Za-z0-9-]*)"
             r"\.visualstudio\.com",
             http_url,
         )
@@ -1358,11 +1358,52 @@ class BaseHookView(APIView):
         )
 
 
+HOOK_FORM_REQUEST = {
+    "type": "object",
+    "properties": {
+        "payload": {
+            "type": "string",
+            "description": "The provider's payload as a JSON-encoded string.",
+        }
+    },
+    "required": ["payload"],
+}
+
+
 # ServiceHookView is defined after all @register_hook calls so the OpenAPI
 # service enum is derived automatically from HOOK_HANDLERS.
 @extend_schema(
-    responses=HookResponseSerializer,
-    request=HookRequestSerializer,
+    summary="Receive a repository webhook",
+    description=(
+        "Send the provider's native webhook payload. Weblate matches repository "
+        "URLs and branches against components with hooks enabled. Update events "
+        "include match counts to diagnose repository, branch, and hook settings. "
+        "Components managed by the authenticated GitHub App integration are "
+        "excluded from generic matching."
+    ),
+    responses={
+        200: OpenApiResponse(
+            HookResponseSerializer,
+            description="A repository update was scheduled for the listed components.",
+        ),
+        201: OpenApiResponse(
+            HookResponseSerializer,
+            description="A ping or an ignored event. Repository matching was skipped.",
+        ),
+        202: OpenApiResponse(
+            HookResponseSerializer,
+            description="Matching completed without an update. The response includes match counts.",
+        ),
+    },
+    request={
+        "application/json": {
+            "type": "object",
+            "additionalProperties": True,
+            "minProperties": 1,
+        },
+        "application/x-www-form-urlencoded": HOOK_FORM_REQUEST,
+        "multipart/form-data": HOOK_FORM_REQUEST,
+    },
     parameters=[
         OpenApiParameter(
             "service",

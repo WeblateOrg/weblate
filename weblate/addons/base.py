@@ -19,7 +19,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.template.defaultfilters import linebreaksbr
 from django.utils.functional import cached_property
-from django.utils.translation import gettext
+from django.utils.translation import gettext, override
 
 from weblate.addons.events import (
     POST_CONFIGURE_EVENTS,
@@ -38,7 +38,7 @@ from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.commands import get_clean_env
 from weblate.utils.docs import DocVersionsMixin
 from weblate.utils.errors import report_error
-from weblate.utils.files import cleanup_error_message, get_repo_temp_dir
+from weblate.utils.files import get_repo_temp_dir
 from weblate.utils.formatting import format_json
 from weblate.utils.html import format_html_join_comma, list_to_tuples
 from weblate.utils.render import render_template
@@ -158,6 +158,13 @@ def get_change_event_filter(
     return CHANGE_EVENT_FILTER_CONTENT
 
 
+def process_failure_message(error: OSError | subprocess.CalledProcessError) -> str:
+    """Describe a subprocess failure without copying its command or diagnostics."""
+    if isinstance(error, subprocess.CalledProcessError):
+        return f"Command exited with status {error.returncode}"
+    return "Could not execute command"
+
+
 class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
     """Base class for Weblate add-ons."""
 
@@ -208,6 +215,12 @@ class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} instance={self.instance}>"
+
+    @property
+    def english_name(self) -> str:
+        """Plain English label for persisted commit messages."""
+        with override("en"):
+            return str(self.verbose)
 
     @cached_property
     def doc_anchor(self) -> str:
@@ -907,9 +920,8 @@ class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
             self.alerts.append(
                 {
                     "addon": self.name,
-                    "command": " ".join(cmd),
-                    "output": cleanup_error_message(output),
-                    "error": str(err),
+                    "command": self.name,
+                    "error": process_failure_message(err),
                 }
             )
             report_error("Add-on script error", project=component.project)
@@ -945,7 +957,7 @@ class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
         with repository.lock:
             component.commit_files(
                 template=component.effective_addon_message,
-                extra_context={"addon_name": self.verbose},
+                extra_context={"addon_name": self.english_name},
                 files=files,
                 skip_push=skip_push,
             )
@@ -965,9 +977,10 @@ class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
             raise ValueError(msg)
 
         # Render the template
-        filename = render_template(
-            template, translation=translation, component=component
-        )
+        with override("en"):
+            filename = render_template(
+                template, translation=translation, component=component
+            )
 
         # Validate filename (not absolute or linking to parent dir)
         try:

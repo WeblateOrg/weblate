@@ -592,7 +592,7 @@ class WebsiteTest(SimpleTestCase):
         validator("http://1.1.1.1")
         validator("https://[2606:4700:4700::1111]")
         validator("https://domain.tld:5000")
-        validator("https://user:password@domain.tld/path")
+        validator("https://user:password@domain.tld/path")  # kingfisher:ignore
         validator("https://user%5C@domain.tld/path")
         with self.assertRaises(ValidationError):
             validator("ftp://domain.tld")
@@ -1006,6 +1006,14 @@ class RepoURLValidationTestCase(SimpleTestCase):
     def test_invalid(self) -> None:
         with self.assertRaises(ValidationError):
             validate_repo_url("[/weblate")
+
+    def test_invalid_port(self) -> None:
+        for url in (
+            "https://example.com:65536/repo.git",
+            "https://example.com:bad/repo",
+        ):
+            with self.subTest(url=url), self.assertRaises(ValidationError):
+                validate_repo_url(url)
 
     def test_file(self) -> None:
         with override_settings(VCS_ALLOW_SCHEMES={"https", "ssh", "file"}):

@@ -9,7 +9,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
 from django.contrib.auth.models import AnonymousUser
 from django.db import connection
@@ -40,7 +40,7 @@ from weblate.accounts.visibility import (
 from weblate.auth.models import Group, Permission, Role, User, get_anonymous
 from weblate.trans.actions import ActionEvents
 from weblate.trans.feeds import BaseFeed, ChangesFeed
-from weblate.trans.models import Announcement, Change
+from weblate.trans.models import Announcement, Change, ComponentList
 from weblate.trans.templatetags.translations import (
     format_commit_author,
     format_last_changes_content,
@@ -249,7 +249,8 @@ class UserDisplayTest(FixtureTestCase):
             "stats=project.stats metrics=project|metrics %}"
         )
         for component in (None, self.component):
-            scope = component.full_slug if component else self.project.slug
+            scope = component or self.project
+            url = reverse("contributor_list", kwargs={"path": scope.get_url_path()})
             for mode in ("all", "scoped", "disabled"):
                 for permission in (None, "user.view", "user.edit"):
                     with (
@@ -274,18 +275,10 @@ class UserDisplayTest(FixtureTestCase):
                                 }
                             )
                         )
-                        queries = [
-                            parse_qs(url.query)["q"][0].strip()
-                            for href in fromstring(rendered).xpath(".//@href")
-                            if (url := urlsplit(href)).path == reverse("user_list")
-                            and url.query
-                        ]
-                        expected = (
-                            [f"contributes:{scope}"]
-                            if permission or mode in {"all", "scoped"}
-                            else []
+                        self.assertEqual(
+                            url in fromstring(rendered).xpath(".//@href"),
+                            bool(permission) or mode in {"all", "scoped"},
                         )
-                        self.assertEqual(queries, expected)
 
     def test_information_panel_browse_all_users(self) -> None:
         Profile.objects.filter(user=self.target).update(translated=1)
@@ -327,8 +320,25 @@ class UserDisplayTest(FixtureTestCase):
                         bool(permission) or mode == "all",
                     )
 
+    def test_component_list_contributor_link_requires_directory_access(self) -> None:
+        component_list = ComponentList.objects.create(name="UI test", slug="ui-test")
+        template = Template(
+            "{% load translations metrics %}"
+            "{% show_info componentlist=component_list "
+            "stats=component_list.stats metrics=component_list|metrics %}"
+        )
+        for mode in ("all", "scoped", "disabled"):
+            with self.subTest(mode=mode), VisibilityPermissions(directory=mode):
+                rendered = template.render(
+                    Context({"user": self.user, "component_list": component_list})
+                )
+                self.assertEqual(
+                    reverse("user_list") in fromstring(rendered).xpath(".//@href"),
+                    mode == "all",
+                )
+
     @VisibilityPermissions(profile="admins")
-    def test_mentions_and_preview(self) -> None:
+    def test_mention_visibility(self) -> None:
         text = f"@{self.target.username} مرحبا"
         for viewer, accessible in (
             (self.target, True),
@@ -338,16 +348,11 @@ class UserDisplayTest(FixtureTestCase):
             with self.subTest(viewer=viewer):
                 rendered = render_markdown(text, viewer=viewer)
                 self.assertIn(f"@{self.target.username}", rendered)
-                self.assertIn("<bdi>", rendered)
+                self.assertEqual("<bdi>" in rendered, accessible)
                 self.assertEqual("href=" in rendered, accessible)
                 self.assertNotIn("<Target & Name>", rendered)
-        preview = render_to_string(
-            "js/markdown-preview.html",
-            {"text": text},
-            request=self.request_for(self.user),
-        )
-        self.assertIn(self.target.username, preview)
-        self.assertNotIn(self.target.get_absolute_url(), preview)
+                if not accessible:
+                    self.assertHTMLEqual(rendered, f"<p>{text}</p>")
         self.assertEqual(list(get_mention_users(text)), [self.target])
 
     def create_comment_change(self) -> Change:
@@ -382,7 +387,6 @@ class UserDisplayTest(FixtureTestCase):
                     ):
                         rendered = template.render(Context({"user": viewer, **scope}))
                         self.assertIn(f"@{self.target.username}", rendered)
-                        self.assertIn("<bdi>", rendered)
                         links = fromstring(rendered).xpath(".//@href")
                         accessible = (
                             policy == "public"
@@ -392,6 +396,7 @@ class UserDisplayTest(FixtureTestCase):
                         self.assertEqual(
                             self.target.get_absolute_url() in links, accessible
                         )
+                        self.assertEqual("<bdi>" in rendered, accessible)
             announcement.delete()
 
     @VisibilityPermissions(profile="admins")
