@@ -35,7 +35,7 @@ def _disable_expired_user(user: User) -> None:
             None,
             activity="token-removed",
             method="site",
-            actor=InternalBot.TEAM_ASSIGNMENT.get_user(),
+            membership_actor=InternalBot.TEAM_ASSIGNMENT.get_user(),
         )
         return
     # Use save() to create audit log entry
