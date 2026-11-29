@@ -104,10 +104,19 @@ class HgRepository(Repository):
 
     @staticmethod
     def sanitize_error_message(errormessage: str) -> str:
-        match = re.match(r"(.*does not appear to be an hg repository):.*", errormessage)
+        match = re.match(
+            r"(.*?does not appear to be an hg repository):", errormessage, re.DOTALL
+        )
         if match:
             return match[1]
         return errormessage
+
+    @classmethod
+    def validate_remote_url(cls, url: str) -> ResolvedRepositoryURL | None:
+        # Mercurial treats URL fragments as revisions and evaluates revsets.
+        if "#" in url:
+            raise RepositoryValidationError(0, "repository_url_invalid")
+        return super().validate_remote_url(url)
 
     def is_valid(self) -> bool:
         """Check whether this is a valid repository."""
@@ -562,7 +571,8 @@ class HgRepository(Repository):
     def configure_branch(self, branch: str) -> None:
         """Configure repository branch."""
         if not self.on_branch(branch):
-            self.execute(["update", "--", branch], remote_op="none")
+            escaped = branch.replace("\\", "\\\\").replace("'", "\\'")
+            self.execute(["update", "--", f"revset('{escaped}')"], remote_op="none")
         self.branch = branch
 
     def describe(self) -> str:
