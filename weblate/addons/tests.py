@@ -12464,6 +12464,27 @@ class CDNFilesAddonTest(ViewTestCase):
 
     @tempdir_setting("LOCALIZE_CDN_PATH")
     @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_publish_rejects_unsafe_output_name(self) -> None:
+        addon = CDNFilesAddon.create(
+            acting_user=get_test_actor(self), component=self.component, configuration={}
+        )
+        with (
+            patch.object(
+                addon,
+                "get_output_filename",
+                return_value="de/../../victim/title.txt",
+            ),
+            patch.object(addon, "copy_cdn_file") as copy_file,
+            self.assertRaises(ValueError),
+        ):
+            addon.publish_files(self.component)
+        copy_file.assert_not_called()
+
+        addon.publish_files(self.component)
+        self.assert_manifest(addon, {"en": ["en.json"], "cs": ["cs.json"]})
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
     def test_cdn_files_normalizes_file_permissions(self) -> None:
         addon = CDNFilesAddon.create(
             acting_user=get_test_actor(self), component=self.component, configuration={}
