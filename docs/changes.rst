@@ -108,6 +108,7 @@ Weblate 2026.12
 * Kept the repository locked while the :ref:`addon-weblate.generate.generate` add-on writes files during installation.
 * Escaped template syntax in notification settings help built from project and component names.
 
+* Prevented untrusted PO headers from changing the :ref:`merge driver <vcs>` fallback command when gettext tools are unavailable.
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
 * Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.
