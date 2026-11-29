@@ -1290,6 +1290,12 @@ def locked_for_storage_move(
         instance.invalidate_path_cache()
         if isinstance(instance, Project):
             instance.__dict__.pop("all_repo_components", None)
+        elif "project" in serializer.validated_data:
+            # The target project can also have been renamed while we waited.
+            target = serializer.validated_data["project"]
+            serializer.validated_data["project"] = (
+                Project.objects.select_for_update().get(pk=target.pk)
+            )
         yield
 
 

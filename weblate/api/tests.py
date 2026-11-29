@@ -25232,6 +25232,19 @@ class CategoryAPITest(APIBaseTest):
         self.assertEqual(category.name, "Renamed category")
         self.assertEqual(category.slug, "category-test")
 
+    def test_storage_move_refreshes_target_project_after_lock(self) -> None:
+        category = Category.objects.get(pk=self.api_create_category().data["id"])
+        target = Project.objects.create(name="Destination", slug="destination")
+        serializer = SimpleNamespace(
+            instance=category, validated_data={"project": target}
+        )
+        Project.objects.filter(pk=target.pk).update(slug="renamed-destination")
+
+        with locked_for_storage_move(serializer, ("slug", "project", "category")):
+            self.assertEqual(
+                serializer.validated_data["project"].slug, "renamed-destination"
+            )
+
     def test_component(self) -> None:
         response = self.api_create_category()
         category_url = response.data["url"]
