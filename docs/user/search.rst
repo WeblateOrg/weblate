@@ -443,6 +443,10 @@ Additional lookups are available in the :ref:`management-interface`:
    Search for bots (used for project scoped tokens).
 ``is:active``
    Search for active users.
+``is:pending-removal``
+   Search for accounts scheduled for
+   :setting:`automatic removal due to inactivity <INACTIVE_ACCOUNT_EXPIRY>`,
+   including overdue accounts awaiting removal.
 ``email:TEXT``
    Search by e-mail.
 ``ip:TEXT``
