@@ -95,7 +95,13 @@ from weblate.api.serializers import (
     RepoOperations,
 )
 from weblate.api.tasks import create_translation, remove_translation
-from weblate.api.views import MemoryFilter, MemoryViewSet, ProjectViewSet, TasksViewSet
+from weblate.api.views import (
+    MemoryFilter,
+    MemoryViewSet,
+    ProjectViewSet,
+    TasksViewSet,
+    locked_for_storage_move,
+)
 from weblate.auth.data import (
     ROLES,
     SELECTION_ALL,
@@ -7980,6 +7986,20 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         project = Project.objects.get(pk=self.component.project.pk)
         self.assertEqual(project.web, "https://example.com/")
         self.assertEqual(project.slug, "test")
+
+    def test_storage_move_refreshes_path_after_lock(self) -> None:
+        project = Project.objects.get(pk=self.project.pk)
+        original_path = project.full_path
+        Project.objects.filter(pk=project.pk).update(slug="moved-while-waiting")
+        serializer = SimpleNamespace(
+            instance=project, validated_data={"slug": "requested-slug"}
+        )
+        try:
+            with locked_for_storage_move(serializer, ("slug",)):
+                self.assertEqual(project.slug, "moved-while-waiting")
+                self.assertNotEqual(project.full_path, original_path)
+        finally:
+            Project.objects.filter(pk=project.pk).update(slug="test")
 
     def test_patch_translation_memory_settings(self) -> None:
         response = self.do_request(

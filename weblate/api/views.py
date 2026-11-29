@@ -1280,14 +1280,16 @@ def locked_for_storage_move(
 ) -> Generator[None]:
     """Keep repository paths stable while moving project or category storage."""
     instance = cast("Project | Category", serializer.instance)
-    if all(
-        serializer.validated_data.get(field, getattr(instance, field))
-        == getattr(instance, field)
-        for field in fields
-    ):
+    if not any(field in serializer.validated_data for field in fields):
         yield
         return
     with locked_for_rename(instance):
+        # The serializer instance was loaded before waiting for repository locks.
+        # Save against the current database values and recalculate its path.
+        instance.refresh_from_db()
+        instance.invalidate_path_cache()
+        if isinstance(instance, Project):
+            instance.__dict__.pop("all_repo_components", None)
         yield
 
 

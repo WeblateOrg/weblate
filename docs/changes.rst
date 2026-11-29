@@ -100,7 +100,7 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
-* Kept repository paths stable during API project and category renames and checkout recovery.
+* Prevented stale repository paths from being used during API project and category storage moves and checkout recovery.
 
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
