@@ -1585,7 +1585,10 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
             result = addon.execute_update(component, "", [])
 
         self.assertTrue(result, addon.alerts)
-        self.assertEqual(mocked.call_args.kwargs["cwd"], repository_dir)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            repository_dir,
+        )
         self.assertEqual(
             (Path(repository_dir) / "locale" / "django.pot").read_text(
                 encoding="utf-8"
@@ -1655,7 +1658,10 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
             result = addon.execute_update(component, "", [])
 
         self.assertTrue(result, addon.alerts)
-        self.assertEqual(mocked.call_args.kwargs["cwd"], repository_dir)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            repository_dir,
+        )
         self.assertEqual(
             (source_dir / "locale" / "django.pot").read_text(encoding="utf-8"),
             'msgid ""\nmsgstr ""\n',
@@ -4585,7 +4591,7 @@ msgstr ""
 
         command = mocked.call_args.args[1]
         self.assertEqual(
-            command[:2], [sys.executable, os.fspath(DJANGO_EXTRACT_RUNNER)]
+            command[:3], [sys.executable, "-I", os.fspath(DJANGO_EXTRACT_RUNNER)]
         )
         self.assertIn("django", command)
         self.assertIn("--source-prefix", command)
@@ -4593,7 +4599,13 @@ msgstr ""
         self.assertNotIn("--keep-pot", command)
         self.assertNotIn("-a", command)
         self.assertIn("WEBLATE_EXTRACT_LOCALE_PATH", mocked.call_args.kwargs["env"])
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["cwd"], os.fspath(DJANGO_EXTRACT_RUNNER.parent)
+        )
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
 
     def test_django_command_po_template(self) -> None:
         self.component.filemask = "locale/*/LC_MESSAGES/django.po"
@@ -4657,7 +4669,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         self.assertIn("--source-prefix", command)
         self.assertIn("weblate", command)
 
@@ -4689,7 +4704,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         self.assertIn("--source-prefix", command)
         self.assertIn(".", command)
 
@@ -4723,7 +4741,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         prefix_index = command.index("--source-prefix")
         self.assertEqual(command[prefix_index + 1], "django")
 
