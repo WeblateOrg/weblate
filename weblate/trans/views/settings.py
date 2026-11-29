@@ -495,6 +495,10 @@ def perform_rename(
         raise PermissionDenied
 
     with locked_for_rename(obj) as locked_obj:
+        if isinstance(locked_obj, Component):
+            source_project = locked_obj.project
+            source_slug = locked_obj.slug
+            source_category_id = locked_obj.category_id
         # Make sure any non-rename related issues are resolved first
         try:
             locked_obj.full_clean()
@@ -516,7 +520,22 @@ def perform_rename(
             return redirect_param(locked_obj, "#organize")
 
         target = form.cleaned_data.get("project")
-        if target is not None and not request.user.has_perm("project.edit", target):
+        if isinstance(locked_obj, Component):
+            path_changed = (
+                target != source_project
+                or form.cleaned_data["slug"] != source_slug
+                or getattr(form.cleaned_data.get("category"), "pk", None)
+                != source_category_id
+            )
+            if path_changed and not request.user.has_perm(
+                "project.edit", source_project
+            ):
+                raise PermissionDenied
+            if target != source_project and not request.user.has_perm(
+                "project.edit", target
+            ):
+                raise PermissionDenied
+        elif target is not None and not request.user.has_perm("project.edit", target):
             raise PermissionDenied
 
         # Invalidate old stats
@@ -536,8 +555,6 @@ def rename(request: AuthenticatedHttpRequest, path):
     obj = parse_path(request, path, (Component, Project, Category))
     try:
         if isinstance(obj, Component):
-            if not request.user.has_perm("project.edit", obj.project):
-                raise PermissionDenied
             return perform_rename(ComponentRenameForm, request, obj, "component.edit")
         if isinstance(obj, Category):
             return perform_rename(CategoryRenameForm, request, obj, "project.edit")

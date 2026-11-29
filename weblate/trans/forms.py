@@ -3692,8 +3692,16 @@ class ComponentRenameForm(
 
     def __init__(self, request: AuthenticatedHttpRequest, *args, **kwargs) -> None:
         super().__init__(request, *args, **kwargs)
-        self.fields["project"].queryset = request.user.accessible_managed_projects
+        self.fields["project"].queryset = Project.objects.filter(
+            Q(pk=self.instance.project_id)
+            | Q(pk__in=request.user.accessible_managed_projects)
+        )
         self.fields["category"].queryset = self.instance.project.category_set.all()
+
+    def clean_project(self) -> Project:
+        # The rename view checks source and destination project permissions
+        # after it can distinguish a name change from a storage path change.
+        return self.cleaned_data["project"]
 
 
 class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):

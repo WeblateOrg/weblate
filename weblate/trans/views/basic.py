@@ -795,17 +795,13 @@ def show_component(request: AuthenticatedHttpRequest, obj: Component) -> HttpRes
             "delete_form": optional_form(
                 ComponentDeleteForm, user, "component.edit", obj, obj=obj
             ),
-            "rename_form": (
-                optional_form(
-                    ComponentRenameForm,
-                    user,
-                    "component.edit",
-                    obj,
-                    request=request,
-                    instance=obj,
-                )
-                if user.has_perm("project.edit", obj.project)
-                else None
+            "rename_form": optional_form(
+                ComponentRenameForm,
+                user,
+                "component.edit",
+                obj,
+                request=request,
+                instance=obj,
             ),
             "autoform": optional_form(
                 AutoForm,

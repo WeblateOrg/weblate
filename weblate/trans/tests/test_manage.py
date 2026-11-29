@@ -961,13 +961,35 @@ class RenameTest(ViewTestCase):
 
         url = reverse("rename", kwargs=self.kw_component)
         response = self.client.get(self.component.get_absolute_url())
-        self.assertNotContains(response, f'action="{url}"')
+        self.assertContains(response, f'action="{url}"')
+        response = self.client.post(
+            url,
+            {
+                "project": self.project.pk,
+                "slug": self.component.slug,
+                "name": "Renamed component",
+            },
+        )
+        self.assertRedirects(response, self.component.get_absolute_url())
+        self.assertEqual(
+            Component.objects.get(pk=self.component.pk).name, "Renamed component"
+        )
+
         response = self.client.post(
             url,
             {
                 "project": destination.pk,
                 "slug": self.component.slug,
-                "name": self.component.name,
+                "name": "Renamed component",
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+        response = self.client.post(
+            url,
+            {
+                "project": self.project.pk,
+                "slug": "changed",
+                "name": "Renamed component",
             },
         )
         self.assertEqual(response.status_code, 403)
