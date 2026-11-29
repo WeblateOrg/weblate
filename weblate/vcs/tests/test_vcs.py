@@ -2903,7 +2903,9 @@ class RepositoryRemotePinningTest(SimpleTestCase):
     def test_mercurial_local_path_urls_rejected(self) -> None:
         # Mercurial opens all of these as a path on the server
         for url in (
+            "local:",
             "local:/../../repo",
+            "weblate://project/component",
             "weblate://project/component/../../../repo",
             "HTTPS://hg.example/../../repo",
             "Ssh://hg.example/../../repo",
