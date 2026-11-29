@@ -2273,6 +2273,7 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"))
         self.assertNotContains(response, "Project: Test")
         self.assertNotContains(response, "Component: Test/Test")
+
         # Configure project
         response = self.client.get(
             reverse("profile"), {"notify_project": self.project.pk}
@@ -2293,6 +2294,15 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"), {"notify_project": "a"})
         self.assertNotContains(response, "Project: Test")
         self.assertNotContains(response, "Component: Test/Test")
+
+    def test_subscription_component_name_is_not_template_source(self) -> None:
+        self.component.name = "{{ user.username }}"
+        self.component.save(update_fields=["name"])
+        response = self.client.get(
+            reverse("profile"), {"notify_component": self.component.pk}
+        )
+        self.assertContains(response, "&#123;&#123; user.username }}")
+        self.assertNotContains(response, f"Component: Test/{self.user.username}")
 
     def test_subscription_hides_inaccessible_scopes(self) -> None:
         self.project.name = "PRIVATE_TEST_PROJECT_12345"

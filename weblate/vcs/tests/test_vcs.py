@@ -2896,6 +2896,35 @@ class RepositoryRemotePinningTest(SimpleTestCase):
         clone.assert_called_once_with("https://hg.example/repo", tempdir, "default")
 
     @override_settings(
+        VCS_ALLOW_HOSTS={"hg.example"},
+        VCS_ALLOW_SCHEMES={"https", "ssh"},
+        VCS_RESTRICT_PRIVATE=True,
+    )
+    def test_mercurial_local_path_urls_rejected(self) -> None:
+        # Mercurial opens all of these as a path on the server
+        for url in (
+            "local:",
+            "local:/../../repo",
+            "weblate://project/component",
+            "weblate://project/component/../../../repo",
+            "HTTPS://hg.example/../../repo",
+            "Ssh://hg.example/../../repo",
+            " ssh://hg.example/../../repo",
+            "\x01ssh://hg.example/../../repo",
+        ):
+            with (
+                self.subTest(url=url),
+                tempfile.TemporaryDirectory() as tempdir,
+                patch.object(HgRepository, "_clone") as clone,
+            ):
+                repository = HgRepository(tempdir, branch="default", local=True)
+                with self.assertRaises(RepositoryValidationError):
+                    repository.clone_from(url)
+                with self.assertRaises(RepositoryValidationError):
+                    repository.validate_push_url(url)
+                clone.assert_not_called()
+
+    @override_settings(
         VCS_ALLOW_HOSTS=set(),
         VCS_ALLOW_SCHEMES={"https", "ssh"},
         VCS_PRIVATE_ALLOWLIST=[".internal.example"],

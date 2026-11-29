@@ -5549,7 +5549,7 @@ class MachinerySessionAPITest(APIBaseTest):
         self.assertEqual(self.client.get(exclusion_detail).status_code, 200)
 
 
-class ProjectAPITest(APIBaseTest):
+class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
     def test_language_aliases_validate_destination(self) -> None:
         self.grant_perm_to_user("project.edit", project=self.project)
         self.user.clear_permissions_cache()
@@ -7630,6 +7630,38 @@ class ProjectAPITest(APIBaseTest):
         component_clean.assert_not_called()
         self.assertEqual(response.data["errors"][0]["attr"], "repo")
         self.assertFalse(Component.objects.filter(slug="unsafe-repository").exists())
+
+    def test_create_component_rejects_internal_scheme_path(self) -> None:
+        for repo in (
+            "local:/../../../../home/weblate/repository",
+            "weblate:/../../../../home/weblate/repository",
+        ):
+            with (
+                self.subTest(repo=repo),
+                patch.object(Component, "clean") as component_clean,
+            ):
+                response = self.do_request(
+                    "api:project-components",
+                    self.project_kwargs,
+                    method="post",
+                    code=400,
+                    superuser=True,
+                    format="json",
+                    request={
+                        "name": "Server path",
+                        "slug": "server-path",
+                        "repo": repo,
+                        "vcs": "mercurial",
+                        "branch": "default",
+                        "filemask": "po/*.po",
+                        "file_format": "po",
+                        "new_lang": "none",
+                    },
+                )
+
+                component_clean.assert_not_called()
+                self.assertEqual(response.data["errors"][0]["attr"], "repo")
+                self.assertFalse(Component.objects.filter(slug="server-path").exists())
 
     def test_create_component_no_format(self) -> None:
         repo_url = self.format_test_repo_url(self.git_repo_path)
