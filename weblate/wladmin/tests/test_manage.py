@@ -38,9 +38,9 @@ from django.utils.crypto import salted_hmac
 from django_celery_beat.models import IntervalSchedule, PeriodicTask, PeriodicTasks
 from lxml import html
 
-from weblate.accounts.models import AuditLog
+from weblate.accounts.models import AccountActivity, AuditLog
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
-from weblate.auth.models import Group, Invitation, Permission, Role
+from weblate.auth.models import Group, Invitation, Permission, Role, User
 from weblate.memory.models import Memory, MemoryScope, MemoryScopeMigrationState
 from weblate.metrics.models import Metric
 from weblate.metrics.wrapper import MetricsWrapper
@@ -707,6 +707,32 @@ class ManagementAccessControlTest(ViewTestCase):
 
         response = self.client.get(reverse("manage-users-check"), {"q": email})
         self.assertEqual(response.status_code, 403)
+
+    def test_user_list_filters_pending_removal(self) -> None:
+        self.grant_global_permissions("management.use", "user.view")
+        scheduled = User.objects.create_user("scheduled", "scheduled@example.com")
+        overdue = User.objects.create_user("overdue", "overdue@example.com")
+        cleared = User.objects.create_user("cleared", "cleared@example.com")
+        User.objects.create_user("untracked", "untracked@example.com")
+        timestamp = timezone.now()
+        AccountActivity.objects.create(
+            user=scheduled, removal_at=timestamp + timedelta(days=1)
+        )
+        AccountActivity.objects.create(
+            user=overdue, removal_at=timestamp - timedelta(days=1), reminded=True
+        )
+        AccountActivity.objects.create(user=cleared, last_activity=timestamp)
+
+        url = reverse("manage-users")
+        response = self.client.get(url, {"q": "is:pending-removal"})
+        self.assertEqual(response.status_code, 200)
+        self.assertCountEqual(response.context["object_list"], [scheduled, overdue])
+
+        response = self.client.get(
+            url, {"q": "is:pending-removal AND username:scheduled"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["object_list"]), [scheduled])
 
     def test_user_list_verifies_before_rendering_and_preserves_query(self) -> None:
         self.grant_global_permissions("management.use", "user.view")

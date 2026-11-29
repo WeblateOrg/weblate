@@ -1317,6 +1317,8 @@ class SuperuserUserTermExpr(UserTermExpr):
             return Q(is_bot=True)
         if text == "superuser":
             return Q(is_superuser=True)
+        if text == "pending-removal":
+            return Q(activity_state__removal_at__isnull=False)
 
         return super().is_field(text, context)
 

@@ -1032,6 +1032,10 @@ class UserQueryParserTest(SearchTestCase):
             self.assert_query("is:superuser", Q(is_superuser=True))
         with self.assertRaises(SearchQueryError):
             self.assert_query("is:active", Q(is_active=True))
+        with self.assertRaises(SearchQueryError):
+            self.assert_query(
+                "is:pending-removal", Q(activity_state__removal_at__isnull=False)
+            )
 
     def test_language(self) -> None:
         self.assert_query("language:cs", (Q(profile__languages__code__iexact="cs")))
@@ -1143,6 +1147,9 @@ class SuperuserQueryParserTest(UserQueryParserTest):
         self.assert_query("is:bot", Q(is_bot=True))
         self.assert_query("is:superuser", Q(is_superuser=True))
         self.assert_query("is:active", Q(is_active=True))
+        self.assert_query(
+            "is:pending-removal", Q(activity_state__removal_at__isnull=False)
+        )
 
 
 class SearchTest(ViewTestCase, SearchTestCase):
