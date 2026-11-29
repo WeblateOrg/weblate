@@ -316,10 +316,10 @@ def is_managed_vcs_metadata_path(
 
 def _realpath_allow_missing(path: str) -> str:
     """
-    Emulate os.path.ALLOW_MISSING on Python releases lacking it.
+    Resolve existing components strictly and permit only missing trailing names.
 
-    Unlike the native implementation, this rejects parent directory references
-    following a missing component instead of collapsing them.
+    Reject parent references after a missing component instead of collapsing
+    them, including on Python versions that provide os.path.ALLOW_MISSING.
     """
     missing: list[str] = []
     while True:
@@ -351,10 +351,7 @@ def resolve_path(path: str | os.PathLike[str]) -> Path:
     components only and raises OSError otherwise, so that the result can be
     used to validate where the path really points to.
     """
-    allow_missing = getattr(os.path, "ALLOW_MISSING", None)
-    if allow_missing is None:
-        return Path(_realpath_allow_missing(os.fspath(path)))
-    return Path(os.path.realpath(path, strict=allow_missing))
+    return Path(_realpath_allow_missing(os.fspath(path)))
 
 
 def is_path_within_directory(

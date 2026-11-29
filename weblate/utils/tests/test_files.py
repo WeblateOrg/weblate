@@ -393,17 +393,22 @@ class FilesTestCase(SimpleTestCase):
         parts = ["d" * 238] * 17
         fd = os.open(repo_path, os.O_RDONLY)
         try:
-            for part in parts:
+            for index, part in enumerate(parts):
                 os.mkdir(part, dir_fd=fd)
                 child = os.open(part, os.O_RDONLY, dir_fd=fd)
                 os.close(fd)
                 fd = child
+                if index == 7:
+                    # Keep each symlink target below filesystem length limits.
+                    os.symlink("/".join(parts[8:]), "next", dir_fd=fd)
             os.symlink("../" * len(parts) + "../outside", "L" * 250, dir_fd=fd)
         finally:
             os.close(fd)
-        # The kernel follows both links as the path given to it is short
-        os.symlink("/".join(parts), os.path.join(repo_path, "short"))
-        return repo_path, os.path.join(repo_path, "short", "L" * 250, "secrets.po")
+        # The kernel follows shorter links while the resolved path exceeds PATH_MAX.
+        os.symlink("/".join(parts[:8]), os.path.join(repo_path, "short"))
+        return repo_path, os.path.join(
+            repo_path, "short", "next", "L" * 250, "secrets.po"
+        )
 
     def test_is_path_within_directory_rejects_unresolvable_symlink(self) -> None:
         with tempfile.TemporaryDirectory() as tempdir:
@@ -435,6 +440,8 @@ class FilesTestCase(SimpleTestCase):
                     os.fspath(resolve(os.path.join(repo_path, "dangling", "cs.po"))),
                     os.path.join(repo_path, "missing", "target", "cs.po"),
                 )
+                with self.assertRaises(FileNotFoundError):
+                    resolve(os.path.join(repo_path, "missing", "..", "cs.po"))
 
     def test_should_skip_rejects_prefix_collision(self) -> None:
         with (
