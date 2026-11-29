@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast, overload
 from unittest.mock import patch
 from urllib.parse import urlencode
 
+import pytest
 from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
@@ -56,7 +57,6 @@ from selenium.webdriver.support.expected_conditions import (
 )
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
-from weblate.accounts.avatar import get_fallback_avatar
 from weblate.auth.audit import record_team_event
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import AutoGroup, Group, Role, User
@@ -423,6 +423,7 @@ PERFORMANCE_REPORT_HEADERS = {
 }
 
 
+@pytest.mark.usefixtures("offline_avatar_downloads")
 @override_settings(STATS_LAZY=False)
 class SeleniumTests(
     ReusableSeleniumDemoMixin,
@@ -482,12 +483,6 @@ class SeleniumTests(
 
     @classmethod
     def setUpClass(cls) -> None:
-        def local_avatar(_email: str, _username: str, size: int) -> bytes:
-            return get_fallback_avatar(size)
-
-        cls.enterClassContext(
-            patch("weblate.accounts.avatar.download_avatar_image", new=local_avatar)
-        )
         # Screenshots storage
         if not os.path.exists(cls.image_path):
             os.makedirs(cls.image_path)
