@@ -57,7 +57,7 @@ from weblate.utils.change_origin import acting_user_context
 from weblate.utils.files import remove_tree
 from weblate.utils.hash import calculate_hash
 from weblate.utils.lock import WeblateLockTimeoutError
-from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
+from weblate.utils.state import STATE_READONLY, STATE_TRANSLATED
 from weblate.utils.xml import PARSER
 from weblate.vcs.base import LocalRepositoryInitializationConflictError
 from weblate.vcs.git import LocalRepository
@@ -1013,19 +1013,15 @@ class GlossaryTest(ReusableViewTestCase):
         # Should be added to the source and translation only
         self.assertEqual(Unit.objects.count(), start + 2)
 
-    def test_add_source_does_not_translate_other_languages(self) -> None:
-        self.do_add_unit(language="en")
+    def test_add_translation_does_not_translate_other_languages(self) -> None:
+        self.do_add_unit(language="cs")
         units = Unit.objects.filter(
             translation__component=self.glossary_component, source="source"
         )
-        self.assertEqual(units.count(), self.glossary_component.translation_set.count())
+        self.assertEqual(units.count(), 2)
         self.assertEqual(
-            set(
-                units.exclude(
-                    translation=self.glossary_component.source_translation
-                ).values_list("target", "state")
-            ),
-            {("", STATE_EMPTY)},
+            set(units.values_list("translation__language__code", "target")),
+            {("en", "source"), ("cs", "překlad")},
         )
 
     def test_add_existing(self) -> None:
