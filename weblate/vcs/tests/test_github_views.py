@@ -35,7 +35,6 @@ from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
 from weblate.vcs.github import (
     GITHUB_APP_MANIFEST_EVENTS,
-    GITHUB_APP_MANIFEST_PERMISSIONS,
     GitHubAppCredentials,
     GithubAppRepository,
     GitHubInstallation,
@@ -1671,6 +1670,21 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             self.client.session["session_component"]["repo"], repo["clone_url"]
         )
 
+        self.project.add_user(manager, "Administration")
+        category = Category.objects.create(
+            project=self.project, name="Import target", slug="import-target"
+        )
+        for scope in ({"project": self.project.pk}, {"category": category.pk}):
+            with self.subTest(scope=scope):
+                self.assertRedirects(
+                    self.client.get(_import_url(installation, repo, **scope)),
+                    reverse("create-component-vcs", query={"session_component": 1}),
+                    fetch_redirect_response=False,
+                )
+                params = self.client.session["session_component"]
+                self.assertEqual(params["project"], self.project.pk)
+                self.assertEqual(params.get("category"), scope.get("category"))
+
     def test_repository_import_link_preselects_github_app_vcs(self) -> None:
         repo = _repo_entry("test-org/repo1", default_branch="stable")
         installation = GitHubInstallation.objects.create(
@@ -3298,7 +3312,13 @@ class GitHubAppManifestViewTest(TestCase):
         self.assertTrue(manifest["request_oauth_on_install"])
         self.assertTrue(manifest["public"])
         self.assertEqual(
-            manifest["default_permissions"], dict(GITHUB_APP_MANIFEST_PERMISSIONS)
+            manifest["default_permissions"],
+            {
+                "contents": "write",
+                "metadata": "read",
+                "organization_administration": "read",
+                "pull_requests": "write",
+            },
         )
         self.assertEqual(manifest["default_events"], list(GITHUB_APP_MANIFEST_EVENTS))
         self.assertIn("repository", manifest["default_events"])

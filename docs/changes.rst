@@ -15,6 +15,7 @@ Weblate 2026.12
 
 .. rubric:: New features
 
+* Added :ref:`site-wide API tokens <site-api-tokens>` in the management interface for instance-level automation such as :http:get:`/api/metrics/` scraping. Unavailable on Hosted Weblate.
 * Added :ref:`ranked contributor lists <contributor-rankings>` for languages, workspaces, projects, categories, components, and translations.
 * Added a :ref:`plain-text XLIFF download <download>` for editing markup in external translation tools.
 * Added an option to sort languages by translation percentage in language bar chart widgets.
@@ -29,6 +30,8 @@ Weblate 2026.12
 
 .. rubric:: Improvements
 
+* Grouped :ref:`glossary Tools actions <glossary>` by language scope, prevented conflicting Untranslatable and Forbidden flag changes from the menu, and displayed untranslatable status separately from edit restrictions.
+
 * New :ref:`discover-weblate` listings verify the instance over HTTPS.
 
 * :ref:`translation-memory` entries matching the source text exactly score 100% regardless of their context; entries with the same context are preferred and shown as a context match.
@@ -39,6 +42,9 @@ Weblate 2026.12
 * Resume supported browser form submissions after :ref:`verifying your identity <sensitive-action-verification>`.
 
 * Switched :ref:`comment Markdown rendering <user-comments>` to markdown-it-py. Raw HTML tags appear as text, and links and images with disallowed destinations show only their labels.
+* :ref:`HTML files <html>` extract more human-readable attributes, including ARIA labels and custom attributes marked with ``data-translate-attribute``.
+* Preserve distinct translations when saving repeated headings in :ref:`MDX files <mdx>`.
+* When :ref:`translating Markdown front matter values <markdown-frontmatter-values>`, keep heading translations that match the source and use older heading keys when the current translation is missing.
 * Reduced check contention and component settings update time with :ref:`workspace-propagation-scope`.
 
 * The :ref:`addon-weblate.gettext.django` add-on can exclude source directories when generating a POT file.
@@ -55,10 +61,13 @@ Weblate 2026.12
 * The :ref:`C# format <check-c-sharp-format>` check now also recognizes named placeholders used by C# string interpolation, such as ``There are {count} apples``, including member access (``{user.Name}``) and alignment/format components, while treating doubled braces (``{{``/``}}``) as escapes.
 * Highlight :ref:`HTML tags <check-safe-html>` in the translation editor so translators can insert a complete tag with one click and edit quoted attribute values while the surrounding markup stays highlighted.
 
+* Removed the Workflows permission from :ref:`new GitHub App registrations <code-hosting-github-app-register>`.
 * Added a choice to :ref:`connect an existing GitHub App installation to another workspace <code-hosting-github-app-connect>`.
 * Allow five minutes to assign strings to newly uploaded :ref:`screenshots` before raising an unused screenshot alert.
+* The :ref:`screenshot picker <add-existing-screenshot>` prioritizes screenshots with recognized image text matching the current source string.
 * Show the last translator and approver in the :ref:`translation editor <source-context>`.
 * Keep the original editor search when merging a translation from the :ref:`translation context <source-context>`.
+* Show a lock icon beside the path of currently locked components in :ref:`translation-history`.
 
 * Link to SSH key replacement instructions in :ref:`component diagnostics <alerts>` when Azure DevOps reports an expired key.
 * Show commit counts, occurrence totals, file-format evidence, and the last recorded translation change in the relevant :ref:`component diagnostics <alerts>`.
@@ -98,6 +107,7 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.
 * Enforced :setting:`AUTH_LOCK_ATTEMPTS` for password and :ref:`two-factor <2fa>` sign-ins even when requests arrive concurrently.
 * Protected translation file operations, :ref:`downloads <download>`, and :ref:`JavaScript localization CDN <addon-weblate.cdn.cdnjs>` extraction against races with concurrent repository updates.
 * Prevented :ref:`Mercurial <vcs-mercurial>` from using metadata in leftover Git checkouts and cleaned up remote checkouts created by failed API component validation.
@@ -129,6 +139,7 @@ Weblate 2026.12
 
 .. rubric:: Bug fixes
 
+* Generate a valid Android resource directory for Valencian by using the BCP 47 ``b+ca+valencia`` form instead of the unsupported ``values-ca@valencia``.
 * Show template validation errors when :ref:`creating a component <adding-projects>`.
 * Restored Git-tracked executable bits and empty submodule directories when importing a :ref:`project backup <projectbackup>`.
 * Isolated Git merges and rebases in temporary worktrees so conflicts leave the live checkout available for :ref:`repository operations <repository-maintenance>`.
@@ -137,6 +148,7 @@ Weblate 2026.12
 * Removed the separate upload rate limit for :http:post:`REST translation uploads </api/translations/(string:project)/(string:component)/(string:language)/file/>`.
 * Accepted quality check aliases in :ref:`flag settings <custom-checks>` and made them searchable in the flag editor.
 * Limited repository automation :ref:`alerts <alerts>` to components that own a remote repository and skipped screenshot coverage guidance for glossaries.
+* Delayed :ref:`repository browser <component-repoweb>` and :ref:`project website <project-web>` alerts for HTTP 5xx responses until failures persist for three days.
 * Applied changes to :setting:`VCS_ALLOW_SCHEMES` and the :setting:`default Git committer <DEFAULT_COMMITER_NAME>` after restarting Weblate, including for existing repositories.
 * Applied :ref:`enforced checks <enforcing-checks>` when changing a string's state through :ref:`bulk editing <bulk-edit>`.
 * Preserved draft edits and explained how to save them when submitting a :ref:`suggestion <suggestions>` with changes to a glossary explanation.
@@ -145,6 +157,7 @@ Weblate 2026.12
 
 * Preserved source strings backed by a file when :ref:`removing their last translation <component-manage_units>`.
 * Enabled adding languages from the project language list in :ref:`glossary-only projects <glossary-language-sync>`.
+* Preserved existing local repositories when concurrent :ref:`glossary synchronization <glossary-language-sync>` and component setup run on shared storage.
 * Preserved special characters in e-mail subjects for :ref:`notifications`.
 * Handled invalid configured :ref:`templates <markup>` without unhandled server errors, preserving editor access and reporting failed repository and add-on operations.
 
