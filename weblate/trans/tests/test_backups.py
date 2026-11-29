@@ -5251,6 +5251,46 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             self.assertEqual(repository.get_config("paths", "default"), component.repo)
 
     @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
+    def test_restore_mercurial_requires_does_not_load_extensions(self) -> None:
+        original = self.create_po(
+            vcs="mercurial", name="Mercurial", project=self.project
+        )
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+
+        for filename in ("requires", "store/requires"):
+            with (
+                self.subTest(filename=filename),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                requires_name = f"vcs/mercurial/.hg/{filename}"
+                archive = Path(temporary) / "backup.zip"
+                with (
+                    ZipFile(backup.filename) as source_zip,
+                    ZipFile(archive, "w") as target_zip,
+                ):
+                    self.assertIn(requires_name, source_zip.namelist())
+                    for info in source_zip.infolist():
+                        data = source_zip.read(info.filename)
+                        if info.filename == requires_name:
+                            data += b"largefiles\n"
+                        target_zip.writestr(copy(info), data)
+
+                restore = ProjectBackup(archive.as_posix())
+                restore.validate()
+                restored = restore.restore(
+                    project_name=f"Restored {filename}",
+                    project_slug=f"restored-{filename.replace('/', '-')}",
+                    user=self.user,
+                )
+                component = restored.component_set.get(slug=original.slug)
+                with self.assertRaisesRegex(
+                    RepositoryCommandError,
+                    "requires features unknown to this Mercurial: largefiles",
+                ):
+                    component.repository.status()
+
+    @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
     def test_restore_mercurial_missing_requires(self) -> None:
         original = self.create_po(
             vcs="mercurial", name="Mercurial", project=self.project

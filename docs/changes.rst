@@ -100,6 +100,7 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Disabled automatically loaded extensions in all :ref:`Mercurial <vcs-mercurial>` repositories managed by Weblate.
 * Rejected repository paths whose symlinks could not be fully resolved.
 * Prevented the :ref:`addon-weblate.gettext.django` extraction runner from importing repository Python modules.
 * Prevented internal repository URL schemes from reaching local files through Mercurial.

@@ -521,6 +521,10 @@ Mercurial subrepositories are disabled for all repository operations. A revision
 which uses :file:`.hgsub` can fail to clone, update, or commit. Convert these
 repositories to avoid subrepositories, or manage their contents outside Weblate.
 
+Mercurial's automatically loaded ``git``, ``largefiles``, and ``lfs`` extensions
+are disabled for Weblate-managed repositories. Repositories requiring these
+extensions cannot be used until their storage is converted.
+
 Mercurial repository and push URLs must use a supported remote URL scheme.
 Internal ``local:`` and ``weblate:`` values are not accepted as Mercurial paths.
 
