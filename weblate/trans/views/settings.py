@@ -536,6 +536,8 @@ def rename(request: AuthenticatedHttpRequest, path):
     obj = parse_path(request, path, (Component, Project, Category))
     try:
         if isinstance(obj, Component):
+            if not request.user.has_perm("project.edit", obj.project):
+                raise PermissionDenied
             return perform_rename(ComponentRenameForm, request, obj, "component.edit")
         if isinstance(obj, Category):
             return perform_rename(CategoryRenameForm, request, obj, "project.edit")
