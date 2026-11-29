@@ -111,13 +111,6 @@ class HgRepository(Repository):
             return match[1]
         return errormessage
 
-    @classmethod
-    def validate_remote_url(cls, url: str) -> ResolvedRepositoryURL | None:
-        # Mercurial treats URL fragments as revisions and evaluates revsets.
-        if "#" in url:
-            raise RepositoryValidationError(0, "repository_url_invalid")
-        return super().validate_remote_url(url)
-
     def is_valid(self) -> bool:
         """Check whether this is a valid repository."""
         return os.path.exists(os.path.join(self.path, ".hg", "requires"))
@@ -214,7 +207,9 @@ class HgRepository(Repository):
 
     @classmethod
     def validate_remote_url(cls, url: str) -> ResolvedRepositoryURL | None:
-        """Reject URLs that Mercurial interprets as local paths."""
+        """Reject URLs that Mercurial interprets as local paths or revsets."""
+        if "#" in url:
+            raise RepositoryValidationError(0, "repository_url_invalid")
         target = super().validate_remote_url(url)
         if urlparse(url).scheme and not url.startswith(cls.url_prefixes):
             raise RepositoryValidationError(0, "repository_url_parse_invalid")
