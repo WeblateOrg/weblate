@@ -145,9 +145,9 @@ jobs:
       with:
         python-version: '3.14'
     - name: Install apt dependencies
-      run: |
-        sudo apt update
-        sudo apt install -y graphviz
+      uses: $/.github/actions/apt-install
+      with:
+        profile: tools
     - name: Install Python dependencies
       run: uv sync --only-group docs --frozen
     - name: Restore intersphinx inventories

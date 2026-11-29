@@ -8,6 +8,43 @@ set -e -x
 
 cache_dir=${1:-"$(pwd)/build/apt-cache"}
 refresh=${2:-false}
+profile=${3-test}
+
+# Keep one package list per profile for offline, online, and refresh operations.
+case "$profile" in
+test)
+    # libgirepository-2.0-dev, libcairo-dev, gir1.2-rsvg-2.0, and
+    # gir1.2-pango-1.0 are only needed by migration tests for Weblate
+    # versions before 2026.8. Remove them once those are no longer supported.
+    set -- \
+        gettext \
+        git \
+        git-svn \
+        gnupg \
+        subversion \
+        postgresql-client-19 \
+        pkg-config \
+        libgirepository-2.0-dev \
+        libcairo-dev \
+        gir1.2-rsvg-2.0 \
+        gir1.2-pango-1.0 \
+        libxml2-dev \
+        libacl1-dev \
+        liblz4-dev \
+        libzstd-dev \
+        libxxhash-dev \
+        libxmlsec1-dev \
+        libsasl2-dev \
+        libldap2-dev \
+        libssl-dev \
+        libffi-dev
+    ;;
+tools) set -- graphviz pandoc podman ;;
+*)
+    printf 'Unknown APT package profile: %s\n' "$profile" >&2
+    exit 1
+    ;;
+esac
 
 # APT writes as root and _apt; actions/cache reads as the runner user.
 finish() {
@@ -38,55 +75,30 @@ Binary::apt::APT::Keep-Downloaded-Packages "true";
 Acquire::Retries "3";
 EOF
 
-mkdir -p /run/user/1000
-chown -R 1000:1000 /run/user/1000
+key=
+if [ "$profile" = test ]; then
+    mkdir -p /run/user/1000
+    chown -R 1000:1000 /run/user/1000
 
-# Add PostgreSQL repo
-install -d /usr/share/postgresql-common/pgdg
-key="$cache_dir/apt.postgresql.org.asc"
-if [ -s "$key" ]; then
-    install -m 644 "$key" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
-fi
-echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list
+    # Add PostgreSQL repo.
+    install -d /usr/share/postgresql-common/pgdg
+    key="$cache_dir/apt.postgresql.org.asc"
+    if [ -s "$key" ]; then
+        install -m 644 "$key" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+    fi
+    echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list
 
-# Ubuntu 26.04's Git meets our minimum version requirement. Prefer its packages
-# over the newer PPA build preinstalled on GitHub runners so git-svn matches Git.
-cat > /etc/apt/preferences.d/weblate-git << 'EOF'
+    # Ubuntu 26.04's Git meets our minimum version requirement. Prefer its packages
+    # over the newer PPA build preinstalled on GitHub runners so git-svn matches Git.
+    cat > /etc/apt/preferences.d/weblate-git << 'EOF'
 Package: git git-man git-svn
 Pin: release o=Ubuntu
 Pin-Priority: 1001
 EOF
-
-# Keep one package list for offline, online, and refresh operations.
-# libgirepository-2.0-dev, libcairo-dev, gir1.2-rsvg-2.0, and gir1.2-pango-1.0
-# are only needed by migration tests for Weblate versions before 2026.8.
-# Remove them once migrations from those versions are no longer supported.
-set -- \
-    gettext \
-    git \
-    git-svn \
-    gnupg \
-    subversion \
-    postgresql-client-19 \
-    pkg-config \
-    libgirepository-2.0-dev \
-    libcairo-dev \
-    gir1.2-rsvg-2.0 \
-    gir1.2-pango-1.0 \
-    libxml2-dev \
-    libacl1-dev \
-    liblz4-dev \
-    libzstd-dev \
-    libxxhash-dev \
-    libxmlsec1-dev \
-    libsasl2-dev \
-    libldap2-dev \
-    libssl-dev \
-    libffi-dev \
-    liblz4-dev
+fi
 
 online_prepare() {
-    if [ ! -s "$key" ]; then
+    if [ -n "$key" ] && [ ! -s "$key" ]; then
         curl --fail --location --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 \
             -o "$key.tmp" https://www.postgresql.org/media/keys/ACCC4CF8.asc || return 1
         mv "$key.tmp" "$key" || return 1
@@ -99,7 +111,7 @@ online_prepare() {
 refreshed=false
 # Preflight checks every needed archive before dpkg can change anything. Never
 # use --fix-missing here: it can silently hold back requested packages.
-if [ -s "$key" ] && apt-get install -y --allow-downgrades --no-download --download-only "$@"; then
+if { [ -z "$key" ] || [ -s "$key" ]; } && apt-get install -y --allow-downgrades --no-download --download-only "$@"; then
     apt-get install -y --allow-downgrades --no-download "$@"
     if [ "$refresh" = true ]; then
         if online_prepare "$@"; then

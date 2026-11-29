@@ -6,6 +6,9 @@ name: Install APT dependencies
 description: Install CI dependencies using an offline-first APT cache
 
 inputs:
+  profile:
+    description: Package profile to install (test or tools)
+    default: test
   save-cache:
     description: Designate this job as a cache writer on main
     default: 'false'
@@ -17,11 +20,12 @@ runs:
     id: key
     shell: bash
     env:
+      APT_PROFILE: ${{ inputs.profile }}
       INSTALLER_HASH: ${{ hashFiles('ci/apt-install') }}
     run: |
       mkdir -p "$GITHUB_WORKSPACE/build/apt-cache"
       source /etc/os-release
-      prefix="apt-v1-ubuntu-${VERSION_ID}-${RUNNER_ARCH}-${INSTALLER_HASH}-"
+      prefix="apt-v1-ubuntu-${VERSION_ID}-${RUNNER_ARCH}-${APT_PROFILE}-${INSTALLER_HASH}-"
       echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
       echo "key=${prefix}$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
   - name: Restore APT cache
@@ -36,8 +40,9 @@ runs:
     id: install
     shell: bash
     env:
+      APT_PROFILE: ${{ inputs.profile }}
       REFRESH: ${{ github.ref == 'refs/heads/main' && inputs.save-cache == 'true' && steps.cache.outputs.cache-hit != 'true' }}
-    run: sudo env GITHUB_OUTPUT="$GITHUB_OUTPUT" ./ci/apt-install "$GITHUB_WORKSPACE/build/apt-cache" "$REFRESH"
+    run: sudo env GITHUB_OUTPUT="$GITHUB_OUTPUT" ./ci/apt-install "$GITHUB_WORKSPACE/build/apt-cache" "$REFRESH" "$APT_PROFILE"
   - name: Save APT cache
     if: github.ref == 'refs/heads/main' && inputs.save-cache == 'true' && steps.cache.outputs.cache-hit != 'true' && steps.install.outputs.refreshed == 'true'
     continue-on-error: true

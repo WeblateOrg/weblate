@@ -88,28 +88,36 @@ The simple execution can look like:
 APT dependency cache
 ++++++++++++++++++++
 
-The shared APT installation action caches package indexes, downloaded packages,
-and the PGDG signing key in :file:`build/apt-cache/`. Package selection, repository
-configuration, and Git pinning remain in :file:`ci/apt-install`.
+The shared APT installation action caches package indexes and downloaded packages
+in :file:`build/apt-cache/`. The default ``test`` profile also caches the PGDG
+signing key. Package selection, repository configuration, and Git pinning are
+defined in :file:`ci/apt-install`.
 
 Installations first check that all needed packages are available locally, then
 install without downloads or an index update. Missing metadata, packages, or the
 signing key trigger online preparation with download retries. A failed local
 preflight does not run dpkg; installation errors after preflight remain fatal.
 
-Cache keys include the Ubuntu version, architecture, installer hash, and UTC ISO
-week. Older weeks with the same compatibility prefix can be restored. Only the
-Python 3.14/latest test job and the ARM lock-update job save caches, and only on
-``main``. When a writer restores an older cache, it first installs offline, then
-tries to refresh indexes and download current dependencies. Failed refreshes do
-not fail a successful installation or publish a new cache; later runs retry.
-Refreshes happen on eligible workflow runs, without a separate schedule.
+Cache keys include the Ubuntu version, architecture, package profile, installer
+hash, and UTC ISO week. Older weeks with the same compatibility prefix can be
+restored. Designated jobs save caches on ``main``:
+
+* ``test``: the Python 3.14/latest test job and the ARM lock-update job.
+* ``tools``: Build release notes saves the cache for Graphviz, Pandoc, and
+  Podman. Linkcheck, the Sphinx translation jobs, and the rootless Podman
+  smoke test share this profile.
+
+When a writer restores an older cache, it first installs offline, then tries to
+refresh indexes and download current dependencies. If the refresh fails, the
+job keeps the successful installation and a later run can retry. A new profile
+or installer revision first populates its cache from upstream repositories.
 
 Cache service failures do not prevent online installation. Cold or incomplete
 caches still require upstream repositories, and runner image updates can change
 which packages are needed. An incomplete exact-key cache cannot be overwritten;
-online fallback remains necessary until a new weekly key is generated. Other
-APT installations outside this shared action are not covered by this cache.
+online fallback remains necessary until a new weekly key is generated. This
+cache covers installations on the runner. Docker builds manage their own
+package installations.
 
 OSS Scanner verification
 ++++++++++++++++++++++++
