@@ -40,10 +40,7 @@ from weblate.accounts.forms import BaseTokenCreateForm, UserManageForm
 from weblate.accounts.models import AuditLog
 from weblate.accounts.visibility import can_view_profile
 from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, TeamMembership, User
-from weblate.auth.utils import (
-    validate_admin_team_assignment,
-    validate_team_assignable_user,
-)
+from weblate.auth.utils import validate_admin_team_assignment
 from weblate.checks.flags import Flags
 from weblate.checks.models import CHECKS
 from weblate.checks.utils import highlight_string
@@ -5367,6 +5364,8 @@ class SavedSearchForm(forms.ModelForm):
 
 
 class ProjectTokenCreateForm(BaseTokenCreateForm):
+    bot_category = PROJECT_BOT
+
     def __init__(self, project, *args, **kwargs) -> None:
         self.project = project
         super().__init__(*args, **kwargs)

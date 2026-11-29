@@ -1405,10 +1405,10 @@ def user_avatar(request: AuthenticatedHttpRequest, user: str, size: int | str):
             f"{settings.STATIC_URL.rstrip('/')}/state/ghost.svg", permanent=True
         )
     # Bot and anonymous accounts
-    if not email or (email.startswith("noreply") and email.endswith("@weblate.org")):
+    if avatar_user.is_internal or not email or email.startswith("noreply+"):
         return redirect(get_fallback_avatar_url(avatar_size), permanent=True)
-    # Project API tokens
-    if email.endswith("@bots.noreply.weblate.org"):
+    # Project and Site wide API tokens
+    if avatar_user.is_project_api_token_bot or avatar_user.is_site_api_token_bot:
         return redirect(get_fallback_avatar_url(avatar_size, "api"), permanent=True)
 
     response = HttpResponse(

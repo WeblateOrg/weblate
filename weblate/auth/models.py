@@ -37,14 +37,19 @@ from django.utils.translation import gettext, gettext_lazy, pgettext
 
 from weblate.auth.data import (
     ACL_GROUPS,
+    ANONYMOUS_USER,
     GLOBAL_PERM_NAMES,
+    INTERNAL_BOT,
     PERMISSION_NAMES,
+    PROJECT_BOT,
+    REGULAR_USER,
     ROLES,
     SELECTION_ALL,
     SELECTION_ALL_PROTECTED,
     SELECTION_ALL_PUBLIC,
     SELECTION_COMPONENT_LIST,
     SELECTION_MANUAL,
+    SITE_BOT,
     WORKSPACE_SCOPED_PERM_NAMES,
 )
 from weblate.auth.permissions import (
@@ -914,7 +919,7 @@ def sync_internal_bot_emails(sender, **kwargs) -> None:
     if using is not None and not router.allow_migrate_model(using, User):
         return
 
-    queryset = User.objects.filter(is_bot=True, username__contains=":").order_by("pk")
+    queryset = User.objects.filter(is_bot=True, category=INTERNAL_BOT).order_by("pk")
     if using is not None:
         queryset = queryset.using(using)
 
@@ -974,6 +979,7 @@ class UserManager(BaseUserManager["User"]):
                     "email": format_internal_bot_email(scope, name),
                     "is_active": False,
                     "password": make_password(None),
+                    "category": INTERNAL_BOT,
                 },
             )[0]
             cached[username] = user
@@ -1250,6 +1256,19 @@ class User(AbstractBaseUser):
             "The user is granted all permissions included in membership of these teams."
         ),
     )
+    category = models.IntegerField(
+        gettext_lazy("Category"),
+        default=REGULAR_USER,
+        db_index=True,
+        choices=(
+            (REGULAR_USER, gettext_lazy("Regular user")),
+            (ANONYMOUS_USER, gettext_lazy("Anonymous user")),
+            (INTERNAL_BOT, gettext_lazy("Internal bot")),
+            (PROJECT_BOT, gettext_lazy("Project bot")),
+            (SITE_BOT, gettext_lazy("Site bot")),
+        ),
+        help_text=gettext_lazy("The category of the user."),
+    )
 
     objects = UserManager.from_queryset(UserQuerySet)()
     _audit_state: AuditState | None = None
@@ -1428,11 +1447,19 @@ class User(AbstractBaseUser):
 
     @cached_property
     def is_anonymous(self):
-        return self.username == settings.ANONYMOUS_USER_NAME
+        return self.category == ANONYMOUS_USER
 
     @cached_property
     def is_internal(self):
-        return self.is_anonymous or (self.is_bot and ":" in self.username)
+        return self.is_anonymous or self.category == INTERNAL_BOT
+
+    @property
+    def is_site_api_token_bot(self) -> bool:
+        return self.category == SITE_BOT
+
+    @property
+    def is_project_api_token_bot(self) -> bool:
+        return self.category == PROJECT_BOT
 
     @property
     def is_anonymized(self) -> bool:
@@ -1447,22 +1474,9 @@ class User(AbstractBaseUser):
         """Protect internal and anonymized accounts and prevent bot self-edits."""
         return self.is_internal or self.is_anonymized or (self.is_bot and self == actor)
 
-    def _has_generated_token_identity(self, username_prefix: str) -> bool:
-        return (
-            self.is_bot
-            and self.username.lower().startswith(username_prefix)
-            and (self.email or "").lower().endswith(BOT_NOREPLY_EMAIL_SUFFIX.lower())
-        )
-
-    @property
-    def is_site_api_token_bot(self) -> bool:
-        return self._has_generated_token_identity(SITE_BOT_USERNAME_PREFIX)
-
     @property
     def protected_account_fields(self) -> tuple[str, ...]:
-        if self.is_site_api_token_bot or self._has_generated_token_identity(
-            PROJECT_BOT_USERNAME_PREFIX
-        ):
+        if self.is_site_api_token_bot or self.is_project_api_token_bot:
             return ("username", "email", "is_bot")
         return ()
 

@@ -362,3 +362,11 @@ ACL_GROUPS = {
     ): "Automatic translation",
     pgettext_noop("Per-project access-control team name", "VCS"): "Manage repository",
 }
+
+
+# user categories
+REGULAR_USER = 0
+ANONYMOUS_USER = 1
+INTERNAL_BOT = 2
+PROJECT_BOT = 3
+SITE_BOT = 4

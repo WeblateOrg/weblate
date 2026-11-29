@@ -15,6 +15,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from weblate.accounts.forms import BaseTokenCreateForm, EmailField, UserManageForm
 from weblate.accounts.models import AuditLog
+from weblate.auth.data import SITE_BOT
 from weblate.auth.models import SITE_BOT_USERNAME_PREFIX, Group, TeamMembership, User
 from weblate.auth.utils import (
     prefetch_membership_limit_languages,
@@ -244,6 +245,7 @@ def sitewide_teams_queryset() -> QuerySet[Group]:
 
 
 class SiteTokenCreateForm(BaseTokenCreateForm):
+    bot_category = SITE_BOT
     teams = forms.ModelMultipleChoiceField(
         queryset=Group.objects.none(),
         widget=forms.CheckboxSelectMultiple,
