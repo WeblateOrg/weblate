@@ -7107,6 +7107,15 @@ class VCSSubversionBranchTest(VCSSubversionTest):
 
 
 class MercurialFilePatternTest(SimpleTestCase):
+    def test_empty_file_argument_is_rejected_before_commit(self) -> None:
+        repository = object.__new__(HgRepository)
+        with (
+            patch.object(repository, "execute") as execute,
+            self.assertRaises(ValueError),
+        ):
+            repository.commit("message", files=[""])
+        execute.assert_not_called()
+
     def test_file_arguments_are_anchored(self) -> None:
         filename = "listfile:/private/key"
         self.assertEqual(HgRepository.get_file_argument(filename), f"./{filename}")

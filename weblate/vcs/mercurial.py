@@ -349,6 +349,9 @@ class HgRepository(Repository):
     @staticmethod
     def get_file_argument(path: str) -> str:
         """Anchor a path so Mercurial parses it as a literal file name."""
+        if not path:
+            msg = "Mercurial file path can not be empty."
+            raise ValueError(msg)
         return os.path.join(os.curdir, path)
 
     def needs_commit(self, filenames: list[str] | None = None) -> bool:
