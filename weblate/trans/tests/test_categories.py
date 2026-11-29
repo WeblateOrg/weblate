@@ -360,6 +360,14 @@ class CategoriesTest(ViewTestCase):
             ValidationError, "Repository path for this category is not valid."
         ):
             subcategory.full_clean()
+        existing_subcategory = Category.objects.create(
+            project=self.project, category=category, name="Other", slug="other"
+        )
+        existing_subcategory.slug = "linked"
+        with self.assertRaisesMessage(
+            ValidationError, "Repository path for this category is not valid."
+        ):
+            existing_subcategory.full_clean()
         nested = Component(
             project=self.project, category=subcategory, name="Nested", slug="nested"
         )

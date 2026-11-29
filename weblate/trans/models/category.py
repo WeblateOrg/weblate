@@ -36,6 +36,7 @@ from weblate.trans.mixins import (
     ComponentCategoryMixin,
     LockMixin,
     PathMixin,
+    RepositoryPathError,
 )
 from weblate.trans.models.audit import should_track_field
 from weblate.trans.validators import validate_check_flags, validate_enforced_checks
@@ -512,7 +513,12 @@ class Category(
                 validate_component_project_move(
                     self.all_components.values_list("pk", flat=True)
                 )
-            self.check_rename(old, validate=True)
+            try:
+                self.check_rename(old, validate=True)
+            except RepositoryPathError as error:
+                raise ValidationError(
+                    {"slug": gettext("Repository path for this category is not valid.")}
+                ) from error
 
     def validate_create_path(self) -> None:
         try:
