@@ -10786,6 +10786,32 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
 
 
 class ComponentCheckoutAPITest(APIBaseTest):
+    def test_remote_component_create_rejects_symlinked_destination(self) -> None:
+        self.grant_perm_to_user("project.edit", project=self.project)
+        self.user.clear_permissions_cache()
+        path = Path(self.project.full_path, "symlinked-component")
+        path.symlink_to(self.component.full_path, target_is_directory=True)
+
+        with patch("weblate.vcs.git.GitRepository._clone") as clone:
+            response = self.do_request(
+                "api:project-components",
+                self.project_kwargs,
+                method="post",
+                code=400,
+                request={
+                    "name": "Symlinked component",
+                    "slug": path.name,
+                    "vcs": "git",
+                    "repo": self.format_test_repo_url(self.git_repo_path),
+                    "filemask": "po/*.po",
+                    "file_format": "po",
+                    "new_lang": "none",
+                },
+            )
+        clone.assert_not_called()
+        self.assertEqual(response.data["errors"][0]["attr"], "slug")
+        self.assertTrue(path.is_symlink())
+
     def test_failed_checkout_validation_preserves_new_category_path(self) -> None:
         component = Component(project=self.project, slug="new-category")
         path = Path(component.full_path)

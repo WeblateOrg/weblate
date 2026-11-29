@@ -93,6 +93,7 @@ from weblate.trans.inherited_settings import (
     INHERITABLE_COMPONENT_SETTINGS,
     apply_create_inheritance_defaults,
 )
+from weblate.trans.mixins import RepositoryPathError
 from weblate.trans.models import (
     Alert,
     Announcement,
@@ -2638,9 +2639,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
         self, component: Component
     ) -> Generator[None, None, None]:
         """Clean up a checkout created by failed remote repository validation."""
-        parent = component.category or component.project
-        path = os.path.join(parent.full_path, component.slug)
-        with component.repository.lock.hold_before_recovery():
+        try:
+            parent = component.category or component.project
+            path = os.path.join(parent.full_path, component.slug)
+            repository = component.repository
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
+        with repository.lock.hold_before_recovery():
             existed = os.path.lexists(path) or self.repository_path_is_owned(component)
             try:
                 yield
