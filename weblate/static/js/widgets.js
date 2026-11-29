@@ -32,10 +32,21 @@ document.addEventListener("DOMContentLoaded", () => {
     translationStatus,
   ) {
     if (codeLanguage === "html") {
+      function safeHttpUrl(value) {
+        try {
+          const url = new URL(value, window.location.href);
+          return url.protocol === "http:" || url.protocol === "https:"
+            ? url.href
+            : "";
+        } catch {
+          return "";
+        }
+      }
+
       const link = document.createElement("a");
-      link.href = engageUrl;
+      link.href = safeHttpUrl(engageUrl);
       const image = document.createElement("img");
-      image.src = widgetUrl;
+      image.src = safeHttpUrl(widgetUrl);
       image.alt = translationStatus;
       link.append(image);
       return link.outerHTML;
