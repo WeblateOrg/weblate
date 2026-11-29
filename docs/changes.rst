@@ -100,6 +100,7 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Kept stale repository cleanup inside managed checkouts and prevented it from walking symlinked directories.
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
 * Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.
