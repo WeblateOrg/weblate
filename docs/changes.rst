@@ -100,6 +100,8 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Kept the repository locked while the :ref:`addon-weblate.generate.generate` add-on writes files during installation.
+
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
 * Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.
