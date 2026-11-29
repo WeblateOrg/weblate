@@ -5549,7 +5549,7 @@ class MachinerySessionAPITest(APIBaseTest):
         self.assertEqual(self.client.get(exclusion_detail).status_code, 200)
 
 
-class ProjectAPITest(APIBaseTest):
+class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
     def test_language_aliases_validate_destination(self) -> None:
         self.grant_perm_to_user("project.edit", project=self.project)
         self.user.clear_permissions_cache()
@@ -7952,6 +7952,34 @@ class ProjectAPITest(APIBaseTest):
             request={"slug": "new-slug"},
         )
         self.assertEqual(response.data["slug"], "new-slug")
+
+    def test_patch_slug_repository_locked(self) -> None:
+        lock_error = WeblateLockTimeoutError(
+            "repository locked", lock=self.component.repository.lock.lock_object
+        )
+        with patch.object(RepositoryLock, "__enter__", side_effect=lock_error):
+            # Changes not moving the storage do not need the repository
+            self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                superuser=True,
+                format="json",
+                request={"web": "https://example.com/"},
+            )
+            response = self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                superuser=True,
+                code=423,
+                format="json",
+                request={"slug": "new-slug"},
+            )
+        self.assertEqual(response.data["errors"][0]["code"], "repository-locked")
+        project = Project.objects.get(pk=self.component.project.pk)
+        self.assertEqual(project.web, "https://example.com/")
+        self.assertEqual(project.slug, "test")
 
     def test_patch_translation_memory_settings(self) -> None:
         response = self.do_request(
@@ -25156,6 +25184,33 @@ class CategoryAPITest(APIBaseTest):
             superuser=True,
             request={"slug": "test-unused"},
         )
+
+    def test_rename_repository_locked(self) -> None:
+        response = self.api_create_category()
+        category = Category.objects.get(pk=response.data["id"])
+        Component.objects.filter(pk=self.component.pk).update(category=category)
+        lock_error = WeblateLockTimeoutError(
+            "repository locked", lock=self.component.repository.lock.lock_object
+        )
+        with patch.object(RepositoryLock, "__enter__", side_effect=lock_error):
+            # Changes not moving the storage do not need the repository
+            self.do_request(
+                response.data["url"],
+                method="patch",
+                superuser=True,
+                request={"name": "Renamed category"},
+            )
+            response = self.do_request(
+                response.data["url"],
+                method="patch",
+                superuser=True,
+                request={"slug": "locked-category"},
+                code=423,
+            )
+        self.assertEqual(response.data["errors"][0]["code"], "repository-locked")
+        category.refresh_from_db()
+        self.assertEqual(category.name, "Renamed category")
+        self.assertEqual(category.slug, "category-test")
 
     def test_component(self) -> None:
         response = self.api_create_category()
