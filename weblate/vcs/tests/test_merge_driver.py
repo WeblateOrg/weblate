@@ -24,7 +24,8 @@ class GettextPOMergeDriverTest(SimpleTestCase):
             binaries.mkdir()
             for name in ("mktemp", "cat", "rm", "grep", "sed"):
                 executable = shutil.which(name)
-                self.assertIsNotNone(executable)
+                if executable is None:
+                    self.fail(f"Missing required executable: {name}")
                 (binaries / name).symlink_to(executable)
             git = binaries / "git"
             git.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
