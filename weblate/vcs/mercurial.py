@@ -14,6 +14,7 @@ from configparser import RawConfigParser
 from pathlib import Path
 from shutil import which
 from typing import TYPE_CHECKING, ClassVar, cast
+from urllib.parse import urlparse
 
 from django.conf import settings
 from django.utils.translation import gettext, gettext_lazy
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
 
     from django_stubs_ext import StrOrPromise
 
+    from weblate.utils.validators import ResolvedRepositoryURL
     from weblate.vcs.base import RawCommitInfo, RemoteOperation, RepositoryRecoveryEvent
 
 
@@ -81,6 +83,12 @@ class HgRepository(Repository):
     ref_to_remote: ClassVar[str] = "head() and branch(.) and not closed() - ."
     ref_from_remote: ClassVar[str] = "outgoing()"
     remote_revset_markers: ClassVar[tuple[str, ...]] = ("remote(", "outgoing(")
+    url_prefixes: ClassVar[tuple[str, ...]] = (
+        "file://",
+        "http://",
+        "https://",
+        "ssh://",
+    )
 
     @staticmethod
     def sanitize_error_message(errormessage: str) -> str:
@@ -182,6 +190,14 @@ class HgRepository(Repository):
     def check_config(self) -> None:
         """Check VCS configuration."""
         self.set_config_values(("ui", "ssh", SSH_WRAPPER.filename.as_posix()))
+
+    @classmethod
+    def validate_remote_url(cls, url: str) -> ResolvedRepositoryURL | None:
+        """Reject URLs that Mercurial interprets as local paths."""
+        target = super().validate_remote_url(url)
+        if urlparse(url).scheme and not url.startswith(cls.url_prefixes):
+            raise RepositoryValidationError(0, "repository_url_parse_invalid")
+        return target
 
     def _clone(self, source: str, target: str, branch: str) -> None:
         """Clone repository."""

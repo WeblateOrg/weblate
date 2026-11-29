@@ -1496,7 +1496,8 @@ class ProjectBackup:
         )
         for field in ("repo", "push"):
             url = getattr(component_object, field)
-            if not url:
+            # Repository links are resolved on restore, not passed to the VCS
+            if not url or (field == "repo" and component_object.is_repo_link):
                 continue
             try:
                 component_object.repository_class.validate_remote_url(url)

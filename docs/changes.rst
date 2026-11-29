@@ -100,6 +100,8 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Prevented internal repository URL schemes from reaching local files through Mercurial.
+
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
 * Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.
