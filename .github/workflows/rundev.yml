@@ -86,10 +86,12 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
+    - name: Install apt dependencies
+      uses: $/.github/actions/apt-install
+      with:
+        profile: tools
     - name: Prepare rootless Podman
       run: |
-        sudo apt-get update
-        sudo apt-get install -y podman
         # Allow Podman to stop pasta on Ubuntu 26.04 (actions/runner-images#15182).
         pasta_profile=/etc/apparmor.d/usr.bin.pasta
         if [[ -f "$pasta_profile" ]] && ! grep -Eq '^[[:space:]]*signal \(receive\) set=\(term\) peer=podman,[[:space:]]*(#.*)?$' "$pasta_profile"; then
