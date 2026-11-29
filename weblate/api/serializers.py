@@ -3005,6 +3005,14 @@ class ComponentSerializer(RemovableSerializer[Component]):
     def validate_local_from_component_instance(
         instance: Component, source_component: Component
     ) -> None:
+        try:
+            # This creation path skips model validation and its path check.
+            # ruff: ignore[useless-expression]
+            instance.full_path
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
         instance.clean_model_settings()
         validation_instance = copy(instance)
         validation_instance.linked_component = source_component

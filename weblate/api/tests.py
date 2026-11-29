@@ -10786,6 +10786,27 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
 
 
 class ComponentCheckoutAPITest(APIBaseTest):
+    def test_component_copy_rejects_symlinked_destination(self) -> None:
+        path = Path(self.project.full_path, "symlinked-copy")
+        path.symlink_to(self.component.full_path, target_is_directory=True)
+
+        response = self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=400,
+            superuser=True,
+            format="json",
+            request={
+                "name": "Symlinked copy",
+                "slug": path.name,
+                "from_component": self.component.pk,
+            },
+        )
+        self.assertEqual(response.data["errors"][0]["attr"], "slug")
+        self.assertTrue(path.is_symlink())
+        self.assertFalse(Component.objects.filter(slug=path.name).exists())
+
     def test_uploaded_component_rejects_symlinked_destination(self) -> None:
         for upload_field, fixture, file_format in (
             ("docfile", TEST_DOC, "html"),
