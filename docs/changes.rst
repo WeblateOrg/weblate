@@ -1,13 +1,3 @@
-Weblate 2026.12.1
------------------
-
-*Not yet released.*
-
-.. rubric:: New features
-
-* Gitea, Forgejo, and Codeberg sign-in now refreshes verified secondary e-mail addresses from the provider; see :ref:`gitea_auth`.
-
-
 Weblate 2026.12
 ---------------
 
@@ -27,6 +17,7 @@ Weblate 2026.12
 * Added staged :ref:`libre-hosting-cleanup` with advance notice and a 30-day trial.
 * Added :ref:`background task tracking <api-background-operations>` for creating translations and deleting translations, components, and categories through the API.
 * Added staged :ref:`libre-hosting-cleanup` on Hosted Weblate with advance notice and a 30-day trial.
+* Gitea, Forgejo, and Codeberg sign-in now refreshes verified secondary e-mail addresses from the provider; see :ref:`gitea_auth`.
 
 .. rubric:: Improvements
 
