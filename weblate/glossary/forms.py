@@ -119,6 +119,6 @@ class TermForm(NewBilingualGlossaryUnitForm, forms.ModelForm):
     def as_kwargs(self) -> NewUnitParams:
         result = super().as_kwargs()
         if self.cleaned_data["translation"].is_source:
-            result["target"] = result["source"]
+            result["target"] = None
         result["skip_existing"] = bool(self.cleaned_data.get("terminology"))
         return result

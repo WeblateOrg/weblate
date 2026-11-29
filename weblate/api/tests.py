@@ -19897,6 +19897,46 @@ class TranslationAPITest(APIBaseTest):
             {"Source3", ""},
         )
 
+    def test_add_bilingual_source_target_permissions(self) -> None:
+        self.component.manage_units = True
+        self.component.save(update_fields=["manage_units"])
+        self.grant_perm_to_user("unit.add", project=self.project)
+        WorkflowSetting.objects.create(
+            project=self.project,
+            language=Language.objects.get(code="cs"),
+            restrict_direct_editing=True,
+        )
+        self.user.clear_permissions_cache()
+        source_kwargs = {**self.translation_kwargs, "language__code": "en"}
+
+        response = self.do_request(
+            "api:translation-units",
+            source_kwargs,
+            method="post",
+            request={"source": ["Restricted"], "target": ["Target"]},
+            format="json",
+            code=400,
+        )
+        self.assertIn("Czech", str(response.data))
+        self.assertFalse(Unit.objects.filter(source="Restricted").exists())
+
+        self.do_request(
+            "api:translation-units",
+            source_kwargs,
+            method="post",
+            request={"source": ["Untranslated"], "target": [""]},
+            format="json",
+            code=200,
+        )
+        self.assertEqual(
+            set(
+                Unit.objects.filter(source="Untranslated").values_list(
+                    "target", flat=True
+                )
+            ),
+            {"Untranslated", ""},
+        )
+
     def test_add_plural(self) -> None:
         # Add to bilingual
         self.component.manage_units = True
