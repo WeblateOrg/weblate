@@ -6,14 +6,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from crispy_forms.layout import HTML, Div, Field, Fieldset, LayoutObject
+from crispy_forms.layout import Div, Field, Fieldset, LayoutObject
 from crispy_forms.utils import TEMPLATE_PACK, render_field
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.forms.models import ModelChoiceIterator
 from django.template.loader import render_to_string
-from django.utils.html import format_html
 from django.utils.text import normalize_newlines
 from django.utils.translation import gettext, gettext_lazy
 
@@ -51,7 +50,13 @@ class FormFieldGroup:
         description_id = f"{form[self.fields[0]].auto_id}_scope"
         return Fieldset(
             self.title,
-            HTML(format_html('<p id="{}">{}</p>', description_id, self.description)),
+            ContextDiv(
+                template="snippets/form-description.html",
+                context={
+                    "description_id": description_id,
+                    "description": self.description,
+                },
+            ),
             *fields,
             aria_describedby=description_id,
         )

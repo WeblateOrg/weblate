@@ -1792,6 +1792,12 @@ class SettingsTest(ReusableViewTestCase):
         url = reverse("settings", kwargs={"path": projlang.get_url_path()})
         response = self.client.get(url)
         self.assertContains(response, "Settings")
+        self.assertContains(
+            response,
+            '<p id="workflow-enable-hint" class="text-muted">'
+            "Turn on customization above to change these settings.</p>",
+            html=True,
+        )
         response = self.client.post(
             url,
             {

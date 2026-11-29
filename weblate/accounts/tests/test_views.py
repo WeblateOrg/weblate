@@ -2295,14 +2295,30 @@ class ProfileTest(FixtureTestCase):
         self.assertNotContains(response, "Project: Test")
         self.assertNotContains(response, "Component: Test/Test")
 
-    def test_subscription_component_name_is_not_template_source(self) -> None:
-        self.component.name = "{{ user.username }}"
+    def test_subscription_scope_names_render_as_text(self) -> None:
+        self.project.name = "Project & <name>"
+        self.project.save(update_fields=["name"])
+        self.component.name = "{{ user.username }} & <name>"
         self.component.save(update_fields=["name"])
-        response = self.client.get(
-            reverse("profile"), {"notify_component": self.component.pk}
-        )
-        self.assertContains(response, "&#123;&#123; user.username }}")
-        self.assertNotContains(response, f"Component: Test/{self.user.username}")
+        for parameter, pk, name in (
+            ("notify_project", self.project.pk, "Project &amp; &lt;name&gt;"),
+            (
+                "notify_component",
+                self.component.pk,
+                "Project &amp; &lt;name&gt;/{{ user.username }} &amp; &lt;name&gt;",
+            ),
+        ):
+            with self.subTest(scope=parameter):
+                response = self.client.get(reverse("profile"), {parameter: pk})
+                self.assertContains(
+                    response,
+                    f"You will receive a notification for every such event in {name}.",
+                )
+                self.assertContains(
+                    response,
+                    "You will only receive these notifications for your "
+                    f"translated languages in {name}.",
+                )
 
     def test_subscription_hides_inaccessible_scopes(self) -> None:
         self.project.name = "PRIVATE_TEST_PROJECT_12345"

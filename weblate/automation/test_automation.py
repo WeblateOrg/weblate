@@ -2335,8 +2335,12 @@ class AutomationTest(ReusableComponentTestCase):
         self.assertLess(translation, rendered.index('name="add_translation_flags"'))
         self.assertLess(rendered.index('name="remove_translation_flags"'), labels)
         self.assertLess(labels, rendered.index('name="add_labels"'))
-        self.assertIn(
-            'aria-describedby="id_automation_settings_weblate_bulk_edit_add_flags_scope"',
+        description_id = "id_automation_settings_weblate_bulk_edit_add_flags_scope"
+        self.assertIn(f'aria-describedby="{description_id}"', rendered)
+        self.assertInHTML(
+            f'<p id="{description_id}">'
+            "Flags are set on the source strings corresponding to your filter "
+            "results and apply to their translations in every language.</p>",
             rendered,
         )
 
