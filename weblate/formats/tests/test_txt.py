@@ -85,14 +85,16 @@ class AppStoreWritePathTest(SimpleTestCase):
             store = AppStoreFormat(str(base), file_validator=validate)
             (base / "changelogs").symlink_to(outside, target_is_directory=True)
             target = outside / "title.txt"
-            target.write_text("keep", encoding="utf-8")
             unit = TextItem("changelogs/title.txt", 1, "")
-            unit.needs_save = True
-            store.store.units.append(unit)
-
-            with self.assertRaises(ValidationError):
-                store.save()
-            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
+            for exists in (True, False):
+                with self.subTest(exists=exists):
+                    if exists:
+                        target.write_text("keep", encoding="utf-8")
+                    with self.assertRaises(ValidationError):
+                        store.delete_unit(unit)
+                    if exists:
+                        self.assertEqual(target.read_text(encoding="utf-8"), "keep")
+                        target.unlink()
 
 
 class AppStoreFormatTest(BaseFormatTest):
