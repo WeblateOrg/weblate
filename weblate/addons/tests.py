@@ -5335,6 +5335,41 @@ msgstr ""
                 addon.alerts[-1].get("output", ""),
             )
 
+    def test_sphinx_does_not_import_include_parser(self) -> None:
+        if find_command("sphinx-build") is None:
+            self.skipTest("sphinx-build is not installed")
+
+        self.component.new_base = "docs/locales/docs.pot"
+        source_dir = Path(self.component.full_path) / "docs"
+        source_dir.mkdir(parents=True, exist_ok=True)
+        marker = source_dir / "imported.txt"
+        (source_dir / "repository_parser.py").write_text(
+            "from pathlib import Path\n\n"
+            "from docutils.parsers.rst import Parser\n\n"
+            'Path(__file__).with_name("imported.txt").touch()\n',
+            encoding="utf-8",
+        )
+        # Importing Weblate adds the working directory to the Python path
+        (source_dir / "index.rst").write_text(
+            "Heading\n=======\n\n"
+            ".. include:: missing.rst\n   :parser: weblate.missing\n\n"
+            ".. include:: missing.rst\n   :parser: repository_parser\n",
+            encoding="utf-8",
+        )
+
+        addon = SphinxAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={"interval": "weekly", "normalize_header": False},
+        )
+
+        with patch.object(SphinxAddon, "validate_repository_tree", return_value=True):
+            result = addon.execute_update(self.component, "", [])
+
+        self.assertTrue(result, addon.alerts)
+        self.assertFalse(marker.exists())
+
     def test_sphinx_emits_relative_source_references(self) -> None:
         if find_command("sphinx-build") is None:
             self.skipTest("sphinx-build is not installed")

@@ -100,6 +100,7 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Disabled repository-controlled reStructuredText parser imports during Sphinx extraction and checks.
 * Kept the repository locked while the :ref:`addon-weblate.generate.generate` add-on writes files during installation.
 * Escaped template syntax in notification settings help built from project and component names.
 
