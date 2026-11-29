@@ -16,7 +16,12 @@ from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 
 from weblate.formats.tests.test_formats import BaseFormatTest
-from weblate.formats.txt import AppStoreFormat, AppStoreParser, MultiparserError, TextItem
+from weblate.formats.txt import (
+    AppStoreFormat,
+    AppStoreParser,
+    MultiparserError,
+    TextItem,
+)
 from weblate.lang.models import Language
 from weblate.trans.tests.utils import get_test_file
 
@@ -66,7 +71,13 @@ class AppStoreWritePathTest(SimpleTestCase):
 
             with self.assertRaises(ValidationError):
                 store.save()
-            self.assertFalse((outside / "title.txt").exists())
+            target = outside / "title.txt"
+            self.assertFalse(target.exists())
+
+            target.write_text("keep", encoding="utf-8")
+            with self.assertRaises(ValidationError):
+                store.save()
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
 
     def test_delete_rejects_symlinked_destination_directory(self) -> None:
         with TemporaryDirectory() as directory:
