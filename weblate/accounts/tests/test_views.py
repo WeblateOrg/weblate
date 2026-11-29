@@ -2301,7 +2301,7 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(
             reverse("profile"), {"notify_component": self.component.pk}
         )
-        self.assertContains(response, "&#123;{ user.username }}")
+        self.assertContains(response, "&#123;&#123; user.username }}")
         self.assertNotContains(response, f"Component: Test/{self.user.username}")
 
     def test_subscription_hides_inaccessible_scopes(self) -> None:
