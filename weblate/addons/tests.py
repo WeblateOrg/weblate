@@ -6009,6 +6009,41 @@ msgstr ""
         self.assertIn("stats/cs.json", commit)
         self.assertIn('"translated": 25', commit)
 
+    def test_generate_install_holds_repository_lock(self) -> None:
+        addon = GenerateFileAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "filename": "stats/{{ language_code }}.json",
+                "template": "{{ stats.translated_percent }}",
+            },
+        )
+        repository = self.component.repository
+        locked: list[bool] = []
+        render_repo_filename = addon.render_repo_filename
+        write_repo_file = addon.write_repo_file
+
+        def checked_render(*args, **kwargs):
+            locked.append(repository.lock.is_locked)
+            return render_repo_filename(*args, **kwargs)
+
+        def checked_write(*args, **kwargs):
+            locked.append(repository.lock.is_locked)
+            return write_repo_file(*args, **kwargs)
+
+        # The filename is validated against the checkout and then written, so
+        # a concurrent repository update must not get in between.
+        with (
+            patch.object(addon, "render_repo_filename", side_effect=checked_render),
+            patch.object(addon, "write_repo_file", side_effect=checked_write),
+        ):
+            self.assertIsNone(addon.post_install(self.component, True))
+        self.assertTrue(locked)
+        self.assertNotIn(False, locked)
+        self.assertFalse(repository.lock.is_locked)
+        self.assertTrue((Path(self.component.full_path) / "stats" / "cs.json").exists())
+
     def test_generate_render_failure_preserves_destination(self) -> None:
         addon = GenerateFileAddon.create(
             acting_user=get_test_actor(self),
