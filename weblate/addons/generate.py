@@ -189,13 +189,14 @@ class GenerateFileAddon(
         if self.configuration["scope"] == "component":
             return self.sync_component(component)
         result = None
-        for translation in component.translation_set.exclude(
-            language_id=cast("int", component.source_language_id)
-        ).iterator():
-            outcome = self.pre_commit(translation, "", store_hash, activity_log_id)
-            if result is None and outcome is not None:
-                result = outcome
-        self.commit_and_push(component)
+        with component.repository.lock:
+            for translation in component.translation_set.exclude(
+                language_id=cast("int", component.source_language_id)
+            ).iterator():
+                outcome = self.pre_commit(translation, "", store_hash, activity_log_id)
+                if result is None and outcome is not None:
+                    result = outcome
+            self.commit_and_push(component)
         return result
 
 

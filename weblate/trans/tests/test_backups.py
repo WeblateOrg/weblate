@@ -296,7 +296,7 @@ class BackupErrorFormattingTest(SimpleTestCase):
         )
 
 
-class BackupsTest(ReusableViewTestCase):
+class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods]
     CREATE_GLOSSARIES: bool = True
 
     def setUp(self) -> None:
@@ -4186,6 +4186,46 @@ class BackupsTest(ReusableViewTestCase):
             ),
         ):
             ProjectBackup(filename).validate()
+
+    def test_restore_allows_backend_repository_link(self) -> None:
+        filename = self.write_tampered_component_backup(
+            component_updates={"vcs": "mercurial"},
+            repo="weblate://missing-project/missing-component",
+        )
+        with remove_file_after(filename):
+            ProjectBackup(filename).validate()
+
+    def test_restore_rejects_backend_local_path_urls(self) -> None:
+        for url in (
+            "weblate://project/component/../../../repo",
+            "HTTPS://public.example/../../repo",
+        ):
+            with self.subTest(url=url):
+                filename = self.write_tampered_component_backup(
+                    component_updates={"vcs": "mercurial"},
+                    repo="https://public.example/repo",
+                    push=url,
+                )
+                with (
+                    remove_file_after(filename),
+                    override_settings(
+                        VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
+                    ),
+                    patch(
+                        "weblate.utils.outbound.socket.getaddrinfo",
+                        side_effect=resolve_private_example,
+                    ),
+                    self.assertRaises(ValidationError) as error,
+                ):
+                    ProjectBackup(filename).validate()
+                self.assertEqual(
+                    error.exception.message_dict,
+                    {
+                        "push": [
+                            "Could not validate repository URL: Could not parse URL."
+                        ]
+                    },
+                )
 
     def test_restore_rejects_invalid_revision_before_project_creation(self) -> None:
         for field in ("local_revision", "remote_revision"):

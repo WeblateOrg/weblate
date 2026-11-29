@@ -1063,6 +1063,30 @@ class RepoURLValidationTestCase(SimpleTestCase):
         with override_settings(VCS_ALLOW_SCHEMES={"https", "ssh", "file"}):
             validate_repo_url("weblate://home/weblate")
 
+    def test_local(self) -> None:
+        with override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"}):
+            validate_repo_url("local:")
+
+    def test_internal_scheme_rejected(self) -> None:
+        for scheme, url in (
+            ("local", "local:/../../home/weblate"),
+            ("local", "local://home/weblate"),
+            ("local", "local:home/weblate"),
+            ("local", "LOCAL:"),
+            ("weblate", "weblate:/../../home/weblate"),
+            ("weblate", "weblate:home/weblate"),
+            ("weblate", "WEBLATE://home/weblate"),
+        ):
+            with (
+                self.subTest(url=url),
+                override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"}),
+                self.assertRaisesMessage(
+                    ValidationError,
+                    f"Fetching VCS repository using {scheme} is not allowed.",
+                ),
+            ):
+                validate_repo_url(url)
+
     @patch(
         "weblate.utils.outbound.socket.getaddrinfo",
         return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
