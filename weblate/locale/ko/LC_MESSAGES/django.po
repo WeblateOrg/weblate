@@ -25,7 +25,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-11-26 19:18-0600\n"
-"PO-Revision-Date: 2026-11-27 17:28+0000\n"
+"PO-Revision-Date: 2026-11-30 03:51+0000\n"
 "Last-Translator: Hyeonjeong Lee <hayden@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Korean <https://hosted.weblate.org/projects/weblate/"
 "application/ko/>\n"
@@ -1073,8 +1073,6 @@ msgid ""
 "a translation."
 msgstr ""
 
-#, fuzzy
-#| msgid "Contributors"
 msgid "Contributor"
 msgstr "기여자"
 
@@ -3697,10 +3695,8 @@ msgid "Manage workspace access"
 msgstr "작업공간 접근 관리"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Browse all users"
 msgid "Browse users"
-msgstr "모든 사용자 보기"
+msgstr "사용자 탐색"
 
 #. Translators: Permission name
 #, fuzzy
@@ -10351,10 +10347,8 @@ msgstr "구성 요소 메시지 추가"
 msgid "Add a project to get started"
 msgstr "작업공간에 프로젝트 추가"
 
-#, fuzzy
-#| msgid "Created component"
 msgid "View affected components"
-msgstr "구성요소 생성됨"
+msgstr "영향을 받는 구성요소 보기"
 
 msgid "Customer"
 msgstr "고객"
@@ -11143,20 +11137,18 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Weblate 후원자 되기"
 
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
-msgstr "저장소를 잠글 수 없습니다. 다른 작업이 진행 중입니다."
+msgstr "일부 저장소 작업에 추가 권한 필요"
 
 msgid ""
 "Repository operations require permission on the component that owns the "
 "shared repository."
 msgstr ""
+"저장소 작업을 수행하려면 공유 저장소를 소유한 구성요소에 대한 권한이 "
+"필요합니다."
 
-#, fuzzy
-#| msgid "Created component"
 msgid "Affected components:"
-msgstr "구성요소 생성됨"
+msgstr "영향을 받는 구성요소:"
 
 #, fuzzy
 #| msgid "You do not have permission to access this component."
@@ -13121,10 +13113,8 @@ msgstr "처리"
 msgid "Matching rows"
 msgstr "문자열 관리"
 
-#, fuzzy
-#| msgid "Remove account"
 msgid "Affected accounts"
-msgstr "계정 삭제"
+msgstr "영향을 받는 계정"
 
 #, fuzzy, python-format
 #| msgid "Used %(used)s of %(total)s"
@@ -13606,10 +13596,9 @@ msgstr ""
 "이 프로젝트의 저장된 검색은 번역에 참여하는 모든 사람의 검색 필터에 제공됩니"
 "다."
 
-#, fuzzy, python-format
-#| msgid "Download translations as CSV in a ZIP file"
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
-msgstr "번역을 ZIP 파일의 CSV 형식으로 다운로드"
+msgstr "번역을 ZIP 파일의 %(format_name)s(으)로 다운로드"
 
 #, python-format
 msgid "Manage %(team)s"
@@ -13983,47 +13972,35 @@ msgid_plural ""
 "The translation was automatically locked due to the following alerts:"
 msgstr[0] "다음 경고로 인해 번역이 자동으로 잠겼습니다:"
 
-#, fuzzy
-#| msgid "Search filter"
 msgid "Clear filters"
-msgstr "검색 필터"
+msgstr "필터 초기화"
 
-#, fuzzy, python-format
-#| msgid "Source (%(count)s)"
+#, python-format
 msgid "Active: %(count)s"
-msgstr "원본 (%(count)s)"
+msgstr "활성: %(count)s"
 
-#, fuzzy, python-format
-#| msgid "Dismissed checks"
+#, python-format
 msgid "Dismissed: %(count)s"
-msgstr "처리된 검사"
+msgstr "해제: %(count)s"
 
-#, fuzzy
-#| msgid "All protected projects"
 msgid "Affected projects"
-msgstr "모든 보호된 프로젝트"
+msgstr "영향을 받는 프로젝트"
 
-#, fuzzy, python-format
-#| msgid "Browse %(count)s project"
-#| msgid_plural "Browse all %(count)s projects"
+#, python-format
 msgid "%(count)s more affected project."
 msgid_plural "%(count)s more affected projects."
-msgstr[0] "전체 %(count)s개 프로젝트 보기"
+msgstr[0] "영향을 받는 프로젝트가 %(count)s개 더 있습니다."
 
-#, fuzzy
-#| msgid "Created component"
 msgid "Affected components"
-msgstr "구성요소 생성됨"
+msgstr "영향을 받는 구성요소"
 
-#, fuzzy, python-format
-#| msgid "%(count)s string needing action in %(component)s"
-#| msgid_plural "%(count)s strings needing action in %(component)s"
+#, python-format
 msgid "%(count)s more affected component."
 msgid_plural "%(count)s more affected components."
-msgstr[0] "%(component)s의 %(count)s개 문자열에 작업이 필요합니다"
+msgstr[0] "영향을 받는 구성요소가 %(count)s개 더 있습니다."
 
 msgid "No diagnostics match the selected filters."
-msgstr ""
+msgstr "선택한 필터와 일치하는 진단 결과가 없습니다."
 
 msgid "Support Weblate development"
 msgstr "Weblate 개발 후원"
@@ -14229,10 +14206,8 @@ msgstr "대소문자 구분"
 msgid "Most active translators"
 msgstr "가장 활발한 번역자"
 
-#, fuzzy
-#| msgid "New contributor"
 msgid "Browse contributors"
-msgstr "새 기여자"
+msgstr "기여자 보기"
 
 msgid "Browse all users"
 msgstr "모든 사용자 보기"
@@ -15552,28 +15527,20 @@ msgstr ""
 "공개적으로 이용 가능한 모든 프로젝트는 기여에 적용되는 약관을 나타내는 라이선"
 "스를 정의해야 합니다."
 
-#, fuzzy
-#| msgid "Please read the following legal documents:"
 msgid "Include the following recommended topics:"
-msgstr "다음 법률 문서를 읽어 보세요:"
+msgstr "다음 권장 주제를 포함해 주세요:"
 
-#, fuzzy
-#| msgid "New contributor in %(translation)s"
 msgid "How contributors should submit translations."
-msgstr "%(translation)s의 새 기여자"
+msgstr "기여자가 번역을 제출하는 방법."
 
 msgid "What review translators should expect."
-msgstr ""
+msgstr "번역가가 받게 될 검토 안내."
 
-#, fuzzy
-#| msgid "Report issue with the source string"
 msgid "How to report problems with source strings."
-msgstr "원문 문자열 문제 신고"
+msgstr "원문 문자열의 문제를 보고하는 방법."
 
-#, fuzzy
-#| msgid "The translation has come to an end."
 msgid "Where translations can be tested or when they are released."
-msgstr "번역이 끝났습니다."
+msgstr "번역을 테스트할 수 있는 곳 또는 번역 배포 일정."
 
 msgid ""
 "Using monolingual files as a glossary is not recommended because adding "
@@ -15638,13 +15605,12 @@ msgstr ""
 
 #, python-format
 msgid "Showing the first %(shown)s of %(total)s occurrences."
-msgstr ""
+msgstr "전체 %(total)s건 중 처음 %(shown)s건을 표시합니다."
 
-#, fuzzy, python-format
-#| msgid "Last occurrence"
+#, python-format
 msgid "%(total)s occurrence found."
 msgid_plural "%(total)s occurrences found."
-msgstr[0] "최종 발생"
+msgstr[0] "%(total)s건을 찾았습니다."
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -15844,10 +15810,8 @@ msgstr "날짜로 이동"
 msgid "Go"
 msgstr "이동"
 
-#, fuzzy
-#| msgid "Check details"
 msgid "Change details"
-msgstr "검사 (교정) 세부 과정"
+msgstr "변경 사항 상세"
 
 msgid "Download latest changes as CSV"
 msgstr "최근 변경사항을 CSV로 다운로드"
@@ -18137,20 +18101,18 @@ msgstr ""
 msgid "Define translation instructions to help translators."
 msgstr "번역자에게 도움이 되는 번역 지침을 정의하세요."
 
-#, fuzzy
-#| msgid "Source strings with screenshots"
 msgid "Improve source string screenshot coverage."
-msgstr "스크린샷이 있는 원문 문자열"
+msgstr "원문 문자열 스크린샷 적용 범위 개선."
 
 msgid "Use flags to indicate special strings in your translation."
-msgstr "번역에서 특수 문자열을 나타내려면 플래그를 사용하세요."
+msgstr "번역에서 특수 문자열을 나타내기 위해 플래그 사용."
 
 msgid ""
 "Add safe-html or auto-safe-html flag to avoid dangerous HTML from "
 "translators for strings which are rendered as HTML."
 msgstr ""
-"HTML로 렌더링되는 문자열에 대해 번역자의 위험한 HTML을 방지하려면 safe-html "
-"또는 auto-safe-html 플래그를 추가하세요."
+"HTML로 렌더링되는 문자열에서 번역자의 위험한 HTML을 방지하기 위해 safe-html "
+"또는 auto-safe-html 플래그 추가."
 
 msgid "Recommended add-on"
 msgstr "권장 애드온"
@@ -18247,7 +18209,7 @@ msgid "Inexistent files."
 msgstr "존재하지 않는 파일."
 
 msgid "This component can be migrated to the Weblate GitHub App integration."
-msgstr ""
+msgstr "Weblate GitHub 앱 연동으로 마이그레이션 가능한 구성요소."
 
 #. Translators: Name of an alert
 msgid "Conflicting repository setup."
@@ -18255,41 +18217,35 @@ msgstr "충돌하는 저장소 설정."
 
 #. Translators: Name of an alert
 msgid "Could not merge the repository."
-msgstr "저장소를 병합할 수 없습니다."
+msgstr "저장소 병합 실패."
 
 #. Translators: Name of an alert
-#, fuzzy
-#| msgid "Could not merge the repository."
 msgid "Could not recover the repository."
-msgstr "저장소를 병합할 수 없습니다."
+msgstr "저장소 복구 실패."
 
 #. Translators: Name of an alert
 msgid "Could not push the repository."
-msgstr "저장소를 푸시할 수 없습니다."
+msgstr "저장소 푸시 실패."
 
 #. Translators: Name of an alert
 msgid "Could not update the repository."
-msgstr "저장소를 업데이트할 수 없습니다."
+msgstr "저장소 업데이트 실패."
 
 #. Translators: Name of an alert
-#, fuzzy
-#| msgid "Could not merge the repository."
 msgid "Could not merge the pull request automatically."
-msgstr "저장소를 병합할 수 없습니다."
+msgstr "풀 요청 자동 병합 실패."
 
 #. Translators: Name of an alert
-#, fuzzy
-#| msgid "Could not merge the repository."
 msgid "Could not customize the pull request."
-msgstr "저장소를 병합할 수 없습니다."
+msgstr "풀 요청 사용자 정의 실패."
 
 #. Translators: Name of an alert
 msgid "Repository outdated."
-msgstr "저장소가 오래되었습니다."
+msgstr "저장소 오래됨."
 
 #. Translators: Name of an alert
 msgid "Repository has changes."
-msgstr "저장소에 변경사항이 있습니다."
+msgstr "저장소 변경 사항 존재."
 
 msgid "Weblate translations"
 msgstr "Weblate 번역"
@@ -18810,7 +18766,7 @@ msgid "Severity"
 msgstr "심각도"
 
 msgid "Actionable by me"
-msgstr ""
+msgstr "조치 가능한 항목"
 
 msgid "Discovery configuration"
 msgstr "검색 구성"
@@ -21458,10 +21414,8 @@ msgstr "%(file)s 파일을 파싱할 수 없습니다: %(error)s"
 msgid "Removing duplicate strings is not supported for this file format."
 msgstr "문자열을 추가하고 제거하는 것은 이 파일 형식에서는 지원되지 않습니다."
 
-#, fuzzy
-#| msgid "Duplicated string found in the file."
 msgid "No duplicate strings were found in the translation file."
-msgstr "파일에서 중복 문자열이 발견되었습니다."
+msgstr "번역 파일에서 중복 문자열이 발견되지 않았습니다."
 
 #, fuzzy
 #| msgid "Adding and removing strings is not supported with this file format."
@@ -24999,10 +24953,9 @@ msgstr "보안"
 msgid "Report from %(date)s"
 msgstr "가입일: %(date)s"
 
-#, fuzzy, python-format
-#| msgid "%(filename)s, string %(position)s"
+#, python-format
 msgid "%(filename)s — %(report)s"
-msgstr "%(filename)s, 문자열 %(position)s"
+msgstr "%(filename)s — %(report)s"
 
 msgid "Choose a CSV report of at most 10 MiB."
 msgstr ""
