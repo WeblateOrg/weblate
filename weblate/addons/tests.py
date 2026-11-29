@@ -5335,6 +5335,41 @@ msgstr ""
                 addon.alerts[-1].get("output", ""),
             )
 
+    def test_sphinx_does_not_import_include_parser(self) -> None:
+        if find_command("sphinx-build") is None:
+            self.skipTest("sphinx-build is not installed")
+
+        self.component.new_base = "docs/locales/docs.pot"
+        source_dir = Path(self.component.full_path) / "docs"
+        source_dir.mkdir(parents=True, exist_ok=True)
+        marker = source_dir / "imported.txt"
+        (source_dir / "repository_parser.py").write_text(
+            "from pathlib import Path\n\n"
+            "from docutils.parsers.rst import Parser\n\n"
+            'Path(__file__).with_name("imported.txt").touch()\n',
+            encoding="utf-8",
+        )
+        # Importing Weblate adds the working directory to the Python path
+        (source_dir / "index.rst").write_text(
+            "Heading\n=======\n\n"
+            ".. include:: missing.rst\n   :parser: weblate.missing\n\n"
+            ".. include:: missing.rst\n   :parser: repository_parser\n",
+            encoding="utf-8",
+        )
+
+        addon = SphinxAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={"interval": "weekly", "normalize_header": False},
+        )
+
+        with patch.object(SphinxAddon, "validate_repository_tree", return_value=True):
+            result = addon.execute_update(self.component, "", [])
+
+        self.assertTrue(result, addon.alerts)
+        self.assertFalse(marker.exists())
+
     def test_sphinx_emits_relative_source_references(self) -> None:
         if find_command("sphinx-build") is None:
             self.skipTest("sphinx-build is not installed")
@@ -5973,6 +6008,41 @@ msgstr ""
         commit = self.component.repository.show(self.component.repository.last_revision)
         self.assertIn("stats/cs.json", commit)
         self.assertIn('"translated": 25', commit)
+
+    def test_generate_install_holds_repository_lock(self) -> None:
+        addon = GenerateFileAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "filename": "stats/{{ language_code }}.json",
+                "template": "{{ stats.translated_percent }}",
+            },
+        )
+        repository = self.component.repository
+        locked: list[bool] = []
+        render_repo_filename = addon.render_repo_filename
+        write_repo_file = addon.write_repo_file
+
+        def checked_render(*args, **kwargs):
+            locked.append(repository.lock.is_locked)
+            return render_repo_filename(*args, **kwargs)
+
+        def checked_write(*args, **kwargs):
+            locked.append(repository.lock.is_locked)
+            return write_repo_file(*args, **kwargs)
+
+        # The filename is validated against the checkout and then written, so
+        # a concurrent repository update must not get in between.
+        with (
+            patch.object(addon, "render_repo_filename", side_effect=checked_render),
+            patch.object(addon, "write_repo_file", side_effect=checked_write),
+        ):
+            self.assertIsNone(addon.post_install(self.component, True))
+        self.assertTrue(locked)
+        self.assertNotIn(False, locked)
+        self.assertFalse(repository.lock.is_locked)
+        self.assertTrue((Path(self.component.full_path) / "stats" / "cs.json").exists())
 
     def test_generate_render_failure_preserves_destination(self) -> None:
         addon = GenerateFileAddon.create(

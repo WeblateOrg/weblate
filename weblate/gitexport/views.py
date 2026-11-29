@@ -371,7 +371,7 @@ class GitHTTPBackendWrapper:
     def __init__(
         self, obj, request: AuthenticatedHttpRequest, git_request: str
     ) -> None:
-        self.path = os.path.join(obj.full_path, git_request)
+        self.git_request = git_request
         self.obj = obj
         self.request = request
         self.selector = DefaultSelector()
@@ -400,7 +400,10 @@ class GitHTTPBackendWrapper:
     def get_env(self) -> dict[str, str]:
         result = {
             "REQUEST_METHOD": self.request.method,
-            "PATH_TRANSLATED": self.path,
+            # Bind the backend to the Git directory of the checkout. The working
+            # tree holds upstream content and must never be opened as a repository.
+            "GIT_PROJECT_ROOT": os.path.join(self.obj.full_path, ".git"),
+            "PATH_INFO": f"/{self.git_request}",
             "GIT_HTTP_EXPORT_ALL": "1",
             "CONTENT_TYPE": self.request.headers.get("content-type", ""),
             "QUERY_STRING": self.request.META.get("QUERY_STRING", ""),
