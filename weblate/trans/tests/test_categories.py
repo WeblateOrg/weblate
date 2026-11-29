@@ -345,6 +345,10 @@ class CategoriesTest(ViewTestCase):
         subcategory = Category(
             project=self.project, category=category, name="Linked", slug="linked"
         )
+        with self.assertRaisesMessage(
+            ValidationError, "Repository path for this category is not valid."
+        ):
+            subcategory.full_clean()
         nested = Component(
             project=self.project, category=subcategory, name="Nested", slug="nested"
         )

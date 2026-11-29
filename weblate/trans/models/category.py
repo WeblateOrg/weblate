@@ -515,7 +515,12 @@ class Category(
             self.check_rename(old, validate=True)
 
     def validate_create_path(self) -> None:
-        path = self.full_path
+        try:
+            path = self.full_path
+        except ValueError as error:
+            raise ValidationError(
+                {"slug": gettext("Repository path for this category is not valid.")}
+            ) from error
         if os.path.exists(path) and (not os.path.isdir(path) or os.listdir(path)):
             raise ValidationError(
                 {
