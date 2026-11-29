@@ -16,7 +16,7 @@ from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 
 from weblate.formats.tests.test_formats import BaseFormatTest
-from weblate.formats.txt import AppStoreFormat, AppStoreParser, MultiparserError
+from weblate.formats.txt import AppStoreFormat, AppStoreParser, MultiparserError, TextItem
 from weblate.lang.models import Language
 from weblate.trans.tests.utils import get_test_file
 
@@ -41,6 +41,58 @@ class AppStoreParserPathTest(SimpleTestCase):
             }
             self.assertIn(str(literal / "title.txt"), matches)
             self.assertNotIn(str(sibling / "title.txt"), matches)
+
+
+class AppStoreWritePathTest(SimpleTestCase):
+    def test_save_rejects_symlinked_destination_directory(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "metadata"
+            outside = root / "outside"
+            base.mkdir()
+            outside.mkdir()
+            (base / "changelogs").symlink_to(outside, target_is_directory=True)
+
+            def validate(filename: str) -> str:
+                if not Path(filename).resolve().is_relative_to(base.resolve()):
+                    msg = "Invalid symbolic link in a repository."
+                    raise ValidationError(msg)
+                return filename
+
+            store = AppStoreFormat(str(base), file_validator=validate)
+            unit = TextItem("changelogs/title.txt", 1, "attacker")
+            unit.needs_save = True
+            store.store.units.append(unit)
+
+            with self.assertRaises(ValidationError):
+                store.save()
+            self.assertFalse((outside / "title.txt").exists())
+
+    def test_delete_rejects_symlinked_destination_directory(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "metadata"
+            outside = root / "outside"
+            base.mkdir()
+            outside.mkdir()
+
+            def validate(filename: str) -> str:
+                if not Path(filename).resolve().is_relative_to(base.resolve()):
+                    msg = "Invalid symbolic link in a repository."
+                    raise ValidationError(msg)
+                return filename
+
+            store = AppStoreFormat(str(base), file_validator=validate)
+            (base / "changelogs").symlink_to(outside, target_is_directory=True)
+            target = outside / "title.txt"
+            target.write_text("keep", encoding="utf-8")
+            unit = TextItem("changelogs/title.txt", 1, "")
+            unit.needs_save = True
+            store.store.units.append(unit)
+
+            with self.assertRaises(ValidationError):
+                store.save()
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
 
 
 class AppStoreFormatTest(BaseFormatTest):

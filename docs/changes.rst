@@ -112,6 +112,7 @@ Weblate 2026.12
 * Escaped template syntax in notification settings help built from project and component names.
 * Rendered form descriptions, workflow hints, and search controls from fixed templates.
 
+* Validated App Store metadata destinations before saving or deleting translation files through symlinked directories.
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
 * Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.
