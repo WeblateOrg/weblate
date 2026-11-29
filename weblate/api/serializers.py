@@ -4712,10 +4712,8 @@ class CategorySerializer(RemovableSerializer[Category]):
         result = super().to_internal_value(data)
 
         # Add missing project context
-        if "project" in self._context:
+        if self.instance is None and "project" in self._context:
             result["project"] = self._context["project"]
-        elif self.instance:
-            result["project"] = self.instance.project
 
         # Workaround for https://github.com/encode/django-rest-framework/issues/7489
         if "category" not in result and not self.partial:
