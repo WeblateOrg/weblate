@@ -1296,6 +1296,17 @@ def locked_for_storage_move(
             serializer.validated_data["project"] = (
                 Project.objects.select_for_update().get(pk=target.pk)
             )
+        if isinstance(instance, Category):
+            parent = serializer.validated_data.get("category")
+            if parent is not None:
+                serializer.validated_data["category"] = (
+                    Category.objects.select_for_update().get(pk=parent.pk)
+                )
+            # The pre-lock validation may no longer match the current project.
+            try:
+                serializer.validate(serializer.validated_data)
+            except DjangoValidationError as error:
+                raise ValidationError(error.message_dict) from error
         yield
 
 

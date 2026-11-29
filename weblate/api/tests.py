@@ -49,6 +49,7 @@ from django.test.utils import CaptureQueriesContext, modify_settings, override_s
 from django.urls import Resolver404, resolve, reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from drf_spectacular.validation import validate_schema
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.request import Request
 from rest_framework.test import APIClient, APIRequestFactory, APITestCase
 from weblate_language_data.languages import LANGUAGES
@@ -25235,15 +25236,30 @@ class CategoryAPITest(APIBaseTest):
     def test_storage_move_refreshes_target_project_after_lock(self) -> None:
         category = Category.objects.get(pk=self.api_create_category().data["id"])
         target = Project.objects.create(name="Destination", slug="destination")
-        serializer = SimpleNamespace(
-            instance=category, validated_data={"project": target}
-        )
+        serializer = CategorySerializer(instance=category)
+        serializer._validated_data = {"project": target}  # ruff: ignore[private-member-access]
         Project.objects.filter(pk=target.pk).update(slug="renamed-destination")
 
         with locked_for_storage_move(serializer, ("slug", "project", "category")):
             self.assertEqual(
                 serializer.validated_data["project"].slug, "renamed-destination"
             )
+
+    def test_storage_move_revalidates_parent_after_lock(self) -> None:
+        category = Category.objects.get(pk=self.api_create_category().data["id"])
+        parent = Category.objects.create(
+            project=self.project, name="Parent", slug="parent"
+        )
+        target = Project.objects.create(name="Destination", slug="destination")
+        serializer = CategorySerializer(instance=category)
+        serializer._validated_data = {"category": parent}  # ruff: ignore[private-member-access]
+        Category.objects.filter(pk=category.pk).update(project=target)
+
+        with (
+            self.assertRaises(DRFValidationError),
+            locked_for_storage_move(serializer, ("slug", "project", "category")),
+        ):
+            self.fail("Cross-project parent should be rejected")
 
     def test_component(self) -> None:
         response = self.api_create_category()
