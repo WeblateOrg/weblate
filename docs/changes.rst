@@ -100,6 +100,7 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Prevented the :ref:`addon-weblate.gettext.django` extraction runner from importing repository Python modules.
 * Prevented internal repository URL schemes from reaching local files through Mercurial.
 * Restricted :ref:`Git exporter <git-exporter>` requests to the managed Git repository and supported HTTP endpoints.
 * Disabled repository-controlled reStructuredText parser imports during Sphinx extraction and checks.
