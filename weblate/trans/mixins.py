@@ -157,12 +157,18 @@ class PathMixin(LoggerMixin, URLMixin):
     def _get_path(self) -> str:
         """Actual calculation of path."""
         root = Path(data_dir("vcs")).resolve()
-        path = root.joinpath(*self.get_url_path()).resolve()
+        path = root.joinpath(*self.get_url_path())
+        resolved = path.resolve()
         try:
-            path.relative_to(root)
+            resolved.relative_to(root)
         except ValueError as error:
-            msg = f"Object path escapes the VCS directory: {path}"
+            msg = f"Object path escapes the VCS directory: {resolved}"
             raise ValueError(msg) from error
+        if resolved != path:
+            # Symlinks below the VCS directory can only come from repository
+            # content and would alias the storage of another object.
+            msg = f"Object path contains a symbolic link: {path}"
+            raise ValueError(msg)
         return path.as_posix()
 
     @cached_property

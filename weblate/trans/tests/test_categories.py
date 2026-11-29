@@ -326,6 +326,46 @@ class CategoriesTest(ViewTestCase):
 
         self.assertFalse(Category.objects.filter(slug="blocked").exists())
 
+    def test_path_rejects_symlink(self) -> None:
+        category = Category.objects.create(
+            project=self.project, name="Category test", slug="testcat"
+        )
+        # Such a symlink can be present in a stale repository checkout
+        os.symlink(
+            os.path.join(self.component.full_path, ".git"),
+            os.path.join(category.full_path, "linked"),
+        )
+
+        component = Component(
+            project=self.project, category=category, name="Linked", slug="linked"
+        )
+        with self.assertRaisesRegex(ValueError, "contains a symbolic link"):
+            self.assertIsInstance(component.full_path, str)
+
+        subcategory = Category(
+            project=self.project, category=category, name="Linked", slug="linked"
+        )
+        nested = Component(
+            project=self.project, category=subcategory, name="Nested", slug="nested"
+        )
+        with self.assertRaisesRegex(ValueError, "contains a symbolic link"):
+            self.assertIsInstance(nested.full_path, str)
+
+    def test_glossary_not_created_over_category(self) -> None:
+        category = Category.objects.create(
+            project=self.project, name="Terms", slug="glossary"
+        )
+        marker = pathlib.Path(category.full_path) / "marker"
+        marker.mkdir()
+        self.assertFalse(self.project.all_glossaries)
+
+        self.component.create_glossary()
+
+        self.assertFalse(
+            Component.objects.filter(project=self.project, slug="glossary").exists()
+        )
+        self.assertTrue(marker.exists())
+
     def test_create(self) -> None:
         # Make superuser, otherwise user can not create due to no valid billing
         self.user.is_superuser = True

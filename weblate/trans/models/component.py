@@ -2175,6 +2175,9 @@ class Component(  # ruff: ignore[too-many-public-methods]
         component_slugs = {component.slug for component in project.child_components}
         if "Glossary" in component_names or "glossary" in component_slugs:
             return
+        # Categories share the URL slugs and repository paths with components
+        if project.category_set.filter(category=None, slug__iexact="glossary").exists():
+            return
 
         # Create glossary component
         project.scratch_create_component(
