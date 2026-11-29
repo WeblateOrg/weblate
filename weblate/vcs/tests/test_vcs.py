@@ -7106,6 +7106,46 @@ class VCSSubversionBranchTest(VCSSubversionTest):
         self.subversion_repo_path += "/trunk"
 
 
+class MercurialFilePatternTest(SimpleTestCase):
+    def test_file_arguments_are_anchored(self) -> None:
+        filename = "listfile:/private/key"
+        self.assertEqual(HgRepository.get_file_argument(filename), f"./{filename}")
+        self.assertEqual(
+            HgRepository.get_file_argument("/absolute/path"), "/absolute/path"
+        )
+
+        repository = object.__new__(HgRepository)
+        with patch.object(repository, "execute", return_value="content") as execute:
+            self.assertEqual(repository.get_file(filename, "revision"), "content")
+            self.assertEqual(execute.call_args.args[0][-1], f"./{filename}")
+
+            self.assertTrue(repository.needs_commit([filename]))
+            self.assertEqual(
+                execute.call_args.args[0], ["status", "--", f"./{filename}"]
+            )
+
+        with (
+            patch.object(repository, "execute", return_value="") as execute,
+            patch.object(repository, "needs_commit", return_value=True),
+            patch.object(repository, "clean_revision_cache"),
+        ):
+            self.assertTrue(repository.commit("message", files=[filename]))
+            self.assertEqual(
+                execute.call_args_list[0].args[0], ["add", "--", f"./{filename}"]
+            )
+            self.assertEqual(execute.call_args_list[1].args[0][-1], f"./{filename}")
+
+        with (
+            patch.object(repository, "execute") as execute,
+            patch.object(repository, "commit"),
+        ):
+            repository.remove([filename], "remove")
+            self.assertEqual(
+                execute.call_args.args[0],
+                ["remove", "--force", "--", f"./{filename}"],
+            )
+
+
 @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
 class VCSHgTest(VCSGitTest):
     """Mercurial repository testing."""

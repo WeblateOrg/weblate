@@ -107,6 +107,7 @@ Weblate 2026.12
 * Disabled repository-controlled reStructuredText parser imports during Sphinx extraction and checks.
 * Kept the repository locked while the :ref:`addon-weblate.generate.generate` add-on writes files during installation.
 * Escaped template syntax in notification settings help built from project and component names.
+* Prevented :ref:`Mercurial <vcs-mercurial>` from interpreting repository file names as file patterns that could disclose server files.
 
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
