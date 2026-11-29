@@ -8,7 +8,11 @@ import importlib
 import os.path
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 from django.apps import apps
@@ -59,6 +63,7 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.community import (
     MissingTranslationInstructions,
 )
+from weblate.trans.backups import PROJECTBACKUP_PREFIX
 from weblate.trans.forms import ProjectTokenCreateForm
 from weblate.trans.models import (
     Component,
@@ -81,6 +86,9 @@ from weblate.workspaces.models import (
     Workspace,
 )
 
+if TYPE_CHECKING:
+    from django.http import FileResponse
+
 TEST_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-data")
 
 
@@ -99,6 +107,38 @@ class BillingTest(BaseTestCase):
         )
         self.projectnum = 0
         self.componentnum = 0
+
+    def test_restore_backup_requires_recent_verification(self) -> None:
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        self.client.force_login(self.user)
+        path = "123/456.zip"
+        url = reverse("restore_backup", query={"path": path})
+        with TemporaryDirectory() as directory, override_settings(DATA_DIR=directory):
+            archive = Path(directory) / PROJECTBACKUP_PREFIX / path
+            archive.parent.mkdir(parents=True)
+            archive.write_bytes(b"backup archive")
+
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302)
+            destination = urlsplit(response["Location"])
+            self.assertEqual(destination.path, reverse("first-factor-verify"))
+            self.assertEqual(parse_qs(destination.query)["next"], [url])
+            self.assertNotIn("Content-Disposition", response.headers)
+
+            verified = self.client.post(
+                response["Location"], {"password": "testpassword"}
+            )
+            self.assertRedirects(verified, url, fetch_redirect_response=False)
+            download = self.client.get(url)
+            self.assertEqual(download.status_code, 200)
+            self.assertEqual(
+                download["Content-Disposition"], 'attachment; filename="456.zip"'
+            )
+            self.assertEqual(
+                b"".join(cast("FileResponse", download).streaming_content),
+                b"backup archive",
+            )
 
     def refresh_from_db(self) -> None:
         self.billing = Billing.objects.get(pk=self.billing.pk)

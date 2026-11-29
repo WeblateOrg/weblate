@@ -306,6 +306,7 @@ class FedoraMessagingPublishError(RuntimeError):
 
 
 class FedoraMessagingAddon(ChangeBaseAddon):
+    verify_configuration = True
     icon = "webhook.svg"
     settings_form = FedoraMessagingAddonForm
     name = "weblate.fedora_messaging.publish"

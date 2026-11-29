@@ -31,6 +31,12 @@ the ``Authorization`` header with the ``Token`` or ``Bearer`` scheme.
 Unsupported schemes, such as ``Basic``, return :http:statuscode:`401`, even
 for public endpoints or when you are signed in using a browser session.
 
+Requests authenticated by a browser session need :ref:`recent identity
+verification <sensitive-action-verification>` for sensitive operations.
+Verify your identity in Weblate before retrying a request denied for this
+reason. Add-on lists omit private webhook, CDN, and Fedora Messaging
+configuration fields until the browser session has been verified.
+
 .. http:any:: /
 
     Generic request behaviour for the API, the headers, status codes and

@@ -18,7 +18,7 @@ from django.core.checks import run_checks
 from django.core.exceptions import PermissionDenied
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Count, Max, Prefetch
+from django.db.models import Count, F, Max, Prefetch
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -45,6 +45,8 @@ from weblate.accounts.utils import (
     get_site_api_tokens,
     has_recent_sensitive_verification,
     remove_user,
+    require_sensitive_verification,
+    sensitive_verification_redirect,
 )
 from weblate.accounts.views import UserList, get_initial_contact
 from weblate.auth.audit import audit_team_changes
@@ -598,31 +600,16 @@ def repos(request: AuthenticatedHttpRequest) -> HttpResponse:
 
 @management_permission_required("management.configure")
 def backups(request: AuthenticatedHttpRequest) -> HttpResponse:
-    form = BackupForm()
     if request.method == "POST":
-        if "repository" in request.POST:
-            form = BackupForm(request.POST)
-            if form.is_valid():
-                form.save()
-                return redirect("manage-backups")
-        else:
-            modelform = BackupSelectionForm(request.POST)
-            if modelform.is_valid():
-                service = cast("BackupService", modelform.cleaned_data["service"])
-                if "remove" in request.POST:
-                    service.delete()
-                    return redirect("manage-backups")
-                if "toggle" in request.POST:
-                    service.enabled = not service.enabled
-                    service.save()
-                    return redirect("manage-backups")
-                if "trigger" in request.POST:
-                    backup.delay([service.pk])
-                    messages.success(request, gettext("Backup process triggered"))
-                    return redirect("manage-backups")
-            else:
-                show_form_errors(request, modelform)
+        if not has_recent_sensitive_verification(request):
+            return stage_sensitive_submission(request, "site-backup", request.path)
+        return submit_site_backup(
+            request, Submission(request.POST, request.GET), render_result=True
+        )
+    return render_backups(request, BackupForm())
 
+
+def render_backups(request: AuthenticatedHttpRequest, form: BackupForm) -> HttpResponse:
     context = {
         "services": BackupService.objects.all(),
         "menu_items": MENU,
@@ -631,6 +618,59 @@ def backups(request: AuthenticatedHttpRequest) -> HttpResponse:
         "activate_form": ActivateForm(),
     }
     return render(request, "manage/backups.html", context)
+
+
+@sensitive_operation("site-backup")
+def submit_site_backup(
+    request: AuthenticatedHttpRequest,
+    submission: Submission,
+    *,
+    render_result: bool = False,
+) -> HttpResponse:
+    check_management_access(request, "management.configure")
+    data = submission.data
+    if "repository" in data:
+        form = BackupForm(data)
+        if form.is_valid():
+            form.save()
+        elif render_result:
+            return render_backups(request, form)
+        else:
+            show_form_errors(request, form)
+    else:
+        selection = BackupSelectionForm(data)
+        if selection.is_valid():
+            service = cast("BackupService", selection.cleaned_data["service"])
+            if "remove" in data:
+                service.delete()
+            elif "toggle" in data:
+                BackupService.objects.filter(pk=service.pk).update(
+                    enabled=~F("enabled")
+                )
+            elif "trigger" in data:
+                backup.delay([service.pk])
+                messages.success(request, gettext("Backup process triggered"))
+        else:
+            show_form_errors(request, selection)
+            if render_result:
+                return render_backups(request, BackupForm())
+    return redirect("manage-backups")
+
+
+@management_permission_required("management.configure")
+@require_GET
+@never_cache
+@require_sensitive_verification
+def backup_credentials(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
+    return render(
+        request,
+        "manage/backup-credentials.html",
+        {
+            "service": get_object_or_404(BackupService, pk=pk),
+            "menu_items": MENU,
+            "menu_page": "backups",
+        },
+    )
 
 
 def get_memory_migration_status() -> dict[str, Any]:
@@ -782,8 +822,14 @@ def get_key_type(data: QueryDict) -> KeyType:
 
 
 @management_permission_required("management.configure")
+@require_GET
+@never_cache
 def ssh_key(request: AuthenticatedHttpRequest) -> HttpResponse:
     key_type = get_key_type(request.GET)
+    if not has_recent_sensitive_verification(request):
+        return sensitive_verification_redirect(
+            request, reverse("manage-ssh-key", query={"type": key_type})
+        )
     filename, data = get_key_data_raw(key_type=key_type, kind="private")
     if data is None:
         raise Http404
@@ -799,25 +845,55 @@ def ssh_key(request: AuthenticatedHttpRequest) -> HttpResponse:
 @management_permission_required("management.configure")
 def ssh(request: AuthenticatedHttpRequest) -> HttpResponse:
     """Show information and manipulate with SSH key."""
-    # Check whether we can generate SSH key
+    if request.method == "POST" and request.POST.get("action") in {
+        "generate",
+        "add-host",
+        "remove-host",
+    }:
+        if not has_recent_sensitive_verification(request):
+            return stage_sensitive_submission(request, "site-ssh", request.path)
+        return submit_site_ssh(
+            request, Submission(request.POST, request.GET), render_result=True
+        )
+    return render_ssh(request, SSHAddForm())
+
+
+def render_ssh(request: AuthenticatedHttpRequest, form: SSHAddForm) -> HttpResponse:
     can_generate = can_generate_key()
-
-    # Grab action type
-    action = request.POST.get("action")
-
-    # Generate key if it does not exist yet
-    if can_generate and action == "generate":
-        key_type = get_key_type(request.POST)
-        generate_ssh_key(request, key_type=key_type)
-        return redirect("manage-ssh")
-
-    # Read key data if it exists
     keys = get_all_key_data()
+    return render(
+        request,
+        "manage/ssh.html",
+        {
+            "public_ssh_keys": keys,
+            "can_generate": can_generate,
+            "missing_ssh_keys": [
+                keydata for keydata in keys.values() if keydata["key"] is None
+            ],
+            "host_keys": get_host_key_entries(),
+            "menu_items": MENU,
+            "menu_page": "ssh",
+            "add_form": form,
+        },
+    )
 
-    # Add host key
+
+@sensitive_operation("site-ssh")
+def submit_site_ssh(
+    request: AuthenticatedHttpRequest,
+    submission: Submission,
+    *,
+    render_result: bool = False,
+) -> HttpResponse:
+    check_management_access(request, "management.configure")
+    data = submission.data
+    action = data.get("action")
+    if action == "generate" and can_generate_key():
+        generate_ssh_key(request, key_type=get_key_type(data))
+        return redirect("manage-ssh")
     form = SSHAddForm()
     if action == "add-host":
-        form = SSHAddForm(request.POST)
+        form = SSHAddForm(data)
         if form.is_valid():
             add_host_key(
                 request,
@@ -826,22 +902,13 @@ def ssh(request: AuthenticatedHttpRequest) -> HttpResponse:
                 accept_fingerprint=form.cleaned_data["fingerprint"],
                 restrict_private=True,
             )
+        elif not render_result:
+            show_form_errors(request, form)
     elif action == "remove-host":
-        remove_host_key(request, request.POST.get("host_key", ""))
-
-    context = {
-        "public_ssh_keys": keys,
-        "can_generate": can_generate,
-        "missing_ssh_keys": [
-            keydata for keydata in keys.values() if keydata["key"] is None
-        ],
-        "host_keys": get_host_key_entries(),
-        "menu_items": MENU,
-        "menu_page": "ssh",
-        "add_form": form,
-    }
-
-    return render(request, "manage/ssh.html", context)
+        remove_host_key(request, data.get("host_key", ""))
+    if render_result:
+        return render_ssh(request, form)
+    return redirect("manage-ssh")
 
 
 @management_access

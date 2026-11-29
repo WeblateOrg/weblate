@@ -3658,11 +3658,14 @@ class ProjectViewSet(
         obj = self.get_object()
         if not request.user.has_perm("project.edit", obj):
             self.permission_denied(request, "Can not download backup")
+        self.check_sensitive_verification(request)
 
         for backup in list_backups(obj.pk):
             if backup["name"] != kwargs["backup"]:
                 continue
-            return self.download_file(backup["path"], "application/zip")
+            response = self.download_file(backup["path"], "application/zip")
+            add_never_cache_headers(response)
+            return response
         msg = "Project backup"
         raise not_found_http404(msg)
 
@@ -5946,7 +5949,7 @@ class ChangeViewSet(viewsets.ReadOnlyModelViewSet):
     retrieve=extend_schema(description="Return information about component list."),
     partial_update=extend_schema(description="Change the component list parameters."),
 )
-class ComponentListViewSet(viewsets.ModelViewSet):
+class ComponentListViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     """Component lists API."""
 
     queryset = ComponentList.objects.none()
@@ -5970,6 +5973,7 @@ class ComponentListViewSet(viewsets.ModelViewSet):
     def perm_check(self, request: Request) -> None:
         if not request.user.has_perm("componentlist.edit"):
             self.permission_denied(request, "Can not manage component lists")
+        self.check_sensitive_verification(request)
 
     def update(self, request: Request, *args, **kwargs):
         """Change the component list parameters."""
@@ -6704,10 +6708,20 @@ class TasksViewSet(ViewSet):
     retrieve=extend_schema(description="Returns information about add-on information."),
     partial_update=extend_schema(description="Edit partial information about add-on."),
 )
-class AddonViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelMixin):
+class AddonViewSet(
+    SensitiveSessionVerificationMixin,
+    viewsets.ReadOnlyModelViewSet,
+    UpdateModelMixin,
+    DestroyModelMixin,
+):
     queryset = Addon.objects.none()
     serializer_class = AddonSerializer
     request: AuthenticatedRequest  # type: ignore[assignment]
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        add_never_cache_headers(response)
+        return response
 
     @extend_schema(
         description="Preview an automation without executing operations. Requires add-on management permission.",
@@ -6754,6 +6768,12 @@ class AddonViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModel
     def get_queryset(self):
         return Addon.objects.filter_access(self.request.user).order_by("id")
 
+    def retrieve(self, request: Request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.is_valid and instance.addon.verify_configuration:
+            self.check_sensitive_verification(request)
+        return Response(self.get_serializer(instance).data)
+
     def perm_check(self, request: Request, instance: Addon) -> None:
         if instance.component:
             # Component-level add-ons
@@ -6781,6 +6801,8 @@ class AddonViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModel
         """Delete add-on."""
         instance = self.get_object()
         self.perm_check(request, instance)
+        if instance.is_valid and instance.addon.verify_configuration:
+            self.check_sensitive_verification(request)
         return super().destroy(request, *args, **kwargs)
 
     @extend_schema(

@@ -58,6 +58,7 @@ from translate.storage.po import pofile
 from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 from weblate_schemas import validate_schema
 
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.addons.fedora_messaging import (
     FedoraMessagingConfigurationError,
     WeblateMessage,
@@ -13685,6 +13686,9 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
         self.assertContains(response, "No add-ons currently installed")
 
         # invalid secret
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
         response = self.client.post(
             reverse("addons", kwargs=self.kw_component),
             {
@@ -13695,13 +13699,21 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
                 "event_filter": CHANGE_EVENT_FILTER_CUSTOM,
                 "secret": "xxxx-xx",
             },
-            follow=True,
         )
-        self.assertContains(response, "Invalid base64 encoded string")
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        verified = self.client.post(
+            response["Location"], {"password": "testpassword"}, follow=True
+        )
+        self.assertContains(verified, "Invalid base64 encoded string")
+        self.assertNotContains(verified, "The saved submission could not be completed")
 
         # valid secret
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        addons_url = reverse("addons", kwargs=self.kw_component)
         response = self.client.post(
-            reverse("addons", kwargs=self.kw_component),
+            addons_url,
             {
                 "name": "weblate.webhook.webhook",
                 "form": "1",
@@ -13710,9 +13722,11 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
                 "events": [ActionEvents.NEW],
                 "event_filter": CHANGE_EVENT_FILTER_CUSTOM,
             },
-            follow=True,
         )
-        self.assertContains(response, "Installed 1 add-on")
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        self.assertFalse(Addon.objects.filter(component=self.component).exists())
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, addons_url)
         addon = Addon.objects.get(component=self.component)
         self.assertEqual(
             addon.configuration["event_filter"], CHANGE_EVENT_FILTER_CUSTOM
@@ -13723,8 +13737,12 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
         )
 
         # switching presets preserves the previous individual event selection
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        detail_url = reverse("addon-detail", kwargs={"pk": addon.id})
         response = self.client.post(
-            reverse("addon-detail", kwargs={"pk": addon.id}),
+            detail_url,
             {
                 "name": "weblate.webhook.webhook",
                 "form": "1",
@@ -13732,13 +13750,14 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
                 "secret": "xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx",
                 "event_filter": CHANGE_EVENT_FILTER_CONTENT,
             },
-            follow=True,
         )
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        addon.refresh_from_db()
         self.assertEqual(
-            response.redirect_chain,
-            [(reverse("addon-detail", kwargs={"pk": addon.id}), 302)],
+            addon.configuration["event_filter"], CHANGE_EVENT_FILTER_CUSTOM
         )
-        self.assertContains(response, "Configure add-on")
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, detail_url)
         addon.refresh_from_db()
         self.assertEqual(
             addon.configuration["event_filter"], CHANGE_EVENT_FILTER_CONTENT
@@ -13747,6 +13766,16 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
             {str(item) for item in addon.configuration["events"]},
             {str(ActionEvents.NEW)},
         )
+
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        response = self.client.post(detail_url, {"delete": addon.name, "run": "1"})
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        self.assertTrue(Addon.objects.filter(pk=addon.pk).exists())
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, addons_url)
+        self.assertFalse(Addon.objects.filter(pk=addon.pk).exists())
 
     def test_form_blocks_private_webhook_target_by_default(self) -> None:
         self.user.is_superuser = True

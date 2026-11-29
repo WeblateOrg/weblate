@@ -171,6 +171,7 @@ class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
     events: ClassVar[set[AddonEvent]] = set()
     settings_form: type[BaseAddonForm[StoredConfigurationT, Self]] | None = None
     execution_form: type[Form] | None = None
+    verify_configuration = False
     name = ""
     api_name: str | None = None
 

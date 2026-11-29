@@ -1350,15 +1350,28 @@ a project token; complete a separate second-factor challenge for those actions.
 Viewing the personal API key and changing credentials, access permissions, or
 account status requires credential verification from the last 10 minutes in a
 browser session. This includes managing project members and tokens, teams,
-roles, user accounts, and project and component visibility.
+roles, user accounts, project and component visibility, and moves between
+projects. The check also applies to corresponding operations in Django
+administration and requests authenticated with a browser session in the API.
 Opening a :ref:`translation service installation <machine-translation-setup>`
 or changing its exclusions also requires recent verification.
+
+Weblate also verifies your identity before showing SSH private keys, backup
+passphrases, GitHub App credentials, or full settings for webhook, CDN, and
+Fedora Messaging add-ons.
+Changing SSH host trust, managing site backups, registering or removing GitHub
+Apps, disconnecting installations, and installing, configuring, or removing
+those add-ons require verification. Downloading project backups and exporting
+personal data also require verification.
+
 Weblate prompts for a second factor when one is configured. Otherwise, enter your current password,
 verify through a configured Django authentication backend, or sign in again through
 an already connected provider. Weblate holds supported form submissions for
 up to ten minutes and completes them automatically after successful
 verification. This includes uploads on the leaked-password report page.
-Password-entry forms and other file uploads may require another submission.
+Some actions require another submission after verification, including Django
+administration forms and personal data exports. If verification expires
+during GitHub App registration, start the registration again.
 
 Account deletion still requires confirmation through a link sent to your
 e-mail address. API token requests continue to use token authentication.

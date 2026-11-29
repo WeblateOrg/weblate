@@ -42,9 +42,26 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.utils.translation import gettext, ngettext
 from django.views import View
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import (
+    require_http_methods,
+    require_POST,
+    require_safe,
+)
 
-from weblate.auth.decorators import management_access, management_permission_required
+from weblate.accounts.continuation import (
+    Submission,
+    sensitive_operation,
+    stage_sensitive_submission,
+)
+from weblate.accounts.utils import (
+    has_recent_sensitive_verification,
+    sensitive_verification_redirect,
+)
+from weblate.auth.decorators import (
+    check_management_access,
+    management_access,
+    management_permission_required,
+)
 from weblate.checks.locks import lock_check_projects
 from weblate.trans.actions import ActionEvents
 from weblate.trans.component_creation import get_creation_projects
@@ -485,8 +502,9 @@ def _load_install_state(
     }
 
 
-def _get_redirect_url(request, default_url: str) -> str:
-    next_url = request.POST.get("next", "")
+def _get_redirect_url(
+    request: AuthenticatedHttpRequest, default_url: str, *, next_url: str
+) -> str:
     if next_url and url_has_allowed_host_and_scheme(
         next_url,
         allowed_hosts={request.get_host()},
@@ -772,11 +790,26 @@ class GitHubInstallationDetailView(View):
 
 
 @login_required
-async def remove_installation(request, pk):
-    if request.method != "POST":
-        return HttpResponseNotAllowed(["POST"])
-    installation = await aget_object_or_404(GitHubInstallation, pk=pk)
-    await _arequire_installation_access(request, installation)
+@require_POST
+def remove_installation(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
+    return submit_remove_installation(
+        request, Submission(request.POST, request.GET), pk
+    )
+
+
+@sensitive_operation("remove-github-installation")
+def submit_remove_installation(
+    request: AuthenticatedHttpRequest, submission: Submission, pk: int
+) -> HttpResponse:
+    installation = get_object_or_404(GitHubInstallation, pk=pk)
+    _require_installation_access(request, installation)
+    if not has_recent_sensitive_verification(request):
+        return stage_sensitive_submission(
+            request,
+            "remove-github-installation",
+            _get_installation_repository_url(installation),
+            pk=installation.pk,
+        )
     next_url = _get_redirect_url(
         request,
         (
@@ -784,9 +817,10 @@ async def remove_installation(request, pk):
             if request.user.has_perm("management.use")
             else _get_installation_repository_url(installation)
         ),
+        next_url=submission.data.get("next", ""),
     )
     target = str(installation)
-    result = await sync_to_async(remove_github_installation)(installation)
+    result = remove_github_installation(installation)
     if result == InstallationRemoval.FAILED:
         messages.error(
             request,
@@ -837,13 +871,27 @@ async def remove_installation(request, pk):
 
 
 @management_permission_required("management.configure")
-async def remove_github_app(request, pk):
+@require_POST
+def remove_github_app(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
     """Delete the Weblate GitHub App credentials registered for one host."""
-    if request.method != "POST":
-        return HttpResponseNotAllowed(["POST"])
-    credentials = await aget_object_or_404(GitHubAppCredentials, pk=pk)
+    if not has_recent_sensitive_verification(request):
+        return stage_sensitive_submission(
+            request,
+            "remove-github-app",
+            reverse("manage-github-accounts"),
+            pk=pk,
+        )
+    return submit_remove_github_app(request, Submission(request.POST, request.GET), pk)
+
+
+@sensitive_operation("remove-github-app")
+def submit_remove_github_app(
+    request: AuthenticatedHttpRequest, _submission: Submission, pk: int
+) -> HttpResponse:
+    check_management_access(request, "management.configure")
+    credentials = get_object_or_404(GitHubAppCredentials, pk=pk)
     hostname = credentials.hostname
-    if await GitHubInstallation.objects.filter(hostname=hostname).aexists():
+    if GitHubInstallation.objects.filter(hostname=hostname).exists():
         messages.error(
             request,
             gettext(
@@ -852,7 +900,7 @@ async def remove_github_app(request, pk):
             % {"hostname": hostname},
         )
         return redirect("manage-github-accounts")
-    await credentials.adelete()
+    credentials.delete()
     messages.success(
         request,
         gettext("Removed Weblate GitHub App credentials for %(hostname)s.")
@@ -870,6 +918,7 @@ async def refresh_repositories(request, pk):
     next_url = _get_redirect_url(
         request,
         _get_installation_repository_url(installation),
+        next_url=request.POST.get("next", ""),
     )
     try:
         repos = await installation.refresh_repositories()
@@ -2309,6 +2358,12 @@ def github_app_register_submit(request):
     if request.method != "POST":
         return redirect("github-app-register")
 
+    if not has_recent_sensitive_verification(request):
+        messages.info(
+            request, gettext("Submit the registration again after verification.")
+        )
+        return sensitive_verification_redirect(request, reverse("github-app-register"))
+
     form = GitHubAppRegisterForm(data=request.POST)
     if not form.is_valid():
         messages.error(
@@ -2370,6 +2425,15 @@ def github_app_register_submit(request):
 async def github_app_register_callback(request):
     """Exchange a temporary manifest code for the App's credentials."""
     accounts_url = reverse("manage-github-accounts")
+    if not await sync_to_async(has_recent_sensitive_verification)(request):
+        await request.session.apop("github_app_register_nonce", None)
+        await request.session.apop("github_app_register_webhook_token", None)
+        messages.info(
+            request, gettext("Start the registration again after verification.")
+        )
+        return await sync_to_async(sensitive_verification_redirect)(
+            request, reverse("github-app-register")
+        )
     callback_form = GitHubAppRegisterCallbackForm(request.GET)
     if not callback_form.is_valid():
         messages.error(

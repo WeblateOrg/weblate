@@ -4703,6 +4703,9 @@ class CategorySerializer(RemovableSerializer[Category]):
     def validate(self, attrs):
         # Call model validation here, DRF does not do that
         if self.instance:
+            project = attrs.get("project")
+            if project is not None and project.pk != self.instance.project_id:
+                check_session_sensitive_verification(self.context.get("request"))
             instance = copy(self.instance)
             for key, value in attrs.items():
                 setattr(instance, key, value)
@@ -5343,6 +5346,27 @@ class AddonSerializer(serializers.ModelSerializer[Addon]):
     )
     configuration = serializers.JSONField(required=False)
 
+    def to_representation(self, instance: Addon):
+        result = super().to_representation(instance)
+        request = self.context.get("request")
+        if (
+            request is not None
+            and instance.is_valid
+            and instance.addon.verify_configuration
+            and isinstance(
+                getattr(request, "successful_authenticator", None),
+                SessionAuthentication,
+            )
+            and not has_recent_sensitive_verification(request)
+        ):
+            public_fields = instance.addon.get_public_configuration_fields()
+            result["configuration"] = {
+                key: value
+                for key, value in result["configuration"].items()
+                if key in public_fields
+            }
+        return result
+
     class Meta:
         model = Addon
         fields = (
@@ -5404,6 +5428,11 @@ class AddonSerializer(serializers.ModelSerializer[Addon]):
             raise serializers.ValidationError(
                 {"name": f"Add-on not found: {name}"}
             ) from error
+
+        if addon_class.verify_configuration and (
+            not instance or "configuration" in attrs
+        ):
+            check_session_sensitive_verification(self.context.get("request"))
 
         # Don't allow duplicate add-ons
         addon = instance.addon if instance else addon_class(Addon())

@@ -1177,6 +1177,11 @@ real_patterns = [
     path("manage/ssh/key/", weblate.wladmin.views.ssh_key, name="manage-ssh-key"),
     path("manage/backup/", weblate.wladmin.views.backups, name="manage-backups"),
     path(
+        "manage/backup/<int:pk>/credentials/",
+        weblate.wladmin.views.backup_credentials,
+        name="manage-backup-credentials",
+    ),
+    path(
         "manage/appearance/", weblate.wladmin.views.appearance, name="manage-appearance"
     ),
     path(

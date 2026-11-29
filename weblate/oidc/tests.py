@@ -2064,12 +2064,17 @@ class OIDCProviderTest(TestCase):
 
     def test_admin_only(self) -> None:
         self.client.force_login(self.user)
-        response = self.client.get(reverse("admin:oauth2_provider_application_add"))
+        url = reverse("admin:oauth2_provider_application_add")
+        response = self.client.get(url)
         self.assertEqual(response.status_code, 302)
         self.user.is_superuser = True
         self.user.save()
-        response = self.client.get(reverse("admin:oauth2_provider_application_add"))
-        self.assertEqual(response.status_code, 200)
+        response = self.client.get(url)
+        self.assertEqual(
+            urlsplit(response["Location"]).path, reverse("first-factor-verify")
+        )
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, url)
         for path in ("applications/register/", "register/", "logout/", "introspect/"):
             self.assertEqual(self.client.get(f"/oidc/{path}").status_code, 404)
 

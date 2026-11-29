@@ -332,6 +332,18 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
         self.assertEqual(response.status_code, 302)
         self.assert_restricted(False)
 
+    def test_admin_component_move_requires_verification(self) -> None:
+        destination = Project.objects.create(name="Destination", slug="destination")
+        url = reverse("admin:trans_component_change", args=[self.component.pk])
+        data = {**self.get_admin_form(url), "project": destination.pk}
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            response.headers["Location"].startswith(reverse("first-factor-verify"))
+        )
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project_id, self.project.pk)
+
     def test_admin_relink_requires_verification(self) -> None:
         destination = self.create_po(
             name="Destination", project=self.project, restricted=False

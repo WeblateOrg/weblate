@@ -52,6 +52,7 @@ if TYPE_CHECKING:
 
 
 class CDNBaseAddon(BaseAddon):
+    verify_configuration = True
     user_name = "cdn"
     user_verbose = "CDN add-on"
     icon = "cloud-upload.svg"

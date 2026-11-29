@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from threading import Barrier
 from typing import ClassVar, Never
 from unittest.mock import patch
+from urllib.parse import urlparse
 
 from django.contrib.admin.models import DELETION, LogEntry
 from django.core import mail
@@ -23,6 +24,7 @@ from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
 from lxml.html import fromstring
 
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
 from weblate.auth.models import (
     Group,
@@ -265,6 +267,10 @@ class RemovalTest(ViewTestCase):
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])
         self.client.force_login(self.user)
+        self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
 
         response = self.client.post(
             reverse("admin:trans_componentlist_delete", args=(first.pk,)),
@@ -930,6 +936,9 @@ class RenameTest(ViewTestCase):
         destination = Project.objects.create(name="Destination", slug="destination")
         team = Group.objects.create(name="Sitewide component team")
         team.components.add(self.component)
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
 
         response = self.client.post(
             reverse("rename", kwargs=self.kw_component),
@@ -939,7 +948,13 @@ class RenameTest(ViewTestCase):
                 "name": self.component.name,
             },
         )
-        self.assertRedirects(response, "/projects/destination/test/")
+        self.assertEqual(
+            urlparse(response["Location"]).path, reverse("first-factor-verify")
+        )
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project, self.project)
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, "/projects/destination/test/")
         self.assertEqual(
             Component.objects.get(pk=self.component.pk).project, destination
         )
@@ -958,6 +973,9 @@ class RenameTest(ViewTestCase):
         self.assertTrue(self.user.has_perm("component.edit", self.component))
         self.assertFalse(self.user.has_perm("project.edit", self.project))
         self.assertTrue(self.user.has_perm("project.edit", destination))
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
 
         url = reverse("rename", kwargs=self.kw_component)
         response = self.client.get(self.component.get_absolute_url())
