@@ -11,7 +11,6 @@ from collections import defaultdict
 from collections.abc import Mapping, MutableMapping, Sequence
 from datetime import datetime, timedelta
 from itertools import chain
-from secrets import token_hex
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypedDict, cast
 
 import jsonschema
@@ -40,15 +39,12 @@ from django.utils.http import urlencode
 from django.utils.safestring import mark_safe
 from django.utils.text import format_lazy, normalize_newlines, slugify
 from django.utils.translation import get_language, gettext, gettext_lazy
+from translate.storage.html import htmlfile
 from translation_finder import DiscoveryResult, discover
 
+from weblate.accounts.forms import BaseTokenCreateForm, UserManageForm
 from weblate.accounts.models import AuditLog
-from weblate.auth.models import (
-    BOT_NOREPLY_EMAIL_SUFFIX,
-    PROJECT_BOT_USERNAME_PREFIX,
-    Group,
-    User,
-)
+from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, User
 from weblate.auth.utils import (
     validate_admin_team_assignment,
     validate_team_assignable_user,
@@ -127,6 +123,7 @@ from weblate.utils.forms import (
     ColorWidget,
     ContextDiv,
     EmailField,
+    FieldDocsMixin,
     FormFieldGroup,
     InheritedSetting,
     NormalizedNewlineCharField,
@@ -140,7 +137,10 @@ from weblate.utils.forms import (
     WeblateDateInput,
 )
 from weblate.utils.hash import checksum_to_hash, hash_to_checksum
-from weblate.utils.html import format_html_join_comma
+from weblate.utils.html import (
+    editable_html_attributes,
+    format_html_join_comma,
+)
 from weblate.utils.ratelimit import check_rate_limit
 from weblate.utils.state import (
     FUZZY_STATES,
@@ -297,11 +297,6 @@ TOOLBAR_TEMPLATE = """
 <div class="btn-toolbar float-end editor-toolbar">{0}</div>
 """
 MIN_COST_ESTIMATE_TM_THRESHOLD = 75
-
-
-class FieldDocsMixin(forms.Form):
-    def get_field_doc(self, field: forms.Field) -> tuple[str, str] | None:
-        raise NotImplementedError
 
 
 class MarkdownTextarea(forms.Textarea):
@@ -535,6 +530,34 @@ class PluralTextarea(forms.Textarea):
 
         return result
 
+    @staticmethod
+    def get_placeables(
+        plurals: Sequence[str], unit: Unit
+    ) -> tuple[str, dict[str, str]]:
+        placeables_set: set[str] = set()
+        html_policies = {}
+        for text in plurals:
+            tags = {}
+            for highlight in highlight_string(text, unit):
+                if tag := highlight.html_tag:
+                    tags[tag.name] = editable_html_attributes(tag.name)
+                else:
+                    placeables_set.add(highlight.text)
+            html_policies[text] = (
+                json.dumps(
+                    {
+                        "tags": tags,
+                        "metadata": htmlfile.TRANSLATABLE_METADATA
+                        if "meta" in tags
+                        else [],
+                    }
+                )
+                if tags
+                else ""
+            )
+        literals = sorted(placeables_set, key=len, reverse=True)
+        return "|".join(map(re.escape, literals)), html_policies
+
     def render(self, name, value, attrs=None, renderer=None, **kwargs):
         """Render all textareas with correct plural labels."""
         unit = self.unit if isinstance(value, list) else value
@@ -557,12 +580,7 @@ class PluralTextarea(forms.Textarea):
                 lang_label,
             )
         plural = translation.plural
-        placeables_set: set[str] = set()
-        for text in plurals:
-            placeables_set.update(
-                highlight.text for highlight in highlight_string(text, unit)
-            )
-        placeables = list(placeables_set)
+        placeables, html_policies = self.get_placeables(plurals, unit)
         show_plural_labels = len(values) > 1 and not translation.component.is_multivalue
 
         # Need to add extra class
@@ -574,7 +592,7 @@ class PluralTextarea(forms.Textarea):
         attrs["rows"] = 3
         attrs["data-max"] = unit.get_max_length()
         attrs["data-mode"] = unit.edit_mode
-        attrs["data-placeables"] = "|".join(re.escape(pl) for pl in placeables if pl)
+        attrs["data-placeables"] = placeables
         if unit.readonly and not self.edit_source:
             attrs["readonly"] = 1
 
@@ -589,6 +607,8 @@ class PluralTextarea(forms.Textarea):
             fieldid = f"{base_id}_{idx}"
             attrs["id"] = fieldid
             source = plurals[1] if idx and len(plurals) > 1 else plurals[0]
+
+            attrs["data-html-placeables"] = html_policies[source]
 
             # Render textare
             textarea = super().render(fieldname, val, attrs, renderer, **kwargs)
@@ -1932,16 +1952,6 @@ class ContextForm(FieldDocsMixin, forms.ModelForm):
             self.instance.save_labels(self.cleaned_data["labels"], self.user)
             return self.instance
         return super().save(commit)
-
-
-class UserManageForm(forms.Form):
-    user = UserField(
-        label=gettext_lazy("User to add"),
-        required=True,
-        help_text=gettext_lazy(
-            "Please type in an existing Weblate account name or e-mail address."
-        ),
-    )
 
 
 class ProjectMemberManageForm(UserManageForm):
@@ -5280,32 +5290,12 @@ class SavedSearchForm(forms.ModelForm):
         return cleaned_data
 
 
-class ProjectTokenCreateForm(forms.ModelForm):
-    class Meta:
-        model = User
-        # ruff: ignore[mutable-class-default]
-        fields = ["full_name", "date_expires"]
-        # ruff: ignore[mutable-class-default]
-        widgets = {
-            "date_expires": WeblateDateInput(),
-        }
-
+class ProjectTokenCreateForm(BaseTokenCreateForm):
     def __init__(self, project, *args, **kwargs) -> None:
         self.project = project
         super().__init__(*args, **kwargs)
 
     def save(self, *args, acting_user: User | None = None, **kwargs):
-        self.instance.is_bot = True
-        base_name = name = (
-            f"{PROJECT_BOT_USERNAME_PREFIX}{self.project.slug}-"
-            f"{slugify(self.instance.full_name)}"
-        )
-        while User.objects.filter(
-            Q(username=name) | Q(email=f"{name}{BOT_NOREPLY_EMAIL_SUFFIX}")
-        ).exists():
-            name = f"{base_name}-{token_hex(2)}"
-        self.instance.username = name
-        self.instance.email = f"{name}{BOT_NOREPLY_EMAIL_SUFFIX}"
         result = super().save(*args, **kwargs)
         self.project.add_user(self.instance, "Administration", allow_bot=True)
         AuditLog.objects.create(
@@ -5317,14 +5307,11 @@ class ProjectTokenCreateForm(forms.ModelForm):
         )
         return result
 
-    def clean_date_expires(self):
-        expires = self.cleaned_data["date_expires"]
-        if expires is None:
-            return expires
-        expires = expires.replace(hour=23, minute=59, second=59, microsecond=999999)
-        if expires < timezone.now():
-            raise forms.ValidationError(gettext("Expiry cannot be in the past."))
-        return expires
+    def get_bot_basename(self) -> str:
+        return (
+            f"{PROJECT_BOT_USERNAME_PREFIX}{self.project.slug}-"
+            f"{slugify(self.instance.full_name)}"
+        )
 
 
 class ProjectGroupDeleteForm(forms.Form):

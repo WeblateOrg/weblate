@@ -1104,6 +1104,31 @@ real_patterns = [
         name="manage-teams",
     ),
     path(
+        "manage/api-tokens/",
+        weblate.wladmin.views.api_tokens,
+        name="manage-api-tokens",
+    ),
+    path(
+        "manage/api-tokens/create/",
+        weblate.wladmin.views.create_site_token,
+        name="create-site-token",
+    ),
+    path(
+        "manage/api-tokens/delete/",
+        weblate.wladmin.views.delete_site_token,
+        name="delete-site-token",
+    ),
+    path(
+        "manage/api-tokens/groups/",
+        weblate.wladmin.views.set_site_token_groups,
+        name="set-site-token-groups",
+    ),
+    path(
+        "manage/api-tokens/<int:user_id>/groups/",
+        weblate.wladmin.views.site_token_groups,
+        name="js-site-token-groups",
+    ),
+    path(
         "manage/workspaces/",
         weblate.wladmin.views.WorkspaceListView.as_view(),
         name="manage-workspaces",
@@ -1140,6 +1165,11 @@ real_patterns = [
         "manage/discovery/callback/",
         weblate.wladmin.views.discovery_callback,
         name="manage-discovery-callback",
+    ),
+    re_path(
+        r"^\.well-known/weblate-discovery/(?P<nonce>[0-9a-f]{64})/$",
+        login_not_required(weblate.wladmin.views.discovery_verification),
+        name="discovery-verification",
     ),
     path("manage/alerts/", weblate.wladmin.views.alerts, name="manage-alerts"),
     path("manage/repos/", weblate.wladmin.views.repos, name="manage-repos"),
