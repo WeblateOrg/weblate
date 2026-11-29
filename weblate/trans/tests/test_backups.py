@@ -296,7 +296,7 @@ class BackupErrorFormattingTest(SimpleTestCase):
         )
 
 
-class BackupsTest(ReusableViewTestCase):
+class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods]
     CREATE_GLOSSARIES: bool = True
 
     def setUp(self) -> None:
@@ -4187,6 +4187,46 @@ class BackupsTest(ReusableViewTestCase):
         ):
             ProjectBackup(filename).validate()
 
+    def test_restore_allows_backend_repository_link(self) -> None:
+        filename = self.write_tampered_component_backup(
+            component_updates={"vcs": "mercurial"},
+            repo="weblate://missing-project/missing-component",
+        )
+        with remove_file_after(filename):
+            ProjectBackup(filename).validate()
+
+    def test_restore_rejects_backend_local_path_urls(self) -> None:
+        for url in (
+            "weblate://project/component/../../../repo",
+            "HTTPS://public.example/../../repo",
+        ):
+            with self.subTest(url=url):
+                filename = self.write_tampered_component_backup(
+                    component_updates={"vcs": "mercurial"},
+                    repo="https://public.example/repo",
+                    push=url,
+                )
+                with (
+                    remove_file_after(filename),
+                    override_settings(
+                        VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
+                    ),
+                    patch(
+                        "weblate.utils.outbound.socket.getaddrinfo",
+                        side_effect=resolve_private_example,
+                    ),
+                    self.assertRaises(ValidationError) as error,
+                ):
+                    ProjectBackup(filename).validate()
+                self.assertEqual(
+                    error.exception.message_dict,
+                    {
+                        "push": [
+                            "Could not validate repository URL: Could not parse URL."
+                        ]
+                    },
+                )
+
     def test_restore_rejects_invalid_revision_before_project_creation(self) -> None:
         for field in ("local_revision", "remote_revision"):
             with self.subTest(field=field):
@@ -5209,6 +5249,46 @@ class BackupsTest(ReusableViewTestCase):
             self.assertNotIn(malicious_config, (metadata_dir / "hgrc").read_bytes())
             self.assertFalse((metadata_dir / "sharedpath").exists())
             self.assertEqual(repository.get_config("paths", "default"), component.repo)
+
+    @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
+    def test_restore_mercurial_requires_does_not_load_extensions(self) -> None:
+        original = self.create_po(
+            vcs="mercurial", name="Mercurial", project=self.project
+        )
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+
+        for filename in ("requires", "store/requires"):
+            with (
+                self.subTest(filename=filename),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                requires_name = f"vcs/mercurial/.hg/{filename}"
+                archive = Path(temporary) / "backup.zip"
+                with (
+                    ZipFile(backup.filename) as source_zip,
+                    ZipFile(archive, "w") as target_zip,
+                ):
+                    self.assertIn(requires_name, source_zip.namelist())
+                    for info in source_zip.infolist():
+                        data = source_zip.read(info.filename)
+                        if info.filename == requires_name:
+                            data += b"largefiles\n"
+                        target_zip.writestr(copy(info), data)
+
+                restore = ProjectBackup(archive.as_posix())
+                restore.validate()
+                restored = restore.restore(
+                    project_name=f"Restored {filename}",
+                    project_slug=f"restored-{filename.replace('/', '-')}",
+                    user=self.user,
+                )
+                component = restored.component_set.get(slug=original.slug)
+                with self.assertRaisesRegex(
+                    RepositoryCommandError,
+                    "requires features unknown to this Mercurial: largefiles",
+                ):
+                    component.repository.status()
 
     @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
     def test_restore_mercurial_missing_requires(self) -> None:

@@ -1943,6 +1943,19 @@ class RSTSyntaxCheckTest(CheckTestCase):
             ),
         )
 
+    def test_include_parser(self) -> None:
+        # Docutils would import the module named by the parser option
+        with patch("docutils.parsers.get_parser_class") as mocked:
+            self.do_test(
+                True,
+                (
+                    "Text",
+                    "Text\n\n.. include:: missing.rst\n   :parser: rst",
+                    "rst-text",
+                ),
+            )
+        mocked.assert_not_called()
+
 
 class AsciiDocMarkupCheckTest(CheckTestCase):
     check = AsciiDocMarkupCheck()

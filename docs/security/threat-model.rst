@@ -900,6 +900,8 @@ Security properties Weblate provides
        workflows and configured credentials. Project backup restores allow only
        non-executable Git, git-svn, and Mercurial repository state, and rebuild
        repository-local configuration from validated component settings.
+       Mercurial extensions which repository requirements would load
+       automatically are disabled (see :ref:`vcs-mercurial`).
        Weblate does not populate Git submodules (see :ref:`git-submodules`).
      - Command injection or arbitrary code execution as the Weblate user.
      - Security-critical.

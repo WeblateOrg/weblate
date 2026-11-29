@@ -1824,6 +1824,7 @@ class DjangoAddon(ExtractPotBaseAddon):
             return False
         command = [
             sys.executable,
+            "-I",
             os.fspath(DJANGO_EXTRACT_RUNNER),
             "-d",
             domain,
@@ -1837,10 +1838,16 @@ class DjangoAddon(ExtractPotBaseAddon):
         )
         with tempfile.TemporaryDirectory(prefix="weblate-django-") as tempdir:
             locale_dir = Path(tempdir) / "locale"
-            env = {"WEBLATE_EXTRACT_LOCALE_PATH": os.fspath(locale_dir)}
+            env = {
+                "WEBLATE_EXTRACT_LOCALE_PATH": os.fspath(locale_dir),
+                "WEBLATE_EXTRACT_REPOSITORY_PATH": os.fspath(component.full_path),
+            }
             if (
                 self.run_process(
-                    component, command, env=env, cwd=os.fspath(component.full_path)
+                    component,
+                    command,
+                    env=env,
+                    cwd=os.fspath(DJANGO_EXTRACT_RUNNER.parent),
                 )
                 is None
             ):

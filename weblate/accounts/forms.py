@@ -1149,12 +1149,12 @@ class NotificationForm(forms.Form):
             "component",
             Fieldset(
                 gettext("Component wide notifications"),
-                HTML(escape(self.get_help_component())),
+                HTML(escape(self.get_help_component()).replace("{", "&#123;")),
                 *component_fields,
             ),
             Fieldset(
                 gettext("Translation notifications"),
-                HTML(escape(self.get_help_translation())),
+                HTML(escape(self.get_help_translation()).replace("{", "&#123;")),
                 *language_fields,
             ),
         )

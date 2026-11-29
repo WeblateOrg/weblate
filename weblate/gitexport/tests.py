@@ -149,6 +149,43 @@ class GitExportTest(ReusableViewTestCase):
         )
         self.assertEqual(404, response.status_code)
 
+    def create_nested_repository(self, path: str) -> None:
+        """Create files shaped like a bare repository, as upstream could commit."""
+        nested = pathlib.Path(self.component.full_path, path)
+        for name in ("objects", "refs"):
+            (nested / name).mkdir(parents=True)
+        (nested / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+
+    def test_git_nested_path(self) -> None:
+        nested = "info/a/b/c/d/e"
+        self.create_nested_repository(nested)
+        url = self.get_git_url()
+        for method, path in (
+            ("GET", "info/refs"),
+            ("GET", "HEAD"),
+            ("GET", "objects/info/packs"),
+            ("GET", f"objects/00/{'0' * 38}"),
+            ("POST", "git-upload-pack"),
+            ("POST", "git-receive-pack"),
+        ):
+            with self.subTest(method=method, path=path):
+                response = self.client.generic(
+                    method, url.replace("info/refs", f"{nested}/{path}")
+                )
+                self.assertEqual(404, response.status_code)
+        for path in ("info/refs/", "info/packs", "git-upload-pack-x"):
+            with self.subTest(path=path):
+                response = self.client.get(url.replace("info/refs", path), follow=True)
+                self.assertEqual(404, response.status_code)
+
+    def test_git_backend_ignores_working_tree(self) -> None:
+        nested = "info/a/b/c/d/e"
+        self.create_nested_repository(nested)
+        request = self.get_request()
+        request.META["QUERY_STRING"] = "service=git-upload-pack"
+        wrapper = GitHTTPBackendWrapper(self.component, request, f"{nested}/info/refs")
+        self.assertEqual(404, wrapper.get_response().status_code)
+
     def git_receive(self, **kwargs):
         return self.client.get(
             self.get_git_url(),
