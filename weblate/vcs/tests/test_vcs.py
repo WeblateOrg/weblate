@@ -3389,6 +3389,44 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
         ):
             self.repo.remove_stale_branches()
 
+    def test_maintenance_treats_option_like_branch_as_operand(self) -> None:
+        if self._class is not GitRepository:
+            self.skipTest("GitRepository-specific regression test")
+
+        with (
+            self.repo.lock,
+            patch.object(self.repo, "get_auth_environment", return_value={}),
+            patch.object(
+                self.repo,
+                "list_branches",
+                return_value=[self.repo.branch, "--list", "stale-branch"],
+            ),
+            patch.object(
+                self.repo,
+                "execute",
+                side_effect=["", "", "", "", "stale-tag\n", "", ""],
+            ) as execute,
+        ):
+            self.repo.maintenance()
+
+        self.assertEqual(
+            execute.call_args_list,
+            [
+                call(["reflog", "expire"], remote_op="none"),
+                call(["remote", "prune", "origin"], remote_op="pull", environment={}),
+                call(
+                    ["branch", "--delete", "--force", "--", "--list"], remote_op="none"
+                ),
+                call(
+                    ["branch", "--delete", "--force", "--", "stale-branch"],
+                    remote_op="none",
+                ),
+                call(["tag", "--list"], remote_op="none", merge_err=False),
+                call(["tag", "--delete", "--", "stale-tag"], remote_op="none"),
+                call(["gc"], remote_op="none"),
+            ],
+        )
+
     def test_maintenance_deletes_option_like_tag(self) -> None:
         if self._class is not GitRepository:
             self.skipTest("GitRepository-specific regression test")
@@ -6924,10 +6962,10 @@ class VCSGerritTest(VCSGitUpstreamTest):
             self.repo.remove_stale_branches()
 
         execute.assert_any_call(
-            ["branch", "--delete", "--force", "stale"], remote_op="none"
+            ["branch", "--delete", "--force", "--", "stale"], remote_op="none"
         )
         self.assertNotIn(
-            call(["branch", "--delete", "--force", "main"], remote_op="none"),
+            call(["branch", "--delete", "--force", "--", "main"], remote_op="none"),
             execute.mock_calls,
         )
 

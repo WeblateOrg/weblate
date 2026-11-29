@@ -1926,7 +1926,7 @@ class GitRepository(Repository):
         for branch in self.list_branches():
             if branch != local_branch:
                 self.execute(
-                    ["branch", "--delete", "--force", branch], remote_op="none"
+                    ["branch", "--delete", "--force", "--", branch], remote_op="none"
                 )
         # Remove any tags
         for tag in self.execute(
