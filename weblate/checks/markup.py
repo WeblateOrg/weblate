@@ -33,6 +33,7 @@ from docutils.nodes import (
     target as docutils_target,
 )
 from docutils.parsers.rst import Parser, languages
+from docutils.parsers.rst.directives.misc import Include
 from docutils.parsers.rst.states import Inliner
 from docutils.readers.standalone import Reader
 from docutils.writers.null import Writer
@@ -1107,6 +1108,15 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
 
 @cache
 def get_rst_publisher() -> Publisher:
+    # Docutils converts the :parser: option of the include directive by
+    # importing the named module. This happens while parsing the directive,
+    # before it honors file_insertion_enabled, so remove the option to keep
+    # checked strings from importing code. Directives are shared by all parsers.
+    Include.option_spec = {
+        name: conversion
+        for name, conversion in (Include.option_spec or {}).items()
+        if name != "parser"
+    }
     parser = Parser()
     reader: Reader = Reader(parser)
     writer = Writer()

@@ -1585,7 +1585,10 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
             result = addon.execute_update(component, "", [])
 
         self.assertTrue(result, addon.alerts)
-        self.assertEqual(mocked.call_args.kwargs["cwd"], repository_dir)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            repository_dir,
+        )
         self.assertEqual(
             (Path(repository_dir) / "locale" / "django.pot").read_text(
                 encoding="utf-8"
@@ -1655,7 +1658,10 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
             result = addon.execute_update(component, "", [])
 
         self.assertTrue(result, addon.alerts)
-        self.assertEqual(mocked.call_args.kwargs["cwd"], repository_dir)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            repository_dir,
+        )
         self.assertEqual(
             (source_dir / "locale" / "django.pot").read_text(encoding="utf-8"),
             'msgid ""\nmsgstr ""\n',
@@ -4585,7 +4591,7 @@ msgstr ""
 
         command = mocked.call_args.args[1]
         self.assertEqual(
-            command[:2], [sys.executable, os.fspath(DJANGO_EXTRACT_RUNNER)]
+            command[:3], [sys.executable, "-I", os.fspath(DJANGO_EXTRACT_RUNNER)]
         )
         self.assertIn("django", command)
         self.assertIn("--source-prefix", command)
@@ -4593,7 +4599,13 @@ msgstr ""
         self.assertNotIn("--keep-pot", command)
         self.assertNotIn("-a", command)
         self.assertIn("WEBLATE_EXTRACT_LOCALE_PATH", mocked.call_args.kwargs["env"])
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["cwd"], os.fspath(DJANGO_EXTRACT_RUNNER.parent)
+        )
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
 
     def test_django_command_po_template(self) -> None:
         self.component.filemask = "locale/*/LC_MESSAGES/django.po"
@@ -4657,7 +4669,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         self.assertIn("--source-prefix", command)
         self.assertIn("weblate", command)
 
@@ -4689,7 +4704,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         self.assertIn("--source-prefix", command)
         self.assertIn(".", command)
 
@@ -4723,7 +4741,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         prefix_index = command.index("--source-prefix")
         self.assertEqual(command[prefix_index + 1], "django")
 
@@ -5048,6 +5069,35 @@ msgstr ""
         self.assertFalse((module_one_po.parent / "django.pot").exists())
         self.assertFalse((module_two_po.parent / "django.pot").exists())
 
+    def test_django_does_not_import_repository_modules(self) -> None:
+        self.prepare_django_extraction_fixture()
+        repository = Path(self.component.full_path)
+        marker = repository / "repository-module-imported"
+        # Shadows a top-level module imported by the extraction runner
+        (repository / "translation_finder.py").write_text(
+            f"from pathlib import Path\n\nPath({os.fspath(marker)!r}).touch()\n",
+            encoding="utf-8",
+        )
+
+        addon = DjangoAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={"interval": "weekly", "normalize_header": False},
+        )
+
+        with patch.object(
+            DjangoAddon, "validate_django_repository_tree", return_value=True
+        ):
+            result = addon.execute_update(self.component, "", [])
+
+        self.assertFalse(marker.exists())
+        self.assertTrue(result)
+        generated = repository / "extract-app" / "locale" / "django.pot"
+        self.assertIn(
+            'msgid "Module one string"', generated.read_text(encoding="utf-8")
+        )
+
     def test_sphinx_command(self) -> None:
         self.component.new_base = "docs/locales/docs.pot"
         source_dir = Path(self.component.full_path) / "docs"
@@ -5334,6 +5384,41 @@ msgstr ""
                 "TOP SECRET INCLUDED CONTENT",
                 addon.alerts[-1].get("output", ""),
             )
+
+    def test_sphinx_does_not_import_include_parser(self) -> None:
+        if find_command("sphinx-build") is None:
+            self.skipTest("sphinx-build is not installed")
+
+        self.component.new_base = "docs/locales/docs.pot"
+        source_dir = Path(self.component.full_path) / "docs"
+        source_dir.mkdir(parents=True, exist_ok=True)
+        marker = source_dir / "imported.txt"
+        (source_dir / "repository_parser.py").write_text(
+            "from pathlib import Path\n\n"
+            "from docutils.parsers.rst import Parser\n\n"
+            'Path(__file__).with_name("imported.txt").touch()\n',
+            encoding="utf-8",
+        )
+        # Importing Weblate adds the working directory to the Python path
+        (source_dir / "index.rst").write_text(
+            "Heading\n=======\n\n"
+            ".. include:: missing.rst\n   :parser: weblate.missing\n\n"
+            ".. include:: missing.rst\n   :parser: repository_parser\n",
+            encoding="utf-8",
+        )
+
+        addon = SphinxAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={"interval": "weekly", "normalize_header": False},
+        )
+
+        with patch.object(SphinxAddon, "validate_repository_tree", return_value=True):
+            result = addon.execute_update(self.component, "", [])
+
+        self.assertTrue(result, addon.alerts)
+        self.assertFalse(marker.exists())
 
     def test_sphinx_emits_relative_source_references(self) -> None:
         if find_command("sphinx-build") is None:
@@ -5973,6 +6058,41 @@ msgstr ""
         commit = self.component.repository.show(self.component.repository.last_revision)
         self.assertIn("stats/cs.json", commit)
         self.assertIn('"translated": 25', commit)
+
+    def test_generate_install_holds_repository_lock(self) -> None:
+        addon = GenerateFileAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "filename": "stats/{{ language_code }}.json",
+                "template": "{{ stats.translated_percent }}",
+            },
+        )
+        repository = self.component.repository
+        locked: list[bool] = []
+        render_repo_filename = addon.render_repo_filename
+        write_repo_file = addon.write_repo_file
+
+        def checked_render(*args, **kwargs):
+            locked.append(repository.lock.is_locked)
+            return render_repo_filename(*args, **kwargs)
+
+        def checked_write(*args, **kwargs):
+            locked.append(repository.lock.is_locked)
+            return write_repo_file(*args, **kwargs)
+
+        # The filename is validated against the checkout and then written, so
+        # a concurrent repository update must not get in between.
+        with (
+            patch.object(addon, "render_repo_filename", side_effect=checked_render),
+            patch.object(addon, "write_repo_file", side_effect=checked_write),
+        ):
+            self.assertIsNone(addon.post_install(self.component, True))
+        self.assertTrue(locked)
+        self.assertNotIn(False, locked)
+        self.assertFalse(repository.lock.is_locked)
+        self.assertTrue((Path(self.component.full_path) / "stats" / "cs.json").exists())
 
     def test_generate_render_failure_preserves_destination(self) -> None:
         addon = GenerateFileAddon.create(

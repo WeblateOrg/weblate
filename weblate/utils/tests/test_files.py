@@ -21,6 +21,7 @@ from weblate.utils.files import (
     REPO_TEMP_DIRNAME,
     PathMatchBudget,
     PathMatchLimitError,
+    _realpath_allow_missing,
     bounded_glob,
     get_archive_vcs_metadata_members,
     get_repo_temp_dir,
@@ -30,6 +31,7 @@ from weblate.utils.files import (
     is_unsafe_path,
     read_file_bytes,
     remove_tree,
+    resolve_path,
     should_skip,
 )
 from weblate.utils.unittest import tempdir_setting
@@ -378,6 +380,78 @@ class FilesTestCase(SimpleTestCase):
             Path(outside_path).write_text("test", encoding="utf-8")
 
             self.assertFalse(is_path_within_directory(outside_path, repo_path))
+
+    @staticmethod
+    def create_unresolvable_symlink(tempdir: str) -> tuple[str, str]:
+        """Create a symlink escaping the repository stored beyond PATH_MAX."""
+        repo_path = os.path.join(tempdir, "repo")
+        outside_path = os.path.join(tempdir, "outside")
+        os.makedirs(repo_path)
+        os.makedirs(outside_path)
+        Path(outside_path, "secrets.po").write_text("test", encoding="utf-8")
+        # Deep enough to exceed PATH_MAX regardless of the temporary directory
+        parts = ["d" * 238] * 17
+        fd = os.open(repo_path, os.O_RDONLY)
+        try:
+            for index, part in enumerate(parts):
+                os.mkdir(part, dir_fd=fd)
+                child = os.open(part, os.O_RDONLY, dir_fd=fd)
+                os.close(fd)
+                fd = child
+                if index == 7:
+                    # Keep each symlink target below filesystem length limits.
+                    os.symlink("/".join(parts[8:]), "next", dir_fd=fd)
+            os.symlink("../" * len(parts) + "../outside", "L" * 250, dir_fd=fd)
+        finally:
+            os.close(fd)
+        # The kernel follows shorter links while the resolved path exceeds PATH_MAX.
+        os.symlink("/".join(parts[:8]), os.path.join(repo_path, "short"))
+        return repo_path, os.path.join(
+            repo_path, "short", "next", "L" * 250, "secrets.po"
+        )
+
+    def test_is_path_within_directory_rejects_unresolvable_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            repo_path, filename = self.create_unresolvable_symlink(tempdir)
+
+            self.assertTrue(os.path.exists(filename))
+            self.assertFalse(is_path_within_directory(filename, repo_path))
+
+    def test_resolve_path(self) -> None:
+        for resolve in (resolve_path, _realpath_allow_missing):
+            with (
+                self.subTest(resolve=resolve.__name__),
+                tempfile.TemporaryDirectory() as tempdir,
+            ):
+                repo_path, filename = self.create_unresolvable_symlink(tempdir)
+                repo_path = os.path.realpath(repo_path)
+                os.symlink("loop", os.path.join(repo_path, "loop"))
+                os.symlink("missing/target", os.path.join(repo_path, "dangling"))
+                os.symlink("missing/../target", os.path.join(repo_path, "ambiguous"))
+
+                with self.assertRaises(OSError):
+                    resolve(filename)
+                with self.assertRaises(OSError):
+                    resolve(os.path.join(repo_path, "loop", "cs.po"))
+                self.assertEqual(
+                    os.fspath(resolve(os.path.join(repo_path, "locale", "cs.po"))),
+                    os.path.join(repo_path, "locale", "cs.po"),
+                )
+                self.assertEqual(
+                    os.fspath(resolve(os.path.join(repo_path, "dangling", "cs.po"))),
+                    os.path.join(repo_path, "missing", "target", "cs.po"),
+                )
+                with self.assertRaises(FileNotFoundError):
+                    resolve(os.path.join(repo_path, "missing", "..", "cs.po"))
+                with self.assertRaises(FileNotFoundError):
+                    resolve(os.path.join(repo_path, "ambiguous", "cs.po"))
+
+    def test_resolve_path_walks_missing_suffix_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            path = os.path.join(tempdir, "missing", *("nested" for _ in range(200)))
+            with patch("weblate.utils.files.os.lstat", wraps=os.lstat) as lstat:
+                self.assertEqual(resolve_path(path), Path(path))
+            self.assertLess(lstat.call_count, 10)
 
     def test_should_skip_rejects_prefix_collision(self) -> None:
         with (

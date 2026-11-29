@@ -525,6 +525,9 @@ Mercurial's automatically loaded ``git``, ``largefiles``, and ``lfs`` extensions
 are disabled for Weblate-managed repositories. Repositories requiring these
 extensions cannot be used until their storage is converted.
 
+Mercurial repository and push URLs must use a supported remote URL scheme.
+Internal ``local:`` and ``weblate:`` values are not accepted as Mercurial paths.
+
 Weblate rejects checkouts that contain both :file:`.hg` and :file:`.git` at
 the root. In valid Mercurial checkouts, Weblate removes nested :file:`.hg` and
 :file:`.git` metadata under the repository lock and preserves the main
