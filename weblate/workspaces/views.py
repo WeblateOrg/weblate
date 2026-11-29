@@ -22,6 +22,12 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 
+from weblate.accounts.continuation import (
+    Submission,
+    sensitive_operation,
+    stage_sensitive_submission,
+)
+from weblate.accounts.utils import has_recent_sensitive_verification
 from weblate.trans.forms import AutoForm, BulkEditForm, SearchForm
 from weblate.trans.models.change import Change
 from weblate.trans.models.project import Project, prefetch_project_flags
@@ -317,8 +323,15 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
 @never_cache
 @login_required
 @require_POST
-@transaction.atomic
 def remove(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
+    return submit_remove_workspace(request, Submission(request.POST, request.GET), pk)
+
+
+@sensitive_operation("remove-workspace")
+@transaction.atomic
+def submit_remove_workspace(
+    request: AuthenticatedHttpRequest, submission: Submission, pk
+) -> HttpResponse:
     workspace = get_object_or_404(Workspace.objects.select_for_update(), pk=pk)
     if not request.user.has_perm("workspace.edit", workspace):
         msg = "Access denied"
@@ -341,13 +354,19 @@ def remove(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
         )
         return redirect(f"{workspace.get_absolute_url()}#organize")
 
-    form = WorkspaceDeleteForm(workspace, request.POST)
+    form = WorkspaceDeleteForm(workspace, submission.data)
     if not form.is_valid():
         show_form_errors(request, form)
         return redirect(f"{workspace.get_absolute_url()}#organize")
 
+    installations = list(GitHubInstallation.objects.filter(workspace=workspace))
+    if installations and not has_recent_sensitive_verification(request):
+        return stage_sensitive_submission(
+            request, "remove-workspace", workspace.get_absolute_url(), pk=workspace.pk
+        )
+
     # Installations cascade with the workspace, uninstall the App first
-    for installation in GitHubInstallation.objects.filter(workspace=workspace):
+    for installation in installations:
         remove_github_installation(installation, best_effort=True)
 
     try:

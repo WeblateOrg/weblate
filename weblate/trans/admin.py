@@ -35,6 +35,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.util import sort_choices
 from weblate.utils.html import format_html_join_comma
+from weblate.wladmin.mixins import SensitiveModelAdmin
 from weblate.wladmin.models import WeblateModelAdmin
 
 if TYPE_CHECKING:
@@ -206,7 +207,9 @@ class ComponentAdmin(SensitiveFieldsAdmin, RepoAdminMixin):
     autocomplete_fields = ("project",)
 
     def form_changes_sensitive_fields(self, request, form, source=None) -> bool:
-        return changes_component_sensitive_access(
+        return (
+            form.instance.pk and "project" in form.changed_data
+        ) or changes_component_sensitive_access(
             form, request.user, source_component=source
         )
 
@@ -305,7 +308,7 @@ class AutoComponentListAdmin(admin.TabularInline):
 
 
 @admin.register(ComponentList)
-class ComponentListAdmin(TeamScopeDeletionAdmin):
+class ComponentListAdmin(SensitiveModelAdmin, TeamScopeDeletionAdmin):
     search_fields = ("name", "slug")
     list_display = ("name", "show_dashboard")
     list_filter = ("show_dashboard",)

@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import time
 from types import SimpleNamespace
+from urllib.parse import urlparse
 
 from django.conf import settings
 from django.contrib import admin
@@ -15,11 +17,12 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from weblate.accounts.models import TeamAuditLog
-from weblate.accounts.utils import remove_user
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT, remove_user
 from weblate.auth.admin import WeblateGroupAdmin, WeblateUserAdmin
 from weblate.auth.forms import UserEditForm
 from weblate.auth.models import Group, TeamMembership, User
 from weblate.lang.models import Language
+from weblate.utils.views import get_form_data
 from weblate.workspaces.models import Workspace
 
 
@@ -173,6 +176,13 @@ class WeblateUserAdminTest(TestCase):
         self.target.full_name = "Bulk test target"
         self.target.save(update_fields=["full_name"])
         self.client.force_login(self.actor)
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+            "user": self.actor.pk,
+            "hash": self.actor.get_session_auth_hash(),
+            "time": int(time.time()),
+        }
+        session.save()
         url = reverse("admin:weblate_auth_user_changelist", query={"q": "Bulk test"})
         response = self.client.get(url)
         self.assertContains(
@@ -195,6 +205,57 @@ class WeblateUserAdminTest(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(response.context["queryset"]), [self.target])
+
+    def test_user_admin_writes_require_recent_verification(self) -> None:
+        self.client.force_login(self.actor)
+        change_url = reverse("admin:weblate_auth_user_change", args=[self.target.pk])
+        password_url = reverse("admin:auth_user_password_change", args=[self.target.pk])
+        delete_url = reverse("admin:weblate_auth_user_delete", args=[self.target.pk])
+        context = self.client.get(change_url).context
+        change_data = get_form_data(context["adminform"].form.initial)
+        for inline in context["inline_admin_formsets"]:
+            for form in (inline.formset.management_form, *inline.formset.initial_forms):
+                change_data.update(
+                    get_form_data({field.html_name: field.value() for field in form})
+                )
+        changed_email = "updated@example.com"
+        original_email = self.target.email
+        change_data.update(
+            email=changed_email,
+            full_name="Target User",
+            date_joined_0=self.target.date_joined.date().isoformat(),
+            date_joined_1=self.target.date_joined.strftime("%H:%M:%S"),
+            _save="Save",
+        )
+        new_password = "new-admin-verified-password"
+        password_data = {
+            "password1": new_password,
+            "password2": new_password,
+            "usable_password": "true",
+        }
+        for url, data in (
+            (change_url, change_data),
+            (delete_url, {"post": "yes"}),
+            (password_url, password_data),
+        ):
+            with self.subTest(url=url):
+                response = self.client.post(url, data)
+                self.assertEqual(
+                    urlparse(response["Location"]).path, reverse("first-factor-verify")
+                )
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, original_email)
+        self.assertTrue(self.target.check_password("x"))
+
+        self.client.post(
+            reverse("first-factor-verify"), {"target": "sensitive", "password": "x"}
+        )
+        changed = self.client.post(change_url, change_data)
+        self.assertEqual(changed.status_code, 302)
+        self.assertRedirects(self.client.post(password_url, password_data), change_url)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, changed_email)
+        self.assertTrue(self.target.check_password(new_password))
 
     def test_generated_token_identity_fields_are_disabled(self) -> None:
         bot = User.objects.create(

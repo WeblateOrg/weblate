@@ -847,6 +847,19 @@ class KotlinSDKTest(ReusableViewTestCase):
         self.assertContains(response, f'action="{url}"')
         csrf_client = Client(enforce_csrf_checks=True)
         csrf_client.force_login(self.user)
+        verification_url = reverse(
+            "first-factor-verify",
+            query={"target": "sensitive", "next": instance.get_absolute_url()},
+        )
+        challenge = csrf_client.get(verification_url)
+        verified = csrf_client.post(
+            verification_url,
+            {
+                "password": "testpassword",
+                "csrfmiddlewaretoken": str(challenge.context["csrf_token"]),
+            },
+        )
+        self.assertRedirects(verified, instance.get_absolute_url())
         page = csrf_client.get(instance.get_absolute_url())
         self.assertContains(page, 'name="csrfmiddlewaretoken"')
         self.assertEqual(

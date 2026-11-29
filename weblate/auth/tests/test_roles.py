@@ -20,6 +20,7 @@ from django.core.management.base import CommandError
 from django.db import connection
 from django.db.migrations.loader import MigrationLoader
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
 
 from weblate.auth.admin import RoleAdmin
 from weblate.auth.data import ROLES
@@ -360,6 +361,13 @@ class RoleMergeTest(TestCase):
             admin.get_deleted_objects(Role.objects.filter(pk=role.pk), request)[3]
         )
         self.client.force_login(user)
+        verification = self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "password"},
+        )
+        self.assertRedirects(
+            verification, reverse("profile"), fetch_redirect_response=False
+        )
         url = "/admin/weblate_auth/role/"
         response = self.client.post(
             f"{url}{role.pk}/change/",

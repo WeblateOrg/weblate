@@ -875,8 +875,13 @@ Security properties Weblate provides
        token team membership, changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
-       Reading full translation service configurations and changing installations
-       or exclusions also require recent verification for browser sessions.
+       This includes changes through Django administration and
+       session-authenticated API requests. Reading protected integration
+       configuration or infrastructure credentials, downloading backup archives,
+       exporting personal data, changing SSH host trust, and configuring
+       protected integrations also require recent verification. Continued GitHub
+       App registration requires a current grant and the original signed
+       registration state.
        Accounts with 2FA use a second factor; other accounts confirm their password or an existing
        sign-in provider. Weblate can hold an authorized browser form submission
        in encrypted server-side storage while verification is pending. The

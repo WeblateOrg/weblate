@@ -1869,7 +1869,11 @@ def submit_reset_api_key(request: AuthenticatedHttpRequest, _submission: Submiss
 @require_POST
 @login_required
 @session_ratelimit_post("userdata")
+@never_cache
 def userdata(request: AuthenticatedHttpRequest):
+    if not has_recent_sensitive_verification(request):
+        messages.info(request, gettext("Request the export again after verification."))
+        return sensitive_verification_redirect(request, reverse("profile") + "#account")
     response = JsonResponse(request.user.profile.dump_data())
     response["Content-Disposition"] = content_disposition_header(
         as_attachment=True, filename="weblate.json"

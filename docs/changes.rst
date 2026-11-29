@@ -33,6 +33,7 @@ Weblate 2026.12
 
 * Show supported features in the :ref:`translation service lists <machine-translation-setup>`.
 * Resume supported browser form submissions after :ref:`verifying your identity <sensitive-action-verification>`.
+* Require :ref:`recent identity verification <sensitive-action-verification>` to view SSH private keys and Borg passphrases, download project backups, manage GitHub App credentials, and change protected integration or access settings.
 
 * Switched :ref:`comment Markdown rendering <user-comments>` to markdown-it-py. Raw HTML tags appear as text, and links and images with disallowed destinations show only their labels.
 * :ref:`HTML files <html>` extract more human-readable attributes, including ARIA labels and custom attributes marked with ``data-translate-attribute``.

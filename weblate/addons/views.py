@@ -13,9 +13,21 @@ from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext, pgettext
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import DetailView, ListView, UpdateView
 
+from weblate.accounts.continuation import (
+    Submission,
+    sensitive_operation,
+    stage_sensitive_submission,
+)
+from weblate.accounts.utils import (
+    has_recent_sensitive_verification,
+    sensitive_verification_redirect,
+)
 from weblate.addons.models import ADDONS, Addon
 from weblate.auth.decorators import check_management_access
 from weblate.trans.models import Category, Change, Component, Project
@@ -24,6 +36,7 @@ from weblate.utils.views import (
     PathViewMixin,
     get_paginator,
     handle_repository_lock_timeout,
+    show_form_errors,
 )
 
 if TYPE_CHECKING:
@@ -332,9 +345,22 @@ class AddonList(PathViewMixin, ListView):
 
         return result
 
-    @handle_repository_lock_timeout
+    @method_decorator(sensitive_post_parameters())
     def post(self, request: AuthenticatedHttpRequest, **kwargs):
+        return self.install(
+            request, Submission(request.POST, request.GET, request.FILES)
+        )
+
+    @handle_repository_lock_timeout
+    def install(
+        self,
+        request: AuthenticatedHttpRequest,
+        submission: Submission,
+        *,
+        resumed: bool = False,
+    ):
         obj = self.path_object
+        data = submission.data
         obj_component: Component | None = None
         obj_category: Category | None = None
         obj_project: Project | None = None
@@ -346,7 +372,7 @@ class AddonList(PathViewMixin, ListView):
         elif isinstance(obj, Project):
             obj_project = obj
 
-        name = request.POST.get("name")
+        name = data.get("name")
         if not name:
             return self.redirect_list(gettext("Invalid add-on name: ”%s”") % name)
         addon = ADDONS.get(name)
@@ -360,12 +386,25 @@ class AddonList(PathViewMixin, ListView):
                 gettext("Add-on cannot be installed: ”%s”") % name
             )
 
+        if (
+            addon.verify_configuration
+            and ("form" in data or not addon.has_settings())
+            and not has_recent_sensitive_verification(request)
+        ):
+            return stage_sensitive_submission(
+                request,
+                "install-addon",
+                self.get_success_url(),
+                path=self.kwargs.get("path", ""),
+                target=[type(obj).__name__, obj.pk] if obj is not None else None,
+            )
+
         form = addon.get_add_form(
             request.user,
             component=obj_component,
             category=obj_category,
             project=obj_project,
-            data=request.POST if "form" in request.POST else None,
+            data=data if "form" in data else None,
         )
         if form is None:
             try:
@@ -381,14 +420,18 @@ class AddonList(PathViewMixin, ListView):
                 return self.redirect_installed(created.instance)
             return self.redirect_list()
 
-        if "form" in request.POST and form.is_valid():
-            try:
-                instance = form.save()
-            except ValidationError as error:
-                return self.redirect_list(" ".join(error.messages))
-            if addon.stay_on_create:
-                return self.redirect_installed(instance)
-            return self.redirect_list()
+        if "form" in data:
+            if form.is_valid():
+                try:
+                    instance = form.save()
+                except ValidationError as error:
+                    return self.redirect_list(" ".join(error.messages))
+                if addon.stay_on_create:
+                    return self.redirect_installed(instance)
+                return self.redirect_list()
+            if resumed:
+                show_form_errors(request, form)
+                return self.redirect_list()
 
         addon.pre_install(obj, request)
         integration_addon = addon(
@@ -413,6 +456,21 @@ class AddonList(PathViewMixin, ListView):
             gettext("Add-on installed, please review integration instructions."),
         )
         return redirect(instance)
+
+
+@sensitive_operation("install-addon")
+def submit_addon_installation(
+    request: AuthenticatedHttpRequest,
+    submission: Submission,
+    path: list[str] | str,
+    target: list[str | int] | None,
+):
+    view = AddonList()
+    view.setup(request, path=path)
+    obj = view.path_object
+    if ([type(obj).__name__, obj.pk] if obj is not None else None) != target:
+        raise Http404
+    return view.install(request, submission, resumed=True)
 
 
 class BaseAddonView(DetailView):
@@ -455,6 +513,7 @@ class BaseAddonView(DetailView):
         return result
 
 
+@method_decorator(never_cache, name="dispatch")
 class AddonDetail(BaseAddonView, UpdateView):
     template_name_suffix = "_detail"
     object: Addon
@@ -469,6 +528,16 @@ class AddonDetail(BaseAddonView, UpdateView):
 
     def get_success_url(self):
         return reverse("addon-detail", kwargs={"pk": self.object.pk})
+
+    def get(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
+        self.object = self.get_object()
+        if (
+            self.object.is_valid
+            and self.object.addon.verify_configuration
+            and not has_recent_sensitive_verification(request)
+        ):
+            return sensitive_verification_redirect(request, self.get_success_url())
+        return self.render_to_response(self.get_context_data())
 
     def trigger_manual_run(self, request: AuthenticatedHttpRequest):
         if not self.object.can_run_manually:
@@ -517,15 +586,21 @@ class AddonDetail(BaseAddonView, UpdateView):
             )
         )
 
+    @method_decorator(sensitive_post_parameters())
     def post(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
         obj = self.get_object()
         self.object = obj
+        if (
+            obj.is_valid
+            and obj.addon.verify_configuration
+            and ("delete" in request.POST or "run" not in request.POST)
+            and not has_recent_sensitive_verification(request)
+        ):
+            return stage_sensitive_submission(
+                request, "configure-addon", self.get_success_url(), pk=obj.pk
+            )
         if "delete" in request.POST:
-            target = obj.component or obj.category or obj.project
-            obj.delete()
-            if target is None:
-                return redirect(reverse("manage-addons"))
-            return redirect(reverse("addons", kwargs={"path": target.get_url_path()}))
+            return self.delete_addon()
         if not obj.is_valid:
             messages.error(
                 request, gettext("Invalid add-on name: ”%s”") % obj.addon_name
@@ -590,6 +665,42 @@ class AddonDetail(BaseAddonView, UpdateView):
         if not obj.addon.has_settings():
             return redirect(self.get_success_url())
         return super().post(request, *args, **kwargs)
+
+    def delete_addon(self):
+        target = self.object.component or self.object.category or self.object.project
+        self.object.delete()
+        if target is None:
+            return redirect("manage-addons")
+        return redirect("addons", path=target.get_url_path())
+
+    def submit_configuration(self, submission: Submission):
+        self.object = self.get_object()
+        if not self.object.is_valid:
+            raise Http404
+        addon = self.object.addon
+        if not addon.verify_configuration:
+            raise Http404
+        if "delete" in submission.data:
+            return self.delete_addon()
+        form = addon.get_settings_form(
+            self.request.user, data=submission.data, files=submission.files
+        )
+        if form is None:
+            raise Http404
+        if form.is_valid():
+            self.object = form.save()
+        else:
+            show_form_errors(self.request, form)
+        return redirect(self.get_success_url())
+
+
+@sensitive_operation("configure-addon")
+def submit_addon_configuration(
+    request: AuthenticatedHttpRequest, submission: Submission, pk: int
+):
+    view = AddonDetail()
+    view.setup(request, pk=pk)
+    return view.submit_configuration(submission)
 
 
 class AddonAPI(BaseAddonView):

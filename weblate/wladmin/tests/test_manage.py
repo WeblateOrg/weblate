@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import time
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from io import StringIO
@@ -35,11 +36,16 @@ from django.test.utils import CaptureQueriesContext, modify_settings, override_s
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
+from django.utils.html import escape
 from django_celery_beat.models import IntervalSchedule, PeriodicTask, PeriodicTasks
+from django_otp.plugins.otp_totp.models import TOTPDevice
 from lxml import html
 
 from weblate.accounts.models import AccountActivity, AuditLog
-from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
+from weblate.accounts.utils import (
+    SESSION_SECOND_FACTOR_TIMESTAMP,
+    SESSION_SENSITIVE_FACTOR_GRANT,
+)
 from weblate.auth.models import Group, Invitation, Permission, Role, User
 from weblate.memory.models import Memory, MemoryScope, MemoryScopeMigrationState
 from weblate.metrics.models import Metric
@@ -1537,6 +1543,89 @@ class AdminTest(ReusableViewTestCase):
     def test_ssh(self) -> None:
         response = self.client.get(reverse("manage-ssh"))
         self.assertContains(response, "SSH keys")
+
+    def test_ssh_generation_requires_verification_and_resumes_once(self) -> None:
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT]["time"] -= 601
+        session.save()
+        with (
+            patch("weblate.wladmin.views.can_generate_key", return_value=True),
+            patch("weblate.wladmin.views.generate_ssh_key") as generate_key,
+        ):
+            response = self.client.post(
+                reverse("manage-ssh"), {"action": "generate", "type": "ed25519"}
+            )
+            self.assertEqual(
+                urlparse(response["Location"]).path, reverse("first-factor-verify")
+            )
+            generate_key.assert_not_called()
+            verified = self.client.post(
+                response["Location"], {"password": "testpassword"}
+            )
+            self.assertRedirects(verified, reverse("manage-ssh"))
+            self.client.post(response["Location"], {"password": "testpassword"})
+        generate_key.assert_called_once()
+        self.assertEqual(generate_key.call_args.kwargs, {"key_type": "ed25519"})
+
+    def test_ssh_key_download_requires_recent_second_factor(self) -> None:
+        TOTPDevice.objects.create(user=self.user, name="SSH test", confirmed=True)
+        url = reverse("manage-ssh-key", query={"type": "ed25519"})
+        with patch(
+            "weblate.wladmin.views.get_key_data_raw", return_value=("key", b"key data")
+        ) as read_key:
+            response = self.client.get(url)
+            self.assertEqual(
+                urlparse(response["Location"]).path, reverse("2fa-login", args=["totp"])
+            )
+            self.assertEqual(
+                parse_qs(urlparse(response["Location"]).query)["next"], [url]
+            )
+            read_key.assert_not_called()
+            session = self.client.session
+            session[SESSION_SECOND_FACTOR_TIMESTAMP] = {
+                "user": self.user.pk,
+                "time": int(time.time()),
+            }
+            session.save()
+            self.assertContains(self.client.get(url), "key data")
+        read_key.assert_called_once_with(key_type="ed25519", kind="private")
+
+    def test_backup_credentials_are_only_returned_after_verification(self) -> None:
+        with (
+            TemporaryDirectory() as backup_dir,
+            override_settings(BACKUP_DIR=backup_dir),
+        ):
+            service = BackupService.objects.create(repository=backup_dir)
+            passphrase = escape(service.passphrase)
+            overview_url = reverse("manage-backups")
+            credentials_url = reverse("manage-backup-credentials", args=[service.pk])
+            self.assertNotContains(self.client.get(overview_url), passphrase)
+            credentials = self.client.get(credentials_url)
+            self.assertContains(credentials, passphrase)
+            breadcrumbs = html.fromstring(credentials.content).xpath(
+                "//ol[@class='breadcrumb']/li[@class='breadcrumb-item active']"
+            )
+            self.assertEqual(
+                [crumb.text_content() for crumb in breadcrumbs],
+                ["Backup service credentials"],
+            )
+
+            session = self.client.session
+            session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+            session.save()
+            response = self.client.get(credentials_url)
+            self.assertEqual(
+                urlparse(response["Location"]).path, reverse("first-factor-verify")
+            )
+            self.assertNotContains(response, passphrase, status_code=302)
+            with patch("weblate.wladmin.views.backup.delay") as backup_delay:
+                response = self.client.post(
+                    overview_url, {"service": service.pk, "trigger": "1"}
+                )
+                self.assertEqual(
+                    urlparse(response["Location"]).path, reverse("first-factor-verify")
+                )
+                backup_delay.assert_not_called()
 
     @tempdir_setting("DATA_DIR")
     def test_ssh_generate(self) -> None:

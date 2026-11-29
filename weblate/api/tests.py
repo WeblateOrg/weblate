@@ -78,6 +78,7 @@ from weblate.addons.cdn import CDNJSAddon
 from weblate.addons.consistency import LanguageConsistencyAddon
 from weblate.addons.gettext import XgettextAddon
 from weblate.addons.git import GitSquashAddon
+from weblate.addons.models import Addon
 from weblate.api.docs import (
     DOCS_OPENAPI_ALL_VCS_CHOICES_ENV,
     VCS_ENUM_SCHEMA_NAME,
@@ -10783,6 +10784,17 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         if response.streaming:
             # consume stream to avoid unclosed file warnings
             b"".join(response.streaming_content)
+
+        download_url = reverse(
+            "api:project-backups-download",
+            kwargs=self.project_kwargs | {"backup": backup_name},
+        )
+        self.client.credentials()
+        self.client.force_login(self.user)
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT, None)
+        session.save()
+        self.assertEqual(self.client.get(download_url).status_code, 403)
 
 
 class ComponentCheckoutAPITest(APIBaseTest):
@@ -24199,6 +24211,62 @@ class ComponentListAPITest(APIBaseTest):
 
 
 class AddonAPITest(APIBaseTest):
+    def test_webhook_configuration_requires_recent_browser_verification(self) -> None:
+        self.grant_perm_to_user("component.edit", component=self.component)
+        webhook_url = "https://example.com/webhook"
+        addon = create_test_addon(
+            acting_user=get_test_actor(self),
+            name="weblate.webhook.webhook",
+            component=self.component,
+            configuration={"webhook_url": webhook_url, "events": []},
+        )
+        detail_url = reverse("api:addon-detail", args=[addon.pk])
+        self.client.force_login(self.user)
+        self.client.credentials()
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT, None)
+        session.save()
+
+        response = self.client.get(reverse("api:addon-list"))
+        self.assertEqual(response.status_code, 200)
+        result = next(
+            item for item in response.data["results"] if item["id"] == addon.pk
+        )
+        self.assertNotIn("webhook_url", result["configuration"])
+        self.assertEqual(self.client.get(detail_url).status_code, 403)
+        response = self.client.patch(detail_url, {"configuration": {}}, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.client.delete(detail_url).status_code, 403)
+        addon.refresh_from_db()
+        self.assertEqual(addon.configuration["webhook_url"], webhook_url)
+
+        self.authenticate()
+        response = self.client.get(detail_url)
+        self.assertEqual(response.data["configuration"]["webhook_url"], webhook_url)
+        self.assertEqual(self.client.delete(detail_url).status_code, 204)
+        self.assertFalse(Addon.objects.filter(pk=addon.pk).exists())
+
+    def test_fedora_private_configuration_requires_recent_verification(self) -> None:
+        self.grant_perm_to_user("management.addons")
+        addon = create_test_addon(
+            acting_user=get_test_actor(self),
+            name="weblate.fedora_messaging.publish",
+            configuration={
+                "amqp_url": "amqps://example.com",
+                "client_key": "test PEM",
+                "topic_prefix": "weblate",
+            },
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("api:addon-list"))
+        self.assertEqual(response.status_code, 200)
+        result = next(
+            item for item in response.data["results"] if item["id"] == addon.pk
+        )
+        self.assertEqual(result["configuration"], {"topic_prefix": "weblate"})
+        detail_url = reverse("api:addon-detail", args=[addon.pk])
+        self.assertEqual(self.client.get(detail_url).status_code, 403)
+
     def test_fedora_connection_timeout_configuration(self) -> None:
         addon = create_test_addon(
             acting_user=get_test_actor(self),
@@ -25053,6 +25121,38 @@ class AddonAPITest(APIBaseTest):
 
 
 class CategoryAPITest(APIBaseTest):
+    def test_move_category_requires_recent_browser_verification(self) -> None:
+        category = Category.objects.create(
+            name="Move category", slug="move-category", project=self.project
+        )
+        destination = Project.objects.create(name="Destination", slug="destination")
+        url = reverse("api:category-detail", args=[category.pk])
+        data = {"project": reverse("api:project-detail", args=[destination.slug])}
+        self.authenticate(superuser=True)
+        self.client.force_login(self.user)
+        self.client.credentials()
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT, None)
+        session.save()
+
+        response = self.client.patch(url, data, format="json")
+        self.assertContains(
+            response, "Recent credential verification required.", status_code=403
+        )
+        category.refresh_from_db()
+        self.assertEqual(category.project_id, self.project.pk)
+
+        verified = self.client.post(
+            reverse("first-factor-verify"), {"target": "sensitive", "password": "x"}
+        )
+        self.assertRedirects(
+            verified, reverse("profile"), fetch_redirect_response=False
+        )
+        response = self.client.patch(url, data, format="json")
+        self.assertEqual(response.status_code, 200)
+        category.refresh_from_db()
+        self.assertEqual(category.project_id, destination.pk)
+
     def api_create_category(self, code: int = 201, **kwargs):
         request = {
             "name": "Category Test",

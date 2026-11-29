@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Literal, cast, overload
 from unittest.mock import patch
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import pytest
 from django.conf import settings
@@ -1241,6 +1241,12 @@ class SeleniumTests(
         query = urlencode({"target": "sensitive", "next": reverse("home")})
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{url}?{query}")
+        self.submit_sensitive_password()
+
+    def submit_sensitive_password(self) -> None:
+        self.assertEqual(
+            urlsplit(self.driver.current_url).path, reverse("first-factor-verify")
+        )
         self.driver.find_element(By.ID, "id_password").send_keys("testpassword")
         with self.wait_for_page_load():
             self.click(
@@ -5463,14 +5469,13 @@ class SeleniumTests(
 
         # Add SSH host key
         self.driver.find_element(By.ID, "id_host").send_keys("github.com")
-        with (
-            patch.dict(
-                os.environ,
-                {"PATH": f"{get_test_file('')}:{os.environ.get('PATH', '')}"},
-            ),
-            self.wait_for_page_load(),
+        with patch.dict(
+            os.environ,
+            {"PATH": f"{get_test_file('')}:{os.environ.get('PATH', '')}"},
         ):
-            self.click(htmlid="ssh-add-button")
+            with self.wait_for_page_load():
+                self.click(htmlid="ssh-add-button")
+            self.submit_sensitive_password()
 
         self.screenshot("ssh-keys-added.png")
 
@@ -7862,6 +7867,7 @@ class SeleniumTests(
             element.send_keys(self.tempdir)
             with self.wait_for_page_load():
                 element.submit()
+            self.submit_sensitive_password()
             with self.wait_for_page_load():
                 self.click(self.driver.find_element(By.NAME, "trigger"))
 
@@ -7874,18 +7880,10 @@ class SeleniumTests(
 
             with self.wait_for_page_load():
                 self.driver.refresh()
-            credentials = self.driver.find_element(
-                By.CSS_SELECTOR, 'button[aria-controls$="-credentials"]'
-            )
-            credentials_id = cast("str", credentials.get_attribute("aria-controls"))
-            self.click(credentials)
-            WebDriverWait(self.driver, 5).until(
-                lambda driver: (
-                    "show"
-                    in driver.find_element(By.ID, credentials_id).get_attribute("class")
-                )
-            )
             self.screenshot("backups.png")
+            with self.wait_for_page_load():
+                self.click("Backup service credentials")
+            self.assert_text_contains("table", display_passphrase)
             # The login session was created with the patched clock and expires
             # once the real clock is restored.
             SupportStatus.objects.create(secret="123", name="community")

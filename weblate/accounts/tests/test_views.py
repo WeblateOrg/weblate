@@ -56,6 +56,7 @@ from weblate.accounts.notifications import (
     NotificationScope,
 )
 from weblate.accounts.tests.visibility import VisibilityPermissions
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.accounts.views import (
     auth_token_error_message,
     log_handled_auth_failure,
@@ -1812,7 +1813,15 @@ class ProfileTest(FixtureTestCase):
             frequency=frequency,
             component=self.component,
         )
-        response = self.client.post(reverse("userdata"))
+        url = reverse("userdata")
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        response = self.client.post(url)
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        self.assertNotIn("Content-Disposition", response.headers)
+        self.client.post(response["Location"], {"password": "testpassword"})
+        response = self.client.post(url)
         self.assertContains(response, "basic")
 
         # Add more languages

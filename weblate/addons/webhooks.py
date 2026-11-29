@@ -131,6 +131,7 @@ async def send_webhook(
 
 
 class JSONWebhookBaseAddon(ChangeBaseAddon):
+    verify_configuration = True
     icon = "webhook.svg"
     multiple = True
 

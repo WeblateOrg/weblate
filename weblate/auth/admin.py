@@ -9,13 +9,16 @@ from typing import TYPE_CHECKING, TypeGuard, cast
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+from django.contrib.admin.utils import unquote
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import router, transaction
 from django.db.models import Q
 from django.template.response import TemplateResponse
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext, gettext_lazy
+from django.views.decorators.debug import sensitive_post_parameters
 
 from weblate.accounts.forms import FullNameField, UniqueEmailMixin, UniqueUsernameField
 from weblate.accounts.inactivity import account_expiry_days
@@ -29,6 +32,7 @@ from weblate.auth.audit import (
     team_state,
 )
 from weblate.auth.models import AutoGroup, Group, Role, TeamMembership, User
+from weblate.wladmin.mixins import SensitiveModelAdmin
 from weblate.wladmin.models import WeblateModelAdmin
 
 if TYPE_CHECKING:
@@ -94,7 +98,7 @@ class UserTeamMembershipInline(admin.TabularInline):
 
 
 @admin.register(Role)
-class RoleAdmin(WeblateModelAdmin):
+class RoleAdmin(SensitiveModelAdmin, WeblateModelAdmin):
     list_display = ("name", "builtin_status", "customized_status")
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
@@ -200,7 +204,7 @@ class WeblateUserCreationForm(UserCreationForm, UniqueEmailMixin):
         self.fields["email"].required = True
 
 
-class WeblateAuthAdmin(WeblateModelAdmin):
+class WeblateAuthAdmin(SensitiveModelAdmin, WeblateModelAdmin):
     def get_deleted_objects(self, objs, request: HttpRequest):
         (
             deleted_objects,
@@ -314,6 +318,7 @@ class WeblateUserAdmin(WeblateAuthAdmin, UserAdmin):
             return False
         return super().has_change_permission(request, obj)
 
+    @method_decorator(sensitive_post_parameters())
     def user_change_password(
         self,
         request: HttpRequest,
@@ -323,8 +328,17 @@ class WeblateUserAdmin(WeblateAuthAdmin, UserAdmin):
         # Django opens its own transaction for the regular change form.
         if self.locks_account_edit(request):
             with transaction.atomic(using=router.db_for_write(self.model)):
-                return super().user_change_password(request, id, form_url)
-        return super().user_change_password(request, id, form_url)
+                return self.change_password_with_verification(request, id, form_url)
+        return self.change_password_with_verification(request, id, form_url)
+
+    def change_password_with_verification(
+        self, request: HttpRequest, object_id: str, form_url: str
+    ):
+        if request.method == "POST" and self.requires_admin_verification(request):
+            obj = self.get_object(request, unquote(object_id))
+            if obj is not None and self.has_change_permission(request, obj):
+                return self.verify_admin_request(request)
+        return super().user_change_password(request, object_id, form_url)
 
     def has_delete_permission(self, request: HttpRequest, obj=None):
         if obj and obj.account_edit_blocked(request.user):
