@@ -427,6 +427,7 @@ class FilesTestCase(SimpleTestCase):
                 repo_path = os.path.realpath(repo_path)
                 os.symlink("loop", os.path.join(repo_path, "loop"))
                 os.symlink("missing/target", os.path.join(repo_path, "dangling"))
+                os.symlink("missing/../target", os.path.join(repo_path, "ambiguous"))
 
                 with self.assertRaises(OSError):
                     resolve(filename)
@@ -442,6 +443,15 @@ class FilesTestCase(SimpleTestCase):
                 )
                 with self.assertRaises(FileNotFoundError):
                     resolve(os.path.join(repo_path, "missing", "..", "cs.po"))
+                with self.assertRaises(FileNotFoundError):
+                    resolve(os.path.join(repo_path, "ambiguous", "cs.po"))
+
+    def test_resolve_path_walks_missing_suffix_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            path = os.path.join(tempdir, "missing", *("nested" for _ in range(200)))
+            with patch("weblate.utils.files.os.lstat", wraps=os.lstat) as lstat:
+                self.assertEqual(resolve_path(path), Path(path))
+            self.assertLess(lstat.call_count, 10)
 
     def test_should_skip_rejects_prefix_collision(self) -> None:
         with (

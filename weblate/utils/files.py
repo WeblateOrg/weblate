@@ -3,10 +3,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+import errno
 import os
 import shutil
 import stat
 from bisect import bisect_left
+from collections import deque
 from contextlib import suppress
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
@@ -321,24 +323,48 @@ def _realpath_allow_missing(path: str) -> str:
     Reject parent references after a missing component instead of collapsing
     them, including on Python versions that provide os.path.ALLOW_MISSING.
     """
+    original_path = path
+    if not os.path.isabs(path):
+        path = os.path.join(os.getcwd(), path)
+    parts = deque(path.split(os.sep))
+    if path.endswith(os.sep):
+        parts.append(os.curdir)
+    resolved = os.sep
     missing: list[str] = []
-    while True:
+    links = 0
+    while parts:
+        part = parts.popleft()
+        if not part or part == os.curdir:
+            continue
+        if part == os.pardir:
+            if missing:
+                raise FileNotFoundError(
+                    errno.ENOENT, "Parent reference after a missing path", original_path
+                )
+            resolved = os.path.dirname(resolved)
+            continue
+        if missing:
+            missing.append(part)
+            continue
+        candidate = os.path.join(resolved, part)
         try:
-            resolved = os.path.realpath(path, strict=True)
+            mode = os.lstat(candidate).st_mode
         except FileNotFoundError:
-            with suppress(FileNotFoundError):
-                if stat.S_ISLNK(os.lstat(path).st_mode):
-                    # Dangling symlink, continue with its target
-                    path = os.path.join(os.path.dirname(path), os.readlink(path))
-                    continue
-            parent, name = os.path.split(path)
-            if parent == path or name == os.pardir:
-                raise
-            if name and name != os.curdir:
-                missing.append(name)
-            path = parent
+            missing.append(part)
+            continue
+        if stat.S_ISLNK(mode):
+            links += 1
+            if links > 40:
+                raise OSError(errno.ELOOP, os.strerror(errno.ELOOP), original_path)
+            target = os.readlink(candidate)
+            if os.path.isabs(target):
+                resolved = os.sep
+            parts.extendleft(reversed(target.split(os.sep)))
         else:
-            return os.path.join(resolved, *reversed(missing))
+            if parts and not stat.S_ISDIR(mode):
+                raise OSError(errno.ENOTDIR, os.strerror(errno.ENOTDIR), candidate)
+            resolved = candidate
+    return os.path.join(resolved, *missing)
 
 
 def resolve_path(path: str | os.PathLike[str]) -> Path:
