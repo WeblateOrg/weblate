@@ -10,12 +10,15 @@ import json
 import re
 import string
 from collections import Counter, defaultdict
+from copy import deepcopy
 from itertools import chain
 from operator import itemgetter
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, TypeGuard
 from urllib.parse import urljoin, urlsplit
 
+import httpx2
 from asgiref.sync import sync_to_async
+from django.core.cache import cache
 from django.utils.html import strip_tags
 from django.utils.translation import override, pgettext
 
@@ -44,7 +47,8 @@ from weblate.utils.state import STATE_READONLY, STATE_TRANSLATED
 from weblate.utils.translation import pgettext_noop
 
 if TYPE_CHECKING:
-    import httpx2
+    from collections.abc import Callable
+
     from django_stubs_ext import StrOrPromise
 
     from weblate.auth.models import User
@@ -179,6 +183,84 @@ Respond ONLY with a valid JSON array, one per input string, in the same order. P
 
 [{{"parts": [{{"type": "text", "text": "translation 1"}}]}}, {{"parts": [{{"type": "text", "text": "translation 2"}}]}}]
 """
+
+# Appended to the prompt when the provider enforces LLM_STRUCTURED_OUTPUT_SCHEMA.
+# The schema requires a JSON object at the top level, so the array of
+# translations has to be wrapped.
+LLM_STRUCTURED_OUTPUT_PROMPT = """
+
+Output format override: respond with a single JSON object that has one key, "translations". Its value is the JSON array described above, so every rule about the output array applies to the value of "translations". Do not add other keys or any characters outside the object:
+
+{"translations": [{"parts": [{"type": "text", "text": "translation 1"}]}]}
+"""
+
+# How long (in seconds) to remember that a service answered HTTP 400 to the schema.
+LLM_STRUCTURED_OUTPUT_REJECTION_TIMEOUT = 3600
+
+_LLM_TEXT_PART_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {
+        "type": {"type": "string", "enum": ["text"]},
+        "text": {"type": "string"},
+    },
+    "required": ["type", "text"],
+    "additionalProperties": False,
+}
+# Strict schemas have to list every property as required, so the optional
+# close_id and role are nullable here and the nulls are dropped when parsing.
+_LLM_PLACEHOLDER_PART_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {
+        "type": {"type": "string", "enum": ["placeholder"]},
+        "id": {"type": "string"},
+        "kind": {"type": "string"},
+        "text": {"type": "string"},
+        "translatable": {"type": "boolean"},
+        "close_id": {"type": ["string", "null"]},
+        "role": {"type": ["string", "null"]},
+    },
+    "required": [
+        "type",
+        "id",
+        "kind",
+        "text",
+        "translatable",
+        "close_id",
+        "role",
+    ],
+    "additionalProperties": False,
+}
+LLM_STRUCTURED_OUTPUT_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {
+        "translations": {
+            "type": "array",
+            "items": {
+                "anyOf": [
+                    {"type": "string"},
+                    {
+                        "type": "object",
+                        "properties": {
+                            "parts": {
+                                "type": "array",
+                                "items": {
+                                    "anyOf": [
+                                        _LLM_TEXT_PART_SCHEMA,
+                                        _LLM_PLACEHOLDER_PART_SCHEMA,
+                                    ]
+                                },
+                            }
+                        },
+                        "required": ["parts"],
+                        "additionalProperties": False,
+                    },
+                ]
+            },
+        }
+    },
+    "required": ["translations"],
+    "additionalProperties": False,
+}
 
 LLM_PLACEHOLDER_RE = re.compile(r"@@PH(?P<id>\d+)@@")
 RECOVERABLE_LLM_PLACEHOLDER_RE = re.compile(r"@@PH(?P<id>\d+) *@ *@")
@@ -406,6 +488,87 @@ class BaseLLMTranslation(BatchMachineTranslation):
 
     def is_supported(self, source_language, target_language) -> bool:
         return True
+
+    def supports_structured_output(self, model: str) -> bool:
+        """Check whether the model is known to accept a JSON schema for its reply."""
+        return False
+
+    def get_structured_output_schema(self) -> dict[str, object]:
+        return deepcopy(LLM_STRUCTURED_OUTPUT_SCHEMA)
+
+    def get_structured_output_parameters(self) -> dict[str, object]:
+        """Return the request parameters which enforce the output schema."""
+        raise NotImplementedError
+
+    @staticmethod
+    def get_structured_messages(prompt: str, previous_response: str) -> tuple[str, str]:
+        """Adjust the prompt and the example reply for a JSON object reply."""
+        return (
+            f"{prompt}{LLM_STRUCTURED_OUTPUT_PROMPT}",
+            f'{{"translations": {previous_response}}}',
+        )
+
+    def get_structured_output_rejected_key(self, model: str) -> str:
+        return self.get_cache_key("structured-output-rejected", parts=(model,))
+
+    def use_structured_output(self, model: str) -> bool:
+        return self.supports_structured_output(model) and not cache.get(
+            self.get_structured_output_rejected_key(model), False
+        )
+
+    async def ause_structured_output(self, model: str) -> bool:
+        return self.supports_structured_output(model) and not await cache.aget(
+            self.get_structured_output_rejected_key(model), False
+        )
+
+    @staticmethod
+    def is_structured_output_rejection(error: httpx2.HTTPStatusError) -> bool:
+        return error.response.status_code == 400
+
+    def request_llm(
+        self, url: str, model: str, build_payload: Callable[[bool], dict]
+    ) -> httpx2.Response:
+        """
+        Send the chat request, using structured output when the model supports it.
+
+        The provider is not asked again once it rejected the schema: the request
+        is repeated without it, and the rejection is remembered for a while.
+        """
+        structured = self.use_structured_output(model)
+        try:
+            return self.request("post", url, json=build_payload(structured))
+        except httpx2.HTTPStatusError as error:
+            if not structured or not self.is_structured_output_rejection(error):
+                raise
+        response = self.request("post", url, json=build_payload(False))
+        # Only remember the rejection when the request works without the schema,
+        # a 400 caused by something else must not disable structured output.
+        add_breadcrumb(self.name, "structured-output-rejected", model=model)
+        cache.set(
+            self.get_structured_output_rejected_key(model),
+            True,
+            LLM_STRUCTURED_OUTPUT_REJECTION_TIMEOUT,
+        )
+        return response
+
+    async def arequest_llm(
+        self, url: str, model: str, build_payload: Callable[[bool], dict]
+    ) -> httpx2.Response:
+        """Send the chat request without blocking, see request_llm."""
+        structured = await self.ause_structured_output(model)
+        try:
+            return await self.arequest("post", url, json=build_payload(structured))
+        except httpx2.HTTPStatusError as error:
+            if not structured or not self.is_structured_output_rejection(error):
+                raise
+        response = await self.arequest("post", url, json=build_payload(False))
+        add_breadcrumb(self.name, "structured-output-rejected", model=model)
+        await cache.aset(
+            self.get_structured_output_rejected_key(model),
+            True,
+            LLM_STRUCTURED_OUTPUT_REJECTION_TIMEOUT,
+        )
+        return response
 
     @staticmethod
     def join_api_url(base_url: str, path: str) -> str:
@@ -2024,10 +2187,38 @@ class BaseLLMTranslation(BatchMachineTranslation):
             and all(isinstance(item, str) for item in value)
         )
 
+    @staticmethod
+    def _drop_null_part_fields(items: list[JSONValue]) -> list[JSONValue]:
+        """Remove the nulls a strict schema needs for optional placeholder fields."""
+        result: list[JSONValue] = []
+        for item in items:
+            parts = item.get("parts") if isinstance(item, dict) else None
+            if isinstance(item, dict) and isinstance(parts, list):
+                item = {
+                    **item,
+                    "parts": [
+                        {key: value for key, value in part.items() if value is not None}
+                        if isinstance(part, dict)
+                        else part
+                        for part in parts
+                    ],
+                }
+            result.append(item)
+        return result
+
     @classmethod
     def _normalize_translations(
         cls, translations: JSONValue, expected_length: int
     ) -> JSONValue:
+        if (
+            isinstance(translations, dict)
+            and set(translations) == {"translations"}
+            and isinstance(translations["translations"], list)
+        ):
+            # Reply to a structured output request, the array is wrapped in an
+            # object as the output schema requires an object at the top level.
+            translations = cls._drop_null_part_fields(translations["translations"])
+
         if (
             expected_length == 1
             and isinstance(translations, dict)

@@ -96,6 +96,7 @@ Weblate 2026.12
 * Show :ref:`linked components <internal-urls>` in repository details and label suggestion counts on wider screens in :ref:`zen-mode`.
 * Improved performance for long strings in the :ref:`translation editor <translating>` by grouping indentation markers and editing long translations as plain text.
 * Highlighted XML tags in the translation editor for :ref:`ICU MessageFormat <check-icu-message-format>` strings with XML support enabled.
+* Used the JSON schema output of OpenAI and Anthropic models for LLM-based :ref:`machine translation <llm-translation-context>` where the model supports it, with a fallback when the service rejects it.
 
 .. rubric:: Security fixes
 

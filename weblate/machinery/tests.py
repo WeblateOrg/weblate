@@ -85,6 +85,7 @@ from weblate.machinery.libretranslate import (
 from weblate.machinery.llm import (
     LLM_CURATED_PREVIOUS_EXAMPLE_SOURCES,
     LLM_NEUTRAL_PREVIOUS_EXAMPLE_SOURCES,
+    LLM_STRUCTURED_OUTPUT_PROMPT,
     PROMPT,
     BaseLLMTranslation,
 )
@@ -126,7 +127,7 @@ from weblate.workspaces.models import Workspace
 from .types import SourceLanguageChoices
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
 
     from weblate.machinery.base import (
         SettingsDict,
@@ -6151,6 +6152,383 @@ class ProviderModelChoicesTest(SimpleTestCase):
             with self.subTest(model=model):
                 machine = AnthropicTranslation({"key": "x", "model": model})
                 self.assertEqual(machine.get_model(), model)
+
+
+class LLMStructuredOutputTest(TestCase):
+    OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+    ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
+    OPENAI_CONFIGURATION: ClassVar[SettingsDict] = {
+        "key": "x",
+        "model": "gpt-5-mini",
+        "persona": "",
+        "style": "",
+    }
+    ANTHROPIC_CONFIGURATION: ClassVar[SettingsDict] = {
+        "key": "x",
+        "base_url": "https://api.anthropic.com",
+        "model": "claude-sonnet-5",
+        "max_tokens": 4096,
+        "persona": "",
+        "style": "",
+    }
+
+    def setUp(self) -> None:
+        super().setUp()
+        # The rejection of the schema is remembered in the cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    @staticmethod
+    def mock_openai_models(*models: str) -> None:
+        http_mock.register(
+            "GET",
+            "https://api.openai.com/v1/models",
+            json={
+                "object": "list",
+                "data": [{"id": model, "object": "model"} for model in models],
+            },
+        )
+
+    @staticmethod
+    def openai_reply(content: str) -> dict[str, object]:
+        return {
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": content},
+                    "finish_reason": "stop",
+                }
+            ]
+        }
+
+    @staticmethod
+    def anthropic_reply(text: str) -> dict[str, object]:
+        return {
+            "type": "message",
+            "role": "assistant",
+            "content": [{"type": "text", "text": text}],
+            "stop_reason": "end_turn",
+        }
+
+    @staticmethod
+    def rejecting_schema(
+        schema_parameter: str, reply: dict[str, object]
+    ) -> Callable[[httpx2.Request], httpx2.Response]:
+        """Mock a service which answers HTTP 400 to requests with the schema."""
+
+        def callback(request: httpx2.Request) -> httpx2.Response:
+            if schema_parameter in load_request_json(request):
+                return httpx2.Response(
+                    400,
+                    request=request,
+                    json={"error": {"message": "Unsupported schema"}},
+                )
+            return httpx2.Response(200, request=request, json=reply)
+
+        return callback
+
+    def test_openai_models(self) -> None:
+        machine = OpenAITranslation(self.OPENAI_CONFIGURATION)
+        models = [
+            name
+            for name, _label in machine.settings_form.MODEL_CHOICES
+            if name not in {"auto", "custom"}
+        ]
+        self.assertIn("gpt-5-mini", models)
+        for model in models:
+            with self.subTest(model=model):
+                self.assertEqual(
+                    machine.supports_structured_output(model),
+                    model not in {"gpt-3.5-turbo", "gpt-4", "gpt-4-turbo"},
+                )
+
+    def test_openai_custom_model_and_url(self) -> None:
+        self.assertFalse(
+            OpenAITranslation(self.OPENAI_CONFIGURATION).supports_structured_output(
+                "my-custom-model"
+            )
+        )
+        for base_url, expected in (
+            ("https://api.openai.com/v1/", True),
+            ("https://llm.example.com/v1", False),
+        ):
+            with self.subTest(base_url=base_url):
+                machine = OpenAITranslation(
+                    {**self.OPENAI_CONFIGURATION, "base_url": base_url}
+                )
+                self.assertEqual(
+                    machine.supports_structured_output("gpt-5-mini"), expected
+                )
+
+    def test_other_openai_compatible_services(self) -> None:
+        self.assertFalse(
+            MistralTranslation(
+                {
+                    "key": "x",
+                    "model": "mistral-small-latest",
+                    "persona": "",
+                    "style": "",
+                }
+            ).supports_structured_output("mistral-small-latest")
+        )
+        self.assertFalse(
+            AzureOpenAITranslation(
+                {
+                    "key": "x",
+                    "azure_endpoint": "https://example.openai.azure.com",
+                    "deployment": "gpt-5-mini",
+                    "persona": "",
+                    "style": "",
+                }
+            ).supports_structured_output("gpt-5-mini")
+        )
+
+    def test_anthropic_models(self) -> None:
+        machine = AnthropicTranslation(self.ANTHROPIC_CONFIGURATION)
+        models = [
+            name
+            for name, _label in machine.settings_form.MODEL_CHOICES
+            if name != "custom"
+        ]
+        self.assertIn("claude-haiku-4-5", models)
+        for model in models:
+            with self.subTest(model=model):
+                self.assertTrue(machine.supports_structured_output(model))
+        self.assertFalse(machine.supports_structured_output("my-custom-model"))
+
+    def test_anthropic_url(self) -> None:
+        for base_url, expected in (
+            ("https://api.anthropic.com/v1", True),
+            ("https://llm.example.com", False),
+        ):
+            with self.subTest(base_url=base_url):
+                machine = AnthropicTranslation(
+                    {**self.ANTHROPIC_CONFIGURATION, "base_url": base_url}
+                )
+                self.assertEqual(
+                    machine.supports_structured_output("claude-sonnet-5"), expected
+                )
+
+    @http_mock.activate
+    def test_openai_request(self) -> None:
+        self.mock_openai_models("gpt-5-mini")
+        http_mock.register(
+            "POST",
+            self.OPENAI_URL,
+            json=self.openai_reply('{"translations": ["Ahoj světe"]}'),
+        )
+        machine = OpenAITranslation(self.OPENAI_CONFIGURATION)
+
+        translations = machine.download_multiple_translations(
+            "en", "cs", [("Hello world", None)]
+        )
+
+        self.assertEqual(translations["Hello world"][0]["text"], "Ahoj světe")
+        payload = load_request_json(http_mock.calls[-1].request)
+        self.assertEqual(
+            payload["response_format"],
+            {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "translations",
+                    "strict": True,
+                    "schema": machine.get_structured_output_schema(),
+                },
+            },
+        )
+        messages = cast("list[dict[str, str]]", payload["messages"])
+        self.assertTrue(messages[0]["content"].endswith(LLM_STRUCTURED_OUTPUT_PROMPT))
+        example = json.loads(messages[2]["content"])
+        self.assertEqual(list(example), ["translations"])
+        self.assertIsInstance(example["translations"], list)
+
+    @http_mock.activate
+    def test_openai_automatic_model(self) -> None:
+        self.mock_openai_models("gpt-5-nano")
+        http_mock.register(
+            "POST",
+            self.OPENAI_URL,
+            json=self.openai_reply('{"translations": ["Ahoj světe"]}'),
+        )
+        machine = OpenAITranslation({**self.OPENAI_CONFIGURATION, "model": "auto"})
+
+        machine.download_multiple_translations("en", "cs", [("Hello world", None)])
+
+        payload = load_request_json(http_mock.calls[-1].request)
+        self.assertEqual(payload["model"], "gpt-5-nano")
+        self.assertIn("response_format", payload)
+
+    @http_mock.activate
+    def test_openai_legacy_model_is_unchanged(self) -> None:
+        self.mock_openai_models("gpt-4-turbo")
+        http_mock.register(
+            "POST", self.OPENAI_URL, json=self.openai_reply('["Ahoj světe"]')
+        )
+        machine = OpenAITranslation(
+            {**self.OPENAI_CONFIGURATION, "model": "gpt-4-turbo"}
+        )
+
+        translations = machine.download_multiple_translations(
+            "en", "cs", [("Hello world", None)]
+        )
+
+        self.assertEqual(translations["Hello world"][0]["text"], "Ahoj světe")
+        payload = load_request_json(http_mock.calls[-1].request)
+        self.assertNotIn("response_format", payload)
+        messages = cast("list[dict[str, str]]", payload["messages"])
+        self.assertNotIn(LLM_STRUCTURED_OUTPUT_PROMPT, messages[0]["content"])
+        self.assertIsInstance(json.loads(messages[2]["content"]), list)
+
+    @http_mock.activate
+    def test_anthropic_request(self) -> None:
+        http_mock.register(
+            "POST",
+            self.ANTHROPIC_URL,
+            json=self.anthropic_reply('{"translations": ["Hallo Welt"]}'),
+        )
+        machine = AnthropicTranslation(self.ANTHROPIC_CONFIGURATION)
+
+        translations = machine.download_multiple_translations(
+            "en", "de", [("Hello world", None)]
+        )
+
+        self.assertEqual(translations["Hello world"][0]["text"], "Hallo Welt")
+        payload = load_request_json(http_mock.calls[-1].request)
+        self.assertEqual(
+            payload["output_config"],
+            {
+                "format": {
+                    "type": "json_schema",
+                    "schema": machine.get_structured_output_schema(),
+                }
+            },
+        )
+        system = cast("list[dict[str, str]]", payload["system"])
+        self.assertTrue(system[0]["text"].endswith(LLM_STRUCTURED_OUTPUT_PROMPT))
+        messages = cast("list[dict[str, str]]", payload["messages"])
+        example = json.loads(messages[1]["content"])
+        self.assertEqual(list(example), ["translations"])
+
+    @http_mock.activate
+    def test_anthropic_custom_url_is_unchanged(self) -> None:
+        url = "https://llm.example.com/v1/messages"
+        http_mock.register("POST", url, json=self.anthropic_reply('["Hallo Welt"]'))
+        machine = AnthropicTranslation(
+            {**self.ANTHROPIC_CONFIGURATION, "base_url": "https://llm.example.com"}
+        )
+
+        machine.download_multiple_translations("en", "de", [("Hello world", None)])
+
+        payload = load_request_json(http_mock.calls[-1].request)
+        self.assertNotIn("output_config", payload)
+
+    @http_mock.activate
+    def test_reply_with_nullable_part_fields(self) -> None:
+        # A strict schema makes the optional placeholder fields nullable
+        def callback(request: httpx2.Request) -> httpx2.Response:
+            messages = cast(
+                "list[dict[str, str]]", load_request_json(request)["messages"]
+            )
+            parts = json.loads(messages[-1]["content"])["strings"][0]["parts"]
+            self.assertTrue(any(part["type"] == "placeholder" for part in parts))
+            reply_parts = [
+                {"close_id": None, "role": None, **part}
+                if part["type"] == "placeholder"
+                else part
+                for part in parts
+            ]
+            return httpx2.Response(
+                200,
+                request=request,
+                json=self.anthropic_reply(
+                    json.dumps({"translations": [{"parts": reply_parts}]})
+                ),
+            )
+
+        http_mock.register_callback("POST", self.ANTHROPIC_URL, callback)
+        machine = AnthropicTranslation(self.ANTHROPIC_CONFIGURATION)
+
+        translation = machine.translate(
+            make_unit(code="de", source="%s files deleted", flags="python-format")
+        )
+
+        self.assertEqual(translation[0][0]["text"], "%s files deleted")
+
+    @http_mock.activate
+    def test_falls_back_when_schema_is_rejected(self) -> None:
+        http_mock.register_callback(
+            "POST",
+            self.ANTHROPIC_URL,
+            self.rejecting_schema(
+                "output_config",
+                self.anthropic_reply('["Hallo Welt"]'),
+            ),
+        )
+        machine = AnthropicTranslation(self.ANTHROPIC_CONFIGURATION)
+
+        translations = machine.download_multiple_translations(
+            "en", "de", [("Hello world", None)]
+        )
+
+        self.assertEqual(translations["Hello world"][0]["text"], "Hallo Welt")
+        first, second = (load_request_json(item.request) for item in http_mock.calls)
+        self.assertIn("output_config", first)
+        self.assertNotIn("output_config", second)
+        self.assertNotIn(LLM_STRUCTURED_OUTPUT_PROMPT, str(second["system"]))
+        # The rejection is remembered, the next request does not try the schema
+        self.assertFalse(machine.use_structured_output("claude-sonnet-5"))
+        machine.download_multiple_translations("en", "de", [("Hello world", None)])
+        self.assertEqual(len(http_mock.calls), 3)
+        self.assertNotIn(
+            "output_config", load_request_json(http_mock.calls[-1].request)
+        )
+
+    @http_mock.activate
+    def test_other_bad_request_keeps_structured_output(self) -> None:
+        http_mock.register(
+            "POST",
+            self.OPENAI_URL,
+            status_code=400,
+            json={"error": {"message": "Bad request"}},
+        )
+        self.mock_openai_models("gpt-5-mini")
+        machine = OpenAITranslation(self.OPENAI_CONFIGURATION)
+
+        with self.assertRaises(httpx2.HTTPStatusError):
+            machine.download_multiple_translations("en", "cs", [("Hello world", None)])
+
+        chat_calls = [
+            load_request_json(item.request)
+            for item in http_mock.calls
+            if item.request.method == "POST"
+        ]
+        self.assertEqual(len(chat_calls), 2)
+        self.assertIn("response_format", chat_calls[0])
+        self.assertNotIn("response_format", chat_calls[1])
+        # Not caused by the schema, so structured output stays enabled
+        self.assertTrue(machine.use_structured_output("gpt-5-mini"))
+
+    @http_mock.activate
+    def test_async_falls_back_when_schema_is_rejected(self) -> None:
+        http_mock.register_callback(
+            "POST",
+            self.ANTHROPIC_URL,
+            self.rejecting_schema(
+                "output_config",
+                self.anthropic_reply('["Hallo Welt"]'),
+            ),
+        )
+        machine = AnthropicTranslation(self.ANTHROPIC_CONFIGURATION)
+
+        translations = async_to_sync(machine.adownload_multiple_translations)(
+            "en", "de", [("Hello world", None)]
+        )
+
+        self.assertEqual(translations["Hello world"][0]["text"], "Hallo Welt")
+        self.assertEqual(len(http_mock.calls), 2)
+        self.assertFalse(
+            async_to_sync(machine.ause_structured_output)("claude-sonnet-5")
+        )
 
 
 class LLMProviderResponseTest(SimpleTestCase):

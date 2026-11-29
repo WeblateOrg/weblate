@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, ClassVar
 from urllib.parse import quote, urljoin
 
@@ -16,6 +17,11 @@ from .base import (
 from .forms import AzureOpenAIMachineryForm, MistralMachineryForm, OpenAIMachineryForm
 from .llm import BaseLLMTranslation
 
+# Models which accept only JSON mode, not a JSON schema.
+# https://developers.openai.com/api/docs/guides/structured-outputs
+OPENAI_JSON_SCHEMA_UNSUPPORTED_MODELS = frozenset(
+    {"gpt-3.5-turbo", "gpt-4", "gpt-4-turbo"}
+)
 MODEL_SAMPLE_LIMIT = 5
 MODEL_ID_DISPLAY_LIMIT = 80
 
@@ -43,11 +49,16 @@ class BaseOpenAITranslation(BaseLLMTranslation):
         self, prompt: str, content: str, previous_content: str, previous_response: str
     ) -> str | None:
         model = self.get_traced_model()
-        response = self.request(
-            "post",
+        response = self.request_llm(
             self.get_chat_completions_url(),
-            json=self.get_chat_payload(
-                model, prompt, content, previous_content, previous_response
+            model,
+            partial(
+                self.get_chat_payload,
+                model,
+                prompt,
+                content,
+                previous_content,
+                previous_response,
             ),
         )
         return self.parse_chat_response(self.parse_json_response(response))
@@ -56,24 +67,46 @@ class BaseOpenAITranslation(BaseLLMTranslation):
         self, prompt: str, content: str, previous_content: str, previous_response: str
     ) -> str | None:
         model = await self.aget_traced_model()
-        response = await self.arequest(
-            "post",
+        response = await self.arequest_llm(
             self.get_chat_completions_url(),
-            json=self.get_chat_payload(
-                model, prompt, content, previous_content, previous_response
+            model,
+            partial(
+                self.get_chat_payload,
+                model,
+                prompt,
+                content,
+                previous_content,
+                previous_response,
             ),
         )
         return self.parse_chat_response(self.parse_json_response(response))
 
-    @staticmethod
+    def get_structured_output_parameters(self) -> dict[str, object]:
+        return {
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "translations",
+                    "strict": True,
+                    "schema": self.get_structured_output_schema(),
+                },
+            }
+        }
+
     def get_chat_payload(
+        self,
         model: str,
         prompt: str,
         content: str,
         previous_content: str,
         previous_response: str,
+        structured: bool = False,
     ) -> dict:
-        return {
+        if structured:
+            prompt, previous_response = self.get_structured_messages(
+                prompt, previous_response
+            )
+        payload: dict[str, object] = {
             "model": model,
             "messages": [
                 {"role": "system", "content": prompt},
@@ -82,6 +115,9 @@ class BaseOpenAITranslation(BaseLLMTranslation):
                 {"role": "user", "content": content},
             ],
         }
+        if structured:
+            payload.update(self.get_structured_output_parameters())
+        return payload
 
     @staticmethod
     def parse_chat_response(payload: object) -> str:
@@ -150,6 +186,20 @@ class OpenAITranslation(BaseOpenAITranslation):
             msg = "Custom model name is not configured."
             raise MachineTranslationError(msg)
         return custom_model
+
+    def supports_structured_output(self, model: str) -> bool:
+        # Servers behind a custom API URL may not support JSON schemas, and the
+        # custom model names are unknown.
+        known_models = {
+            name
+            for name, _label in self.settings_form.MODEL_CHOICES
+            if name not in {"auto", "custom"}
+        }
+        return (
+            self.get_chat_completions_url()
+            == self.join_api_url(self.default_api_url, "chat/completions")
+            and model in known_models - OPENAI_JSON_SCHEMA_UNSUPPORTED_MODELS
+        )
 
     def get_model(self) -> str:
         if custom_model := self.get_custom_model():
