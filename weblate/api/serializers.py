@@ -2673,6 +2673,14 @@ class ComponentSerializer(RemovableSerializer[Component]):
         self, attrs, instance: Component, docfile, zipfile
     ) -> None:
         instance.clean_unique_together()
+        try:
+            # Resolve before tracking the upload so cleanup cannot fail on this path.
+            # ruff: ignore[useless-expression]
+            instance.full_path
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
         self.track_uploaded_repository(instance)
 
         if docfile is not None:
