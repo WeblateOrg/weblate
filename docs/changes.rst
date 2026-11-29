@@ -100,6 +100,7 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Kept stale repository cleanup inside managed checkouts and prevented it from walking symlinked directories.
 * Prevented stale repository paths from being used during API project and category storage moves and checkout recovery.
 * Disabled automatically loaded extensions in all :ref:`Mercurial <vcs-mercurial>` repositories managed by Weblate.
 * Rejected repository paths whose symlinks could not be fully resolved.
