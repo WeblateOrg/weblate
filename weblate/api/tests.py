@@ -25256,10 +25256,26 @@ class CategoryAPITest(APIBaseTest):
         Category.objects.filter(pk=category.pk).update(project=target)
 
         with (
-            self.assertRaises(DRFValidationError),
+            self.assertRaises(DRFValidationError) as error,
             locked_for_storage_move(serializer, ("slug", "project", "category")),
         ):
             self.fail("Cross-project parent should be rejected")
+        self.assertIn("category", error.exception.detail)
+
+    def test_storage_move_reports_plain_validation_error(self) -> None:
+        category = Category.objects.get(pk=self.api_create_category().data["id"])
+        serializer = CategorySerializer(instance=category)
+        serializer._validated_data = {"slug": "renamed"}  # ruff: ignore[private-member-access]
+        Category.objects.filter(pk=category.pk).update(
+            enforced_checks=["unsupported-check"]
+        )
+
+        with (
+            self.assertRaises(DRFValidationError) as error,
+            locked_for_storage_move(serializer, ("slug", "project", "category")),
+        ):
+            self.fail("Invalid enforced checks should be rejected")
+        self.assertIn("Unsupported enforced check", str(error.exception.detail))
 
     def test_component(self) -> None:
         response = self.api_create_category()

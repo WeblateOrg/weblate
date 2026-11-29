@@ -1306,7 +1306,12 @@ def locked_for_storage_move(
             try:
                 serializer.validate(serializer.validated_data)
             except DjangoValidationError as error:
-                raise ValidationError(error.message_dict) from error
+                detail = (
+                    error.message_dict
+                    if hasattr(error, "error_dict")
+                    else error.messages
+                )
+                raise ValidationError(detail) from error
         yield
 
 
