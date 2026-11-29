@@ -7148,6 +7148,21 @@ class VCSHgTest(VCSGitTest):
         status = self.repo.status()
         self.assertEqual(status, "")
 
+    def test_requirements_do_not_load_extensions(self) -> None:
+        for filename in ("requires", "store/requires"):
+            requires = Path(self.tempdir, ".hg", filename)
+            original = requires.read_text(encoding="utf-8")
+            for extension in ("git", "largefiles", "lfs"):
+                with self.subTest(filename=filename, extension=extension):
+                    requires.write_text(f"{original}{extension}\n", encoding="utf-8")
+                    with self.assertRaises(RepositoryError) as raised:
+                        self.repo.status()
+                    self.assertIn(
+                        f"requires features unknown to this Mercurial: {extension}",
+                        str(raised.exception),
+                    )
+            requires.write_text(original, encoding="utf-8")
+
     def test_get_file_option_shaped_filename(self) -> None:
         filename = "--config=alias.cat=version"
         content = "OPTION-SHAPED FILE\n"

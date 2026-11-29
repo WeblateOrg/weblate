@@ -100,6 +100,8 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Disabled automatically loaded Mercurial extensions in :ref:`vcs-mercurial` repositories restored from backups.
+
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
 * Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.
