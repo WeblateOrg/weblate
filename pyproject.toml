@@ -677,6 +677,9 @@ min-file-size = 2
 # Copyright without a year, see https://github.com/astral-sh/ruff/issues/10062
 notice-rgx = "(?i)Copyright\\s+©\\s+"
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"crispy_forms.layout.HTML".msg = "Use ContextDiv with a named template and pass runtime values as context."
+
 [tool.ruff.lint.mccabe]
 max-complexity = 16  # TODO: should be lower
 

@@ -16,13 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypedDict, c
 import jsonschema
 from crispy_forms.bootstrap import InlineCheckboxes, InlineRadios, Tab, TabHolder
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import (
-    HTML,
-    Div,
-    Field,
-    Fieldset,
-    Layout,
-)
+from crispy_forms.layout import Div, Field, Fieldset, Layout
 from django import forms
 from django.conf import settings
 from django.core import signing
@@ -1246,7 +1240,7 @@ class SearchForm(forms.Form):
             Field("checksum"),
             # Add hidden submit button so that submission via enter works
             # See https://stackoverflow.com/a/477699/225718
-            HTML('<input type="submit" hidden />'),
+            ContextDiv(template="snippets/hidden-submit.html"),
         )
 
     def get_name(self):
@@ -5530,11 +5524,15 @@ class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
         self.helper.form_tag = False
         self.helper.layout = Layout(
             Field("enable", template="bootstrap5/layout/switch.html"),
-            HTML(
-                format_html(
-                    '<p id="workflow-enable-hint" class="text-muted">{}</p>',
-                    gettext("Turn on customization above to change these settings."),
-                )
+            ContextDiv(
+                template="snippets/form-description.html",
+                context={
+                    "description_id": "workflow-enable-hint",
+                    "description_class": "text-muted",
+                    "description": gettext(
+                        "Turn on customization above to change these settings."
+                    ),
+                },
             ),
             Div(
                 *([Field("source_language")] if project is not None else []),

@@ -336,6 +336,7 @@ class SavedSearchDropdownTest(SavedSearchTestCase):
         # No project scope for site-wide search
         self.assertNotContains(response, "Project filter")
         self.assertContains(response, "Personal filter")
+        self.assertContains(response, '<input type="submit" hidden />', html=True)
 
     def test_anonymous(self) -> None:
         self.create_project_search(name="Project filter")
