@@ -6441,8 +6441,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
         - validation fetches repository
         - it tries to find translation files and checks that they are valid
         """
-        self.clean_model_settings()
         try:
+            self.clean_model_settings()
             self._clean_repository_settings()
         except FileMaskTimeoutError as error:
             report_error(

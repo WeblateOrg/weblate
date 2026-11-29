@@ -129,6 +129,7 @@ Weblate 2026.12
 * Prevented :ref:`Mercurial <vcs-mercurial>` from interpreting repository file names as file patterns that could disclose server files.
 * Prevented untrusted PO headers from changing the :ref:`merge driver <vcs>` fallback command when gettext tools are unavailable.
 * Confined :ref:`Translation files CDN <addon-weblate.cdn.files>` publication to safe output names and read app-store template directories literally.
+* Rejected component checkout paths that traverse symbolic links within VCS storage.
 
 * Required project management permission to change a component URL through the API and prevented :ref:`case-insensitive slug conflicts <component-slug>` from blocking repository cleanup.
 * Required the site-wide ``language.add`` permission to :http:post:`create a language through the REST API </api/languages/>`.
