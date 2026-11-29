@@ -29,10 +29,11 @@ The backup can be restored when creating a project (see
    :ref:`api` since version 2026.7;
 
 The destination workspace's billing plan determines project access on restore.
-When the plan requires public content, restricted components in the backup
-are restored as public, including imports initiated by superusers. The import
-preview warns about this outcome and lists the affected component paths before
-you submit it. The completed import reports each component made public.
+When the plan requires public content, non-public projects and restricted
+components are restored as public, including imports initiated by superusers.
+The import preview warns about this outcome and lists any affected component
+paths before you submit it. The completed import reports the change in project
+access and each component made public.
 Choose a workspace whose plan permits private content to preserve restrictions.
 Restoring without destination billing retains the backup's access settings.
 See :ref:`workspace-project-creation` for the rules when moving existing projects.

@@ -1218,21 +1218,31 @@ class BackupsTest(ReusableViewTestCase):
                     for warning in restore.get_restore_warnings()
                     if "restored as public" in warning
                 ]
+                project_warnings = [
+                    warning
+                    for warning in restore.get_restore_warnings()
+                    if "Project access changed" in warning
+                ]
                 if made_public:
                     self.assertEqual(len(public_warnings), 1)
                     self.assertIn(self.component.slug, public_warnings[0])
+                    self.assertEqual(len(project_warnings), 1)
+                    self.assertIn("from Private to Public", project_warnings[0])
                     self.assertEqual(
                         Client().get(component.get_absolute_url()).status_code, 200
                     )
                 else:
                     self.assertEqual(public_warnings, [])
+                    self.assertEqual(project_warnings, [])
                 # Reusing the restore must not mutate input flags or retain old warnings.
                 self.assertIn(self.component.slug, restore.get_restricted_components())
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_import_preview_warns_before_exposing_restricted_components(self) -> None:
         Project.objects.filter(pk=self.project.pk).update(
-            use_shared_tm=False, contribute_shared_tm=False
+            access_control=Project.ACCESS_PUBLIC,
+            use_shared_tm=False,
+            contribute_shared_tm=False,
         )
         Component.objects.filter(pk=self.component.pk).update(restricted=True)
         self.project.refresh_from_db()
@@ -1255,6 +1265,25 @@ class BackupsTest(ReusableViewTestCase):
         self.assertEqual(Project.objects.filter(workspace=billing.workspace).count(), 0)
         # The notice remains accurate if a different workspace is selected below it.
         self.assertContains(response, "If the selected workspace")
+        self.assertNotContains(response, "this project will be publicly accessible")
+
+        result = import_project_backup(
+            "Restored public project",
+            "restored-public-project",
+            self.user.id,
+            self.client.session["import_project"],
+            billing_id=billing.pk,
+            workspace_id=str(billing.workspace_id),
+        )
+        self.assertEqual(
+            result["warnings"],
+            [
+                (
+                    f"Restricted component {self.component.slug} was restored as public "
+                    "because the target workspace's billing plan requires public content."
+                )
+            ],
+        )
 
     def test_download_uses_configured_static_storage(self) -> None:
         storage = MagicMock()
@@ -5527,6 +5556,79 @@ class BackupsTest(ReusableViewTestCase):
             self.assertEqual(kwargs["user_id"], self.user.id)
             self.assertIsNone(kwargs["billing_id"])
             self.assertFalse(Project.objects.filter(slug="import-test").exists())
+
+
+class BackupVisibilityTest(ReusableViewTestCase):
+    def _backup_project(self, access_control: int) -> ProjectBackup:
+        Project.objects.filter(pk=self.project.pk).update(
+            access_control=access_control,
+            use_shared_tm=False,
+            contribute_shared_tm=False,
+        )
+        self.project.component_set.update(restricted=False)
+        self.project.refresh_from_db()
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+        self.addCleanup(Path(backup.filename).unlink, missing_ok=True)
+        return backup
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    def test_import_warns_before_and_after_making_private_project_public(self) -> None:
+        backup = self._backup_project(Project.ACCESS_PRIVATE)
+        billing = create_test_billing(self.user)
+        billing.plan.change_access_control = False
+        billing.plan.save(update_fields=["change_access_control"])
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        url = reverse("create-project-import")
+        with open(backup.filename, "rb") as handle:
+            response = self.client.post(
+                url, {"zipfile": handle, "workspace": billing.workspace_id}, follow=True
+            )
+        self.assertContains(response, "Public access on import")
+        self.assertContains(
+            response, "this project will be publicly accessible after import."
+        )
+        self.assertNotContains(response, "the following restricted components")
+        self.assertFalse(Project.objects.filter(workspace=billing.workspace).exists())
+
+        with modify_settings(INSTALLED_APPS={"remove": "weblate.billing"}):
+            self.assertNotContains(self.client.get(url), "Public access on import")
+
+        result = import_project_backup(
+            "Restored private project",
+            "restored-private-project",
+            self.user.id,
+            self.client.session["import_project"],
+            billing_id=billing.pk,
+            workspace_id=str(billing.workspace_id),
+        )
+        project = Project.objects.get(slug="restored-private-project")
+        self.assertEqual(project.access_control, Project.ACCESS_PUBLIC)
+        self.assertEqual(
+            result,
+            {
+                "message": "Project backup import completed with warnings.",
+                "warnings": [
+                    (
+                        "Project access changed from Private to Public because the target "
+                        "workspace's billing plan requires public content."
+                    )
+                ],
+            },
+        )
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    def test_import_preview_omits_warning_for_public_backup(self) -> None:
+        backup = self._backup_project(Project.ACCESS_PUBLIC)
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        with open(backup.filename, "rb") as handle:
+            response = self.client.post(
+                reverse("create-project-import"), {"zipfile": handle}, follow=True
+            )
+        with remove_file_after(self.client.session["import_project"]):
+            self.assertNotContains(response, "Public access on import")
 
 
 class GitHubAppBackupTest(ReusableViewTestCase):

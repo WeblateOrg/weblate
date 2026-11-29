@@ -2605,8 +2605,26 @@ class ProjectBackup:
 
     def get_restore_warnings(self) -> list[str]:
         """Return user-facing warnings for all changes made during import."""
+        project_warnings = []
+        if (
+            self.public_only_restore
+            and self.project is not None
+            and self.project.access_control == Project.ACCESS_PUBLIC
+            and (original_access := self.data["project"]["access_control"])
+            != Project.ACCESS_PUBLIC
+        ):
+            project_warnings.append(
+                gettext(
+                    "Project access changed from %(original)s to %(current)s because the target workspace's billing plan requires public content."
+                )
+                % {
+                    "original": dict(Project.ACCESS_CHOICES)[original_access],
+                    "current": self.project.get_access_control_display(),
+                }
+            )
         return (
-            [
+            project_warnings
+            + [
                 gettext(
                     "Component %(component)s was skipped because its linked repository is unavailable."
                 )

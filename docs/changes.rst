@@ -100,6 +100,8 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
+
 * Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.
 * Bound e-mail verification codes to the flow that issued them and used the original pause time for :ref:`authentication flow expiry <authentication-storage-cleanup>`. If a confirmation link issued before the upgrade fails, request a fresh link.
 * Enforced :setting:`AUTH_LOCK_ATTEMPTS` for password and :ref:`two-factor <2fa>` sign-ins even when requests arrive concurrently.

@@ -4350,15 +4350,19 @@ class ProjectImportCreateForm(ProjectCreateForm):
             )
         else:
             del self.fields["skip_duplicates"], self.fields["duplicate_scope"]
+        has_billing = "weblate.billing" in settings.INSTALLED_APPS
         self.helper.layout = Layout(
             ContextDiv(
                 template="trans/project_import_info.html",
                 context={
                     "projectbackup": projectbackup,
+                    "non_public_project": (
+                        has_billing
+                        and projectbackup.data["project"]["access_control"]
+                        != Project.ACCESS_PUBLIC
+                    ),
                     "restricted_components": (
-                        projectbackup.get_restricted_components()
-                        if "weblate.billing" in settings.INSTALLED_APPS
-                        else []
+                        projectbackup.get_restricted_components() if has_billing else []
                     ),
                 },
             ),
