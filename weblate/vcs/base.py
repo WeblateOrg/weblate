@@ -47,6 +47,7 @@ from weblate.utils.files import (
     is_path_within_resolved_directory,
     is_unsafe_path,
     remove_tree,
+    resolve_path,
 )
 from weblate.utils.lock import LockScope, WeblateLock
 from weblate.utils.outbound import get_environment_proxy
@@ -1112,7 +1113,11 @@ class Repository:
     def resolve_symlinks(self, path: str) -> str:
         """Resolve any symlinks in the path."""
         # Resolve symlinks first
-        real_path = Path(os.path.realpath(os.path.join(self.path, path)))
+        try:
+            real_path = resolve_path(os.path.join(self.path, path))
+        except OSError as error:
+            msg = "Too many symlinks or link outside tree"
+            raise RepositorySymlinkError(msg) from error
         repository_path = Path(os.path.realpath(self.path))
 
         if not is_path_within_resolved_directory(real_path, repository_path):

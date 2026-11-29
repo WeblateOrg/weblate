@@ -314,6 +314,49 @@ def is_managed_vcs_metadata_path(
     )
 
 
+def _realpath_allow_missing(path: str) -> str:
+    """
+    Emulate os.path.ALLOW_MISSING on Python releases lacking it.
+
+    Unlike the native implementation, this rejects parent directory references
+    following a missing component instead of collapsing them.
+    """
+    missing: list[str] = []
+    while True:
+        try:
+            resolved = os.path.realpath(path, strict=True)
+        except FileNotFoundError:
+            with suppress(FileNotFoundError):
+                if stat.S_ISLNK(os.lstat(path).st_mode):
+                    # Dangling symlink, continue with its target
+                    path = os.path.join(os.path.dirname(path), os.readlink(path))
+                    continue
+            parent, name = os.path.split(path)
+            if parent == path or name == os.pardir:
+                raise
+            if name and name != os.curdir:
+                missing.append(name)
+            path = parent
+        else:
+            return os.path.join(resolved, *reversed(missing))
+
+
+def resolve_path(path: str | os.PathLike[str]) -> Path:
+    """
+    Resolve symlinks in a path whose trailing components might not exist.
+
+    Non-strict os.path.realpath() and Path.resolve() silently keep any
+    component they fail to inspect (for example with ENAMETOOLONG or ELOOP),
+    while the kernel might still follow it as a symlink. This tolerates missing
+    components only and raises OSError otherwise, so that the result can be
+    used to validate where the path really points to.
+    """
+    allow_missing = getattr(os.path, "ALLOW_MISSING", None)
+    if allow_missing is None:
+        return Path(_realpath_allow_missing(os.fspath(path)))
+    return Path(os.path.realpath(path, strict=allow_missing))
+
+
 def is_path_within_directory(
     path: str | os.PathLike[str], directory: str | os.PathLike[str]
 ) -> bool:
@@ -330,7 +373,7 @@ def is_path_within_resolved_directory(
 ) -> bool:
     """Check whether resolved path is contained within a resolved directory."""
     try:
-        resolved_path = Path(path).resolve(strict=False)
+        resolved_path = resolve_path(path)
     except OSError:
         return False
     return resolved_path.is_relative_to(resolved_directory)
