@@ -3593,6 +3593,12 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
         with self.assertRaises(RepositorySymlinkError):
             self.repo.resolve_symlinks("prefix-collision/secrets.po")
 
+    def test_resolve_symlinks_rejects_unresolvable_path(self) -> None:
+        os.symlink("loop", os.path.join(self.repo.path, "loop"))
+
+        with self.assertRaises(RepositorySymlinkError):
+            self.repo.resolve_symlinks("loop/secrets.po")
+
     def test_resolve_symlinks_rejects_vcs_metadata_path(self) -> None:
         path = f"{self.repo.metadata_dir_name}/config"
         with self.assertRaises(RepositoryRestrictedPathError):
