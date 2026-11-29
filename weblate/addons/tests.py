@@ -12119,6 +12119,17 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                 self.assertTrue(response.context["form"].errors)
 
 
+class CDNFilePathValidationTest(SimpleTestCase):
+    def test_rejects_unsafe_output_names(self) -> None:
+        for filename in (
+            "de/../../victim/title.txt",
+            "/absolute/victim/title.txt",
+            "C:\\victim\\title.txt",
+        ):
+            with self.subTest(filename=filename), self.assertRaises(ValueError):
+                CDNFilesAddon.validate_output_filename(filename)
+
+
 class CDNFilesAddonTest(ViewTestCase):
     def create_component(self):
         return self.create_json_mono()
