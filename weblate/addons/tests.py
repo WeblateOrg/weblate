@@ -5048,6 +5048,35 @@ msgstr ""
         self.assertFalse((module_one_po.parent / "django.pot").exists())
         self.assertFalse((module_two_po.parent / "django.pot").exists())
 
+    def test_django_does_not_import_repository_modules(self) -> None:
+        self.prepare_django_extraction_fixture()
+        repository = Path(self.component.full_path)
+        marker = repository / "repository-module-imported"
+        # Shadows a top-level module imported by the extraction runner
+        (repository / "translation_finder.py").write_text(
+            f"from pathlib import Path\n\nPath({os.fspath(marker)!r}).touch()\n",
+            encoding="utf-8",
+        )
+
+        addon = DjangoAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={"interval": "weekly", "normalize_header": False},
+        )
+
+        with patch.object(
+            DjangoAddon, "validate_django_repository_tree", return_value=True
+        ):
+            result = addon.execute_update(self.component, "", [])
+
+        self.assertFalse(marker.exists())
+        self.assertTrue(result)
+        generated = repository / "extract-app" / "locale" / "django.pot"
+        self.assertIn(
+            'msgid "Module one string"', generated.read_text(encoding="utf-8")
+        )
+
     def test_sphinx_command(self) -> None:
         self.component.new_base = "docs/locales/docs.pot"
         source_dir = Path(self.component.full_path) / "docs"
