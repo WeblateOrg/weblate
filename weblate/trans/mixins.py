@@ -151,6 +151,10 @@ class LoggerMixin(BaseURLMixin):
         return LOGGER.error(f"{self.full_slug}: {msg}", *args)
 
 
+class RepositoryPathError(ValueError):
+    """Repository storage path crosses a forbidden filesystem boundary."""
+
+
 class PathMixin(LoggerMixin, URLMixin):
     """Mixin for models with path manipulations."""
 
@@ -163,12 +167,12 @@ class PathMixin(LoggerMixin, URLMixin):
             resolved.relative_to(root)
         except ValueError as error:
             msg = f"Object path escapes the VCS directory: {resolved}"
-            raise ValueError(msg) from error
+            raise RepositoryPathError(msg) from error
         if resolved != path:
             # Symlinks below the VCS directory can only come from repository
             # content and would alias the storage of another object.
             msg = f"Object path contains a symbolic link: {path}"
-            raise ValueError(msg)
+            raise RepositoryPathError(msg)
         return path.as_posix()
 
     @cached_property

@@ -341,6 +341,17 @@ class CategoriesTest(ViewTestCase):
         )
         with self.assertRaisesRegex(ValueError, "contains a symbolic link"):
             self.assertIsInstance(component.full_path, str)
+        with self.assertRaisesMessage(
+            ValidationError, "Repository path for this component is not valid."
+        ):
+            component.clean_repo()
+
+        self.component.category = category
+        self.component.slug = "linked"
+        with self.assertRaisesMessage(
+            ValidationError, "Repository path for this component is not valid."
+        ):
+            self.component.clean()
 
         subcategory = Category(
             project=self.project, category=category, name="Linked", slug="linked"
