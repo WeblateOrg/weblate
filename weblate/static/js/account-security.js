@@ -24,7 +24,7 @@ document.querySelectorAll("[data-security-progress]").forEach((container) => {
         ngettext(
           "Processed %(processed)s of %(total)s entry.",
           "Processed %(processed)s of %(total)s entries.",
-          result,
+          result.total,
         ),
         result,
         true,
