@@ -101,6 +101,16 @@ Weblate 2026.12
 .. rubric:: Security fixes
 
 * Kept stale repository cleanup inside managed checkouts and prevented it from walking symlinked directories.
+* Prevented stale repository paths from being used during API project and category storage moves and checkout recovery.
+* Disabled automatically loaded extensions in all :ref:`Mercurial <vcs-mercurial>` repositories managed by Weblate.
+* Rejected repository paths whose symlinks could not be fully resolved.
+* Prevented the :ref:`addon-weblate.gettext.django` extraction runner from importing repository Python modules.
+* Prevented internal repository URL schemes from reaching local files through Mercurial.
+* Restricted :ref:`Git exporter <git-exporter>` requests to the managed Git repository and supported HTTP endpoints.
+* Disabled repository-controlled reStructuredText parser imports during Sphinx extraction and checks.
+* Kept the repository locked while the :ref:`addon-weblate.generate.generate` add-on writes files during installation.
+* Escaped template syntax in notification settings help built from project and component names.
+
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
 * Enforced GitHub App repository and push settings when restoring a :ref:`projectbackup`.

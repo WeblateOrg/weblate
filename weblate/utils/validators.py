@@ -1041,8 +1041,9 @@ def resolve_repo_url(
         return None
     normalized_url, parsed, implicit_ssh = parsed_result
 
-    # Allow Weblate internal URLs
-    if parsed.scheme in {"weblate", "local"}:
+    # Allow Weblate internal URLs, anything else using their schemes is
+    # handed to the VCS and has to pass the checks below
+    if url == "local:" or url.startswith("weblate://"):
         return None
 
     # Filter out schemes early
