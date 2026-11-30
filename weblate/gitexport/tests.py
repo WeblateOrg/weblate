@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import gzip
 import os.path
 import pathlib
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
@@ -24,6 +25,7 @@ from weblate.gitexport.views import (
     MAX_PRECHECK_PKT_LINES,
     GitHTTPBackendWrapper,
     authenticate,
+    decode_request_body,
     format_backend_error,
     get_wanted_revisions,
     has_missing_requested_revision,
@@ -307,6 +309,57 @@ class GitExportTest(ReusableViewTestCase):
         self.assertEqual(403, response.status_code)
         self.assertEqual(response["Content-Type"], "text/plain; charset=utf-8")
         self.assertEqual(response.content.decode(), "Unsupported Git service.\n")
+
+    def test_compressed_upload_pack_uses_decoded_body(self) -> None:
+        payload = b"0000"
+        with (
+            patch("weblate.gitexport.views.is_shallow_checkout", return_value=False),
+            patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class,
+        ):
+            wrapper_class.return_value.get_response.return_value = HttpResponse(
+                status=204
+            )
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(payload),
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(wrapper_class.call_args.kwargs["body"], payload)
+
+    def test_compressed_upload_pack_rejects_expansion(self) -> None:
+        with (
+            patch("weblate.gitexport.views.MAX_GIT_REQUEST_BODY_SIZE", 1024),
+            patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class,
+        ):
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"0" * 1025),
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 413)
+        wrapper_class.assert_not_called()
+
+    def test_compressed_upload_pack_rejects_truncated_stream(self) -> None:
+        with patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class:
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"0000")[:-1],
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 400)
+        wrapper_class.assert_not_called()
+
+    def test_request_decoder_preserves_plain_and_gzip_data(self) -> None:
+        payload = b"0000"
+        self.assertEqual(decode_request_body(payload, ""), payload)
+        self.assertEqual(decode_request_body(gzip.compress(payload), "x-gzip"), payload)
 
     def test_git_receive(self) -> None:
         response = self.git_receive()

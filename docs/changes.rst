@@ -162,6 +162,7 @@ Weblate 2026.12
 * Redacted repository credentials in Libre hosting checklists and component alerts.
 * Prevented disclosure of private user fields in :ref:`REST API <api>` forms and of inaccessible workspace UUIDs in project create and update requests.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
+* Limited decompressed Git fetch requests in the :ref:`Git exporter <git-exporter>`.
 
 .. rubric:: Bug fixes
 

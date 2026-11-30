@@ -6,6 +6,7 @@ from __future__ import annotations
 import os.path
 import re
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import zlib
 from base64 import b64decode
 from contextlib import suppress
 from email import message_from_string
@@ -54,6 +55,40 @@ WANT_REVISION_LINE_RE = re.compile(
 MAX_PRECHECK_PKT_LINES = 32
 MAX_PRECHECK_REVISIONS = 32
 PRECHECK_MISSING_WANT = "missing_want"
+MAX_GIT_REQUEST_BODY_SIZE = 10 * 1024 * 1024
+
+
+class GitRequestBodyTooLargeError(ValueError):
+    """The decoded Git request exceeds the backend's input limit."""
+
+
+class InvalidGitRequestBodyError(ValueError):
+    """The Git request body cannot be decoded safely."""
+
+
+def decode_request_body(body: bytes, content_encoding: str) -> bytes:
+    """Bound gzip expansion before a request reaches git-http-backend."""
+    if len(body) > MAX_GIT_REQUEST_BODY_SIZE:
+        raise GitRequestBodyTooLargeError
+    encoding = content_encoding.strip().lower()
+    if encoding in {"", "identity"}:
+        return body
+    if encoding not in {"gzip", "x-gzip"}:
+        raise InvalidGitRequestBodyError
+
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        decoded = decoder.decompress(body, MAX_GIT_REQUEST_BODY_SIZE + 1)
+        if len(decoded) > MAX_GIT_REQUEST_BODY_SIZE or decoder.unconsumed_tail:
+            raise GitRequestBodyTooLargeError
+        decoded += decoder.flush(MAX_GIT_REQUEST_BODY_SIZE + 1 - len(decoded))
+    except zlib.error as error:
+        raise InvalidGitRequestBodyError from error
+    if len(decoded) > MAX_GIT_REQUEST_BODY_SIZE:
+        raise GitRequestBodyTooLargeError
+    if not decoder.eof or decoder.unused_data:
+        raise InvalidGitRequestBodyError
+    return decoded
 
 
 def response_authenticate():
@@ -342,16 +377,26 @@ def git_export(
     if service == "git-receive-pack" or git_request == "git-receive-pack":
         return response_text(get_push_error_message(obj, can_view=can_view), status=403)
 
-    if request.method == "POST" and git_request == "git-upload-pack" and is_shallow:
-        precheck_reason = get_precheck_failure_reason(obj, request.body)
-        if precheck_reason == PRECHECK_MISSING_WANT:
-            return response_packet_error(
-                get_missing_revision_message(obj, can_view=can_view),
-                service="git-upload-pack",
+    body = None
+    if request.method == "POST" and git_request == "git-upload-pack":
+        try:
+            body = decode_request_body(
+                request.body, request.headers.get("content-encoding", "")
             )
+        except GitRequestBodyTooLargeError:
+            return response_text(gettext("Git request body is too large."), status=413)
+        except InvalidGitRequestBodyError:
+            return response_text(gettext("Invalid compressed Git request."), status=400)
+        if is_shallow:
+            precheck_reason = get_precheck_failure_reason(obj, body)
+            if precheck_reason == PRECHECK_MISSING_WANT:
+                return response_packet_error(
+                    get_missing_revision_message(obj, can_view=can_view),
+                    service="git-upload-pack",
+                )
 
     # Invoke Git HTTP backend
-    wrapper = GitHTTPBackendWrapper(obj, request, git_request)
+    wrapper = GitHTTPBackendWrapper(obj, request, git_request, body=body)
     return wrapper.get_response()
 
 
@@ -369,11 +414,17 @@ class GitStreamingHttpResponse(StreamingHttpResponse):
 
 class GitHTTPBackendWrapper:
     def __init__(
-        self, obj, request: AuthenticatedHttpRequest, git_request: str
+        self,
+        obj,
+        request: AuthenticatedHttpRequest,
+        git_request: str,
+        *,
+        body: bytes | None = None,
     ) -> None:
         self.git_request = git_request
         self.obj = obj
         self.request = request
+        self.body = body
         self.selector = DefaultSelector()
         self._headers: bytes | None = None
         self._stderr: list[bytes] = []
@@ -407,7 +458,6 @@ class GitHTTPBackendWrapper:
             "GIT_HTTP_EXPORT_ALL": "1",
             "CONTENT_TYPE": self.request.headers.get("content-type", ""),
             "QUERY_STRING": self.request.META.get("QUERY_STRING", ""),
-            "HTTP_CONTENT_ENCODING": self.request.headers.get("content-encoding", ""),
         }
         # Fault injection in tests
         if "X_WEBLATE_NO_EXPORT" in self.request.headers:
@@ -416,7 +466,7 @@ class GitHTTPBackendWrapper:
 
     def send_body(self) -> None:
         # Fetch request body (it could be streamed)
-        body = self.request.body
+        body = self.request.body if self.body is None else self.body
 
         with suppress(BrokenPipeError):
             # Ignore broken pipe as that can happen when process failed with an error
