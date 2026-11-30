@@ -944,12 +944,15 @@ class UserManager(BaseUserManager["User"]):
             cached[username] = user
             return user
 
-    def prefetch_permissions(self, users: Iterable[User]) -> None:
+    def prefetch_permissions(
+        self, users: Iterable[User], *, second_factors: bool = False
+    ) -> None:
         """
         Prefetch permissions for multiple users in a fixed number of queries.
 
         This avoids repeating the membership and block queries for each user
-        when checking permissions of several of them.
+        when checking permissions of several of them. Pass ``second_factors``
+        when checking a project that enforces 2FA.
         """
         from weblate.accounts.models import Profile  # ruff: ignore[import-outside-top-level]
 
@@ -962,8 +965,13 @@ class UserManager(BaseUserManager["User"]):
         for user in users:
             user.__dict__["cached_memberships"] = memberships[user.pk]
         prefetch_related_objects(users, "userblock_set")
-        # Permissions from teams enforcing 2FA depend on the second factors
-        enforced = [user for user in users if user.group_enforces_2fa()]
+        # Permissions from teams or projects enforcing 2FA depend on the
+        # second factors
+        enforced = (
+            users
+            if second_factors
+            else [user for user in users if user.group_enforces_2fa()]
+        )
         prefetch_related_objects(enforced, "profile")
         Profile.prefetch_second_factors(user.profile for user in enforced)
 

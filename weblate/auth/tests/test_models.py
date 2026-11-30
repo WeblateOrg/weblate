@@ -474,6 +474,26 @@ class ModelTest(FixtureComponentTestCase):
                 users[self.user.username].has_perm("project.edit", self.project)
             )
 
+    def test_prefetch_permissions_project_enforced_2fa(self) -> None:
+        self.group.roles.add(Role.objects.get(name="Administration"))
+        self.project.enforced_2fa = True
+        self.project.save(update_fields=["enforced_2fa"])
+        verified = User.objects.create_user("verified", "verified@example.org", "x")
+        TOTPDevice.objects.create(user=verified)
+        for user in (self.user, verified):
+            user.groups.add(self.group)
+
+        users = {
+            user.username: user
+            for user in User.objects.filter(pk__in=[self.user.pk, verified.pk])
+        }
+        User.objects.prefetch_permissions(users.values(), second_factors=True)
+        with self.assertNumQueries(0):
+            self.assertTrue(users["verified"].has_perm("project.edit", self.project))
+            self.assertFalse(
+                users[self.user.username].has_perm("project.edit", self.project)
+            )
+
     def test_cached_memberships_are_materialized(self) -> None:
         self.group.projects.remove(self.project)
         power_user = Role.objects.get(name="Power user")

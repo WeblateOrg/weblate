@@ -14,8 +14,9 @@ from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import SimpleTestCase
-from django.test.utils import override_settings
+from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -441,6 +442,62 @@ class ExtractorGuidanceAlertTest(ReusableViewTestCase):
         # The number of queries must not grow with subscribers who cannot act
         with self.assertNumQueries(9):
             self.assertFalse(MissingRepositoryErrorNotifications.is_passing(component))
+
+    def subscribe_watchers(self, count: int, notifications: tuple[str, ...]) -> None:
+        start = User.objects.filter(username__startswith="subscriber").count()
+        for index in range(start, start + count):
+            user = User.objects.create_user(
+                f"subscriber{index}", f"subscriber{index}@example.org", "x"
+            )
+            for notification in notifications:
+                user.subscription_set.create(
+                    notification=notification,
+                    scope=NotificationScope.SCOPE_ALL,
+                    frequency=NotificationFrequency.FREQ_INSTANT,
+                )
+
+    def count_repository_error_notification_queries(self) -> int:
+        component = self.project.component_set.get(pk=self.component.pk)
+        with CaptureQueriesContext(connection) as context:
+            self.assertFalse(MissingRepositoryErrorNotifications.is_passing(component))
+        return len(context.captured_queries)
+
+    def test_repository_error_notifications_linked_query_count(self) -> None:
+        self.subscribe_watchers(3, ("NewAlertNotificaton",))
+        self.create_link_existing()
+        single = self.count_repository_error_notification_queries()
+
+        self.create_link_existing(name="Test3", slug="test3")
+        self.create_link_existing(name="Test4", slug="test4")
+        # The repository owner permissions are shared by all linked components
+        self.assertEqual(self.count_repository_error_notification_queries(), single)
+
+    def test_repository_error_notifications_enforced_2fa_query_count(self) -> None:
+        self.project.enforced_2fa = True
+        self.project.save(update_fields=["enforced_2fa"])
+        notifications = ("NewAlertNotificaton", "MergeFailureNotification")
+        self.subscribe_watchers(2, notifications)
+        for user in User.objects.filter(username__startswith="subscriber"):
+            self.project.add_user(user, "Administration")
+        few = self.count_repository_error_notification_queries()
+
+        self.subscribe_watchers(6, notifications)
+        for user in User.objects.filter(username__startswith="subscriber"):
+            self.project.add_user(user, "Administration")
+        # Second factors of maintainers are loaded together
+        self.assertEqual(self.count_repository_error_notification_queries(), few)
+
+    def test_repository_error_notifications_owner_checked_first(self) -> None:
+        self.make_manager()
+        component = self.project.component_set.get(pk=self.component.pk)
+        with CaptureQueriesContext(connection) as context:
+            self.assertTrue(MissingRepositoryErrorNotifications.is_passing(component))
+
+        # Linked components are not inspected when the owner already passes
+        self.create_link_existing()
+        component = self.project.component_set.get(pk=self.component.pk)
+        with self.assertNumQueries(len(context.captured_queries)):
+            self.assertTrue(MissingRepositoryErrorNotifications.is_passing(component))
 
     def mute_repository_error_notifications(self, component: Component) -> None:
         for notification in ("NewAlertNotificaton", "MergeFailureNotification"):
