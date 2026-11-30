@@ -572,7 +572,16 @@ class EmailRecoveryTest(BaseRegistrationTest):
             )
 
         self.assertRedirects(response, reverse("email-sent"))
-        self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
+        url = self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
+        self.assertEqual(mail.outbox[-1].to, ["recovery@example.org"])
+        self.assertNotIn("perform_reset", self.client.session)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.confirm_registration_url(url, follow=True)
+
+        self.assertRedirects(response, reverse("password_reset"))
+        self.assertEqual(self.client.session["perform_reset"], user.pk)
+        self.assertContains(response, "You can now set new one")
 
     @override_settings(REGISTRATION_CAPTCHA=False)
     def test_expired_email_setup_completes_password_recovery(self) -> None:
@@ -899,11 +908,30 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
         response = self.submit_email("unused@example.net")
 
         self.assertRedirects(response, reverse("email-sent"))
-        self.assert_registration_mailbox(
+        url = self.assert_registration_mailbox(
             "[Weblate] Verify your e-mail address on Weblate"
         )
+        self.assertEqual(mail.outbox[-1].to, ["unused@example.net"])
         self.assertFalse(
             VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.confirm_registration_url(url)
+        self.assertRedirects(response, reverse("confirm"))
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("confirm"), {"password": "secret"}, follow=True
+            )
+        self.assertRedirects(response, f"{reverse('profile')}#account")
+        self.assertTrue(
+            VerifiedEmail.objects.filter(
+                social__user=self.user, email="unused@example.net"
+            ).exists()
         )
 
     def test_add_email_confirmation(self) -> None:
