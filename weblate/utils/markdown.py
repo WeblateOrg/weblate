@@ -27,7 +27,8 @@ if TYPE_CHECKING:
     from markdown_it.rules_core import StateCore
 
 MENTION_RE = re.compile(
-    rf"(?<![\w@])(@(?:[\w@+-][\w.@+-]{{0,{USERNAME_LENGTH - 2}}}\w|\w))\b"
+    rf"(?<![\w@])(@(?![\w.@+-]{{{USERNAME_LENGTH + 1}}})"
+    rf"(?:[\w@+-][\w.@+-]{{0,{USERNAME_LENGTH - 2}}}\w|\w))\b"
 )
 MAX_MENTION_USERS = 100
 MAX_MENTION_LINKS = 100

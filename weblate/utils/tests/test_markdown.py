@@ -11,6 +11,7 @@ from unittest.mock import patch
 from django.test import SimpleTestCase, TestCase
 
 from weblate.auth.models import User
+from weblate.trans.defines import USERNAME_LENGTH
 from weblate.utils.markdown import (
     MAX_MENTION_LINKS,
     MAX_MENTION_USERS,
@@ -21,6 +22,13 @@ from weblate.utils.markdown import (
 
 
 class MarkdownTestCase(SimpleTestCase):
+    def test_mention_does_not_match_overlong_token_prefix(self) -> None:
+        username = "a" * USERNAME_LENGTH
+        self.assertEqual(MENTION_RE.findall(f"@{username}"), [f"@{username}"])
+        self.assertEqual(MENTION_RE.findall(f"@{username}a"), [])
+        self.assertEqual(MENTION_RE.findall(f"@{username}.suffix"), [])
+        self.assertEqual(MENTION_RE.findall("@alice."), ["@alice"])
+
     def test_mention_scan_handles_long_at_run(self) -> None:
         started = monotonic()
         self.assertEqual(list(MENTION_RE.finditer("@" * 20_000)), [])
