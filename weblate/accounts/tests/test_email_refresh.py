@@ -133,6 +133,31 @@ class OAuthEmailRefreshTest(TestCase):
         )
         self.assertEqual(self.user.email, "old@example.org")
 
+    @social_core_override_settings(
+        AUTHENTICATION_BACKENDS=GH_BACKENDS,
+        SOCIAL_AUTH_GITHUB_FORCE_EMAIL_VALIDATION=True,
+    )
+    def test_forced_validation_does_not_trust_new_secondary_claims(self) -> None:
+        store_email(
+            self.strategy,
+            self.strategy.get_backend("github"),
+            self.user,
+            self.social,
+            {
+                "email": "old@example.org",
+                "verified_emails": [
+                    ("old@example.org", False),
+                    ("unconfirmed@example.org", True),
+                ],
+            },
+        )
+
+        self.assertEqual(
+            list(self.social.verifiedemail_set.values_list("email", flat=True)),
+            ["old@example.org"],
+        )
+        self.assertTrue(self.social.verifiedemail_set.get().is_deliverable)
+
     def test_replacement_prefers_reported_address(self) -> None:
         self.refresh(
             {
@@ -397,9 +422,14 @@ class OAuthEmailRecoveryTest(BaseRegistrationTest):
         responses.add(responses.GET, "https://api.github.com/user/emails", json=emails)
 
     def github_login(
-        self, invitation: Invitation | None = None, *, authenticated: bool = True
+        self,
+        invitation: Invitation | None = None,
+        *,
+        authenticated: bool = True,
+        signed_out: bool = True,
     ) -> _MonkeyPatchedWSGIResponse:
-        self.client.logout()
+        if signed_out:
+            self.client.logout()
         if invitation is not None:
             self.use_invitation(invitation)
         response = self.client.post(reverse("social:begin", args=("github",)))
@@ -417,14 +447,16 @@ class OAuthEmailRecoveryTest(BaseRegistrationTest):
             self.assertNotIn(SESSION_KEY, self.client.session)
         return response
 
-    def create_invitation(self, *, user_bound: bool = False) -> Invitation:
+    def create_invitation(
+        self, *, user_bound: bool = False, email: str = "old@example.org"
+    ) -> Invitation:
         author = User.objects.create_user("inviter", "inviter@example.org")
         group = Group.objects.create(name="Refresh invited")
         return Invitation.objects.create(
             author=author,
             group=group,
             user=self.user if user_bound else None,
-            email="" if user_bound else "old@example.org",
+            email="" if user_bound else email,
         )
 
     @responses.activate
@@ -521,6 +553,79 @@ class OAuthEmailRecoveryTest(BaseRegistrationTest):
         stale.refresh_from_db()
         self.assertIsNone(stale.user_id)
         self.assertEqual(stale.email, "old@example.org")
+
+    @responses.activate
+    @social_core_override_settings(
+        AUTHENTICATION_BACKENDS=GH_BACKENDS,
+        SOCIAL_AUTH_GITHUB_FORCE_EMAIL_VALIDATION=True,
+    )
+    def test_forced_validation_keeps_confirmed_provider_email(self) -> None:
+        self.mock_github("old@example.org")
+
+        self.github_login()
+
+        self.assertFalse(Code.objects.exists())
+        self.assertEqual(mail.outbox, [])
+
+    @responses.activate
+    @social_core_override_settings(
+        AUTHENTICATION_BACKENDS=GH_BACKENDS,
+        SOCIAL_AUTH_GITHUB_FORCE_EMAIL_VALIDATION=True,
+    )
+    def test_forced_validation_blocks_invitation_until_confirmed(self) -> None:
+        invitation = self.create_invitation(email="new@example.org")
+        self.mock_github("new@example.org")
+
+        response = self.github_login(authenticated=False)
+
+        self.assertRedirects(response, reverse("email-sent"))
+        url = self.assert_registration_mailbox()
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "old@example.org")
+        self.assertEqual(
+            list(self.social.verifiedemail_set.values_list("email", flat=True)),
+            ["old@example.org"],
+        )
+        invitation.refresh_from_db()
+        self.assertIsNone(invitation.user_id)
+
+        self.confirm_registration_url(url)
+
+        self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "new@example.org")
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.user_id, self.user.pk)
+
+    @responses.activate
+    @social_core_override_settings(
+        AUTHENTICATION_BACKENDS=GH_BACKENDS,
+        SOCIAL_AUTH_GITHUB_FORCE_EMAIL_VALIDATION=True,
+    )
+    def test_forced_validation_checks_new_linked_identity(self) -> None:
+        self.social.delete()
+        self.mock_github("new@example.org")
+        self.client.force_login(
+            self.user, backend="social_core.backends.email.EmailAuth"
+        )
+
+        response = self.github_login(signed_out=False)
+
+        self.assertRedirects(response, reverse("email-sent"))
+        url = self.assert_registration_mailbox(
+            "[Weblate] Verify your e-mail address on Weblate"
+        )
+        self.assertFalse(self.user.social_auth.filter(provider="github").exists())
+
+        self.confirm_registration_url(url)
+
+        self.assertTrue(
+            VerifiedEmail.objects.filter(
+                social__user=self.user,
+                social__provider="github",
+                email="new@example.org",
+            ).exists()
+        )
 
 
 class AuthenticationPipelineSnapshotTest(TestCase):

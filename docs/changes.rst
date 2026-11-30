@@ -140,6 +140,7 @@ Weblate 2026.12
 * Applied :setting:`VCS_RESTRICT_PRIVATE` and trusted-host exemptions to :ref:`GitHub App manifest-code and OAuth exchanges <code-hosting-github-app-register>` and API requests, including redirects and pagination URLs.
 * Revoked stale OAuth e-mail recovery addresses and reconciled the :ref:`account e-mail <user-profile>` when its last verification is removed.
 * Required e-mail confirmation when adding an address or resetting a password for an account without a primary e-mail.
+* Rechecked changed e-mail addresses from sign-in providers configured for Weblate-side validation before granting invitations.
 * Preserved internationalized recipient domains when sending :ref:`account e-mails <user-profile>` and other notifications.
 * Filtered the site-wide changes listings and feeds by workspace visibility, so workspaces the viewer cannot access no longer appear there.
 * Restricted :ref:`webhook matching <hooks-target-matching>` to repository owners, preventing generic deliveries from triggering GitHub App updates through linked components.
