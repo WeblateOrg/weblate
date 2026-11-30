@@ -389,8 +389,10 @@ class FilesTestCase(SimpleTestCase):
         os.makedirs(repo_path)
         os.makedirs(outside_path)
         Path(outside_path, "secrets.po").write_text("test", encoding="utf-8")
-        # Deep enough to exceed PATH_MAX regardless of the temporary directory
+        # Deep enough to exceed PATH_MAX regardless of the temporary directory.
+        # Keep each link target below macOS's shorter symlink target limit.
         parts = ["d" * 238] * 17
+        link_indices = range(2, len(parts) - 1, 3)
         fd = os.open(repo_path, os.O_RDONLY)
         try:
             for index, part in enumerate(parts):
@@ -398,14 +400,16 @@ class FilesTestCase(SimpleTestCase):
                 child = os.open(part, os.O_RDONLY, dir_fd=fd)
                 os.close(fd)
                 fd = child
-                if index == 7:
-                    # Keep each symlink target below filesystem length limits.
-                    os.symlink("/".join(parts[8:]), "next", dir_fd=fd)
+                if index in link_indices:
+                    target = "/".join(parts[index + 1 : index + 4])
+                    if index + 4 < len(parts):
+                        target += "/next"
+                    os.symlink(target, "next", dir_fd=fd)
             os.symlink("../" * len(parts) + "../outside", "L" * 250, dir_fd=fd)
         finally:
             os.close(fd)
         # The kernel follows shorter links while the resolved path exceeds PATH_MAX.
-        os.symlink("/".join(parts[:8]), os.path.join(repo_path, "short"))
+        os.symlink("/".join(parts[:3]), os.path.join(repo_path, "short"))
         return repo_path, os.path.join(
             repo_path, "short", "next", "L" * 250, "secrets.po"
         )
@@ -448,7 +452,9 @@ class FilesTestCase(SimpleTestCase):
 
     def test_resolve_path_walks_missing_suffix_once(self) -> None:
         with tempfile.TemporaryDirectory() as tempdir:
-            path = os.path.join(tempdir, "missing", *("nested" for _ in range(200)))
+            path = os.path.join(
+                os.path.realpath(tempdir), "missing", *("nested" for _ in range(200))
+            )
             with patch("weblate.utils.files.os.lstat", wraps=os.lstat) as lstat:
                 self.assertEqual(resolve_path(path), Path(path))
             self.assertLess(lstat.call_count, 10)
