@@ -10951,10 +10951,13 @@ class ComponentAPITest(APIBaseTest):
             "slug": "%2F".join([*slugs, self.component.slug]),
         }
         self.do_request("api:component-detail", kwargs)
-        with self.assertRaises(Component.DoesNotExist):
-            Component.objects.get_by_path(
-                "/".join([self.project.slug, "extra", *slugs, self.component.slug])
-            )
+        over_depth_path = "/".join(
+            [self.project.slug, "extra", *slugs, self.component.slug]
+        )
+        with self.assertNumQueries(0):
+            self.assertFalse(Component.objects.filter_by_path(over_depth_path).exists())
+        with self.assertNumQueries(0), self.assertRaises(Component.DoesNotExist):
+            Component.objects.get_by_path(over_depth_path)
 
         kwargs["slug"] = "%2F".join(["extra", *slugs, self.component.slug])
         self.client.credentials()
