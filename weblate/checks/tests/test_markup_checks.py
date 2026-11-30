@@ -1140,7 +1140,8 @@ class RSTReferencesCheckTest(CheckTestCase):
             self.assertEqual(list(self.check.check_highlight(target, unit)), [])
         parse.assert_not_called()
         result = self.check.check_single(unit.source, target, unit)
-        self.assertIsInstance(result, dict)
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
         self.assertIn("too long", result["errors"][0])
         self.assertEqual(
             PunctuationSpacing().fix_single_target(target, unit.source, unit),
@@ -1765,7 +1766,8 @@ class RSTSyntaxCheckTest(CheckTestCase):
         with self.assertRaises(RSTComplexityError):
             validate_rst_snippet(target)
         result = self.check.check_single(unit.source, target, unit)
-        self.assertIsInstance(result, dict)
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
         self.assertIn("too long", result["errors"][0])
 
     def setUp(self) -> None:
