@@ -6935,26 +6935,26 @@ class VCSGerritTest(VCSGitUpstreamTest):
         )
 
     def test_push_rejects_gitreview_symlink_outside_checkout(self) -> None:
-        secret_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        secret = secret_dir / "service-secret"
-        secret.write_text("synthetic-service-secret", encoding="utf-8")
-        gitreview = Path(self.repo.path) / ".gitreview"
-        gitreview.unlink(missing_ok=True)
-        gitreview.symlink_to(secret)
+        with tempfile.TemporaryDirectory() as directory:
+            secret = Path(directory) / "service-secret"
+            secret.write_text("synthetic-service-secret", encoding="utf-8")
+            gitreview = Path(self.repo.path) / ".gitreview"
+            gitreview.unlink(missing_ok=True)
+            gitreview.symlink_to(secret)
 
-        with (
-            self.repo.lock,
-            patch.object(self.repo, "needs_push", return_value=True),
-            patch.object(self.repo, "execute") as execute,
-            self.assertRaisesMessage(
-                RepositoryError, "Invalid .gitreview file"
-            ) as error,
-        ):
-            self.repo.push("review-branch")
+            with (
+                self.repo.lock,
+                patch.object(self.repo, "needs_push", return_value=True),
+                patch.object(self.repo, "execute") as execute,
+                self.assertRaisesMessage(
+                    RepositoryError, "Invalid .gitreview file"
+                ) as error,
+            ):
+                self.repo.push("review-branch")
 
-        execute.assert_not_called()
-        self.assertNotIn(str(secret), str(error.exception))
-        self.assertNotIn("synthetic-service-secret", str(error.exception))
+            execute.assert_not_called()
+            self.assertNotIn(str(secret), str(error.exception))
+            self.assertNotIn("synthetic-service-secret", str(error.exception))
 
     def test_push_ignores_checkout_selected_destination(self) -> None:
         token = "test-push-token"
