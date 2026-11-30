@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from markdown_it.renderer import RendererHTML
     from markdown_it.rules_core import StateCore
 
-MENTION_RE = re.compile(r"(?<![\w@])(@+\w(?:[\w.@+-]*\w)?)")
+MENTION_RE = re.compile(r"(?<![\w@])(@++(?:\w(?:[\w.@+-]*\w)?|[+-][\w.@+-]*\w))")
 MAX_MENTION_USERS = 100
 MAX_MENTION_LINKS = 100
 HTTP_URL_RE = re.compile(r"^https?://", re.IGNORECASE)

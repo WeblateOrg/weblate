@@ -5,6 +5,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from operator import is_
 from threading import Barrier
+from time import monotonic
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, TestCase
@@ -21,10 +22,17 @@ from weblate.utils.markdown import (
 
 class MarkdownTestCase(SimpleTestCase):
     def test_mention_scan_handles_long_at_run(self) -> None:
+        started = monotonic()
         self.assertEqual(list(MENTION_RE.finditer("@" * 20_000)), [])
+        self.assertLess(monotonic() - started, 1)
         self.assertEqual(
-            [match[1] for match in MENTION_RE.finditer("@@user @other@example.org")],
-            ["@@user", "@other@example.org"],
+            [
+                match[1]
+                for match in MENTION_RE.finditer(
+                    "@@user @other@example.org @+alice @-alice"
+                )
+            ],
+            ["@@user", "@other@example.org", "@+alice", "@-alice"],
         )
 
     def test_mention_expansion_is_bounded_and_title_is_data(self) -> None:
