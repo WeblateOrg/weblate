@@ -202,6 +202,7 @@ from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ActionEvents
 from weblate.trans.autotranslate import AutoTranslate, check_auto_translate_permission
 from weblate.trans.backups import list_backups
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.exceptions import (
     FailedCommitError,
     FileParseError,
@@ -1141,6 +1142,8 @@ class MultipleFieldViewSet(WeblateViewSet):
                 continue
 
             *categories, slug = unquote(self.kwargs[field]).split("/")
+            if len(categories) > CATEGORY_DEPTH:
+                raise Http404
             lookup[f"{field}__iexact"] = slug
             prefix = field.removesuffix("slug")
             for category in reversed(categories):
