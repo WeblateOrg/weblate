@@ -17,12 +17,14 @@ from docutils.nodes import target as docutils_target
 
 from weblate.checks.markup import (
     BBCODE_TOKEN,
+    MAX_RST_CHECK_LENGTH,
     XML_MATCH,
     AsciiDocMarkupCheck,
     BBCodeCheck,
     MarkdownLinkCheck,
     MarkdownRefLinkCheck,
     MarkdownSyntaxCheck,
+    RSTComplexityError,
     RSTReferencesCheck,
     RSTSyntaxCheck,
     SafeHTMLCheck,
@@ -36,8 +38,10 @@ from weblate.checks.markup import (
     has_changed_placeholder_attributes,
     parse_rst_explicit_title,
     strip_entities,
+    validate_rst_snippet,
 )
 from weblate.checks.tests.test_checks import CheckTestCase
+from weblate.trans.autofixes.chars import PunctuationSpacing
 from weblate.trans.tests.factories import make_check, make_unit
 from weblate.utils.html import HTMLTag, MarkdownSyntax
 from weblate.utils.regex import regex_finditer
@@ -1127,6 +1131,26 @@ class SafeHTMLCheckTest(CheckTestCase):
 class RSTReferencesCheckTest(CheckTestCase):
     check = RSTReferencesCheck()
 
+    def test_long_rst_is_not_parsed_or_autofixed(self) -> None:
+        target = "-" * (MAX_RST_CHECK_LENGTH + 1)
+        unit = make_unit(source="Short RST", target=target, flags="rst-text", code="fr")
+        with patch("weblate.checks.markup.Inliner.parse") as parse:
+            with self.assertRaises(RSTComplexityError):
+                extract_rst_references(target)
+            self.assertEqual(list(self.check.check_highlight(target, unit)), [])
+        parse.assert_not_called()
+        result = self.check.check_single(unit.source, target, unit)
+        self.assertIsInstance(result, dict)
+        self.assertIn("too long", result["errors"][0])
+        self.assertEqual(
+            PunctuationSpacing().fix_single_target(target, unit.source, unit),
+            (target, False),
+        )
+
+    def test_rst_at_limit_still_parses(self) -> None:
+        text = "a" * MAX_RST_CHECK_LENGTH
+        self.assertEqual(extract_rst_references(text)[1], {})
+
     def test_unterminated_explicit_title(self) -> None:
         malformed = "a" * 10000 + "<" * 10000 + "a" * 10000
         started = monotonic()
@@ -1734,6 +1758,15 @@ class RSTReferencesCheckTest(CheckTestCase):
 
 class RSTSyntaxCheckTest(CheckTestCase):
     check = RSTSyntaxCheck()
+
+    def test_long_rst_returns_check_error(self) -> None:
+        target = "-" * (MAX_RST_CHECK_LENGTH + 1)
+        unit = make_unit(source="Short RST", target=target, flags="rst-text")
+        with self.assertRaises(RSTComplexityError):
+            validate_rst_snippet(target)
+        result = self.check.check_single(unit.source, target, unit)
+        self.assertIsInstance(result, dict)
+        self.assertIn("too long", result["errors"][0])
 
     def setUp(self) -> None:
         super().setUp()
