@@ -114,6 +114,7 @@ Weblate 2026.12
 * Rejected component checkout paths that traverse symbolic links within VCS storage.
 * Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
 * Required project management permission on the current project to rename a component or :ref:`move it to another project <component-project>`.
+* Required per-language add and review permissions when :http:post:`adding a translated source string </api/translations/(string:project)/(string:component)/(string:language)/units/>`; source glossary terms now leave other languages untranslated.
 
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 

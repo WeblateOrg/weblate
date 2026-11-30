@@ -107,8 +107,9 @@ class TermForm(NewBilingualGlossaryUnitForm, forms.ModelForm):
             self.fields["terminology"].initial = True
 
         if self.unit.translation.is_source:
-            self.fields["target"].required = False
-            self.fields["target"].widget = forms.HiddenInput()
+            self.fields["target"] = forms.CharField(
+                required=False, widget=forms.HiddenInput()
+            )
 
     def clean(self) -> None:
         self.translation = cast("Translation", self.cleaned_data.get("translation"))
@@ -119,6 +120,6 @@ class TermForm(NewBilingualGlossaryUnitForm, forms.ModelForm):
     def as_kwargs(self) -> NewUnitParams:
         result = super().as_kwargs()
         if self.cleaned_data["translation"].is_source:
-            result["target"] = result["source"]
+            result["target"] = None
         result["skip_existing"] = bool(self.cleaned_data.get("terminology"))
         return result

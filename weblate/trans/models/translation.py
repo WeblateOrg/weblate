@@ -3487,6 +3487,32 @@ class Translation(
                     "language"
                 ),
             )
+            if (
+                request is not None
+                and (any(target) if isinstance(target, list) else target)
+                and not (component.is_glossary and "read-only" in parsed_flags)
+            ):
+                # A source-language target is copied into every translation.
+                for translation in translations[1:]:
+                    for permission in (
+                        ("unit.add",)
+                        if state != STATE_APPROVED
+                        else ("unit.add", "unit.review")
+                    ):
+                        if not (allowed := user.has_perm(permission, translation)):
+                            raise ValidationError(
+                                gettext(
+                                    "Could not add the translation to %(language)s: %(reason)s"
+                                )
+                                % {
+                                    "language": translation.language,
+                                    "reason": getattr(
+                                        allowed,
+                                        "reason",
+                                        gettext("Permission denied."),
+                                    ),
+                                }
+                            )
         elif component.is_glossary and "terminology" in parsed_flags:
             add_terminology = True
             translations = (

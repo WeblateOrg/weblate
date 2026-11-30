@@ -2875,6 +2875,11 @@ Translations
 
     Creating a unit in the approved state requires permission to review strings.
 
+    Adding a unit with a target to the source language of a bilingual
+    component stores the target in all translations and requires permission
+    to add strings in each of them. Approved targets also require review
+    permission in each translation.
+
     .. seealso::
 
        * :ref:`component-manage_units`
