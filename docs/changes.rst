@@ -100,6 +100,9 @@ Weblate 2026.12
 
 .. rubric:: Security fixes
 
+* Kept stale repository cleanup inside managed checkouts and prevented it from walking symlinked directories.
+* Prevented stale repository paths from being used during API project and category storage moves and checkout recovery.
+* Disabled automatically loaded extensions in all :ref:`Mercurial <vcs-mercurial>` repositories managed by Weblate.
 * Rejected repository paths whose symlinks could not be fully resolved.
 * Prevented the :ref:`addon-weblate.gettext.django` extraction runner from importing repository Python modules.
 * Prevented internal repository URL schemes from reaching local files through Mercurial.
@@ -122,6 +125,7 @@ Weblate 2026.12
 * Redacted remote source URLs from :ref:`JavaScript localization CDN <addon-weblate.cdn.cdnjs>` alerts and activity logs, including existing records.
 * Applied the destination project’s :ref:`access controls <access-control>` to component history after a move, and linked new category rename and move events to their category.
 * Prevented untrusted PO headers from changing the :ref:`merge driver <vcs>` fallback command when gettext tools are unavailable.
+* Confined :ref:`Translation files CDN <addon-weblate.cdn.files>` publication to safe output names and read app-store template directories literally.
 
 * Required project management permission to change a component URL through the API and prevented :ref:`case-insensitive slug conflicts <component-slug>` from blocking repository cleanup.
 * Required the site-wide ``language.add`` permission to :http:post:`create a language through the REST API </api/languages/>`.

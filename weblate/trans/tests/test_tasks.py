@@ -9,6 +9,7 @@ import time
 from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import ANY, Mock, patch
@@ -1432,6 +1433,34 @@ class TasksTest(ReusableComponentTestCase):
         cleanup_stale_repos()
 
         self.assertTrue(component_path.is_dir())
+
+    def test_cleanup_stale_repos_does_not_follow_symlink(self) -> None:
+        with TemporaryDirectory() as directory:
+            outside = Path(directory)
+            victim = outside / "victim"
+            (victim / ".git").mkdir(parents=True)
+            os.utime(victim, (time.time() - 2 * 86400,) * 2)
+            link = Path(self.project.full_path) / "outside"
+            link.symlink_to(outside, target_is_directory=True)
+
+            cleanup_stale_repos(Path(self.project.full_path))
+
+            self.assertTrue(link.is_symlink())
+            self.assertTrue((victim / ".git").is_dir())
+
+    def test_cleanup_stale_repos_component_wins_over_category_collision(self) -> None:
+        Category.objects.create(
+            project=self.project,
+            name="Case collision",
+            slug=self.component.slug.upper(),
+        )
+        nested = Path(self.component.full_path) / "nested-repository"
+        (nested / ".git").mkdir(parents=True)
+        os.utime(nested, (time.time() - 2 * 86400,) * 2)
+
+        cleanup_stale_repos(Path(self.project.full_path))
+
+        self.assertTrue((nested / ".git").is_dir())
 
     def test_cleanup_stale_repos_batches_lookups(self) -> None:
         project_path = Path(self.project.full_path)

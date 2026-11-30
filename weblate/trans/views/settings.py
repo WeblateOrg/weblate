@@ -453,7 +453,7 @@ def _validate_removal_scope(
 
 
 @contextmanager
-def _locked_for_rename(
+def locked_for_rename(
     obj: Component | Project | Category,
 ) -> Generator[Component | Project | Category, None, None]:
     if isinstance(obj, Component):
@@ -494,7 +494,7 @@ def perform_rename(
     if not request.user.has_perm(perm, obj):
         raise PermissionDenied
 
-    with _locked_for_rename(obj) as locked_obj:
+    with locked_for_rename(obj) as locked_obj:
         # Make sure any non-rename related issues are resolved first
         try:
             locked_obj.full_clean()

@@ -8,7 +8,7 @@ from __future__ import annotations
 import os.path
 from collections import Counter
 from collections.abc import Mapping
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from typing import TYPE_CHECKING, TypedDict, cast
 from urllib.parse import unquote
 from uuid import UUID
@@ -257,6 +257,7 @@ from weblate.trans.views.files import (
     prepare_download_scope,
 )
 from weblate.trans.views.reports import get_report_scope_values, render_report_data
+from weblate.trans.views.settings import locked_for_rename
 from weblate.trans.workspace_move import get_project_move_plan_error
 from weblate.utils.celery import (
     get_task_metadata,
@@ -300,7 +301,7 @@ from .renderers import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
 
     from django.db.models import Model
     from django.http import HttpResponse
@@ -1271,6 +1272,47 @@ def scheduled_operation_response(
         },
         status=HTTP_202_ACCEPTED,
     )
+
+
+@contextmanager
+def locked_for_storage_move(
+    serializer: serializers.BaseSerializer, fields: tuple[str, ...]
+) -> Generator[None]:
+    """Keep repository paths stable while moving project or category storage."""
+    instance = cast("Project | Category", serializer.instance)
+    if not any(field in serializer.validated_data for field in fields):
+        yield
+        return
+    with locked_for_rename(instance):
+        # The serializer instance was loaded before waiting for repository locks.
+        # Save against the current database values and recalculate its path.
+        instance.refresh_from_db()
+        instance.invalidate_path_cache()
+        if isinstance(instance, Project):
+            instance.__dict__.pop("all_repo_components", None)
+        elif "project" in serializer.validated_data:
+            # The target project can also have been renamed while we waited.
+            target = serializer.validated_data["project"]
+            serializer.validated_data["project"] = (
+                Project.objects.select_for_update().get(pk=target.pk)
+            )
+        if isinstance(instance, Category):
+            parent = serializer.validated_data.get("category")
+            if parent is not None:
+                serializer.validated_data["category"] = (
+                    Category.objects.select_for_update().get(pk=parent.pk)
+                )
+            # The pre-lock validation may no longer match the current project.
+            try:
+                serializer.validate(serializer.validated_data)
+            except DjangoValidationError as error:
+                detail = (
+                    error.message_dict
+                    if hasattr(error, "error_dict")
+                    else error.messages
+                )
+                raise ValidationError(detail) from error
+        yield
 
 
 def get_delete_memory_option(request: Request) -> bool:
@@ -3245,7 +3287,7 @@ class ProjectViewSet(
             for field in self.sensitive_fields
         ):
             self.check_sensitive_verification(self.request)
-        with transaction.atomic():
+        with locked_for_storage_move(serializer, ("slug",)), transaction.atomic():
             workspace = serializer.validated_data.get("workspace")
             if (
                 "weblate.billing" in settings.INSTALLED_APPS
@@ -6109,7 +6151,8 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
             self.permission_denied(
                 self.request, "Can not manage categories in this project"
             )
-        serializer.save()
+        with locked_for_storage_move(serializer, ("slug", "project", "category")):
+            serializer.save()
 
     @extend_schema(
         description="""Return statistics for a category.""",

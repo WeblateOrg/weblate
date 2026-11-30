@@ -56,7 +56,19 @@ class HgRepository(Repository):
     BACKUP_STORE_DIRS: ClassVar[frozenset[str]] = frozenset({"data", "dh", "meta"})
 
     _cmd: ClassVar[str] = "rhg" if which("rhg") is not None else "hg"
-    _cmd_options: ClassVar[tuple[str, ...]] = ("--config", "subrepos.allowed=false")
+    _cmd_options: ClassVar[tuple[str, ...]] = (
+        "--config",
+        "subrepos.allowed=false",
+        # Mercurial loads these extensions on its own once .hg/requires lists
+        # them, and that file is repository data restored from project backups.
+        # Disabling them makes Mercurial refuse such a repository instead.
+        "--config",
+        "extensions.git=!",
+        "--config",
+        "extensions.largefiles=!",
+        "--config",
+        "extensions.lfs=!",
+    )
     _cmd_last_revision: ClassVar[list[str]] = [
         "log",
         "--limit",
