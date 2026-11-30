@@ -363,6 +363,18 @@ class GitExportTest(ReusableViewTestCase):
         self.assertEqual(response.status_code, 413)
         wrapper_class.assert_not_called()
 
+    def test_compressed_upload_pack_limits_empty_members(self) -> None:
+        with patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class:
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"") * 17,
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 400)
+        wrapper_class.assert_not_called()
+
     def test_compressed_upload_pack_rejects_expansion(self) -> None:
         with (
             patch("weblate.gitexport.views.MAX_GIT_REQUEST_BODY_SIZE", 1024),

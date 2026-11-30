@@ -56,6 +56,7 @@ MAX_PRECHECK_PKT_LINES = 32
 MAX_PRECHECK_REVISIONS = 32
 PRECHECK_MISSING_WANT = "missing_want"
 MAX_GIT_REQUEST_BODY_SIZE = 10 * 1024 * 1024
+MAX_GZIP_MEMBERS = 16
 
 
 class GitRequestBodyTooLargeError(ValueError):
@@ -79,7 +80,7 @@ def decode_request_body(body: bytes, content_encoding: str) -> bytes:
     remaining = body
     decoded_parts = []
     decoded_size = 0
-    while True:
+    for _ in range(MAX_GZIP_MEMBERS):
         decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
         try:
             decoded = decoder.decompress(
@@ -101,6 +102,8 @@ def decode_request_body(body: bytes, content_encoding: str) -> bytes:
         remaining = decoder.unused_data
         if not remaining:
             break
+    else:
+        raise InvalidGitRequestBodyError
     return b"".join(decoded_parts)
 
 
