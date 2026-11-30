@@ -37,7 +37,7 @@ Weblate 2026.12
 
 * Switched :ref:`comment Markdown rendering <user-comments>` to markdown-it-py. Raw HTML tags appear as text, and links and images with disallowed destinations show only their labels.
 * :ref:`HTML files <html>` extract more human-readable attributes, including ARIA labels and custom attributes marked with ``data-translate-attribute``.
-* Preserve distinct translations when saving repeated headings in :ref:`MDX files <mdx>`.
+* Preserve distinct translations when saving repeated text in :ref:`Markdown <markdown>`, :ref:`MDX <mdx>`, :ref:`AsciiDoc <asciidoc>`, and :ref:`text files <txt>`.
 * When :ref:`translating Markdown front matter values <markdown-frontmatter-values>`, keep heading translations that match the source and use older heading keys when the current translation is missing.
 * Reduced check contention and component settings update time with :ref:`workspace-propagation-scope`.
 
