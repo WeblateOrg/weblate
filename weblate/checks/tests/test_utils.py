@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING
 
 from django.test import SimpleTestCase
 
-from weblate.checks.utils import highlight_string, replace_highlighted
+from weblate.checks.utils import (
+    MAX_RST_HIGHLIGHT_LENGTH,
+    highlight_pygments,
+    highlight_string,
+    replace_highlighted,
+)
 from weblate.trans.tests.factories import make_unit, set_unit_flags
 
 if TYPE_CHECKING:
@@ -29,6 +34,13 @@ def highlight_spans(highlights: list[Highlight]) -> list[tuple[int, int, str]]:
 
 
 class HighlightTestCase(SimpleTestCase):
+    def test_rst_syntax_skips_costly_lexer_inputs(self) -> None:
+        unit = make_unit(source="RST", flags="rst-text")
+        self.assertEqual(list(highlight_pygments(":" + "\\" * 100, unit)), [])
+        self.assertEqual(
+            list(highlight_pygments("`<" * MAX_RST_HIGHLIGHT_LENGTH, unit)), []
+        )
+
     def test_simple(self) -> None:
         unit = make_unit(
             source="simple {format} string",
