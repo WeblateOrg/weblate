@@ -425,7 +425,11 @@ class MicrosoftMachineryForm(KeyMachineryForm):
 
 def validate_google_service_account_info(info: object) -> dict[str, object]:
     """Limit the OAuth exchange to Google's token endpoints."""
-    token_uri = info.get("token_uri") if isinstance(info, dict) else None
+    if not isinstance(info, dict):
+        raise ValidationError(
+            gettext("Google service account credentials must be a JSON object.")
+        )
+    token_uri = info.get("token_uri")
     if not isinstance(token_uri, str) or token_uri not in GOOGLE_TOKEN_URIS:
         raise ValidationError(
             gettext("Google service account credentials have an invalid token URL.")

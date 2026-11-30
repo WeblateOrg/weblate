@@ -2299,6 +2299,7 @@ class GoogleV3TranslationTest(BaseMachineTranslationTest):
         )
         self.assertFalse(form.is_valid())
         self.assertIn("credentials", form.errors)
+        self.assertIn("must be a JSON object", str(form.errors["credentials"]))
         with patch.object(
             service_account.Credentials, "from_service_account_info"
         ) as sdk_credentials:
