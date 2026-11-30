@@ -311,6 +311,10 @@ or project team, and granting or revoking superuser status. Human callers can
 apply these changes to their own accounts. Bot accounts require a separate
 administrator to manage their accounts. These actions do not require the
 :guilabel:`Manage teams` permission or separate authority over the affected team.
+The anonymous user and internal service bot accounts cannot be changed through
+ordinary user management. Without the global ``user.view`` or ``user.edit``
+permission, user search and REST user listings omit bot accounts, including
+:ref:`project API tokens <project-api>`.
 
 Treat ``user.edit`` as effectively equivalent to superuser access, not as a
 limited helpdesk permission. To delegate access management within a narrower
@@ -483,7 +487,8 @@ Per-project access tokens
 
 You can define project-scoped access tokens in :guilabel:`API access` tab. The
 API tokens can have expiry date set, and their permissions can be customized by
-team memberships same as with users.
+team memberships same as with users. Weblate generates the bot account
+username, e-mail address, and ``is_bot`` flag; these fields are read-only.
 
 Deleting a project revokes its tokens unless they still belong to a team defined
 by another project. Token display names do not affect revocation. Billing access
@@ -513,8 +518,9 @@ intended for instance-level automation such as scraping
 :http:get:`/api/metrics/`.
 
 Every token must belong to at least one site-wide team, chosen when the token is
-created and adjustable later from the pencil dialog. The built-in `Users` team
-can act on public projects; it is not preselected. For metrics-only access,
+created and adjustable later from the pencil dialog. Weblate generates the bot
+account username, e-mail address, and ``is_bot`` flag; these fields are
+read-only.
 create a site-wide team with no roles (for example `Monitoring`) and assign the
 token to it. :http:get:`/api/metrics/` returns whole-server counts and is not
 limited by team membership.

@@ -445,7 +445,7 @@ Users
     :type is_superuser: boolean
     :param is_active: Is user active? (optional)
     :type is_active: boolean
-    :param is_bot: Is user bot? (optional) (used for project scoped tokens)
+    :param is_bot: Is user bot? (optional) (used for project- and site-wide API token bots)
     :type is_bot: boolean
 
 .. http:get:: /api/users/(str:username)/
@@ -462,7 +462,7 @@ Users
     :>json string email: email of a user
     :>json boolean is_superuser: whether the user is a super user
     :>json boolean is_active: whether the user is active
-    :>json boolean is_bot: whether the user is bot (used for project scoped tokens)
+    :>json boolean is_bot: whether the user is bot (used for project- and site-wide API token bots)
     :>json string date_joined: date the user is created
     :>json string last_login: date the user last signed in
     :>json array groups: link to associated groups; see :http:get:`/api/groups/(int:id)/`
@@ -544,7 +544,7 @@ Users
     :>json string email: email of a user
     :>json boolean is_superuser: whether the user is a super user
     :>json boolean is_active: whether the user is active
-    :>json boolean is_bot: whether the user is bot (used for project scoped tokens)
+    :>json boolean is_bot: whether the user is bot (used for project- and site-wide API token bots)
     :>json string date_joined: date the user is created
     :>json object profile: updated profile preferences when included in the request; see :ref:`api-user-profile`
 
@@ -555,8 +555,8 @@ Users
     Requires the global ``user.edit`` permission unless a human user is updating
     their own account or profile fields. Bot accounts cannot edit themselves,
     even with ``user.edit``. The ``username``, ``email``, and ``is_bot`` fields
-    of generated API token accounts are read-only. See :ref:`access-control`
-    for the user management permission model.
+    of generated project- and site-wide API token accounts are read-only. See
+    :ref:`access-control` for the user management permission model.
 
     :param username: User's username
     :type username: string
@@ -565,7 +565,7 @@ Users
     :>json string email: email of a user
     :>json boolean is_superuser: whether the user is a super user
     :>json boolean is_active: whether the user is active
-    :>json boolean is_bot: whether the user is bot (used for project scoped tokens)
+    :>json boolean is_bot: whether the user is bot (used for project- and site-wide API token bots)
     :>json string date_joined: date the user is created
     :>json object profile: updated profile preferences when included in the request; see :ref:`api-user-profile`
 

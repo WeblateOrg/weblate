@@ -1454,8 +1454,8 @@ It can contain ``{scope}``, ``{name}``, ``{username}``, ``{site_title}``, and
 Use ``{scope}`` and ``{name}`` when generating the e-mail local part. The
 ``{username}`` value contains the internal ``scope:name`` username.
 
-Existing internal bot accounts are updated when :wladmin:`migrate` is run.
-Project API token accounts are not affected.
+Existing internal service bot accounts are updated when :wladmin:`migrate` is
+run. Project and site :ref:`API token <api-tokens>` accounts are not affected.
 
 .. setting:: IP_BEHIND_REVERSE_PROXY
 
