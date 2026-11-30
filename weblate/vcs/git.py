@@ -2541,6 +2541,9 @@ class GitMergeRequestBase(GitRepository):
         self, scheme: str, hostname: str, owner: str, slug: str, **extra: str
     ) -> str:
         self.validate_repo_path(owner, slug)
+        # Clone URLs can already contain escapes; normalize once after validation.
+        owner = urllib.parse.unquote(owner)
+        slug = urllib.parse.unquote(slug)
         return self.API_TEMPLATE.format(
             host=hostname,
             owner=urllib.parse.quote(owner, safe="/"),

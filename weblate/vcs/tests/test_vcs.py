@@ -2978,6 +2978,8 @@ class HostingAPIPathTest(SimpleTestCase):
         ):
             repository = repository_class(".", local=True)
             for owner, slug in (
+                ("../owner", "repo"),
+                ("owner/pull-requests/5", "repo"),
                 ("owner", "repo/pull-requests/5/approve"),
                 ("owner", "../repo"),
                 ("owner", "repo?version=0"),
@@ -2985,7 +2987,9 @@ class HostingAPIPathTest(SimpleTestCase):
                 ("owner", "%252e%252e"),
             ):
                 with (
-                    self.subTest(repository=repository_class.__name__, slug=slug),
+                    self.subTest(
+                        repository=repository_class.__name__, owner=owner, slug=slug
+                    ),
                     self.assertRaises(RepositoryError),
                 ):
                     repository.format_url("https", "forge.example", owner, slug)
@@ -3002,6 +3006,29 @@ class HostingAPIPathTest(SimpleTestCase):
                 "https", "dev.azure.example", "org/project", "repo"
             ),
             "https://dev.azure.example/org/project/_apis/git/repositories/repo",
+        )
+        self.assertEqual(
+            AzureDevOpsRepository(".", local=True).format_url(
+                "https", "dev.azure.example", "org/My%20Project", "r%C3%A9po"
+            ),
+            "https://dev.azure.example/org/My%20Project/_apis/git/repositories/r%C3%A9po",
+        )
+        self.assertEqual(
+            GitLabRepository(".", local=True).format_url(
+                "https", "gitlab.example", "group", "sub%20group/repo"
+            ),
+            "https://gitlab.example/api/v4/projects/group%2Fsub+group%2Frepo",
+        )
+
+    def test_azure_clone_url_escapes_are_preserved(self) -> None:
+        repository = AzureDevOpsRepository(".", local=True)
+        scheme, _, _, host, owner, slug = repository.parse_repo_url(
+            "https://dev.azure.com/organization/My%20Project/_git/r%C3%A9po.git"
+        )
+        assert scheme is not None
+        self.assertEqual(
+            repository.format_url(scheme, host, owner, slug),
+            "https://dev.azure.com/organization/My%20Project/_apis/git/repositories/r%C3%A9po",
         )
 
 
