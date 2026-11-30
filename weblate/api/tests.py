@@ -10829,6 +10829,11 @@ class ComponentCheckoutAPITest(APIBaseTest):
                             "slug": slug,
                             "file_format": file_format,
                             "new_lang": "none",
+                            **(
+                                {"filemask": "*.po", "new_base": "project.pot"}
+                                if upload_field == "zipfile"
+                                else {}
+                            ),
                         },
                     )
                 self.assertEqual(response.data["errors"][0]["attr"], "slug")
