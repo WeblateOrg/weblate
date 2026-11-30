@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import os
-from glob import glob
+from glob import escape, glob
 from itertools import chain
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, NoReturn
@@ -119,9 +119,9 @@ class MultiParser(BaseStore):
         cls, base: str, *, accept_directory: Callable[[str], bool] | None = None
     ) -> Generator[tuple[str, str]]:
         for name, flags in cls.filenames:
-            filename = os.path.join(base, name)
+            filename = os.path.join(escape(base), name)
             if accept_directory is not None and not accept_directory(
-                os.path.dirname(filename)
+                os.path.dirname(os.path.join(base, name))
             ):
                 continue
             for match in sorted(glob(filename), key=cls.file_key):
