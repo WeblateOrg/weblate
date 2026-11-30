@@ -1216,6 +1216,48 @@ class BillingTest(BaseTestCase):
         self.assertNotIn(f"{component.get_absolute_url()}?alerts=1#alerts", content)
 
     @override_settings(OFFER_HOSTING=True)
+    def test_libre_checklist_redacts_repository_credentials(self) -> None:
+        self.plan.price = 0
+        self.plan.save(update_fields=["price"])
+        project = self.add_project()
+        project.web = "https://example.org/"
+        project.access_control = Project.ACCESS_PUBLIC
+        self.enterContext(acting_user_context(self.user))
+        project.save(update_fields=["web", "access_control"])
+        token = "test-repository-token"
+        component = self.add_component(
+            project,
+            "000000",
+            repo=f"https://owner:{token}@example.org/repo.git",
+        )
+        component.add_alert("NoLibreConditions")
+        self.refresh_from_db()
+
+        check = next(
+            item
+            for item in self.billing.libre_component_checklist_without_alerts
+            if item.component.pk == component.pk
+        )
+        safe_link = (
+            '<a href="https://example.org/repo.git">https://example.org/repo.git</a>'
+        )
+        self.assertIn(safe_link, str(check.repository_url))
+        self.assertNotIn(token, str(check))
+
+        outsider = create_another_user()
+        alert = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": outsider},
+        )
+        self.assertIn(safe_link, alert)
+        self.assertNotIn(token, alert)
+
+        self.client.force_login(outsider)
+        response = self.client.get(component.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, token)
+
+    @override_settings(OFFER_HOSTING=True)
     def test_billing_overview_compacts_component_checklist(self) -> None:
         self.plan.price = 0
         self.plan.save(update_fields=["price"])

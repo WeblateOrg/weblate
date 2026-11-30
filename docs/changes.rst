@@ -157,6 +157,7 @@ Weblate 2026.12
 * Required repository access to set a path for a :ref:`repository-linked screenshot <screenshots>`.
 * Prevented Gerrit pushes from reading symlinked review configuration outside the checkout or sending credentials to repository-selected hosts.
 * Kept backend errors out of :ref:`task status results <api-tasks>` when cached task metadata is removed during a request.
+* Redacted repository credentials in Libre hosting checklists and component alerts.
 * Prevented disclosure of private user fields in :ref:`REST API <api>` forms and of inaccessible workspace UUIDs in project create and update requests.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
 

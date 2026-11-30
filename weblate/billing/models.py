@@ -50,6 +50,7 @@ from weblate.trans.models import (
     Translation,
 )
 from weblate.trans.removal import get_current_removal_batch
+from weblate.trans.util import cleanup_repo_url
 from weblate.utils.change_origin import capture_change_origin, get_acting_user
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.html import format_html_join_comma, list_to_tuples
@@ -1272,7 +1273,9 @@ class Billing(models.Model):
                 license_name = format_html(
                     '<a href="{0}">{1}</a>', component.license_url, license_name
                 )
-            repo_url = component.repo
+            # The checklist is visible to people who cannot view repository
+            # credentials, including unrelated users of public projects.
+            repo_url = cleanup_repo_url(component.repo)
             if repo_url.startswith("https://"):
                 repo_url = format_html('<a href="{0}">{0}</a>', repo_url)
             yield LibreCheck(
