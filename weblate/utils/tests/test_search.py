@@ -32,8 +32,10 @@ from weblate.trans.tests.test_views import ViewTestCase
 from weblate.trans.tests.utils import create_another_user, get_test_actor
 from weblate.trans.util import PLURAL_SEPARATOR
 from weblate.utils.search import (
+    MAX_PARSED_QUERY_SIZE,
     MAX_SEARCH_QUERY_LENGTH,
     MAX_SEARCH_QUERY_TERMS,
+    ParsedQuery,
     SearchHighlightField,
     SearchQueryError,
     UnitTermExpr,
@@ -189,6 +191,38 @@ class BooleanOperatorParserTest(TestCase):
             parse_query(f"{'NOT ' * 16}alpha"),
             parse_query("alpha"),
         )
+
+
+class ParsedQueryComplexityTest(SimpleTestCase):
+    def test_nested_search_expression(self) -> None:
+        query = "comment:a"
+        for _ in range(8):
+            query = f"NOT ({query} AND (changed:1 OR changed:2))"
+            parse_query(query)
+
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            parse_query(f"NOT ({query} AND (changed:1 OR changed:2))")
+
+    def test_nested_change_query_expansion(self) -> None:
+        pair = ParsedQuery.from_change_query(Q(action=1)).combine_or(
+            ParsedQuery.from_change_query(Q(action=2))
+        )
+        query = ParsedQuery.from_query(Q(comment="a"))
+        for _ in range(8):
+            query = query.combine_and(pair).negate()
+
+        self.assertLessEqual(query.size, MAX_PARSED_QUERY_SIZE)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            query.combine_and(pair)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            query.combine_or(query)
+
+    def test_plain_queries_cannot_hide_expanded_size(self) -> None:
+        expanded = ParsedQuery.from_query(Q(comment="a"), size=MAX_PARSED_QUERY_SIZE)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            expanded.combine_and(ParsedQuery.from_query(Q(source="b")))
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            expanded.combine_or(ParsedQuery.from_query(Q(source="b")))
 
 
 def source_query(**lookup: str | int | datetime) -> Q:

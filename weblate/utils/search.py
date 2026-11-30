@@ -105,6 +105,7 @@ OPERATOR_MAP = {
 }
 
 MAX_PARSED_QUERY_CLAUSES = 64
+MAX_PARSED_QUERY_SIZE = 1024
 MAX_SEARCH_QUERY_LENGTH = 2048
 MAX_SEARCH_QUERY_TERMS = 128
 
@@ -115,6 +116,7 @@ class ParsedQueryClause:
     change_query: Q | None = None
     changes: QuerySet[Change] | None = None
     resource_bounded: bool = False
+    size: int = 1
 
     def materialize(self) -> Q:
         if self.change_query is None:
@@ -144,6 +146,7 @@ class ParsedQueryClause:
             change_query,
             self.changes if self.changes is not None else other.changes,
             self.resource_bounded or other.resource_bounded,
+            self.size + other.size,
         )
 
 
@@ -152,8 +155,8 @@ class ParsedQuery:
     clauses: list[ParsedQueryClause]
 
     @classmethod
-    def from_query(cls, query: Q) -> ParsedQuery:
-        return cls([ParsedQueryClause(query)])
+    def from_query(cls, query: Q, *, size: int = 1) -> ParsedQuery:
+        return cls([ParsedQueryClause(query, size=size)])
 
     @classmethod
     def from_change_query(
@@ -177,14 +180,27 @@ class ParsedQuery:
     def has_change_query(self) -> bool:
         return any(clause.change_query is not None for clause in self.clauses)
 
-    def combine_and(self, other: ParsedQuery) -> ParsedQuery:
-        if not self.has_change_query() and not other.has_change_query():
-            return ParsedQuery.from_query(self.materialize() & other.materialize())
+    @property
+    def size(self) -> int:
+        return sum(clause.size for clause in self.clauses)
 
-        new_clause_count = len(self.clauses) * len(other.clauses)
-        if new_clause_count > MAX_PARSED_QUERY_CLAUSES:
+    @staticmethod
+    def check_complexity(clause_count: int, size: int) -> None:
+        if clause_count > MAX_PARSED_QUERY_CLAUSES or size > MAX_PARSED_QUERY_SIZE:
             msg = gettext("Search query is too complex.")
             raise SearchQueryError(msg)
+
+    def combine_and(self, other: ParsedQuery) -> ParsedQuery:
+        if not self.has_change_query() and not other.has_change_query():
+            size = self.size + other.size
+            self.check_complexity(1, size)
+            return ParsedQuery.from_query(
+                self.materialize() & other.materialize(), size=size
+            )
+
+        new_clause_count = len(self.clauses) * len(other.clauses)
+        new_size = self.size * len(other.clauses) + other.size * len(self.clauses)
+        self.check_complexity(new_clause_count, new_size)
 
         return ParsedQuery(
             [
@@ -196,17 +212,19 @@ class ParsedQuery:
 
     def combine_or(self, other: ParsedQuery) -> ParsedQuery:
         if not self.has_change_query() and not other.has_change_query():
-            return ParsedQuery.from_query(self.materialize() | other.materialize())
+            size = self.size + other.size
+            self.check_complexity(1, size)
+            return ParsedQuery.from_query(
+                self.materialize() | other.materialize(), size=size
+            )
 
         new_clause_count = len(self.clauses) + len(other.clauses)
-        if new_clause_count > MAX_PARSED_QUERY_CLAUSES:
-            msg = gettext("Search query is too complex.")
-            raise SearchQueryError(msg)
+        self.check_complexity(new_clause_count, self.size + other.size)
 
         return ParsedQuery([*self.clauses, *other.clauses])
 
     def negate(self) -> ParsedQuery:
-        return ParsedQuery.from_query(~self.materialize())
+        return ParsedQuery.from_query(~self.materialize(), size=self.size)
 
 
 def build_parser(term_expression: type[BaseTermExpr]) -> ParserElement:
