@@ -228,6 +228,10 @@ class FilenameTest(SimpleTestCase):
 
 
 class RegexTest(SimpleTestCase):
+    def test_compile_limit(self) -> None:
+        with self.assertRaisesMessage(ValidationError, "Compilation failed"):
+            validate_re("a{1000000000}")
+
     def test_empty(self) -> None:
         with self.assertRaises(ValidationError):
             validate_re("(Min|Short|)$", allow_empty=False)

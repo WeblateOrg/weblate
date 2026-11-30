@@ -16,7 +16,7 @@ from weblate.checks.base import Highlight, TargetCheckParametrized
 from weblate.checks.parser import multi_value_flag, single_value_flag
 from weblate.checks.utils import merge_highlight_spans, pair_markup_highlights
 from weblate.utils.errors import report_error
-from weblate.utils.regex import regex_findall, regex_finditer
+from weblate.utils.regex import compile_regex, regex_findall, regex_finditer
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -38,7 +38,7 @@ def parse_regex(val):
         return val
     if not isinstance(val, str):
         val = val.pattern
-    return regex.compile(val)
+    return compile_regex(val)
 
 
 def parse_placeholders(val):
@@ -77,7 +77,7 @@ class PlaceholderCheck(TargetCheckParametrized):
         placeholder_regex = "|".join(param for param in placeholders if param)
         if not placeholder_regex:
             return regex.compile(r"(?!)")
-        return regex.compile(
+        return compile_regex(
             placeholder_regex,
             regex.IGNORECASE if "case-insensitive" in unit.all_flags else 0,
         )
@@ -183,11 +183,17 @@ class PlaceholderCheck(TargetCheckParametrized):
             if isinstance(param, str):
                 if not param:
                     continue
-                pattern = regex.compile(regex.escape(param), regex_flags)
+                try:
+                    pattern = compile_regex(regex.escape(param), regex_flags)
+                except ValueError:
+                    return
             else:
                 if not param.pattern:
                     continue
-                pattern = regex.compile(param.pattern, regex_flags)
+                try:
+                    pattern = compile_regex(param.pattern, regex_flags)
+                except ValueError:
+                    return
 
             try:
                 spans.extend(

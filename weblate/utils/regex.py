@@ -9,12 +9,58 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import regex
+from django.core.exceptions import ValidationError
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 REGEX_TIMEOUT = 0.3
+MAX_BUILTIN_FLAG_PATTERN_LENGTH = 1024
 type RegexMatch = re.Match[str] | regex.Match
+
+
+class RegexCompileLimitError(ValueError):
+    """Pattern compilation exceeded the isolated worker's resource budget."""
+
+
+@lru_cache(maxsize=512)
+def _preflight_compile(
+    pattern: str, flags: int, *, builtin: bool = False
+) -> str | None:
+    # Import lazily because the bulk worker uses this module's matching helpers.
+    from weblate.utils.bulk_regex import RegexSession  # ruff: ignore[import-outside-top-level]
+
+    session = RegexSession()
+    try:
+        operation = "compile_builtin" if builtin else "compile"
+        session.exchange(
+            {
+                "operation": operation,
+                "search": pattern,
+                "replacement": "",
+                "flags": flags,
+            }
+        )
+    except ValidationError as error:
+        return "; ".join(error.messages)
+    finally:
+        session.close()
+    return None
+
+
+def _check_compile(pattern: str, flags: int = 0, *, builtin: bool = False) -> None:
+    if error := _preflight_compile(pattern, flags, builtin=builtin):
+        raise RegexCompileLimitError(error)
+
+
+@lru_cache(maxsize=512)
+def compile_builtin_regex(pattern: str) -> re.Pattern[str]:
+    """Compile a flag pattern after bounded standard-library preflight."""
+    if len(pattern) > MAX_BUILTIN_FLAG_PATTERN_LENGTH:
+        msg = "Regular expression flag is too long."
+        raise RegexCompileLimitError(msg)
+    _check_compile(pattern, builtin=True)
+    return re.compile(pattern)
 
 
 @lru_cache(maxsize=128)
@@ -41,8 +87,11 @@ def builtin_regex_match(
     return _compile_builtin_regex(pattern).match(value, pos, timeout=REGEX_TIMEOUT)
 
 
-def compile_regex(pattern: str) -> regex.Pattern:
-    return regex.compile(pattern)
+@lru_cache(maxsize=512)
+def compile_regex(pattern: str, flags: int = 0) -> regex.Pattern:
+    """Compile a pattern after bounded work in an isolated process."""
+    _check_compile(pattern, flags)
+    return regex.compile(pattern, flags)
 
 
 def regex_match(pattern: str | regex.Pattern, value: str) -> regex.Match | None:
