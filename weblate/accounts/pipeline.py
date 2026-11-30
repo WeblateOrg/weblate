@@ -227,16 +227,16 @@ def reauthenticate(
 ):
     """Force authentication when adding new association."""
     session = strategy.request.session
-    if session.pop("reauthenticate_done", False):
-        return None
+    confirmed = session.pop("reauthenticate_done", None)
     if weblate_action != "activation":
         return None
     if user and not social and user.has_usable_password():
+        association = {"backend": backend.name, "uid": uid, "user_pk": user.pk}
+        if confirmed == association:
+            return None
         session["reauthenticate"] = {
-            "backend": backend.name,
+            **association,
             "backend_verbose": str(get_auth_name(backend.name)),
-            "uid": uid,
-            "user_pk": user.pk,
         }
         return redirect("confirm")
     return None

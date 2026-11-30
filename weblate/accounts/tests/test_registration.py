@@ -48,6 +48,7 @@ from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.accounts.pipeline import (
     ensure_valid,
     handle_invite,
+    reauthenticate,
     store_email,
     user_full_name,
 )
@@ -690,6 +691,85 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
             self.client.login(username=self.user.username, password="1new-pa$$word!")
         )
         self.assert_addition_rejected(url)
+
+    def test_password_confirmation_records_association(self) -> None:
+        association = {
+            "backend": "email",
+            "uid": "unused@example.net",
+            "user_pk": self.user.pk,
+        }
+        session = self.client.session
+        session["reauthenticate"] = {**association, "backend_verbose": "E-mail"}
+        session.save()
+
+        response = self.client.post(reverse("confirm"), {"password": "secret"})
+
+        self.assertRedirects(
+            response,
+            reverse("social:complete", args=("email",)),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(self.client.session["reauthenticate_done"], association)
+
+    def test_signed_out_addition_link_does_not_link_account(self) -> None:
+        url = self.start_addition()
+        self.client.logout()
+
+        response = self.confirm_registration_url(url)
+
+        self.assertRedirects(response, reverse("login"))
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+    def test_password_confirmation_cannot_authorize_other_association(self) -> None:
+        backend = EmailAuth(WeblateStrategy(DjangoStorage))
+        session = {
+            "reauthenticate_done": {
+                "backend": "email",
+                "uid": "other-unused@example.net",
+                "user_pk": self.owner.pk,
+            }
+        }
+        strategy = SimpleNamespace(request=SimpleNamespace(session=session))
+
+        response = reauthenticate.__wrapped__(
+            strategy,
+            backend,
+            self.user,
+            None,
+            "unused@example.net",
+            "activation",
+        )
+        self.assertEqual(response.url, reverse("confirm"))
+        self.assertEqual(session["reauthenticate"]["user_pk"], self.user.pk)
+        self.assertNotIn("reauthenticate_done", session)
+
+        session["reauthenticate_done"] = {
+            "backend": "email",
+            "uid": "unused@example.net",
+            "user_pk": self.user.pk,
+        }
+        self.assertIsNone(
+            reauthenticate.__wrapped__(
+                strategy,
+                backend,
+                self.user,
+                None,
+                "unused@example.net",
+                "activation",
+            )
+        )
+        self.assertNotIn("reauthenticate_done", session)
+        response = reauthenticate.__wrapped__(
+            strategy,
+            backend,
+            self.user,
+            None,
+            "unused@example.net",
+            "activation",
+        )
+        self.assertEqual(response.url, reverse("confirm"))
 
     def test_password_change_revokes_pending_password_confirmation(self) -> None:
         url = self.start_addition()

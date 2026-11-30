@@ -720,7 +720,9 @@ def confirm(request: AuthenticatedHttpRequest):
         )
         if confirm_form.is_valid():
             request.session.pop("reauthenticate")
-            request.session["reauthenticate_done"] = True
+            request.session["reauthenticate_done"] = {
+                key: details[key] for key in ("backend", "uid", "user_pk")
+            }
             return redirect("social:complete", backend=details["backend"])
     else:
         confirm_form = PasswordConfirmForm(request)
