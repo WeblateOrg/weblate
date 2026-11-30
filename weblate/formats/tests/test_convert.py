@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar, cast
 
+from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 
 from weblate.formats.convert import (
@@ -727,6 +728,36 @@ BEGIN
     IDS_MSG2                "Nazdar"
 END
 """
+
+
+class ConverterTemplatePathTest(SimpleTestCase):
+    def test_save_revalidates_template_filename(self) -> None:
+        with TemporaryDirectory() as directory:
+            source = Path(directory, "en.txt")
+            target = Path(directory, "cs.txt")
+            outside = Path(directory, "secret.txt")
+            source.write_text("Hello\n\nBye", encoding="utf-8")
+            target.write_text("Ahoj\n\n", encoding="utf-8")
+            outside.write_text("private data", encoding="utf-8")
+
+            def validate(filename: str) -> str:
+                if Path(filename).is_symlink():
+                    msg = "Invalid symbolic link in a repository."
+                    raise ValidationError(msg)
+                return filename
+
+            template = PlainTextFormat(
+                str(source), is_template=True, file_validator=validate
+            )
+            translated = PlainTextFormat(
+                str(target), template_store=template, file_validator=validate
+            )
+            source.unlink()
+            source.symlink_to(outside)
+
+            with self.assertRaises(ValidationError):
+                translated.save()
+            self.assertEqual(target.read_text(encoding="utf-8"), "Ahoj\n\n")
 
 
 class PlainTextFormatTest(ConvertFormatTest):

@@ -169,6 +169,18 @@ class ConvertFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     }
     create_style = "copy"
 
+    def get_template_filename(self) -> str:
+        """Validate the cached template path at the point of use."""
+        if self.template_store is None:
+            msg = "Template store is required."
+            raise TypeError(msg)
+        templatename = self.template_store.storefile
+        if hasattr(templatename, "name"):
+            templatename = templatename.name
+        filename = cast("str", templatename)
+        validator = self.file_validator or self.template_store.file_validator
+        return validator(filename) if validator else filename
+
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
         raise NotImplementedError
@@ -405,12 +417,7 @@ class HTMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
         converter = po2html()
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         with open(templatename, "rb") as templatefile:
             outputstring = converter.mergestore(
                 self.store, templatefile, includefuzzy=True
@@ -529,12 +536,7 @@ class MarkdownFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U,
                 ),
                 no_placeholders=MdNoPlaceholders.get_value(self.file_format_params),
             )
-            if self.template_store is None:
-                msg = "Template store is required."
-                raise TypeError(msg)
-            templatename = self.template_store.storefile
-            if hasattr(templatename, "name"):
-                templatename = templatename.name
+            templatename = self.get_template_filename()
             with open(templatename, "rb") as templatefile:
                 if MdFrontmatterTranslateValues.get_value(self.file_format_params):
                     self.translate_markdown(converter, templatefile, handle)
@@ -691,12 +693,7 @@ class OpenDocumentFormat[S: Xliff1File, U: Xliff1Unit, T: ConvertXliffUnit](
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         # This is workaround for weird fuzzy handling in translate-toolkit
         for unit in self.all_units:
             if any(state == "translated" for state in unit.get_xliff_states()):  # type: ignore[attr-defined]
@@ -755,12 +752,7 @@ class IDMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         with ZipFile(templatename, "r") as template_zip:
             translatable_files = [
                 filename
@@ -838,12 +830,7 @@ class WindowsRCFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U
             lang = storage.lang
             if storage.sublang:
                 sublang = storage.sublang
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         encoding = "utf-8"
         with open(templatename, "rb") as templatefile:
             bom = templatefile.read(2)
@@ -897,12 +884,7 @@ class PlainTextFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         with open(cast("str", templatename), "rb") as templatefile:
             converter = po2txt(
                 input_file=self.store,
@@ -958,12 +940,7 @@ class AsciiDocFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U,
         converter = AsciiDocTranslator(
             inputstore=self.store, includefuzzy=True, outputthreshold=None
         )
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         with open(templatename, "rb") as templatefile:
             converter.translate(templatefile, handle)
 
@@ -999,12 +976,7 @@ class WXLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T]):
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         with open(cast("str", templatename), "rb") as templatefile:
             wxlparser = WxlFile(inputfile=templatefile)
 

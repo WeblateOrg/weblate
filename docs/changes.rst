@@ -163,6 +163,8 @@ Weblate 2026.12
 * Prevented disclosure of private user fields in :ref:`REST API <api>` forms and of inaccessible workspace UUIDs in project create and update requests.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
 
+* Revalidated converter templates under the repository lock when adding languages and before saving translations.
+
 .. rubric:: Bug fixes
 
 * Fixed a false review-state conflict when saving your own edit again after using the browser's Back button in the translation editor.
