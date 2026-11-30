@@ -9,6 +9,7 @@ import operator
 from contextlib import suppress
 from typing import TYPE_CHECKING
 
+from django.core.exceptions import ValidationError
 from django.utils.functional import cached_property
 from google.api_core.exceptions import (
     AlreadyExists,
@@ -101,9 +102,14 @@ class GoogleV3Translation(
     @cached_property
     def credentials_info(self) -> dict[str, object]:
         # Existing stored configurations also pass through this boundary.
-        return validate_google_service_account_info(
-            json.loads(self.settings["credentials"])
-        )
+        try:
+            return validate_google_service_account_info(
+                json.loads(self.settings["credentials"])
+            )
+        except ValidationError as error:
+            # This exception is persisted to MachineryError, regardless of locale.
+            msg = "Google service account credentials have an invalid token URL."
+            raise ValueError(msg) from error
 
     @cached_property
     def client(self):

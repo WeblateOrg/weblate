@@ -2261,9 +2261,13 @@ class GoogleV3TranslationTest(BaseMachineTranslationTest):
             "http://169.254.169.254/latest/meta-data/",
             "https://attacker.example/redirect",
             "https://oauth2.googleapis.com/token?redirect=1",
+            ["https://oauth2.googleapis.com/token"],
+            None,
         ):
             with self.subTest(token_uri=token_uri):
                 info = {**valid_info, "token_uri": token_uri}
+                if token_uri is None:
+                    del info["token_uri"]
                 machine = GoogleV3Translation(
                     {**self.CONFIGURATION, "credentials": json.dumps(info)}
                 )
@@ -2281,26 +2285,56 @@ class GoogleV3TranslationTest(BaseMachineTranslationTest):
                     service_account.Credentials, "from_service_account_info"
                 ) as sdk_credentials:
                     for client_name in ("client", "storage_client"):
-                        with self.assertRaises(ValidationError):
+                        with self.assertRaises(ValueError):
                             getattr(machine, client_name)
                 sdk_credentials.assert_not_called()
 
+        machine = GoogleV3Translation(
+            {**self.CONFIGURATION, "credentials": json.dumps([valid_info])}
+        )
+        form = GoogleV3Translation.settings_form(
+            GoogleV3Translation,
+            data={**machine.settings, "bucket_name": ""},
+            allow_private_targets=False,
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("credentials", form.errors)
+        with patch.object(
+            service_account.Credentials, "from_service_account_info"
+        ) as sdk_credentials:
+            for client_name in ("client", "storage_client"):
+                with self.assertRaises(ValueError):
+                    getattr(machine, client_name)
+        sdk_credentials.assert_not_called()
+
     def test_valid_service_account_token_url_reaches_both_clients(self) -> None:
-        machine = GoogleV3Translation(self.CONFIGURATION)
-        with (
-            patch.object(
-                service_account.Credentials, "from_service_account_info"
-            ) as sdk_credentials,
-            patch("weblate.machinery.googlev3.TranslationServiceClient"),
-            patch("weblate.machinery.googlev3.storage.Client"),
+        for token_uri in (
+            "https://oauth2.googleapis.com/token",
+            "https://accounts.google.com/o/oauth2/token",
         ):
-            _ = machine.client
-            _ = machine.storage_client
-        self.assertEqual(sdk_credentials.call_count, 2)
-        for call_args in sdk_credentials.call_args_list:
-            self.assertEqual(
-                call_args.args[0]["token_uri"], "https://oauth2.googleapis.com/token"
-            )
+            with self.subTest(token_uri=token_uri):
+                info = {**json.loads(GOOGLEV3_KEY), "token_uri": token_uri}
+                machine = GoogleV3Translation(
+                    {**self.CONFIGURATION, "credentials": json.dumps(info)}
+                )
+                form = GoogleV3Translation.settings_form(
+                    GoogleV3Translation,
+                    data={**machine.settings, "bucket_name": ""},
+                    allow_private_targets=False,
+                )
+                self.assertTrue(form.is_valid(), form.errors)
+                with (
+                    patch.object(
+                        service_account.Credentials, "from_service_account_info"
+                    ) as sdk_credentials,
+                    patch("weblate.machinery.googlev3.TranslationServiceClient"),
+                    patch("weblate.machinery.googlev3.storage.Client"),
+                ):
+                    _ = machine.client
+                    _ = machine.storage_client
+                self.assertEqual(sdk_credentials.call_count, 2)
+                for call_args in sdk_credentials.call_args_list:
+                    self.assertEqual(call_args.args[0]["token_uri"], token_uri)
 
     def mock_empty(self) -> NoReturn:
         self.skipTest("Not tested")

@@ -629,7 +629,7 @@ Input assumptions
      - Provider URLs, credentials, model or service settings
      - Trusted to administrators or users granted configuration permissions.
        *(documented)* (source: :doc:`/admin/machine`, :doc:`/admin/access`)
-     - Project and workspace service-account JSON cannot select a different
+       Project and workspace service-account JSON cannot select a different
        Google OAuth token endpoint for Cloud Translation Advanced. *(maintainer)*
      - Treat configured providers as recipients of the data sent to them; the
        submitted content varies by provider and enabled feature. *(maintainer)*
