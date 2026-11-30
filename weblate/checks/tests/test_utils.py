@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
@@ -40,6 +41,12 @@ class HighlightTestCase(SimpleTestCase):
         self.assertEqual(
             list(highlight_pygments("`<" * MAX_RST_HIGHLIGHT_LENGTH, unit)), []
         )
+        with patch("pygments.lexers.markup.RstLexer") as lexer:
+            self.assertEqual(
+                list(highlight_pygments(":" + ("\\" * 15 + "x") * 20, unit)),
+                [],
+            )
+        lexer.assert_not_called()
 
     def test_simple(self) -> None:
         unit = make_unit(

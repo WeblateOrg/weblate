@@ -27,7 +27,7 @@ BBCODE_TAG_RE = re.compile(
     r"^\[\s*(?P<closing>/)?\s*(?P<tag>[A-Za-z][\w:.-]*)(?P<body>.*?)\]$"
 )
 MAX_RST_HIGHLIGHT_LENGTH = 512
-MAX_RST_BACKSLASH_RUN = 16
+MAX_RST_BACKSLASH_COUNT = 16
 
 
 def _get_markup_tag(highlight: Highlight) -> tuple[str, bool, bool] | None:
@@ -109,12 +109,12 @@ def highlight_pygments(source: str, unit: Unit) -> Generator[Highlight]:
     from pygments.token import Token
 
     if "rst-text" in unit.all_flags:
-        # RstLexer has unbounded backtracking on backslash runs and expensive
+        # RstLexer has unbounded backtracking across backslash runs and expensive
         # polynomial rules on long text. Syntax highlights are optional, so
         # skip unsafe inputs until Pygments fixes those rules upstream.
         if (
             len(source) > MAX_RST_HIGHLIGHT_LENGTH
-            or "\\" * MAX_RST_BACKSLASH_RUN in source
+            or source.count("\\") >= MAX_RST_BACKSLASH_COUNT
         ):
             return
         lexer = RstLexer(stripnl=False)
