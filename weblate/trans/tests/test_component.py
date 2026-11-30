@@ -32,7 +32,7 @@ from django.urls import reverse
 from django.utils import timezone
 from translate.storage.base import ParseError
 
-from weblate.auth.models import setup_project_groups
+from weblate.auth.models import get_anonymous, setup_project_groups
 from weblate.checks.models import Check
 from weblate.formats.ttkit import PoFormat
 from weblate.formats.txt import AppStoreFormat, MultiparserError
@@ -5367,3 +5367,18 @@ class ComponentRepoWebTestCase(FixtureTestCase):
             "https://dev.azure.com/f/c/_git/ATEST/blob/main/test.py#L42",
             self.get_url(),
         )
+
+    def test_repo_link_generation_azure_omits_credentials(self) -> None:
+        token = "test-token"
+        self.component.repo = f"https://user:{token}@f.visualstudio.com/c/_git/ATEST"
+        expected = "https://dev.azure.com/f/c/_git/ATEST/blob/main/test.py#L42"
+
+        self.assertEqual(self.get_url(), expected)
+        self.assertEqual(
+            self.component.get_repoweb_link("test.py", "42", user=get_anonymous()),
+            expected,
+        )
+        self.assertNotIn(token, expected)
+
+        self.component.repo = "https://dev.azure.com/f/c/_git/ATEST"
+        self.assertEqual(self.get_url(), expected)
