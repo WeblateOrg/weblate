@@ -777,6 +777,11 @@ the same project.
   repository owner with that checkout. Ordinary translation permissions do not
   grant this administrative access.
 
+  Changing the component URL slug or category, or moving the component to
+  another project, additionally requires the :guilabel:`Edit project settings`
+  permission on its current project. Moving it requires that permission on
+  the destination project as well.
+
   Repository-wide VCS permissions protect explicit commit, push, reset, and
   update operations. They are not required for Weblate's normal background
   commit and push of translation changes made through an authorized component.

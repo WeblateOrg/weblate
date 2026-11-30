@@ -149,6 +149,9 @@ in :doc:`psa:configuration/django`.
 
         SOCIAL_AUTH_OPENSUSE_FORCE_EMAIL_VALIDATION = True
 
+    If a linked provider later reports a different address, Weblate asks the
+    user to confirm the new address before treating it as verified.
+
     .. seealso::
 
        :doc:`psa:pipeline`

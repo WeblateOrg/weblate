@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from typing import Any
 
     from social_core.backends.base import BaseAuth
+    from social_django.models import UserSocialAuth
 
     from weblate.accounts.strategy import WeblateStrategy
     from weblate.auth.models import AuthenticatedHttpRequest
@@ -257,6 +258,23 @@ def reauthenticate(
     return None
 
 
+def has_unverified_email(
+    backend: BaseAuth, details: dict[str, Any], social: UserSocialAuth | None
+) -> bool:
+    """Check whether this provider's address still needs local confirmation."""
+    email = details.get("email")
+    if not email or not (
+        backend.REQUIRES_EMAIL_VALIDATION
+        or backend.setting("FORCE_EMAIL_VALIDATION", False)
+    ):
+        return False
+    if social is None:
+        return True
+    return email_key(email) not in {
+        email_key(verified.email) for verified in social.verifiedemail_set.all()
+    }
+
+
 @partial
 def require_email(
     strategy: WeblateStrategy,
@@ -264,6 +282,7 @@ def require_email(
     details: dict[str, Any],
     weblate_action: str,
     user: User | None = None,
+    social: UserSocialAuth | None = None,
     is_new: bool = False,
     **kwargs: object,
 ) -> dict[str, bool] | None:
@@ -284,12 +303,13 @@ def require_email(
         if user and weblate_action == "reset":
             invalidate_reset_codes(user=user)
 
-    if user and user.email:
+    if user:
         # Force validation of new e-mail address
-        if backend.name == "email":
+        if backend.name == "email" or has_unverified_email(backend, details, social):
             return {"is_new": True}
 
-        return None
+        if user.email:
+            return None
 
     if is_new and not details.get("email"):
         raise AuthResponseError(
@@ -675,6 +695,30 @@ def store_email(strategy, backend, user: User, social, details, **kwargs) -> Non
         current = {(details["email"], True)}
     else:
         return
+
+    if backend is not None and (
+        backend.REQUIRES_EMAIL_VALIDATION
+        or backend.setting("FORCE_EMAIL_VALIDATION", False)
+    ):
+        # Provider-supplied secondary addresses have not passed Weblate's
+        # e-mail challenge. Keep only addresses already confirmed on this
+        # association and the primary address checked by mail_validation().
+        confirmed = {
+            email_key(verified.email) for verified in social.verifiedemail_set.all()
+        }
+        primary = details.get("email")
+        if primary:
+            primary_key = email_key(primary)
+            confirmed.add(primary_key)
+            # The completed challenge supersedes any provider-supplied status
+            # for the same address, including an undeliverable duplicate.
+            current = {entry for entry in current if email_key(entry[0]) != primary_key}
+            current.add((primary, True))
+        current = {
+            (email, deliverable)
+            for email, deliverable in current
+            if email_key(email) in confirmed
+        }
 
     email_field = VerifiedEmail._meta.get_field("email")  # ruff: ignore[private-member-access]
     valid_emails: set[tuple[str, bool]] = set()

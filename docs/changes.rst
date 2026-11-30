@@ -111,6 +111,9 @@ Weblate 2026.12
 * Kept the repository locked while the :ref:`addon-weblate.generate.generate` add-on writes files during installation.
 * Escaped template syntax in notification settings help built from project and component names.
 * Rendered form descriptions, workflow hints, and search controls from fixed templates.
+* Rejected component checkout paths that traverse symbolic links within VCS storage.
+* Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
+* Required project management permission on the current project to rename a component or :ref:`move it to another project <component-project>`.
 
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
@@ -128,6 +131,10 @@ Weblate 2026.12
 * Prevented :ref:`Mercurial <vcs-mercurial>` from interpreting repository file names as file patterns that could disclose server files.
 * Prevented untrusted PO headers from changing the :ref:`merge driver <vcs>` fallback command when gettext tools are unavailable.
 * Confined :ref:`Translation files CDN <addon-weblate.cdn.files>` publication to safe output names and read app-store template directories literally.
+* Rejected component checkout paths that traverse symbolic links within VCS storage.
+* Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
+* Validated App Store metadata destinations before saving or deleting translation files through symlinked directories.
+* Required project management permission on the current project to change a component path or :ref:`move it to another project <component-project>`.
 
 * Required project management permission to change a component URL through the API and prevented :ref:`case-insensitive slug conflicts <component-slug>` from blocking repository cleanup.
 * Required the site-wide ``language.add`` permission to :http:post:`create a language through the REST API </api/languages/>`.
@@ -140,6 +147,8 @@ Weblate 2026.12
 * Applied :setting:`VCS_RESTRICT_PRIVATE` and trusted-host exemptions to :ref:`GitHub App manifest-code and OAuth exchanges <code-hosting-github-app-register>` and API requests, including redirects and pagination URLs.
 * Revoked stale OAuth e-mail recovery addresses and reconciled the :ref:`account e-mail <user-profile>` when its last verification is removed.
 * Bound password confirmation for adding a sign-in identity to the account and identity it authorized.
+* Required e-mail confirmation when adding an address or resetting a password for an account without a primary e-mail.
+* Rechecked changed primary e-mail addresses from sign-in providers requiring Weblate validation; provider-reported secondary addresses remain unverified until confirmed in Weblate.
 * Preserved internationalized recipient domains when sending :ref:`account e-mails <user-profile>` and other notifications.
 * Filtered the site-wide changes listings and feeds by workspace visibility, so workspaces the viewer cannot access no longer appear there.
 * Restricted :ref:`webhook matching <hooks-target-matching>` to repository owners, preventing generic deliveries from triggering GitHub App updates through linked components.
