@@ -133,7 +133,7 @@ def variant_name(branches: list[FluentSelectorBranch]) -> str:
 class FluentPatterns:
     """Patterns from fluent EBNF."""
 
-    BLANK = r"( |\n|\r\n)*"
+    BLANK = r"(?: |\n|\r\n)*+"
     # Match string or number literals.
     ESCAPED_CHAR = r'(\\\\|\\"|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{6})'
     STRING_LITERAL = rf'"({ESCAPED_CHAR}|[^"\\])*"'
@@ -176,6 +176,7 @@ class FluentPatterns:
         return ""
 
     # Match a completed string or number placeable.
+    OPENING_PLACEABLE_REGEX = re.compile(r"(?:\{" + BLANK + r")+")
     LITERAL_PLACEABLE_REGEX = re.compile(
         # One or more "{". This should capture cases where the literal is
         # double-wrapped. E.f. { { "literal" } }
@@ -211,7 +212,16 @@ class FluentPatterns:
         will be None for the final entry.
         """
         pos = 0
-        for literal_match in cls.LITERAL_PLACEABLE_REGEX.finditer(source):
+        for opening_match in cls.OPENING_PLACEABLE_REGEX.finditer(source):
+            if opening_match.start() < pos:
+                continue
+            # Each opening brace run is checked once. A failed match cannot
+            # begin at a later brace in that same run.
+            literal_match = cls.LITERAL_PLACEABLE_REGEX.match(
+                source, opening_match.start()
+            )
+            if literal_match is None:
+                continue
             string_literal = literal_match.group("string")
             if string_literal is None:
                 literal = literal_match.group("number")
