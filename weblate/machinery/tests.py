@@ -2322,7 +2322,8 @@ class GoogleV3TranslationTest(BaseMachineTranslationTest):
                     data={**machine.settings, "bucket_name": ""},
                     allow_private_targets=False,
                 )
-                self.assertTrue(form.is_valid(), form.errors)
+                with patch.object(GoogleV3Translation, "validate_settings"):
+                    self.assertTrue(form.is_valid(), form.errors)
                 with (
                     patch.object(
                         service_account.Credentials, "from_service_account_info"
