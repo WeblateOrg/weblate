@@ -713,6 +713,14 @@ def confirm(request: AuthenticatedHttpRequest):
     details = request.session.get("reauthenticate")
     if not details:
         return redirect("home")
+    if not details.get("partial_token"):
+        # Confirmations started before token binding cannot authorize a
+        # resumed pipeline. Discard them on submission and require a fresh
+        # confirmation without letting a GET erase a completed proof.
+        if request.method == "POST":
+            request.session.pop("reauthenticate", None)
+            request.session.pop("reauthenticate_done", None)
+        return redirect("home")
 
     if request.method == "POST":
         confirm_form = PasswordConfirmForm(
@@ -720,7 +728,10 @@ def confirm(request: AuthenticatedHttpRequest):
         )
         if confirm_form.is_valid():
             request.session.pop("reauthenticate")
-            request.session["reauthenticate_done"] = True
+            request.session["reauthenticate_done"] = {
+                key: details[key]
+                for key in ("backend", "uid", "user_pk", "partial_token")
+            }
             return redirect("social:complete", backend=details["backend"])
     else:
         confirm_form = PasswordConfirmForm(request)

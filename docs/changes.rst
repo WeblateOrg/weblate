@@ -146,6 +146,7 @@ Weblate 2026.12
 * Prevented component creation from writing translation templates outside its repository.
 * Applied :setting:`VCS_RESTRICT_PRIVATE` and trusted-host exemptions to :ref:`GitHub App manifest-code and OAuth exchanges <code-hosting-github-app-register>` and API requests, including redirects and pagination URLs.
 * Revoked stale OAuth e-mail recovery addresses and reconciled the :ref:`account e-mail <user-profile>` when its last verification is removed.
+* Bound password confirmation for adding a sign-in identity to the account and identity it authorized.
 * Required e-mail confirmation when adding an address or resetting a password for an account without a primary e-mail.
 * Rechecked changed primary e-mail addresses from sign-in providers requiring Weblate validation; provider-reported secondary addresses remain unverified until confirmed in Weblate.
 * Preserved internationalized recipient domains when sending :ref:`account e-mails <user-profile>` and other notifications.

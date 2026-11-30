@@ -224,20 +224,35 @@ def verify_recent_second_factor(
 
 @partial
 def reauthenticate(
-    strategy, backend, user: User, social, uid, weblate_action, **kwargs
+    strategy,
+    backend,
+    user: User,
+    social,
+    uid,
+    weblate_action,
+    current_partial,
+    **kwargs,
 ):
     """Force authentication when adding new association."""
     session = strategy.request.session
-    if session.pop("reauthenticate_done", False):
-        return None
+    confirmed = session.pop("reauthenticate_done", None)
     if weblate_action != "activation":
         return None
     if user and not social and user.has_usable_password():
-        session["reauthenticate"] = {
+        association = {
             "backend": backend.name,
-            "backend_verbose": str(get_auth_name(backend.name)),
             "uid": uid,
             "user_pk": user.pk,
+        }
+        if confirmed == {
+            **association,
+            "partial_token": session.get(PARTIAL_TOKEN_SESSION_NAME),
+        }:
+            return None
+        session["reauthenticate"] = {
+            **association,
+            "partial_token": current_partial.token,
+            "backend_verbose": str(get_auth_name(backend.name)),
         }
         return redirect("confirm")
     return None
