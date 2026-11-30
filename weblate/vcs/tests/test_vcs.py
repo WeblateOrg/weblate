@@ -6934,6 +6934,75 @@ class VCSGerritTest(VCSGitUpstreamTest):
             "+refs/heads/review-branch:refs/remotes/gerrit/review-branch",
         )
 
+    def test_push_rejects_gitreview_symlink_outside_checkout(self) -> None:
+        secret_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        secret = secret_dir / "service-secret"
+        secret.write_text("synthetic-service-secret", encoding="utf-8")
+        gitreview = Path(self.repo.path) / ".gitreview"
+        gitreview.unlink(missing_ok=True)
+        gitreview.symlink_to(secret)
+
+        with (
+            self.repo.lock,
+            patch.object(self.repo, "needs_push", return_value=True),
+            patch.object(self.repo, "execute") as execute,
+            self.assertRaisesMessage(
+                RepositoryError, "Invalid .gitreview file"
+            ) as error,
+        ):
+            self.repo.push("review-branch")
+
+        execute.assert_not_called()
+        self.assertNotIn(str(secret), str(error.exception))
+        self.assertNotIn("synthetic-service-secret", str(error.exception))
+
+    def test_push_ignores_checkout_selected_destination(self) -> None:
+        token = "test-push-token"
+        push_url = f"https://gerrit-user:{token}@domain.com/repo.git"
+        gitreview = Path(self.repo.path) / ".gitreview"
+        gitreview.write_text(
+            "[gerrit]\nhost=attacker.example\nusepushurl=1\n", encoding="utf-8"
+        )
+
+        with self.repo.lock:
+            self.repo.config_update(
+                ('remote "gerrit"', "pushurl", "https://attacker.example/repo.git"),
+                ("gitreview", "usepushurl", "1"),
+                ("gitreview", "username", f"gerrit-user:{token}"),
+            )
+            self.repo.configure_remote("pullurl", push_url, "review-branch")
+            self.assertEqual(self.repo.get_config("remote.gerrit.url"), push_url)
+            self.assertEqual(self.repo.get_config("gitreview.username"), "gerrit-user")
+            self.assertEqual(self.repo.get_config("gitreview.usepushurl"), "0")
+            with self.assertRaises(RepositoryError):
+                self.repo.get_config("remote.gerrit.pushurl")
+
+            # Old checkout configuration must also be reset immediately before
+            # git-review is invoked, even if it was changed after setup.
+            self.repo.config_update(
+                ('remote "gerrit"', "pushurl", "https://attacker.example/repo.git"),
+                ("gitreview", "usepushurl", "1"),
+                ("gitreview", "username", f"gerrit-user:{token}"),
+            )
+
+            with (
+                patch.object(self.repo, "needs_push", return_value=True),
+                patch.object(self.repo, "execute") as execute,
+            ):
+                self.repo.push("review-branch")
+
+            self.assertEqual(self.repo.get_config("remote.gerrit.url"), push_url)
+            self.assertEqual(self.repo.get_config("gitreview.usepushurl"), "0")
+            with self.assertRaises(RepositoryError):
+                self.repo.get_config("remote.gerrit.pushurl")
+            with self.assertRaises(RepositoryError):
+                self.repo.get_config("gitreview.username")
+
+        execute.assert_called_once_with(
+            ["review", "--remote", "gerrit", "--yes", "review-branch"],
+            remote_op="push",
+        )
+
     def test_push_branch_targets_gerrit_review_branch_with_options(self) -> None:
         with (
             self.repo.lock,
