@@ -1278,8 +1278,17 @@ class UserTermExpr(BaseTermExpr):
 
 class SuperuserUserTermExpr(UserTermExpr):
     STRING_FIELD_MAP: ClassVar[dict[str, str]] = {
-        "email": "social_auth__verifiedemail__email",
+        "email": "email",
     }
+
+    def email_field(self, text: str | RegexExpr, context: dict) -> Q:
+        return self.build_field_query("email", text) | self.build_field_query(
+            "email",
+            text,
+            lambda field, suffix: (
+                "social_auth__verifiedemail__" + self.field_name(field, suffix)
+            ),
+        )
 
     def convert_ip(self, text: str) -> str:
         try:
@@ -1302,6 +1311,7 @@ class SuperuserUserTermExpr(UserTermExpr):
         result = (
             Q(username__icontains=self.match)
             | Q(full_name__icontains=self.match)
+            | Q(email__iexact=self.match)
             | Q(social_auth__verifiedemail__email__iexact=self.match)
         )
         try:
