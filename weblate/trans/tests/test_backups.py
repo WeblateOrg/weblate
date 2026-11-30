@@ -186,6 +186,22 @@ class BackupJsonLimitTest(SimpleTestCase):
                         values,
                     )
 
+    def test_escaped_quote_at_chunk_boundary(self) -> None:
+        # The backslash is the final byte of the first 1 MiB read after the
+        # four-byte encoding probe; the escaped quote begins the next chunk.
+        value = "x" * (1024 * 1024 + 1) + '"[{,'
+        payload = json.dumps([value]).encode()
+        with (
+            override_settings(
+                PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=2 * len(payload) + 128
+            ),
+            self.make_archive({"weblate-backup.json": payload}) as archive,
+        ):
+            self.assertEqual(
+                ProjectBackup().load_json(archive, "weblate-backup.json"),
+                [value],
+            )
+
     @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=800)
     def test_budget_shared_by_backup_members(self) -> None:
         with self.make_archive({"a.json": b"[{},{}]", "b.json": b"[{},{}]"}) as archive:
