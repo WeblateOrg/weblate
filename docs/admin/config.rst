@@ -2067,6 +2067,22 @@ In Docker, configure this using the
 
    :ref:`projectbackup`
 
+.. setting:: PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+
+PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+------------------------------------------
+
+Limits estimated memory use while parsing JSON files in an imported project
+backup. Defaults to 1073741824 bytes (1 GiB). Before parsing, Weblate charges
+twice the JSON source size, 256 bytes per object opening, and 64 bytes per
+string, array opening, member separator, or element separator. Punctuation
+inside strings is excluded. The charges accumulate across JSON files in the
+archive. This limit is separate from the ZIP size limit and can be increased
+for unusually large projects.
+
+In Docker, configure this using the
+``WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`` environment variable.
+
 .. setting:: PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
 
 PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE

@@ -1710,6 +1710,12 @@ Generic settings
 
    Configures :setting:`PROJECT_BACKUP_IMPORT_MAX_MEMBERS`.
 
+.. envvar:: WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+
+   Configures :setting:`PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`.
+
+   The value is in bytes.
+
 .. envvar:: WEBLATE_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
 
    .. versionadded:: 2026.5
