@@ -5,25 +5,32 @@
 from __future__ import annotations
 
 import os
+from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.db.models import Q, prefetch_related_objects
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy
 
+from weblate.accounts.data import NotificationFrequency
 from weblate.addons.models import ADDONS
 from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.base import AlertCategory, AlertSeverity, BaseAlert
 from weblate.trans.alerts.registry import register
+from weblate.trans.alerts.vcs import MergeFailure
 from weblate.utils.docs import get_doc_url
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from django_stubs_ext import StrOrPromise
 
+    from weblate.accounts.notifications import Notification
     from weblate.auth.models import User
     from weblate.trans.models.component import Component
 
@@ -201,6 +208,165 @@ class MissingPushURL(RemoteRepositoryChecklistAlert):
     @classmethod
     def get_doc_url(cls, _component: Component, user: User | None = None) -> str:
         return get_doc_url("admin/continuous", "push-changes", user=user)
+
+
+class RepositoryErrorRecipients:
+    """Check whether notified users can resolve repository errors of a component."""
+
+    def __init__(self, component: Component) -> None:
+        self.component = component
+        self.users: dict[int, User] = {}
+        self.repository_permissions: dict[int, bool] = {}
+
+    def load_users(self, user_ids: set[int], targets: set[Component]) -> None:
+        from weblate.accounts.models import Profile  # ruff: ignore[import-outside-top-level]
+        from weblate.auth.models import User  # ruff: ignore[import-outside-top-level]
+
+        second_factors = any(target.project.enforced_2fa for target in targets)
+        users = list(User.objects.filter(pk__in=user_ids - self.users.keys()))
+        User.objects.prefetch_permissions(users, second_factors=second_factors)
+        if second_factors and self.users:
+            # Users loaded for the repository owner can now be checked in a
+            # project enforcing 2FA
+            loaded = list(self.users.values())
+            prefetch_related_objects(loaded, "profile")
+            Profile.prefetch_second_factors(
+                user.profile
+                for user in loaded
+                if "second_factors" not in user.profile.__dict__
+            )
+        self.users.update((user.pk, user) for user in users)
+
+    def can_maintain_repository(self, user: User) -> bool:
+        # Linked components authorize repository operations on their owner
+        if user.pk not in self.repository_permissions:
+            self.repository_permissions[user.pk] = any(
+                user.has_perm(permission, self.component)
+                for permission in MergeFailure.repository_permissions
+            )
+        return self.repository_permissions[user.pk]
+
+    def any_can_resolve(
+        self, candidates: list[tuple[int, Notification, Component]]
+    ) -> bool:
+        if not candidates:
+            return False
+        targets = {target for _user_id, _handler, target in candidates}
+        self.load_users(
+            {user_id for user_id, _handler, _target in candidates},
+            {self.component, *targets},
+        )
+        # Same as MergeFailure.can_user_act_for, with the repository
+        # permissions checked once per user
+        return any(
+            handler.can_access_target(user, target.project, target)
+            and (
+                user.has_perm("component.edit", target)
+                or self.can_maintain_repository(user)
+            )
+            for user_id, handler, target in candidates
+            if (user := self.users.get(user_id)) is not None
+        )
+
+
+@register
+class MissingRepositoryErrorNotifications(ChecklistAlert):
+    verbose = gettext_lazy(
+        "Nobody who can resolve repository errors receives notifications about "
+        "them. Subscribe a maintainer to repository failure notifications."
+    )
+
+    @classmethod
+    def is_relevant(cls, component: Component) -> bool:
+        # Repository errors of linked components are reported on the main one
+        return not component.is_repo_link
+
+    @classmethod
+    def can_user_act_for(
+        cls, user: User, component: Component, details: dict[str, Any]
+    ) -> bool:
+        # Repository maintainers can fix this in their own notification settings
+        return MergeFailure.can_user_act_for(user, component, details)
+
+    @classmethod
+    def is_passing(cls, component: Component) -> bool:
+        # Notifications import models, which import the alert registry.
+        # ruff: ignore[import-outside-top-level]
+        from weblate.accounts.notifications import (
+            MergeFailureNotification,
+            NewAlertNotificaton,
+        )
+
+        recipients = RepositoryErrorRecipients(component)
+        alert_notification = NewAlertNotificaton([])
+        if recipients.any_can_resolve(
+            [
+                (user_id, handler, target)
+                for handler in (alert_notification, MergeFailureNotification([]))
+                for user_id, target in cls.get_subscribers(handler, [component])
+            ]
+        ):
+            return True
+
+        # Repository failure alerts are also raised on linked components, and
+        # their subscribers are notified there when they miss the main one.
+        links = list(component.linked_children)
+        return bool(links) and recipients.any_can_resolve(
+            [
+                (user_id, alert_notification, target)
+                for user_id, target in cls.get_subscribers(alert_notification, links)
+            ]
+        )
+
+    @staticmethod
+    def get_subscribers(
+        handler: Notification, targets: list[Component]
+    ) -> Iterator[tuple[int, Component]]:
+        """Yield IDs of users subscribed to the notification for each target."""
+        project_targets: defaultdict[int, list[Component]] = defaultdict(list)
+        for target in targets:
+            project_targets[target.project_id].append(target)
+        for components in project_targets.values():
+            # Only the highest priority subscription of each user applies, so
+            # keep the first matching row of each user and its position.
+            general: dict[int, tuple[int, int]] = {}
+            specific: defaultdict[int, dict[int, tuple[int, int]]] = defaultdict(dict)
+            subscriptions = (
+                handler.get_subscriptions_queryset(components[0].project)
+                .filter(Q(component=None) | Q(component__in=components))
+                .values_list("user_id", "component_id", "frequency")
+            )
+            for position, (user_id, component_id, frequency) in enumerate(
+                subscriptions
+            ):
+                rows = general if component_id is None else specific[component_id]
+                rows.setdefault(user_id, (position, frequency))
+            for target in components:
+                target_rows = specific.get(target.pk, {})
+                for user_id in general.keys() | target_rows.keys():
+                    _position, frequency = min(
+                        row
+                        for row in (general.get(user_id), target_rows.get(user_id))
+                        if row is not None
+                    )
+                    if frequency != NotificationFrequency.FREQ_NONE:
+                        yield user_id, target
+
+    @classmethod
+    def get_url(cls, component: Component) -> str:
+        return f"{reverse('profile')}?notify_component={component.pk}#notifications"
+
+    @classmethod
+    def get_doc_url(cls, _component: Component, user: User | None = None) -> str:
+        return get_doc_url("user/profile", "notifications", user=user)
+
+    def get_context(self, user: User) -> dict[str, Any]:
+        result = super().get_context(user)
+        component = self.instance.component
+        can_configure = self.can_user_act_for(user, component, {})
+        result["configure_url"] = self.get_url(component) if can_configure else ""
+        result["can_configure"] = can_configure
+        return result
 
 
 @register
