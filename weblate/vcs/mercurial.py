@@ -358,13 +358,21 @@ class HgRepository(Repository):
                 self.execute(["commit", "--message", "Merge"], remote_op="none")
         self.clean_revision_cache()
 
+    @staticmethod
+    def get_file_argument(path: str) -> str:
+        """Anchor a path so Mercurial parses it as a literal file name."""
+        if not path:
+            msg = "Mercurial file path can not be empty."
+            raise ValueError(msg)
+        return os.path.join(os.curdir, path)
+
     def needs_commit(self, filenames: list[str] | None = None) -> bool:
         """Check whether repository needs commit."""
         if filenames == []:
             return False
         cmd = ["status", "--"]
         if filenames is not None:
-            cmd.extend(filenames)
+            cmd.extend(self.get_file_argument(name) for name in filenames)
         status = self.execute(cmd, remote_op="none", needs_lock=False)
         return bool(status)
 
@@ -471,14 +479,15 @@ class HgRepository(Repository):
         commit_files = []
         if files is not None:
             for name in files:
+                file_argument = self.get_file_argument(name)
                 try:
-                    self.execute(["add", "--", name], remote_op="none")
+                    self.execute(["add", "--", file_argument], remote_op="none")
                 except RepositoryError:
                     try:
-                        self.execute(["remove", "--", name], remote_op="none")
+                        self.execute(["remove", "--", file_argument], remote_op="none")
                     except RepositoryError:
                         continue
-                commit_files.append(name)
+                commit_files.append(file_argument)
 
         if commit_files:
             cmd.extend(["--", *commit_files])
@@ -503,7 +512,15 @@ class HgRepository(Repository):
         extra_commit_files: list[str] | None = None,
     ) -> None:
         """Remove files and creates new revision."""
-        self.execute(["remove", "--force", "--", *files], remote_op="none")
+        self.execute(
+            [
+                "remove",
+                "--force",
+                "--",
+                *(self.get_file_argument(name) for name in files),
+            ],
+            remote_op="none",
+        )
         self.commit(message, author, files=files + (extra_commit_files or []))
 
     def configure_remote(
@@ -576,7 +593,7 @@ class HgRepository(Repository):
     def get_file(self, path: str, revision: str) -> str:
         """Return content of file at given revision."""
         return self.execute(
-            ["cat", f"--rev={revision}", "--", path],
+            ["cat", f"--rev={revision}", "--", self.get_file_argument(path)],
             remote_op="none",
             needs_lock=False,
             merge_err=False,
