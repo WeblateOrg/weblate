@@ -2968,6 +2968,43 @@ class RepositoryRemotePinningTest(SimpleTestCase):
         get_remote_args.assert_not_called()
 
 
+class HostingAPIPathTest(SimpleTestCase):
+    def test_rejects_api_path_injection(self) -> None:
+        for repository_class in (
+            GithubRepository,
+            GiteaRepository,
+            BitbucketServerRepository,
+            BitbucketCloudRepository,
+        ):
+            repository = repository_class(".", local=True)
+            for owner, slug in (
+                ("owner", "repo/pull-requests/5/approve"),
+                ("owner", "../repo"),
+                ("owner", "repo?version=0"),
+                ("owner", "repo#"),
+                ("owner", "%252e%252e"),
+            ):
+                with (
+                    self.subTest(repository=repository_class.__name__, slug=slug),
+                    self.assertRaises(RepositoryError),
+                ):
+                    repository.format_url("https", "forge.example", owner, slug)
+
+    def test_provider_namespaces_remain_valid(self) -> None:
+        self.assertEqual(
+            GitLabRepository(".", local=True).format_url(
+                "https", "gitlab.example", "group", "subgroup/repo"
+            ),
+            "https://gitlab.example/api/v4/projects/group%2Fsubgroup%2Frepo",
+        )
+        self.assertEqual(
+            AzureDevOpsRepository(".", local=True).format_url(
+                "https", "dev.azure.example", "org/project", "repo"
+            ),
+            "https://dev.azure.example/org/project/_apis/git/repositories/repo",
+        )
+
+
 @override_settings(
     VCS_RESTRICT_PRIVATE=True,
     VCS_ALLOW_HOSTS=[],
@@ -8093,6 +8130,24 @@ class VCSBitbucketServerTest(VCSGitUpstreamTest):
             self.repo.get_credentials()["url"],
             f"{self._bbhost}/rest/api/1.0/projects/bb_pk/repos/bb_repo.com",
         )
+
+    def test_scm_api_url(self) -> None:
+        self.repo.component.repo = f"{self._bbhost}/scm/bb_pk/bb_repo.git"
+        self.assertEqual(
+            self.repo.get_credentials()["url"],
+            f"{self._bbhost}/rest/api/1.0/projects/bb_pk/repos/bb_repo",
+        )
+
+    def test_hostile_push_url_does_not_reach_api(self) -> None:
+        self.repo.component.push = (
+            "git@api.selfhosted.com:bb_pk/bb_repo/pull-requests/5/approve"
+        )
+        with (
+            patch.object(self.repo, "request") as request,
+            self.assertRaises(RepositoryError),
+        ):
+            self.repo.get_credentials()
+        request.assert_not_called()
 
     def test_get_headers(self) -> None:
         stub_credentials = {"token": "bbs_token"}
