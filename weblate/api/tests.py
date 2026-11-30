@@ -98,10 +98,12 @@ from weblate.api.serializers import (
 )
 from weblate.api.tasks import create_translation, remove_translation
 from weblate.api.views import (
+    CategoryViewSet,
     MemoryFilter,
     MemoryViewSet,
     ProjectViewSet,
     TasksViewSet,
+    UnitViewSet,
     locked_for_storage_move,
 )
 from weblate.auth.data import (
@@ -445,6 +447,81 @@ class AuthenticationAPITest(APITestCase):
                         self.assertEqual(user, self.user)
                     else:
                         self.assertFalse(user.is_authenticated)
+
+
+class FlagAuthorizationOrderTest(SimpleTestCase):
+    def test_non_mapping_unit_body_uses_serializer_validation(self) -> None:
+        view = UnitViewSet()
+        for body in (None, [], "text", 42):
+            with (
+                self.subTest(body=body),
+                patch("rest_framework.mixins.UpdateModelMixin.update") as update,
+                patch.object(view, "get_object") as get_object,
+            ):
+                view.update(SimpleNamespace(data=body))
+                update.assert_called_once()
+                get_object.assert_not_called()
+
+    def test_unit_flags_authorized_before_serializer(self) -> None:
+        view = UnitViewSet()
+        request = SimpleNamespace(
+            data={"extra_flags": 'regex:r"(()){60000}"'}, user=MagicMock()
+        )
+        request.user.has_perm.return_value = False
+        unit = SimpleNamespace(translation=object())
+        with (
+            patch.object(view, "get_object", return_value=unit),
+            patch.object(view, "get_serializer") as serializer,
+            patch.object(view, "permission_denied", side_effect=PermissionDenied),
+            self.assertRaises(PermissionDenied),
+        ):
+            view.update(request)
+        serializer.assert_not_called()
+
+    def test_category_flags_authorized_before_serializer_validation(self) -> None:
+        view = CategoryViewSet()
+        project = object()
+        field = MagicMock()
+        field.run_validation.return_value = project
+        serializer = MagicMock(fields={"project": field})
+        request = SimpleNamespace(
+            data={"project": "project-url", "check_flags": 'regex:r"(()){60000}"'},
+            user=MagicMock(),
+        )
+        request.user.has_perm.return_value = False
+        with (
+            patch.object(view, "get_serializer", return_value=serializer),
+            patch.object(view, "permission_denied", side_effect=PermissionDenied),
+            self.assertRaises(PermissionDenied),
+        ):
+            view.create(request)
+        field.run_validation.assert_called_once_with("project-url")
+        serializer.is_valid.assert_not_called()
+
+    def test_non_mapping_category_body_uses_serializer_validation(self) -> None:
+        view = CategoryViewSet()
+        for body in (None, [], "text", 42):
+            with (
+                self.subTest(body=body),
+                patch("rest_framework.mixins.CreateModelMixin.create") as create,
+                patch.object(view, "get_serializer") as serializer,
+            ):
+                view.create(SimpleNamespace(data=body))
+                create.assert_called_once()
+                serializer.assert_not_called()
+
+    def test_invalid_category_project_keeps_field_error(self) -> None:
+        view = CategoryViewSet()
+        field = MagicMock()
+        field.run_validation.side_effect = DRFValidationError("Invalid project.")
+        serializer = MagicMock(fields={"project": field})
+        request = SimpleNamespace(data={"project": "invalid"})
+        with (
+            patch.object(view, "get_serializer", return_value=serializer),
+            self.assertRaises(DRFValidationError) as raised,
+        ):
+            view.create(request)
+        self.assertEqual(list(raised.exception.detail), ["project"])
 
 
 class APIBaseTest(APITestCase, ReusableComponentTestCase):
