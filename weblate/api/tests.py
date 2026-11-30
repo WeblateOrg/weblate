@@ -142,6 +142,7 @@ from weblate.trans.component_copy import (
 from weblate.trans.component_copy import (
     seed_component_from_source as seed_component,
 )
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.exceptions import FailedCommitError, FileParseError
 from weblate.trans.forms import (
     CategorySettingsForm,
@@ -11007,6 +11008,42 @@ class ComponentCheckoutAPITest(APIBaseTest):
 
 
 class ComponentAPITest(APIBaseTest):
+    def test_component_lookup_limits_category_depth(self) -> None:
+        category = None
+        slugs = []
+        for depth in range(CATEGORY_DEPTH):
+            slug = f"category-{depth}"
+            category = Category.objects.create(
+                project=self.project,
+                category=category,
+                name=slug,
+                slug=slug,
+            )
+            slugs.append(slug)
+        self.component.category = category
+        self.component.save(update_fields=["category"])
+
+        kwargs = {
+            **self.component_kwargs,
+            "slug": "%2F".join([*slugs, self.component.slug]),
+        }
+        self.do_request("api:component-detail", kwargs)
+        over_depth_path = "/".join(
+            [self.project.slug, "extra", *slugs, self.component.slug]
+        )
+        with self.assertNumQueries(0):
+            self.assertFalse(Component.objects.filter_by_path(over_depth_path).exists())
+        with self.assertNumQueries(0), self.assertRaises(Component.DoesNotExist):
+            Component.objects.get_by_path(over_depth_path)
+
+        kwargs["slug"] = "%2F".join(["extra", *slugs, self.component.slug])
+        self.client.credentials()
+        with patch("weblate.api.views.get_object_or_404") as lookup:
+            self.do_request(
+                "api:component-detail", kwargs, authenticated=False, code=404
+            )
+        lookup.assert_not_called()
+
     def test_patch_filemask_scan_limit(self) -> None:
         original_name = self.component.name
         original_mask = self.component.filemask
@@ -13362,6 +13399,52 @@ class ComponentAPITest(APIBaseTest):
         duplicated_translation = duplicate.translation_set.get(language_code="cs")
         duplicated_unit = duplicated_translation.unit_set.get(source="Hello, world!\n")
         self.assertEqual(duplicated_unit.target, "Cross-project current translation!\n")
+
+    def test_create_component_from_link_requires_repository_owner_access(self) -> None:
+        owner = self.create_acl()
+        linked = self.create_link_existing(
+            name="Linked copy source",
+            slug="linked-copy-source",
+            repo=owner.get_repo_link_url(),
+        )
+        self.grant_perm_to_user(
+            "component.edit", group_name="Linked source editors", component=linked
+        )
+        self.grant_perm_to_user(
+            "project.edit", group_name="Copy target managers", project=self.project
+        )
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.can_access_component(owner))
+
+        request = {
+            "name": "Linked repository copy",
+            "slug": "linked-repository-copy",
+            "from_component": linked.pk,
+        }
+        response = self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=400,
+            format="json",
+            request=request,
+        )
+        self.assertEqual(response.data["errors"][0]["attr"], "from_component")
+        self.assertFalse(Component.objects.filter(slug=request["slug"]).exists())
+
+        self.grant_perm_to_user(
+            "component.edit", group_name="Repository owner editors", component=owner
+        )
+        self.user.clear_permissions_cache()
+        self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=201,
+            format="json",
+            request=request,
+        )
+        self.assertTrue(Component.objects.filter(slug=request["slug"]).exists())
 
     def test_create_component_from_component_rejects_repo_overrides(self) -> None:
         response = self.do_request(
