@@ -586,6 +586,25 @@ class EmailRecoveryTest(BaseRegistrationTest):
         self.assertContains(response, "You can now set new one")
 
     @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_password_reset_token_is_not_logged(self) -> None:
+        user = User.objects.create_user("reset-log", "reset-log@example.org", "secret")
+
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.client.post(
+                reverse("password_reset"), {"email": user.email}
+            )
+
+        self.assertRedirects(response, reverse("email-sent"))
+        url = self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
+        logged = "\n".join(logs.output)
+        self.assertIn("sending notification reset on email", logged)
+        for values in parse_qs(urlparse(url).query).values():
+            self.assertNotIn(values[0], logged)
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
     def test_expired_email_setup_completes_password_recovery(self) -> None:
         user = User.objects.create_user("email-only", "email-only@example.com")
         user.set_unusable_password()
@@ -1261,6 +1280,21 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
 
 
 class RegistrationTest(BaseRegistrationTest):
+    @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False)
+    def test_activation_token_is_not_logged(self) -> None:
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.client.post(reverse("register"), REGISTRATION_DATA)
+
+        self.assertRedirects(response, reverse("email-sent"))
+        url = self.assert_registration_mailbox()
+        logged = "\n".join(logs.output)
+        self.assertIn("sending notification activation on email", logged)
+        for values in parse_qs(urlparse(url).query).values():
+            self.assertNotIn(values[0], logged)
+
     @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=True)
     def test_direct_email_completion_does_not_send_registration_mail(self) -> None:
         self.client.post(reverse("social:begin", args=("email",)))
