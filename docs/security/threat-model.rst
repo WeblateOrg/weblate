@@ -660,6 +660,9 @@ Size and rate assumptions:
   *(documented)* (source: :ref:`upload`, :setting:`RATELIMIT_UPLOAD_ATTEMPTS`)
 * Weblate relies on application and reverse-proxy upload limits for large HTTP
   requests. *(documented)* (source: :setting:`PROJECT_BACKUP_UPLOAD_MAX_SIZE`)
+* The Git exporter limits decoded fetch request bodies to 10 MiB before
+  invoking Git. Processing within that limit still consumes backend capacity.
+  *(documented)* (source: :ref:`git-exporter`)
 * Project backup imports are bounded by member count, aggregate uncompressed
   size, compressed entry size, minimum ratio size, and compression ratio
   settings. *(documented)* (source: :doc:`/admin/config`)
