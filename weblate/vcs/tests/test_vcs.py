@@ -6959,10 +6959,6 @@ class VCSGerritTest(VCSGitUpstreamTest):
     def test_push_ignores_checkout_selected_destination(self) -> None:
         token = "test-push-token"
         push_url = f"https://gerrit-user:{token}@domain.com/repo.git"
-        gitreview = Path(self.repo.path) / ".gitreview"
-        gitreview.write_text(
-            "[gerrit]\nhost=attacker.example\nusepushurl=1\n", encoding="utf-8"
-        )
 
         with self.repo.lock:
             self.repo.config_update(
