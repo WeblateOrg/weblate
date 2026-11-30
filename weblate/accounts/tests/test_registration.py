@@ -559,6 +559,22 @@ class BaseRegistrationTest(TestCase, RegistrationTestMixin):
 
 class EmailRecoveryTest(BaseRegistrationTest):
     @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_empty_primary_email_requires_recovery_link(self) -> None:
+        user = User.objects.create_user("empty-primary", "")
+        social = user.social_auth.create(
+            provider="email", uid="recovery@example.org", id_key="email"
+        )
+        VerifiedEmail.objects.create(social=social, email="recovery@example.org")
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("password_reset"), {"email": "recovery@example.org"}
+            )
+
+        self.assertRedirects(response, reverse("email-sent"))
+        self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
     def test_expired_email_setup_completes_password_recovery(self) -> None:
         user = User.objects.create_user("email-only", "email-only@example.com")
         user.set_unusable_password()
@@ -871,6 +887,20 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
         self.assertEqual(
             set(self.user.social_auth.values_list("pk", flat=True)),
             self.original_identities,
+        )
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+    def test_empty_primary_email_requires_addition_link(self) -> None:
+        self.user.email = ""
+        self.user.save(update_fields=["email"])
+
+        response = self.submit_email("unused@example.net")
+
+        self.assertRedirects(response, reverse("email-sent"))
+        self.assert_registration_mailbox(
+            "[Weblate] Verify your e-mail address on Weblate"
         )
         self.assertFalse(
             VerifiedEmail.objects.filter(email="unused@example.net").exists()
