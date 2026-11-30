@@ -2672,6 +2672,8 @@ class RegistrationTest(BaseRegistrationTest):
     def test_store_email_policy(self) -> None:
         user = User.objects.create_user("weblate", "user@example.org", "x")
         social = user.social_auth.create(provider="github", uid="1", id_key="id")
+        backend = MagicMock(REQUIRES_EMAIL_VALIDATION=False)
+        backend.setting.return_value = False
         noreply = "12345+weblate@users.noreply.github.com"
         for pattern, expected in (
             (".*", {("user@example.org", True), (noreply, False)}),
@@ -2691,7 +2693,7 @@ class RegistrationTest(BaseRegistrationTest):
                 )
                 store_email(
                     MagicMock(),
-                    MagicMock(),
+                    backend,
                     user,
                     social,
                     {
@@ -2781,13 +2783,15 @@ class RegistrationTest(BaseRegistrationTest):
         """Store all verified e-mails and clean up stale duplicate entries."""
         user = User.objects.create_user("weblate", "noreply-weblate@example.org", "x")
         social = user.social_auth.create(provider="github", uid="1", id_key="id")
+        backend = MagicMock(REQUIRES_EMAIL_VALIDATION=False)
+        backend.setting.return_value = False
         VerifiedEmail.objects.create(social=social, email="old@example.org")
         VerifiedEmail.objects.create(social=social, email="first@example.org")
         VerifiedEmail.objects.create(social=social, email="first@example.org")
 
         store_email(
             MagicMock(),
-            MagicMock(),
+            backend,
             user,
             social,
             {
