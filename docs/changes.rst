@@ -172,6 +172,8 @@ Weblate 2026.12
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
 * Limited decompressed Git fetch requests in the :ref:`Git exporter <git-exporter>`.
 
+* Limited the in-memory objects created while importing :ref:`project backups <projectbackup>`.
+
 .. rubric:: Bug fixes
 
 * Include primary e-mail addresses when :ref:`searching for users <search-users>` in the management interface.
