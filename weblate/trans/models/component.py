@@ -471,6 +471,8 @@ class ComponentQuerySet(models.QuerySet["Component", "Component"]):
             project, *categories, component = path.split("/")
         except ValueError as error:
             raise Component.DoesNotExist from error
+        if len(categories) > CATEGORY_DEPTH:
+            return self.none()
         kwargs: dict[str, str | None] = {}
         prefix = ""
         for category in reversed(categories):
@@ -6599,6 +6601,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
         else:
             self.clean_branches()
+            self.clean_push_branch_settings()
 
         # Template validation needs a writer only when it can create a file.
         repository_lock = self.repository.lock

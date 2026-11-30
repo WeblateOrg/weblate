@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import json
 import os
@@ -105,6 +106,7 @@ from weblate.utils.hash import checksum_to_hash, hash_to_checksum
 from weblate.utils.validators import validate_filename
 from weblate.utils.version import VERSION
 from weblate.utils.zip import (
+    ZipSafetyError,
     ZipSafetyLimits,
     extract_zip_member,
     iter_safe_zip_members,
@@ -349,6 +351,9 @@ class ProjectBackup:
     MAX_TOTAL_UNCOMPRESSED_SIZE = (
         defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
     )
+    MAX_JSON_OBJECT_SIZE = defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+    JSON_OBJECT_OVERHEAD = 256
+    JSON_VALUE_OVERHEAD = 64
 
     def __init__(self, filename: str = "", *, fileio: BinaryIO | None = None) -> None:
         self.data: dict[str, Any] = {}
@@ -381,6 +386,7 @@ class ProjectBackup:
         self.component_data: dict[str, dict[str, Any]] = {}
         self.memory_data: list[dict[str, Any]] = []
         self.memory_loaded = False
+        self.json_object_size = 0
         self.category_paths: set[str] = set()
         self.component_full_slugs: set[str] = set()
         self.component_slug_siblings: set[tuple[str, str]] = set()
@@ -1424,17 +1430,57 @@ class ProjectBackup:
             validate_member=self.validate_backup_zip_member,
         )
 
+    # ruff: ignore[any-type]
+    def load_json(self, zipfile: ZipFile, filename: str) -> Any:
+        """Account for JSON values before allocating Python objects."""
+        limit = self.get_limit(
+            "PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE", self.MAX_JSON_OBJECT_SIZE
+        )
+        size = self.json_object_size
+        quoted = escaped = False
+        with zipfile.open(filename) as handle:
+            prefix = handle.read(4)
+            decoder = codecs.getincrementaldecoder(json.detect_encoding(prefix))()
+            chunk = prefix
+            while chunk:
+                # json.load keeps decoded source and parsed objects at once.
+                # Charge strings, containers and object members separately;
+                # ignore punctuation inside strings, including across chunks.
+                size += 2 * len(chunk)
+                for character in decoder.decode(chunk):
+                    if quoted:
+                        if escaped:
+                            escaped = False
+                        elif character == "\\":
+                            escaped = True
+                        elif character == '"':
+                            quoted = False
+                    elif character == '"':
+                        quoted = True
+                        size += self.JSON_VALUE_OVERHEAD
+                    elif character == "{":
+                        size += self.JSON_OBJECT_OVERHEAD
+                    elif character in "[,:":
+                        size += self.JSON_VALUE_OVERHEAD
+                if size > limit:
+                    raise ZipSafetyError(
+                        gettext("The project backup JSON exceeds the memory limit.")
+                    )
+                chunk = handle.read(1024 * 1024)
+            decoder.decode(b"", final=True)
+        self.json_object_size = size
+        with zipfile.open(filename) as handle:
+            return json.load(handle)
+
     def load_data(self, zipfile: ZipFile) -> None:
-        with zipfile.open("weblate-backup.json") as handle:
-            self.data = json.load(handle)
+        self.data = self.load_json(zipfile, "weblate-backup.json")
         self.validate_data()
         self.timestamp = datetime.fromisoformat(self.data["metadata"]["timestamp"])
 
     def load_memory(self, zipfile: ZipFile) -> list[dict[str, Any]]:
         if self.memory_loaded:
             return self.memory_data
-        with zipfile.open("weblate-memory.json") as handle:
-            data = json.load(handle)
+        data = self.load_json(zipfile, "weblate-memory.json")
         validate_schema(data, "weblate-memory.schema.json")
         self.validate_memory_objects(data)
         self.memory_data = data
@@ -2086,8 +2132,7 @@ class ProjectBackup:
         try:
             data = self.component_data[filename]
         except KeyError:
-            with zipfile.open(filename) as handle:
-                data = json.load(handle)
+            data = self.load_json(zipfile, filename)
             validate_schema(data, "weblate-component.schema.json")
             self.prepare_component_parameters(data["component"], filename)
             self.validate_component_object(zipfile, filename, data)
@@ -2237,6 +2282,7 @@ class ProjectBackup:
         self.skipped_parameters.clear()
         self.memory_data.clear()
         self.memory_loaded = False
+        self.json_object_size = 0
         self.component_full_slugs = set()
         self.component_slug_siblings = set()
         self.component_slugs_by_length = []

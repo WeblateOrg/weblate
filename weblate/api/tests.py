@@ -98,10 +98,12 @@ from weblate.api.serializers import (
 )
 from weblate.api.tasks import create_translation, remove_translation
 from weblate.api.views import (
+    CategoryViewSet,
     MemoryFilter,
     MemoryViewSet,
     ProjectViewSet,
     TasksViewSet,
+    UnitViewSet,
     locked_for_storage_move,
 )
 from weblate.auth.data import (
@@ -140,6 +142,7 @@ from weblate.trans.component_copy import (
 from weblate.trans.component_copy import (
     seed_component_from_source as seed_component,
 )
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.exceptions import FailedCommitError, FileParseError
 from weblate.trans.forms import (
     CategorySettingsForm,
@@ -444,6 +447,81 @@ class AuthenticationAPITest(APITestCase):
                         self.assertEqual(user, self.user)
                     else:
                         self.assertFalse(user.is_authenticated)
+
+
+class FlagAuthorizationOrderTest(SimpleTestCase):
+    def test_non_mapping_unit_body_uses_serializer_validation(self) -> None:
+        view = UnitViewSet()
+        for body in (None, [], "text", 42):
+            with (
+                self.subTest(body=body),
+                patch("rest_framework.mixins.UpdateModelMixin.update") as update,
+                patch.object(view, "get_object") as get_object,
+            ):
+                view.update(SimpleNamespace(data=body))
+                update.assert_called_once()
+                get_object.assert_not_called()
+
+    def test_unit_flags_authorized_before_serializer(self) -> None:
+        view = UnitViewSet()
+        request = SimpleNamespace(
+            data={"extra_flags": 'regex:r"(()){60000}"'}, user=MagicMock()
+        )
+        request.user.has_perm.return_value = False
+        unit = SimpleNamespace(translation=object())
+        with (
+            patch.object(view, "get_object", return_value=unit),
+            patch.object(view, "get_serializer") as serializer,
+            patch.object(view, "permission_denied", side_effect=PermissionDenied),
+            self.assertRaises(PermissionDenied),
+        ):
+            view.update(request)
+        serializer.assert_not_called()
+
+    def test_category_flags_authorized_before_serializer_validation(self) -> None:
+        view = CategoryViewSet()
+        project = object()
+        field = MagicMock()
+        field.run_validation.return_value = project
+        serializer = MagicMock(fields={"project": field})
+        request = SimpleNamespace(
+            data={"project": "project-url", "check_flags": 'regex:r"(()){60000}"'},
+            user=MagicMock(),
+        )
+        request.user.has_perm.return_value = False
+        with (
+            patch.object(view, "get_serializer", return_value=serializer),
+            patch.object(view, "permission_denied", side_effect=PermissionDenied),
+            self.assertRaises(PermissionDenied),
+        ):
+            view.create(request)
+        field.run_validation.assert_called_once_with("project-url")
+        serializer.is_valid.assert_not_called()
+
+    def test_non_mapping_category_body_uses_serializer_validation(self) -> None:
+        view = CategoryViewSet()
+        for body in (None, [], "text", 42):
+            with (
+                self.subTest(body=body),
+                patch("rest_framework.mixins.CreateModelMixin.create") as create,
+                patch.object(view, "get_serializer") as serializer,
+            ):
+                view.create(SimpleNamespace(data=body))
+                create.assert_called_once()
+                serializer.assert_not_called()
+
+    def test_invalid_category_project_keeps_field_error(self) -> None:
+        view = CategoryViewSet()
+        field = MagicMock()
+        field.run_validation.side_effect = DRFValidationError("Invalid project.")
+        serializer = MagicMock(fields={"project": field})
+        request = SimpleNamespace(data={"project": "invalid"})
+        with (
+            patch.object(view, "get_serializer", return_value=serializer),
+            self.assertRaises(DRFValidationError) as raised,
+        ):
+            view.create(request)
+        self.assertEqual(list(raised.exception.detail), ["project"])
 
 
 class APIBaseTest(APITestCase, ReusableComponentTestCase):
@@ -10930,6 +11008,42 @@ class ComponentCheckoutAPITest(APIBaseTest):
 
 
 class ComponentAPITest(APIBaseTest):
+    def test_component_lookup_limits_category_depth(self) -> None:
+        category = None
+        slugs = []
+        for depth in range(CATEGORY_DEPTH):
+            slug = f"category-{depth}"
+            category = Category.objects.create(
+                project=self.project,
+                category=category,
+                name=slug,
+                slug=slug,
+            )
+            slugs.append(slug)
+        self.component.category = category
+        self.component.save(update_fields=["category"])
+
+        kwargs = {
+            **self.component_kwargs,
+            "slug": "%2F".join([*slugs, self.component.slug]),
+        }
+        self.do_request("api:component-detail", kwargs)
+        over_depth_path = "/".join(
+            [self.project.slug, "extra", *slugs, self.component.slug]
+        )
+        with self.assertNumQueries(0):
+            self.assertFalse(Component.objects.filter_by_path(over_depth_path).exists())
+        with self.assertNumQueries(0), self.assertRaises(Component.DoesNotExist):
+            Component.objects.get_by_path(over_depth_path)
+
+        kwargs["slug"] = "%2F".join(["extra", *slugs, self.component.slug])
+        self.client.credentials()
+        with patch("weblate.api.views.get_object_or_404") as lookup:
+            self.do_request(
+                "api:component-detail", kwargs, authenticated=False, code=404
+            )
+        lookup.assert_not_called()
+
     def test_patch_filemask_scan_limit(self) -> None:
         original_name = self.component.name
         original_mask = self.component.filemask
@@ -13285,6 +13399,52 @@ class ComponentAPITest(APIBaseTest):
         duplicated_translation = duplicate.translation_set.get(language_code="cs")
         duplicated_unit = duplicated_translation.unit_set.get(source="Hello, world!\n")
         self.assertEqual(duplicated_unit.target, "Cross-project current translation!\n")
+
+    def test_create_component_from_link_requires_repository_owner_access(self) -> None:
+        owner = self.create_acl()
+        linked = self.create_link_existing(
+            name="Linked copy source",
+            slug="linked-copy-source",
+            repo=owner.get_repo_link_url(),
+        )
+        self.grant_perm_to_user(
+            "component.edit", group_name="Linked source editors", component=linked
+        )
+        self.grant_perm_to_user(
+            "project.edit", group_name="Copy target managers", project=self.project
+        )
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.can_access_component(owner))
+
+        request = {
+            "name": "Linked repository copy",
+            "slug": "linked-repository-copy",
+            "from_component": linked.pk,
+        }
+        response = self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=400,
+            format="json",
+            request=request,
+        )
+        self.assertEqual(response.data["errors"][0]["attr"], "from_component")
+        self.assertFalse(Component.objects.filter(slug=request["slug"]).exists())
+
+        self.grant_perm_to_user(
+            "component.edit", group_name="Repository owner editors", component=owner
+        )
+        self.user.clear_permissions_cache()
+        self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=201,
+            format="json",
+            request=request,
+        )
+        self.assertTrue(Component.objects.filter(slug=request["slug"]).exists())
 
     def test_create_component_from_component_rejects_repo_overrides(self) -> None:
         response = self.do_request(

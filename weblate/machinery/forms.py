@@ -25,6 +25,10 @@ if TYPE_CHECKING:
 
 LLM_LANGUAGE_INSTRUCTION_LENGTH = 1000
 MICROSOFT_REGION_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
+GOOGLE_OAUTH_ENDPOINT = "https://oauth2.googleapis.com/token"
+GOOGLE_TOKEN_URIS = frozenset(
+    {GOOGLE_OAUTH_ENDPOINT, "https://accounts.google.com/o/oauth2/token"}
+)
 ETRANSLATION_DOMAIN_LABELS = {
     "GEN": pgettext_lazy("eTranslation domain", "General Text (GEN)"),
     "SPD": pgettext_lazy("eTranslation domain", "EU Formal Language (SPD)"),
@@ -419,6 +423,20 @@ class MicrosoftMachineryForm(KeyMachineryForm):
         return region
 
 
+def validate_google_service_account_info(info: object) -> dict[str, object]:
+    """Limit the OAuth exchange to Google's token endpoints."""
+    if not isinstance(info, dict):
+        raise ValidationError(
+            gettext("Google service account credentials must be a JSON object.")
+        )
+    token_uri = info.get("token_uri")
+    if not isinstance(token_uri, str) or token_uri not in GOOGLE_TOKEN_URIS:
+        raise ValidationError(
+            gettext("Google service account credentials have an invalid token URL.")
+        )
+    return info
+
+
 class GoogleV3MachineryForm(BaseMachineryForm):
     public_configuration_fields = BaseMachineryForm.public_configuration_fields | {
         "project",
@@ -475,11 +493,12 @@ class GoogleV3MachineryForm(BaseMachineryForm):
 
     def clean_credentials(self):
         try:
-            json.loads(self.cleaned_data["credentials"])
+            credentials = json.loads(self.cleaned_data["credentials"])
         except json.JSONDecodeError as error:
             raise ValidationError(
                 gettext("Could not parse JSON: %s") % error
             ) from error
+        validate_google_service_account_info(credentials)
         return self.cleaned_data["credentials"]
 
 
