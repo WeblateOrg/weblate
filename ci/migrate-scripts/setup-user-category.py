@@ -1,0 +1,38 @@
+# Copyright © Michal Čihař <michal@weblate.org>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Seed user-kind heuristics for category migration testing."""
+
+from weblate.auth.models import User
+
+User.objects.create_user(
+    "mt:category-migration",
+    "noreply-mt-category-migration@weblate.org",
+    full_name="Category migration internal bot",
+    is_bot=True,
+    is_active=False,
+)
+User.objects.create_user(
+    "bot-category-migration",
+    "bot-category-migration@bots.noreply.weblate.org",
+    full_name="Category migration project token",
+    is_bot=True,
+)
+User.objects.create_user(
+    "sitebot-category-migration",
+    "sitebot-category-migration@bots.noreply.weblate.org",
+    full_name="Category migration site token",
+    is_bot=True,
+)
+User.objects.create_user(
+    "custom-category-migration-bot",
+    "custom-category-migration-bot@example.org",
+    full_name="Category migration custom bot",
+    is_bot=True,
+)
+User.objects.create_user(
+    "category-migration-human",
+    "category-migration-human@example.org",
+    full_name="Category migration human",
+)

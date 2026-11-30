@@ -17,7 +17,14 @@ from django.utils import timezone
 
 from weblate.auth import permissions as auth_permissions
 from weblate.auth.bots import InternalBot
-from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
+from weblate.auth.data import (
+    ANONYMOUS_USER,
+    INTERNAL_BOT,
+    PROJECT_BOT,
+    REGULAR_USER,
+    SELECTION_ALL,
+    SELECTION_MANUAL,
+)
 from weblate.auth.models import (
     Group,
     Invitation,
@@ -31,7 +38,7 @@ from weblate.auth.models import (
     get_anonymous,
     sync_internal_bot_emails,
 )
-from weblate.auth.utils import format_membership_limit_language_codes
+from weblate.auth.utils import create_anonymous, format_membership_limit_language_codes
 from weblate.lang.models import Language
 from weblate.trans.models import (
     Category,
@@ -106,6 +113,7 @@ class InternalBotEmailTest(TestCase):
         self.assertEqual(user.username, "mt:addon")
         self.assertEqual(user.email, "noreply-mt-addon@weblate.org")
         self.assertFalse(user.groups.exists())
+        self.assertEqual(user.category, INTERNAL_BOT)
 
     @override_settings(INTERNAL_BOT_EMAIL_TEMPLATE="weblate-{scope}-{name}@example.com")
     def test_get_or_create_bot_custom_email_template(self) -> None:
@@ -114,6 +122,7 @@ class InternalBotEmailTest(TestCase):
         )
 
         self.assertEqual(user.email, "weblate-mt-addon@example.com")
+        self.assertEqual(user.category, INTERNAL_BOT)
 
     @override_settings(REGISTRATION_EMAIL_MATCH=r"^.*@example\.com$")
     def test_get_or_create_bot_ignores_registration_email_filter(self) -> None:
@@ -131,6 +140,7 @@ class InternalBotEmailTest(TestCase):
             email="noreply-mt-addon@weblate.org",
             is_bot=True,
             is_active=False,
+            category=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -146,6 +156,7 @@ class InternalBotEmailTest(TestCase):
             email="old@example.com",
             is_bot=True,
             is_active=False,
+            category=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -164,6 +175,7 @@ class InternalBotEmailTest(TestCase):
             email="bot-project-token@bots.noreply.weblate.org",
             is_bot=True,
             is_active=False,
+            category=PROJECT_BOT,
         )
         malformed_bot = User.objects.create(
             username="too:many:parts",
@@ -171,6 +183,7 @@ class InternalBotEmailTest(TestCase):
             email="malformed@example.com",
             is_bot=True,
             is_active=False,
+            category=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -491,6 +504,64 @@ class ModelTest(FixtureComponentTestCase):
         anonymous.clear_permissions_cache()
 
         self.assertIn(-SELECTION_ALL, anonymous.project_permissions)
+
+    def test_create_anonymous_moves_category(self) -> None:
+        self.addCleanup(get_anonymous.cache_clear)
+        anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
+        self.assertEqual(anonymous.category, ANONYMOUS_USER)
+        self.assertTrue(anonymous.is_anonymous)
+        User.objects.filter(pk=anonymous.pk).update(category=REGULAR_USER)
+        leftover = User.objects.create_user(
+            "former-anonymous", "former-anonymous@example.org"
+        )
+        User.objects.filter(pk=leftover.pk).update(category=ANONYMOUS_USER)
+
+        create_anonymous(User, Group, update=True)
+
+        anonymous = User.objects.get(pk=anonymous.pk)
+        leftover = User.objects.get(pk=leftover.pk)
+        self.assertEqual(anonymous.category, ANONYMOUS_USER)
+        self.assertTrue(anonymous.is_anonymous)
+        self.assertEqual(leftover.category, REGULAR_USER)
+        self.assertFalse(leftover.is_anonymous)
+
+    def test_create_anonymous_no_update_keeps_existing(self) -> None:
+        self.addCleanup(get_anonymous.cache_clear)
+        anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
+        custom = Group.objects.create(
+            name="Custom anonymous",
+            project_selection=SELECTION_ALL,
+            language_selection=SELECTION_ALL,
+        )
+        anonymous.groups.set([custom])
+        leftover = User.objects.create_user(
+            "former-anonymous", "former-anonymous@example.org"
+        )
+        User.objects.filter(pk=leftover.pk).update(category=ANONYMOUS_USER)
+
+        create_anonymous(User, Group, update=False)
+
+        anonymous = User.objects.get(pk=anonymous.pk)
+        leftover = User.objects.get(pk=leftover.pk)
+        # Admin customization is preserved
+        self.assertEqual(list(anonymous.groups.all()), [custom])
+        self.assertEqual(anonymous.category, ANONYMOUS_USER)
+        # Other users are not demoted
+        self.assertEqual(leftover.category, ANONYMOUS_USER)
+
+    def test_create_anonymous_no_update_creates_missing(self) -> None:
+        self.addCleanup(get_anonymous.cache_clear)
+        User.objects.filter(username=settings.ANONYMOUS_USER_NAME).delete()
+
+        create_anonymous(User, Group, update=False)
+
+        anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
+        self.assertEqual(anonymous.category, ANONYMOUS_USER)
+        self.assertTrue(anonymous.is_anonymous)
+        self.assertEqual(
+            set(anonymous.groups.values_list("name", flat=True)),
+            {"Guests", "Viewers"},
+        )
 
     def test_anonymous_user_is_not_shared(self) -> None:
         anonymous = get_anonymous()

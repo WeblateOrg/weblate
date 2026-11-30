@@ -322,6 +322,14 @@ if [ "$change_projects_migrate" -eq 0 ]; then
     check
 fi
 
+# Seed user-kind heuristics before the category field exists.
+semver_compare "$1" "<" "2026.12"
+user_category_migrate=$?
+if [ "$user_category_migrate" -eq 0 ]; then
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-user-category.py"
+    check
+fi
+
 git reset --hard
 check
 git checkout "$HEAD_COMMIT"
@@ -364,6 +372,9 @@ if [ "$customerless_workspace_names_migrate" -eq 0 ]; then
 fi
 if [ "$customerless_workspace_audit_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-customerless-workspace-audit.py"
+fi
+if [ "$user_category_migrate" -eq 0 ]; then
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-user-category.py"
     check
 fi
 if [ "$case_insensitive_slugs_migrate" -eq 0 ]; then
