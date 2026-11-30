@@ -714,6 +714,25 @@ class ManagementAccessControlTest(ViewTestCase):
         response = self.client.get(reverse("manage-users-check"), {"q": email})
         self.assertEqual(response.status_code, 403)
 
+    def test_user_list_searches_primary_email(self) -> None:
+        self.grant_global_permissions("management.use", "user.view")
+        target = User.objects.create_user(
+            "search-target", "hosted@weblate.org", full_name="Search Target"
+        )
+        self.assertFalse(target.social_auth.exists())
+
+        url = reverse("manage-users")
+        for query in (
+            "hosted@weblate.org",
+            "HOSTED@WEBLATE.ORG",
+            "email:hosted@weblate.org",
+            "email:HOSTED@weblate",
+        ):
+            with self.subTest(query=query):
+                response = self.client.get(url, {"q": query})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(list(response.context["object_list"]), [target])
+
     def test_user_list_filters_pending_removal(self) -> None:
         self.grant_global_permissions("management.use", "user.view")
         scheduled = User.objects.create_user("scheduled", "scheduled@example.com")

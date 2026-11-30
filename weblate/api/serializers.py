@@ -2795,6 +2795,21 @@ class ComponentSerializer(RemovableSerializer[Component]):
                 data["from_component"],
                 "from_component",
             )
+            if source_component.linked_component_id is not None:
+                try:
+                    owner = validate_repository_link(
+                        self.context["request"].user, source_component.repo
+                    )
+                except DjangoValidationError:
+                    owner = None
+                if owner is None or owner.pk != source_component.linked_component_id:
+                    raise serializers.ValidationError(
+                        {
+                            "from_component": (
+                                "You do not have permission to use this component."
+                            )
+                        }
+                    )
             self.populate_from_component_input_defaults(data, source_component)
         # Provide a reasonable default
         if "manage_units" not in data and data.get("template") and not self.partial:

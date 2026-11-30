@@ -389,8 +389,10 @@ def send_validation(strategy, backend, code, partial_token) -> None:
         email=code.email,
     )
 
-    # Send actual confirmation
-    send_notification_email(None, [code.email], template, info=url, context=context)
+    # The validation URL is a credential and must not be included in log context.
+    send_notification_email(
+        None, [code.email], template, info=backend.name, context=context
+    )
 
 
 @partial

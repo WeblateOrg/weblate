@@ -127,6 +127,7 @@ Weblate 2026.12
 * Excluded symlinked files and directories from the :ref:`Translation files CDN <addon-weblate.cdn.files>`.
 * Prevented bot accounts from editing themselves and protected the generated account identities of :ref:`project API tokens <project-api>`.
 * Required recent browser verification to view or change :ref:`translation service configurations <machine-translation-setup>` or change exclusions.
+* Restricted Google Cloud Translation service-account token exchanges to Google's OAuth endpoint.
 * Removed internal filesystem paths and raw command output from gettext and script :ref:`add-on alerts <alerts>`.
 * Redacted remote source URLs from :ref:`JavaScript localization CDN <addon-weblate.cdn.cdnjs>` alerts and activity logs, including existing records.
 * Removed repository credentials from automatically generated Azure DevOps browser links.
@@ -138,6 +139,11 @@ Weblate 2026.12
 * Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
 * Validated App Store metadata destinations before saving or deleting translation files through symlinked directories.
 * Limited RST checks to bounded snippets and left oversized text unchanged by punctuation autofix.
+* Checked unit flag and category creation permissions before validating submitted regex flags.
+* Skipped RST syntax highlighting for inputs that could stall the Pygments lexer.
+* Limited nested category paths in API component lookups to prevent excessive database queries.
+* Bounded Fluent reference and literal highlighting on long failed matches.
+* Bounded expansion of nested change-history search expressions.
 * Required project management permission on the current project to change a component path or :ref:`move it to another project <component-project>`.
 
 * Required project management permission to change a component URL through the API and prevented :ref:`case-insensitive slug conflicts <component-slug>` from blocking repository cleanup.
@@ -147,6 +153,7 @@ Weblate 2026.12
 * Prevented deleting the last component list assigned to a :ref:`team <perm-check>` from widening its access.
 * Redacted machine translation API keys, GitHub App credentials, authentication headers, and credentials in URLs from :ref:`Sentry error reports <collecting-errors>` and performance traces.
 * Prevented component API requests from switching between incompatible VCS backends or creating integration-managed components outside their provider import flow.
+* Confined code-host API requests to the repository named in a component's URL.
 * Prevented component creation from writing translation templates outside its repository.
 * Applied :setting:`VCS_RESTRICT_PRIVATE` and trusted-host exemptions to :ref:`GitHub App manifest-code and OAuth exchanges <code-hosting-github-app-register>` and API requests, including redirects and pagination URLs.
 * Revoked stale OAuth e-mail recovery addresses and reconciled the :ref:`account e-mail <user-profile>` when its last verification is removed.
@@ -158,14 +165,20 @@ Weblate 2026.12
 * Restricted :ref:`webhook matching <hooks-target-matching>` to repository owners, preventing generic deliveries from triggering GitHub App updates through linked components.
 * Fixed a regular expression denial of service in :ref:`Azure Repos webhooks <code-hosting-azure-repos-notifications>`.
 * Required repository access to set a path for a :ref:`repository-linked screenshot <screenshots>`.
+* Required access to the repository owner before copying a linked component through the REST API.
 * Prevented Gerrit pushes from reading symlinked review configuration outside the checkout or sending credentials to repository-selected hosts.
 * Kept backend errors out of :ref:`task status results <api-tasks>` when cached task metadata is removed during a request.
 * Redacted repository credentials in Libre hosting checklists and component alerts.
 * Prevented disclosure of private user fields in :ref:`REST API <api>` forms and of inaccessible workspace UUIDs in project create and update requests.
+* Stopped logging password reset and activation links or invitation tokens in account notification messages.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
+* Limited decompressed Git fetch requests in the :ref:`Git exporter <git-exporter>`.
+
+* Limited the in-memory objects created while importing :ref:`project backups <projectbackup>`.
 
 .. rubric:: Bug fixes
 
+* Include primary e-mail addresses when :ref:`searching for users <search-users>` in the management interface.
 * Fixed a false review-state conflict when saving your own edit again after using the browser's Back button in the translation editor.
 * Generate a valid Android resource directory for Valencian by using the BCP 47 ``b+ca+valencia`` form instead of the unsupported ``values-ca@valencia``.
 * Show template validation errors when :ref:`creating a component <adding-projects>`.
