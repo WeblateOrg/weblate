@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, ClassVar
 
 from .base import MachineryRateLimitError, MachineTranslationError
@@ -52,11 +53,16 @@ class AnthropicTranslation(BaseLLMTranslation):
         self, prompt: str, content: str, previous_content: str, previous_response: str
     ) -> str | None:
         model = self.get_traced_model()
-        response = self.request(
-            "post",
+        response = self.request_llm(
             self.get_chat_url(),
-            json=self.get_chat_payload(
-                model, prompt, content, previous_content, previous_response
+            model,
+            partial(
+                self.get_chat_payload,
+                model,
+                prompt,
+                content,
+                previous_content,
+                previous_response,
             ),
         )
         return self.parse_chat_response(self.parse_json_response(response))
@@ -65,14 +71,43 @@ class AnthropicTranslation(BaseLLMTranslation):
         self, prompt: str, content: str, previous_content: str, previous_response: str
     ) -> str | None:
         model = await self.aget_traced_model()
-        response = await self.arequest(
-            "post",
+        response = await self.arequest_llm(
             self.get_chat_url(),
-            json=self.get_chat_payload(
-                model, prompt, content, previous_content, previous_response
+            model,
+            partial(
+                self.get_chat_payload,
+                model,
+                prompt,
+                content,
+                previous_content,
+                previous_response,
             ),
         )
         return self.parse_chat_response(self.parse_json_response(response))
+
+    def supports_structured_output(self, model: str) -> bool:
+        # Servers behind a custom API URL may not support JSON schemas, and the
+        # custom model names are unknown.
+        known_models = {
+            name
+            for name, _label in self.settings_form.MODEL_CHOICES
+            if name != "custom"
+        }
+        return (
+            self.get_chat_url()
+            == self.join_api_url(self.default_api_url, self.end_point)
+            and model in known_models
+        )
+
+    def get_structured_output_parameters(self) -> dict[str, object]:
+        return {
+            "output_config": {
+                "format": {
+                    "type": "json_schema",
+                    "schema": self.get_structured_output_schema(),
+                }
+            }
+        }
 
     def get_chat_payload(
         self,
@@ -81,7 +116,12 @@ class AnthropicTranslation(BaseLLMTranslation):
         content: str,
         previous_content: str,
         previous_response: str,
+        structured: bool = False,
     ) -> dict:
+        if structured:
+            prompt, previous_response = self.get_structured_messages(
+                prompt, previous_response
+            )
         system: str | list[dict[str, object]] = prompt
         if self.prompt_cache:
             # Prompt caching has to be requested per content block. Marking the
@@ -94,7 +134,7 @@ class AnthropicTranslation(BaseLLMTranslation):
                     "cache_control": {"type": "ephemeral"},
                 }
             ]
-        return {
+        payload: dict[str, object] = {
             "model": model,
             "max_tokens": self.settings.get("max_tokens", 4096),
             "system": system,
@@ -104,6 +144,9 @@ class AnthropicTranslation(BaseLLMTranslation):
                 {"role": "user", "content": content},
             ],
         }
+        if structured:
+            payload.update(self.get_structured_output_parameters())
+        return payload
 
     def get_chat_url(self) -> str:
         base_url = (self.settings.get("base_url") or self.default_api_url).rstrip("/")

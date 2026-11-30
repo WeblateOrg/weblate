@@ -30,3 +30,8 @@ class MistralTranslation(OpenAITranslation):
 
     def get_runtime_base_url(self) -> str:
         return self.settings.get("base_url") or self.default_api_url
+
+    def supports_structured_output(self, model: str) -> bool:
+        # Not verified against the Mistral API, which only claims to be
+        # compatible with the OpenAI one.
+        return False
