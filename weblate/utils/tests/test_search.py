@@ -1119,13 +1119,21 @@ class SuperuserQueryParserTest(UserQueryParserTest):
             (
                 Q(username__icontains="hello")
                 | Q(full_name__icontains="hello")
+                | Q(email__iexact="hello")
                 | Q(social_auth__verifiedemail__email__iexact="hello")
             ),
         )
 
     def test_email(self) -> None:
         self.assert_query(
-            "email:hello", Q(social_auth__verifiedemail__email__icontains="hello")
+            "email:hello",
+            Q(email__icontains="hello")
+            | Q(social_auth__verifiedemail__email__icontains="hello"),
+        )
+        self.assert_query(
+            "email:=hello@example.org",
+            Q(email__exact="hello@example.org")
+            | Q(social_auth__verifiedemail__email__exact="hello@example.org"),
         )
 
     def test_ip(self) -> None:
@@ -1139,6 +1147,7 @@ class SuperuserQueryParserTest(UserQueryParserTest):
             "192.0.2.1",
             Q(username__icontains="192.0.2.1")
             | Q(full_name__icontains="192.0.2.1")
+            | Q(email__iexact="192.0.2.1")
             | Q(social_auth__verifiedemail__email__iexact="192.0.2.1")
             | Q(auditlog__address="192.0.2.1"),
         )
