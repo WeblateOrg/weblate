@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from functools import wraps
 from math import ceil
 from time import monotonic
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from django.db import connections, transaction
 from django.db.utils import OperationalError
@@ -30,9 +30,6 @@ class SearchBudgetExceededError(Exception):
 
     def __init__(self) -> None:
         super().__init__("Regular expression is too complex.")
-
-
-_MISSING = object()
 
 
 def execute_with_local_timeout(
@@ -68,20 +65,23 @@ def execute_with_local_timeout(
 class SearchBudget:
     remaining_ms: float | None = None
     expired: bool = False
-    original_cursor_setting: object = _MISSING
+    original_settings_dict: dict[str, Any] | None = None
 
     def activate(self) -> None:
         if self.expired:
             raise SearchBudgetExceededError
         if self.remaining_ms is None:
             self.remaining_ms = SEARCH_REGEX_BUDGET_SECONDS * 1000
-            settings_dict = connections["default"].settings_dict
-            self.original_cursor_setting = settings_dict.get(
-                "DISABLE_SERVER_SIDE_CURSORS", _MISSING
-            )
+            connection = connections["default"]
+            self.original_settings_dict = connection.settings_dict
             # A server-side cursor fetches after execute() returns. Use a
             # client-side cursor so PostgreSQL does the work inside the limit.
-            settings_dict["DISABLE_SERVER_SIDE_CURSORS"] = True
+            # The original settings dictionary is shared between threads, so
+            # replace this connection's reference instead of mutating it.
+            connection.settings_dict = {
+                **connection.settings_dict,
+                "DISABLE_SERVER_SIDE_CURSORS": True,
+            }
 
     def execute(
         self,
@@ -153,14 +153,8 @@ def search_budget_session() -> Generator[SearchBudget, None, None]:
         with connections["default"].execute_wrapper(budget.execute):
             yield budget
     finally:
-        if budget.remaining_ms is not None:
-            settings_dict = connections["default"].settings_dict
-            if budget.original_cursor_setting is _MISSING:
-                settings_dict.pop("DISABLE_SERVER_SIDE_CURSORS", None)
-            else:
-                settings_dict["DISABLE_SERVER_SIDE_CURSORS"] = (
-                    budget.original_cursor_setting
-                )
+        if budget.original_settings_dict is not None:
+            connections["default"].settings_dict = budget.original_settings_dict
         _active_budget.reset(token)
 
 

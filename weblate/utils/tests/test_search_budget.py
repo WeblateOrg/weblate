@@ -4,10 +4,13 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from time import sleep
 from unittest.mock import patch
 
-from django.db import connection
-from django.test import TransactionTestCase
+from django.db import connection, connections
+from django.test import SimpleTestCase, TransactionTestCase
 from django.urls import reverse
 
 from weblate.utils.search_budget import (
@@ -16,6 +19,41 @@ from weblate.utils.search_budget import (
     activate_search_budget,
     search_budget_session,
 )
+
+
+class SearchBudgetConcurrencyTest(SimpleTestCase):
+    def test_overlapping_sessions_keep_cursor_setting_local(self) -> None:
+        original_settings = connections["default"].settings_dict
+        first_ready = Event()
+        second_ready = Event()
+        first_finished = Event()
+
+        def first() -> None:
+            current = connections["default"]
+            with search_budget_session():
+                activate_search_budget()
+                self.assertIsNot(current.settings_dict, original_settings)
+                first_ready.set()
+                self.assertTrue(second_ready.wait(5))
+            self.assertIs(current.settings_dict, original_settings)
+            first_finished.set()
+
+        def second() -> None:
+            self.assertTrue(first_ready.wait(5))
+            current = connections["default"]
+            with search_budget_session():
+                activate_search_budget()
+                self.assertIsNot(current.settings_dict, original_settings)
+                second_ready.set()
+                self.assertTrue(first_finished.wait(5))
+                self.assertTrue(current.settings_dict["DISABLE_SERVER_SIDE_CURSORS"])
+            self.assertIs(current.settings_dict, original_settings)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first_result = pool.submit(first)
+            second_result = pool.submit(second)
+            first_result.result()
+            second_result.result()
 
 
 class SearchBudgetTest(TransactionTestCase):
@@ -29,13 +67,19 @@ class SearchBudgetTest(TransactionTestCase):
         ):
             activate_search_budget()
             self.assertTrue(connection.settings_dict["DISABLE_SERVER_SIDE_CURSORS"])
-            with (
-                patch("weblate.utils.search_budget.monotonic", return_value=1e9),
-                connection.cursor() as cursor,
-            ):
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 'hello' ~ 'h'")
+                self.assertTrue(cursor.fetchone()[0])
+            remaining = budget.remaining_ms
+            assert remaining is not None
+            sleep(0.3)
+            with connection.cursor() as cursor:
                 cursor.execute("SELECT 'hello' ~ 'h'")
                 self.assertTrue(cursor.fetchone()[0])
             self.assertFalse(budget.expired)
+            assert budget.remaining_ms is not None
+            self.assertGreater(budget.remaining_ms, 0)
+            self.assertLess(budget.remaining_ms, remaining)
         self.assertEqual(
             connection.settings_dict.get("DISABLE_SERVER_SIDE_CURSORS"),
             original_cursor_setting,
