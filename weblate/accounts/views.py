@@ -711,11 +711,15 @@ def user_remove(request: AuthenticatedHttpRequest):
 @never_cache
 def confirm(request: AuthenticatedHttpRequest):
     details = request.session.get("reauthenticate")
-    if not details or not details.get("partial_token"):
+    if not details:
+        return redirect("home")
+    if not details.get("partial_token"):
         # Confirmations started before token binding cannot authorize a
-        # resumed pipeline. Discard them and require a fresh confirmation.
-        request.session.pop("reauthenticate", None)
-        request.session.pop("reauthenticate_done", None)
+        # resumed pipeline. Discard them on submission and require a fresh
+        # confirmation without letting a GET erase a completed proof.
+        if request.method == "POST":
+            request.session.pop("reauthenticate", None)
+            request.session.pop("reauthenticate_done", None)
         return redirect("home")
 
     if request.method == "POST":

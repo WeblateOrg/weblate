@@ -713,6 +713,10 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
         )
         self.assertEqual(self.client.session["reauthenticate_done"], association)
 
+        response = self.client.get(reverse("confirm"))
+        self.assertRedirects(response, reverse("home"))
+        self.assertEqual(self.client.session["reauthenticate_done"], association)
+
     def test_legacy_password_confirmation_expires(self) -> None:
         session = self.client.session
         session["reauthenticate"] = {
