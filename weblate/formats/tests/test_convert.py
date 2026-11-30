@@ -550,6 +550,10 @@ Repeated
 
 <Box>Do not translate this JSX.</Box>
 
+<Box>
+  Repeated
+</Box>
+
 Repeated
 """
         with TemporaryDirectory() as tempdir:
@@ -563,15 +567,20 @@ Repeated
                 template_store=MDXFormat(str(template), is_template=True),
                 file_format_params={"merge_duplicates": False},
             )
-            units = [
-                unit for unit in storage.content_units if unit.source == "Repeated"
-            ]
-
-            self.assertEqual(len(units), 2)
-            units[0].set_target("First translation")
-            units[0].set_state(STATE_TRANSLATED)
-            units[1].set_target("Second translation")
-            units[1].set_state(STATE_TRANSLATED)
+            targets = {
+                ":3": "First translation",
+                ":8": "Translation inside JSX",
+                ":11": "Last translation",
+            }
+            units = {
+                unit.context: unit
+                for unit in storage.content_units
+                if unit.source == "Repeated"
+            }
+            self.assertEqual(units.keys(), targets.keys())
+            for context, target in targets.items():
+                units[context].set_target(target)
+                units[context].set_state(STATE_TRANSLATED)
 
             storage.save()
 
@@ -583,12 +592,59 @@ First translation
 
 <Box>Do not translate this JSX.</Box>
 
-Second translation
+<Box>
+  Translation inside JSX
+</Box>
+
+Last translation
 """,
             )
 
 
 class MarkdownFormatSaveTest(SimpleTestCase):
+    def test_repeated_frontmatter_values_save_distinct_targets(self) -> None:
+        content = "---\ntitle: Repeated\nsummary: Repeated\n---\n\nBody\n"
+        params: FileFormatParams = {
+            "md_frontmatter_translate_values": True,
+            "merge_duplicates": False,
+        }
+        for format_class in (MarkdownFormat, MDXFormat):
+            with (
+                self.subTest(format=format_class.format_id),
+                TemporaryDirectory() as tempdir,
+            ):
+                template = Path(tempdir) / f"en.{format_class.extension()}"
+                translation = Path(tempdir) / f"cs.{format_class.extension()}"
+                template.write_text(content, encoding="utf-8")
+                translation.write_text(content, encoding="utf-8")
+                storage: TranslationFormat = format_class(
+                    str(translation),
+                    template_store=format_class(
+                        str(template), is_template=True, file_format_params=params
+                    ),
+                    file_format_params=params,
+                )
+                targets = {
+                    "frontmatter.title": "Translated title",
+                    "frontmatter.summary": "Translated summary",
+                }
+                units = {
+                    unit.context: unit
+                    for unit in storage.content_units
+                    if unit.source == "Repeated"
+                }
+                self.assertEqual(units.keys(), targets.keys())
+                for context, target in targets.items():
+                    units[context].set_target(target)
+                    units[context].set_state(STATE_TRANSLATED)
+
+                storage.save()
+
+                self.assertEqual(
+                    translation.read_text(encoding="utf-8"),
+                    "---\ntitle: Translated title\nsummary: Translated summary\n---\n\nBody\n",
+                )
+
     def test_frontmatter_values_save_prefers_current_heading_key(self) -> None:
         content = "---\ntitle: Page title\n---\n\n### Name {#name}\n"
         params: FileFormatParams = {"md_frontmatter_translate_values": True}
@@ -883,6 +939,56 @@ class WXLFormatTest(ConvertFormatTest):
 
 
 class DatabaseBackedFormatTest(SimpleTestCase):
+    def test_save_duplicate_text_sources(self) -> None:
+        for format_class, pattern in (
+            (AsciiDocFormat, "== {first}\n\n{second}\n"),
+            (PlainTextFormat, "{first}\n\n{second}"),
+            (DokuWikiFormat, "== {first} ==\n\n{second}"),
+            (MediaWikiFormat, "== {first} ==\n\n{second}"),
+        ):
+            for merge_duplicates in (False, True):
+                with (
+                    self.subTest(
+                        format=format_class.format_id, merge_duplicates=merge_duplicates
+                    ),
+                    TemporaryDirectory() as directory,
+                ):
+                    source = Path(directory, "en")
+                    target = Path(directory, "cs")
+                    content = pattern.format(first="Repeated", second="Repeated")
+                    source.write_text(content, encoding="utf-8")
+                    target.write_text(content, encoding="utf-8")
+                    params: FileFormatParams = {"merge_duplicates": merge_duplicates}
+                    template: TranslationFormat = format_class(
+                        source, is_template=True, file_format_params=params
+                    )
+                    storage: TranslationFormat = format_class(
+                        target, template_store=template, file_format_params=params
+                    )
+                    expected_targets = (
+                        ["Shared translation"]
+                        if merge_duplicates
+                        else ["First translation", "Second translation"]
+                    )
+                    self.assertEqual(
+                        [unit.source for unit in storage.content_units],
+                        ["Repeated"] * len(expected_targets),
+                    )
+                    for unit, translation in zip(
+                        storage.content_units, expected_targets, strict=True
+                    ):
+                        unit.set_target(translation)
+                        unit.set_state(STATE_TRANSLATED)
+
+                    storage.save()
+
+                    self.assertEqual(
+                        target.read_text(encoding="utf-8"),
+                        pattern.format(
+                            first=expected_targets[0], second=expected_targets[-1]
+                        ),
+                    )
+
     def test_pending_database_target_is_written(self) -> None:
         for test_class, format_class in (
             (HTMLFormatTest, HTMLFormat),
