@@ -140,6 +140,7 @@ from weblate.trans.component_copy import (
 from weblate.trans.component_copy import (
     seed_component_from_source as seed_component,
 )
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.exceptions import FailedCommitError, FileParseError
 from weblate.trans.forms import (
     CategorySettingsForm,
@@ -10930,6 +10931,39 @@ class ComponentCheckoutAPITest(APIBaseTest):
 
 
 class ComponentAPITest(APIBaseTest):
+    def test_component_lookup_limits_category_depth(self) -> None:
+        category = None
+        slugs = []
+        for depth in range(CATEGORY_DEPTH):
+            slug = f"category-{depth}"
+            category = Category.objects.create(
+                project=self.project,
+                category=category,
+                name=slug,
+                slug=slug,
+            )
+            slugs.append(slug)
+        self.component.category = category
+        self.component.save(update_fields=["category"])
+
+        kwargs = {
+            **self.component_kwargs,
+            "slug": "%2F".join([*slugs, self.component.slug]),
+        }
+        self.do_request("api:component-detail", kwargs)
+        with self.assertRaises(Component.DoesNotExist):
+            Component.objects.get_by_path(
+                "/".join([self.project.slug, "extra", *slugs, self.component.slug])
+            )
+
+        kwargs["slug"] = "%2F".join(["extra", *slugs, self.component.slug])
+        self.client.credentials()
+        with patch("weblate.api.views.get_object_or_404") as lookup:
+            self.do_request(
+                "api:component-detail", kwargs, authenticated=False, code=404
+            )
+        lookup.assert_not_called()
+
     def test_patch_filemask_scan_limit(self) -> None:
         original_name = self.component.name
         original_mask = self.component.filemask

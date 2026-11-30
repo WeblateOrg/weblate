@@ -471,6 +471,8 @@ class ComponentQuerySet(models.QuerySet["Component", "Component"]):
             project, *categories, component = path.split("/")
         except ValueError as error:
             raise Component.DoesNotExist from error
+        if len(categories) > CATEGORY_DEPTH:
+            raise Component.DoesNotExist
         kwargs: dict[str, str | None] = {}
         prefix = ""
         for category in reversed(categories):
