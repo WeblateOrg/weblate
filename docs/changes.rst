@@ -155,6 +155,7 @@ Weblate 2026.12
 * Restricted :ref:`webhook matching <hooks-target-matching>` to repository owners, preventing generic deliveries from triggering GitHub App updates through linked components.
 * Fixed a regular expression denial of service in :ref:`Azure Repos webhooks <code-hosting-azure-repos-notifications>`.
 * Required repository access to set a path for a :ref:`repository-linked screenshot <screenshots>`.
+* Prevented Gerrit pushes from reading symlinked review configuration outside the checkout or sending credentials to repository-selected hosts.
 * Kept backend errors out of :ref:`task status results <api-tasks>` when cached task metadata is removed during a request.
 * Prevented disclosure of private user fields in :ref:`REST API <api>` forms and of inaccessible workspace UUIDs in project create and update requests.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.

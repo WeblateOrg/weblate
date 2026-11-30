@@ -91,6 +91,7 @@ from weblate.vcs.base import (
     RepositoryInternalError,
     RepositoryRecoveryEvent,
     RepositoryRedirectError,
+    RepositorySymlinkError,
     RepositoryValidationError,
     is_possible_checkout_error,
     is_ssh_host_key_mismatch_error,
@@ -2082,10 +2083,11 @@ class GitWithGerritRepository(GitRepository):
         if url is not None:
             if url.startswith("git@"):
                 return url.split(":")[-1].split("/")[0]
-            if url.startswith(("ssh://", "https://")) and "@" in url:
-                return url.split("//")[-1].split("@")[0]
             if url.startswith(("ssh://", "https://")):
-                return url.split("//")[-1].split("/")[1]
+                parsed = urlparse(url)
+                if parsed.username:
+                    return parsed.username
+                return parsed.path.split("/")[1]
             return ""
         return ""
 
@@ -2112,11 +2114,24 @@ class GitWithGerritRepository(GitRepository):
         self.config_update(
             ('remote "gerrit"', "fetch", self.get_gerrit_fetch_refspec(branch)),
             ('remote "gerrit"', "tagOpt", "--no-tags"),
+            ('remote "gerrit"', "pushurl", None),
+            ("gitreview", "usepushurl", "0"),
+            # Remote credentials are already in the validated URL. Clear a
+            # username that older versions may have stored with its password.
+            ("gitreview", "username", None),
         )
+
+    def validate_gitreview(self) -> None:
+        """Reject checkout configuration that could read outside the repository."""
+        try:
+            self.resolve_symlinks(".gitreview")
+        except RepositorySymlinkError as error:
+            raise RepositoryError(0, "Invalid .gitreview file") from error
 
     def push(self, branch: str, *, force: bool | None = None) -> None:
         target_branch = self.validate_review_target(branch or self.branch)
         if self.needs_push(branch):
+            self.validate_gitreview()
             self.configure_gerrit_target_branch(target_branch)
             try:
                 self.execute(
@@ -2137,12 +2152,16 @@ class GitWithGerritRepository(GitRepository):
                 ('remote "gerrit"', "url", push_url),
                 ('remote "gerrit"', "fetch", self.get_gerrit_fetch_refspec(branch)),
                 ('remote "gerrit"', "tagOpt", "--no-tags"),
+                ('remote "gerrit"', "pushurl", None),
                 ("gitreview", "username", gerrit_user),
+                ("gitreview", "usepushurl", "0"),
             )
         return (
             ('remote "gerrit"', "url", None),
             ('remote "gerrit"', "fetch", None),
             ('remote "gerrit"', "tagOpt", None),
+            ('remote "gerrit"', "pushurl", None),
+            ("gitreview", "usepushurl", "0"),
         )
 
 
