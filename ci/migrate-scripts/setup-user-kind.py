@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Seed user-kind heuristics for category migration testing."""
+"""Seed user-kind heuristics for kind migration testing."""
 
 from weblate.auth.models import User
 

@@ -5364,7 +5364,7 @@ class SavedSearchForm(forms.ModelForm):
 
 
 class ProjectTokenCreateForm(BaseTokenCreateForm):
-    bot_category = PROJECT_BOT
+    bot_kind = PROJECT_BOT
 
     def __init__(self, project, *args, **kwargs) -> None:
         self.project = project

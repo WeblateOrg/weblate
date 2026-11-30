@@ -989,7 +989,7 @@ class SiteWideTokenTest(FixtureTestCase):
             email=f"sitebot-impostor{BOT_NOREPLY_EMAIL_SUFFIX}",
             full_name="Impostor",
             is_bot=True,
-            category=REGULAR_USER,
+            kind=REGULAR_USER,
         )
         token = self.create_token()
         token_user = self.get_token_user(token)
@@ -1009,7 +1009,7 @@ class SiteWideTokenTest(FixtureTestCase):
             "addon-security-test@example.org",
             is_active=False,
             is_bot=True,
-            category=INTERNAL_BOT,
+            kind=INTERNAL_BOT,
         )
 
         response = self.client.post(
@@ -1286,7 +1286,7 @@ class SiteTokenConcurrencyTest(TransactionTestCase):
             full_name="Concurrent token",
             email=f"sitebot-concurrent{BOT_NOREPLY_EMAIL_SUFFIX}",
             is_bot=True,
-            category=SITE_BOT,
+            kind=SITE_BOT,
         )
         token_user.add_team(None, first_team, user=actor)
         token_user.add_team(None, second_team, user=actor)

@@ -113,7 +113,7 @@ class InternalBotEmailTest(TestCase):
         self.assertEqual(user.username, "mt:addon")
         self.assertEqual(user.email, "noreply-mt-addon@weblate.org")
         self.assertFalse(user.groups.exists())
-        self.assertEqual(user.category, INTERNAL_BOT)
+        self.assertEqual(user.kind, INTERNAL_BOT)
 
     @override_settings(INTERNAL_BOT_EMAIL_TEMPLATE="weblate-{scope}-{name}@example.com")
     def test_get_or_create_bot_custom_email_template(self) -> None:
@@ -122,7 +122,7 @@ class InternalBotEmailTest(TestCase):
         )
 
         self.assertEqual(user.email, "weblate-mt-addon@example.com")
-        self.assertEqual(user.category, INTERNAL_BOT)
+        self.assertEqual(user.kind, INTERNAL_BOT)
 
     @override_settings(REGISTRATION_EMAIL_MATCH=r"^.*@example\.com$")
     def test_get_or_create_bot_ignores_registration_email_filter(self) -> None:
@@ -140,7 +140,7 @@ class InternalBotEmailTest(TestCase):
             email="noreply-mt-addon@weblate.org",
             is_bot=True,
             is_active=False,
-            category=INTERNAL_BOT,
+            kind=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -156,7 +156,7 @@ class InternalBotEmailTest(TestCase):
             email="old@example.com",
             is_bot=True,
             is_active=False,
-            category=INTERNAL_BOT,
+            kind=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -175,7 +175,7 @@ class InternalBotEmailTest(TestCase):
             email="bot-project-token@bots.noreply.weblate.org",
             is_bot=True,
             is_active=False,
-            category=PROJECT_BOT,
+            kind=PROJECT_BOT,
         )
         malformed_bot = User.objects.create(
             username="too:many:parts",
@@ -183,7 +183,7 @@ class InternalBotEmailTest(TestCase):
             email="malformed@example.com",
             is_bot=True,
             is_active=False,
-            category=INTERNAL_BOT,
+            kind=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -505,24 +505,24 @@ class ModelTest(FixtureComponentTestCase):
 
         self.assertIn(-SELECTION_ALL, anonymous.project_permissions)
 
-    def test_create_anonymous_moves_category(self) -> None:
+    def test_create_anonymous_moves_kind(self) -> None:
         self.addCleanup(get_anonymous.cache_clear)
         anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
-        self.assertEqual(anonymous.category, ANONYMOUS_USER)
+        self.assertEqual(anonymous.kind, ANONYMOUS_USER)
         self.assertTrue(anonymous.is_anonymous)
-        User.objects.filter(pk=anonymous.pk).update(category=REGULAR_USER)
+        User.objects.filter(pk=anonymous.pk).update(kind=REGULAR_USER)
         leftover = User.objects.create_user(
             "former-anonymous", "former-anonymous@example.org"
         )
-        User.objects.filter(pk=leftover.pk).update(category=ANONYMOUS_USER)
+        User.objects.filter(pk=leftover.pk).update(kind=ANONYMOUS_USER)
 
         create_anonymous(User, Group, update=True)
 
         anonymous = User.objects.get(pk=anonymous.pk)
         leftover = User.objects.get(pk=leftover.pk)
-        self.assertEqual(anonymous.category, ANONYMOUS_USER)
+        self.assertEqual(anonymous.kind, ANONYMOUS_USER)
         self.assertTrue(anonymous.is_anonymous)
-        self.assertEqual(leftover.category, REGULAR_USER)
+        self.assertEqual(leftover.kind, REGULAR_USER)
         self.assertFalse(leftover.is_anonymous)
 
     def test_create_anonymous_no_update_keeps_existing(self) -> None:
@@ -537,7 +537,7 @@ class ModelTest(FixtureComponentTestCase):
         leftover = User.objects.create_user(
             "former-anonymous", "former-anonymous@example.org"
         )
-        User.objects.filter(pk=leftover.pk).update(category=ANONYMOUS_USER)
+        User.objects.filter(pk=leftover.pk).update(kind=ANONYMOUS_USER)
 
         create_anonymous(User, Group, update=False)
 
@@ -545,9 +545,9 @@ class ModelTest(FixtureComponentTestCase):
         leftover = User.objects.get(pk=leftover.pk)
         # Admin customization is preserved
         self.assertEqual(list(anonymous.groups.all()), [custom])
-        self.assertEqual(anonymous.category, ANONYMOUS_USER)
+        self.assertEqual(anonymous.kind, ANONYMOUS_USER)
         # Other users are not demoted
-        self.assertEqual(leftover.category, ANONYMOUS_USER)
+        self.assertEqual(leftover.kind, ANONYMOUS_USER)
 
     def test_create_anonymous_no_update_creates_missing(self) -> None:
         self.addCleanup(get_anonymous.cache_clear)
@@ -556,7 +556,7 @@ class ModelTest(FixtureComponentTestCase):
         create_anonymous(User, Group, update=False)
 
         anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
-        self.assertEqual(anonymous.category, ANONYMOUS_USER)
+        self.assertEqual(anonymous.kind, ANONYMOUS_USER)
         self.assertTrue(anonymous.is_anonymous)
         self.assertEqual(
             set(anonymous.groups.values_list("name", flat=True)),

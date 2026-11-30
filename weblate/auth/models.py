@@ -919,7 +919,7 @@ def sync_internal_bot_emails(sender, **kwargs) -> None:
     if using is not None and not router.allow_migrate_model(using, User):
         return
 
-    queryset = User.objects.filter(is_bot=True, category=INTERNAL_BOT).order_by("pk")
+    queryset = User.objects.filter(is_bot=True, kind=INTERNAL_BOT).order_by("pk")
     if using is not None:
         queryset = queryset.using(using)
 
@@ -979,7 +979,7 @@ class UserManager(BaseUserManager["User"]):
                     "email": format_internal_bot_email(scope, name),
                     "is_active": False,
                     "password": make_password(None),
-                    "category": INTERNAL_BOT,
+                    "kind": INTERNAL_BOT,
                 },
             )[0]
             cached[username] = user
@@ -1256,8 +1256,8 @@ class User(AbstractBaseUser):
             "The user is granted all permissions included in membership of these teams."
         ),
     )
-    category = models.IntegerField(
-        gettext_lazy("Category"),
+    kind = models.IntegerField(
+        gettext_lazy("Account kind"),
         default=REGULAR_USER,
         db_index=True,
         choices=(
@@ -1267,7 +1267,10 @@ class User(AbstractBaseUser):
             (PROJECT_BOT, gettext_lazy("Project bot")),
             (SITE_BOT, gettext_lazy("Site bot")),
         ),
-        help_text=gettext_lazy("The category of the user."),
+        help_text=gettext_lazy(
+            "Whether this is a regular account, the anonymous user, "
+            "or a Weblate-managed bot."
+        ),
     )
 
     objects = UserManager.from_queryset(UserQuerySet)()
@@ -1447,19 +1450,19 @@ class User(AbstractBaseUser):
 
     @cached_property
     def is_anonymous(self):
-        return self.category == ANONYMOUS_USER
+        return self.kind == ANONYMOUS_USER
 
     @cached_property
     def is_internal(self):
-        return self.is_anonymous or self.category == INTERNAL_BOT
+        return self.is_anonymous or self.kind == INTERNAL_BOT
 
     @property
     def is_site_api_token_bot(self) -> bool:
-        return self.category == SITE_BOT
+        return self.kind == SITE_BOT
 
     @property
     def is_project_api_token_bot(self) -> bool:
-        return self.category == PROJECT_BOT
+        return self.kind == PROJECT_BOT
 
     @property
     def is_anonymized(self) -> bool:

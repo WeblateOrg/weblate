@@ -111,7 +111,7 @@ class WeblateUserAdminTest(TestCase):
             email="addon-test@example.org",
             is_bot=True,
             is_active=False,
-            category=INTERNAL_BOT,
+            kind=INTERNAL_BOT,
         )
 
         for protected_user in (anonymous, protected_bot):
@@ -265,7 +265,7 @@ class WeblateUserAdminTest(TestCase):
             full_name="Managed Bot",
             email="bot-managed@bots.noreply.weblate.org",
             is_bot=True,
-            category=PROJECT_BOT,
+            kind=PROJECT_BOT,
         )
         request = self.factory.post("/")
         request.user = self.actor

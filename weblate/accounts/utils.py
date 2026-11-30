@@ -266,7 +266,7 @@ def reset_api_token(user: User) -> Token:
 
 def get_site_api_tokens() -> QuerySet[User]:
     """Return site-wide API token bots."""
-    return User.objects.filter(category=SITE_BOT)
+    return User.objects.filter(kind=SITE_BOT)
 
 
 class RemovalScopeChangedError(Exception):
@@ -368,8 +368,8 @@ def _anonymize_user(
     # Change username
     user.username = f"deleted-{user.pk}"
     user.email = f"noreply+{user.pk}@weblate.org"
-    # drop token categories on deleted token so they are not listed by get_site_api_tokens
-    user.category = REGULAR_USER
+    # drop token kind on deleted token so they are not listed by get_site_api_tokens
+    user.kind = REGULAR_USER
     while User.objects.filter(username=user.username).exists():
         user.username = f"deleted-{user.pk}-{os.urandom(5).hex()}"
     while User.objects.filter(email=user.email).exists():

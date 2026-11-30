@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Assert user categories after migrating off username heuristics."""
+"""Assert user kinds after migrating off username heuristics."""
 
 from django.conf import settings
 
@@ -24,9 +24,8 @@ expected = {
     "category-migration-human": REGULAR_USER,
 }
 
-for username, category in expected.items():
+for username, kind in expected.items():
     user = User.objects.get(username=username)
-    assert user.category == category, (
-        f"Unexpected category for {username}: expected {category!r}, "
-        f"got {user.category!r}"
+    assert user.kind == kind, (
+        f"Unexpected kind for {username}: expected {kind!r}, got {user.kind!r}"
     )

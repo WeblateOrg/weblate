@@ -245,7 +245,7 @@ def sitewide_teams_queryset() -> QuerySet[Group]:
 
 
 class SiteTokenCreateForm(BaseTokenCreateForm):
-    bot_category = SITE_BOT
+    bot_kind = SITE_BOT
     teams = forms.ModelMultipleChoiceField(
         queryset=Group.objects.none(),
         widget=forms.CheckboxSelectMultiple,

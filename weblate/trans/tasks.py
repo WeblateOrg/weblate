@@ -1703,7 +1703,7 @@ def cleanup_project_tokens(project: Project, user: User | None) -> None:
     project_tokens = (
         User.objects.filter(
             groups__defining_project=project,
-            category=PROJECT_BOT,
+            kind=PROJECT_BOT,
         )
         .annotate(has_other_project_groups=Exists(other_project_groups))
         .filter(has_other_project_groups=False)

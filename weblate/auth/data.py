@@ -364,7 +364,7 @@ ACL_GROUPS = {
 }
 
 
-# user categories
+# user kinds
 REGULAR_USER = 0
 ANONYMOUS_USER = 1
 INTERNAL_BOT = 2

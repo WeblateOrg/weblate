@@ -348,7 +348,7 @@ def create_anonymous(model, group_model, update=True) -> None:
                 "email": "noreply@weblate.org",
                 "is_active": False,
                 "password": make_password(None),
-                "category": ANONYMOUS_USER,
+                "kind": ANONYMOUS_USER,
             },
         )
     except IntegrityError as error:
@@ -366,7 +366,7 @@ def create_anonymous(model, group_model, update=True) -> None:
         raise ValueError(msg)
 
     if created or update:
-        user.category = ANONYMOUS_USER
+        user.kind = ANONYMOUS_USER
         user.set_unusable_password()
         user.save()
         user.groups.set(
@@ -378,8 +378,8 @@ def create_anonymous(model, group_model, update=True) -> None:
             ),
             clear=True,
         )
-        model.objects.filter(category=ANONYMOUS_USER).exclude(pk=user.pk).update(
-            category=REGULAR_USER
+        model.objects.filter(kind=ANONYMOUS_USER).exclude(pk=user.pk).update(
+            kind=REGULAR_USER
         )
 
 

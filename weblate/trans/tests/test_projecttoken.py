@@ -475,7 +475,7 @@ class ProjectTokenTest(FixtureTestCase):
             "addon-security-test@example.org",
             is_active=False,
             is_bot=True,
-            category=INTERNAL_BOT,
+            kind=INTERNAL_BOT,
         )
         admin_group = self.project.defined_groups.get(name="Administration")
         internal_bot.groups.add(admin_group)
@@ -602,7 +602,7 @@ class ProjectTokenTest(FixtureTestCase):
         token_user = self.get_token_user(token_key)
         token_user.username = f"token-{token_user.pk}"
         token_user.save(update_fields=["username"])
-        self.assertEqual(token_user.category, PROJECT_BOT)
+        self.assertEqual(token_user.kind, PROJECT_BOT)
 
         project_removal.run(self.project.pk, self.user.pk, backup=False)
 
