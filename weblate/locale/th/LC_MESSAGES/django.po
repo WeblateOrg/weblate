@@ -24,7 +24,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-11-26 19:18-0600\n"
-"PO-Revision-Date: 2026-11-30 07:41+0000\n"
+"PO-Revision-Date: 2026-11-30 10:19+0000\n"
 "Last-Translator: AefghThreenine <aefgh39622@users.noreply.hosted.weblate.org>"
 "\n"
 "Language-Team: Thai <https://hosted.weblate.org/projects/weblate/application/"
@@ -151,7 +151,7 @@ msgid "Display"
 msgstr "แสดง"
 
 msgid "Translation"
-msgstr "คำแปล"
+msgstr "การแปล"
 
 msgid "Dashboard"
 msgstr "แดชบอร์ด"
@@ -331,7 +331,7 @@ msgid "Date joined"
 msgstr "วันที่เข้าร่วม"
 
 msgid "Translations made"
-msgstr "คำแปลที่สร้าง"
+msgstr "การแปลที่สร้าง"
 
 msgid "Suggestions made"
 msgstr "คำแนะนำที่เสนอ"
@@ -388,7 +388,7 @@ msgid "Authentication app"
 msgstr "แอปยืนยันตัวตน"
 
 msgid "Project, category, component, or translation path"
-msgstr "โครงการ, หมวดหมู่, คอมโพเนนต์ หรือเส้นทางคำแปล"
+msgstr "โครงการ หมวดหมู่ คอมโพเนนต์ หรือเส้นทางการแปล"
 
 msgid ""
 "Enter slash-separated slugs, for example project/category/component/cs. "
@@ -531,7 +531,7 @@ msgstr "ส่งเมลยืนยันไปยัง {email} แล้ว
 msgid ""
 "The system created a user to track authorship of translations uploaded by "
 "other user."
-msgstr "ระบบสร้างผู้ใช้เพื่อติดตามความเป็นเจ้าของคำแปลที่อัปโหลดโดยผู้ใช้อื่น"
+msgstr "ระบบสร้างผู้ใช้เพื่อติดตามความเป็นเจ้าของการแปลที่อัปโหลดโดยผู้ใช้อื่น"
 
 msgid ""
 "Account created externally from weblate.org for access to purchased services."
@@ -1013,7 +1013,7 @@ msgstr "ต้องมีเหตุการณ์ที่สอดคล้
 
 #, python-format
 msgid "Instant delivery can be suppressed by: %(notification)s."
-msgstr ""
+msgstr "การส่งข้อความทันทีสามารถปิดได้โดย: %(notification)s"
 
 msgid ""
 "Language-specific events require one of the user’s notification languages."
@@ -1693,20 +1693,21 @@ msgstr "ตรวจสอบให้แน่ใจว่ามีการใ
 msgid ""
 "This add-on affects the whole project and may create translation files "
 "across many components or repositories."
-msgstr "ส่วนเสริมนี้ส่งผลกระทบต่อทั้งโปรเจ็กต์และอาจสร้างไฟล์แปลภาษาในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
+msgstr ""
+"ส่วนเสริมนี้ส่งผลกระทบต่อทั้งโครงการและอาจสร้างไฟล์แปลภาษาในหลายคอมโพเนนต์หรือแหล่งเก็บข้อมูล"
 
 msgid ""
 "This add-on affects the whole category and may create translation files "
 "across many components or repositories."
 msgstr ""
-"ส่วนเสริมนี้ส่งผลกระทบต่อทั้งหมวดหมู่ และอาจสร้างไฟล์แปลในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
+"ส่วนเสริมนี้ส่งผลกระทบต่อทั้งหมวดหมู่ และอาจสร้างไฟล์แปลในหลายคอมโพเนนต์หรือแหล่งเก็บข้อมูล"
 
 msgid ""
 "This add-on affects all projects and may create translation files across "
 "many components or repositories."
 msgstr ""
-"ส่วนเสริมนี้ส่งผลกระทบต่อทุกโปรเจ็กต์ "
-"และอาจสร้างไฟล์แปลภาษาในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
+"ส่วนเสริมนี้ส่งผลกระทบต่อทุกโครงการ และอาจสร้างไฟล์แปลภาษาในหลายคอมโพเนนต์หรือแหล่งเก็บข้อมู"
+"ล"
 
 msgid ""
 "The given language maps to a different language. Check language aliases "
@@ -1927,10 +1928,8 @@ msgstr "ปรับค่าส่วนหัว POT ให้เป็นม�
 msgid "Updates gettext headers and replaces placeholder POT comments."
 msgstr "อัปเดตส่วนหัวของ gettext และแทนที่ข้อความแสดงความคิดเห็น POT ที่เป็นตัวอย่าง"
 
-#, fuzzy
-#| msgid "Update PO files to match POT (msgmerge)"
 msgid "Update PO files using msgmerge"
-msgstr "อัปเดตไฟล์ PO ให้ตรงกับ POT (msgmerge)"
+msgstr "อัปเดตไฟล์ PO โดยใช้ msgmerge"
 
 msgid ""
 "Ensures the msgmerge add-on is installed and triggers it after the POT file "
@@ -1939,64 +1938,50 @@ msgstr ""
 "ตรวจสอบให้แน่ใจว่าได้ติดตั้งส่วนเสริม msgmerge แล้ว และจะเรียกใช้งานหลังจากไฟล์ POT "
 "ได้รับการอัปเดต"
 
-#, fuzzy
-#| msgid "Source string location"
 msgid "Source locations"
-msgstr "ตำแหน่งที่ตั้งของสตริงต้นฉบับ"
+msgstr "ตำแหน่งต้นทาง"
 
-#, fuzzy
-#| msgid "Use default setting"
 msgid "Use file format settings"
-msgstr "ใช้ตั้งค่าเริ่มต้น"
+msgstr "ใช้การตั้งค่ารูปแบบไฟล์"
 
-#, fuzzy
-#| msgid "Extract strings from HTML files"
 msgid "Extract locations to the POT file"
-msgstr "ดึงข้อความจากไฟล์ HTML"
+msgstr "ดึงตำแหน่งไปยังไฟล์ POT"
 
-#, fuzzy
-#| msgid "%(count)s vote"
-#| msgid_plural "%(count)s votes"
 msgid "Do not extract locations"
-msgstr "%(count)s เสียง"
+msgstr "ไม่ดึงตำแหน่ง"
 
 msgid ""
 "Choose how extraction writes source locations to the POT file. Use this to "
 "keep locations in the template while omitting them from translated PO files."
 msgstr ""
+"เลือกว่าจะให้ระบุตำแหน่งต้นทางไว้ในไฟล์ POT อย่างไร ให้ใช้ค่านี้เพื่อคงข้อมูลตำแหน่งไว้ในเทมเพลต "
+"แต่ละเว้นข้อมูลนั้นออกจากไฟล์ PO ที่แปลแล้ว"
 
-#, fuzzy
-#| msgid "Failed to parse TMX file!"
 msgid "Keyword entries have to be strings."
-msgstr "ไม่สามารถแยกวิเคราะห์ไฟล์ TMX ได้!"
+msgstr "รายการคำหลักต้องเป็นข้อความ"
 
 msgid "ITS data directories"
-msgstr ""
+msgstr "ไดเรกทอรีข้อมูล ITS"
 
 msgid ""
 "Newline-separated repository-relative directories containing an its "
 "subdirectory, for example po for po/its. Earlier directories override later "
 "directories and bundled rules."
 msgstr ""
+"ไดเรกทอรีที่สัมพันธ์กับคลังโค้ดซึ่งคั่นด้วยอักขระขึ้นบรรทัดใหม่ โดยแต่ละไดเรกทอรีจะมีไดเรกทอรีย่อยอยู่ภ"
+"ายใน เช่น po สำหรับ po/its ไดเรกทอรีที่อยู่ก่อนหน้าจะแทนที่ไดเรกทอรีที่อยู่ภายหลังและกฎที่รวมไว้"
 
-#, fuzzy
-#| msgid "%(count)s vote"
-#| msgid_plural "%(count)s votes"
 msgid "Do not extract comments"
-msgstr "%(count)s เสียง"
+msgstr "ไม่ดึงความคิดเห็น"
 
-#, fuzzy
-#| msgid "Browse all components"
 msgid "Extract all comments"
-msgstr "เรียกดูคอมโพเนนต์ทั้งหมด"
+msgstr "ดึงความคิดเห็นทั้งหมด"
 
 msgid "Extract comments with tag"
 msgstr "ดึงความคิดเห็นที่มีแท็ก"
 
-#, fuzzy
-#| msgid "Comments"
 msgid "Code comments"
-msgstr "ข้อคิดเห็น"
+msgstr "ความคิดเห็นโค้ด"
 
 msgid ""
 "Choose whether xgettext should extract no comments, all comments, or only "
@@ -2005,32 +1990,25 @@ msgstr ""
 "เลือกได้ว่า xgettext ควรดึงข้อมูลความคิดเห็นหรือไม่ ดึงข้อมูลความคิดเห็นทั้งหมด "
 "หรือดึงเฉพาะความคิดเห็นที่มีแท็กเฉพาะเจาะจงเท่านั้น"
 
-#, fuzzy
-#| msgid "Comment text"
 msgid "Comment tag"
-msgstr "ข้อความแสดงความคิดเห็น"
+msgstr "แท็กความคิดเห็น"
 
 msgid ""
 "Tag passed to xgettext for comment extraction when using tagged comment mode."
 msgstr "ส่งแท็กไปยัง xgettext เพื่อดึงข้อมูลความคิดเห็นเมื่อใช้โหมดความคิดเห็นแบบมีแท็ก"
 
-#, fuzzy
-#| msgid "gettext PO"
 msgid "xgettext checks"
-msgstr "gettext PO"
+msgstr "การตรวจสอบ xgettext"
 
 msgid "Additional xgettext validation checks to enable for extracted messages."
 msgstr "เพิ่มการตรวจสอบความถูกต้องของ xgettext สำหรับข้อความที่ดึงออกมา"
 
-#, fuzzy
-#| msgid "Additional message"
 msgid "Additional keywords"
-msgstr "ข้อความเพิ่มเติม"
+msgstr "คำหลักเพิ่มเติม"
 
-#, fuzzy
-#| msgid "Optional extra keyword passed to xgettext using --keyword."
 msgid "Newline-separated extra keywords passed to xgettext using --keyword."
-msgstr "คีย์เวิร์ดเพิ่มเติมที่ส่งไปยัง xgettext โดยใช้ --keyword (เป็นทางเลือก)"
+msgstr ""
+"คำหลักเพิ่มเติมที่ส่งไปยัง xgettext โดยใช้ --keyword ซึ่งคั่นด้วยอักขระขึ้นบรรทัดใหม่"
 
 msgid "Use keywords exclusively"
 msgstr "ใช้คำหลักเพียงอย่างเดียว"
@@ -2040,43 +2018,32 @@ msgid ""
 "additional keyword, disabling all default keywords so that only the keyword "
 "specified above is recognized."
 msgstr ""
+"เมื่อเปิดใช้งานแล้ว จะส่ง --keyword โดยไม่มีค่า ไปยัง xgettext ก่อนหน้าคำหลักเพิ่มเติม ซึ่งจะเป็"
+"นการปิดใช้งานคำหลักเริ่มต้นทั้งหมด ส่งผลให้จดจำเฉพาะคำหลักที่ระบุไว้ข้างต้นเท่านั้น"
 
-#, fuzzy
-#| msgid "Component wide notifications"
 msgid "Comment extraction"
-msgstr "การแจ้งเตือนระดับคอมโพเนนต์"
+msgstr "การดึงความคิดเห็น"
 
-#, fuzzy
-#| msgid "Words"
 msgid "Keywords"
-msgstr "คำ"
+msgstr "คำหลัก"
 
 msgid "Checks and ITS data"
-msgstr ""
+msgstr "การตรวจสอบและข้อมูล ITS"
 
-#, fuzzy
-#| msgid "Overview"
 msgid "Update behavior"
-msgstr "ภาพรวม"
+msgstr "พฤติกรรมการอัปเดต"
 
-#, fuzzy
-#| msgid "This field is required."
 msgid "This field is required."
-msgstr "ฟิลด์นี้จำเป็น"
+msgstr "ต้องกรอกข้อมูลในช่องนี้"
 
 msgid "An additional keyword is required when using keywords exclusively."
-msgstr ""
+msgstr "ต้องมีคำหลักเพิ่มเติมเมื่อใช้คำหลักโดยเฉพาะ"
 
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Edit source"
 msgid "Input source"
-msgstr "แก้ไขต้นฉบับ"
+msgstr "แหล่งข้อมูลนำเข้า"
 
-#, fuzzy
-#| msgid "Special characters"
 msgid "Source file patterns"
-msgstr "อักขระพิเศษ"
+msgstr "รูปแบบไฟล์ต้นทาง"
 
 msgid "POTFILES manifest"
 msgstr "รายการไฟล์ศักยภาพ"
@@ -2088,18 +2055,15 @@ msgstr ""
 "เลือกได้ว่า xgettext ควรจะอ่านไฟล์ต้นฉบับจากรูปแบบ glob หรือจากไฟล์ manifest ชื่อ "
 "POTFILES/POTFILES.in"
 
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Manage languages"
 msgid "xgettext language"
-msgstr "จัดการภาษา"
+msgstr "ภาษาของ xgettext"
 
-#, fuzzy
-#| msgid "Programming language passed to xgettext, for example Python or C."
 msgid ""
 "Programming language passed to xgettext, for example Python or C. Leave "
 "blank to let xgettext guess the language from file extensions."
-msgstr "ภาษาโปรแกรมที่ส่งไปยังฟังก์ชัน xgettext เช่น Python หรือ C"
+msgstr ""
+"ภาษาโปรแกรมที่ส่งไปยังฟังก์ชัน xgettext เช่น Python หรือ C ถ้าต้องการให้ xgettext คาดเดาภ"
+"าษาจากนามสกุลของไฟล์ ให้เว้นว่างไว้"
 
 msgid ""
 "Newline-separated repository-relative glob patterns for files to extract "
@@ -2118,21 +2082,17 @@ msgstr ""
 "จะถูกระบุโดยอ้างอิงจากรากของที่เก็บข้อมูล หากมี POTFILES.skip อยู่ถัดจาก manifest "
 "จะเป็นการยกเว้นไฟล์ที่ระบุไว้จากการแตกไฟล์"
 
-#, fuzzy
-#| msgid "Font file"
 msgid "Input files"
-msgstr "ไฟล์แบบอักษร"
+msgstr "ไฟล์ข้อมูลนำเข้า"
 
 msgid "Invalid symbolic link in a repository."
-msgstr ""
+msgstr "Symbolic Link ไม่ถูกต้องในคลังโค้ด"
 
 msgid "POTFILES path has to point to a file."
 msgstr "เส้นทางของ POTFILES ต้องชี้ไปยังไฟล์ใดไฟล์หนึ่ง"
 
-#, fuzzy
-#| msgid "Repository status"
 msgid "Meson preset"
-msgstr "สถานะคลังเก็บ"
+msgstr "การตั้งค่า Meson"
 
 msgid "GLib"
 msgstr "GLib"
@@ -2152,84 +2112,64 @@ msgstr ""
 "ส่วนเสริม Meson คาดหวังว่าจะมีไดเร็กทอรี gettext ของ Meson ซึ่งประกอบด้วยไฟล์ "
 "meson.build และ POTFILES หรือ POTFILES.in"
 
-#, fuzzy
-#| msgid "Overview"
 msgid "Excluded source directories"
-msgstr "ภาพรวม"
+msgstr "ไดเรกทอรีต้นทางที่ยกเว้น"
 
 msgid ""
 "Repository-relative directories to skip during extraction, one per line."
 msgstr ""
+"ไดเรกทอรีที่สัมพันธ์กับคลังโค้ด ซึ่งจะให้ข้ามระหว่างการดึงข้อความ ระบุหนึ่งรายการต่อบรรทัด"
 
 msgid "Enter a repository-relative directory path."
-msgstr ""
+msgstr "โปรดป้อนเส้นทางไดเรกทอรีที่สัมพันธ์กับคลังโค้ด"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The component has to define a gettext template for new translations."
-msgstr "การดูแลระบบ"
+msgstr "คอมโพเนนต์ต้องกำหนดเทมเพลต gettext สำหรับการแปลใหม่"
 
-#, fuzzy
-#| msgid ""
-#| "The Django add-on expects the template for new translations to be named "
-#| "\"django.pot\" or \"djangojs.pot\"."
 msgid ""
 "The Django add-on expects the template for new translations to be named "
 "\"django.pot\", \"djangojs.pot\", \"django.po\", or \"djangojs.po\"."
 msgstr ""
-"ส่วนเสริม Django คาดหวังว่าเทมเพลตสำหรับการแปลใหม่จะมีชื่อว่า \"django.pot\" หรือ "
-"\"djangojs.pot\""
+"ส่วนเสริม Django คาดหวังว่าเทมเพลตสำหรับการแปลใหม่จะมีชื่อว่า \"django.pot\", "
+"\"djangojs.pot\", \"django.po\" หรือ \"djangojs.po\""
 
-#, fuzzy
-#| msgid "Fix string"
 msgid "Filtering"
-msgstr "แก้ไขสตริง"
+msgstr "การกรอง"
 
 msgctxt "None filtering"
 msgid "None"
 msgstr "ไม่มี"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Weblate documentation"
-msgstr "การดูแลระบบ"
+msgstr "เอกสารประกอบของ Weblate"
 
 msgid ""
 "Optionally remove strings that are not useful to translate after Sphinx "
 "extraction."
-msgstr ""
+msgstr "เลือกตัดข้อความที่ไม่จำเป็นต้องแปลออก หลังจากการดึงข้อความด้วย Sphinx"
 
-#, fuzzy
-#| msgid "Administration"
 msgid ""
 "The Sphinx add-on expects the template for new translations to be a .pot "
 "file."
-msgstr "การดูแลระบบ"
+msgstr "ส่วนเสริม Sphinx คาดหวังว่าเทมเพลตสำหรับการแปลใหม่จะเป็นไฟล์ .pot"
 
-#, fuzzy
-#| msgid "Administration"
 msgid ""
 "The Sphinx add-on expects the template for new translations to live in a "
 "\"locales\" directory."
-msgstr "การดูแลระบบ"
+msgstr ""
+"ส่วนเสริม Sphinx คาดหวังว่าเทมเพลตสำหรับการแปลใหม่จะอยู่ในไดเรกทอรี \"locales\""
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Could not determine Sphinx source directory."
-msgstr "การดูแลระบบ"
+msgstr "ไม่สามารถระบุไดเรกทอรีต้นทางของ Sphinx"
 
 msgid "Output scope"
-msgstr ""
+msgstr "ขอบเขตข้อมูลส่งออก"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "One file per translation"
-msgstr "การดูแลระบบ"
+msgstr "หนึ่งไฟล์ต่อการแปล"
 
-#, fuzzy
-#| msgid "Delete"
 msgid "One file per component"
-msgstr "ลบ"
+msgstr "หนึ่งไฟล์ต่อคอมโพเนนต์"
 
 msgid "Name of generated file"
 msgstr "ชื่อของไฟล์ที่สร้างขึ้น"
@@ -2252,10 +2192,8 @@ msgstr "แยกตามไฟล์"
 msgid "Per author"
 msgstr "แยกตามผู้เขียน"
 
-#, fuzzy
-#| msgid "Per language"
 msgid "Per author and language"
-msgstr "แยกตามภาษา"
+msgstr "แยกตามผู้เขียนและภาษา"
 
 msgid "Append trailers to squashed commit message"
 msgstr "ต่อท้ายส่วนท้าย (trailers) ในข้อความ Commit ที่รวมแล้ว"
@@ -2282,23 +2220,18 @@ msgstr "จำนวนวันที่เก็บรักษา"
 msgid "Voting threshold"
 msgstr "เกณฑ์การโหวต"
 
-#, fuzzy
-#| msgid ""
-#| "Threshold for removal. This field has no effect with voting turned off."
 msgid ""
 "Threshold for removal. Leave empty to remove suggestions regardless of "
 "votes. This field has no effect with voting turned off."
-msgstr "เกณฑ์สำหรับการลบ ฟิลด์นี้จะไม่มีผลหากปิดการโหวต"
+msgstr ""
+"เกณฑ์สำหรับการลบ หากต้องการลบคำแนะนำโดยไม่คำนึงถึงจำนวนคะแนนโหวตให้เว้นว่างไว้ ช่องนี้จะไม่"
+"มีผลหากปิดการโหวต"
 
-#, fuzzy
-#| msgid "I confirm the above matches look correct"
 msgid "I confirm the above actions look correct"
-msgstr "ฉันยืนยันว่าการจับคู่ข้างต้นดูถูกต้อง"
+msgstr "ฉันยืนยันว่าการดำเนินการข้างต้นถูกต้องแล้ว"
 
-#, fuzzy
-#| msgid "Please review and confirm the matched components."
 msgid "Please review and confirm the missing language changes."
-msgstr "โปรดตรวจสอบและยืนยันคอมโพเนนต์ที่จับคู่"
+msgstr "โปรดตรวจสอบและยืนยันการเปลี่ยนแปลงส่วนภาษาที่ขาดหายไป"
 
 msgid "Regular expression to match translation files against"
 msgstr "นิพจน์ทั่วไป (Regular expression) เพื่อจับคู่ไฟล์คำแปล"
@@ -2309,6 +2242,9 @@ msgid ""
 "mask is set, omit language and match the monolingual base or new base file "
 "instead."
 msgstr ""
+"นิพจน์ทั่วไปต้องกำหนดกลุ่มที่มีชื่อสำหรับคอมโพเนนต์ และต้องกำหนดกลุ่มที่มีชื่อสำหรับภาษาด้วยในกรณีที่จับคู่"
+"กับไฟล์การแปล หากตั้งค่าไฟล์มาสก์ไว้ ให้ละส่วนของภาษาออกไป แล้วเปลี่ยนไปจับคู่กับไฟล์ฐานภาษาเดีย"
+"ว หรือไฟล์ฐานใหม่แทน"
 
 msgid "File format"
 msgstr "รูปแบบไฟล์"
@@ -2317,50 +2253,40 @@ msgid "Customize the component name"
 msgstr "กำหนดชื่อคอมโพเนนต์เอง"
 
 msgid "Use Django template syntax. This template must include {{ component }}."
-msgstr ""
+msgstr "ใช้ไวยากรณ์เทมเพลต Django เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
 
 msgid "Define the monolingual base filename"
 msgstr "กำหนดชื่อไฟล์ฐานภาษาเดียว"
 
-#, fuzzy
-#| msgid "Leave empty for bilingual translation files."
 msgid ""
 "Leave empty for bilingual translation files. When set, this template must "
 "include {{ component }}."
-msgstr "เว้นว่างไว้สำหรับไฟล์คำแปลสองภาษา"
+msgstr ""
+"เว้นว่างไว้สำหรับไฟล์การแปลสองภาษา เมื่อตั้งค่าไว้ เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
 
 msgid "Define the base file for new translations"
 msgstr "กำหนดไฟล์ฐานสำหรับคำแปลใหม่"
 
-#, fuzzy
-#| msgid ""
-#| "Filename of file used for creating new translations. For gettext "
-#| "choose .pot file."
 msgid ""
 "Filename of file used for creating new translations. For gettext choose .pot "
 "file. This template must include {{ component }}."
-msgstr "ชื่อไฟล์ที่ใช้สร้างคำแปลใหม่ สำหรับ gettext ให้เลือกไฟล์ .pot"
+msgstr ""
+"ชื่อไฟล์ที่ใช้สร้างการแปลใหม่ สำหรับ gettext ให้เลือกไฟล์ .pot เทมเพลตนี้ต้องรวม {{ "
+"component }} ด้วย"
 
 msgid "Intermediate language file"
 msgstr "ไฟล์ภาษากลาง"
 
-#, fuzzy
-#| msgid ""
-#| "Filename of intermediate translation file. In most cases this is a "
-#| "translation file provided by developers and is used when creating actual "
-#| "source strings."
 msgid ""
 "Filename of intermediate translation file. In most cases this is a "
 "translation file provided by developers and is used when creating actual "
 "source strings. This template must include {{ component }}."
 msgstr ""
-"ชื่อไฟล์คำแปลภาษากลาง ในกรณีส่วนใหญ่นี่คือไฟล์คำแปลที่นักพัฒนาให้มา "
-"และใช้เมื่อสร้างข้อความต้นฉบับจริง"
+"ชื่อไฟล์การแปลภาษากลาง ในกรณีส่วนใหญ่นี่คือไฟล์การแปลที่นักพัฒนาให้มา และใช้เมื่อสร้างข้อความต้นฉบั"
+"บจริง เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Define the file mask"
-msgstr "การดูแลระบบ"
+msgstr "กำหนดมาสก์ไฟล์"
 
 msgid ""
 "Leave empty to match translation files directly. When set, discovery matches "
@@ -2368,6 +2294,10 @@ msgid ""
 "mask. Include a language wildcard and {{ component }}, for example locale/*/"
 "{{ component }}.po or docs/{{ component }}_*.md."
 msgstr ""
+"หากต้องการจับคู่กับไฟล์การแปลโดยตรงให้เว้นว่างไว้ เมื่อตั้งค่าแล้ว ระบบจะค้นหาโดยเทียบกับไฟล์ฐานภ"
+"าษาเดีย หรือไฟล์ฐานใหม่ แล้วใช้เทมเพลตนี้เป็นมาสก์ไฟล์ โดยให้รวม Wildcard ภาษาและ {{ "
+"component }} ไว้ด้วย เช่น locale/*/{{ component }}.po หรือ docs/{{ component }}"
+"_*.md"
 
 msgid "Language filter"
 msgstr "ตัวกรองภาษา"
@@ -2386,87 +2316,68 @@ msgstr "ลบคอมโพเนนต์สำหรับไฟล์ที
 msgid "I confirm the above matches look correct"
 msgstr "ฉันยืนยันว่าการจับคู่ข้างต้นดูถูกต้อง"
 
-#, fuzzy
-#| msgid "Vietnamese"
 msgid "File matching"
-msgstr "เวียดนาม"
+msgstr "การจับคู่ไฟล์"
 
-#, fuzzy
-#| msgid "Component name"
 msgid "Component naming and file templates"
-msgstr "ชื่อคอมโพเนนต์"
+msgstr "การตั้งชื่อคอมโพเนนต์และเทมเพลตไฟล์"
 
-#, fuzzy
-#| msgid "Component list"
 msgid "Component lifecycle"
-msgstr "รายการคอมโพเนนต์"
+msgstr "Lifecycle ของคอมโพเนนต์"
 
 #, python-format
 msgid "Generic preset: %(name)s [%(details)s]"
-msgstr ""
+msgstr "การตั้งค่าทั่วไป: %(name)s [%(details)s]"
 
-#, fuzzy
-#| msgid "Repository status"
 msgid "format not preset"
-msgstr "สถานะคลังเก็บ"
+msgstr "ไม่ได้ตั้งค่ารูปแบบ"
 
-#, fuzzy, python-format
-#| msgid "Monolingual base language file"
+#, python-format
 msgid "monolingual base: %(base)s"
-msgstr "ไฟล์ภาษาพื้นฐานแบบภาษาเดียว"
+msgstr "ไฟล์ฐานภาษาเดียว: %(base)s"
 
-#, fuzzy
-#| msgid "Define the monolingual base filename"
 msgid "no monolingual base"
-msgstr "กำหนดชื่อไฟล์ฐานภาษาเดียว"
+msgstr "ไม่มีไฟล์ฐานภาษาเดียว"
 
 #, python-format
 msgid "%(format)s; %(base)s"
-msgstr ""
+msgstr "%(format)s; %(base)s"
 
-#, fuzzy
-#| msgid "Secondary languages"
 msgid "One folder per language"
-msgstr "ภาษารอง"
+msgstr "หนึ่งโฟลเดอร์ต่อภาษา"
 
 msgid "Matches files like cs/application.po."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น cs/application.po"
 
 msgid "Gettext locales layout"
-msgstr ""
+msgstr "รูปแบบภาษาของ Gettext"
 
 msgid "Matches files like locale/cs/LC_MESSAGES/application.po."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น locale/cs/LC_MESSAGES/application.po"
 
-#, fuzzy
-#| msgid "Component name"
 msgid "Complex filenames"
-msgstr "ชื่อคอมโพเนนต์"
+msgstr "ชื่อไฟล์ที่ซับซ้อน"
 
 msgid "Matches files like src/locale/application.cs.po."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น src/locale/application.cs.po"
 
 msgid "Filename-based language variants"
-msgstr ""
+msgstr "รูปแบบภาษาที่อ้างอิงจากชื่อไฟล์"
 
 msgid "Matches files like news_en.md."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น news_en.md"
 
-#, fuzzy
-#| msgid "Language"
 msgid "Repeated language code"
-msgstr "ภาษา"
+msgstr "รหัสภาษาที่ซ้ำกัน"
 
 msgid "Matches files like locale/cs/application/cs.po."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น locale/cs/application/cs.po"
 
-#, fuzzy
-#| msgid "Search"
 msgid "Split Android strings"
-msgstr "ค้นหา"
+msgstr "แยกสตริง Android"
 
 msgid "Matches files like res/values-cs/strings-about.xml."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น res/values-cs/strings-about.xml"
 
 msgid "Matching multiple paths"
 msgstr "จับคู่เส้นทางหลายเส้นทาง"
@@ -2475,20 +2386,17 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+"จับคู่โครงสร้างคุณสมบัติแบบซ้อนกันใน Java พร้อมทั้งเติมข้อมูลลงในเทมเพลตชื่อคอมโพเนนต์"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
-msgstr ""
+msgstr "ตรวจพบ: %(pattern)s [%(details)s]"
 
-#, fuzzy
-#| msgid "Versions"
 msgid "Detected from repository"
-msgstr "รุ่น"
+msgstr "ตรวจพบจากคลังโค้ด"
 
-#, fuzzy
-#| msgid "Repository status"
 msgid "Generic presets"
-msgstr "สถานะคลังเก็บ"
+msgstr "การตั้งค่าทั่วไป"
 
 msgid "You can not use a monolingual translation without a base file."
 msgstr "คุณไม่สามารถใช้คำแปลภาษาเดียวโดยไม่มีไฟล์ฐานได้"
@@ -2496,20 +2404,19 @@ msgstr "คุณไม่สามารถใช้คำแปลภาษา
 msgid "You can not use a base file for bilingual translation."
 msgstr "คุณไม่สามารถใช้ไฟล์ฐานสำหรับการแปลสองภาษาได้"
 
-#, fuzzy
-#| msgid "Define the base file for new translations"
 msgid ""
 "Define the base file for new translations when creating components from a "
 "template."
-msgstr "กำหนดไฟล์ฐานสำหรับคำแปลใหม่"
+msgstr "กำหนดไฟล์ฐานสำหรับการแปลใหม่เมื่อสร้างคอมโพเนนต์จากเทมเพลต"
 
 msgid ""
 "Define a monolingual base or new base filename when creating components from "
 "a template."
 msgstr ""
+"กำหนดชื่อไฟล์ฐานภาษาเดียวหรือชื่อไฟล์ฐานใหม่เมื่อสร้างคอมโพเนนต์จากเทมเพลต"
 
 msgid "The file mask must include a language wildcard (*)."
-msgstr ""
+msgstr "มาสก์ไฟล์ต้องมี Wildcard ภาษา (*) ด้วย"
 
 msgid "Please review and confirm the matched components."
 msgstr "โปรดตรวจสอบและยืนยันคอมโพเนนต์ที่จับคู่"
@@ -2520,12 +2427,10 @@ msgid ""
 msgstr ""
 
 msgid "This template must include {{ component }}."
-msgstr ""
+msgstr "เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
 
-#, fuzzy
-#| msgid "Please include component markup in the template."
 msgid "This template must include component markup."
-msgstr "โปรดใส่ markup ของคอมโพเนนต์ในแม่แบบ"
+msgstr "เทมเพลตนี้ต้องรวมมาร์กอัปของคอมโพเนนต์ด้วย"
 
 msgid "Translation threshold"
 msgstr "เกณฑ์การแปล"
@@ -2591,25 +2496,17 @@ msgstr "จำนวนครั้งที่จะทำซ้ำข้อค
 msgid "Include read-only strings"
 msgstr "รวมข้อความแบบอ่านได้อย่างเดียว"
 
-#, fuzzy
-#| msgid "Source language"
 msgid "Source and target"
-msgstr "ภาษาต้นฉบับ"
+msgstr "ต้นฉบับและเป้าหมาย"
 
-#, fuzzy
-#| msgid "Prepended static text"
 msgid "Prepended text"
-msgstr "ข้อความคงที่ที่เติมนำหน้า"
+msgstr "ข้อความที่เติมนำหน้า"
 
-#, fuzzy
-#| msgid "Appended static text"
 msgid "Appended text"
-msgstr "ข้อความคงที่ที่เติมต่อท้าย"
+msgstr "ข้อความที่เติมต่อท้าย"
 
-#, fuzzy
-#| msgid "Text direction"
 msgid "Text expansion"
-msgstr "ทิศทางข้อความ"
+msgstr "การขยายตัวของข้อความ"
 
 msgid "The source and target have to be different languages."
 msgstr "ภาษาต้นทางและเป้าหมายต้องเป็นคนละภาษากัน"
@@ -2617,28 +2514,20 @@ msgstr "ภาษาต้นทางและเป้าหมายต้อ
 msgid "Enable case-sensitive key sorting"
 msgstr "เปิดใช้งานการเรียงลำดับคีย์แบบแยกตัวพิมพ์เล็ก-ใหญ่"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "Change events to trigger"
-msgstr "เหตุการณ์การเปลี่ยนแปลง"
+msgstr "เหตุการณ์การเปลี่ยนแปลงที่จะเรียก"
 
-#, fuzzy
-#| msgid "Translation comment"
 msgid "Translation content events"
-msgstr "ข้อคิดเห็นของคำแปล"
+msgstr "เหตุการณ์เกี่ยวกับเนื้อหาการแปล"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "All change events"
-msgstr "เหตุการณ์การเปลี่ยนแปลง"
+msgstr "เหตุการณ์การเปลี่ยนแปลงทั้งหมด"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "Selected change events"
-msgstr "เหตุการณ์การเปลี่ยนแปลง"
+msgstr "เหตุการณ์การเปลี่ยนแปลงที่เลือก"
 
 msgid "Choose which change events should trigger this add-on."
-msgstr ""
+msgstr "เลือกเหตุการณ์การเปลี่ยนแปลงที่ต้องการให้เรียกส่วนเสริมนี้"
 
 msgid "Webhook URL"
 msgstr "URL เว็บฮุค"
@@ -2649,44 +2538,40 @@ msgstr "รหัสลับเว็บฮุค"
 msgid "The Standard Webhooks secret is a base64 encoded string."
 msgstr "รหัสลับ Webhooks มาตรฐานคือข้อความที่เข้ารหัส base64"
 
-#, fuzzy
-#| msgid "AMQP broker host"
 msgid "AMQP broker URL"
-msgstr "โฮสต์ตัวกลาง AMQP"
+msgstr "URL โบรกเกอร์ AMQP"
 
-#, fuzzy
-#| msgid "The AMQP broker to connect to."
 msgid "The AMQP broker URL to connect to."
-msgstr "ตัวกลาง AMQP ที่จะเชื่อมต่อ"
+msgstr "URL โบรกเกอร์ AMQP ที่จะเชื่อมต่อ"
 
 msgid "Topic prefix"
-msgstr ""
+msgstr "คำนำหน้าหัวข้อ"
 
 msgid "Optional prefix to prepend to generated message topics."
-msgstr ""
+msgstr "คำนำหน้าสำหรับเติมไว้หน้าหัวข้อข้อความที่สร้างขึ้น"
 
-#, fuzzy
-#| msgid "CA certificates"
 msgid "CA certificate bundle (PEM)"
-msgstr "ใบรับรอง CA"
+msgstr "ชุดใบรับรอง CA (PEM)"
 
 msgid ""
 "Paste only PEM certificate blocks, each starting with \"-----BEGIN "
 "CERTIFICATE-----\" and ending with \"-----END CERTIFICATE-----\"."
 msgstr ""
+"ให้วางเฉพาะบล็อกใบรับรองรูปแบบ PEM เท่านั้น โดยแต่ละบล็อกจะต้องขึ้นต้นด้วย \"-----BEGIN "
+"CERTIFICATE-----\" และลงท้ายด้วย \"-----END CERTIFICATE-----\""
 
 msgid "Client private key (PEM)"
-msgstr ""
+msgstr "Private Key ของไคลเอนต์ (PEM)"
 
 msgid ""
 "Paste a single unencrypted PEM private key block. Encrypted private keys are "
 "not supported."
 msgstr ""
+"วางบล็อก Private Key รูปแบบ PEM ที่ไม่เข้ารหัสลับเพียงหนึ่งชุดเท่านั้น ไม่รองรับ Private Key ที่"
+"เข้ารหัสลับ"
 
-#, fuzzy
-#| msgid "Client SSL certificates"
 msgid "Client certificate (PEM)"
-msgstr "ใบรับรอง SSL ของไคลเอ็นต์"
+msgstr "ใบรับรองของไคลเอ็นต์ (PEM)"
 
 msgid ""
 "Paste only the PEM certificate block starting with \"-----BEGIN "
@@ -2786,24 +2671,18 @@ msgstr "สร้างไฟล์ MO โดยอัตโนมัติส�
 msgid "Update LINGUAS file"
 msgstr "อัปเดตไฟล์ LINGUAS"
 
-#, fuzzy
-#| msgid "Updates the LINGUAS file when a new translation is added."
 msgid "Updates the LINGUAS file when a translation is added or removed."
-msgstr "อัปเดตไฟล์ LINGUAS เมื่อมีการเพิ่มคำแปลใหม่"
+msgstr "อัปเดตไฟล์ LINGUAS เมื่อมีการเพิ่มหรือลบคำแปล"
 
 msgid "Update ALL_LINGUAS variable in the \"configure\" file"
 msgstr "อัปเดตตัวแปร ALL_LINGUAS ในไฟล์ \"configure\""
 
-#, fuzzy
-#| msgid ""
-#| "Updates the ALL_LINGUAS variable in \"configure\", \"configure.in\" or "
-#| "\"configure.ac\" files, when a new translation is added."
 msgid ""
 "Updates the ALL_LINGUAS variable in \"configure\", \"configure.in\" or "
 "\"configure.ac\" files, when a translation is added or removed."
 msgstr ""
 "อัปเดตตัวแปร ALL_LINGUAS ในไฟล์ \"configure\", \"configure.in\" หรือ "
-"\"configure.ac\" เมื่อมีการเพิ่มคำแปลใหม่"
+"\"configure.ac\" เมื่อมีการเพิ่มหรือลบคำแปล"
 
 msgid "Update PO files to match POT (msgmerge)"
 msgstr "อัปเดตไฟล์ PO ให้ตรงกับ POT (msgmerge)"
@@ -2815,10 +2694,8 @@ msgstr ""
 "อัปเดตไฟล์ PO ทั้งหมด (ตามที่กำหนดค่าไว้ใน \"มาสก์ไฟล์\") ให้ตรงกับไฟล์ POT "
 "(ตามที่กำหนดค่าไว้ใน \"แม่แบบสำหรับคำแปลใหม่\") โดยใช้ msgmerge"
 
-#, fuzzy
-#| msgid "Update PO files to match POT (msgmerge)"
 msgid "Update POT file (xgettext)"
-msgstr "อัปเดตไฟล์ PO ให้ตรงกับ POT (msgmerge)"
+msgstr "อัปเดตไฟล์ POT (xgettext)"
 
 msgid "Updates the gettext template using xgettext on selected source files."
 msgstr ""
@@ -5821,10 +5698,10 @@ msgid "The Vue I18n formatting does not match source."
 msgstr "การจัดรูปแบบ Vue I18n ไม่ตรงกับต้นฉบับ"
 
 msgid "Automattic components formatting"
-msgstr "การจัดรูปแบบส่วนประกอบ Automattic"
+msgstr "การจัดรูปแบบคอมโพเนนต์ Automattic"
 
 msgid "The Automattic components' placeholders do not match the source."
-msgstr "ตัวยึดตำแหน่งของส่วนประกอบ Automattic ไม่ตรงกับต้นฉบับ"
+msgstr "ตัวยึดตำแหน่งของคอมโพเนนต์ Automattic ไม่ตรงกับต้นฉบับ"
 
 msgid "Multiple unnamed variables"
 msgstr "ตัวแปรไม่มีชื่อหลายตัว"
