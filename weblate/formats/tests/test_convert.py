@@ -746,10 +746,10 @@ class ConverterTemplatePathTest(SimpleTestCase):
                     raise ValidationError(msg)
                 return filename
 
-            template = PlainTextFormat(
+            template: TranslationFormat = PlainTextFormat(
                 str(source), is_template=True, file_validator=validate
             )
-            translated = PlainTextFormat(
+            translated: TranslationFormat = PlainTextFormat(
                 str(target), template_store=template, file_validator=validate
             )
             source.unlink()
