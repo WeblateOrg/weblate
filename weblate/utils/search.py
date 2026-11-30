@@ -1726,6 +1726,8 @@ def unit_query_without_duplicates(query: Q, annotations: dict[str, Expression]) 
 def parse_query(
     text: str, parser: SearchParser = "unit", **context
 ) -> tuple[Q, dict[str, Expression]]:
+    # Returned Q objects are lazy. HTTP and automation callers keep an outer
+    # search_budget_session active while evaluating their querysets.
     try:
         parsed = parse_string(text, parser)
         filters = parser_to_query(parsed, context)

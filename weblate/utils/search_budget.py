@@ -10,10 +10,11 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import wraps
+from math import ceil
 from time import monotonic
 from typing import TYPE_CHECKING, cast
 
-from django.db import connections
+from django.db import connections, transaction
 from django.db.utils import OperationalError
 
 if TYPE_CHECKING:
@@ -27,17 +28,60 @@ SEARCH_REGEX_BUDGET_SECONDS = 5
 class SearchBudgetExceededError(Exception):
     """The database budget for a regex search has expired."""
 
+    def __init__(self) -> None:
+        super().__init__("Regular expression is too complex.")
+
+
+_MISSING = object()
+
+
+def execute_with_local_timeout(
+    connection: BaseDatabaseWrapper,
+    execute: Callable[[str, object, bool, dict[str, object]], object],
+    sql: str,
+    params: object,
+    many: bool,
+    context: dict[str, object],
+    timeout_ms: int,
+) -> object:
+    """Run one statement with a transaction-local PostgreSQL timeout."""
+    # A transaction pins the PostgreSQL backend under PgBouncer pooling.
+    with transaction.atomic(using=connection.alias):
+        # Driver cursors bypass the execute wrapper for housekeeping.
+        with connection.connection.cursor() as cursor:
+            cursor.execute("SHOW statement_timeout")
+            previous = cursor.fetchone()[0]
+            cursor.execute(
+                "SELECT set_config('statement_timeout', %s, true)",
+                (str(timeout_ms),),
+            )
+        result = execute(sql, params, many, context)
+        with connection.connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT set_config('statement_timeout', %s, true)",
+                (previous,),
+            )
+    return result
+
 
 @dataclass
 class SearchBudget:
-    deadline: float | None = None
+    remaining_ms: float | None = None
     expired: bool = False
+    original_cursor_setting: object = _MISSING
 
     def activate(self) -> None:
         if self.expired:
             raise SearchBudgetExceededError
-        if self.deadline is None:
-            self.deadline = monotonic() + SEARCH_REGEX_BUDGET_SECONDS
+        if self.remaining_ms is None:
+            self.remaining_ms = SEARCH_REGEX_BUDGET_SECONDS * 1000
+            settings_dict = connections["default"].settings_dict
+            self.original_cursor_setting = settings_dict.get(
+                "DISABLE_SERVER_SIDE_CURSORS", _MISSING
+            )
+            # A server-side cursor fetches after execute() returns. Use a
+            # client-side cursor so PostgreSQL does the work inside the limit.
+            settings_dict["DISABLE_SERVER_SIDE_CURSORS"] = True
 
     def execute(
         self,
@@ -49,48 +93,41 @@ class SearchBudget:
     ) -> object:
         # Transaction control must remain available after cancellation so
         # Django can roll back the savepoint and recover the connection.
-        if self.deadline is None or sql.lstrip().upper().startswith(
-            ("SAVEPOINT", "ROLLBACK", "RELEASE SAVEPOINT", "COMMIT")
+        if (
+            self.remaining_ms is None
+            or "~" not in sql
+            or sql.lstrip()
+            .upper()
+            .startswith(
+                ("BEGIN", "SAVEPOINT", "ROLLBACK", "RELEASE SAVEPOINT", "COMMIT")
+            )
         ):
             return execute(sql, params, many, context)
 
-        remaining = round((self.deadline - monotonic()) * 1000)
-        if remaining <= 0:
+        if self.expired or self.remaining_ms <= 0:
             self.expired = True
-            self.deadline = None
             raise SearchBudgetExceededError
 
         connection = cast("BaseDatabaseWrapper", context["connection"])
-        # Use the driver cursor so these housekeeping statements do not enter
-        # the execute wrapper recursively. Restore the previous timeout for
-        # pooled connections and unrelated queries.
-        with connection.connection.cursor() as cursor:
-            cursor.execute("SHOW statement_timeout")
-            previous = cursor.fetchone()[0]
-            cursor.execute(
-                "SELECT set_config('statement_timeout', %s, false)", (str(remaining),)
+        started = monotonic()
+        try:
+            result = execute_with_local_timeout(
+                connection,
+                execute,
+                sql,
+                params,
+                many,
+                context,
+                ceil(self.remaining_ms),
             )
-            try:
-                return execute(sql, params, many, context)
-            except OperationalError as error:
-                if getattr(error.__cause__, "sqlstate", None) == "57014":
-                    self.expired = True
-                    self.deadline = None
-                    raise SearchBudgetExceededError from error
-                raise
-            finally:
-                try:
-                    cursor.execute(
-                        "SELECT set_config('statement_timeout', %s, false)",
-                        (previous,),
-                    )
-                except Exception:
-                    # A canceled query can leave an enclosing transaction
-                    # aborted. The enclosing savepoint restores SET on
-                    # rollback. An autocommit connection is discarded if its
-                    # previous setting cannot be restored.
-                    if not connection.in_atomic_block:
-                        connection.close()
+        except OperationalError as error:
+            if getattr(error.__cause__, "sqlstate", None) == "57014":
+                self.expired = True
+                raise SearchBudgetExceededError from error
+            raise
+        finally:
+            self.remaining_ms -= (monotonic() - started) * 1000
+        return result
 
 
 _active_budget: ContextVar[SearchBudget | None] = ContextVar(
@@ -116,11 +153,19 @@ def search_budget_session() -> Generator[SearchBudget, None, None]:
         with connections["default"].execute_wrapper(budget.execute):
             yield budget
     finally:
+        if budget.remaining_ms is not None:
+            settings_dict = connections["default"].settings_dict
+            if budget.original_cursor_setting is _MISSING:
+                settings_dict.pop("DISABLE_SERVER_SIDE_CURSORS", None)
+            else:
+                settings_dict["DISABLE_SERVER_SIDE_CURSORS"] = (
+                    budget.original_cursor_setting
+                )
         _active_budget.reset(token)
 
 
 def with_search_budget[**P, R](function: Callable[P, R]) -> Callable[P, R]:
-    """Keep one budget across parsing and evaluation in non-HTTP callers."""
+    """Keep one budget across a callable's synchronous database work."""
 
     @wraps(function)
     def wrapped(*args: P.args, **kwargs: P.kwargs) -> R:

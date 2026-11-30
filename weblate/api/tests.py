@@ -20248,7 +20248,7 @@ class UnitAPITest(APIBaseTest):
         ) -> object:
             nonlocal timed_out
             if (
-                budget.deadline is not None
+                budget.remaining_ms is not None
                 and "~" in sql
                 and "COUNT(" in sql.upper()
                 and not timed_out
