@@ -269,12 +269,13 @@ def require_email(
         if user and weblate_action == "reset":
             invalidate_reset_codes(user=user)
 
-    if user and user.email:
+    if user:
         # Force validation of new e-mail address
         if backend.name == "email":
             return {"is_new": True}
 
-        return None
+        if user.email:
+            return None
 
     if is_new and not details.get("email"):
         raise AuthResponseError(
