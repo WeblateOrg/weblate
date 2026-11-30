@@ -137,6 +137,7 @@ Weblate 2026.12
 * Rejected component checkout paths that traverse symbolic links within VCS storage.
 * Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
 * Validated App Store metadata destinations before saving or deleting translation files through symlinked directories.
+* Checked unit flag and category creation permissions before validating submitted regex flags.
 * Required project management permission on the current project to change a component path or :ref:`move it to another project <component-project>`.
 
 * Required project management permission to change a component URL through the API and prevented :ref:`case-insensitive slug conflicts <component-slug>` from blocking repository cleanup.

@@ -55,6 +55,7 @@ from drf_standardized_errors.openapi_serializers import ErrorResponse403Serializ
 from rest_framework import parsers, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.fields import empty
 from rest_framework.mixins import CreateModelMixin, DestroyModelMixin, UpdateModelMixin
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -5146,6 +5147,17 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
     queryset = Unit.objects.none()
     serializer_class = UnitWriteSerializer
 
+    def update(self, request: Request, *args, **kwargs):
+        # Model field validation compiles regex flags, so authorize the field
+        # before DRF calls serializer.is_valid().
+        if "extra_flags" in request.data:
+            unit = self.get_object()
+            if not request.user.has_perm("meta:unit.flag", unit.translation):
+                self.permission_denied(
+                    request, "You do not have permission to edit string flags."
+                )
+        return super().update(request, *args, **kwargs)
+
     def get_serializer_class(self):
         """Get correct serializer based on action."""
         if self.action in {"list", "retrieve"}:
@@ -6100,6 +6112,16 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
     serializer_class = CategorySerializer
     lookup_field = "pk"
     request: AuthenticatedRequest  # type: ignore[assignment]
+
+    def create(self, request: Request, *args, **kwargs):
+        # Resolve the project and authorize it before validating check_flags.
+        serializer = self.get_serializer(data=request.data)
+        project = serializer.fields["project"].run_validation(
+            request.data.get("project", empty)
+        )
+        if not request.user.has_perm("project.edit", project):
+            self.permission_denied(request, "Can not manage categories in this project")
+        return super().create(request, *args, **kwargs)
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):

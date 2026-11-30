@@ -98,10 +98,12 @@ from weblate.api.serializers import (
 )
 from weblate.api.tasks import create_translation, remove_translation
 from weblate.api.views import (
+    CategoryViewSet,
     MemoryFilter,
     MemoryViewSet,
     ProjectViewSet,
     TasksViewSet,
+    UnitViewSet,
     locked_for_storage_move,
 )
 from weblate.auth.data import (
@@ -444,6 +446,44 @@ class AuthenticationAPITest(APITestCase):
                         self.assertEqual(user, self.user)
                     else:
                         self.assertFalse(user.is_authenticated)
+
+
+class FlagAuthorizationOrderTest(SimpleTestCase):
+    def test_unit_flags_authorized_before_serializer(self) -> None:
+        view = UnitViewSet()
+        request = SimpleNamespace(
+            data={"extra_flags": 'regex:r"(()){60000}"'}, user=MagicMock()
+        )
+        request.user.has_perm.return_value = False
+        unit = SimpleNamespace(translation=object())
+        with (
+            patch.object(view, "get_object", return_value=unit),
+            patch.object(view, "get_serializer") as serializer,
+            patch.object(view, "permission_denied", side_effect=PermissionDenied),
+            self.assertRaises(PermissionDenied),
+        ):
+            view.update(request)
+        serializer.assert_not_called()
+
+    def test_category_flags_authorized_before_serializer_validation(self) -> None:
+        view = CategoryViewSet()
+        project = object()
+        field = MagicMock()
+        field.run_validation.return_value = project
+        serializer = MagicMock(fields={"project": field})
+        request = SimpleNamespace(
+            data={"project": "project-url", "check_flags": 'regex:r"(()){60000}"'},
+            user=MagicMock(),
+        )
+        request.user.has_perm.return_value = False
+        with (
+            patch.object(view, "get_serializer", return_value=serializer),
+            patch.object(view, "permission_denied", side_effect=PermissionDenied),
+            self.assertRaises(PermissionDenied),
+        ):
+            view.create(request)
+        field.run_validation.assert_called_once_with("project-url")
+        serializer.is_valid.assert_not_called()
 
 
 class APIBaseTest(APITestCase, ReusableComponentTestCase):
