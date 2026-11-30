@@ -165,6 +165,7 @@ Weblate 2026.12
 * Fixed a regular expression denial of service in :ref:`Azure Repos webhooks <code-hosting-azure-repos-notifications>`.
 * Required repository access to set a path for a :ref:`repository-linked screenshot <screenshots>`.
 * Required access to the repository owner before copying a linked component through the REST API.
+* Prevented repository credentials from being copied into new local components.
 * Prevented Gerrit pushes from reading symlinked review configuration outside the checkout or sending credentials to repository-selected hosts.
 * Kept backend errors out of :ref:`task status results <api-tasks>` when cached task metadata is removed during a request.
 * Redacted repository credentials in Libre hosting checklists and component alerts.

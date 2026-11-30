@@ -5149,10 +5149,18 @@ class ComponentCopyTest(APITestCase):
             tempfile.TemporaryDirectory() as source_dir,
             tempfile.TemporaryDirectory() as target_dir,
         ):
-            for filename in (".git/config", "CVS/Root", "messages.po"):
+            for filename in (
+                ".git/config",
+                ".git/hooks/post-checkout",
+                "CVS/Root",
+                "messages.po",
+            ):
                 path = Path(source_dir, filename)
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text("copied", encoding="utf-8")
+                path.write_text("source secret", encoding="utf-8")
+            target_config = Path(target_dir, ".git", "config")
+            target_config.parent.mkdir(parents=True)
+            target_config.write_text("local repository", encoding="utf-8")
             source = SimpleNamespace(
                 full_path=source_dir,
                 repository=SimpleNamespace(
@@ -5169,10 +5177,17 @@ class ComponentCopyTest(APITestCase):
                     cast("Component", target), cast("Component", source)
                 )
             )
-            for filename in (".git/config", "CVS/Root", "messages.po"):
+            self.assertEqual(
+                target_config.read_text(encoding="utf-8"), "local repository"
+            )
+            self.assertFalse(
+                Path(target_dir, ".git", "hooks", "post-checkout").exists()
+            )
+            for filename in ("CVS/Root", "messages.po"):
                 with self.subTest(filename=filename):
                     self.assertEqual(
-                        Path(target_dir, filename).read_text(encoding="utf-8"), "copied"
+                        Path(target_dir, filename).read_text(encoding="utf-8"),
+                        "source secret",
                     )
 
     def test_normalize_local_copy_branch_resets_to_component_branch(self) -> None:
@@ -13373,6 +13388,12 @@ class ComponentAPITest(APIBaseTest):
             contribute_shared_tm=False,
         )
         source = self.create_po(name="source-cross-project", project=source_project)
+        source_config = Path(source.full_path, ".git", "config")
+        with source_config.open("a", encoding="utf-8") as config:
+            config.write(
+                '\n[remote "private-source"]\n'
+                "    url = https://user:source-secret@example.com/private.git\n"
+            )
         translation = source.translation_set.get(language_code="cs")
         unit = translation.unit_set.get(source="Hello, world!\n")
         unit.translate(
@@ -13396,6 +13417,11 @@ class ComponentAPITest(APIBaseTest):
         duplicate = Component.objects.get(
             slug="api-copy-cross-project", project__slug=self.component.project.slug
         )
+        self.assertNotIn(
+            "source-secret",
+            Path(duplicate.full_path, ".git", "config").read_text(encoding="utf-8"),
+        )
+        self.assertTrue(duplicate.repository.has_branch(duplicate.branch))
         duplicated_translation = duplicate.translation_set.get(language_code="cs")
         duplicated_unit = duplicated_translation.unit_set.get(source="Hello, world!\n")
         self.assertEqual(duplicated_unit.target, "Cross-project current translation!\n")
