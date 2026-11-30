@@ -164,6 +164,7 @@ Weblate 2026.12
 * Prevented disclosure of private user fields in :ref:`REST API <api>` forms and of inaccessible workspace UUIDs in project create and update requests.
 * Stopped logging password reset and activation links or invitation tokens in account notification messages.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
+* Limited decompressed Git fetch requests in the :ref:`Git exporter <git-exporter>`.
 
 .. rubric:: Bug fixes
 
