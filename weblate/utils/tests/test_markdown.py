@@ -25,14 +25,17 @@ class MarkdownTestCase(SimpleTestCase):
         started = monotonic()
         self.assertEqual(list(MENTION_RE.finditer("@" * 20_000)), [])
         self.assertLess(monotonic() - started, 1)
+        started = monotonic()
+        self.assertEqual(list(MENTION_RE.finditer(".@+" * 10_000)), [])
+        self.assertLess(monotonic() - started, 1)
         self.assertEqual(
             [
                 match[1]
                 for match in MENTION_RE.finditer(
-                    "@@user @other@example.org @+alice @-alice"
+                    "@@user @other@example.org @+alice @-alice @@.alice"
                 )
             ],
-            ["@@user", "@other@example.org", "@+alice", "@-alice"],
+            ["@@user", "@other@example.org", "@+alice", "@-alice", "@@.alice"],
         )
 
     def test_mention_expansion_is_bounded_and_title_is_data(self) -> None:

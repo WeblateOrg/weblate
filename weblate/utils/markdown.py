@@ -17,6 +17,7 @@ from markdown_it.token import Token
 
 from weblate.accounts.visibility import can_view_profile
 from weblate.auth.models import User
+from weblate.trans.defines import USERNAME_LENGTH
 from weblate.utils.errors import report_error
 
 if TYPE_CHECKING:
@@ -25,7 +26,9 @@ if TYPE_CHECKING:
     from markdown_it.renderer import RendererHTML
     from markdown_it.rules_core import StateCore
 
-MENTION_RE = re.compile(r"(?<![\w@])(@++(?:\w(?:[\w.@+-]*\w)?|[+-][\w.@+-]*\w))")
+MENTION_RE = re.compile(
+    rf"(?<![\w@])(@(?:[\w@+-][\w.@+-]{{0,{USERNAME_LENGTH - 2}}}\w|\w))\b"
+)
 MAX_MENTION_USERS = 100
 MAX_MENTION_LINKS = 100
 HTTP_URL_RE = re.compile(r"^https?://", re.IGNORECASE)
