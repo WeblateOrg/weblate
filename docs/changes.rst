@@ -161,6 +161,7 @@ Weblate 2026.12
 * Kept backend errors out of :ref:`task status results <api-tasks>` when cached task metadata is removed during a request.
 * Redacted repository credentials in Libre hosting checklists and component alerts.
 * Prevented disclosure of private user fields in :ref:`REST API <api>` forms and of inaccessible workspace UUIDs in project create and update requests.
+* Stopped logging password reset and activation links or invitation tokens in account notification messages.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
 
 .. rubric:: Bug fixes
