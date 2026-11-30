@@ -1286,7 +1286,8 @@ def _cleanup_stale_repos(
     empty_dir = True
     for path in root.glob("*"):
         if (
-            not path.is_dir()
+            path.is_symlink()
+            or not path.is_dir()
             or (
                 root_is_known_container
                 and path.name.casefold() in MANAGED_VCS_METADATA_DIRS
@@ -1314,10 +1315,10 @@ def _cleanup_stale_repo_child(
 
     try:
         is_link = lookup.component_is_link(parts)
-        if lookup.is_container(parts):
-            return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         if is_link is False:
             return False
+        if lookup.is_container(parts):
+            return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         if not ((path / ".git").exists() or (path / ".hg").exists()):
             return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         return path.stat().st_mtime <= yesterday and _remove_stale_checkout(path, parts)

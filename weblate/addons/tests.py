@@ -12119,6 +12119,17 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                 self.assertTrue(response.context["form"].errors)
 
 
+class CDNFilePathValidationTest(SimpleTestCase):
+    def test_rejects_unsafe_output_names(self) -> None:
+        for filename in (
+            "de/../../victim/title.txt",
+            "/absolute/victim/title.txt",
+            "C:\\victim\\title.txt",
+        ):
+            with self.subTest(filename=filename), self.assertRaises(ValueError):
+                CDNFilesAddon.validate_output_filename(filename)
+
+
 class CDNFilesAddonTest(ViewTestCase):
     def create_component(self):
         return self.create_json_mono()
@@ -12450,6 +12461,27 @@ class CDNFilesAddonTest(ViewTestCase):
             addon.publish_files(self.component)
         copy_file.assert_not_called()
         self.assertEqual(manifest.read_bytes(), previous)
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_publish_rejects_unsafe_output_name(self) -> None:
+        addon = CDNFilesAddon.create(
+            acting_user=get_test_actor(self), component=self.component, configuration={}
+        )
+        with (
+            patch.object(
+                addon,
+                "get_output_filename",
+                return_value="de/../../victim/title.txt",
+            ),
+            patch.object(addon, "copy_cdn_file") as copy_file,
+            self.assertRaises(ValueError),
+        ):
+            addon.publish_files(self.component)
+        copy_file.assert_not_called()
+
+        addon.publish_files(self.component)
+        self.assert_manifest(addon, {"en": ["en.json"], "cs": ["cs.json"]})
 
     @tempdir_setting("LOCALIZE_CDN_PATH")
     @override_settings(LOCALIZE_CDN_URL="http://localhost/")

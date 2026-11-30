@@ -49,6 +49,7 @@ from django.test.utils import CaptureQueriesContext, modify_settings, override_s
 from django.urls import Resolver404, resolve, reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from drf_spectacular.validation import validate_schema
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.request import Request
 from rest_framework.test import APIClient, APIRequestFactory, APITestCase
 from weblate_language_data.languages import LANGUAGES
@@ -95,7 +96,13 @@ from weblate.api.serializers import (
     RepoOperations,
 )
 from weblate.api.tasks import create_translation, remove_translation
-from weblate.api.views import MemoryFilter, MemoryViewSet, ProjectViewSet, TasksViewSet
+from weblate.api.views import (
+    MemoryFilter,
+    MemoryViewSet,
+    ProjectViewSet,
+    TasksViewSet,
+    locked_for_storage_move,
+)
 from weblate.auth.data import (
     ROLES,
     SELECTION_ALL,
@@ -7984,6 +7991,48 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
             request={"slug": "new-slug"},
         )
         self.assertEqual(response.data["slug"], "new-slug")
+
+    def test_patch_slug_repository_locked(self) -> None:
+        lock_error = WeblateLockTimeoutError(
+            "repository locked", lock=self.component.repository.lock.lock_object
+        )
+        with patch.object(RepositoryLock, "__enter__", side_effect=lock_error):
+            # Changes not moving the storage do not need the repository
+            self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                superuser=True,
+                format="json",
+                request={"web": "https://example.com/"},
+            )
+            response = self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                superuser=True,
+                code=423,
+                format="json",
+                request={"slug": "new-slug"},
+            )
+        self.assertEqual(response.data["errors"][0]["code"], "repository-locked")
+        project = Project.objects.get(pk=self.component.project.pk)
+        self.assertEqual(project.web, "https://example.com/")
+        self.assertEqual(project.slug, "test")
+
+    def test_storage_move_refreshes_path_after_lock(self) -> None:
+        project = Project.objects.get(pk=self.project.pk)
+        original_path = project.full_path
+        Project.objects.filter(pk=project.pk).update(slug="moved-while-waiting")
+        serializer = SimpleNamespace(
+            instance=project, validated_data={"slug": "requested-slug"}
+        )
+        try:
+            with locked_for_storage_move(serializer, ("slug",)):
+                self.assertEqual(project.slug, "moved-while-waiting")
+                self.assertNotEqual(project.full_path, original_path)
+        finally:
+            Project.objects.filter(pk=project.pk).update(slug="test")
 
     def test_patch_translation_memory_settings(self) -> None:
         response = self.do_request(
@@ -25188,6 +25237,77 @@ class CategoryAPITest(APIBaseTest):
             superuser=True,
             request={"slug": "test-unused"},
         )
+
+    def test_rename_repository_locked(self) -> None:
+        response = self.api_create_category()
+        category = Category.objects.get(pk=response.data["id"])
+        Component.objects.filter(pk=self.component.pk).update(category=category)
+        lock_error = WeblateLockTimeoutError(
+            "repository locked", lock=self.component.repository.lock.lock_object
+        )
+        with patch.object(RepositoryLock, "__enter__", side_effect=lock_error):
+            # Changes not moving the storage do not need the repository
+            self.do_request(
+                response.data["url"],
+                method="patch",
+                superuser=True,
+                request={"name": "Renamed category"},
+            )
+            response = self.do_request(
+                response.data["url"],
+                method="patch",
+                superuser=True,
+                request={"slug": "locked-category"},
+                code=423,
+            )
+        self.assertEqual(response.data["errors"][0]["code"], "repository-locked")
+        category.refresh_from_db()
+        self.assertEqual(category.name, "Renamed category")
+        self.assertEqual(category.slug, "category-test")
+
+    def test_storage_move_refreshes_target_project_after_lock(self) -> None:
+        category = Category.objects.get(pk=self.api_create_category().data["id"])
+        target = Project.objects.create(name="Destination", slug="destination")
+        serializer = CategorySerializer(instance=category)
+        serializer._validated_data = {"project": target}  # ruff: ignore[private-member-access]
+        Project.objects.filter(pk=target.pk).update(slug="renamed-destination")
+
+        with locked_for_storage_move(serializer, ("slug", "project", "category")):
+            self.assertEqual(
+                serializer.validated_data["project"].slug, "renamed-destination"
+            )
+
+    def test_storage_move_revalidates_parent_after_lock(self) -> None:
+        category = Category.objects.get(pk=self.api_create_category().data["id"])
+        parent = Category.objects.create(
+            project=self.project, name="Parent", slug="parent"
+        )
+        target = Project.objects.create(name="Destination", slug="destination")
+        serializer = CategorySerializer(instance=category)
+        serializer._validated_data = {"category": parent}  # ruff: ignore[private-member-access]
+        Category.objects.filter(pk=category.pk).update(project=target)
+
+        with (
+            self.assertRaises(DRFValidationError) as error,
+            locked_for_storage_move(serializer, ("slug", "project", "category")),
+        ):
+            self.fail("Cross-project parent should be rejected")
+        self.assertIn("category", error.exception.detail)
+
+    def test_storage_move_reports_plain_validation_error(self) -> None:
+        category = Category.objects.get(pk=self.api_create_category().data["id"])
+        serializer = CategorySerializer(instance=category)
+        serializer._validated_data = {"slug": "renamed"}  # ruff: ignore[private-member-access]
+        Category.objects.filter(pk=category.pk).update(
+            enforced_checks=["unsupported-check"]
+        )
+
+        with (
+            self.assertRaises(DRFValidationError) as error,
+            locked_for_storage_move(serializer, ("slug", "project", "category")),
+        ):
+            self.fail("Invalid enforced checks should be rejected")
+        self.assertIn("Unsupported enforced check", str(error.exception.detail))
 
     def test_component(self) -> None:
         response = self.api_create_category()
