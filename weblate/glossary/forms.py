@@ -107,8 +107,9 @@ class TermForm(NewBilingualGlossaryUnitForm, forms.ModelForm):
             self.fields["terminology"].initial = True
 
         if self.unit.translation.is_source:
-            self.fields["target"].required = False
-            self.fields["target"].widget = forms.HiddenInput()
+            self.fields["target"] = forms.CharField(
+                required=False, widget=forms.HiddenInput()
+            )
 
     def clean(self) -> None:
         self.translation = cast("Translation", self.cleaned_data.get("translation"))

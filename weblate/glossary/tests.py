@@ -1004,7 +1004,7 @@ class GlossaryTest(ReusableViewTestCase):
             },
         )
         content = response.json()
-        self.assertEqual(content["responseCode"], expected_status)
+        self.assertEqual(content["responseCode"], expected_status, content)
 
     def test_add(self) -> None:
         """Test for adding term from translate page."""
