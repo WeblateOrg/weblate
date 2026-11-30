@@ -1449,6 +1449,9 @@ class TasksTest(ReusableComponentTestCase):
             self.assertTrue((victim / ".git").is_dir())
 
     def test_cleanup_stale_repos_component_wins_over_category_collision(self) -> None:
+        category_path = Path(self.project.full_path) / self.component.slug.upper()
+        if category_path.exists() and category_path.samefile(self.component.full_path):
+            self.skipTest("Case-insensitive filesystem cannot represent this collision")
         Category.objects.create(
             project=self.project,
             name="Case collision",
