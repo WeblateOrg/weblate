@@ -2067,6 +2067,20 @@ In Docker, configure this using the
 
    :ref:`projectbackup`
 
+.. setting:: PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+
+PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+------------------------------------------
+
+Limits the estimated size of Python objects created from JSON files in an
+imported project backup. Defaults to 536870912 bytes (512 MiB). Each JSON value
+is charged 64 bytes before parsing, across all JSON files in the archive.
+Punctuation inside strings is excluded. This limit is separate from the ZIP
+size limit and can be increased for unusually large projects.
+
+In Docker, configure this using the
+``WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`` environment variable.
+
 .. setting:: PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
 
 PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE

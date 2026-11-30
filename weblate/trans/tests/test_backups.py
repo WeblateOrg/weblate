@@ -150,6 +150,47 @@ def resolve_private_example(host, *args, **kwargs):
     return [(0, 0, 0, "", (address, 443))]
 
 
+class BackupJsonLimitTest(SimpleTestCase):
+    @staticmethod
+    def make_archive(payloads: dict[str, bytes]) -> ZipFile:
+        buffer = BytesIO()
+        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+            for name, payload in payloads.items():
+                archive.writestr(name, payload)
+        buffer.seek(0)
+        return ZipFile(buffer)
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=1024)
+    def test_many_small_values_rejected_before_json_load(self) -> None:
+        with self.make_archive({"weblate-backup.json": b"[" + b"{}," * 100}) as archive:
+            with (
+                patch("weblate.trans.backups.json.load") as load,
+                self.assertRaisesRegex(ValueError, "too many JSON values"),
+            ):
+                ProjectBackup().load_json(archive, "weblate-backup.json")
+            load.assert_not_called()
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=1024)
+    def test_string_punctuation_does_not_count(self) -> None:
+        values = ["[{," * 1000, '"[{,']
+        for encoding in ("utf-8", "utf-16", "utf-32"):
+            with self.subTest(encoding=encoding):
+                payload = json.dumps(values).encode(encoding)
+                with self.make_archive({"weblate-backup.json": payload}) as archive:
+                    self.assertEqual(
+                        ProjectBackup().load_json(archive, "weblate-backup.json"),
+                        values,
+                    )
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=256)
+    def test_budget_shared_by_backup_members(self) -> None:
+        with self.make_archive({"a.json": b"[{},{}]", "b.json": b"[{},{}]"}) as archive:
+            backup = ProjectBackup()
+            self.assertEqual(backup.load_json(archive, "a.json"), [{}, {}])
+            with self.assertRaisesRegex(ValueError, "too many JSON values"):
+                backup.load_json(archive, "b.json")
+
+
 class BackupSettingCoverageTest(SimpleTestCase):
     def test_backup_setting_coverage(self) -> None:
         """Ensure newly introduced editable settings are not silently omitted."""
