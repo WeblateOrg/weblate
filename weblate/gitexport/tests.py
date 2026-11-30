@@ -329,6 +329,40 @@ class GitExportTest(ReusableViewTestCase):
         self.assertEqual(response.status_code, 204)
         self.assertEqual(wrapper_class.call_args.kwargs["body"], payload)
 
+    def test_compressed_upload_pack_accepts_concatenated_members(self) -> None:
+        payload = b"0000"
+        with (
+            patch("weblate.gitexport.views.is_shallow_checkout", return_value=False),
+            patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class,
+        ):
+            wrapper_class.return_value.get_response.return_value = HttpResponse(
+                status=204
+            )
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"00") + gzip.compress(b"00"),
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(wrapper_class.call_args.kwargs["body"], payload)
+
+    def test_compressed_upload_pack_limits_all_members(self) -> None:
+        with (
+            patch("weblate.gitexport.views.MAX_GIT_REQUEST_BODY_SIZE", 1024),
+            patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class,
+        ):
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"0" * 600) + gzip.compress(b"0" * 425),
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 413)
+        wrapper_class.assert_not_called()
+
     def test_compressed_upload_pack_rejects_expansion(self) -> None:
         with (
             patch("weblate.gitexport.views.MAX_GIT_REQUEST_BODY_SIZE", 1024),
@@ -653,6 +687,22 @@ class GitExportTest(ReusableViewTestCase):
         )
         self.assertTrue(response.content.endswith(b"0000"))
         self.assertNotIn(b"user:secret@", response.content)
+
+    def test_missing_revision_precheck_reads_compressed_body(self) -> None:
+        self.mark_component_shallow()
+        body = pkt_line(b"want deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\n") + b"0000"
+        response = self.client.generic(
+            "POST",
+            self.get_git_url(path="git-upload-pack"),
+            gzip.compress(body),
+            CONTENT_TYPE="application/x-git-upload-pack-request",
+            HTTP_CONTENT_ENCODING="gzip",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"ERR The requested revision is not available", response.content)
+        self.assertEqual(
+            response["Content-Type"], "application/x-git-upload-pack-result"
+        )
 
     def test_missing_have_does_not_short_circuit_upload_pack(self) -> None:
         self.mark_component_shallow()

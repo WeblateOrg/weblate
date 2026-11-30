@@ -76,19 +76,32 @@ def decode_request_body(body: bytes, content_encoding: str) -> bytes:
     if encoding not in {"gzip", "x-gzip"}:
         raise InvalidGitRequestBodyError
 
-    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
-    try:
-        decoded = decoder.decompress(body, MAX_GIT_REQUEST_BODY_SIZE + 1)
-        if len(decoded) > MAX_GIT_REQUEST_BODY_SIZE or decoder.unconsumed_tail:
+    remaining = body
+    decoded_parts = []
+    decoded_size = 0
+    while True:
+        decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            decoded = decoder.decompress(
+                remaining, MAX_GIT_REQUEST_BODY_SIZE + 1 - decoded_size
+            )
+            if decoded_size + len(decoded) > MAX_GIT_REQUEST_BODY_SIZE:
+                raise GitRequestBodyTooLargeError
+            decoded += decoder.flush(
+                MAX_GIT_REQUEST_BODY_SIZE + 1 - decoded_size - len(decoded)
+            )
+        except zlib.error as error:
+            raise InvalidGitRequestBodyError from error
+        decoded_size += len(decoded)
+        if decoded_size > MAX_GIT_REQUEST_BODY_SIZE or decoder.unconsumed_tail:
             raise GitRequestBodyTooLargeError
-        decoded += decoder.flush(MAX_GIT_REQUEST_BODY_SIZE + 1 - len(decoded))
-    except zlib.error as error:
-        raise InvalidGitRequestBodyError from error
-    if len(decoded) > MAX_GIT_REQUEST_BODY_SIZE:
-        raise GitRequestBodyTooLargeError
-    if not decoder.eof or decoder.unused_data:
-        raise InvalidGitRequestBodyError
-    return decoded
+        if not decoder.eof:
+            raise InvalidGitRequestBodyError
+        decoded_parts.append(decoded)
+        remaining = decoder.unused_data
+        if not remaining:
+            break
+    return b"".join(decoded_parts)
 
 
 def response_authenticate():
