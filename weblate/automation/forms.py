@@ -25,6 +25,7 @@ from weblate.automation.operations import get_operation
 from weblate.automation.ui import editor_context
 from weblate.utils.bulk_regex import regex_session
 from weblate.utils.forms import ContextDiv, QueryField
+from weblate.utils.search_budget import with_search_budget
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, MutableMapping
@@ -43,6 +44,7 @@ def target_object(instance: Addon) -> Component | Project | None:
 
 
 @regex_session()
+@with_search_budget
 def validate_operations(
     workflow: dict[str, Any], obj: Component | Project | None
 ) -> dict[str, Any]:

@@ -204,6 +204,7 @@ from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.pii import mask_email
 from weblate.utils.ratelimit import RateLimitHttpRequest
 from weblate.utils.render import render_repository_template
+from weblate.utils.search_budget import SearchBudget, SearchBudgetExceededError
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -232,6 +233,7 @@ from weblate.vcs.github import GitHubInstallation
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from unittest.mock import Mock
 
     from weblate.trans.tests.test_views import ComponentTestCase
@@ -20232,6 +20234,38 @@ class UnitAPITest(APIBaseTest):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("Regular expression is too complex", str(response.data))
+
+    def test_list_units_handles_database_regex_timeout(self) -> None:
+        timed_out = False
+
+        def fail_active_regex(
+            budget: SearchBudget,
+            execute: Callable[[str, object, bool, dict[str, object]], object],
+            sql: str,
+            params: object,
+            many: bool,
+            context: dict[str, object],
+        ) -> object:
+            nonlocal timed_out
+            if (
+                budget.deadline is not None
+                and "~" in sql
+                and "COUNT(" in sql.upper()
+                and not timed_out
+            ):
+                timed_out = True
+                raise SearchBudgetExceededError
+            return execute(sql, params, many, context)
+
+        with patch(
+            "weblate.utils.search_budget.SearchBudget.execute", fail_active_regex
+        ):
+            response = self.client.get(
+                reverse("api:unit-list"), {"q": 'source:r"hello"'}
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(timed_out)
+        self.assertIn("Regular expression is too complex", response.content.decode())
 
     def test_list_units_related_filter_visibility(self) -> None:
         unit = self.component.translation_set.get(language_code="cs").unit_set.get(
