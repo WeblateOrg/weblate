@@ -5,16 +5,14 @@
 from __future__ import annotations
 
 from time import monotonic
-
-from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
 from weblate.checks.base import Highlight
 from weblate.checks.utils import (
-    _get_markup_tag,
     MAX_RST_HIGHLIGHT_LENGTH,
+    _get_markup_tag,
     highlight_pygments,
     highlight_string,
     replace_highlighted,
