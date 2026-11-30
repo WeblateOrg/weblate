@@ -194,3 +194,17 @@ class TeamAdminInvitationTest(TestCase):
                 {"invitation": invitation, "site_title": "Weblate"},
             ),
         )
+
+    def test_invitation_token_is_only_in_mail(self) -> None:
+        invitation = self.create_invitation()
+
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            patch("weblate.accounts.notifications.queue_mails") as queue,
+        ):
+            invitation.send_email()
+
+        logged = "\n".join(logs.output)
+        self.assertIn("sending notification invite on invitation for", logged)
+        self.assertNotIn(str(invitation.uuid), logged)
+        self.assertIn(str(invitation.uuid), queue.call_args.args[0][0]["body"])
