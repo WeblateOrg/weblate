@@ -2072,11 +2072,13 @@ In Docker, configure this using the
 PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
 ------------------------------------------
 
-Limits the estimated size of Python objects created from JSON files in an
-imported project backup. Defaults to 536870912 bytes (512 MiB). Each JSON value
-is charged 64 bytes before parsing, across all JSON files in the archive.
-Punctuation inside strings is excluded. This limit is separate from the ZIP
-size limit and can be increased for unusually large projects.
+Limits estimated memory use while parsing JSON files in an imported project
+backup. Defaults to 1073741824 bytes (1 GiB). Before parsing, Weblate charges
+twice the JSON source size, 256 bytes per object opening, and 64 bytes per
+string, array opening, member separator, or element separator. Punctuation
+inside strings is excluded. The charges accumulate across JSON files in the
+archive. This limit is separate from the ZIP size limit and can be increased
+for unusually large projects.
 
 In Docker, configure this using the
 ``WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`` environment variable.

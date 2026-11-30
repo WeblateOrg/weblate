@@ -352,6 +352,8 @@ class ProjectBackup:
         defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
     )
     MAX_JSON_OBJECT_SIZE = defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+    JSON_OBJECT_OVERHEAD = 256
+    JSON_VALUE_OVERHEAD = 64
 
     def __init__(self, filename: str = "", *, fileio: BinaryIO | None = None) -> None:
         self.data: dict[str, Any] = {}
@@ -1441,8 +1443,10 @@ class ProjectBackup:
             decoder = codecs.getincrementaldecoder(json.detect_encoding(prefix))()
             chunk = prefix
             while chunk:
-                # A container opening or separator introduces at most one value.
-                # Ignore punctuation within strings, including across chunks.
+                # json.load keeps decoded source and parsed objects at once.
+                # Charge strings, containers and object members separately;
+                # ignore punctuation inside strings, including across chunks.
+                size += 2 * len(chunk)
                 for character in decoder.decode(chunk):
                     if quoted:
                         if escaped:
@@ -1453,11 +1457,14 @@ class ProjectBackup:
                             quoted = False
                     elif character == '"':
                         quoted = True
-                    elif character in ",{[":
-                        size += 64
+                        size += self.JSON_VALUE_OVERHEAD
+                    elif character == "{":
+                        size += self.JSON_OBJECT_OVERHEAD
+                    elif character in "[,:":
+                        size += self.JSON_VALUE_OVERHEAD
                 if size > limit:
                     raise ZipSafetyError(
-                        gettext("The project backup contains too many JSON values.")
+                        gettext("The project backup JSON exceeds the memory limit.")
                     )
                 chunk = handle.read(1024 * 1024)
             decoder.decode(b"", final=True)
