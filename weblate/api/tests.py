@@ -10786,6 +10786,85 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
 
 
 class ComponentCheckoutAPITest(APIBaseTest):
+    def test_component_copy_rejects_symlinked_destination(self) -> None:
+        path = Path(self.project.full_path, "symlinked-copy")
+        path.symlink_to(self.component.full_path, target_is_directory=True)
+
+        response = self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=400,
+            superuser=True,
+            format="json",
+            request={
+                "name": "Symlinked copy",
+                "slug": path.name,
+                "from_component": self.component.pk,
+            },
+        )
+        self.assertEqual(response.data["errors"][0]["attr"], "slug")
+        self.assertTrue(path.is_symlink())
+        self.assertFalse(Component.objects.filter(slug=path.name).exists())
+
+    def test_uploaded_component_rejects_symlinked_destination(self) -> None:
+        for upload_field, fixture, file_format in (
+            ("docfile", TEST_DOC, "html"),
+            ("zipfile", TEST_ZIP, "po"),
+        ):
+            with self.subTest(upload_field=upload_field):
+                slug = f"symlinked-{upload_field}"
+                path = Path(self.project.full_path, slug)
+                path.symlink_to(self.component.full_path, target_is_directory=True)
+                with open(fixture, "rb") as handle:
+                    response = self.do_request(
+                        "api:project-components",
+                        self.project_kwargs,
+                        method="post",
+                        code=400,
+                        superuser=True,
+                        request={
+                            upload_field: handle,
+                            "name": "Symlinked component",
+                            "slug": slug,
+                            "file_format": file_format,
+                            "new_lang": "none",
+                            **(
+                                {"filemask": "*.po", "new_base": "project.pot"}
+                                if upload_field == "zipfile"
+                                else {}
+                            ),
+                        },
+                    )
+                self.assertEqual(response.data["errors"][0]["attr"], "slug")
+                self.assertTrue(path.is_symlink())
+
+    def test_remote_component_create_rejects_symlinked_destination(self) -> None:
+        self.grant_perm_to_user("project.edit", project=self.project)
+        self.user.clear_permissions_cache()
+        path = Path(self.project.full_path, "symlinked-component")
+        path.symlink_to(self.component.full_path, target_is_directory=True)
+
+        with patch("weblate.vcs.git.GitRepository._clone") as clone:
+            response = self.do_request(
+                "api:project-components",
+                self.project_kwargs,
+                method="post",
+                code=400,
+                request={
+                    "name": "Symlinked component",
+                    "slug": path.name,
+                    "vcs": "git",
+                    "repo": self.format_test_repo_url(self.git_repo_path),
+                    "filemask": "po/*.po",
+                    "file_format": "po",
+                    "new_lang": "none",
+                },
+            )
+        clone.assert_not_called()
+        self.assertEqual(response.data["errors"][0]["attr"], "slug")
+        self.assertTrue(path.is_symlink())
+
     def test_failed_checkout_validation_preserves_new_category_path(self) -> None:
         component = Component(project=self.project, slug="new-category")
         path = Path(component.full_path)

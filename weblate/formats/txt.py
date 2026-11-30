@@ -143,7 +143,7 @@ class MultiParser(BaseStore):
         return result
 
     def get_filename(self, name):
-        return os.path.join(self.base, name)
+        return self.file_validator(os.path.join(self.base, name))
 
 
 class AppStoreParser(MultiParser):

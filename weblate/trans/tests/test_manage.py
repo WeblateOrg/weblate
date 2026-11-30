@@ -944,6 +944,59 @@ class RenameTest(ViewTestCase):
             Component.objects.get(pk=self.component.pk).project, destination
         )
 
+    def test_component_move_requires_source_project_edit(self) -> None:
+        destination = Project.objects.create(name="Destination", slug="destination")
+        destination.add_user(self.user, "Administration")
+        team = Group.objects.create(
+            name="Sitewide component administrators",
+            project_selection=SELECTION_MANUAL,
+            language_selection=SELECTION_ALL,
+        )
+        team.roles.add(Role.objects.get(name="Administration"))
+        team.components.add(self.component)
+        self.user.groups.add(team)
+        self.assertTrue(self.user.has_perm("component.edit", self.component))
+        self.assertFalse(self.user.has_perm("project.edit", self.project))
+        self.assertTrue(self.user.has_perm("project.edit", destination))
+
+        url = reverse("rename", kwargs=self.kw_component)
+        response = self.client.get(self.component.get_absolute_url())
+        self.assertContains(response, f'action="{url}"')
+        response = self.client.post(
+            url,
+            {
+                "project": self.project.pk,
+                "slug": self.component.slug,
+                "name": "Renamed component",
+            },
+        )
+        self.assertRedirects(response, self.component.get_absolute_url())
+        self.assertEqual(
+            Component.objects.get(pk=self.component.pk).name, "Renamed component"
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "project": destination.pk,
+                "slug": self.component.slug,
+                "name": "Renamed component",
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+        response = self.client.post(
+            url,
+            {
+                "project": self.project.pk,
+                "slug": "changed",
+                "name": "Renamed component",
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            Component.objects.get(pk=self.component.pk).project, self.project
+        )
+
     def test_rename_invalid(self) -> None:
         url = self.component.get_absolute_url()
         Component.objects.filter(pk=self.component.id).update(filemask="invalid/*.po")

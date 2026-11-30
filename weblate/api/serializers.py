@@ -93,6 +93,7 @@ from weblate.trans.inherited_settings import (
     INHERITABLE_COMPONENT_SETTINGS,
     apply_create_inheritance_defaults,
 )
+from weblate.trans.mixins import RepositoryPathError
 from weblate.trans.models import (
     Alert,
     Announcement,
@@ -2638,9 +2639,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
         self, component: Component
     ) -> Generator[None, None, None]:
         """Clean up a checkout created by failed remote repository validation."""
-        parent = component.category or component.project
-        path = os.path.join(parent.full_path, component.slug)
-        with component.repository.lock.hold_before_recovery():
+        try:
+            parent = component.category or component.project
+            path = os.path.join(parent.full_path, component.slug)
+            repository = component.repository
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
+        with repository.lock.hold_before_recovery():
             existed = os.path.lexists(path) or self.repository_path_is_owned(component)
             try:
                 yield
@@ -2666,6 +2673,14 @@ class ComponentSerializer(RemovableSerializer[Component]):
         self, attrs, instance: Component, docfile, zipfile
     ) -> None:
         instance.clean_unique_together()
+        try:
+            # Resolve before tracking the upload so cleanup cannot fail on this path.
+            # ruff: ignore[useless-expression]
+            instance.full_path
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
         self.track_uploaded_repository(instance)
 
         if docfile is not None:
@@ -2990,6 +3005,14 @@ class ComponentSerializer(RemovableSerializer[Component]):
     def validate_local_from_component_instance(
         instance: Component, source_component: Component
     ) -> None:
+        try:
+            # This creation path skips model validation and its path check.
+            # ruff: ignore[useless-expression]
+            instance.full_path
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
         instance.clean_model_settings()
         validation_instance = copy(instance)
         validation_instance.linked_component = source_component

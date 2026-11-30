@@ -106,6 +106,7 @@ from weblate.trans.mixins import (
     ComponentCategoryMixin,
     LockMixin,
     PathMixin,
+    RepositoryPathError,
 )
 from weblate.trans.models.alert import Alert
 from weblate.trans.models.audit import log_setting_changes, should_track_field
@@ -2174,6 +2175,9 @@ class Component(  # ruff: ignore[too-many-public-methods]
         component_names = {component.name for component in project.child_components}
         component_slugs = {component.slug for component in project.child_components}
         if "Glossary" in component_names or "glossary" in component_slugs:
+            return
+        # Categories share the URL slugs and repository paths with components
+        if project.category_set.filter(category=None, slug__iexact="glossary").exists():
             return
 
         # Create glossary component
@@ -5907,7 +5911,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
                         {setting: self.LINKED_REPOSITORY_SETTING_MESSAGE}
                     )
         # Make sure we are not using stale link even if link is not present.
-        self.refresh_linked_component()
+        try:
+            self.refresh_linked_component()
+        except RepositoryPathError as error:
+            raise ValidationError(
+                {"slug": gettext("Repository path for this component is not valid.")}
+            ) from error
 
     def clean_lang_codes(self, matches: list[str]) -> None:
         """Validate that there are no double language codes."""
@@ -6432,8 +6441,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
         - validation fetches repository
         - it tries to find translation files and checks that they are valid
         """
-        self.clean_model_settings()
         try:
+            self.clean_model_settings()
             self._clean_repository_settings()
         except FileMaskTimeoutError as error:
             report_error(
@@ -6445,6 +6454,10 @@ class Component(  # ruff: ignore[too-many-public-methods]
                         "The file mask is too complex and took too long to evaluate."
                     )
                 }
+            ) from error
+        except RepositoryPathError as error:
+            raise ValidationError(
+                {"slug": gettext("Repository path for this component is not valid.")}
             ) from error
 
     def can_validate_repository_compatibility(self, old: Component | None) -> bool:
