@@ -33,6 +33,7 @@ from rest_framework.authtoken.models import Token
 from social_core.backends.email import EmailAuth
 from social_core.backends.gitea import GiteaOAuth2
 from social_core.pipeline.social_auth import social_names
+from social_core.utils import PARTIAL_TOKEN_SESSION_NAME
 from social_django.models import Code, DjangoStorage, Partial, UserSocialAuth
 
 from weblate.accounts.captcha import solve_altcha
@@ -697,6 +698,7 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
             "backend": "email",
             "uid": "unused@example.net",
             "user_pk": self.user.pk,
+            "partial_token": "pending-token",
         }
         session = self.client.session
         session["reauthenticate"] = {**association, "backend_verbose": "E-mail"}
@@ -729,9 +731,12 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
                 "backend": "email",
                 "uid": "other-unused@example.net",
                 "user_pk": self.owner.pk,
+                "partial_token": "pending-token",
             }
         }
         strategy = SimpleNamespace(request=SimpleNamespace(session=session))
+        current_partial = SimpleNamespace(token="pending-token")
+        session[PARTIAL_TOKEN_SESSION_NAME] = "pending-token"
 
         response = reauthenticate.__wrapped__(
             strategy,
@@ -740,6 +745,7 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
             None,
             "unused@example.net",
             "activation",
+            current_partial,
         )
         self.assertEqual(response.url, reverse("confirm"))
         self.assertEqual(session["reauthenticate"]["user_pk"], self.user.pk)
@@ -749,6 +755,22 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
             "backend": "email",
             "uid": "unused@example.net",
             "user_pk": self.user.pk,
+            "partial_token": "old-token",
+        }
+        response = reauthenticate.__wrapped__(
+            strategy,
+            backend,
+            self.user,
+            None,
+            "unused@example.net",
+            "activation",
+            current_partial,
+        )
+        self.assertEqual(response.url, reverse("confirm"))
+        self.assertNotIn("reauthenticate_done", session)
+        session["reauthenticate_done"] = {
+            key: session["reauthenticate"][key]
+            for key in ("backend", "uid", "user_pk", "partial_token")
         }
         self.assertIsNone(
             reauthenticate.__wrapped__(
@@ -758,6 +780,7 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
                 None,
                 "unused@example.net",
                 "activation",
+                current_partial,
             )
         )
         self.assertNotIn("reauthenticate_done", session)
@@ -768,6 +791,7 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
             None,
             "unused@example.net",
             "activation",
+            current_partial,
         )
         self.assertEqual(response.url, reverse("confirm"))
 
