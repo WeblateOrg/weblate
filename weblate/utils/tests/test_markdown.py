@@ -10,10 +10,38 @@ from unittest.mock import patch
 from django.test import SimpleTestCase, TestCase
 
 from weblate.auth.models import User
-from weblate.utils.markdown import MAX_MENTION_USERS, get_mention_users, render_markdown
+from weblate.utils.markdown import (
+    MAX_MENTION_LINKS,
+    MAX_MENTION_USERS,
+    MENTION_RE,
+    get_mention_users,
+    render_markdown,
+)
 
 
 class MarkdownTestCase(SimpleTestCase):
+    def test_mention_scan_handles_long_at_run(self) -> None:
+        self.assertEqual(list(MENTION_RE.finditer("@" * 20_000)), [])
+        self.assertEqual(
+            [match[1] for match in MENTION_RE.finditer("@@user @other@example.org")],
+            ["@@user", "@other@example.org"],
+        )
+
+    def test_mention_expansion_is_bounded_and_title_is_data(self) -> None:
+        mentioned = User(username="testuser", full_name='Name "](/evil)')
+        with (
+            patch("weblate.utils.markdown.get_mention_users", return_value=[mentioned]),
+            patch("weblate.utils.markdown.can_view_profile", return_value=True),
+        ):
+            rendered = render_markdown(
+                " ".join(["@testuser"] * (MAX_MENTION_LINKS + 1))
+            )
+
+        self.assertEqual(rendered.count('href="/user/testuser/"'), MAX_MENTION_LINKS)
+        self.assertNotIn('href="/evil"', rendered)
+        self.assertIn('title="Name &quot;](/evil)"', rendered)
+        self.assertTrue(rendered.endswith(" @testuser</p>\n"))
+
     def test_get_mentions_deduplicated_and_limited(self) -> None:
         mentions = ["@Duplicate", "@DUPLICATE", "@duplicate"]
         mentions.extend(f"@user{index}" for index in range(MAX_MENTION_USERS))

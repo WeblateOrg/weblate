@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
-import html
 import re
 from functools import reduce
 from threading import local
@@ -26,8 +25,9 @@ if TYPE_CHECKING:
     from markdown_it.renderer import RendererHTML
     from markdown_it.rules_core import StateCore
 
-MENTION_RE = re.compile(r"(?<!\w)(@[\w.@+-]+)\b")
+MENTION_RE = re.compile(r"(?<![\w@])(@+\w(?:[\w.@+-]*\w)?)")
 MAX_MENTION_USERS = 100
+MAX_MENTION_LINKS = 100
 HTTP_URL_RE = re.compile(r"^https?://", re.IGNORECASE)
 EMAIL_AUTOLINK_RE = re.compile(r"mailto:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 _parsers = local()
@@ -66,6 +66,8 @@ def _prepare_inline_tokens(tokens: list[Token], state: StateCore) -> list[Token]
         elif token.type == "link_close":
             opening, start = links.pop()
             href = str(opening.attrs.get("href", ""))
+            if title := state.env.get("mention_titles", {}).get(href):
+                opening.attrSet("title", title)
             is_autolink = opening.markup == "autolink"
             if not _allowed_url(href) and not (
                 is_autolink and EMAIL_AUTOLINK_RE.fullmatch(href)
@@ -123,17 +125,21 @@ def render_markdown(text: str, *, viewer: User | AnonymousUser | None = None) ->
     original_text = text
     users = {u.username.lower(): u for u in get_mention_users(text)}
     parts = MENTION_RE.split(text)
+    mention_titles: dict[str, str] = {}
+    linked_mentions = 0
     for pos, part in enumerate(parts):
-        if not part.startswith("@"):
+        if not part.startswith("@") or linked_mentions >= MAX_MENTION_LINKS:
             continue
         user = users.get(part[1:].lower())
         # Formatting would disclose the account even without a profile link.
         if user is not None and can_view_profile(viewer, user):
-            title = html.escape(user.get_visible_name().replace("\\", "\\\\"))
-            parts[pos] = f'**[{part}]({user.get_absolute_url()} "{title}")**'
+            url = user.get_absolute_url()
+            mention_titles[url] = user.get_visible_name()
+            parts[pos] = f"**[{part}]({url})**"
+            linked_mentions += 1
     text = "".join(parts)
     try:
-        rendered = _get_parser().render(text)
+        rendered = _get_parser().render(text, env={"mention_titles": mention_titles})
         # ruff: ignore[suspicious-mark-safe-usage]
         return mark_safe(rendered)
     except Exception:
