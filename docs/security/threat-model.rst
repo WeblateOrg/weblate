@@ -665,6 +665,9 @@ Size and rate assumptions:
 * The Git exporter limits decoded fetch request bodies to 10 MiB before
   invoking Git. Processing within that limit still consumes backend capacity.
   *(documented)* (source: :ref:`git-exporter`)
+* User-supplied search regular expressions have one database execution budget
+  across a request or automation operation. This also bounds PostgreSQL regex
+  compilation and lazy result, count, and pagination queries. *(maintainer)*
 * Project backup imports are bounded by member count, aggregate uncompressed
   size, compressed entry size, minimum ratio size, and compression ratio
   settings. *(documented)* (source: :doc:`/admin/config`)

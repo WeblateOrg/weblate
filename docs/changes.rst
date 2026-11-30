@@ -174,6 +174,7 @@ Weblate 2026.12
 * Stopped logging password reset and activation links or invitation tokens in account notification messages.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
 * Limited decompressed Git fetch requests in the :ref:`Git exporter <git-exporter>`.
+* Limited database execution time for :ref:`search regular expressions <search-strings>`.
 
 * Limited the in-memory objects created while importing :ref:`project backups <projectbackup>`.
 
