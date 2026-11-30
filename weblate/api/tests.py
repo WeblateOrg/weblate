@@ -449,6 +449,18 @@ class AuthenticationAPITest(APITestCase):
 
 
 class FlagAuthorizationOrderTest(SimpleTestCase):
+    def test_non_mapping_unit_body_uses_serializer_validation(self) -> None:
+        view = UnitViewSet()
+        for body in (None, [], "text", 42):
+            with (
+                self.subTest(body=body),
+                patch("rest_framework.mixins.UpdateModelMixin.update") as update,
+                patch.object(view, "get_object") as get_object,
+            ):
+                view.update(SimpleNamespace(data=body))
+                update.assert_called_once()
+                get_object.assert_not_called()
+
     def test_unit_flags_authorized_before_serializer(self) -> None:
         view = UnitViewSet()
         request = SimpleNamespace(
@@ -484,6 +496,31 @@ class FlagAuthorizationOrderTest(SimpleTestCase):
             view.create(request)
         field.run_validation.assert_called_once_with("project-url")
         serializer.is_valid.assert_not_called()
+
+    def test_non_mapping_category_body_uses_serializer_validation(self) -> None:
+        view = CategoryViewSet()
+        for body in (None, [], "text", 42):
+            with (
+                self.subTest(body=body),
+                patch("rest_framework.mixins.CreateModelMixin.create") as create,
+                patch.object(view, "get_serializer") as serializer,
+            ):
+                view.create(SimpleNamespace(data=body))
+                create.assert_called_once()
+                serializer.assert_not_called()
+
+    def test_invalid_category_project_keeps_field_error(self) -> None:
+        view = CategoryViewSet()
+        field = MagicMock()
+        field.run_validation.side_effect = DRFValidationError("Invalid project.")
+        serializer = MagicMock(fields={"project": field})
+        request = SimpleNamespace(data={"project": "invalid"})
+        with (
+            patch.object(view, "get_serializer", return_value=serializer),
+            self.assertRaises(DRFValidationError) as raised,
+        ):
+            view.create(request)
+        self.assertEqual(list(raised.exception.detail), ["project"])
 
 
 class APIBaseTest(APITestCase, ReusableComponentTestCase):

@@ -5150,7 +5150,7 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
     def update(self, request: Request, *args, **kwargs):
         # Model field validation compiles regex flags, so authorize the field
         # before DRF calls serializer.is_valid().
-        if "extra_flags" in request.data:
+        if isinstance(request.data, Mapping) and "extra_flags" in request.data:
             unit = self.get_object()
             if not request.user.has_perm("meta:unit.flag", unit.translation):
                 self.permission_denied(
@@ -6115,10 +6115,15 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
 
     def create(self, request: Request, *args, **kwargs):
         # Resolve the project and authorize it before validating check_flags.
+        if not isinstance(request.data, Mapping):
+            return super().create(request, *args, **kwargs)
         serializer = self.get_serializer(data=request.data)
-        project = serializer.fields["project"].run_validation(
-            request.data.get("project", empty)
-        )
+        try:
+            project = serializer.fields["project"].run_validation(
+                request.data.get("project", empty)
+            )
+        except ValidationError as error:
+            raise ValidationError({"project": error.detail}) from error
         if not request.user.has_perm("project.edit", project):
             self.permission_denied(request, "Can not manage categories in this project")
         return super().create(request, *args, **kwargs)
