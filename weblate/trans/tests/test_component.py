@@ -1284,6 +1284,24 @@ class ComponentTest(RepoTestCase):
         component.push_branch = "branch"
         component.clean()
 
+    @override_settings(
+        GITHUB_CREDENTIALS={"api.github.com": {"username": "test", "token": "token"}}
+    )
+    def test_push_branch_change_revalidates_merge_request_settings(self) -> None:
+        component = self.create_po_push()
+        component.vcs = "github"
+        component.push = "git@github.com:WeblateOrg/test.git"
+        component.push_branch = "translations"
+        component.vcs_params = {"create_merge_request": True}
+        component.save(update_fields=["vcs", "push", "push_branch", "vcs_params"])
+
+        component.push_branch = ""
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Push branch cannot be empty when using pull/merge requests",
+        ):
+            component.clean()
+
     def test_github_app_validation_requires_branch_and_clears_push(self) -> None:
         component = self.create_po()
         component.vcs = "github-app"

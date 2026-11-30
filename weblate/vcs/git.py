@@ -2399,6 +2399,9 @@ class GitMergeRequestBase(GitRepository):
     REQUIRED_CONFIG: ClassVar[set[str]] = {"username", "token"}
     OPTIONAL_CONFIG: ClassVar[set[str]] = {"scheme"}
     fork_configuration_version: ClassVar[int | None] = None
+    supports_nested_slug: ClassVar[bool] = False
+    supports_nested_owner: ClassVar[bool] = False
+    allows_empty_owner: ClassVar[bool] = False
     direct_push_label: ClassVar[StrOrPromise] = gettext_lazy(
         "This will push changes to the upstream repository."
     )
@@ -2537,15 +2540,40 @@ class GitMergeRequestBase(GitRepository):
     def format_url(
         self, scheme: str, hostname: str, owner: str, slug: str, **extra: str
     ) -> str:
+        self.validate_repo_path(owner, slug)
+        # Clone URLs can already contain escapes; normalize once after validation.
+        owner = urllib.parse.unquote(owner)
+        slug = urllib.parse.unquote(slug)
         return self.API_TEMPLATE.format(
             host=hostname,
-            owner=owner,
-            slug=slug,
+            owner=urllib.parse.quote(owner, safe="/"),
+            slug=urllib.parse.quote(slug, safe="/"),
             owner_url=urllib.parse.quote_plus(owner),
             slug_url=urllib.parse.quote_plus(slug),
             scheme=scheme,
             **extra,
         )
+
+    @classmethod
+    def validate_repo_path(cls, owner: str, slug: str) -> None:
+        """Keep repository names inside their expected hosting API path."""
+        for value, nested, allow_empty in (
+            (owner, cls.supports_nested_owner, cls.allows_empty_owner),
+            (slug, cls.supports_nested_slug, False),
+        ):
+            if not value and allow_empty:
+                continue
+            if not value or (not nested and "/" in value):
+                raise RepositoryError(0, "Invalid repository path")
+            for segment in value.split("/"):
+                decoded = urllib.parse.unquote(segment)
+                if (
+                    not segment
+                    or decoded in {".", ".."}
+                    or any(char in decoded for char in "/\\?#;%:")
+                    or any(ord(char) < 32 or ord(char) == 127 for char in decoded)
+                ):
+                    raise RepositoryError(0, "Invalid repository path")
 
     @classmethod
     def validate_configuration(cls) -> list[str]:
@@ -2601,6 +2629,7 @@ class GitMergeRequestBase(GitRepository):
 
     def get_credentials(self) -> GitCredentials:
         scheme, username, password, host, owner, slug = self.parse_repo_url()
+        self.validate_repo_path(owner, slug)
         hostname = self.format_api_host(host).lower()
         credentials = self.get_credentials_by_hostname(hostname)
 
@@ -2753,7 +2782,7 @@ class GitMergeRequestBase(GitRepository):
         self.validate_pull_url()
         if self.component is not None and self.component.push:
             self.validate_push_url()
-        credentials = self.get_credentials()
+        credentials = self.get_credentials() if self.creates_merge_request() else None
         if not self.should_use_fork(branch):
             fork_remote = "origin"
             fork_branch = branch
@@ -2767,13 +2796,18 @@ class GitMergeRequestBase(GitRepository):
                 else (bool(branch) and branch != self.branch),
             )
         else:
+            if credentials is None:
+                raise RepositoryError(0, "Missing merge request credentials")
             fork_remote = credentials["username"]
             self.fork(credentials)
             fork_branch = self.get_fork_branch_name()
             self.push_to_fork(credentials, current_branch, fork_branch)
         if self.creates_merge_request():
             return self.create_pull_request(
-                credentials, current_branch, fork_remote, fork_branch
+                credentials or self.get_credentials(),
+                current_branch,
+                fork_remote,
+                fork_branch,
             )
         return None
 
@@ -3186,6 +3220,7 @@ class AzureDevOpsRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("Azure DevOps pull request")
     api_service_name: ClassVar[str] = "Azure DevOps"
     identifier: ClassVar[str] = "azure_devops"
+    supports_nested_owner: ClassVar[bool] = True
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/{owner}/_apis/git/repositories/{slug}"
     )
@@ -4498,6 +4533,7 @@ class GitLabRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("GitLab merge request")
     api_service_name: ClassVar[str] = "GitLab"
     identifier: ClassVar[str] = "gitlab"
+    supports_nested_slug: ClassVar[bool] = True
     fork_configuration_version: ClassVar[int | None] = 1
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/api/v4/projects/{owner_url}%2F{slug_url}"
@@ -4699,6 +4735,8 @@ class GitLabRepository(GitMergeRequestBase):
 
 
 class PagureRepository(GitMergeRequestBase):
+    supports_nested_slug: ClassVar[bool] = True
+    allows_empty_owner: ClassVar[bool] = True
     name: ClassVar[StrOrPromise] = gettext_lazy("Pagure merge request")
     api_service_name: ClassVar[str] = "Pagure"
     identifier: ClassVar[str] = "pagure"
@@ -4853,6 +4891,14 @@ class BitbucketServerRepository(GitMergeRequestBase):
     push_label: ClassVar[StrOrPromise] = gettext_lazy(
         "This will push changes and create a Bitbucket Data Center pull request."
     )
+
+    def parse_repo_url(
+        self, repo: str | None = None
+    ) -> tuple[str | None, str | None, str | None, str, str, str]:
+        scheme, username, password, host, owner, slug = super().parse_repo_url(repo)
+        if owner == "scm" and "/" in slug:
+            owner, slug = slug.split("/", 1)
+        return scheme, username, password, host, owner, slug
 
     def __init__(
         self,
