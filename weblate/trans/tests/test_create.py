@@ -2278,6 +2278,33 @@ class CreateTest(ViewTestCase):
         self.assertContains(response, "Could not parse uploaded ZIP file.")
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_upload_rejects_symlinked_destination(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        for url, upload_field, fixture in (
+            ("create-component-doc", "docfile", TEST_HTML),
+            ("create-component-zip", "zipfile", TEST_ZIP),
+        ):
+            with self.subTest(upload_field=upload_field):
+                slug = f"symlinked-{upload_field}"
+                path = Path(self.project.full_path, slug)
+                path.symlink_to(self.component.full_path, target_is_directory=True)
+                with open(fixture, "rb") as handle:
+                    response = self.client.post(
+                        reverse(url),
+                        {
+                            upload_field: handle,
+                            "name": "Symlinked component",
+                            "slug": slug,
+                            "project": self.project.pk,
+                            "source_language": get_default_lang(),
+                        },
+                    )
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("slug", response.context["form"].errors)
+                self.assertTrue(path.is_symlink())
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     @override_settings(COMPONENT_ZIP_UPLOAD_MAX_SIZE=1)
     def test_create_zip_too_big(self) -> None:
         self.user.is_superuser = True
