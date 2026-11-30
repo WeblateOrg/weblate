@@ -2809,7 +2809,7 @@ class Invitation(models.Model):
         required_db_vendor = "postgresql"
 
     def __str__(self) -> str:
-        return f"invitation {self.uuid} for {self.user or self.email} to {self.group}"
+        return f"invitation for {self.user or self.email} to {self.group}"
 
     def get_absolute_url(self) -> str:
         return reverse("invitation", kwargs={"pk": self.uuid})

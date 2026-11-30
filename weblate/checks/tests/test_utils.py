@@ -6,11 +6,16 @@ from __future__ import annotations
 
 from time import monotonic
 
+from typing import TYPE_CHECKING
+from unittest.mock import patch
+
 from django.test import SimpleTestCase
 
 from weblate.checks.base import Highlight
 from weblate.checks.utils import (
     _get_markup_tag,
+    MAX_RST_HIGHLIGHT_LENGTH,
+    highlight_pygments,
     highlight_string,
     replace_highlighted,
 )
@@ -39,6 +44,19 @@ class HighlightTestCase(SimpleTestCase):
             start = monotonic()
             self.assertIsNone(_get_markup_tag(highlight))
             self.assertLess(monotonic() - start, 2)
+
+    def test_rst_syntax_skips_costly_lexer_inputs(self) -> None:
+        unit = make_unit(source="RST", flags="rst-text")
+        self.assertEqual(list(highlight_pygments(":" + "\\" * 100, unit)), [])
+        self.assertEqual(
+            list(highlight_pygments("`<" * MAX_RST_HIGHLIGHT_LENGTH, unit)), []
+        )
+        with patch("pygments.lexers.markup.RstLexer") as lexer:
+            self.assertEqual(
+                list(highlight_pygments(":" + ("\\" * 15 + "x") * 20, unit)),
+                [],
+            )
+        lexer.assert_not_called()
 
     def test_simple(self) -> None:
         unit = make_unit(
