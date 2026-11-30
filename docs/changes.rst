@@ -112,6 +112,8 @@ Weblate 2026.12
 * Escaped template syntax in notification settings help built from project and component names.
 * Rendered form descriptions, workflow hints, and search controls from fixed templates.
 * Rejected component checkout paths that traverse symbolic links within VCS storage.
+* Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
+* Required project management permission on the current project to rename a component or :ref:`move it to another project <component-project>`.
 
 * Warn before and after restoring a :ref:`project backup <projectbackup>` when a public-only billing plan makes the project public.
 
@@ -130,6 +132,9 @@ Weblate 2026.12
 * Prevented untrusted PO headers from changing the :ref:`merge driver <vcs>` fallback command when gettext tools are unavailable.
 * Confined :ref:`Translation files CDN <addon-weblate.cdn.files>` publication to safe output names and read app-store template directories literally.
 * Rejected component checkout paths that traverse symbolic links within VCS storage.
+* Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
+* Validated App Store metadata destinations before saving or deleting translation files through symlinked directories.
+* Required project management permission on the current project to change a component path or :ref:`move it to another project <component-project>`.
 
 * Required project management permission to change a component URL through the API and prevented :ref:`case-insensitive slug conflicts <component-slug>` from blocking repository cleanup.
 * Required the site-wide ``language.add`` permission to :http:post:`create a language through the REST API </api/languages/>`.

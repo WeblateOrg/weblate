@@ -7155,6 +7155,39 @@ class MercurialFilePatternTest(SimpleTestCase):
             )
 
 
+class MercurialRevsetSafetyTest(SimpleTestCase):
+    def test_branch_name_is_quoted_for_revset(self) -> None:
+        repository = MagicMock(spec=HgRepository)
+        repository.on_branch.return_value = False
+        HgRepository.configure_branch(
+            repository, r"revset(outgoing('http\x3a//localhost'))"
+        )
+        repository.execute.assert_called_once_with(
+            [
+                "update",
+                "--",
+                r"revset('revset(outgoing(\'http\\x3a//localhost\'))')",
+            ],
+            remote_op="none",
+        )
+
+    def test_remote_url_fragment_is_rejected(self) -> None:
+        with self.assertRaises(RepositoryValidationError):
+            HgRepository.validate_remote_url(
+                "https://example.org/repo#revset(outgoing('static-http://localhost'))"
+            )
+
+    def test_response_body_is_removed_after_redirect_notice(self) -> None:
+        message = (
+            "real URL is https://example.org/repo\n"
+            "abort: 'https://example.org/repo' does not appear to be an hg repository:"
+            "\n<html>private response</html>"
+        )
+        self.assertNotIn(
+            "private response", HgRepository.sanitize_error_message(message)
+        )
+
+
 @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
 class VCSHgTest(VCSGitTest):
     """Mercurial repository testing."""
