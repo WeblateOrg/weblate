@@ -713,6 +713,22 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
         )
         self.assertEqual(self.client.session["reauthenticate_done"], association)
 
+    def test_legacy_password_confirmation_expires(self) -> None:
+        session = self.client.session
+        session["reauthenticate"] = {
+            "backend": "email",
+            "uid": "unused@example.net",
+            "user_pk": self.user.pk,
+            "backend_verbose": "E-mail",
+        }
+        session.save()
+
+        response = self.client.post(reverse("confirm"), {"password": "secret"})
+
+        self.assertRedirects(response, reverse("home"))
+        self.assertNotIn("reauthenticate", self.client.session)
+        self.assertNotIn("reauthenticate_done", self.client.session)
+
     def test_signed_out_addition_link_does_not_link_account(self) -> None:
         url = self.start_addition()
         self.client.logout()
