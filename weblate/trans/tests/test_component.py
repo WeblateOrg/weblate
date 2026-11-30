@@ -3365,6 +3365,10 @@ class AddLanguageTemplateRaceTest(ComponentTestCase):
         template_name = self.component.get_template_filename()
         self.assertIsNotNone(template_name)
         template = pathlib.Path(cast("str", template_name))
+        base = pathlib.Path(self.component.full_path, "new.html")
+        shutil.copyfile(template, base)
+        self.component.new_base = "new.html"
+        self.assertEqual(self.component.get_new_base_filename(), str(base))
         ensure_repository = self.component.ensure_local_repository
 
         with TemporaryDirectory() as directory:
