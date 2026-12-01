@@ -18,6 +18,7 @@ Weblate 2026.12.1
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
 * Removed implicit access to all projects, including private ones, from the built-in :ref:`Project creators team <default-teams>`.
 * Required source-string permissions before adding a glossary term to one language can change shared flags or explanation.
+* Adding a glossary term to one language now requires source-string permission to change shared flags or explanations.
 
 .. rubric:: Bug fixes
 
