@@ -11,6 +11,7 @@ import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import tempfile
 from base64 import b64encode
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
 
 from django.db import connection
@@ -35,6 +36,9 @@ from weblate.trans.tests.test_models import BaseLiveServerTestCase
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.trans.tests.utils import RepoTestMixin, create_test_user
 from weblate.utils.commands import get_clean_env
+
+if TYPE_CHECKING:
+    from weblate.auth.models import AuthenticatedHttpRequest
 
 
 def pkt_line(payload: bytes) -> bytes:
@@ -479,8 +483,14 @@ class GitExportTest(ReusableViewTestCase):
     def test_git_backend_receives_body_only_for_post(self) -> None:
         for method in ("GET", "HEAD", "POST"):
             with self.subTest(method=method):
-                request = self.factory.generic(
-                    method, "/", b"x" * 300_000, content_type="application/octet-stream"
+                request = cast(
+                    "AuthenticatedHttpRequest",
+                    self.factory.generic(
+                        method,
+                        "/",
+                        b"x" * 300_000,
+                        content_type="application/octet-stream",
+                    ),
                 )
                 request.user = self.user
                 with (
