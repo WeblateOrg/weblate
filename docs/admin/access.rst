@@ -313,8 +313,8 @@ administrator to manage their accounts. These actions do not require the
 :guilabel:`Manage teams` permission or separate authority over the affected team.
 The anonymous user and internal service bot accounts cannot be changed through
 ordinary user management. Without the global ``user.view`` or ``user.edit``
-permission, user search and REST user listings omit bot accounts, including
-:ref:`project API tokens <project-api>`.
+permission, user search and REST user listings omit non-regular accounts,
+including internal bots and :ref:`project API tokens <project-api>`.
 
 Treat ``user.edit`` as effectively equivalent to superuser access, not as a
 limited helpdesk permission. To delegate access management within a narrower
