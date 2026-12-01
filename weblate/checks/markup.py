@@ -75,6 +75,19 @@ if TYPE_CHECKING:
     from .base import FixupType
 
 DOCUTILS_PARSER_LOCK = threading.Lock()
+MAX_RST_CHECK_LENGTH = 4096
+
+
+class RSTComplexityError(ValueError):
+    """RST text exceeds the safe budget for synchronous docutils parsing."""
+
+
+def check_rst_length(text: str) -> None:
+    if len(text) > MAX_RST_CHECK_LENGTH:
+        msg = "RST text is too long to check."
+        raise RSTComplexityError(msg)
+
+
 # Single tag token. Name stops at [, ], @, whitespace, or = so [url=…] and
 # [codeblock lang=…] pair on the tag name.
 BBCODE_TOKEN = re.compile(
@@ -964,6 +977,7 @@ def update_rst_target_offset(
 def extract_rst_references(
     text: str,
 ) -> tuple[dict[str, str], Counter, tuple[RSTHighlight, ...]]:
+    check_rst_length(text)
     memo = SimpleNamespace()
     publisher = get_rst_publisher()
     document = utils.new_document("", publisher.settings)
@@ -1075,8 +1089,11 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
     def check_single(
         self, source: str, target: str, unit: Unit
     ) -> bool | MissingExtraDict:
-        src_references, src_set, _alltags = extract_rst_references(source)
-        tgt_references, tgt_set, _alltags = extract_rst_references(target)
+        try:
+            src_references, src_set, _alltags = extract_rst_references(source)
+            tgt_references, tgt_set, _alltags = extract_rst_references(target)
+        except RSTComplexityError:
+            return {"errors": [gettext("The reStructuredText is too long to check.")]}
 
         missing = src_set - tgt_set
         extra = tgt_set - src_set
@@ -1100,7 +1117,7 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
         return False
 
     def check_highlight(self, source: str, unit: Unit) -> Iterable[Highlight]:
-        if self.should_skip(unit):
+        if self.should_skip(unit) or len(source) > MAX_RST_CHECK_LENGTH:
             return
         _references, _counter, highlights = extract_rst_references(source)
         yield from highlights
@@ -1140,6 +1157,7 @@ def get_rst_publisher() -> Publisher:
 def validate_rst_snippet(
     snippet: str, source_tags: tuple[str] | None = None
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    check_rst_length(snippet)
     publisher = get_rst_publisher()
     document = utils.new_document("", publisher.settings)
 
@@ -1207,8 +1225,11 @@ class RSTSyntaxCheck(PluralResultDescriptionMixin, RSTBaseCheck):
     def check_single(
         self, source: str, target: str, unit: Unit
     ) -> bool | MissingExtraDict:
-        source_errors, source_roles = validate_rst_snippet(source)
-        rst_errors, _target_roles = validate_rst_snippet(target, source_roles)
+        try:
+            source_errors, source_roles = validate_rst_snippet(source)
+            rst_errors, _target_roles = validate_rst_snippet(target, source_roles)
+        except RSTComplexityError:
+            return {"errors": [gettext("The reStructuredText is too long to check.")]}
         # Errors already present in the source come from the surrounding
         # document, for example a literal block marker whose block was not
         # extracted together with the paragraph

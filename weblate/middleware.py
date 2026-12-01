@@ -13,7 +13,7 @@ from django.contrib import messages
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_ipv46_address
-from django.http import Http404, HttpResponsePermanentRedirect
+from django.http import Http404, HttpResponseBadRequest, HttpResponsePermanentRedirect
 from django.shortcuts import redirect
 from django.urls import is_valid_path, reverse
 from django.urls.exceptions import NoReverseMatch
@@ -31,11 +31,15 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Change, Component, Project
 from weblate.utils.change_origin import acting_user_context, change_origin_context
 from weblate.utils.errors import report_error
+from weblate.utils.search_budget import (
+    SearchBudgetExceededError,
+    search_budget_session,
+)
 from weblate.utils.site import get_site_url
 from weblate.utils.views import ComponentSlugMismatch, parse_path
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable
+    from collections.abc import Awaitable, Callable
 
     from django.http import HttpResponse, HttpResponseBase
     from django.http.request import HttpRequest
@@ -84,6 +88,26 @@ CSP_DIRECTIVES: CSP_TYPE = {
 INLINE_PATHS = {
     "social:begin",
 }
+
+
+class SearchBudgetMiddleware:
+    """Bound database execution once a request parses a search regex."""
+
+    async_capable = False
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponseBase]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponseBase:
+        with search_budget_session():
+            return self.get_response(request)
+
+    def process_exception(
+        self, _request: HttpRequest, exception: Exception
+    ) -> HttpResponseBadRequest | None:
+        if isinstance(exception, SearchBudgetExceededError):
+            return HttpResponseBadRequest(gettext("Regular expression is too complex."))
+        return None
 
 
 class ChangeOriginMiddleware(MiddlewareMixin):

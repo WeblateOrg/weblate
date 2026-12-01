@@ -139,6 +139,8 @@ Weblate 2026.12
 * Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
 * Validated App Store metadata destinations before saving or deleting translation files through symlinked directories.
 * Bounded markup tag matching when displaying long suggestions and translation history.
+* Bounded mention matching and link expansion while rendering user Markdown.
+* Limited RST checks to bounded snippets and left oversized text unchanged by punctuation autofix.
 * Checked unit flag and category creation permissions before validating submitted regex flags.
 * Skipped RST syntax highlighting for inputs that could stall the Pygments lexer.
 * Limited nested category paths in API component lookups to prevent excessive database queries.
@@ -173,6 +175,7 @@ Weblate 2026.12
 * Stopped logging password reset and activation links or invitation tokens in account notification messages.
 * Restricted automatic Markdown mention formatting to profiles the viewer can access. See :ref:`privacy-configuration`.
 * Limited decompressed Git fetch requests in the :ref:`Git exporter <git-exporter>`.
+* Limited database execution time for :ref:`search regular expressions <search-strings>`.
 
 * Limited the in-memory objects created while importing :ref:`project backups <projectbackup>`.
 

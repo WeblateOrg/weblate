@@ -46,6 +46,11 @@ from weblate.trans.models import Category, Component, Label, Project, Translatio
 from weblate.trans.util import PLURAL_SEPARATOR
 from weblate.utils.db import RegexAnalysisLimitError, re_escape, validate_search_regex
 from weblate.utils.regex import REGEX_TIMEOUT
+from weblate.utils.search_budget import (
+    SearchBudgetExceededError,
+    activate_search_budget,
+    with_search_budget,
+)
 from weblate.utils.state import (
     FUZZY_STATES,
     STATE_APPROVED,
@@ -87,6 +92,7 @@ class RegexExpr:
             raise SearchQueryError(
                 gettext("Regular expression is too complex.")
             ) from error
+        activate_search_budget()
 
 
 class RangeExpr:
@@ -1744,12 +1750,18 @@ def unit_query_without_duplicates(query: Q, annotations: dict[str, Expression]) 
     return scalar & Q(Exists(matches))
 
 
+@with_search_budget
 def parse_query(
     text: str, parser: SearchParser = "unit", **context
 ) -> tuple[Q, dict[str, Expression]]:
-    parsed = parse_string(text, parser)
-    filters = parser_to_query(parsed, context)
-    annotations = parser_annotations(parsed, context)
-    if parser == "unit":
-        filters = unit_query_without_duplicates(filters, annotations)
+    # Returned Q objects are lazy. HTTP and automation callers keep an outer
+    # search_budget_session active while evaluating their querysets.
+    try:
+        parsed = parse_string(text, parser)
+        filters = parser_to_query(parsed, context)
+        annotations = parser_annotations(parsed, context)
+        if parser == "unit":
+            filters = unit_query_without_duplicates(filters, annotations)
+    except SearchBudgetExceededError as error:
+        raise SearchQueryError(gettext("Regular expression is too complex.")) from error
     return filters, annotations

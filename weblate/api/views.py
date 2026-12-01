@@ -272,6 +272,7 @@ from weblate.utils.errors import report_error
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.messages import store_task_completion_message
 from weblate.utils.search import SearchQueryError, parse_query
+from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.similarity import Comparer
 from weblate.utils.state import (
     STATE_APPROVED,
@@ -681,6 +682,8 @@ class NotSourceUnit(APIException):
 
 class WeblateExceptionHandler(ExceptionHandler):
     def convert_known_exceptions(self, exc: Exception) -> Exception:
+        if isinstance(exc, SearchBudgetExceededError):
+            return ValidationError({"q": gettext("Regular expression is too complex.")})
         if isinstance(exc, RepositoryTemplateError):
             return ValidationError(str(exc))
         if isinstance(exc, WeblateLockTimeoutError):

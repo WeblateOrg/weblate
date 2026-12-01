@@ -78,6 +78,7 @@ from weblate.utils.change_origin import (
     change_origin_context,
 )
 from weblate.utils.search import MAX_SEARCH_QUERY_LENGTH
+from weblate.utils.search_budget import search_budget_session
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -636,6 +637,31 @@ class DefinitionTest(SimpleTestCase):
 
 
 class AutomationTest(ReusableComponentTestCase):
+    def test_matching_strings_timeout_records_error(self) -> None:
+        workflow = validate_operations(
+            parse_workflow(
+                WORKFLOW
+                | {
+                    "conditions": [
+                        {"condition": "matching_strings", "value": 'source:r"hello"'}
+                    ]
+                }
+            ),
+            self.component,
+        )
+        runner = Runner(
+            workflow,
+            execution_context(self.component, "manual"),
+            self.component,
+            self.user,
+        )
+        with (
+            patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 0),
+            search_budget_session(),
+        ):
+            self.assertEqual(runner.run(), AddonActivityLogStatus.ERROR)
+        self.assertIn("Regular expression is too complex.", runner.trace[0]["error"])
+
     def test_author_queries_survive_creator_permission_changes(self) -> None:
         from weblate.auth.models import Permission, Role, User, get_anonymous  # ruff: ignore[import-outside-top-level]
         from weblate.trans.models import Comment, Project, Suggestion  # ruff: ignore[import-outside-top-level]
