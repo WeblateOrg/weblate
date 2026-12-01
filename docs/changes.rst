@@ -11,6 +11,8 @@ Weblate 2026.12.1
 
 .. rubric:: Bug fixes
 
+* Reduced database work for the project-wide :ref:`inconsistent <check-inconsistent>` batch check on large projects.
+
 .. rubric:: Compatibility
 
 .. rubric:: Upgrading
