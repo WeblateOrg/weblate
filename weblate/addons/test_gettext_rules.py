@@ -128,6 +128,43 @@ class ITSValidationTest(SimpleTestCase):
         with self.assertRaisesMessage(ValidationError, "Invalid ITS rule document"):
             resolve_data_dirs(self.root, ["po"])
 
+    def test_rule_encoding(self) -> None:
+        filename = self.rules / "polkit.loc"
+        rule = '<locatingRule pattern="*.policy" target="../polkit.its"/>'
+        # A double quote encoded in UTF-7, assembled to avoid a spellcheck typo.
+        utf7_quote = "+AC" + "I-"
+        utf7_rule = (
+            f"+ADw-locatingRule pattern={utf7_quote}*.policy{utf7_quote}"
+            f" target={utf7_quote}../polkit.its{utf7_quote}/+AD4-"
+        )
+        for content in (
+            # Comment markers in UTF-7 hide the rule, xgettext reads UTF-8
+            f'<?xml version="1.0" encoding="UTF-7"?><locatingRules>+ADwAIQAtAC0-{rule}+AC0ALQA+-</locatingRules>'.encode(),
+            f'<?xml version="1.0"?><locatingRules>+ADwAIQAtAC0-{rule}+AC0ALQA+-</locatingRules>'.encode(),
+            # The rule is an element in UTF-7 only
+            f"<?xml version='1.0' encoding = 'utf-7' ?><locatingRules>{utf7_rule}</locatingRules>".encode(),
+            b'\xef\xbb\xbf<?xml version="1.0" encoding="UTF-7"?><locatingRules/>',
+            b'<?xml version="1.0" encoding="ISO-8859-1"?><locatingRules/>',
+            '<?xml version="1.0" encoding="UTF-16"?><locatingRules/>'.encode("utf-16"),
+            "<locatingRules/>".encode("utf-16"),
+            b'<?xml version="1.0"?><locatingRules>\xe9</locatingRules>',
+        ):
+            with self.subTest(content=content):
+                filename.write_bytes(content)
+                with self.assertRaisesMessage(ValidationError, "polkit.loc"):
+                    resolve_data_dirs(self.root, ["po"])
+        for content in (
+            b'<?xml version="1.0" encoding="UTF-8"?><locatingRules/>',
+            b"\xef\xbb\xbf<?xml version='1.0' encoding = 'utf-8' ?><locatingRules/>",
+            b'<?xml version="1.0"?><locatingRules>+ADwAIQAtAC0-</locatingRules>',
+            "<locatingRules><!-- \u010d --></locatingRules>".encode(),
+        ):
+            with self.subTest(content=content):
+                filename.write_bytes(content)
+                self.assertEqual(
+                    resolve_data_dirs(self.root, ["po"]), [self.root / "po"]
+                )
+
     def test_rule_resource_limits(self) -> None:
         filename = self.rules / "polkit.its"
         cases = (
