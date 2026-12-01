@@ -9,6 +9,8 @@ Weblate 2026.12.1
 
 .. rubric:: Security fixes
 
+* Removed implicit access to all projects, including private ones, from the built-in :ref:`Project creators team <default-teams>`.
+
 .. rubric:: Bug fixes
 
 * Reduced database work for the project-wide :ref:`inconsistent <check-inconsistent>` batch check on large projects.
@@ -18,6 +20,12 @@ Weblate 2026.12.1
 .. rubric:: Upgrading
 
 Please follow :ref:`generic-upgrade-instructions` in order to perform update.
+
+The built-in :ref:`Project creators team <default-teams>` now has an empty project
+selection. Members retain project and workspace creation permissions, but
+project-level roles assigned to this team no longer apply. Assign those roles
+through a project-specific team and review previous team membership if your
+installation has private projects.
 
 .. rubric:: Contributors
 

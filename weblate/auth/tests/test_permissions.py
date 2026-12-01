@@ -339,6 +339,22 @@ class PermissionsTest(FixtureComponentTestCase):
         self.assertTrue(self.user.has_perm("project.add"))
         self.assertTrue(self.user.has_perm("workspace.add"))
 
+    def test_project_creators_do_not_access_private_projects(self) -> None:
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save(update_fields=["access_control"])
+        team = Group.objects.get(name="Project creators")
+        self.assertEqual(team.project_selection, SELECTION_MANUAL)
+        self.user.groups.add(team)
+        self.user.clear_permissions_cache()
+
+        self.assertTrue(self.user.has_perm("project.add"))
+        self.assertFalse(self.user.can_access_project(self.project))
+        self.assertNotIn(self.project, self.user.allowed_projects)
+        self.client.force_login(self.user)
+        self.assertEqual(
+            self.client.get(self.project.get_absolute_url()).status_code, 404
+        )
+
     def test_scoped_teams_do_not_grant_global_permissions(self) -> None:
         role = Role.objects.create(name="Scoped global permission")
         role.permissions.add(Permission.objects.get(codename="user.edit"))
