@@ -316,7 +316,13 @@ class AutoTranslate(BaseAutoTranslate):
         return {"translation": self.translation.pk}
 
     def update(
-        self, unit: Unit, state: StringState, target: list[str], user=None
+        self,
+        unit: Unit,
+        state: StringState,
+        target: list[str],
+        user=None,
+        *,
+        record_translation_memory: bool = True,
     ) -> None:
         ensure_translation_session()
         if isinstance(target, str):
@@ -355,6 +361,7 @@ class AutoTranslate(BaseAutoTranslate):
                     author=user,
                     propagate=False,
                     select_for_update=False,
+                    record_translation_memory=record_translation_memory,
                 )
             except TranslationTextTooLongError:
                 self.add_warning(
@@ -734,6 +741,7 @@ class AutoTranslate(BaseAutoTranslate):
                     self.target_state,
                     translation["translation"],
                     user=user,
+                    record_translation_memory=False,
                 )
                 self.set_progress(self.progress_base + pos + 1)
 

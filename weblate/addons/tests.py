@@ -10858,10 +10858,14 @@ class AutoTranslateAddonTest(ComponentTestCase):
         MemoryScope.objects.create(
             memory=memory, scope=MemoryScope.SCOPE_USER, user=addon.user
         )
-        with self.captureOnCommitCallbacks(execute=True):
+        with (
+            patch.object(Unit, "update_translation_memory") as update_memory,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
             addon.change_event(change)
         translated = self.get_unit()
         self.assertEqual(translated.target, memory.target)
+        update_memory.assert_not_called()
         self.assertEqual(
             translated.change_set.get(action=ActionEvents.AUTO).user, self.user
         )
