@@ -7,6 +7,8 @@ Weblate 2026.12.1
 
 .. rubric:: Improvements
 
+* Show the last recorded activity and any :setting:`scheduled inactivity removal <INACTIVE_ACCOUNT_EXPIRY>` on user account pages for administrators.
+
 .. rubric:: Security fixes
 
 * Hid inaccessible linked components from the :ref:`repository maintenance <repository-maintenance>` view.
