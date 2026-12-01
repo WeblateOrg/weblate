@@ -22,6 +22,7 @@ Weblate 2026.12.1
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
 * Limited the JSON indentation :ref:`file format parameter <file_format_params>` to prevent excessive memory use when exporting JSON files.
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
+* Required target-project management rights to list or change categories of :ref:`shared components <component-links>`.
 * Prevented :ref:`project backup <projectbackup>` restores from multiplying votes on duplicate suggestions.
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
 * Deduplicated languages in the :doc:`matrix view <user/translating>`, preventing repeated request parameters from rendering extra columns.
