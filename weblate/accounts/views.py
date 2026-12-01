@@ -1719,12 +1719,18 @@ def reset_password_set(request: AuthenticatedHttpRequest):
     """Perform actual password reset."""
     user = User.objects.get(pk=request.session["perform_reset"])
     session_auth_hash = request.session.get(PASSWORD_RESET_AUTH_HASH_SESSION)
+
+    def is_current_reset(current_user: User) -> bool:
+        return (
+            not current_user.has_usable_password()
+            and isinstance(session_auth_hash, str)
+            and constant_time_compare(
+                session_auth_hash, current_user.get_session_auth_hash()
+            )
+        )
+
     # An unusable password does not prove that this reset is still pending.
-    if (
-        user.has_usable_password()
-        or not isinstance(session_auth_hash, str)
-        or not constant_time_compare(session_auth_hash, user.get_session_auth_hash())
-    ):
+    if not is_current_reset(user):
         request.session.flush()
         request.session.set_expiry(None)
         messages.error(request, gettext("Password reset has been already completed."))
@@ -1732,8 +1738,20 @@ def reset_password_set(request: AuthenticatedHttpRequest):
     if request.method == "POST":
         form = SetPasswordForm(user, request.POST)
         if form.is_valid():
-            request.session.set_expiry(None)
-            form.save(request, delete_session=True)
+            # Validation can take time. Lock and recheck the account state in
+            # the same transaction that writes the new password.
+            with transaction.atomic():
+                locked_user = User.objects.select_for_update().get(pk=user.pk)
+                if not is_current_reset(locked_user):
+                    request.session.flush()
+                    request.session.set_expiry(None)
+                    messages.error(
+                        request, gettext("Password reset has been already completed.")
+                    )
+                    return redirect("login")
+                form.user = locked_user
+                request.session.set_expiry(None)
+                form.save(request, delete_session=True)
             return redirect("login")
     else:
         form = SetPasswordForm(user)

@@ -44,7 +44,7 @@ from weblate.accounts.flows import (
     get_signed_password_reset_scope,
     sign_password_reset_scope,
 )
-from weblate.accounts.forms import UniqueEmailMixin
+from weblate.accounts.forms import SetPasswordForm, UniqueEmailMixin
 from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.accounts.pipeline import (
     ensure_valid,
@@ -2472,6 +2472,33 @@ class RegistrationTest(BaseRegistrationTest):
         self.assertContains(response, "Your password has been changed")
         user.refresh_from_db()
         self.assertTrue(user.check_password("4pa$$word!"))
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_changed_during_form_validation(self) -> None:
+        """A reset cannot overwrite a password changed after its first check."""
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        self.confirm_password_reset(self.client)
+        original_is_valid = SetPasswordForm.is_valid
+
+        def change_password_after_validation(form: SetPasswordForm) -> bool:
+            valid = original_is_valid(form)
+            if valid:
+                user.set_password("2pa$$word!")
+                user.save(update_fields=["password"])
+            return valid
+
+        with patch.object(
+            SetPasswordForm, "is_valid", change_password_after_validation
+        ):
+            response = self.client.post(
+                reverse("password_reset"),
+                {"new_password1": "3pa$$word!", "new_password2": "3pa$$word!"},
+                follow=True,
+            )
+        self.assertContains(response, "Password reset has been already completed.")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("2pa$$word!"))
+        self.assertFalse(user.check_password("3pa$$word!"))
 
     def test_wrong_username(self) -> None:
         response = self.client.get(reverse("register"))
