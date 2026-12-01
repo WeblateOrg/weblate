@@ -144,10 +144,12 @@ class DuplicateFilemask(BaseAlert):
 
     def get_context(self, user: User) -> dict[str, Any]:
         result = super().get_context(user)
-        result["analysis"]["duplicates_resolved"] = [
-            (filename, self.resolve_filename(filename, user))
-            for filename in self.duplicates
-        ]
+        visible_duplicates = []
+        for filename in self.duplicates:
+            translations = list(self.resolve_filename(filename, user))
+            if translations:
+                visible_duplicates.append((filename, translations))
+        result["analysis"]["duplicates_resolved"] = visible_duplicates
         return result
 
 

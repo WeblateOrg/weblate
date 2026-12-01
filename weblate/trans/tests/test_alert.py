@@ -1720,10 +1720,17 @@ class AlertTest(ReusableViewTestCase):
                 access_control=Project.ACCESS_PRIVATE,
             ),
         )
+        hidden_filename = "embargo-only.po"
+        Translation.objects.filter(
+            component__in=(restricted, private), language_code="cs"
+        ).update(filename=hidden_filename)
         self.update_component_alerts(component)
         self.user.clear_permissions_cache()
         alert = component.alert_set.get(name="DuplicateFilemask")
-        visible_url = self.get_translation().get_absolute_url()
+        self.assertIn(hidden_filename, alert.details["duplicates"])
+        visible_url = component.translation_set.get(
+            language_code="de"
+        ).get_absolute_url()
         hidden_urls = [
             linked.translation_set.get(language_code="cs").get_absolute_url()
             for linked in (restricted, private)
@@ -1736,6 +1743,7 @@ class AlertTest(ReusableViewTestCase):
             self.assertIn("The following files were found multiple times", content)
             self.assertIn(visible_url, content)
             self.assertNotIn(private.project.name, content)
+            self.assertNotIn(hidden_filename, content)
             for linked, url in zip((restricted, private), hidden_urls, strict=True):
                 self.assertNotIn(url, content)
                 self.assertNotIn(linked.name, content)
@@ -1743,6 +1751,7 @@ class AlertTest(ReusableViewTestCase):
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])
         content = alert.render(self.user)
+        self.assertIn(hidden_filename, content)
         for url in (visible_url, *hidden_urls):
             self.assertIn(url, content)
 
