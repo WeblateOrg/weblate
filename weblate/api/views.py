@@ -5095,6 +5095,15 @@ class LanguageViewSet(viewsets.ModelViewSet):
         self.perm_check(request)
         return super().destroy(request, *args, **kwargs)
 
+    def perform_destroy(self, instance: Language) -> None:
+        try:
+            with transaction.atomic(
+                using=router.db_for_write(Language, instance=instance)
+            ):
+                super().perform_destroy(instance)
+        except DjangoValidationError as error:
+            raise ValidationError(error.messages) from error
+
     @extend_schema(
         description="Return statistics for a language.",
         methods=["get"],

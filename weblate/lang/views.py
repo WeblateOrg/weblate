@@ -6,6 +6,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.contrib.auth.decorators import permission_required
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -75,9 +77,14 @@ def show_language(request: AuthenticatedHttpRequest, lang):
                 request, gettext("Remove all translations using this language first.")
             )
         else:
-            obj.delete()
-            messages.success(request, gettext("Language %s removed.") % obj)
-            return redirect("languages")
+            try:
+                with transaction.atomic():
+                    obj.delete()
+            except ValidationError as error:
+                messages.error(request, " ".join(error.messages))
+            else:
+                messages.success(request, gettext("Language %s removed.") % obj)
+                return redirect("languages")
 
     last_changes = Change.objects.last_changes(user, language=obj).recent()
     projects = prefetch_project_flags(

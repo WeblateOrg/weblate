@@ -1117,6 +1117,7 @@ Languages
 
     :param language: Language's code
     :type language: string
+    :statuscode 400: The language is the last language of a team member or invitation language limit. Remove it from the limit or add another language first.
 
 .. http:get:: /api/languages/(string:language)/statistics/
 

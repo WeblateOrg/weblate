@@ -15454,6 +15454,41 @@ class LanguageAPITest(APIBaseTest):
         )
         self.assertEqual(Language.objects.count(), len(LANGUAGES))
 
+    def test_delete_last_limit_language(self) -> None:
+        limit = Language.objects.create(code="new_lang", name="New Language")
+        team = Group.objects.create(
+            name="Limited managers",
+            project_selection=SELECTION_ALL,
+            language_selection=SELECTION_ALL,
+        )
+        team.roles.add(Role.objects.get(name="Administration"))
+        member = User.objects.create_user("limited", "limited@example.org", "x")
+        member.groups.add(team)
+        membership = TeamMembership.objects.get(user=member, group=team)
+        membership.limit_languages.add(limit)
+        kwargs = {"code": limit.code}
+
+        def is_project_admin() -> bool:
+            user = User.objects.get(pk=member.pk)
+            return user.has_perm("project.edit", self.component.project)
+
+        self.assertFalse(is_project_admin())
+        response = self.do_request(
+            "api:language-detail", kwargs, method="delete", superuser=True, code=400
+        )
+        self.assertIn("Remove the language from team member", str(response.data))
+        self.assertCountEqual(membership.limit_languages.all(), [limit])
+        self.assertFalse(is_project_admin())
+
+        membership.limit_languages.add(Language.objects.get(code="cs"))
+        self.do_request(
+            "api:language-detail", kwargs, method="delete", superuser=True, code=204
+        )
+        self.assertEqual(
+            list(membership.limit_languages.values_list("code", flat=True)), ["cs"]
+        )
+        self.assertFalse(is_project_admin())
+
     def test_put(self) -> None:
         self.do_request(
             "api:language-detail",

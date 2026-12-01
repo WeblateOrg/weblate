@@ -736,6 +736,11 @@ the following rules:
   those languages. Project-wide, component-wide and global permissions from that
   team are not granted for that member.
 
+  Weblate blocks deleting a language that is the last language of a per-member
+  or invitation language limit, because an empty limit applies no additional
+  limit. Remove the language from the limit after reviewing the membership, or
+  add another language that will remain.
+
 Aggregate translation downloads apply these rules to each translation. Project,
 category, component, component-list, and workspace archives contain only
 components and languages for which the user has :guilabel:`Download translation file`
