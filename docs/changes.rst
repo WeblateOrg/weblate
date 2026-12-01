@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
