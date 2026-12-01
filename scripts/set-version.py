@@ -86,11 +86,13 @@ def update_fallback_stats(stats: dict[str, int]) -> None:
 
 
 yaml = YAML()
-config = yaml.load(Path("~/.config/hub").expanduser().read_text(encoding="utf-8"))
+config = yaml.load(
+    Path("~/.config/gh/hosts.yml").expanduser().read_text(encoding="utf-8")
+)
 
 # Get/create milestone
 milestones_api = f"{REPO_API}/milestones"
-api_auth = f"token {config['github.com'][0]['oauth_token']}"
+api_auth = f"token {config['github.com']['oauth_token']}"
 headers = {"Authorization": api_auth, "Accept": "application/vnd.github.v3+json"}
 response = httpx2.get(
     milestones_api,
