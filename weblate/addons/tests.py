@@ -3813,6 +3813,39 @@ class GettextAddonTest(ReusableViewTestCase):
             "No source files matched configured patterns",
         )
 
+    def test_xgettext_source_patterns_repeated_wildcards(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "language": "Python",
+                "source_patterns": ["*?" * 20 + "Z", "src/*.py"],
+            },
+        )
+        source = Path(self.component.full_path) / "src" / "messages.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("", encoding="utf-8")
+        (source.parent / ("a" * 50 + ".txt")).write_text("", encoding="utf-8")
+        addon.get_component_state(self.component)["last_revision"] = "stored-revision"
+        addon.get_component_state(self.component)["configuration_signature"] = (
+            addon.get_configuration_signature()
+        )
+
+        # The checkout walk includes long file names, which used to take
+        # exponential time to reject with repeated wildcards.
+        self.assertEqual(addon.resolve_input_files(self.component), ["src/messages.py"])
+        with patch.object(
+            self.component.repository,
+            "list_changed_files",
+            return_value=["src/" + "a" * 50 + ".txt"],
+        ):
+            self.assertFalse(
+                addon.has_relevant_changes(self.component, "previous-head", [])
+            )
+
     def test_extract_pot_weekly_schedule(self) -> None:
         addon = XgettextAddon.create(
             acting_user=get_test_actor(self),

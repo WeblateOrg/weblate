@@ -13,6 +13,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from glob import has_magic
+from itertools import starmap
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from time import monotonic
 from typing import TYPE_CHECKING
@@ -136,6 +137,27 @@ def bounded_glob(root: str, pattern: str, *, budget: PathMatchBudget) -> list[st
                     visit(directory / entry.name, index, ancestors)
     budget.check()
     return matches
+
+
+def match_path_pattern(path: str, pattern: str) -> bool:
+    """
+    Match a repository-relative path against a glob pattern.
+
+    Follows PurePosixPath.match: segments are compared from the right and
+    wildcards do not cross directory separators. The segments are compared
+    using fnmatchcase, which unlike PurePosixPath.match does not backtrack
+    exponentially on repeated wildcards.
+    """
+    path_parts = PurePosixPath(path).parts
+    pattern_parts = PurePosixPath(pattern).parts
+    if not pattern_parts or len(path_parts) < len(pattern_parts):
+        return False
+    return all(
+        starmap(
+            fnmatchcase,
+            zip(reversed(path_parts), reversed(pattern_parts), strict=False),
+        )
+    )
 
 
 class FileUploadMethod(TextChoices):
