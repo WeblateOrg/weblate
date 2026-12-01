@@ -372,16 +372,10 @@ class CreateComponent(BaseCreateView):
                 files=self.final_submission.files,
                 source_query=self.final_submission.query,
             )
-        elif self.request.method != "POST":
-            if self.initial:
-                # When going from other form (for example ZIP import)
-                result.pop("data", None)
-                result.pop("files", None)
-            if self.has_all_fields() and not self.empty_form:
-                if SESSION_CREATE_KEY in self.request.session:
-                    result["data"] = self.request.session[SESSION_CREATE_KEY]
-                else:
-                    result["data"] = self.request.GET
+        elif self.request.method != "POST" and self.initial:
+            # When going from other form (for example ZIP import)
+            result.pop("data", None)
+            result.pop("files", None)
         return result
 
     def get_success_url(self):
@@ -628,9 +622,12 @@ class CreateComponent(BaseCreateView):
             self.selected_project = None
         try:
             self.selected_category = int(
-                data.get("category", query.get("category", ""))
+                data.get(
+                    "category", query.get("category", session_data.get("category", ""))
+                )
+                or ""
             )
-        except ValueError:
+        except (ValueError, TypeError):
             self.selected_category = None
         self.projects = get_creation_projects(request.user)
         self.initial = {}
@@ -683,18 +680,6 @@ class CreateComponent(BaseCreateView):
         if changed:
             self.request.session[SESSION_CREATE_KEY] = session_data
 
-    def has_all_fields(self) -> bool:
-        session_data = {}
-        if (
-            SESSION_CREATE_KEY in self.request.GET
-            and SESSION_CREATE_KEY in self.request.session
-        ):
-            session_data = self.request.session[SESSION_CREATE_KEY]
-        return self.stage == "init" and all(
-            field in session_data or field in self.request.GET
-            for field in self.basic_fields
-        )
-
     @handle_repository_lock_timeout
     def dispatch(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
         if "new_base" in request.POST:
@@ -705,11 +690,6 @@ class CreateComponent(BaseCreateView):
             self.stage = "init"
 
         self.fetch_params(request)
-
-        # Proceed to post if all params are present
-        if self.has_all_fields():
-            return self.post(request, *args, **kwargs)
-
         return super().dispatch(request, *args, **kwargs)
 
 
