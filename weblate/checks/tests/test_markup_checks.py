@@ -2021,6 +2021,56 @@ class AsciiDocMarkupCheckTest(CheckTestCase):
         )
         self.assertLess(monotonic() - started, 2)
 
+    def test_repeated_unterminated_candidates_are_linear(self) -> None:
+        for text in (
+            "`+a" * 40_000,
+            "`+a" * 40_000 + "$$",
+            "<<a" * 40_000,
+            "<<a" * 40_000 + ">x>>",
+            "<<a," * 30_000 + ">x>>",
+            "[[a" * 40_000,
+            "[[a" * 40_000 + "]x]]",
+            "[[a," * 30_000 + "]x]]",
+        ):
+            with self.subTest(start=text[:4], ending=text[-4:]):
+                unit = make_unit(source=text, target=text, flags="asciidoc-text")
+                started = monotonic()
+                self.assertFalse(self.check.check_target([text], [text], unit))
+                self.assertEqual(list(self.check.check_highlight(text, unit)), [])
+                self.assertLess(monotonic() - started, 2)
+
+    def test_long_valid_passthrough(self) -> None:
+        text = "`+a" * 40_000 + "+`"
+        unit = make_unit(source=text, target=text, flags="asciidoc-text")
+        started = monotonic()
+        self.assertEqual(extract_asciidoc_markup(text), {text: 1})
+        highlights = list(self.check.check_highlight(text, unit))
+        self.assertEqual(
+            [(item.start, item.end, item.text) for item in highlights],
+            [(0, len(text), text)],
+        )
+        self.assertLess(monotonic() - started, 2)
+
+    def test_markup_after_unterminated_candidate(self) -> None:
+        for text, expected in (
+            ("<<,<<intro>>", ["<<intro>>"]),
+            ("<<a>x<<intro,Intro>>", ["<<intro>>"]),
+            ("<<a,b>x<<intro>>", ["<<intro>>"]),
+            ("[[,[[install]]", ["[[install]]"]),
+            ("[[a]x[[install,Install]]", ["[[install]]"]),
+            ("+++a $$b$$", ["$$b$$"]),
+            ("`+a $$b$$ ++c", ["$$b$$"]),
+            ("+++a++ b++", ["+++a++"]),
+            ("+++++", ["+++++"]),
+            ("++a+++b++ c++", ["++a++", "++ c++"]),
+            ("$$a `+b$$c+`", ["$$a `+b$$"]),
+            ("++++", []),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    sorted(extract_asciidoc_markup(text).elements()), sorted(expected)
+                )
+
     def setUp(self) -> None:
         super().setUp()
         base = "See link:https://example.com[Example]."
