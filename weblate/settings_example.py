@@ -113,6 +113,7 @@ LANGUAGES = (
     ("kk", "Қазақ тілі"),
     ("ko", "한국어"),
     ("lo", "ລາວ"),
+    ("mk", "Македонски"),
     ("nb", "Norsk bokmål"),
     ("nl", "Nederlands"),
     ("pl", "Polski"),
