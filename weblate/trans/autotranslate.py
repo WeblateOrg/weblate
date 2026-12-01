@@ -268,6 +268,7 @@ class AutoTranslate(BaseAutoTranslate):
         *,
         translation: Translation,
         user: User | None,
+        machinery_user: User | None = None,
         q: str,
         mode: str,
         component_wide: bool = False,
@@ -286,6 +287,7 @@ class AutoTranslate(BaseAutoTranslate):
             ),
         )
         self.translation: Translation = translation
+        self.machinery_user = machinery_user if machinery_user is not None else user
         self.enforce_permissions = enforce_permissions
         translation.component.start_batched_checks()
         self.progress_base = 0
@@ -346,10 +348,11 @@ class AutoTranslate(BaseAutoTranslate):
             unit.is_batch_update = True
             try:
                 saved = unit.translate(
-                    user or self.user,
+                    self.user or user,
                     target,
                     state,
                     change_action=ActionEvents.AUTO,
+                    author=user,
                     propagate=False,
                     select_for_update=False,
                 )
@@ -684,7 +687,7 @@ class AutoTranslate(BaseAutoTranslate):
 
         translations = fetch_machinery_matches(
             units=units,
-            user=self.user,
+            user=self.machinery_user,
             services=engines,
             threshold=threshold,
             set_progress=self.set_progress,
@@ -817,6 +820,7 @@ class BatchAutoTranslate(BaseAutoTranslate):
         obj: Translation | Component | Category | ProjectLanguage | Workspace,
         *,
         user: User | None,
+        machinery_user: User | None = None,
         q: str,
         mode: str,
         component_wide: bool = False,
@@ -835,6 +839,7 @@ class BatchAutoTranslate(BaseAutoTranslate):
             ),
         )
         self._task_meta: dict[str, Any] = {}
+        self.machinery_user = machinery_user if machinery_user is not None else user
         self.workspace_source_component_ids: dict[int, list[int]] | None = None
         self.enforce_permissions = enforce_permissions
 
@@ -1086,6 +1091,7 @@ class BatchAutoTranslate(BaseAutoTranslate):
 
             auto_translate = AutoTranslate(
                 user=self.user,
+                machinery_user=self.machinery_user,
                 translation=translation,
                 q=self.q,
                 mode=self.mode,
