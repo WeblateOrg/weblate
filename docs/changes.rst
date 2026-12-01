@@ -9,6 +9,8 @@ Weblate 2026.12.1
 
 .. rubric:: Security fixes
 
+* Hid inaccessible linked components from the :ref:`repository maintenance <repository-maintenance>` view.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility

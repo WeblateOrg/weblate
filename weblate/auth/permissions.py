@@ -550,7 +550,19 @@ def get_project_repository_selection(
             _check_repository_permission(user, permission, scope.permission_components)
             for permission in requested_permissions
         ):
-            repositories.append(scope.repository)
+            # The permission was verified on the repository owner only, the
+            # project component representing the repository might be hidden
+            # from the user.
+            repositories.append(
+                next(
+                    (
+                        component
+                        for component in (scope.repository, *scope.project_components)
+                        if user.can_access_component(component)
+                    ),
+                    scope.permission_components[0],
+                )
+            )
             included_components.extend(scope.project_components)
             continue
 
