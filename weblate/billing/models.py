@@ -78,9 +78,12 @@ class LibreCheck:
         license_error=None,
         repository_url=None,
         file_format=None,
+        *,
+        project=None,
     ) -> None:
         self.result = result
         self.message = message
+        self.project = project
         self.component = component
         self.alerts = alerts or []
         self.license_name = license_name
@@ -1231,9 +1234,14 @@ class Billing(models.Model):
                     or reverse("settings", kwargs={"path": project.get_url_path()}),
                     project.web or gettext("Project website missing!"),
                 ),
+                project=project,
             )
             if project.access_control and not self.plan.change_access_control:
-                yield LibreCheck(False, gettext("Only public projects are allowed"))
+                yield LibreCheck(
+                    False,
+                    gettext("Only public projects are allowed"),
+                    project=project,
+                )
         components = (
             Component.objects.filter(project__in=self.all_projects)
             .defer_huge()
