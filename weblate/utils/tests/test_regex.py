@@ -26,10 +26,14 @@ class RegexCompilationTest(SimpleTestCase):
         pattern = r"a{1000000000}"
         with self.assertRaises(RegexCompileLimitError):
             compile_regex(pattern)
-        cache_hits = _preflight_compile.cache_info().hits
+        # Pylint mistakes the cache method for the wrapped function.
+        cache_hits = _preflight_compile.cache_info().hits  # pylint: disable=no-value-for-parameter
         with self.assertRaises(RegexCompileLimitError):
             compile_regex(pattern)
-        self.assertGreater(_preflight_compile.cache_info().hits, cache_hits)
+        self.assertGreater(
+            _preflight_compile.cache_info().hits,  # pylint: disable=no-value-for-parameter
+            cache_hits,
+        )
 
     def test_builtin_compiler_rejects_failed_preflight(self) -> None:
         with (
