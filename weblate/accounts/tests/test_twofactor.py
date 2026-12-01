@@ -2196,6 +2196,55 @@ class TwoFactorTestCase(FixtureTestCase):
                     self.client.get(url, {"next": unsafe_url}), reverse("profile")
                 )
 
+    def test_second_factor_confirmation_cycles_session_key(self) -> None:
+        device = self.create_totp_device()
+        recovery = StaticDevice.objects.create(user=self.user, name="Backup Code")
+        StaticToken.objects.create(device=recovery, token="secret-code")
+        token = Token.objects.get(user=self.user).key
+        profile_url = reverse("profile")
+
+        # Confirmation of a signed-in session
+        response = self.client.get(
+            reverse("verify-second-factor"), {"next": profile_url}
+        )
+        self.assertEqual(response.status_code, 302)
+        old_session_key = self.client.session.session_key
+        copied = Client()
+        copied.cookies[settings.SESSION_COOKIE_NAME] = old_session_key
+        self.assertNotIn(token, copied.get(profile_url).content.decode())
+
+        code = totp(device.bin_key, device.step, device.t0, device.digits, device.drift)
+        response = self.client.post(response["Location"], {"otp_token": f"{code:06d}"})
+        self.assertRedirects(response, profile_url, fetch_redirect_response=False)
+        self.assertNotEqual(self.client.session.session_key, old_session_key)
+        self.assertFalse(SessionStore().exists(old_session_key))
+        self.assertContains(self.client.get(profile_url), token)
+        self.assertRedirects(
+            copied.get(profile_url),
+            f"{reverse('login')}?next={profile_url}",
+            fetch_redirect_response=False,
+        )
+
+        # Confirmation requested by the social pipeline of a signed-in session
+        session = self.client.session
+        del session[SESSION_SECOND_FACTOR_TIMESTAMP]
+        session[SESSION_SECOND_FACTOR_USER] = (self.user.pk, "")
+        session[SESSION_SECOND_FACTOR_HASH] = self.user.get_session_auth_hash()
+        session[SESSION_SECOND_FACTOR_SOCIAL] = True
+        session.save()
+        old_session_key = session.session_key
+
+        response = self.client.post(
+            reverse("2fa-login", kwargs={"backend": "recovery"}),
+            {"otp_token": "secret-code"},
+        )
+        self.assertEqual(response.status_code, 302)
+        session = self.client.session
+        self.assertNotEqual(session.session_key, old_session_key)
+        self.assertFalse(SessionStore().exists(old_session_key))
+        self.assertEqual(session[SESSION_SECOND_FACTOR_TIMESTAMP]["user"], self.user.pk)
+        self.assertEqual(session[DEVICE_ID_SESSION_KEY], recovery.persistent_id)
+
     def test_project_enforced_2fa(self) -> None:
         # Turn on enforcement on project and make user an admin
         self.project.add_user(self.user, "Administration")

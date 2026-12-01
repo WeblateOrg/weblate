@@ -3191,6 +3191,10 @@ class SecondFactorMixin(View):
         user = self.get_user()
         user.profile.log_2fa(self.request, device)
         clear_second_factor_session(self.request, preserve_social=True)
+        # Signing in cycles the key in auth_login, but confirming an already
+        # signed-in session does not; copies of it must not gain verification
+        self.request.session.cycle_key()
+        rotate_token(self.request)
         self.request.session[SESSION_SECOND_FACTOR_TIMESTAMP] = {
             "user": user.pk,
             "time": int(time.time()),
