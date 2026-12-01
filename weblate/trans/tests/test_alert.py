@@ -40,7 +40,12 @@ from weblate.trans.alerts.base import AlertSeverity, MultiAlert
 from weblate.trans.alerts.config import BrokenBrowserURL
 from weblate.trans.alerts.files import DuplicateString
 from weblate.trans.alerts.registry import update_alerts
-from weblate.trans.alerts.vcs import PushFailure, RepositoryErrorAlert, UpdateFailure
+from weblate.trans.alerts.vcs import (
+    REPOSITORY_DIVERGENCE_ALERTS,
+    PushFailure,
+    RepositoryErrorAlert,
+    UpdateFailure,
+)
 from weblate.trans.diagnostics import DIAGNOSTICS_LINK_LIMIT, get_diagnostics_context
 from weblate.trans.models import (
     Category,
@@ -56,6 +61,7 @@ from weblate.trans.tasks import update_repository_alerts
 from weblate.trans.templatetags.translations import project_alerts
 from weblate.trans.tests.test_views import ReusableViewTestCase, ViewTestCase
 from weblate.trans.tests.utils import create_test_addon, get_test_actor
+from weblate.utils.change_origin import acting_user_context
 from weblate.utils.docs import get_doc_url
 from weblate.utils.stats import ProjectLanguage
 from weblate.utils.tests.network import mock_dns
@@ -1094,6 +1100,39 @@ class AlertTest(ReusableViewTestCase):
                 component.alert_set.filter(name="RepositoryChanges").exists()
             )
             self.assertEqual(tracked_outgoing.call_count, 2)
+
+    def test_repository_divergence_alerts_clear_on_switch_to_local(self) -> None:
+        component = self.component
+        linked = self.create_link_existing()
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.add_alert(name)
+        alerts = Alert.objects.filter(
+            component__in=[component, linked], name__in=REPOSITORY_DIVERGENCE_ALERTS
+        )
+        self.assertEqual(alerts.count(), 4)
+
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            acting_user_context(self.user),
+        ):
+            component.vcs = "local"
+            component.repo = "local:"
+            component.save(update_fields=["vcs", "repo"])
+
+        self.assertFalse(alerts.exists())
+
+    def test_repository_divergence_check_skips_local_repository(self) -> None:
+        component = self.component
+        component.vcs = "local"
+        component.drop_repository_cache()
+        with (
+            patch.object(component.repository, "count_missing") as count_missing,
+            patch.object(component.repository, "count_outgoing") as count_outgoing,
+        ):
+            update_repository_alerts(component, threshold=0)
+
+        count_missing.assert_not_called()
+        count_outgoing.assert_not_called()
 
     def test_linked_repository_diagnostic_counts_require_owner_permission(self) -> None:
         linked = self.create_link_existing()
