@@ -23,8 +23,8 @@ REPO = {"url": "https://github.com/WeblateOrg/weblate.git", "type": "git"}
 AUTHORIZATION = "Token test-token"
 
 
-@pytest.fixture(scope="module")
-def script() -> ModuleType:
+@pytest.fixture(scope="module", name="script")
+def load_rtd_script() -> ModuleType:
     path = Path(__file__).resolve().parents[3] / "scripts" / "rtd-projects.py"
     spec = importlib.util.spec_from_file_location("rtd_projects", path)
     assert spec is not None and spec.loader is not None

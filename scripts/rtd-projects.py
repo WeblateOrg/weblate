@@ -103,7 +103,7 @@ def _repository(project: JSON) -> tuple[str, str]:
 
 def _find_project(
     client: httpx2.Client,
-    main: JSON,
+    main_project: JSON,
     linked: list[JSON],
     inventory: list[JSON],
     language: str,
@@ -134,7 +134,7 @@ def _find_project(
         raise SyncError(msg)
     if candidates:
         project = candidates[0]
-        if _repository(project) != _repository(main):
+        if _repository(project) != _repository(main_project):
             msg = f"{project['slug']} uses a different repository"
             raise SyncError(msg)
         parent = _parent(project)
@@ -243,7 +243,7 @@ def _link_instructions(slug: str) -> None:
 
 def _sync_language(
     client: httpx2.Client,
-    main: JSON,
+    main_project: JSON,
     inventory: list[JSON],
     linked: list[JSON],
     language: str,
@@ -251,8 +251,8 @@ def _sync_language(
     *,
     apply: bool,
 ) -> None:
-    project = _find_project(client, main, linked, inventory, language)
-    expected = _metadata(main)
+    project = _find_project(client, main_project, linked, inventory, language)
+    expected = _metadata(main_project)
     if project is None:
         name = f"Weblate ({language})"
         if not apply:
@@ -265,7 +265,7 @@ def _sync_language(
         payload = {
             "name": name,
             "language": language,
-            "repository": main["repository"],
+            "repository": main_project["repository"],
             **{field: expected[field] for field in CREATE_METADATA},
         }
         project = client.post(PROJECTS, json=payload).raise_for_status().json()
@@ -290,8 +290,8 @@ def sync_projects(
     rtd: httpx2.Client, hosted: httpx2.Client, release: str, *, apply: bool
 ) -> int:
     """Preview or apply the project sync and report release build status."""
-    main = rtd.get(_project_url(MAIN_SLUG)).raise_for_status().json()
-    source = _rtd_language(main["language"]["code"])
+    main_project = rtd.get(_project_url(MAIN_SLUG)).raise_for_status().json()
+    source = _rtd_language(main_project["language"]["code"])
     print("Documentation translations above 50%:")
     eligible = _eligible_languages(hosted, source)
     inventory = list(_pages(rtd, f"{PROJECTS}?limit=100"))
@@ -318,7 +318,7 @@ def sync_projects(
         try:
             _sync_language(
                 rtd,
-                main,
+                main_project,
                 inventory,
                 linked.get(language, []),
                 language,
