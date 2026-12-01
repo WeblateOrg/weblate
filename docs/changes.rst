@@ -16,6 +16,7 @@ Weblate 2026.12.1
 
 .. rubric:: Bug fixes
 
+* Clear repository divergence alerts when switching a component to :ref:`local files <vcs-local>`.
 * Reduced database work for the project-wide :ref:`inconsistent <check-inconsistent>` batch check on large projects.
 
 .. rubric:: Compatibility
