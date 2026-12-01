@@ -1082,6 +1082,21 @@ class CSharpFormatCheckTest(CheckTestCase):
         self.test_failure_1 = ("{0} string", "0 string", "c-sharp-format")
         self.test_failure_2 = ("{0} string", "0 string", "csharp-format")
 
+    def test_malformed_zero_format_is_linear(self) -> None:
+        malformed = "{0:" + "0" * 20_000 + "!"
+        started = monotonic()
+        self.assertEqual(self.check.extract_matches(malformed), [])
+        self.assertEqual(self.check.extract_matches("{1}" + malformed), ["1"])
+        self.assertLess(monotonic() - started, 1)
+
+    def test_zero_format_specifiers(self) -> None:
+        self.assertEqual(
+            self.check.extract_matches(
+                "{0:000} {1:0.00} {2,-10:#,##0.00} {3:D10} {4:00!}"
+            ),
+            ["0", "1", "2", "3"],
+        )
+
     def test_no_format(self) -> None:
         self.assertFalse(
             self.check.check_format("strins", "string", False, make_unit())
@@ -1328,6 +1343,19 @@ class JavaFormatCheckTest(CheckTestCase):
             [(0, 3, "%1s"), (11, 14, "%2s")],
         )
 
+    def test_malformed_zero_flags_are_linear(self) -> None:
+        malformed = "%" + "0" * 20_000 + "!"
+        started = monotonic()
+        self.assertEqual(self.check.extract_matches(malformed), [])
+        self.assertEqual(self.check.extract_matches("%s" + malformed), ["s"])
+        self.assertLess(monotonic() - started, 1)
+
+    def test_zero_flags_and_width(self) -> None:
+        self.assertEqual(
+            self.check.extract_matches("%05d %1$-010.3f %.0f %0.5f %(,.2f %00!"),
+            ["05d", "1$-010.3f", ".0f", "0.5f", "(,.2f"],
+        )
+
     def test_no_format(self) -> None:
         self.assertFalse(
             self.check.check_format("strins", "string", False, make_unit())
@@ -1402,6 +1430,12 @@ class JavaFormatCheckTest(CheckTestCase):
 
 class JavaMessageFormatCheckTest(CheckTestCase):
     check = JavaMessageFormatCheck()
+
+    def test_unterminated_whitespace_is_linear(self) -> None:
+        malformed = "{0" + " " * 50_000 + "!}"
+        started = monotonic()
+        self.assertEqual(self.check.extract_matches(malformed), [])
+        self.assertLess(monotonic() - started, 1)
 
     def test_malformed_styles_are_linear(self) -> None:
         for text in (
