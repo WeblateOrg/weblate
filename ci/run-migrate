@@ -74,7 +74,7 @@ check
 check
 
 # Seed site-wide team selection and membership before its scope is narrowed.
-semver_compare "2026.11.1" "<=" "$1" && semver_compare "$1" "<" "2026.12.1"
+semver_compare "2026.10" "<=" "$1" && semver_compare "$1" "<" "2026.12.1"
 project_creators_migrate=$?
 if [ "$project_creators_migrate" -eq 0 ]; then
     ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-project-creators.py"

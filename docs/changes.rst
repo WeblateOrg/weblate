@@ -21,11 +21,12 @@ Weblate 2026.12.1
 
 Please follow :ref:`generic-upgrade-instructions` in order to perform update.
 
-The built-in :ref:`Project creators team <default-teams>` now has an empty project
-selection. Members retain project and workspace creation permissions, but
-project-level roles assigned to this team no longer apply. Assign those roles
-through a project-specific team and review previous team membership if your
-installation has private projects.
+On installations that kept the default all-projects selection, the built-in
+:ref:`Project creators team <default-teams>` now has an empty project selection.
+Members retain project and workspace creation permissions, but project-level
+roles assigned to this team no longer apply. Assign those roles through a
+project-specific team and review previous team membership if your installation
+has private projects. Customized project selections are preserved.
 
 .. rubric:: Contributors
 
