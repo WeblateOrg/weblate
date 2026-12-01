@@ -9,6 +9,8 @@ Weblate 2026.12.1
 
 .. rubric:: Security fixes
 
+* Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility

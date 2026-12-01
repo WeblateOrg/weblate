@@ -105,7 +105,9 @@ Matching webhook targets
 
 Forge webhooks match repository-owning components whose :ref:`component-repo`
 exactly matches a repository URL from the payload (HTTPS or SSH as reported by
-the forge, plus common variants such as a trailing slash). Components that
+the forge, plus common variants such as a trailing slash). For HTTP(S), a
+configured URL can also match a credential-free payload URL when it differs
+only by credentials in the URL authority. Components that
 share a repository through :ref:`internal-urls` are refreshed as part of the
 owner's update and are excluded from webhook matching and diagnostic counts.
 Webhook deliveries containing more than 64 repository URLs are rejected before
