@@ -50,6 +50,7 @@ Weblate 2026.12.1
 
 .. rubric:: Bug fixes
 
+* Prevented duplicate :ref:`notifications` from one-time subscriptions in a batch.
 * Clear repository divergence alerts when switching a component to :ref:`local files <vcs-local>`.
 * Reduced database work for the project-wide :ref:`inconsistent <check-inconsistent>` batch check on large projects.
 * Fixed a :ref:`Weblate upgrade <generic-upgrade-instructions>` failure caused by a missing slug constraint after upgrading from PostgreSQL 14 or earlier.
