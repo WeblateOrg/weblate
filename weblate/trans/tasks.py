@@ -52,6 +52,10 @@ from weblate.checks.models import Check
 from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
+from weblate.trans.alerts.vcs import (
+    REPOSITORY_DIVERGENCE_ALERTS,
+    RepositoryDivergenceAlert,
+)
 from weblate.trans.autotranslate import BatchAutoTranslate
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.coordination import translation_task
@@ -1365,7 +1369,9 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
 
 
 def update_repository_alerts(component: Component, threshold: int) -> None:
-    if component.effective_repo_component.is_repo_local:
+    if not RepositoryDivergenceAlert.is_relevant(component):
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.delete_alert(name)
         return
     missing = component.repository.count_missing()
     if missing > threshold:
