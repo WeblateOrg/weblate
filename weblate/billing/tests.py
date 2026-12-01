@@ -1366,6 +1366,9 @@ class BillingTest(BaseTestCase):
         )
         self.assertIn(component.get_absolute_url(), content)
         self.assertNotIn("Only public projects are allowed", content)
+        self.assertNotIn(
+            "Restricted components are not allowed by this billing plan.", content
+        )
         for leak in leaks:
             self.assertNotIn(leak, content)
 
@@ -1376,6 +1379,9 @@ class BillingTest(BaseTestCase):
             {"component": component, "user": self.user},
         )
         self.assertIn("Only public projects are allowed", content)
+        self.assertIn(
+            "Restricted components are not allowed by this billing plan.", content
+        )
         for leak in leaks:
             self.assertIn(leak, content)
 

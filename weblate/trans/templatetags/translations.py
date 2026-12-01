@@ -622,6 +622,13 @@ def visible_libre_checks(checks: Iterable[LibreCheck], user: User) -> list[Libre
         for check in checks
         if (check.project is None or user.can_access_project(check.project))
         and (check.component is None or user.can_access_component(check.component))
+        and (
+            check.restricted_components is None
+            or any(
+                user.can_access_component(component)
+                for component in check.restricted_components
+            )
+        )
     ]
 
 
