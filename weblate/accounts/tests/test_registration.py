@@ -3040,6 +3040,47 @@ class RegistrationTest(BaseRegistrationTest):
         self.assert_notify_mailbox(mail.outbox[0])
         self.assertEqual(mail.outbox[0].to, ["noreply-weblate@example.org"])
 
+    @responses.activate
+    @social_core_override_settings(AUTHENTICATION_BACKENDS=GH_BACKENDS)
+    def test_github_proof_does_not_link(self) -> None:
+        """A flow started as identity proof cannot link another identity."""
+        user = User.objects.create_user("weblate", "noreply-weblate@example.org")
+        association = user.social_auth.create(provider="github", uid="1", id_key="id")
+        self.client.force_login(
+            user, backend="social_core.backends.github.GithubOAuth2"
+        )
+        responses.add(
+            responses.POST,
+            "https://github.com/login/oauth/access_token",
+            json={"access_token": "123", "token_type": "bearer"},
+        )
+        responses.add(
+            responses.GET,
+            "https://api.github.com/user",
+            json={"email": "", "login": "other", "id": 2, "name": "Other"},
+        )
+        responses.add(responses.GET, "https://api.github.com/user/emails", json=[])
+        complete_url = reverse("social:complete", args=("github",))
+        verify_url = reverse("first-factor-verify")
+        # Direct linking is refused without recent verification
+        response = self.client.post(reverse("social:begin", args=("github",)))
+        self.assertTrue(response["Location"].startswith(verify_url))
+        # Start two identity proofs, the first completion consumes the intent
+        states = []
+        for _ in range(2):
+            response = self.client.post(
+                verify_url, {"target": "sensitive", "association": association.pk}
+            )
+            query = parse_qs(urlparse(response["Location"]).query)
+            states.append(query["state"][0])
+        response = self.client.get(complete_url, {"state": states[0], "code": "XXX"})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        response = self.client.get(complete_url, {"state": states[1], "code": "XXX"})
+        self.assertTrue(response["Location"].startswith(verify_url))
+        self.assertEqual(
+            list(user.social_auth.filter(provider="github")), [association]
+        )
+
     def test_saml_disabled(self) -> None:
         url = reverse("social:saml-metadata")
         response = self.client.get(url)
