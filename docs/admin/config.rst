@@ -2901,7 +2901,20 @@ SENTRY_MONITOR_BEAT_TASKS
 
 .. versionadded:: 5.13
 
-Configure whether to monitor Celery Beat tasks with Sentry. Defaults to ``True``.
+Choose which Celery Beat tasks to monitor with Sentry.
+
+``none``
+    Disable Celery Beat check-ins.
+``heartbeat`` (default)
+    Monitor the two-minute Celery heartbeat. Hosted Weblate also monitors
+    ``pending-payments`` and ``recurring-payments``.
+``all``
+    Monitor all Celery Beat tasks supported by the Sentry SDK.
+
+Existing boolean settings still work. ``True`` selects ``all`` and ``False``
+selects ``none``. For existing Sentry monitors that no longer receive check-ins,
+disable them in Sentry to stop missed check-in alerts and free quota for the
+next billing cycle.
 
 .. setting:: SENTRY_PROFILES_SAMPLE_RATE
 

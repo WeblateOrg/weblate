@@ -2671,7 +2671,10 @@ To enable support for Sentry, set following:
 
 .. envvar:: SENTRY_MONITOR_BEAT_TASKS
 
-    Whether to monitor Celery Beat tasks with Sentry, defaults to ``True``.
+    Selects which Celery Beat tasks to monitor with Sentry. Use ``none``,
+    ``heartbeat`` (default), or ``all``. Existing ``true``, ``yes``, and ``1``
+    values select ``all``. Existing ``false``, ``no``, ``0``, and empty values
+    select ``none``. See :setting:`SENTRY_MONITOR_BEAT_TASKS`.
 
 .. envvar:: SENTRY_TRACES_SAMPLE_RATE
 

@@ -13,6 +13,27 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
 
 
+def test_sentry_monitor_beat_tasks_environment(tmp_path: Path) -> None:
+    environment = {
+        "WEBLATE_SITE_DOMAIN": "example.com",
+        "WEBLATE_DATABASES": "0",
+        "WEBLATE_SECRET_KEY": "environment-secret",
+    }
+    setting = "SENTRY_MONITOR_BEAT_TASKS"
+    settings_file = tmp_path / "sentry-monitor-beat-tasks"
+    settings_file.write_text("heartbeat\n", encoding="utf-8")
+
+    for overrides, expected in (
+        ({}, "heartbeat"),
+        ({setting: "yes"}, "yes"),
+        ({setting: "0"}, "0"),
+        ({setting: "all", f"{setting}_FILE": str(settings_file)}, "heartbeat\n"),
+    ):
+        with patch.dict(os.environ, environment | overrides, clear=True):
+            configuration = run_module("weblate.settings_docker")
+        assert configuration[setting] == expected
+
+
 class DockerTranslationMaxUnitsTest(SimpleTestCase):
     def test_default_and_override(self) -> None:
         environment = {

@@ -35,6 +35,14 @@ if TYPE_CHECKING:
     from sentry_sdk.types import Event, Hint, SamplingContext, SpanJSON
 
 ROUTINE_TASK = "weblate.utils.tasks.update_translation_stats_parents"
+BEAT_ENTRIES = (
+    "heartbeat",
+    "pending-payments",
+    "recurring-payments",
+    "sync-customer-names",
+    "extra-heartbeat",
+    "recurring-payments-extra",
+)
 INVITATION_TOKEN = "39770f75-11da-46ae-b332-577d7b6d80b4"
 FORM_SECRET = "form-secret"
 AUTHORIZATION_SECRET = "authorization-secret"
@@ -61,11 +69,15 @@ urlpatterns = [
 ]
 
 
-@pytest.mark.parametrize("mode", ["disabled", "private", "pii", "unprofiled"])
-def test_sentry_startup(mode: str) -> None:
+def run_sentry_subprocess(*args: str) -> None:
     # Django and Sentry both install process-wide integration state.
     result = subprocess.run(
-        [sys.executable, "-m", "weblate.utils.tests.test_sentry", mode],
+        [
+            sys.executable,
+            "-m",
+            "weblate.utils.tests.test_sentry",
+            *args,
+        ],
         env={**os.environ, "DJANGO_SETTINGS_MODULE": "weblate.settings_test"},
         capture_output=True,
         text=True,
@@ -73,6 +85,26 @@ def test_sentry_startup(mode: str) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("mode", ["disabled", "private", "pii", "unprofiled"])
+def test_sentry_startup(mode: str) -> None:
+    run_sentry_subprocess(mode)
+
+
+@pytest.mark.parametrize(
+    ("mode", "hosted", "monitored_entries"),
+    [
+        (None, False, ("heartbeat",)),
+        ("heartbeat", True, BEAT_ENTRIES[:3]),
+        ("all", False, BEAT_ENTRIES),
+        ("none", True, ()),
+    ],
+)
+def test_sentry_check_ins(
+    mode: str | None, hosted: bool, monitored_entries: tuple[str, ...]
+) -> None:
+    run_sentry_subprocess("check-ins", json.dumps([mode, hosted, monitored_entries]))
 
 
 def run_wsgi_request(route: str, *, trace: str = "", post: bool = False) -> None:
@@ -109,7 +141,7 @@ async def run_asgi_request() -> None:
     await communicator.wait(timeout=5)
 
 
-def run_celery_task() -> None:
+def run_celery_task(entries: tuple[str, ...]) -> None:
     app = Celery("sentry-startup-test", broker="memory://", set_as_current=False)
     app.conf.task_always_eager = True
 
@@ -117,14 +149,62 @@ def run_celery_task() -> None:
     with patch.object(task, "run", lambda _pk: None):
         assert task.apply(args=(1,), throw=True).successful()
         scheduler = Scheduler(app=app, lazy=True)
-        entry = ScheduleEntry(
-            name="sentry-test-beat",
-            task=ROUTINE_TASK,
-            schedule=crontab(),
-            args=(1,),
-            app=app,
-        )
-        scheduler.apply_entry(entry)
+        for name in entries:
+            entry = ScheduleEntry(
+                name=name,
+                task=ROUTINE_TASK,
+                schedule=crontab(),
+                args=(1,),
+                app=app,
+            )
+            scheduler.apply_entry(entry)
+
+
+def check_sentry_check_ins(
+    mode: str | None, hosted: bool, monitored_entries: list[str]
+) -> None:
+    django.setup()
+    # ruff: ignore[import-outside-top-level]
+    from weblate.utils.errors import init_sentry
+
+    observed_check_ins: list[str] = []
+
+    def before_send_check_in(event: Event, _hint: Hint) -> Event:
+        observed_check_ins.append(cast("str", event["monitor_slug"]))
+        return event
+
+    settings.SENTRY_DSN = "https://public@example.com/1"
+    settings.SENTRY_EXTRA_ARGS = {"before_send_check_in": before_send_check_in}
+    if mode is not None:
+        settings.SENTRY_MONITOR_BEAT_TASKS = mode
+    if hosted:
+        settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "wlhosted.integrations"]
+    envelopes: list[Envelope] = []
+    with patch.object(
+        sentry_sdk.HttpTransport,
+        "capture_envelope",
+        autospec=True,
+        side_effect=lambda _transport, envelope: envelopes.append(envelope),
+    ):
+        init_sentry()
+        try:
+            run_celery_task(BEAT_ENTRIES)
+            sentry_sdk.flush()
+        finally:
+            sentry_sdk.get_client().close()
+
+    check_ins = [
+        json.loads(item.get_bytes())
+        for envelope in envelopes
+        for item in envelope.items
+        if item.type == "check_in"
+    ]
+    assert {item["monitor_slug"] for item in check_ins} == set(monitored_entries)
+    assert observed_check_ins == [item["monitor_slug"] for item in check_ins]
+    for name in monitored_entries:
+        task_check_ins = [item for item in check_ins if item["monitor_slug"] == name]
+        assert [item["status"] for item in task_check_ins] == ["in_progress", "ok"]
+        assert len({item["check_in_id"] for item in task_check_ins}) == 1
 
 
 def check_startup(mode: str) -> None:
@@ -189,7 +269,7 @@ def check_startup(mode: str) -> None:
             )
             run_wsgi_request("/js/flags/")
             run(run_asgi_request())
-            run_celery_task()
+            run_celery_task(("heartbeat",))
             sentry_sdk.flush()
         finally:
             client.close()
@@ -210,7 +290,7 @@ def check_startup(mode: str) -> None:
         for item in envelope.items
         if item.type == "check_in"
     ]
-    assert {item["monitor_slug"] for item in check_ins} == {"sentry-test-beat"}
+    assert {item["monitor_slug"] for item in check_ins} == {"heartbeat"}
     assert {item["status"] for item in check_ins} == {"in_progress", "ok"}
     assert len({item["check_in_id"] for item in check_ins}) == 1
     assert not any(item.type == "log" for env in envelopes for item in env.items)
@@ -243,4 +323,7 @@ def check_startup(mode: str) -> None:
 
 
 if __name__ == "__main__":
-    check_startup(sys.argv[1])
+    if sys.argv[1] == "check-ins":
+        check_sentry_check_ins(*json.loads(sys.argv[2]))
+    else:
+        check_startup(sys.argv[1])
