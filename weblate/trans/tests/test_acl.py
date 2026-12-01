@@ -908,6 +908,83 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
             1,
         )
 
+    def test_set_group_keeps_limit_language_missing_in_project(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.project.add_user(self.second_user, "Translate")
+        french = Language.objects.get(code="fr")
+        self.assertNotIn(french, self.project.languages)
+        membership = TeamMembership.objects.get(
+            user=self.second_user, group=self.translate_group
+        )
+        membership.limit_languages.set([french])
+        field_name = f"limit_languages_{self.translate_group.pk}"
+
+        response = self.client.get(self.get_project_user_groups_url(self.second_user))
+        field = response.context["form"][field_name]
+        self.assertEqual(field.value(), ["fr"])
+        self.assertContains(response, '<option value="fr" selected>')
+
+        response = self.client.post(
+            reverse("set-groups", kwargs=self.kw_project),
+            {
+                "user": self.second_user.username,
+                "groups": [self.translate_group.pk],
+                field_name: field.value(),
+            },
+        )
+        self.assertRedirects(response, self.access_url)
+        self.assertEqual(
+            list(membership.limit_languages.values_list("code", flat=True)), ["fr"]
+        )
+        self.assertFalse(
+            self.project.change_set.filter(
+                action=ActionEvents.USER_ACCESS_CHANGE
+            ).exists()
+        )
+
+    def test_team_form_limit_language_missing_in_project(self) -> None:
+        self.project.add_user(self.second_user, "Translate")
+        french = Language.objects.get(code="fr")
+        data = {"user": self.second_user.username, "limit_languages": [french.code]}
+        form = UserAddTeamForm(data, team=self.translate_group)
+        self.assertFalse(form.is_valid())
+        self.assertIn("limit_languages", form.errors)
+
+        TeamMembership.objects.get(
+            user=self.second_user, group=self.translate_group
+        ).limit_languages.set([french])
+        form = UserAddTeamForm(data, team=self.translate_group)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        other_team_form = UserAddTeamForm(data, team=self.admin_group)
+        self.assertFalse(other_team_form.is_valid())
+        self.assertIn("limit_languages", other_team_form.errors)
+
+        group_form = ProjectUserGroupForm(
+            self.project,
+            data={
+                "user": self.second_user.username,
+                "groups": [self.translate_group.pk, self.admin_group.pk],
+                f"limit_languages_{self.translate_group.pk}": [french.code],
+                f"limit_languages_{self.admin_group.pk}": [french.code],
+            },
+        )
+        self.assertFalse(group_form.is_valid())
+        self.assertIn(f"limit_languages_{self.admin_group.pk}", group_form.errors)
+        self.assertNotIn(
+            f"limit_languages_{self.translate_group.pk}", group_form.errors
+        )
+
+        email_form = ProjectUserGroupForm(
+            self.project,
+            data={
+                "user": self.second_user.email,
+                "groups": [self.translate_group.pk],
+                f"limit_languages_{self.translate_group.pk}": [french.code],
+            },
+        )
+        self.assertTrue(email_form.is_valid(), email_form.errors)
+
     def test_group_edit_form_plain_dict_selection(self) -> None:
         form = ProjectUserGroupForm(
             self.project,

@@ -35,6 +35,8 @@ Weblate 2026.12.2
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
 
+* Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
