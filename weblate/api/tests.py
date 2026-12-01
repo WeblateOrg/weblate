@@ -13400,6 +13400,40 @@ class ComponentAPITest(APIBaseTest):
         self.assertEqual(duplicate.license, "MIT")
         self.assertEqual(duplicate.effective_license, "MIT")
 
+    def test_create_component_from_component_form_keeps_source_booleans(
+        self,
+    ) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            restricted=True,
+            hide_glossary_matches=True,
+            allow_translation_propagation=True,
+            inherit_license=True,
+        )
+        self.component.refresh_from_db()
+
+        response = self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=201,
+            superuser=True,
+            request={
+                "name": "API copy form",
+                "slug": "api-copy-form",
+                "from_component": self.component.full_slug,
+                "allow_translation_propagation": "false",
+            },
+        )
+        self.assertTrue(response.data["restricted"])
+
+        duplicate = Component.objects.get(slug="api-copy-form", project__slug="test")
+        self.assertTrue(duplicate.restricted)
+        self.assertTrue(duplicate.hide_glossary_matches)
+        self.assertTrue(duplicate.inherit_license)
+        self.assertEqual(duplicate.edit_template, self.component.edit_template)
+        self.assertEqual(duplicate.manage_units, self.component.manage_units)
+        self.assertFalse(duplicate.allow_translation_propagation)
+
     def test_create_component_from_component_path(self) -> None:
         category = self.component.project.category_set.create(
             name="Category", slug="category"
