@@ -52,6 +52,7 @@ from weblate.accounts.forms import (
 )
 from weblate.accounts.models import (
     AccountActivity,
+    AuditLog,
     Profile,
     Subscription,
     VerifiedEmail,
@@ -1185,6 +1186,32 @@ class ViewTest(RepoTestCase):
     @override_settings(RATELIMIT_ATTEMPTS=10, AUTH_LOCK_ATTEMPTS=5)
     def test_login_ratelimit_login(self) -> None:
         self.test_login_ratelimit(True)
+
+    @override_settings(RATELIMIT_ATTEMPTS=5, AUTH_LOCK_ATTEMPTS=10)
+    def test_admin_login_ratelimit_signed_in(self) -> None:
+        user = self.get_user()
+        for username in ("ownuser", "otheruser"):
+            User.objects.create_user(username=username, password="ownpassword")
+        admin_url = reverse("admin:login")
+        data = {"username": "testuser", "password": "invalid"}
+        for _index in range(4):
+            response = self.client.post(admin_url, data)
+            self.assertContains(response, "Please enter the correct username")
+
+        self.assertTrue(self.client.login(username="ownuser", password="ownpassword"))
+        response = self.client.post(admin_url, data)
+        self.assertContains(response, "Please enter the correct username")
+        audit = AuditLog.objects.filter(user=user, activity="failed-auth").latest("pk")
+        self.assertEqual(audit.address, "127.0.0.1")
+        response = self.client.post(admin_url, data)
+        self.assertContains(response, "Too many authentication attempts")
+
+        self.assertTrue(self.client.login(username="otheruser", password="ownpassword"))
+        response = self.client.post(
+            admin_url, {"username": "testuser", "password": "testpassword"}
+        )
+        self.assertContains(response, "Too many authentication attempts")
+        self.assertFalse(AuditLog.objects.filter(user=user, activity="login").exists())
 
     @override_settings(RATELIMIT_ATTEMPTS=5, AUTH_LOCK_ATTEMPTS=10)
     def test_successful_login_does_not_clear_other_failures(self) -> None:
