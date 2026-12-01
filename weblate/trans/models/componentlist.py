@@ -71,6 +71,7 @@ class ComponentList(models.Model, CacheKeyMixin):
 
     # Used on dashboard
     translations: list[Translation]
+    visible_components: list[Component]
 
     objects = ComponentListQuerySet.as_manager()
 

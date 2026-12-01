@@ -24,6 +24,7 @@ Weblate 2026.12.1
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
 * Prevented :ref:`project backup <projectbackup>` restores from multiplying votes on duplicate suggestions.
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
+* Hid :ref:`component lists <componentlists>` containing only restricted components from dashboards and settings.
 * Deduplicated languages in the :doc:`matrix view <user/translating>`, preventing repeated request parameters from rendering extra columns.
 * Removed implicit access to all projects, including private ones, from the built-in :ref:`Project creators team <default-teams>`.
 * Bounded redaction work when storing machine translation provider errors.

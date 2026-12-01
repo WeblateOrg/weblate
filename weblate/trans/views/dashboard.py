@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Prefetch
 from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -29,7 +29,7 @@ from weblate.trans.models.translation import GhostTranslation
 from weblate.trans.util import render
 from weblate.trans.views.reports import get_reports_context
 from weblate.utils import messages
-from weblate.utils.stats import prefetch_stats
+from weblate.utils.stats import ComponentListStats, StatDict, prefetch_stats
 from weblate.utils.views import get_paginator
 
 if TYPE_CHECKING:
@@ -259,6 +259,48 @@ def fetch_componentlists(
     return [c for c in componentlists if c.translations]
 
 
+class VisibleComponentListStats(ComponentListStats):
+    """Calculate dashboard totals from components visible to this viewer."""
+
+    def get_child_objects(self) -> list[Component]:
+        return self._object.visible_components
+
+    def load(self) -> StatDict:
+        # Viewer-dependent totals must not reuse the global component-list cache.
+        return {}
+
+    def save(self, update_parents: bool = True) -> None:
+        return
+
+
+def get_visible_componentlists(user: User) -> list[ComponentList]:
+    """List accessible component lists with viewer-scoped dashboard totals."""
+    componentlists = list(
+        ComponentList.objects.filter_access(user)
+        .order()
+        .prefetch_related(
+            Prefetch(
+                "components",
+                queryset=Component.objects.filter_access(user).only(
+                    "id", "slug", "check_flags"
+                ),
+                to_attr="visible_components",
+            )
+        )
+    )
+    components: dict[int, Component] = {}
+    for componentlist in componentlists:
+        componentlist.visible_components = [
+            components.setdefault(component.pk, component)
+            for component in componentlist.visible_components
+        ]
+    prefetch_stats(components.values())
+    for componentlist in componentlists:
+        componentlist.stats = VisibleComponentListStats(componentlist)
+        componentlist.stats.calculate_basic()
+    return componentlists
+
+
 def component_list_user(request: AuthenticatedHttpRequest, name: str) -> HttpResponse:
     user = request.user
     user_has_languages = user.is_authenticated and user.profile.all_languages
@@ -331,13 +373,7 @@ def dashboard_user(request: AuthenticatedHttpRequest) -> HttpResponse:
             "search_form": SearchForm(request=request),
             "usersubscriptions": usersubscriptions,
             "componentlists": componentlists,
-            "all_componentlists": prefetch_stats(
-                ComponentList.objects.filter(
-                    components__project__in=request.user.allowed_projects
-                )
-                .distinct()
-                .order()
-            ),
+            "all_componentlists": get_visible_componentlists(request.user),
             "active_tab_slug": active_tab_slug,
             **get_reports_context(request, None),
             "all_owned_projects": owned,
