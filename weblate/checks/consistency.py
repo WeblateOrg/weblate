@@ -69,111 +69,186 @@ def _case_insensitive_languages() -> list[int]:
     ]
 
 
+_PROJECT_ELIGIBLE_TRANSLATIONS_SQL = """
+    WITH eligible_translations (
+        id, component_id, language_id, plural_id, source_language_id, restricted
+    ) AS MATERIALIZED ({eligible_sql}),
+"""
+
+# A translated public unit can differ from any target. Otherwise compare
+# public targets with targets of translated units.
+_VISIBLE_TRANSLATED_CONFLICT = """
+    (
+        BOOL_OR(NOT t.restricted AND u.state >= threshold.state)
+        AND MIN(u.target) <> MAX(u.target)
+    ) OR (
+        MIN(u.target) FILTER (WHERE NOT t.restricted)
+            <> MAX(u.target) FILTER (WHERE u.state >= threshold.state)
+        OR MAX(u.target) FILTER (WHERE NOT t.restricted)
+            <> MIN(u.target) FILTER (WHERE u.state >= threshold.state)
+    )
+"""
+
+# Only the fixed conflict predicate is interpolated. The threshold is bound.
+PROJECT_INCONSISTENT_MATCHES_SQL = f"""
+    translated_threshold AS NOT MATERIALIZED (SELECT %s::smallint AS state),
+    matchable_translations AS MATERIALIZED (
+        -- Each component has one translation per language and each translation
+        -- has one unit per id_hash. A pair needs two translations and a public unit.
+        SELECT id, language_id, plural_id, source_language_id, restricted
+        FROM (
+            SELECT t.*, COUNT(*) OVER peers AS peer_count,
+                   BOOL_OR(NOT restricted) OVER peers AS has_public_peer
+            FROM eligible_translations t
+            WINDOW peers AS (PARTITION BY language_id, plural_id, source_language_id)
+        ) translation_groups
+        WHERE peer_count > 1 AND has_public_peer
+    ),
+    translation_group_lookup AS (
+        -- Store each group's members once and look up only the candidate's group.
+        SELECT JSONB_OBJECT_AGG(group_key, members) AS groups
+        FROM (
+            SELECT CONCAT_WS(':', language_id, plural_id, source_language_id)
+                       AS group_key,
+                   -- Keep IDs and restriction flags aligned for paired UNNEST.
+                   JSONB_BUILD_OBJECT(
+                       'ids', ARRAY_AGG(id ORDER BY id)::text,
+                       'restricted', ARRAY_AGG(restricted ORDER BY id)::text
+                   ) AS members
+            FROM matchable_translations
+            GROUP BY language_id, plural_id, source_language_id
+        ) translation_groups
+    ),
+    candidate_groups AS (
+        SELECT u.id_hash, t.language_id, t.plural_id, t.source_language_id
+        FROM (
+            SELECT translation_id, id_hash, target, state
+            FROM trans_unit
+            WHERE translation_id = ANY (ARRAY(SELECT id FROM matchable_translations))
+            -- Scan eligible units together so PostgreSQL can read them in page order.
+            OFFSET 0
+        ) u
+        JOIN matchable_translations t ON t.id = u.translation_id
+        CROSS JOIN translated_threshold threshold
+        GROUP BY u.id_hash, t.language_id, t.plural_id, t.source_language_id
+        HAVING {_VISIBLE_TRANSLATED_CONFLICT}
+    ),
+    ordered_candidates AS (
+        -- Collapse candidates from different target languages into one result key.
+        SELECT id_hash, plural_id, source_language_id, ARRAY_AGG(language_id)
+            AS language_ids
+        FROM candidate_groups
+        GROUP BY id_hash, plural_id, source_language_id
+        ORDER BY id_hash, plural_id, source_language_id
+        -- Keep exact verification above the sort so LIMIT can stop it early.
+        OFFSET 0
+    )
+    SELECT matches.id_hash, matches.source_language_id, matches.plural_id
+    FROM ordered_candidates matches
+    WHERE (
+        SELECT TRUE
+        FROM unnest(matches.language_ids) candidate_language(id)
+        WHERE (
+            SELECT TRUE
+            FROM (
+                SELECT (SELECT groups FROM translation_group_lookup) -> CONCAT_WS(
+                    ':', candidate_language.id, matches.plural_id,
+                    matches.source_language_id
+                ) AS members
+            ) translation_group
+            CROSS JOIN LATERAL UNNEST(
+                (translation_group.members ->> 'ids')::integer[],
+                (translation_group.members ->> 'restricted')::boolean[]
+            ) AS t(id, restricted)
+            JOIN trans_unit u ON u.translation_id = t.id AND u.id_hash = matches.id_hash
+            CROSS JOIN translated_threshold threshold
+            -- Match source and context exactly even when id_hash collides.
+            GROUP BY u.source, u.context
+            HAVING {_VISIBLE_TRANSLATED_CONFLICT}
+            LIMIT 1
+        )
+        LIMIT 1
+    )
+    ORDER BY matches.id_hash, matches.plural_id, matches.source_language_id
+    LIMIT 100
+"""  # ruff: ignore[hardcoded-sql-expression]
+
+PROJECT_REUSED_MATCHES_SQL = """
+    public_peer_groups AS MATERIALIZED (
+        SELECT plural_id, source_language_id,
+               ARRAY_AGG(id) FILTER (WHERE NOT restricted) AS translation_ids
+        FROM eligible_translations
+        GROUP BY plural_id, source_language_id
+    ),
+    restricted_peer_groups AS MATERIALIZED (
+        SELECT component_id, plural_id, source_language_id,
+               ARRAY_AGG(id) AS translation_ids
+        FROM eligible_translations
+        WHERE restricted
+        GROUP BY component_id, plural_id, source_language_id
+    )
+    SELECT DISTINCT u.target, t.plural_id, t.source_language_id, MD5(LOWER(u.target))
+        AS target_hash
+    FROM trans_unit u
+    JOIN eligible_translations t ON t.id = u.translation_id
+    JOIN public_peer_groups g
+      ON g.plural_id = t.plural_id
+     AND g.source_language_id = t.source_language_id
+    LEFT JOIN restricted_peer_groups r
+      ON t.restricted AND r.component_id = t.component_id
+     AND r.plural_id = t.plural_id
+     AND r.source_language_id = t.source_language_id
+    WHERE u.translation_id = ANY (ARRAY(SELECT id FROM eligible_translations))
+      AND u.state >= %s AND MD5(LOWER(u.target)) <> MD5('')
+      AND EXISTS(
+          SELECT 1 FROM trans_unit peer
+          WHERE peer.translation_id = ANY (g.translation_ids || r.translation_ids)
+            AND peer.state >= %s
+            AND MD5(LOWER(peer.target)) = MD5(LOWER(u.target))
+            AND peer.target = u.target
+            AND CASE WHEN t.language_id = ANY (%s::integer[])
+                THEN MD5(LOWER(peer.source)) <> MD5(LOWER(u.source))
+                ELSE peer.source <> u.source END
+      )
+    ORDER BY target_hash, u.target, t.plural_id, t.source_language_id
+    LIMIT 20
+"""
+
+
 def project_batch_matches(
     project: Project, check_id: Literal["inconsistent", "reused"]
 ) -> list[BatchCheckMatch]:
-    """
-    Select bounded conflict groups using project-scoped translation arrays.
+    """Select bounded conflict groups for canonical sources in one project."""
+    from weblate.trans.models import Translation  # ruff: ignore[import-outside-top-level]
 
-    This path requires canonical sources and project-only propagation. Build
-    eligible peer arrays once so the planner cannot probe units in unrelated
-    projects before checking their component's visibility.
-    """
-    reused = check_id == "reused"
-    language_group = "" if reused else "language_id,"
-    language_join = "" if reused else "AND g.language_id = t.language_id"
-    restricted_language_join = "" if reused else "AND r.language_id = t.language_id"
-    plural_join = "JOIN lang_plural p ON p.id = t.plural_id" if reused else ""
-    plural_filter = "AND p.number > 1" if reused else ""
-    outer_filter = (
-        "AND u.state >= %(translated)s AND MD5(LOWER(u.target)) <> MD5('')"
-        if reused
-        else ""
-    )
-    peer_filter = (
-        """AND peer.state >= %(translated)s
-           AND MD5(LOWER(peer.target)) = MD5(LOWER(u.target))
-           AND peer.target = u.target
-           AND CASE WHEN t.language_id = ANY (%(insensitive)s::integer[])
-               THEN MD5(LOWER(peer.source)) <> MD5(LOWER(u.source))
-               ELSE peer.source <> u.source END"""
-        if reused
-        else """AND peer.id_hash = u.id_hash
-                AND peer.context = u.context AND peer.source = u.source
-                AND peer.target <> u.target
-                AND (u.state >= %(translated)s OR peer.state >= %(translated)s)"""
-    )
-    columns = (
-        "u.target, t.plural_id, t.source_language_id AS check_source_language, "
-        "MD5(LOWER(u.target)) AS target_hash"
-        if reused
-        else "u.id_hash, t.source_language_id AS check_source_language, t.plural_id"
-    )
-    ordering = (
-        "target_hash, u.target, t.plural_id, t.source_language_id"
-        if reused
-        else "u.id_hash, t.plural_id, t.source_language_id"
-    )
-    limit = 20 if reused else 100
-    # All interpolated fragments are fixed SQL; runtime values are parameters.
-    sql = f"""
-        WITH eligible_translations AS MATERIALIZED (
-            SELECT t.id, t.component_id, t.language_id, t.plural_id,
-                   c.source_language_id, c.restricted
-            FROM trans_translation t
-            JOIN trans_component c ON c.id = t.component_id
-            {plural_join}
-            WHERE c.project_id = %(project_id)s
-              AND c.allow_translation_propagation {plural_filter}
-        ),
-        public_peer_groups AS MATERIALIZED (
-            SELECT {language_group} plural_id, source_language_id,
-                   ARRAY_AGG(id) FILTER (WHERE NOT restricted) AS translation_ids
-            FROM eligible_translations
-            GROUP BY {language_group} plural_id, source_language_id
-        ),
-        restricted_peer_groups AS MATERIALIZED (
-            SELECT component_id, {language_group} plural_id, source_language_id,
-                   ARRAY_AGG(id) AS translation_ids
-            FROM eligible_translations
-            WHERE restricted
-            GROUP BY component_id, {language_group} plural_id, source_language_id
-        )
-        SELECT DISTINCT {columns}
-        FROM trans_unit u
-        JOIN eligible_translations t ON t.id = u.translation_id
-        JOIN public_peer_groups g
-          ON g.plural_id = t.plural_id
-         AND g.source_language_id = t.source_language_id {language_join}
-        LEFT JOIN restricted_peer_groups r
-          ON t.restricted AND r.component_id = t.component_id
-         AND r.plural_id = t.plural_id
-         AND r.source_language_id = t.source_language_id {restricted_language_join}
-        WHERE u.translation_id = ANY (ARRAY(SELECT id FROM eligible_translations))
-          {outer_filter}
-          AND EXISTS(
-              SELECT 1 FROM trans_unit peer
-              WHERE peer.translation_id = ANY (
-                  g.translation_ids || r.translation_ids
-              ) {peer_filter}
-          )
-        ORDER BY {ordering}
-        LIMIT {limit}
-    """  # ruff: ignore[hardcoded-sql-expression]
+    eligible = Translation.objects.filter(
+        component__project_id=project.pk, component__allow_translation_propagation=True
+    ).order_by()
+    if check_id == "reused":
+        eligible = eligible.filter(plural__number__gt=1)
+    eligible_sql, eligible_params = eligible.values_list(
+        "id",
+        "component_id",
+        "language_id",
+        "plural_id",
+        "component__source_language_id",
+        "component__restricted",
+    ).query.sql_with_params()
+
+    fields: tuple[str, ...]
+    params: tuple[int | list[int], ...] = (*eligible_params, STATE_TRANSLATED)
+    if check_id == "reused":
+        query = PROJECT_REUSED_MATCHES_SQL
+        fields = ("target", "plural_id", "check_source_language", "target_hash")
+        params = (*params, STATE_TRANSLATED, _case_insensitive_languages())
+    else:
+        query = PROJECT_INCONSISTENT_MATCHES_SQL
+        fields = ("id_hash", "check_source_language", "plural_id")
+
+    # The ORM supplies the eligibility query and keeps all values bound.
+    sql = _PROJECT_ELIGIBLE_TRANSLATIONS_SQL.format(eligible_sql=eligible_sql) + query
     with connection.cursor() as cursor:
-        cursor.execute(
-            sql,
-            {
-                "project_id": project.pk,
-                "translated": STATE_TRANSLATED,
-                "insensitive": _case_insensitive_languages() if reused else [],
-            },
-        )
-        fields = (
-            ("target", "plural_id", "check_source_language", "target_hash")
-            if reused
-            else ("id_hash", "check_source_language", "plural_id")
-        )
+        cursor.execute(sql, params)
         return [
             cast("BatchCheckMatch", dict(zip(fields, row, strict=True)))
             for row in cursor.fetchall()

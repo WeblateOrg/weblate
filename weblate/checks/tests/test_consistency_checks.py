@@ -25,6 +25,7 @@ from weblate.checks.consistency import (
     ReusedCheck,
     SamePluralsCheck,
     TranslatedCheck,
+    project_batch_matches,
     propagated_peer_condition,
 )
 from weblate.checks.models import CHECKS, Check
@@ -1318,6 +1319,82 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
             expected_ids,
         )
 
+    def test_project_batch_verifies_source_and_context(self) -> None:
+        for context, source in (("same", "Different"), ("other", "Source")):
+            self.add_unit(self.translation_1, "same", "Source", "First")
+            self.add_unit(
+                self.translation_2, context, source, "Second", increment=False
+            )
+        conflict = self.add_unit(self.translation_1, "same", "Source", "First")
+        self.add_unit(self.translation_2, "same", "Source", "Second", increment=False)
+
+        self.assertEqual(
+            project_batch_matches(self.component.project, "inconsistent"),
+            [
+                {
+                    "id_hash": conflict.id_hash,
+                    "check_source_language": self.component.source_language_id,
+                    "plural_id": self.translation_1.plural_id,
+                }
+            ],
+        )
+
+    def test_project_batch_requires_one_translated_unit(self) -> None:
+        first = self.add_unit(self.translation_1, "same", "Source", "First")
+        second = self.add_unit(
+            self.translation_2, "same", "Source", "Second", increment=False
+        )
+        units = Unit.objects.filter(pk__in=[first.pk, second.pk])
+        units.update(state=STATE_NEEDS_REWRITING)
+
+        project = self.component.project
+        self.assertEqual(project_batch_matches(project, "inconsistent"), [])
+
+        units.filter(pk=second.pk).update(state=STATE_TRANSLATED)
+        self.assertEqual(
+            project_batch_matches(project, "inconsistent"),
+            [
+                {
+                    "id_hash": first.id_hash,
+                    "check_source_language": self.component.source_language_id,
+                    "plural_id": self.translation_1.plural_id,
+                }
+            ],
+        )
+
+    def test_project_batch_requires_visibility_and_state_in_the_same_pair(self) -> None:
+        third = self.create_link_existing(name="Third", slug="third")
+        third_translation = third.translation_set.get(language__code="cs")
+        Component.objects.filter(pk__in=[self.other.pk, third.pk]).update(
+            restricted=True
+        )
+
+        public = self.add_unit(self.translation_1, "same", "Source", "First")
+        below_threshold = self.add_unit(
+            self.translation_2, "same", "Source", "Second", increment=False
+        )
+        translated = self.add_unit(
+            third_translation, "same", "Source", "First", increment=False
+        )
+        Unit.objects.filter(pk__in=[public.pk, below_threshold.pk]).update(
+            state=STATE_NEEDS_REWRITING
+        )
+
+        project = self.component.project
+        self.assertEqual(project_batch_matches(project, "inconsistent"), [])
+
+        Unit.objects.filter(pk=translated.pk).update(target="Third")
+        self.assertEqual(
+            project_batch_matches(project, "inconsistent"),
+            [
+                {
+                    "id_hash": public.id_hash,
+                    "check_source_language": self.component.source_language_id,
+                    "plural_id": self.translation_1.plural_id,
+                }
+            ],
+        )
+
     def test_consistency_limit_counts_visible_matches(self) -> None:
         third = self.create_link_existing(name="Third", slug="third")
         third_translation = third.translation_set.get(language__code="cs")
@@ -1340,7 +1417,7 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.assertIn(hidden.pk, result)
         self.assertEqual(
             sum(
-                "LIMIT 100" in query["sql"] and "EXISTS(" in query["sql"]
+                "LIMIT 100" in query["sql"] and "HAVING" in query["sql"]
                 for query in queries
             ),
             1,
@@ -1356,31 +1433,29 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
             list(check.check_component(self.component))
 
         sql = "\n".join(query["sql"].upper() for query in queries)
-        self.assertIn("EXISTS(", sql)
+        self.assertIn("HAVING", sql)
         self.assertIn("LIMIT 100", sql)
-        self.assertIn("SELECT DISTINCT", sql)
 
         unit_sql = next(
             query["sql"].upper()
             for query in queries
             if '"TRANS_UNIT"."TRANSLATION_ID" IN' in query["sql"].upper()
             and '"TRANS_UNIT"."ID_HASH" IN' in query["sql"].upper()
-            and "EXISTS(" not in query["sql"].upper()
+            and "HAVING" not in query["sql"].upper()
         )
         self.assertNotIn('"TRANS_COMPONENT"', unit_sql)
         self.assertNotIn('"TRANS_TRANSLATION"', unit_sql)
 
-    def test_consistency_skips_singleton_plurals(self) -> None:
+    def test_consistency_skips_components_without_propagation(self) -> None:
         check = ConsistencyCheck()
         self.other.allow_translation_propagation = False
         self.enterContext(acting_user_context(self.user))
         self.other.save(update_fields=["allow_translation_propagation"])
 
-        with CaptureQueriesContext(connection) as queries:
-            self.assertEqual(check.check_component(self.component), [])
+        self.add_unit(self.translation_1, "same", "Source", "First")
+        self.add_unit(self.translation_2, "same", "Source", "Second", increment=False)
 
-        sql = "\n".join(query["sql"].upper() for query in queries)
-        self.assertNotIn("MIN(", sql)
+        self.assertEqual(check.check_component(self.component), [])
 
 
 class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
