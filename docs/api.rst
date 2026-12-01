@@ -2472,6 +2472,9 @@ Components
 
     Downloads base file for monolingual translations.
 
+    Requires ``translation.download`` and ``contribution.view_author``
+    permissions, see :ref:`confidential-collaboration`.
+
     :param project: Project URL slug
     :type project: string
     :param component: Component URL slug
@@ -2480,6 +2483,9 @@ Components
 .. http:get:: /api/components/(string:project)/(string:component)/new_template/
 
     Downloads template file for new translations.
+
+    Requires ``translation.download`` and ``contribution.view_author``
+    permissions, see :ref:`confidential-collaboration`.
 
     :param project: Project URL slug
     :type project: string

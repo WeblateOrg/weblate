@@ -254,6 +254,7 @@ from weblate.trans.uploads import queue_translation_upload
 from weblate.trans.util import get_upload_error_message
 from weblate.trans.validators import TranslationTextTooLongError
 from weblate.trans.views.files import (
+    can_download_auxiliary_file,
     download_multi,
     get_download_components,
     prepare_download_scope,
@@ -3810,7 +3811,12 @@ class ComponentViewSet(
     def monolingual_base(self, request: Request, **kwargs):
         obj = self.get_object()
 
-        if not request.user.has_perm("translation.download", obj):
+        # Original files can carry contributor identities in their metadata
+        if not request.user.has_perm(
+            "translation.download", obj
+        ) or not can_download_auxiliary_file(
+            cast("User", request.user), obj, obj.template
+        ):
             raise PermissionDenied
 
         with obj.effective_repo_component.repository.lock.read():
@@ -3835,7 +3841,12 @@ class ComponentViewSet(
     def new_template(self, request: Request, **kwargs):
         obj = self.get_object()
 
-        if not request.user.has_perm("translation.download", obj):
+        # Original files can carry contributor identities in their metadata
+        if not request.user.has_perm(
+            "translation.download", obj
+        ) or not can_download_auxiliary_file(
+            cast("User", request.user), obj, obj.new_base
+        ):
             raise PermissionDenied
 
         if not obj.new_base:

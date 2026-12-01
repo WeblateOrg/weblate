@@ -11925,6 +11925,7 @@ class ComponentAPITest(APIBaseTest):
         self.authenticate()
         self.user.groups.clear()
         self.grant_perm_to_user("translation.download", component=component)
+        self.grant_perm_to_user("contribution.view_author", component=component)
         self.user.clear_permissions_cache()
         self.assertFalse(self.user.has_perm("component.edit", component))
         self.assertFalse(self.user.has_perm("vcs.update", component))
@@ -12074,6 +12075,55 @@ class ComponentAPITest(APIBaseTest):
         project.access_control = Project.ACCESS_PROTECTED
         project.save(update_fields=["access_control"])
         self.do_request("api:component-new-template", self.component_kwargs, code=403)
+
+    def test_template_download_requires_contributor_identity_access(self) -> None:
+        component = self.create_po_mono(name="mono", project=self.component.project)
+        component.new_base = component.template
+        component.save(update_fields=["new_base"])
+        kwargs = {"project__slug": component.project.slug, "slug": component.slug}
+        self.authenticate()
+        self.user.groups.clear()
+        self.grant_perm_to_user("translation.download", component=component)
+        self.user.clear_permissions_cache()
+        self.assertTrue(self.user.has_perm("translation.download", component))
+        for endpoint in ("monolingual-base", "new-template"):
+            with self.subTest(endpoint=endpoint):
+                self.do_request(f"api:component-{endpoint}", kwargs, code=403)
+        self.grant_perm_to_user("contribution.view_author", component=component)
+        self.user.clear_permissions_cache()
+        for endpoint in ("monolingual-base", "new-template"):
+            with self.subTest(endpoint=endpoint, identities=True):
+                response = self.do_request(f"api:component-{endpoint}", kwargs)
+                self.addCleanup(list, response.streaming_content)
+                self.assertEqual(
+                    b"".join(response.streaming_content),
+                    Path(component.get_template_filename()).read_bytes(),
+                )
+
+    def test_template_download_follows_translation_scope(self) -> None:
+        component = self.create_po_mono(name="mono", project=self.component.project)
+        component.new_base = component.template
+        component.save(update_fields=["new_base"])
+        kwargs = {"project__slug": component.project.slug, "slug": component.slug}
+        group = self.grant_language_download()
+        # The base file is the original file of the source translation
+        source = component.source_translation
+        self.assertTrue(self.user.has_perm("translation.download", component))
+        self.assertTrue(self.user.has_perm("contribution.view_author", component))
+        self.assertFalse(self.user.has_perm("contribution.view_author", source))
+        for endpoint in ("monolingual-base", "new-template"):
+            with self.subTest(endpoint=endpoint):
+                self.do_request(f"api:component-{endpoint}", kwargs, code=403)
+        group.languages.add(source.language)
+        self.user.clear_permissions_cache()
+        for endpoint in ("monolingual-base", "new-template"):
+            with self.subTest(endpoint=endpoint, source_language=True):
+                response = self.do_request(f"api:component-{endpoint}", kwargs)
+                self.addCleanup(list, response.streaming_content)
+                self.assertEqual(
+                    b"".join(response.streaming_content),
+                    Path(component.get_template_filename()).read_bytes(),
+                )
 
     def test_monolingual_404(self) -> None:
         self.do_request(

@@ -21,6 +21,7 @@ Weblate 2026.12.1
 * Bounded stale Git lock detection when remote error output contains a long path.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
 * Limited the JSON indentation :ref:`file format parameter <file_format_params>` to prevent excessive memory use when exporting JSON files.
+* Required :ref:`contributor identity access <confidential-collaboration>` for REST API downloads of monolingual base files and new translation templates.
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
 * Prevented :ref:`project backup <projectbackup>` restores from multiplying votes on duplicate suggestions.
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
