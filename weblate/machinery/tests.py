@@ -62,6 +62,7 @@ from weblate.machinery.base import (
     InternalMachineTranslation,
     MachineryRateLimitError,
     MachineTranslationError,
+    TranslationDownloadPlan,
     sanitize_machinery_error,
 )
 from weblate.machinery.cyrtranslit import CyrTranslitTranslation
@@ -135,6 +136,7 @@ if TYPE_CHECKING:
     from weblate.machinery.base import (
         SettingsDict,
     )
+    from weblate.machinery.types import TranslationResultDict
 
 HTTPError = httpx2.HTTPStatusError
 
@@ -1492,6 +1494,92 @@ class MachineTranslationCleanupTest(SimpleTestCase):
             ),
             "[X8X] done [X999X]",
         )
+
+    def test_repeated_placeholder_restore_is_limited(self) -> None:
+        machine = DummyTranslation({})
+        replacements = {"[X0X]": "X" * 8000}
+        self.assertEqual(
+            machine.uncleanup_text(replacements, "[X0X]" * 100), "X" * 800_000
+        )
+        with self.assertRaises(MachineTranslationError):
+            machine.uncleanup_text(replacements, "[X0X]" * 200)
+
+    def test_repeated_xml_placeholder_restore_is_limited(self) -> None:
+        machine = DeepLTranslation({})
+        placeholder = '<x id="0"></x>'
+        replacements = {placeholder: "X" * 8000}
+        self.assertEqual(
+            machine.uncleanup_text(replacements, placeholder * 100), "X" * 800_000
+        )
+        with self.assertRaises(MachineTranslationError):
+            machine.uncleanup_text(replacements, placeholder * 200)
+
+    def test_placeholder_restore_limit_is_shared_by_results(self) -> None:
+        machine = DummyTranslation({})
+        replacements = {"[X0X]": "X" * 8000}
+
+        def get_results(count: int) -> list[TranslationResultDict]:
+            return [
+                {
+                    "text": "[X0X]" * 50,
+                    "quality": machine.max_score,
+                    "service": machine.name,
+                    "source": "[X0X]",
+                }
+                for _ in range(count)
+            ]
+
+        results = get_results(2)
+        machine.uncleanup_results(replacements, results)
+        self.assertEqual(
+            [(len(item["text"]), len(item["source"])) for item in results],
+            [(400_000, 8000)] * 2,
+        )
+        with self.assertRaises(MachineTranslationError):
+            machine.uncleanup_results(replacements, get_results(3))
+
+    def test_placeholder_restore_limit_is_shared_by_downloaded_batch(self) -> None:
+        machine = DummyTranslation({})
+
+        def get_batch(count: int):
+            sources = [f"source-{index}" for index in range(count)]
+            plan = TranslationDownloadPlan(
+                output=[[] for _ in sources],
+                pending={
+                    source: [(index, None, source, {"[X0X]": "X" * 8000})]
+                    for index, source in enumerate(sources)
+                },
+                pending_units=dict.fromkeys(sources),
+                pending_texts={source: source for source in sources},
+                pending_occurrences=dict.fromkeys(sources, 0),
+                cache_keys=dict.fromkeys(sources),
+            )
+            translations = {
+                source: [
+                    {
+                        "text": "[X0X]" * 50,
+                        "source": "[X0X]",
+                        "quality": machine.max_score,
+                        "service": machine.name,
+                    }
+                ]
+                for source in sources
+            }
+            return plan, translations
+
+        plan, translations = get_batch(2)
+        # ruff: ignore[private-member-access]
+        machine._apply_downloaded_translations(plan, list(plan.pending), translations)
+        self.assertEqual(
+            [len(items[0]["text"]) for items in plan.output], [400_000] * 2
+        )
+
+        plan, translations = get_batch(3)
+        with self.assertRaises(MachineTranslationError):
+            # ruff: ignore[private-member-access]
+            machine._apply_downloaded_translations(
+                plan, list(plan.pending), translations
+            )
 
     def test_cyrillic_placeholder_shape(self) -> None:
         machine = CyrTranslitTranslation({})
