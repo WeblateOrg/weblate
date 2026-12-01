@@ -134,16 +134,21 @@ class DuplicateFilemask(BaseAlert):
             return {"duplicates": sorted(translations)}
         return False
 
-    def resolve_filename(self, filename: str) -> TranslationQuerySet:
-        return self.get_translations(self.instance.component).filter(filename=filename)
+    def resolve_filename(self, filename: str, user: User) -> TranslationQuerySet:
+        # Linked components can be restricted or live in other projects
+        return (
+            self.get_translations(self.instance.component)
+            .filter(filename=filename)
+            .filter_access(user)
+        )
 
-    def get_analysis(self) -> dict[str, Any]:
-        return {
-            "duplicates_resolved": [
-                (filename, self.resolve_filename(filename))
-                for filename in self.duplicates
-            ]
-        }
+    def get_context(self, user: User) -> dict[str, Any]:
+        result = super().get_context(user)
+        result["analysis"]["duplicates_resolved"] = [
+            (filename, self.resolve_filename(filename, user))
+            for filename in self.duplicates
+        ]
+        return result
 
 
 @register
