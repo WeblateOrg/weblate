@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
@@ -15,6 +16,7 @@ from django.core import mail
 from django.core.exceptions import ValidationError
 from django.test.utils import modify_settings, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from lxml.html import fromstring
 from social_django.models import UserSocialAuth
 
@@ -1114,6 +1116,31 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         self.assertEqual(self.project.userblock_set.count(), 1)
         self.assertEqual(self.project.userblock_set.filter(note="Spamming").count(), 1)
 
+    def test_block_user_replaces_expired_block(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.project.add_user(self.second_user, "Translate")
+        self.second_user.userblock_set.create(
+            project=self.project,
+            expiry=timezone.now() - timedelta(days=1),
+            note="Expired",
+        )
+
+        response = self.client.post(
+            reverse("block-user", kwargs=self.kw_project),
+            {"user": self.second_user.username, "note": "Spamming"},
+            follow=True,
+        )
+        self.assertContains(response, "User has been blocked on this project.")
+        block = self.second_user.userblock_set.get(project=self.project)
+        self.assertIsNone(block.expiry)
+        self.assertEqual(block.note, "Spamming")
+        self.assertTrue(
+            self.second_user.auditlog_set.filter(activity="blocked").exists()
+        )
+        self.assertFalse(
+            User.objects.get(pk=self.second_user.pk).can_access_project(self.project)
+        )
+
     def test_cannot_block_project_admin(self) -> None:
         self.project.add_user(self.user, "Administration")
         self.project.add_user(self.second_user, "Administration")
@@ -1127,6 +1154,21 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         )
         self.assertFalse(
             self.second_user.userblock_set.filter(project=self.project).exists()
+        )
+
+    def test_cannot_block_project_admin_with_expired_block(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.project.add_user(self.second_user, "Administration")
+        self.second_user.userblock_set.create(
+            project=self.project, expiry=timezone.now() - timedelta(days=1)
+        )
+        response = self.client.post(
+            reverse("block-user", kwargs=self.kw_project),
+            {"user": self.second_user.username},
+            follow=True,
+        )
+        self.assertContains(
+            response, "Remove project administration rights before blocking this user."
         )
 
     def test_cannot_block_broad_team_admin(self) -> None:

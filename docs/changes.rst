@@ -17,6 +17,7 @@ Weblate 2026.12.1
 * Bounded validation of invalid resource maps in :ref:`Kotlin SDK build registration <kotlin-sdk-build-api>`.
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
 * Limited outbound HTTP requests to the first 16 validated DNS addresses for a host.
+* Applied a new :ref:`project block <block-user>` after an earlier block expired, instead of silently retaining the expired row.
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
 * Bounded stale Git lock detection when remote error output contains a long path.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
