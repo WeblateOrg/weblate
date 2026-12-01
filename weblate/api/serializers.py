@@ -4881,6 +4881,11 @@ def filter_alert_details(
             for key, value in details.items()
             if key not in REPOSITORY_DIVERGENCE_DETAILS
         }
+    if name == "DuplicateFilemask" and (user is None or not user.is_superuser):
+        # A visible component can have duplicate filenames only in hidden
+        # linked components. The HTML alert resolves them for each viewer,
+        # while stored API details have no such access scope.
+        return {**details, "duplicates": []}
     if name != "ConflictingRepositorySetup":
         return details
 
@@ -5185,7 +5190,7 @@ class ChangeSerializer(RemovableSerializer[Change]):
                 else details.get("alert")
             )
             if (
-                alert_name == "ConflictingRepositorySetup"
+                alert_name in {"ConflictingRepositorySetup", "DuplicateFilemask"}
                 or alert_name in REPOSITORY_DIVERGENCE_ALERTS
             ):
                 details = deepcopy(details)
