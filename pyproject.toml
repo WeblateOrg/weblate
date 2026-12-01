@@ -1,6 +1,7 @@
 [build-system]
 build-backend = "setuptools.build_meta"
 requires = [
+  "setuptools-gettext[translate-toolkit]==0.1.20",
   "setuptools==84.2.1",
   "translate-toolkit==3.21.1"
 ]
@@ -33,10 +34,6 @@ docs = [
 lint = [
   { include-group = "pre-commit" },
   { include-group = "pylint" }
-]
-package-build = [
-  "setuptools==84.2.1",
-  "translate-toolkit==3.21.1"
 ]
 package-lint = [
   "check-manifest==0.51",
@@ -2200,6 +2197,12 @@ exclude = [
 ]
 include = ["weblate*"]
 namespaces = true
+
+[tool.setuptools-gettext]
+build_dir = "weblate/locale"
+compiler = "translate-toolkit"
+install_layout = "package"
+source_dir = "weblate/locale"
 
 [tool.tomlsort]
 ignore_case = true
