@@ -138,6 +138,7 @@ Weblate 2026.12
 * Rejected component checkout paths that traverse symbolic links within VCS storage.
 * Prevented :ref:`Mercurial <vcs-mercurial>` branch names and remote URL fragments from evaluating revsets that can contact arbitrary servers.
 * Validated App Store metadata destinations before saving or deleting translation files through symlinked directories.
+* Bounded markup tag matching when displaying long suggestions and translation history.
 * Bounded mention matching and link expansion while rendering user Markdown.
 * Limited RST checks to bounded snippets and left oversized text unchanged by punctuation autofix.
 * Checked unit flag and category creation permissions before validating submitted regex flags.

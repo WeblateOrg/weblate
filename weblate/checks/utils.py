@@ -19,12 +19,12 @@ if TYPE_CHECKING:
     from weblate.trans.models import Unit
 
 MARKUP_TAG_RE = re.compile(
-    r"^(?:<|&lt;)\s*(?P<closing>/)?\s*"
-    r"(?P<tag>[A-Za-z][\w:.-]*)"
+    r"^(?:<|&lt;)\s*+(?P<closing>/)?\s*+"
+    r"(?P<tag>[A-Za-z][\w:.-]*+)"
     r"(?P<body>.*?)(?:>|&gt;)$"
 )
 BBCODE_TAG_RE = re.compile(
-    r"^\[\s*(?P<closing>/)?\s*(?P<tag>[A-Za-z][\w:.-]*)(?P<body>.*?)\]$"
+    r"^\[\s*+(?P<closing>/)?\s*+(?P<tag>[A-Za-z][\w:.-]*+)(?P<body>.*?)\]$"
 )
 MAX_RST_HIGHLIGHT_LENGTH = 512
 MAX_RST_BACKSLASH_COUNT = 16
