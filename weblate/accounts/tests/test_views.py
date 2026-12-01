@@ -26,6 +26,7 @@ from django.shortcuts import redirect
 from django.test.utils import CaptureQueriesContext, modify_settings, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from jsonschema import validate
 from jwt.exceptions import InvalidAlgorithmError
@@ -49,7 +50,12 @@ from weblate.accounts.forms import (
     ProfileForm,
     UserSettingsForm,
 )
-from weblate.accounts.models import Profile, Subscription, VerifiedEmail
+from weblate.accounts.models import (
+    AccountActivity,
+    Profile,
+    Subscription,
+    VerifiedEmail,
+)
 from weblate.accounts.notifications import (
     NOTIFICATIONS,
     NotificationFrequency,
@@ -2524,6 +2530,85 @@ class EditUserTest(FixtureTestCase):
         super().setUp()
         self.user.is_superuser = True
         self.user.save()
+
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=365)
+    def test_account_activity_and_removal_dates(self) -> None:
+        target = User.objects.create_user(username="target", email="target@example.org")
+        url = target.get_absolute_url()
+        response = self.client.get(url)
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
+
+        now = timezone.now()
+        last_login = now - timedelta(days=500)
+        last_activity = now - timedelta(days=400)
+        expires_at = now + timedelta(days=90)
+        User.objects.filter(pk=target.pk).update(
+            last_login=last_login, date_expires=expires_at
+        )
+        activity = AccountActivity.objects.create(
+            user=target, last_activity=last_activity
+        )
+        activity_label = (
+            f"Last activity on {date_format(timezone.localtime(last_activity))}"
+        )
+        for removal_at in (now + timedelta(days=10), now - timedelta(days=1), None):
+            with self.subTest(removal_at=removal_at):
+                activity.removal_at = removal_at
+                activity.save(update_fields=["removal_at"])
+                response = self.client.get(url)
+                self.assertContains(
+                    response,
+                    f"Last sign-in on {date_format(timezone.localtime(last_login))}",
+                )
+                self.assertContains(response, activity_label)
+                self.assertContains(
+                    response,
+                    f"Account expires on {date_format(timezone.localtime(expires_at))}",
+                )
+                if removal_at is None:
+                    self.assertNotContains(response, "Scheduled for removal on")
+                else:
+                    self.assertContains(
+                        response,
+                        f"Scheduled for removal on {date_format(timezone.localtime(removal_at))}",
+                    )
+
+        activity.removal_at = now + timedelta(days=10)
+        activity.save(update_fields=["removal_at"])
+        with override_settings(INACTIVE_ACCOUNT_EXPIRY=0):
+            response = self.client.get(url)
+        self.assertContains(response, activity_label)
+        self.assertNotContains(response, "Scheduled for removal on")
+
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=365)
+    def test_account_activity_and_removal_require_user_edit(self) -> None:
+        target = User.objects.create_user(username="target", email="target@example.org")
+        self.user.is_superuser = False
+        self.user.save(update_fields=["is_superuser"])
+        now = timezone.now()
+        activity = AccountActivity.objects.create(
+            user=target,
+            last_activity=now - timedelta(days=400),
+            removal_at=now + timedelta(days=10),
+        )
+        url = target.get_absolute_url()
+        with VisibilityPermissions(profile="authenticated"):
+            response = self.client.get(url)
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
+
+        self.client.force_login(target)
+        # Preserve the pending schedule so this request tests visibility.
+        activity.removal_at = now + timedelta(days=10)
+        activity.save(update_fields=["removal_at"])
+        with mock.patch(
+            "weblate.accounts.middleware.record_account_activity", return_value=True
+        ):
+            response = self.client.get(url)
+        self.assertContains(response, "Last sign-in on")
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
 
     def test_team_choices_are_loaded_on_demand(self) -> None:
         groups = [
