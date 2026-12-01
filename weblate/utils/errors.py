@@ -539,6 +539,21 @@ def sample_sentry_traces(sampling_context: dict[str, Any]) -> float | bool:
     return sample_rate
 
 
+def sentry_beat_monitor_mode(value: object) -> Literal["none", "heartbeat", "all"]:
+    if isinstance(value, bool):
+        return "all" if value else "none"
+    if isinstance(value, str):
+        match value.strip().lower():
+            case "none" | "false" | "no" | "0" | "":
+                return "none"
+            case "heartbeat":
+                return "heartbeat"
+            case "all" | "true" | "yes" | "1":
+                return "all"
+    msg = "SENTRY_MONITOR_BEAT_TASKS must be 'none', 'heartbeat', 'all', or a boolean."
+    raise ImproperlyConfigured(msg)
+
+
 def init_sentry() -> None:
     sentry_sdk = get_sentry_sdk()
     # ruff: ignore[import-outside-top-level]
@@ -567,8 +582,22 @@ def init_sentry() -> None:
         RedisIntegration,
     )
 
+    beat_monitor_mode = sentry_beat_monitor_mode(settings.SENTRY_MONITOR_BEAT_TASKS)
+    excluded_beat_tasks = None
+    if beat_monitor_mode == "heartbeat":
+        monitored_beat_tasks = ["heartbeat"]
+        # Celery can configure error reporting before Django loads its apps.
+        if "wlhosted.integrations" in settings.INSTALLED_APPS:
+            monitored_beat_tasks.extend(("pending-payments", "recurring-payments"))
+        allowed_pattern = "|".join(map(re.escape, monitored_beat_tasks))
+        # The SDK takes exclusion patterns, so match every name outside the allowlist.
+        excluded_beat_tasks = [rf"(?s)\A(?!(?:{allowed_pattern})\Z).*$"]
+
     integrations = [
-        CeleryIntegration(monitor_beat_tasks=settings.SENTRY_MONITOR_BEAT_TASKS),
+        CeleryIntegration(
+            monitor_beat_tasks=beat_monitor_mode != "none",
+            exclude_beat_tasks=excluded_beat_tasks,
+        ),
         DjangoIntegration(cache_spans=False),
         Httpx2Integration(),
         RedisIntegration(),
