@@ -7,9 +7,48 @@ from __future__ import annotations
 import re
 from unittest.mock import patch
 
+import regex
 from django.test import SimpleTestCase
 
-from weblate.utils.regex import builtin_regex_finditer
+from weblate.utils.regex import (
+    RegexCompileLimitError,
+    _preflight_compile,
+    builtin_regex_finditer,
+    compile_builtin_regex,
+    compile_regex,
+    regex_match,
+)
+
+
+class RegexCompilationTest(SimpleTestCase):
+    def test_invalid_pattern_preserves_regex_error_handling(self) -> None:
+        with self.assertRaises(regex.error):
+            regex_match("[", "user@example.com")
+
+    def test_compilation_is_bounded_and_rejections_are_cached(self) -> None:
+        self.assertEqual(compile_regex(r"a+").pattern, r"a+")
+        self.assertEqual(compile_builtin_regex(r"[a-z]+").pattern, r"[a-z]+")
+
+        pattern = r"a{1000000000}"
+        with self.assertRaises(RegexCompileLimitError):
+            compile_regex(pattern)
+        # Pylint mistakes the cache method for the wrapped function.
+        cache_hits = _preflight_compile.cache_info().hits  # pylint: disable=no-value-for-parameter
+        with self.assertRaises(RegexCompileLimitError):
+            compile_regex(pattern)
+        self.assertGreater(
+            _preflight_compile.cache_info().hits,  # pylint: disable=no-value-for-parameter
+            cache_hits,
+        )
+
+    def test_builtin_compiler_rejects_failed_preflight(self) -> None:
+        with (
+            patch("weblate.utils.regex._preflight_compile", return_value="too costly"),
+            patch("weblate.utils.regex.re.compile") as compile_mock,
+            self.assertRaises(RegexCompileLimitError),
+        ):
+            compile_builtin_regex("untrusted-pattern")
+        compile_mock.assert_not_called()
 
 
 class BuiltinRegexTest(SimpleTestCase):

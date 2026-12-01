@@ -53,7 +53,7 @@ from weblate.utils.outbound import (
     validate_outbound_url,
     validate_runtime_url,
 )
-from weblate.utils.regex import REGEX_TIMEOUT, compile_regex
+from weblate.utils.regex import REGEX_TIMEOUT, RegexCompileLimitError, compile_regex
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -132,7 +132,7 @@ def validate_re(
 ) -> None:
     try:
         compiled = compile_regex(value)
-    except regex.error as error:
+    except (regex.error, RegexCompileLimitError) as error:
         raise ValidationError(
             gettext("Compilation failed: {0}").format(error)
         ) from error

@@ -146,6 +146,7 @@ Weblate 2026.12
 * Limited nested category paths in API component lookups to prevent excessive database queries.
 * Bounded Fluent reference and literal highlighting on long failed matches.
 * Bounded expansion of nested change-history search expressions.
+* Bounded compilation of user and repository regex flags in an isolated worker.
 * Required project management permission on the current project to change a component path or :ref:`move it to another project <component-project>`.
 
 * Required project management permission to change a component URL through the API and prevented :ref:`case-insensitive slug conflicts <component-slug>` from blocking repository cleanup.

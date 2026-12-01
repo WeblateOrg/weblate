@@ -189,7 +189,7 @@ def validate_check_flags(val: str) -> None:
     """Validate check-influencing flags."""
     try:
         flags = FlagsValidator(val)
-    except (ParseException, re.error) as error:
+    except (ParseException, re.error, ValueError) as error:
         raise ValidationError(gettext("Could not parse flags: %s") % error) from error
     flags.validate()
 

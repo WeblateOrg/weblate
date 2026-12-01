@@ -30,6 +30,7 @@ from weblate.trans.autofixes import AUTOFIXES
 from weblate.trans.defines import VARIANT_KEY_LENGTH
 from weblate.utils.html import is_auto_safe_html_source
 from weblate.utils.java import iter_java_message_matches
+from weblate.utils.regex import compile_builtin_regex
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -269,7 +270,7 @@ def _parse_flags_text(flags: str) -> Iterator[FlagItem]:
                 state = 3
         elif state == 4:
             # Regex value
-            values.append(re.compile(token))
+            values.append(compile_builtin_regex(token))
             state = 3
         elif state == 3 and token == ",":
             # Last value

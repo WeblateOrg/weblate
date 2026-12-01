@@ -22,6 +22,7 @@ from weblate.checks.flags import (
 from weblate.formats.helpers import NamedBytesIO
 from weblate.formats.ttkit import PoFormat
 from weblate.trans.defines import VARIANT_KEY_LENGTH
+from weblate.trans.validators import validate_check_flags
 
 PO_HEADER = r"""
 msgid ""
@@ -44,6 +45,10 @@ msgstr ""
 
 
 class FlagTest(SimpleTestCase):
+    def test_regex_compile_limit_is_validation_error(self) -> None:
+        with self.assertRaises(ValidationError):
+            validate_check_flags('regex:r"a{1000000000}"')
+
     def test_auto_java_malformed_styles_are_linear(self) -> None:
         flags = Flags("auto-java-messageformat")
         for text, expected in (
