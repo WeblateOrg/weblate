@@ -50,7 +50,9 @@ from weblate.accounts.utils import (
     grant_first_factor,
     grant_sensitive_verification,
     has_recent_second_factor,
+    has_recent_sensitive_verification,
     invalidate_reset_codes,
+    sensitive_verification_redirect,
     set_second_factor_session,
     valid_first_factor_sso_intent,
 )
@@ -94,6 +96,22 @@ def verify_first_factor_sso(strategy, backend, user, social, **kwargs):
     request = strategy.request
     intent = request.session.pop(SESSION_FIRST_FACTOR_SSO, None)
     if intent is None:
+        # A proof intent lets social_auth() start a provider flow without recent
+        # verification, and the callback cannot tell such a flow from ordinary
+        # linking once the intent is consumed or replaced. Require the same
+        # verification again before a new identity is linked. E-mail additions
+        # are verified in email_login() and second-factor users are challenged
+        # by verify_recent_second_factor().
+        if (
+            social is None
+            and backend.name != "email"
+            and request.user.is_authenticated
+            and not request.user.profile.has_2fa
+            and not has_recent_sensitive_verification(request)
+        ):
+            return sensitive_verification_redirect(
+                request, f"{reverse('profile')}#security"
+            )
         return None
     if not (
         isinstance(intent, dict)

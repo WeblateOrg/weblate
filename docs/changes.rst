@@ -9,6 +9,8 @@ Weblate 2026.12.1
 
 .. rubric:: Security fixes
 
+* Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
