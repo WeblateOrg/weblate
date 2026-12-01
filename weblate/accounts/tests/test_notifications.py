@@ -62,6 +62,7 @@ from weblate.trans.models import (
     Category,
     Change,
     Comment,
+    Component,
     Project,
     Suggestion,
     Translation,
@@ -530,6 +531,45 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             f'href="https://source.example.com/{translation.filename}#L1"',
             get_html_content(mail.outbox[0]),
         )
+
+    def test_notify_parse_error_repository_link_permission(self) -> None:
+        """The link derived from the repository follows the recipient's permissions."""
+        # No repository browser configured, the link is derived from the repository
+        self.component.repo = "https://github.com/WeblateOrg/test.git"
+        self.component.repoweb = ""
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=self.component.repo, repoweb=""
+        )
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        self.project.add_user(self.user, "Translate")
+        self.project.add_user(self.anotheruser, "Administration")
+        translation = self.get_translation()
+        link = (
+            'href="https://github.com/WeblateOrg/test/blob/'
+            f'{self.component.branch}/{translation.filename}#L1"'
+        )
+
+        def get_content() -> str:
+            (message,) = (
+                message for message in mail.outbox if message.to == [self.user.email]
+            )
+            return get_html_content(message)
+
+        # Triggered by a user who can view the repository location
+        self.assertFalse(self.user.has_perm("vcs.view", self.component))
+        self.assertTrue(self.anotheruser.has_perm("vcs.view", self.component))
+        with acting_user_context(self.anotheruser):
+            self.trigger_parse_error(translation=translation)
+        self.assertIn(translation.filename, get_content())
+        self.assertNotIn("github.com", get_content())
+
+        # Triggered by a bot that cannot view the repository location
+        self.assertFalse(self.automation_user.has_perm("vcs.view", self.component))
+        mail.outbox.clear()
+        self.project.add_user(self.user, "Administration")
+        self.trigger_parse_error(translation=translation)
+        self.assertIn(link, get_content())
 
     def test_notify_new_string(self) -> None:
         unit = self.get_unit()
