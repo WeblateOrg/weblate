@@ -114,6 +114,7 @@ from weblate.accounts.data import (
 )
 from weblate.accounts.flows import (
     EMAIL_SENT_SESSION,
+    PASSWORD_RESET_AUTH_HASH_SESSION,
     PASSWORD_RESET_EMAIL_SESSION,
     PASSWORD_RESET_SCOPE_SESSION,
     PASSWORD_RESET_SCOPE_TOKEN_PARAM,
@@ -1717,7 +1718,13 @@ def password(request: AuthenticatedHttpRequest):
 def reset_password_set(request: AuthenticatedHttpRequest):
     """Perform actual password reset."""
     user = User.objects.get(pk=request.session["perform_reset"])
-    if user.has_usable_password():
+    session_auth_hash = request.session.get(PASSWORD_RESET_AUTH_HASH_SESSION)
+    # An unusable password does not prove that this reset is still pending.
+    if (
+        user.has_usable_password()
+        or not isinstance(session_auth_hash, str)
+        or not constant_time_compare(session_auth_hash, user.get_session_auth_hash())
+    ):
         request.session.flush()
         request.session.set_expiry(None)
         messages.error(request, gettext("Password reset has been already completed."))
