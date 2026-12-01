@@ -348,11 +348,13 @@ class BackupErrorFormattingTest(SimpleTestCase):
         backup = ProjectBackup()
         backup.skipped_components = ["missing"]
         backup.renamed_teams = [("Legacy", "Legacy (2)")]
+        backup.skipped_teams = ["Limited"]
         self.assertEqual(
             backup.get_restore_warnings(),
             [
                 "Component missing was skipped because its linked repository is unavailable.",
                 "Team Legacy was renamed to Legacy (2) because its name was already in use.",
+                "Team Limited was skipped because none of its components were restored.",
             ],
         )
 
@@ -4621,6 +4623,64 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         self.assertIn(
             f"<code>{self.component.slug}</code>",
             history_data["change_details_fields"][-1]["content"],
+        )
+
+    def test_restore_skips_team_limited_to_skipped_components(self) -> None:
+        victim_project = Project.objects.create(name="Victim", slug="victim")
+        victim_component = self.create_po(project=victim_project, name="Victim")
+        glossary = self.project.component_set.get(slug="glossary")
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        role = Role.objects.get(name="Administration")
+        limited = Group.objects.create(name="Limited", defining_project=self.project)
+        partial = Group.objects.create(name="Partial", defining_project=self.project)
+        builtin = self.project.defined_groups.get(name="Translate", internal=True)
+        for team in (limited, partial, builtin):
+            team.projects.add(self.project)
+            team.roles.set([role])
+            team.components.add(self.component)
+            team.user_set.add(self.user)
+            team.autogroup_set.create(match="^.*@example.org$")
+        partial.components.add(glossary)
+        temp_name = self.write_tampered_component_backup(
+            repo=victim_component.get_repo_link_url()
+        )
+
+        with remove_file_after(temp_name):
+            restore = ProjectBackup(temp_name)
+            restore.validate()
+            restored = restore.restore(
+                project_name="Limited restore",
+                project_slug="limited-restore",
+                user=self.anotheruser,
+            )
+
+        self.assertEqual(restore.skipped_components, [self.component.slug])
+        self.assertEqual(restore.skipped_teams, ["Translate", "Limited"])
+        self.assertIn(
+            "Team Limited was skipped because none of its components were restored.",
+            restore.get_restore_warnings(),
+        )
+        # A team without components grants its roles on the whole project.
+        self.assertFalse(restored.defined_groups.filter(name="Limited").exists())
+        restored_builtin = restored.defined_groups.get(name="Translate")
+        self.assertEqual(
+            list(restored_builtin.roles.values_list("name", flat=True)), ["Translate"]
+        )
+        self.assertFalse(restored_builtin.autogroup_set.exists())
+        self.assertFalse(restored_builtin.user_set.filter(pk=self.user.pk).exists())
+        restored_partial = restored.defined_groups.get(name="Partial")
+        self.assertEqual(
+            list(restored_partial.components.all()),
+            [restored.component_set.get(slug="glossary")],
+        )
+        self.assertEqual(
+            set(
+                Invitation.objects.filter(
+                    user=self.user, group__defining_project=restored
+                ).values_list("group__name", flat=True)
+            ),
+            {"Partial"},
         )
 
     def test_restore_skips_missing_linked_component(self) -> None:

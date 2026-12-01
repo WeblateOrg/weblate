@@ -381,6 +381,7 @@ class ProjectBackup:
         self.duplicate_errors: list[str] = []
         self.duplicate_targets: dict[str, dict[int, SkippedTranslation]] = {}
         self.skipped_components: list[str] = []
+        self.skipped_teams: list[str] = []
         self.renamed_teams: list[tuple[str, str]] = []
         self.skipped_parameters: list[tuple[str, str, str, bool]] = []
         self.component_data: dict[str, dict[str, Any]] = {}
@@ -2608,6 +2609,12 @@ class ProjectBackup:
         )
         for index, team in enumerate(data):
             name = team["name"]
+            if team["components"] and not self.get_items_from_cache(
+                self.components_cache, team["components"]
+            ):
+                # Without component assignments, the team applies project-wide.
+                self.skipped_teams.append(name)
+                continue
             is_builtin = index in builtin_entries
             group = generated_teams.pop(name, None) if is_builtin else None
             if not is_builtin and name in used_names:
@@ -2708,6 +2715,13 @@ class ProjectBackup:
             ]
             + self.duplicate_warnings()
             + get_team_rename_warnings(self.renamed_teams)
+            + [
+                gettext(
+                    "Team %(team)s was skipped because none of its components were restored."
+                )
+                % {"team": team}
+                for team in self.skipped_teams
+            ]
             + [
                 (
                     gettext(
@@ -3447,6 +3461,7 @@ class ProjectBackup:
         self.components_made_public.clear()
         self.public_only_restore = False
         self.skipped_components.clear()
+        self.skipped_teams.clear()
         self.renamed_teams.clear()
         self.created_media.clear()
         self.project = None
