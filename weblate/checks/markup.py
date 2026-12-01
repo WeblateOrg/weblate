@@ -1294,17 +1294,62 @@ def iter_asciidoc_macros(text: str) -> Iterable[re.Match[str]]:
             consumed = match.end()
 
 
-# cross references: <<id>> or <<id,text>>.
-ASCIIDOC_XREF = re.compile(r"(?<!<)<<(?P<id>[^,>]++)(?:,(?P<text>[^>]*+))?>>")
-# inline anchors: [[id]] or [[id,label]].
+# cross references: <<id>> or <<id,text>>. The terminator is optional to let an
+# unterminated candidate consume the text it scanned, see iter_asciidoc_terminated.
+ASCIIDOC_XREF = re.compile(r"(?<!<)<<(?P<id>[^,>]++)(?:,(?P<text>[^>]*+))?(?P<end>>>)?")
+# inline anchors: [[id]] or [[id,label]], with an optional terminator as above.
 ASCIIDOC_INLINE_ANCHOR = re.compile(
-    r"(?<!\[)\[\[(?P<id>[^,\]]++)(?:,(?P<label>[^\]]*+))?\]\]"
+    r"(?<!\[)\[\[(?P<id>[^,\]]++)(?:,(?P<label>[^\]]*+))?(?P<end>\]\])?"
 )
+
+
+def iter_asciidoc_terminated(
+    pattern: re.Pattern[str], text: str
+) -> Iterable[re.Match[str]]:
+    """Skip unterminated candidates, openers inside them end at the same place."""
+    return (match for match in pattern.finditer(text) if match.group("end"))
+
+
 # passthroughs. Bare single-plus `+...+` is excluded to avoid false positives.
 ASCIIDOC_PASSTHROUGH = re.compile(
     r"\+\+\+.+?\+\+\+|\+\+.+?\+\+|`\+.+?\+`|\$\$.+?\$\$",
     re.DOTALL,
 )
+ASCIIDOC_PASSTHROUGH_START = re.compile(r"(?=\+\+|`\+|\$\$)")
+# opening and closing delimiters, in the order of the alternatives above.
+ASCIIDOC_PASSTHROUGH_DELIMITERS = (
+    ("+++", "+++"),
+    ("++", "++"),
+    ("`+", "+`"),
+    ("$$", "$$"),
+)
+
+
+def iter_asciidoc_passthroughs(text: str) -> Iterable[re.Match[str]]:
+    """Locate the last closing delimiters before trying passthrough openers."""
+    closers = {
+        closing: text.rfind(closing)
+        for _opening, closing in ASCIIDOC_PASSTHROUGH_DELIMITERS
+    }
+    if max(closers.values()) == -1:
+        return
+
+    consumed = 0
+    for opener in ASCIIDOC_PASSTHROUGH_START.finditer(text):
+        start = opener.start()
+        if start < consumed:
+            continue
+        for opening, closing in ASCIIDOC_PASSTHROUGH_DELIMITERS:
+            # The delimiters enclose at least one character.
+            content = start + len(opening) + 1
+            if content > closers[closing] or not text.startswith(opening, start):
+                continue
+            end = text.find(closing, content) + len(closing)
+            match = ASCIIDOC_PASSTHROUGH.match(text, start, end)
+            if match is not None:
+                yield match
+                consumed = match.end()
+            break
 
 
 def is_preceded_by_asciidoc_escape(text: str, start: int) -> bool:
@@ -1377,17 +1422,17 @@ def extract_asciidoc_markup(text: str) -> Counter[str]:
             )
     tokens.extend(
         f"<<{match.group('id')}>>"
-        for match in ASCIIDOC_XREF.finditer(text)
+        for match in iter_asciidoc_terminated(ASCIIDOC_XREF, text)
         if not is_preceded_by_asciidoc_escape(text, match.start())
     )
     tokens.extend(
         f"[[{match.group('id')}]]"
-        for match in ASCIIDOC_INLINE_ANCHOR.finditer(text)
+        for match in iter_asciidoc_terminated(ASCIIDOC_INLINE_ANCHOR, text)
         if not is_preceded_by_asciidoc_escape(text, match.start())
     )
     tokens.extend(
         match.group()
-        for match in ASCIIDOC_PASSTHROUGH.finditer(text)
+        for match in iter_asciidoc_passthroughs(text)
         if not is_preceded_by_asciidoc_escape(text, match.start())
     )
     return Counter(tokens)
@@ -1398,15 +1443,15 @@ def iter_asciidoc_highlights(text: str) -> Iterable[Highlight]:
         if is_preceded_by_asciidoc_escape(text, match.start()):
             continue
         yield Highlight(match.start(), match.end(), match.group(), kind="syntax")
-    for match in ASCIIDOC_XREF.finditer(text):
+    for match in iter_asciidoc_terminated(ASCIIDOC_XREF, text):
         if is_preceded_by_asciidoc_escape(text, match.start()):
             continue
         yield Highlight(match.start(), match.end(), match.group(), kind="syntax")
-    for match in ASCIIDOC_INLINE_ANCHOR.finditer(text):
+    for match in iter_asciidoc_terminated(ASCIIDOC_INLINE_ANCHOR, text):
         if is_preceded_by_asciidoc_escape(text, match.start()):
             continue
         yield Highlight(match.start(), match.end(), match.group(), kind="syntax")
-    for match in ASCIIDOC_PASSTHROUGH.finditer(text):
+    for match in iter_asciidoc_passthroughs(text):
         if is_preceded_by_asciidoc_escape(text, match.start()):
             continue
         yield Highlight(match.start(), match.end(), match.group(), kind="syntax")
