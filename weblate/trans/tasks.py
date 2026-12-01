@@ -1365,6 +1365,8 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
 
 
 def update_repository_alerts(component: Component, threshold: int) -> None:
+    if component.effective_repo_component.is_repo_local:
+        return
     missing = component.repository.count_missing()
     if missing > threshold:
         component.add_alert(

@@ -2284,6 +2284,20 @@ class FluentInnerHTMLCheckTestBase:
                 "The sequence <code>&amp;#09a;</code> is not a valid HTML "
                 "character reference.",
             )
+            # Explicit character reference that expands to nothing.
+            for sequence in ("&#1;", "&#x7F;", "&#xFDD0;"):
+                self.assert_html_error(
+                    f"content{sequence}more",
+                    fluent_type,
+                    f"The sequence <code>&amp;{sequence[1:]}</code> is not a "
+                    "valid HTML character reference.",
+                )
+            self.assert_html_error(
+                '<div title="{ "&#1;" }">content</div>',
+                fluent_type,
+                "The sequence <code>&amp;#1;</code> is not a valid HTML "
+                "character reference.",
+            )
 
             # Some errors with variants.
             self.assert_html_error(
