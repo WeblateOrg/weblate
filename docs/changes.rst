@@ -10,14 +10,28 @@ Weblate 2026.12.1
 .. rubric:: Security fixes
 
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
+* Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
+* Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
+* Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
+* Removed implicit access to all projects, including private ones, from the built-in :ref:`Project creators team <default-teams>`.
 
 .. rubric:: Bug fixes
+
+* Clear repository divergence alerts when switching a component to :ref:`local files <vcs-local>`.
+* Reduced database work for the project-wide :ref:`inconsistent <check-inconsistent>` batch check on large projects.
 
 .. rubric:: Compatibility
 
 .. rubric:: Upgrading
 
 Please follow :ref:`generic-upgrade-instructions` in order to perform update.
+
+On installations that kept the default all-projects selection, the built-in
+:ref:`Project creators team <default-teams>` now has an empty project selection.
+Members retain project and workspace creation permissions, but project-level
+roles assigned to this team no longer apply. Assign those roles through a
+project-specific team and review previous team membership if your installation
+has private projects. Customized project selections are preserved.
 
 .. rubric:: Contributors
 

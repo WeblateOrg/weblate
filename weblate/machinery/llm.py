@@ -1172,11 +1172,44 @@ class BaseLLMTranslation(BatchMachineTranslation):
             source_occurrence=source_occurrence,
         )
         if context:
-            return (
+            result = (
                 hash_to_checksum(calculate_hash(json.dumps(context, sort_keys=True))),
                 *result,
             )
-        return result
+        return (self.get_translation_scope_cache_part(text, unit), *result)
+
+    def get_translation_scope_cache_part(self, text: str, unit: Unit | None) -> str:
+        """
+        Bind cached replies to the translation they were generated for.
+
+        The reply builds on the existing translation of the string and on
+        recent translations from the same file sent as examples. Both are
+        subject to project and component access control, so the reply must
+        not be reused for other translations.
+        """
+        # Plain-text requests have no translation or file examples to scope.
+        if unit is None:
+            return "translation-none"
+        scope = f"translation-{unit.translation_id}"
+        existing = self._get_existing_translation(text, unit)
+        if existing is None:
+            return scope
+        return f"{scope}-{hash_to_checksum(calculate_hash(existing))}"
+
+    def _get_existing_translation(self, text: str, unit: Unit | None) -> str | None:
+        """Return existing translation to be used as the base of the reply."""
+        if (
+            unit is None
+            or not unit.translated
+            or unit.readonly
+            or unit.is_multivalue
+            or not all(unit.get_target_plurals())
+        ):
+            return None
+        # TODO: probably should use plural mapper here
+        return self._placeholderize_existing_translation(
+            unit.get_target_plurals()[0], text, unit
+        )
 
     def _get_message(
         self,
@@ -1210,22 +1243,10 @@ class BaseLLMTranslation(BatchMachineTranslation):
             payload = self._build_string_payload(
                 text, unit, source_language, source_occurrence
             )
-            if (
-                unit is not None
-                and unit.translated
-                and not unit.readonly
-                and not unit.is_multivalue
-                and all(unit.get_target_plurals())
-            ):
-                # TODO: probably should use plural mapper here
-                translation = self._placeholderize_existing_translation(
-                    unit.get_target_plurals()[0], text, unit
-                )
-                if translation is not None:
-                    payload["translation"] = translation
-                inputs.append(payload)
-            else:
-                inputs.append(payload)
+            translation = self._get_existing_translation(text, unit)
+            if translation is not None:
+                payload["translation"] = translation
+            inputs.append(payload)
 
         return self._build_message(
             source_language,

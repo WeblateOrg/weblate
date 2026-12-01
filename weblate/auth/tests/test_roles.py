@@ -23,7 +23,12 @@ from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from weblate.auth.admin import RoleAdmin
-from weblate.auth.data import ROLES
+from weblate.auth.data import (
+    ROLES,
+    SELECTION_ALL,
+    SELECTION_ALL_PUBLIC,
+    SELECTION_MANUAL,
+)
 from weblate.auth.models import Group, Permission, Role, User
 from weblate.auth.utils import migrate_roles
 
@@ -435,6 +440,41 @@ class RoleMergeTest(TestCase):
             ),
         )
         self.assertTrue(guests.roles.filter(name="View user profiles").exists())
+
+    def test_project_creators_upgrade_preserves_other_team_scopes(self) -> None:
+        state = MigrationLoader(None).project_state(
+            [("weblate_auth", "0021_invitation_backup_authorship")]
+        )
+        historical_group = state.apps.get_model("weblate_auth", "Group")
+        creators = historical_group.objects.get(name="Project creators", internal=True)
+        custom = historical_group.objects.create(
+            name="Project creators", project_selection=SELECTION_ALL
+        )
+        upgrade = import_module(
+            "weblate.auth.migrations.0022_project_creators_selection"
+        )
+        for current, expected in (
+            (SELECTION_ALL, SELECTION_MANUAL),
+            (SELECTION_ALL_PUBLIC, SELECTION_ALL_PUBLIC),
+        ):
+            with self.subTest(current=current):
+                historical_group.objects.filter(pk=creators.pk).update(
+                    project_selection=current
+                )
+                with connection.schema_editor() as editor:
+                    upgrade.narrow_project_creators(state.apps, editor)
+                    upgrade.narrow_project_creators(state.apps, editor)
+                creators.refresh_from_db()
+                self.assertEqual(creators.project_selection, expected)
+        custom.refresh_from_db()
+        self.assertEqual(custom.project_selection, SELECTION_ALL)
+        self.assertEqual(
+            historical_group.objects.get(
+                name="Reviewers", internal=True
+            ).project_selection,
+            SELECTION_ALL,
+        )
+        self.assertTrue(creators.roles.filter(name="Add new projects").exists())
 
     def test_new_builtin_role_name_collisions(self) -> None:
         upgrade = import_module("weblate.auth.migrations.0015_update_builtin_roles")
