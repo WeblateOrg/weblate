@@ -9,6 +9,8 @@ Weblate 2026.12.1
 
 .. rubric:: Security fixes
 
+* Escaped spreadsheet formulas in each source location of downloaded :ref:`CSV files <download>`.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
