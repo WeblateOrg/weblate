@@ -27,6 +27,7 @@ Weblate 2026.12.1
 * Checked the recipient's repository permission before adding a repository link to parse-error :ref:`notifications`.
 * Invalidated unfinished password resets after a later password change or account lock.
 * Used the add-on identity for machine translation lookups triggered by the :ref:`automatic translation add-on <addon-weblate.autotranslate.autotranslate>`, preventing reuse of the change author's personal memory or private project translations.
+* Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
 
 .. rubric:: Bug fixes
 
