@@ -1843,6 +1843,7 @@ def get_auto_translate_target(
 def auto_translate(
     *,
     user_id: int | None,
+    machinery_user_id: int | None = None,
     mode: str,
     q: str,
     auto_source: Literal["mt", "others"],
@@ -1907,6 +1908,11 @@ def auto_translate(
         auto = BatchAutoTranslate(
             obj,
             user=user,
+            machinery_user=(
+                User.objects.get(pk=machinery_user_id)
+                if machinery_user_id is not None
+                else user
+            ),
             q=q,
             mode=mode,
             component_wide=component_wide,
