@@ -9,6 +9,8 @@ Weblate 2026.12.1
 
 .. rubric:: Security fixes
 
+* Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
