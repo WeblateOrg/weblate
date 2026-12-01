@@ -9,6 +9,7 @@ Weblate 2026.12.1
 
 .. rubric:: Security fixes
 
+* Escaped spreadsheet formulas in each source location of downloaded :ref:`CSV files <download>`.
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.

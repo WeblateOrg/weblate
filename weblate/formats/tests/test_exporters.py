@@ -468,6 +468,18 @@ class CSVExporterTest(ExporterTestMixin, BaseTestCase):
         self.assertEqual(row["source"], "'\ufeff=1+1'")
         self.assertEqual(row["target"], "'\u034f=1+1'")
 
+    def test_escaping_location(self) -> None:
+        output = self.check_unit(
+            nplurals=1,
+            file_format="csv",
+            source="xxx",
+            target="yyy",
+            location="file.c:333, =1+1",
+            state=STATE_TRANSLATED,
+        ).decode()
+        row = next(csv.DictReader(StringIO(output)))
+        self.assertEqual(row["location"], "'=1+1'")
+
 
 class XlsxExporterTest(ExporterTestMixin, BaseTestCase):
     _class = XlsxExporter
@@ -735,6 +747,18 @@ class MultiCSVExporterTest(ExporterTestMixin, RepoTestMixin, BaseTestCase):
         row = next(csv.DictReader(StringIO(output)))
         self.assertEqual(row["source"], "'\u200b=1+1'")
         self.assertEqual(row["target"], "'\ufeff=1+1'")
+
+    def test_escaping_location(self) -> None:
+        output = self.check_unit(
+            nplurals=1,
+            file_format="csv-multi",
+            source="xxx",
+            target="yyy",
+            location="=2+2, =1+1",
+            state=STATE_TRANSLATED,
+        ).decode()
+        row = next(csv.DictReader(StringIO(output)))
+        self.assertEqual(row["location"], "'=1+1'")
 
     def test_multivalue_units(self) -> None:
         """Test that multivalue units are exported as separate rows."""
