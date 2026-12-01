@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility

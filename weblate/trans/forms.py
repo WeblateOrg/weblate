@@ -38,6 +38,7 @@ from translation_finder import DiscoveryResult, discover
 
 from weblate.accounts.forms import BaseTokenCreateForm, UserManageForm
 from weblate.accounts.models import AuditLog
+from weblate.accounts.visibility import can_view_profile
 from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, User
 from weblate.auth.utils import (
     validate_admin_team_assignment,
@@ -5472,6 +5473,22 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
 class ProjectFilterForm(forms.Form):
     owned = UserField(required=False, allow_email=False)
     watched = UserField(required=False, allow_email=False)
+
+    def __init__(self, user: User, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_profile_user(self, field: str) -> User | None:
+        user = self.cleaned_data[field]
+        if user is not None and not can_view_profile(self.user, user):
+            raise ValidationError(gettext("Could not find any such user."))
+        return user
+
+    def clean_owned(self) -> User | None:
+        return self.clean_profile_user("owned")
+
+    def clean_watched(self) -> User | None:
+        return self.clean_profile_user("watched")
 
 
 class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
