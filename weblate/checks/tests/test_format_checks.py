@@ -1085,6 +1085,7 @@ class CSharpFormatCheckTest(CheckTestCase):
     def test_malformed_zero_format_is_linear(self) -> None:
         malformed = "{0:" + "0" * 20_000 + "!"
         started = monotonic()
+        self.assertIsNone(self.check.regexp.fullmatch(malformed))
         self.assertEqual(self.check.extract_matches(malformed), [])
         self.assertEqual(self.check.extract_matches("{1}" + malformed), ["1"])
         self.assertLess(monotonic() - started, 1)
@@ -1346,6 +1347,7 @@ class JavaFormatCheckTest(CheckTestCase):
     def test_malformed_zero_flags_are_linear(self) -> None:
         malformed = "%" + "0" * 20_000 + "!"
         started = monotonic()
+        self.assertIsNone(self.check.regexp.fullmatch(malformed))
         self.assertEqual(self.check.extract_matches(malformed), [])
         self.assertEqual(self.check.extract_matches("%s" + malformed), ["s"])
         self.assertLess(monotonic() - started, 1)
@@ -1434,6 +1436,7 @@ class JavaMessageFormatCheckTest(CheckTestCase):
     def test_unterminated_whitespace_is_linear(self) -> None:
         malformed = "{0" + " " * 50_000 + "!}"
         started = monotonic()
+        self.assertIsNone(self.check.regexp.fullmatch(malformed))
         self.assertEqual(self.check.extract_matches(malformed), [])
         self.assertLess(monotonic() - started, 1)
 
