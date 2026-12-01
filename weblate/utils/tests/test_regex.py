@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from unittest.mock import patch
 
+import regex
 from django.test import SimpleTestCase
 
 from weblate.utils.regex import (
@@ -15,10 +16,15 @@ from weblate.utils.regex import (
     builtin_regex_finditer,
     compile_builtin_regex,
     compile_regex,
+    regex_match,
 )
 
 
 class RegexCompilationTest(SimpleTestCase):
+    def test_invalid_pattern_preserves_regex_error_handling(self) -> None:
+        with self.assertRaises(regex.error):
+            regex_match("[", "user@example.com")
+
     def test_compilation_is_bounded_and_rejections_are_cached(self) -> None:
         self.assertEqual(compile_regex(r"a+").pattern, r"a+")
         self.assertEqual(compile_builtin_regex(r"[a-z]+").pattern, r"[a-z]+")

@@ -19,8 +19,8 @@ MAX_BUILTIN_FLAG_PATTERN_LENGTH = 1024
 type RegexMatch = re.Match[str] | regex.Match
 
 
-class RegexCompileLimitError(ValueError):
-    """Pattern compilation exceeded the isolated worker's resource budget."""
+class RegexCompileLimitError(regex.error, ValueError):
+    """The isolated worker rejected pattern compilation."""
 
 
 @lru_cache(maxsize=512)
