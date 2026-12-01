@@ -476,6 +476,32 @@ class GitExportTest(ReusableViewTestCase):
         # ruff: ignore[private-member-access]
         self.assertEqual(wrapper._stdout, [b"body"])
 
+    def test_git_backend_receives_body_only_for_post(self) -> None:
+        for method in ("GET", "HEAD", "POST"):
+            with self.subTest(method=method):
+                request = self.factory.generic(
+                    method, "/", b"x" * 300_000, content_type="application/octet-stream"
+                )
+                request.user = self.user
+                with (
+                    patch(
+                        "weblate.gitexport.views.find_git_http_backend",
+                        return_value="git",
+                    ),
+                    patch("weblate.gitexport.views.subprocess.Popen") as popen,
+                ):
+                    wrapper = GitHTTPBackendWrapper(
+                        self.component,
+                        request,
+                        "info/refs" if method != "POST" else "git-upload-pack",
+                        body=b"decoded" if method == "POST" else None,
+                    )
+                wrapper.send_body()
+                popen.return_value.stdin.write.assert_called_once_with(
+                    b"decoded" if method == "POST" else b""
+                )
+                popen.return_value.stdin.close.assert_called_once_with()
+
     def enable_acl(self) -> None:
         self.project.access_control = Project.ACCESS_PRIVATE
         self.project.save()

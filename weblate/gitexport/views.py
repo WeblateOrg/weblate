@@ -481,8 +481,11 @@ class GitHTTPBackendWrapper:
         return result
 
     def send_body(self) -> None:
-        # Fetch request body (it could be streamed)
-        body = self.request.body if self.body is None else self.body
+        # Git HTTP backend does not read a body for GET or HEAD. Writing one
+        # before reading its response can fill both pipes and block forever.
+        body = b""
+        if self.request.method == "POST":
+            body = self.request.body if self.body is None else self.body
 
         with suppress(BrokenPipeError):
             # Ignore broken pipe as that can happen when process failed with an error
