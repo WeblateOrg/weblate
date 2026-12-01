@@ -64,6 +64,8 @@ Weblate 2026.12.2
 
 * Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
 
+* Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
+
 .. rubric:: Bug fixes
 
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
