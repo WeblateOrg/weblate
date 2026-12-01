@@ -21,6 +21,7 @@ from django.db.models import Manager, Model
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
 
@@ -570,6 +571,32 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         self.project.add_user(self.user, "Administration")
         self.trigger_parse_error(translation=translation)
         self.assertIn(link, get_content())
+
+    def test_parse_error_preview_uses_viewer_permissions(self) -> None:
+        self.component.repo = "https://github.com/WeblateOrg/test.git"
+        self.component.repoweb = ""
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=self.component.repo, repoweb=""
+        )
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        self.project.add_user(self.user, "Translate")
+        self.project.add_user(self.anotheruser, "Administration")
+        translation = self.get_translation()
+        change = self.trigger_parse_error(translation=translation)
+        url = reverse("show_change", kwargs={"pk": change.pk})
+
+        self.assertFalse(self.user.has_perm("vcs.view", self.component))
+        self.assertTrue(self.anotheruser.has_perm("vcs.view", self.component))
+        self.client.force_login(self.user)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "github.com/WeblateOrg/test/blob/")
+
+        self.client.force_login(self.anotheruser)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "github.com/WeblateOrg/test/blob/")
 
     def test_notify_new_string(self) -> None:
         unit = self.get_unit()
