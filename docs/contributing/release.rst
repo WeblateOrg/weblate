@@ -59,7 +59,35 @@ Post release manual steps:
 7. Once the Docker image is tested, add a tag and push it.
 8. Include new version in :file:`.github/workflows/migrations.yml` to cover it in migration testing.
 9. Increase version in the repository by :command:`./scripts/set-version.py`.
-10. Check that readthedocs.org did build all translations of the documentation using :command:`./scripts/rtd-projects.py`.
+10. Run :command:`uv run ./scripts/rtd-projects.py` to preview the Read the Docs
+    project sync and check the release builds. Store a Read the Docs API token
+    with project administration access in :file:`~/.config/readthedocs.token`.
+    The helper proposes new projects for translations above 50% in
+    :guilabel:`Documentation` on Hosted Weblate and checks existing linked
+    projects even if their completion has dropped.
+
+    Run :command:`uv run ./scripts/rtd-projects.py --apply` to create missing
+    projects and update their shared settings. Add any projects listed for
+    linking under :guilabel:`Translations` in the main Weblate project’s
+    Read the Docs dashboard.
+
+    For each new translation project, open :guilabel:`Automation Rules` in
+    its dashboard and click :guilabel:`Add Rule`. For an existing project
+    flagged for review, add the rule if it does not already activate Weblate
+    release tags. Use these settings:
+
+    * Check :guilabel:`Enabled`.
+    * Enter ``Build docs for releases`` in :guilabel:`Description`.
+    * Select :guilabel:`Tag` under :guilabel:`Version types`.
+    * Select :guilabel:`Custom match` under
+      :guilabel:`Version predefined match pattern`.
+    * Enter ``^weblate-\d+\.\d+(?:\.\d+)?$`` in :guilabel:`Version match pattern`.
+    * Leave all webhook filters blank.
+    * Select :guilabel:`Activate version` under :guilabel:`Action` and save.
+
+    The rule applies to future versions. Activate any existing inactive release
+    to publish it from the project's :guilabel:`Versions` page. Rerun the
+    preview to check the translation links and build status.
 
 To create tags using :command:`./scripts/create-release`, you need:
 
