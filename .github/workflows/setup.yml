@@ -293,12 +293,19 @@ jobs:
       run: |
         source_dir=$(mktemp -d)
         tar --strip-components=1 -xf dist/*.tar.gz -C "$source_dir"
+
+        # check-wheel-contents compares paths. Derive the expected wheel
+        # catalogs from the source catalogs in the extracted sdist.
+        set -- "$source_dir"/weblate/locale/*/LC_MESSAGES/*.po
+        if [ ! -f "$1" ]; then
+          echo "No source catalogs found in the sdist" >&2
+          exit 1
+        fi
+        for catalog in "$@"; do
+          touch "${catalog%.po}.mo"
+        done
+
         echo "path=$source_dir" >> "$GITHUB_OUTPUT"
-    - name: Build source catalogs
-      working-directory: ${{ steps.wheel-source.outputs.path }}
-      # Wheels ship generated .mo files, while Git and sdist ship .po sources.
-      # Compile catalogs before comparing the wheel against the sdist tree.
-      run: uv run --frozen --project "$GITHUB_WORKSPACE" --only-group package-build python setup.py build_mo
     - name: check-wheel-contents
       working-directory: ${{ steps.wheel-source.outputs.path }}
       run: uv run --frozen --project "$GITHUB_WORKSPACE" --only-group package-lint check-wheel-contents "$GITHUB_WORKSPACE"/dist/*.whl

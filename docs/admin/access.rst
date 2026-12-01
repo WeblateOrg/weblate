@@ -1078,6 +1078,10 @@ however, re-create them if you delete or rename them.
 
     Users who can create new projects.
 
+    .. versionchanged:: 2026.12.1
+
+       The team no longer grants access to existing projects.
+
     Default roles: `Add new projects`
 
 .. warning::

@@ -533,6 +533,30 @@ class BillingTest(BaseTestCase):
             self.assertNotContains(self.client.get(url), "Resolve the issues below")
 
     @override_settings(OFFER_HOSTING=True)
+    def test_libre_warning_clears_on_switch_to_local(self) -> None:
+        self.use_libre_plan()
+        component = self.add_component(self.add_project(), "first")
+        self.set_alert_timestamp(
+            component, "RepositoryChanges", timezone.now() - timedelta(days=91)
+        )
+        libre_cleanup_check()
+        self.refresh_from_db()
+        self.assertIsNotNone(self.billing.libre_cleanup_warned_at)
+
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            acting_user_context(self.user),
+            patch.object(Component, "sync_git_repo", return_value=False),
+        ):
+            component.vcs = "local"
+            component.repo = "local:"
+            component.save(update_fields=["vcs", "repo"])
+
+        self.refresh_from_db()
+        self.assertIsNone(self.billing.libre_cleanup_warned_at)
+        self.assertEqual(self.billing.state, Billing.STATE_ACTIVE)
+
+    @override_settings(OFFER_HOSTING=True)
     def test_libre_warning_refresh_only_for_affected_billings(self) -> None:
         self.use_libre_plan()
         component = self.add_component(self.add_project(), "first")

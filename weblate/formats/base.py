@@ -1330,8 +1330,9 @@ class BaseExporter:
     def store_unit_metadata(self, output, unit: Unit) -> None:
         # Location needs to be set prior to ID to avoid overwrite
         # on some formats (for example xliff)
-        for location in self.string_filter(unit.location).split(","):
-            location = location.strip()
+        # Filter locations individually, that is how the storage receives them
+        for location in unit.location.split(","):
+            location = self.string_filter(location.strip())
             if location:
                 output.addlocation(location)
 
