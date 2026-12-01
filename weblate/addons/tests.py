@@ -11320,6 +11320,44 @@ class CDNJSAddonTest(ViewTestCase):
     def create_component(self):
         return self.create_json_mono()
 
+    def test_sanitize_legacy_remote_alerts(self) -> None:
+        migration = importlib.import_module(
+            "weblate.trans.migrations.0127_sanitize_cdn_addon_alert_urls"
+        )
+        self.component.add_alert(
+            "CDNAddonError",
+            occurrences=[
+                {
+                    "filename": "HtTpS://deploy:secret@cdn.example.org/a.html?token=secret",
+                    "error": "Could not fetch secret URL",
+                },
+                {
+                    "filename": "https://cdn.example.org/long.html#secret",
+                    "error": "Translation text too long",
+                },
+                {"filename": "docs/index.html", "error": "Local file missing"},
+            ],
+        )
+        for _ in range(2):
+            migration.sanitize_cdn_addon_alert_urls(
+                apps, SimpleNamespace(connection=connection)
+            )
+        alert = self.component.alert_set.get(name="CDNAddonError")
+        self.assertEqual(
+            alert.details["occurrences"],
+            [
+                {
+                    "filename": "Remote source",
+                    "error": "Could not read remote source",
+                },
+                {
+                    "filename": "Remote source",
+                    "error": "Translation text too long",
+                },
+                {"filename": "docs/index.html", "error": "Local file missing"},
+            ],
+        )
+
     def create_addon(
         self,
         *,
