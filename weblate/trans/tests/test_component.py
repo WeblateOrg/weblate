@@ -3366,6 +3366,52 @@ class AddNewLanguageTest(ComponentTestCase):
         self.assertIsNotNone(translation)
 
 
+class AddLanguageTemplateRaceTest(ComponentTestCase):
+    def create_component(self) -> Component:
+        return self._create_component(
+            "html",
+            "html/*.html",
+            "html/en.html",
+            "html/en.html",
+            new_lang="add",
+            edit_template=False,
+            manage_units=False,
+        )
+
+    def test_template_swapped_while_waiting_for_lock(self) -> None:
+        language = Language.objects.get(code="fa")
+        template_name = self.component.get_template_filename()
+        self.assertIsNotNone(template_name)
+        template = pathlib.Path(cast("str", template_name))
+        base = pathlib.Path(self.component.full_path, "new.html")
+        shutil.copyfile(template, base)
+        self.component.new_base = "new.html"
+        self.assertEqual(self.component.get_new_base_filename(), str(base))
+        ensure_repository = self.component.ensure_local_repository
+
+        with TemporaryDirectory() as directory:
+            outside = pathlib.Path(directory, "secret.txt")
+            outside.write_text("private data", encoding="utf-8")
+
+            def swap_template() -> None:
+                ensure_repository()
+                template.unlink()
+                template.symlink_to(outside)
+
+            with patch.object(
+                self.component, "ensure_local_repository", side_effect=swap_template
+            ):
+                self.assertIsNone(
+                    self.component.add_new_language(
+                        language, self.get_request(), create_translations=False
+                    )
+                )
+
+        self.assertFalse(
+            self.component.translation_set.filter(language=language).exists()
+        )
+
+
 class ExistingIntermediateLanguageFileTest(ComponentTestCase):
     def create_component(self) -> Component:
         return self.create_po_mono(new_lang="add")

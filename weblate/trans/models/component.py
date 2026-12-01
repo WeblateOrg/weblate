@@ -7358,6 +7358,18 @@ class Component(  # ruff: ignore[too-many-public-methods]
             code = language_aliases[code]
         return code
 
+    def validate_new_language_template(self) -> None:
+        """Reload and validate the template after obtaining the repository lock."""
+        if template_filename := self.get_template_filename():
+            if not os.path.exists(template_filename):
+                msg = "Missing template file."
+                raise ValidationError(msg)
+            template_store = self.template_store
+            if template_store is None:
+                msg = "Invalid template file."
+                raise ValidationError(msg)
+            template_store.check_valid()
+
     @transaction.atomic
     def add_new_language(
         self,
@@ -7426,14 +7438,17 @@ class Component(  # ruff: ignore[too-many-public-methods]
 
         with self.repository.lock:
             self.ensure_local_repository()
+            # The checkout may have changed while the preflight check waited.
+            self.drop_template_store_cache()
             if create_translations:
                 self.commit_pending("add language", None)
 
             try:
                 # An update may have replaced the base while we waited for the lock.
+                self.validate_new_language_template()
                 base_filename = self.get_new_base_filename()
                 self.check_file_is_valid(fullname)
-            except ValidationError:
+            except (ValidationError, FileParseError, ValueError):
                 fail_message(gettext("Could not add new translation file."))
                 return None
 

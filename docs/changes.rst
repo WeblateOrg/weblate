@@ -180,6 +180,8 @@ Weblate 2026.12
 
 * Limited the in-memory objects created while importing :ref:`project backups <projectbackup>`.
 
+* Revalidated converter templates under the repository lock when adding languages and before saving translations.
+
 .. rubric:: Bug fixes
 
 * Include primary e-mail addresses when :ref:`searching for users <search-users>` in the management interface.
