@@ -502,7 +502,10 @@ def show_change(request: AuthenticatedHttpRequest, pk: int):
     else:
         notifications = NOTIFICATIONS_ACTIONS[change.action]
         notification = notifications[0](None)
-        context = notification.get_context(change if not others else None)
+        context = notification.get_context(
+            change if not others else None,
+            extracontext={"subscription_user": request.user},
+        )
         context["request"] = request
         context["changes"] = changes
         context["subject"] = notification.render_template(

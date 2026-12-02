@@ -355,6 +355,7 @@ class TranslationContinuationTest(SimpleTestCase):
     def make_batch(self) -> BatchAutoTranslate:
         batch = BatchAutoTranslate.__new__(BatchAutoTranslate)
         BaseAutoTranslate.__init__(batch, user=None, q="", mode="translate")
+        batch.machinery_user = batch.user
         batch.translations = [Translation(pk=1), Translation(pk=2)]
         batch.workspace_source_component_ids = None
         batch._task_meta = {}  # ruff: ignore[private-member-access]

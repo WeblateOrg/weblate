@@ -298,6 +298,17 @@ class RegexTest(CheckTestCase):
             "Does not match regular expression <code>URL</code>.",
         )
 
+    def test_compile_limit_is_reported_as_invalid_flag(self) -> None:
+        unit = make_unit(
+            source="string URL",
+            target="string URL",
+            flags='regex:r"a{1000000000}"',
+        )
+        self.assertFalse(self.check.should_skip(unit))
+        self.assertTrue(self.check.check_target([unit.source], [unit.target], unit))
+        check = make_check(unit, self.check)
+        self.assertIn("Could not parse regex flag", self.check.get_description(check))
+
     def test_check_highlight_groups(self) -> None:
         unit = make_unit(
             None,
