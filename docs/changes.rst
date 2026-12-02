@@ -18,6 +18,11 @@ Weblate 2026.12.1
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
 * Removed implicit access to all projects, including private ones, from the built-in :ref:`Project creators team <default-teams>`.
 * Bounded repeated-wildcard source patterns in the :ref:`xgettext add-on <addon-weblate.gettext.xgettext>` to prevent stalled workers.
+* Removed remote URL credentials from CDN add-on alerts created before diagnostic redaction was introduced.
+* Hid inaccessible projects and components from Libre hosting checklists in component alerts and notifications.
+* Checked the recipient's repository permission before adding a repository link to parse-error :ref:`notifications`.
+* Invalidated unfinished password resets after a later password change or account lock.
+* Used the add-on identity for machine translation lookups triggered by the :ref:`automatic translation add-on <addon-weblate.autotranslate.autotranslate>`, preventing reuse of the change author's personal memory or private project translations.
 
 .. rubric:: Bug fixes
 

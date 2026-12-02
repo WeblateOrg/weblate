@@ -78,10 +78,15 @@ class LibreCheck:
         license_error=None,
         repository_url=None,
         file_format=None,
+        *,
+        project=None,
+        restricted_components=None,
     ) -> None:
         self.result = result
         self.message = message
+        self.project = project
         self.component = component
+        self.restricted_components = restricted_components
         self.alerts = alerts or []
         self.license_name = license_name
         self.license_error = license_error
@@ -1231,9 +1236,14 @@ class Billing(models.Model):
                     or reverse("settings", kwargs={"path": project.get_url_path()}),
                     project.web or gettext("Project website missing!"),
                 ),
+                project=project,
             )
             if project.access_control and not self.plan.change_access_control:
-                yield LibreCheck(False, gettext("Only public projects are allowed"))
+                yield LibreCheck(
+                    False,
+                    gettext("Only public projects are allowed"),
+                    project=project,
+                )
         components = (
             Component.objects.filter(project__in=self.all_projects)
             .defer_huge()
@@ -1254,12 +1264,14 @@ class Billing(models.Model):
         with suppress(TypeError):
             message %= component_count
         yield LibreCheck(component_count > 0, message)
-        if not self.plan.change_access_control and any(
-            component.restricted for component in components
-        ):
+        restricted_components = [
+            component for component in components if component.restricted
+        ]
+        if not self.plan.change_access_control and restricted_components:
             yield LibreCheck(
                 False,
                 gettext("Restricted components are not allowed by this billing plan."),
+                restricted_components=restricted_components,
             )
         for component in components:
             license_name = component.get_license_display()

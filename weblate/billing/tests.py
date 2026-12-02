@@ -1322,6 +1322,70 @@ class BillingTest(BaseTestCase):
         self.assertNotContains(response, token)
 
     @override_settings(OFFER_HOSTING=True)
+    def test_no_libre_alert_hides_inaccessible_objects(self) -> None:
+        self.plan.price = 0
+        self.plan.change_access_control = False
+        self.plan.save(update_fields=["price", "change_access_control"])
+        project = self.add_project()
+        private = self.add_project()
+        Project.objects.filter(pk=project.pk).update(
+            access_control=Project.ACCESS_PUBLIC
+        )
+        Project.objects.filter(pk=private.pk).update(
+            name="Hidden project",
+            web="https://hidden.example.org/",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        component = self.add_component(project, "000000")
+        restricted = self.add_component(
+            project, "000001", repo="https://example.org/secret.git"
+        )
+        hidden = self.add_component(
+            private, "000002", repo="https://example.org/hidden.git"
+        )
+        Component.objects.filter(pk=restricted.pk).update(
+            name="Secret component", restricted=True
+        )
+        Component.objects.filter(pk=hidden.pk).update(name="Hidden component")
+        component = Component.objects.get(pk=component.pk)
+        leaks = (
+            "Hidden project",
+            "https://hidden.example.org/",
+            "Secret component",
+            "https://example.org/secret.git",
+            "Hidden component",
+            "https://example.org/hidden.git",
+            private.get_absolute_url(),
+            restricted.get_absolute_url(),
+            hidden.get_absolute_url(),
+        )
+
+        content = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": create_another_user()},
+        )
+        self.assertIn(component.get_absolute_url(), content)
+        self.assertNotIn("Only public projects are allowed", content)
+        self.assertNotIn(
+            "Restricted components are not allowed by this billing plan.", content
+        )
+        for leak in leaks:
+            self.assertNotIn(leak, content)
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        content = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": self.user},
+        )
+        self.assertIn("Only public projects are allowed", content)
+        self.assertIn(
+            "Restricted components are not allowed by this billing plan.", content
+        )
+        for leak in leaks:
+            self.assertIn(leak, content)
+
+    @override_settings(OFFER_HOSTING=True)
     def test_billing_overview_compacts_component_checklist(self) -> None:
         self.plan.price = 0
         self.plan.save(update_fields=["price"])

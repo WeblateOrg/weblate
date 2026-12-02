@@ -57,7 +57,7 @@ from weblate.trans.models import (
     Unit,
 )
 from weblate.trans.models.alert import Alert
-from weblate.trans.tasks import update_repository_alerts
+from weblate.trans.tasks import repository_alerts, update_repository_alerts
 from weblate.trans.templatetags.translations import project_alerts
 from weblate.trans.tests.test_views import ReusableViewTestCase, ViewTestCase
 from weblate.trans.tests.utils import create_test_addon, get_test_actor
@@ -71,7 +71,7 @@ from weblate.vcs.base import (
     RepositoryInternalError,
     RepositoryStructuredError,
 )
-from weblate.vcs.git import GitRepository, SubversionRepository
+from weblate.vcs.git import GitRepository, LocalRepository, SubversionRepository
 from weblate.vcs.github import GitHubAppCredentials
 from weblate.vcs.mercurial import HgRepository
 from weblate.workspaces.models import Workspace
@@ -1121,18 +1121,23 @@ class AlertTest(ReusableViewTestCase):
 
         self.assertFalse(alerts.exists())
 
-    def test_repository_divergence_check_skips_local_repository(self) -> None:
+    def test_repository_divergence_check_clears_stale_local_alerts(self) -> None:
         component = self.component
-        component.vcs = "local"
-        component.drop_repository_cache()
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.add_alert(name)
+        Component.objects.filter(pk=component.pk).update(vcs="local", repo="local:")
+
         with (
-            patch.object(component.repository, "count_missing") as count_missing,
-            patch.object(component.repository, "count_outgoing") as count_outgoing,
+            patch.object(LocalRepository, "count_missing") as count_missing,
+            patch.object(LocalRepository, "count_outgoing") as count_outgoing,
         ):
-            update_repository_alerts(component, threshold=0)
+            repository_alerts(threshold=0)
 
         count_missing.assert_not_called()
         count_outgoing.assert_not_called()
+        self.assertFalse(
+            component.alert_set.filter(name__in=REPOSITORY_DIVERGENCE_ALERTS).exists()
+        )
 
     def test_linked_repository_diagnostic_counts_require_owner_permission(self) -> None:
         linked = self.create_link_existing()

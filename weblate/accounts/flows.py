@@ -22,6 +22,8 @@ PASSWORD_RESET_EMAIL_SESSION = "password_reset_email"
 # ruff: ignore[hardcoded-password-string]
 PASSWORD_RESET_USER_SESSION = "password_reset_user"
 # ruff: ignore[hardcoded-password-string]
+PASSWORD_RESET_AUTH_HASH_SESSION = "password_reset_auth_hash"
+# ruff: ignore[hardcoded-password-string]
 PASSWORD_RESET_SCOPE_SESSION = "password_reset_scope"
 # ruff: ignore[hardcoded-password-string]
 PASSWORD_RESET_SCOPE_TOKEN_PARAM = "password_reset_scope"

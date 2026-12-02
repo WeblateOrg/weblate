@@ -75,6 +75,7 @@ from weblate.auth.models import Group, Permission, Role, User
 from weblate.formats.base import UpdateError
 from weblate.formats.helpers import NamedBytesIO
 from weblate.lang.models import Language
+from weblate.memory.models import Memory, MemoryScope
 from weblate.trans.actions import ACTIONS_CONTENT, ActionEvents
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.defaults import DEFAULT_ADDON_MESSAGE
@@ -10543,6 +10544,7 @@ class AutoTranslateAddonTest(ComponentTestCase):
             threshold=80,
             source_component_id=None,
             user_id=self.user.id,
+            machinery_user_id=None,
             unit_ids=[1, 2],
             translation_id=self.translation.id,
             activity_log_id=None,
@@ -10853,6 +10855,57 @@ class AutoTranslateAddonTest(ComponentTestCase):
     def test_auto_change_event_uses_triggering_user(self) -> None:
         self.assert_auto_change_event(self.user)
 
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=True)
+    def test_auto_change_event_mt_uses_addon_access_and_keeps_actor(self) -> None:
+        addon = AutoTranslateAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "component": None,
+                "q": "state:<translated",
+                "auto_source": "mt",
+                "engines": ["weblate-translation-memory"],
+                "threshold": 80,
+                "mode": "translate",
+            },
+        )
+        unit = self.get_unit()
+        memory = Memory.objects.create(
+            source_language=self.component.source_language,
+            target_language=unit.translation.language,
+            source=unit.source,
+            target="Personal memory\n",
+            origin="test",
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.create(
+            memory=memory, scope=MemoryScope.SCOPE_USER, user=self.user
+        )
+        change = Change(action=ActionEvents.CHANGE, unit=unit, user=self.user)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            addon.change_event(change)
+        self.assertEqual(self.get_unit().target, "")
+
+        MemoryScope.objects.create(
+            memory=memory, scope=MemoryScope.SCOPE_USER, user=addon.user
+        )
+        with (
+            patch.object(Unit, "update_translation_memory") as update_memory,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            addon.change_event(change)
+        translated = self.get_unit()
+        self.assertEqual(translated.target, memory.target)
+        update_memory.assert_not_called()
+        self.assertEqual(
+            translated.change_set.get(action=ActionEvents.AUTO).user, self.user
+        )
+        self.assertNotEqual(
+            translated.change_set.get(action=ActionEvents.AUTO).author, self.user
+        )
+
 
 class AddonConfigurationUnitTest(SimpleTestCase):
     def test_base_addon_configuration_normalizes_stored_values(self) -> None:
@@ -10959,6 +11012,7 @@ class AddonConfigurationUnitTest(SimpleTestCase):
             threshold=80,
             source_component_id=None,
             user_id=1,
+            machinery_user_id=None,
             unit_ids=[3, 4],
             translation_id=2,
             activity_log_id=None,
@@ -11352,6 +11406,44 @@ class BulkEditAddonTest(ViewTestCase):
 class CDNJSAddonTest(ViewTestCase):
     def create_component(self):
         return self.create_json_mono()
+
+    def test_sanitize_legacy_remote_alerts(self) -> None:
+        migration = importlib.import_module(
+            "weblate.trans.migrations.0127_sanitize_cdn_addon_alert_urls"
+        )
+        self.component.add_alert(
+            "CDNAddonError",
+            occurrences=[
+                {
+                    "filename": "HtTpS://deploy:secret@cdn.example.org/a.html?token=secret",
+                    "error": "Could not fetch secret URL",
+                },
+                {
+                    "filename": "https://cdn.example.org/long.html#secret",
+                    "error": "Translation text too long",
+                },
+                {"filename": "docs/index.html", "error": "Local file missing"},
+            ],
+        )
+        for _ in range(2):
+            migration.sanitize_cdn_addon_alert_urls(
+                apps, SimpleNamespace(connection=connection)
+            )
+        alert = self.component.alert_set.get(name="CDNAddonError")
+        self.assertEqual(
+            alert.details["occurrences"],
+            [
+                {
+                    "filename": "Remote source",
+                    "error": "Could not read remote source",
+                },
+                {
+                    "filename": "Remote source",
+                    "error": "Translation text too long",
+                },
+                {"filename": "docs/index.html", "error": "Local file missing"},
+            ],
+        )
 
     def create_addon(
         self,

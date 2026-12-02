@@ -152,6 +152,11 @@ class AutoTranslateAddon(
                 threshold=conf["threshold"],
                 source_component_id=source_component_id,
                 user_id=task_user_id,
+                # The triggering user remains the actor, while machine
+                # translation reads sources with the add-on's access.
+                machinery_user_id=(
+                    self.user.id if conf["auto_source"] == "mt" else None
+                ),
                 unit_ids=unit_ids,
                 translation_id=translation_id,
                 activity_log_id=activity_log_id,
