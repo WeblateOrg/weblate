@@ -2756,8 +2756,15 @@ class Unit(models.Model, LoggerMixin):
             delta_failed = False
             translation_delta_data: dict[int, TranslationDeltaEntry] = {}
 
-            # Find relevant units
-            units = self.unit_set.exclude(id=self.id).prefetch().prefetch_bulk()
+            # Find relevant units and lock them, each one is fully saved below
+            # and a concurrent change would otherwise be overwritten by stale data
+            units = (
+                self.unit_set.exclude(id=self.id)
+                .order_by("pk")
+                .select_for_update()
+                .prefetch()
+                .prefetch_bulk()
+            )
             for unit in units:
                 if not self.update_unit_from_source_change(
                     unit,
@@ -3373,6 +3380,7 @@ class Unit(models.Model, LoggerMixin):
         expected_source_hash: int | None = None,
         expected_state: int | None = None,
         validate_length: bool = True,
+        record_translation_memory: bool = True,
     ) -> bool:
         """
         Store new translation of a unit.
@@ -3495,7 +3503,8 @@ class Unit(models.Model, LoggerMixin):
                 # Indicate as saved
                 saved = True
 
-        self.update_translation_memory(user)
+        if record_translation_memory:
+            self.update_translation_memory(user)
 
         return saved
 
