@@ -473,6 +473,15 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
                 ~Q(action=ActionEvents.REMOVE_COMPONENT)
                 | Q(project__in=user.accessible_managed_projects)
                 | Q(details__restricted=False)
+            ).filter(
+                # Removed projects have no remaining access rules to check.
+                ~Q(action=ActionEvents.REMOVE_PROJECT)
+                | Q(
+                    details__access_control__in=(
+                        Project.ACCESS_PUBLIC,
+                        Project.ACCESS_PROTECTED,
+                    )
+                )
             )
         else:
             result = self
