@@ -102,7 +102,11 @@ from weblate.machinery.openai import AzureOpenAITranslation, OpenAITranslation
 from weblate.machinery.saptranslationhub import SAPTranslationHub
 from weblate.machinery.systran import SystranTranslation
 from weblate.machinery.tmserver import TMServerTranslation
-from weblate.machinery.views import DeprecatedMachinery, MachineryConfiguration
+from weblate.machinery.views import (
+    MEMORY_SEARCH_MAX_LENGTH,
+    DeprecatedMachinery,
+    MachineryConfiguration,
+)
 from weblate.machinery.weblatetm import WeblateTranslation
 from weblate.machinery.yandex import YandexTranslation
 from weblate.machinery.yandexv2 import YandexV2Translation
@@ -11715,6 +11719,15 @@ class ViewsTest(FixtureTestCase):
         # Missing param
         response = self.client.post(url)
         self.assertEqual(response.status_code, 400)
+        with patch.object(WeblateMemory, "search", return_value=[]) as search:
+            response = self.client.post(
+                url, {"q": "a" * (MEMORY_SEARCH_MAX_LENGTH + 1)}
+            )
+        self.assertEqual(response.status_code, 400)
+        search.assert_not_called()
+        response = self.client.post(url, {"q": "a" * MEMORY_SEARCH_MAX_LENGTH})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["responseStatus"], 200)
         # Valid query
         response = self.client.post(url, {"q": "a"})
         self.assertEqual(response.status_code, 200)
@@ -11743,6 +11756,28 @@ class ViewsTest(FixtureTestCase):
                 for item in response.json()["translations"]
             )
         )
+
+    def test_memory_rate_limit(self) -> None:
+        from weblate.utils.ratelimit import reset_rate_limit  # ruff: ignore[import-outside-top-level]
+
+        self.enterContext(override_settings(RATELIMIT_MACHINERY_ATTEMPTS=1))
+        reset_rate_limit("machinery", user=self.user)
+        self.addCleanup(reset_rate_limit, "machinery", user=self.user)
+        MachineryInstallation.objects.get_or_create(
+            engine=WeblateMemory.get_identifier(),
+            project=None,
+            workspace=None,
+        )
+        url = reverse("js-memory", kwargs={"unit_id": self.get_unit().pk})
+        self.assertEqual(self.client.post(url, {"q": "a"}).status_code, 200)
+        with patch.object(WeblateMemory, "search", return_value=[]) as search:
+            response = self.client.post(url, {"q": "a"})
+        self.assertEqual(response.status_code, 429)
+        search.assert_not_called()
+        data = response.json()
+        self.assertEqual(data["service"], WeblateMemory.name)
+        self.assertEqual(data["responseStatus"], 429)
+        self.assertEqual(data["responseDetails"], "Too many translation requests.")
 
     def test_memory_includes_context(self) -> None:
         """The JSON payload carries the memory context for the editor."""

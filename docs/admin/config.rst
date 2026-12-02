@@ -2551,7 +2551,8 @@ RATELIMIT_MACHINERY_ATTEMPTS
 
 Maximum interactive machine-translation requests per user during
 :setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 30. The usual superuser
-rate-limit exemption applies.
+rate-limit exemption applies. Translation memory searches in the editor count
+towards this limit.
 
 Interactive requests also allow at most two concurrent calls per user per
 configured service installation. Other installations remain available. Excess

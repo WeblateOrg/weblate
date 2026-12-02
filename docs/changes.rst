@@ -20,6 +20,7 @@ Weblate 2026.12.1
 * Stopped :ref:`Git exporter <git-exporter>` GET and HEAD requests from forwarding bodies that could block the Git backend indefinitely.
 * Rotated the session key after :ref:`second-factor <2fa>` confirmation so copies of the previous session do not gain recent verification.
 * Preserved concurrent translation edits and read-only flags when editing a source string in a :ref:`monolingual component <bimono>`.
+* Limited the length and frequency of :ref:`translation memory searches <machine-translation>` in the editor.
 * Hid inaccessible translations in duplicated file mask alerts and language removal confirmations.
 * Bounded repeated-wildcard source patterns in the :ref:`xgettext add-on <addon-weblate.gettext.xgettext>` to prevent stalled workers.
 * Removed remote URL credentials from CDN add-on alerts created before diagnostic redaction was introduced.
