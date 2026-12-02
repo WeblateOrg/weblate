@@ -42,7 +42,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-11-26 19:18-0600\n"
-"PO-Revision-Date: 2026-12-01 10:05+0000\n"
+"PO-Revision-Date: 2026-12-02 09:20+0000\n"
 "Last-Translator: fserrador <fserrador@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/weblate/"
 "application/es/>\n"
@@ -51,7 +51,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -16189,6 +16189,13 @@ msgid ""
 "a pull request that preserves the Weblate commits. Then use Update and "
 "Unlock in Repository maintenance."
 msgstr ""
+"Para conservar los cambios de ambos repositorios, utilice Bloquear y "
+"Confirmar en Mantenimiento de repositorio. Combine las confirmaciones de "
+"Weblate en una copia actualizada del repositorio remoto y resuelva allí los "
+"archivos conflictivos. Incorpore la fusión directamente o mediante una "
+"solicitud de extracción que conserve las confirmaciones de Weblate. A "
+"continuación, utilice Actualizar y Desbloquear en Mantenimiento de "
+"repositorio."
 
 msgid "How to resolve merge conflicts"
 msgstr "Como resolver conflictos de fusión"
@@ -17015,6 +17022,8 @@ msgid ""
 "Choose the workspace that should have access to this installation’s "
 "repositories, then authorize Weblate on GitHub."
 msgstr ""
+"Elija el espacio de trabajo que tendría acceso a estos repositorios de "
+"instalación, después autorice a Weblate en GitHub."
 
 msgid "Authorize on GitHub"
 msgstr "Autorizar en GitHub"
@@ -17095,10 +17104,8 @@ msgstr ""
 "Conecte una cuenta a cada aplicación para importar repositorios desde dicha "
 "cuenta."
 
-#, fuzzy
-#| msgid "No authenticator apps registered yet."
 msgid "No code-hosting app is registered yet."
-msgstr "Aún no se registró ninguna aplicación de autenticación."
+msgstr "Aún no está registrado ningún alojamiento de código."
 
 msgid "Remove app"
 msgstr "Quitar aplicación"
@@ -17197,6 +17204,9 @@ msgid ""
 "these steps to the project administrators. Connecting an account requires "
 "workspace management rights."
 msgstr ""
+"Conecta las cuentas y revisa los componentes como administrador del sitio, o "
+"deja estos pasos en manos de los administradores del proyecto. Conectar una "
+"cuenta requiere derechos de administración del espacio de trabajo."
 
 msgid "Find projects and workspaces"
 msgstr "Encuentra proyectos y espacios de trabajo"
@@ -17209,6 +17219,8 @@ msgstr "Proyectos sin un espacio de trabajo"
 
 msgid "Workspace creation on this site is managed through billing."
 msgstr ""
+"Creación de espacio de trabajo en este sitio es gestionado a través de "
+"facturación."
 
 msgid "You do not have permission to create workspaces."
 msgstr "No tiene permiso para crear espacios de trabajo."
@@ -17218,22 +17230,24 @@ msgid ""
 "If you choose a shared workspace, you can delegate ownership after creating "
 "it. Owners can manage all GitHub connections in their workspace."
 msgstr ""
+"Los administradores del proyecto se convierten en propietarios del nuevo "
+"espacio de trabajo de su proyecto. Si elige un espacio de trabajo "
+"compartido, puede delegar la propiedad después de crearlo. Los propietarios "
+"pueden gestionar todas las conexiones de GitHub en su espacio de trabajo."
 
 msgid "Move selected projects"
 msgstr "Traslada proyectos seleccionados"
 
-#, fuzzy
-#| msgid "Creating a project without a workspace is not allowed."
 msgid "No projects without a workspace match your search."
-msgstr "No está concedido crear un proyecto sin un pupitre."
+msgstr ""
+"No se encontraron proyectos sin espacio de trabajo que coincidan con tu "
+"búsqueda."
 
 msgid "Workspaces without a connection"
 msgstr "Espacios de trabajo sin una conexión"
 
-#, fuzzy
-#| msgid "No string matched your search!"
 msgid "No unconnected workspaces match your search."
-msgstr "Ninguna cadena coincide con su búsqueda."
+msgstr "Ningún espacio de trabajo desconectado coincide con su búsqueda."
 
 msgid "Connected workspaces"
 msgstr "Espacios de trabajo conectados"
@@ -17244,20 +17258,15 @@ msgstr "Revise componentes de migración"
 msgid "Connect another account"
 msgstr "Conectar otra cuenta"
 
-#, fuzzy
-#| msgid "No string matched your search!"
 msgid "No connected workspaces match your search."
-msgstr "Ninguna cadena coincide con su búsqueda."
+msgstr "Ningún espacio de trabajo conectado coincide con su búsqueda."
 
-#, fuzzy
-#| msgid "All eligible components in current workspace"
 msgid "Migrate all eligible components across workspaces"
-msgstr "Todos los componentes elegibles en el espacio de trabajo actual"
+msgstr ""
+"Migra todos los componentes elegibles a través de los espacios de trabajo"
 
-#, fuzzy
-#| msgid "Manage code-hosting connections"
 msgid "Choose a workspace for code-hosting connections"
-msgstr "Gestiona conexiones de alojamiento de código"
+msgstr "Elija un espacio de trabajo para conexiones de alojamiento de código"
 
 msgid "Remove connected account?"
 msgstr "¿Eliminar cuenta conectada?"
@@ -17292,10 +17301,8 @@ msgstr[1] "y %(counter)s componentes más"
 msgid "Find a workspace"
 msgstr "Encuentra un espacio de trabajo"
 
-#, fuzzy
-#| msgid "No string matched your search!"
 msgid "No workspaces match your search."
-msgstr "Ninguna cadena coincide con su búsqueda."
+msgstr "No coincide ninguno de los espacios de trabajos en su búsqueda."
 
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
@@ -18480,6 +18487,11 @@ msgid ""
 "%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
 "%(pending)d, screenshots: %(screenshots)d)."
 msgstr ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) y %(code)s (%(filename)s) "
+"resuelven a %(language)s. Conservar %(kept_filename)s omite %(filename)s de "
+"Weblate (unidades: %(units)d, comentarios: %(comments)d, sugerencias: %"
+"(suggestions)d, votos: %(votes)d, compruebe: %(checks)d, ediciones "
+"pendientes: %(pending)d, pantallazos: %(screenshots)d)."
 
 msgid "Referenced component does not exist."
 msgstr "El componente referido no existe."
@@ -18502,6 +18514,8 @@ msgid ""
 "Multiple backup languages resolve to one destination language. Check "
 "SIMPLIFY_LANGUAGES."
 msgstr ""
+"Múltiples copias de respaldo de idiomas resuelven a un idioma de destino. "
+"Compruebe SIMPLIFY_LANGUAGES."
 
 msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
 msgstr "Marque el idioma destino de definiciones y SIMPLIFY_LANGUAGES."
@@ -19073,18 +19087,16 @@ msgstr "Solo texto sin formato"
 msgid "Support placeables"
 msgstr "Asistencia de colocables"
 
-#, fuzzy
 msgid ""
 "Controls whether inline XML elements inside XLIFF strings are preserved as "
 "editable placeables. Plain text only escapes XML markup and treats the "
 "content as text. With placeables supported, tags such as <x id=\"name\"\\/> "
 "or <g> stay in the string and appear as placeholders in the editor"
 msgstr ""
-"Determina si los elementos XML en línea que se encuentran dentro de las "
-"cadenas XLIFF se conservan como colocables editables. La opción «Solo texto "
-"sin formato» elimina los caracteres de marcado XML y trata el contenido como "
-"texto. Cuando se admiten los colocables, las etiquetas como <x id=\"name\" "
-"\\=\"\"> o </x>"
+"Determina el alineamiento de los elementos XML internos a las cadenas XLIFF "
+"estén preservados como colocables editables. El texto sin formato solo "
+"escapa marcadores de XML como texto. Con los colocables admitidos, etiquetas "
+"como <x id=\"name\" \\=\"\"> o </x>"
 
 msgid "FlatXML Root name"
 msgstr "Nombre raíz de FlatXML"
@@ -19800,7 +19812,7 @@ msgid "No matching workspace found."
 msgstr "No se encontró ningún espacio de trabajo que coincidiera."
 
 msgid "Skip duplicate target translations"
-msgstr "Omite traducciones de destino duplicadas."
+msgstr "Omite traducciones de destino duplicadas"
 
 msgid ""
 "The repository files are preserved. Weblate data listed for the skipped "
@@ -23998,22 +24010,25 @@ msgstr ""
 msgid "Repository has an interrupted Git %(operation)s operation."
 msgstr "El repositorio tiene una operación de Git %(operation)s interrumpida."
 
-#, fuzzy
 msgid ""
 "The Git checkout changed during the update. Check the active branch and "
 "retry."
 msgstr ""
-"El repositorio Git cambió durante la actualización. Comprueba la rama activa "
-"e inténtalo de nuevo."
+"La extracción de Git cambió durante la actualización. Comprueba la rama "
+"activa e inténtalo de nuevo."
 
 #, python-format
 msgid ""
 "The Git checkout has tracked changes. Commit or restore these paths before "
 "updating: %(paths)s"
 msgstr ""
+"El checkout de Git ha registrado los cambios. Confirme o restaure estas "
+"rutas antes de actualizar: %(paths)s"
 
 msgid "Resolve the interrupted Git update before creating a project backup."
 msgstr ""
+"Resuelva la actualización de Git interrumpida antes de crear una copia de "
+"respaldo del proyecto."
 
 #, python-format
 msgid "Could not recover interrupted Git %(operation)s operation."
@@ -24152,40 +24167,26 @@ msgstr "Componentes para migrar"
 msgid "Select at least one component to migrate."
 msgstr "Seleccione al menos un componente para migrar."
 
-#, fuzzy
-#| msgid "Project to remove"
 msgid "Projects to move"
-msgstr "Proyecto por eliminar"
+msgstr "Proyecto por trasladar"
 
-#, fuzzy
-#| msgid "Weblate workspaces"
 msgid "Create workspaces"
-msgstr "Espacios de trabajo Weblate"
+msgstr "Crea espacios de trabajo"
 
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Add workspace projects"
 msgid "One workspace per project"
-msgstr "Añadir proyectos del espacio de trabajo"
+msgstr "Un espacio de trabajo por proyecto"
 
-#, fuzzy
-#| msgid "Manage workspaces"
 msgid "One shared workspace"
-msgstr "Gestionar espacios de trabajo"
+msgstr "Un espacio de trabajo compartido"
 
-#, fuzzy
-#| msgid "Workspace name"
 msgid "Shared workspace name"
-msgstr "Nombre del espacio de trabajo"
+msgstr "Nombre del espacio de trabajo compartido"
 
 msgid "Required when creating a shared workspace."
-msgstr ""
+msgstr "Requerido cuando cree un espacio de trabajo compartido."
 
-#, fuzzy
-#| msgctxt "Google Cloud Translation configuration"
-#| msgid "Enter a JSON key for the service account."
 msgid "Enter a name for the shared workspace."
-msgstr "Ingrese una clave JSON para la cuenta de servicio."
+msgstr "Ingrese un nombre para el espacio compartido."
 
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
@@ -24648,14 +24649,9 @@ msgstr ""
 "El enlace de instalación de la app GitHue de Weblate ya no es válido más. "
 "Inicie la instalación nuevamente."
 
-#, fuzzy
-#| msgid ""
-#| "Weblate could not parse the translation files while updating the "
-#| "translations."
 msgid "Weblate could not verify the installation with GitHub. Try again later."
 msgstr ""
-"Weblate no pudo interpretar los archivos de traducción al actualizar las "
-"traducciones."
+"Weblate no pudo verificar la instalación con GitHub. Inténtelo más tarde."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
@@ -24701,15 +24697,14 @@ msgstr "Se ha añadido la cuenta GitHub conectada."
 
 msgid "The project selection changed. Select the projects again."
 msgstr ""
+"La selección del proyecto ha cambiado. Seleccione los proyectos de nuevo."
 
 #, python-format
 msgid "Could not move projects to %(workspace)s: %(error)s"
 msgstr "No se pudo trasladar proyectos a %(workspace)s: %(error)s"
 
-#, fuzzy
-#| msgid "Could not complete registration."
 msgid "Could not lock a component for migration."
-msgstr "No se pudo completar el registro."
+msgstr "No se pudo bloquear un componentes para migración."
 
 #, python-format
 msgid "Could not migrate %(component)s: %(error)s"
@@ -24728,15 +24723,13 @@ msgid_plural "%(count)d components were no longer eligible for migration."
 msgstr[0] "Un componente no fue elegible más para migración."
 msgstr[1] "%(count)d componentes no fueron elegibles más para migración."
 
-#, fuzzy
-#| msgid ""
-#| "The authentication response has expired. Please try signing in again."
 msgid "The migration preview has expired. Open it again to continue."
 msgstr ""
-"La respuesta de autenticación ha vencida. Intente iniciar sesión otra vez."
+"La vista previa de migración ha vencido. Ábrala de nuevo para continuar."
 
 msgid "Some components in this preview are no longer eligible for migration."
 msgstr ""
+"Algunos componentes en esta vista previa no son más elegibles para migración."
 
 msgid "Enter a valid GitHub App name and host."
 msgstr "Introduzca un nombre válido de GitHub App y el host."
