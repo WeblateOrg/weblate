@@ -696,7 +696,7 @@ class MemoryModelTest(FixtureTestCase):
         self.user.userblock_set.create(project=self.project)
         self.user.clear_permissions_cache()
 
-        self.assertIn(self.component.id, self.user.component_permissions)
+        self.assertNotIn(self.component.id, self.user.component_permissions)
         self.assertFalse(self.user.can_access_component(self.component))
         self.assertTrue(self.user.can_access_project(destination))
         queryset = Memory.objects.filter_type(
