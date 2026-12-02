@@ -44,7 +44,7 @@ from weblate.accounts.flows import (
     get_signed_password_reset_scope,
     sign_password_reset_scope,
 )
-from weblate.accounts.forms import UniqueEmailMixin
+from weblate.accounts.forms import SetPasswordForm, UniqueEmailMixin
 from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.accounts.pipeline import (
     ensure_valid,
@@ -2386,6 +2386,119 @@ class RegistrationTest(BaseRegistrationTest):
             follow=True,
         )
         self.assertContains(response, "Password reset has been already completed.")
+
+    def confirm_password_reset(self, client: Client) -> None:
+        mail.outbox = []
+        response = client.post(reverse("password_reset"), {"email": "test@example.com"})
+        self.assertRedirects(response, reverse("email-sent"))
+        response = self.confirm_registration_url(
+            self.assert_registration_mailbox("[Weblate] Password reset on Weblate"),
+            client,
+            follow=True,
+        )
+        self.assertRedirects(response, reverse("password_reset"))
+        self.assertContains(response, "You can now set new one")
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_stale_locked(self) -> None:
+        """Test that confirmed password reset does not survive account lock."""
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        client2 = Client()
+
+        # Confirm first reset, but do not complete it
+        self.confirm_password_reset(self.client)
+
+        # Complete second reset
+        self.confirm_password_reset(client2)
+        response = client2.post(
+            reverse("password_reset"),
+            {"new_password1": "2pa$$word!", "new_password2": "2pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Your password has been changed")
+
+        # Locking the account makes the password unusable again
+        lock_user(user, "locked")
+
+        # The first reset is no longer valid
+        response = self.client.post(
+            reverse("password_reset"),
+            {"new_password1": "3pa$$word!", "new_password2": "3pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Password reset has been already completed.")
+        self.assertNotIn("perform_reset", self.client.session)
+        user.refresh_from_db()
+        self.assertFalse(user.has_usable_password())
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_stale_repeated(self) -> None:
+        """Test that confirmed password reset does not survive later reset."""
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        client2 = Client()
+        client3 = Client()
+
+        # Confirm first reset, but do not complete it
+        self.confirm_password_reset(self.client)
+
+        # Complete second reset
+        self.confirm_password_reset(client2)
+        response = client2.post(
+            reverse("password_reset"),
+            {"new_password1": "2pa$$word!", "new_password2": "2pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Your password has been changed")
+
+        # Confirming third reset makes the password unusable again
+        self.confirm_password_reset(client3)
+
+        # The first reset is no longer valid
+        response = self.client.post(
+            reverse("password_reset"),
+            {"new_password1": "3pa$$word!", "new_password2": "3pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Password reset has been already completed.")
+        user.refresh_from_db()
+        self.assertFalse(user.has_usable_password())
+
+        # The third reset can be completed
+        response = client3.post(
+            reverse("password_reset"),
+            {"new_password1": "4pa$$word!", "new_password2": "4pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Your password has been changed")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("4pa$$word!"))
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_changed_during_form_validation(self) -> None:
+        """A reset cannot overwrite a password changed after its first check."""
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        self.confirm_password_reset(self.client)
+        original_is_valid = SetPasswordForm.is_valid
+
+        def change_password_after_validation(form: SetPasswordForm) -> bool:
+            valid = original_is_valid(form)
+            if valid:
+                user.set_password("2pa$$word!")
+                user.save(update_fields=["password"])
+            return valid
+
+        with patch.object(
+            SetPasswordForm, "is_valid", change_password_after_validation
+        ):
+            response = self.client.post(
+                reverse("password_reset"),
+                {"new_password1": "3pa$$word!", "new_password2": "3pa$$word!"},
+                follow=True,
+            )
+        self.assertContains(response, "Password reset has been already completed.")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("2pa$$word!"))
+        self.assertFalse(user.check_password("3pa$$word!"))
 
     def test_wrong_username(self) -> None:
         response = self.client.get(reverse("register"))

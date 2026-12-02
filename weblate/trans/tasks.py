@@ -52,6 +52,10 @@ from weblate.checks.models import Check
 from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
+from weblate.trans.alerts.vcs import (
+    REPOSITORY_DIVERGENCE_ALERTS,
+    RepositoryDivergenceAlert,
+)
 from weblate.trans.autotranslate import BatchAutoTranslate
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.coordination import translation_task
@@ -1365,7 +1369,9 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
 
 
 def update_repository_alerts(component: Component, threshold: int) -> None:
-    if component.effective_repo_component.is_repo_local:
+    if not RepositoryDivergenceAlert.is_relevant(component):
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.delete_alert(name)
         return
     missing = component.repository.count_missing()
     if missing > threshold:
@@ -1843,6 +1849,7 @@ def get_auto_translate_target(
 def auto_translate(
     *,
     user_id: int | None,
+    machinery_user_id: int | None = None,
     mode: str,
     q: str,
     auto_source: Literal["mt", "others"],
@@ -1907,6 +1914,11 @@ def auto_translate(
         auto = BatchAutoTranslate(
             obj,
             user=user,
+            machinery_user=(
+                User.objects.get(pk=machinery_user_id)
+                if machinery_user_id is not None
+                else user
+            ),
             q=q,
             mode=mode,
             component_wide=component_wide,

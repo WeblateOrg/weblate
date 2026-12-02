@@ -3380,6 +3380,7 @@ class Unit(models.Model, LoggerMixin):
         expected_source_hash: int | None = None,
         expected_state: int | None = None,
         validate_length: bool = True,
+        record_translation_memory: bool = True,
     ) -> bool:
         """
         Store new translation of a unit.
@@ -3502,7 +3503,8 @@ class Unit(models.Model, LoggerMixin):
                 # Indicate as saved
                 saved = True
 
-        self.update_translation_memory(user)
+        if record_translation_memory:
+            self.update_translation_memory(user)
 
         return saved
 

@@ -29,6 +29,7 @@ from weblate.utils.files import (
     is_managed_vcs_metadata_path,
     is_path_within_directory,
     is_unsafe_path,
+    match_path_pattern,
     read_file_bytes,
     remove_tree,
     resolve_path,
@@ -143,6 +144,38 @@ class BoundedGlobTest(SimpleTestCase):
             bounded_glob(str(self.root / "missing"), "*.po", budget=PathMatchBudget()),
             [],
         )
+
+
+class MatchPathPatternTest(SimpleTestCase):
+    def test_patterns(self) -> None:
+        cases = (
+            ("src/app.py", "src/*.py", True),
+            ("src/app.py", "*.py", True),
+            ("src/app.py", "app.py", True),
+            ("lib/src/app.py", "src/*.py", True),
+            ("src/lib/app.py", "src/*.py", False),
+            ("src/lib/app.py", "src/**/*.py", True),
+            ("src/app.py", "src/**/*.py", False),
+            ("src/app.py", "s?c/[a-c]pp.py", True),
+            ("src/app.py", "s?c/[!a-c]pp.py", False),
+            ("src/.hidden.py", "src/*.py", True),
+            ("src/App.py", "src/app.py", False),
+            ("app.py", "src/*.py", False),
+            ("src/app.py", "./src//*.py", True),
+            ("src/app.py", "/src/*.py", False),
+            ("src/app.py", "", False),
+        )
+        for path, pattern, expected in cases:
+            with self.subTest(path=path, pattern=pattern):
+                self.assertIs(match_path_pattern(path, pattern), expected)
+
+    def test_repeated_wildcards(self) -> None:
+        # PurePosixPath.match backtracks exponentially on these
+        name = "pack-7f3a9d1c5b8e2046a1d3c5e7f9b0a2c4d6e8f0a1.idx"
+        self.assertFalse(
+            match_path_pattern(f".git/objects/pack/{name}", "*?" * 20 + "Z")
+        )
+        self.assertTrue(match_path_pattern(f".git/objects/pack/{name}", "*?" * 20))
 
 
 class FilesTestCase(SimpleTestCase):
