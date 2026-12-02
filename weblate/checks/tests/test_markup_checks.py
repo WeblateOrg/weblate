@@ -962,6 +962,19 @@ class SafeHTMLCheckTest(CheckTestCase):
             ),
         )
 
+    def test_malformed_placeholder_attribute_is_bounded(self) -> None:
+        source = '<a href="%s">link</a>'
+        for malformed in (
+            "%" + "0" * 20_000 + "!",
+            "{0:" + "0" * 20_000 + "!}",
+            "{0" + " " * 50_000 + "!}",
+        ):
+            with self.subTest(start=malformed[:3]):
+                target = f"<a href=\"'{malformed}'\">link</a>"
+                started = monotonic()
+                self.do_test(False, (source, target, "safe-html"))
+                self.assertLess(monotonic() - started, 1)
+
     def test_no_placeholder_attribute_skips_target_normalization(self) -> None:
         target = f'<a title="{"„" * 1000}">link</a>'
         with patch(
