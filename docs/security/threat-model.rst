@@ -480,8 +480,11 @@ Build-time and configuration variants
        *(documented)* (source: :ref:`automation-workflows`)
      - Expressions receive JSON context rather than application objects. A
        resource-limited helper process parses and evaluates CEL without custom
-       function bindings; workflows cannot supply Python code. This is a distinct
-       expression-evaluation boundary, not a sandbox for arbitrary Python.
+       function bindings; workflows cannot supply Python code. The helper
+       loads the installed IANA time zones beforehand and opens no files during
+       evaluation, so time zone names cannot address the filesystem. This is a
+       distinct expression-evaluation boundary, not a sandbox for arbitrary
+       Python.
        On macOS, the helper enforces CPU and wall-time limits but no memory cap,
        so expressions can exhaust memory within those time limits.
        *(maintainer)*
