@@ -4454,6 +4454,10 @@ class MatrixLanguageForm(forms.Form):
         )
         self.fields["lang"].choices = languages.as_choices()
 
+    def clean_lang(self) -> list[str]:
+        # A language contributes exactly one matrix column, in request order.
+        return list(dict.fromkeys(self.cleaned_data["lang"]))
+
 
 class NewUnitBaseForm(forms.Form):
     variant = forms.ModelChoiceField(

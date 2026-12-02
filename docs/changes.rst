@@ -16,6 +16,7 @@ Weblate 2026.12.1
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
+* Deduplicated languages in the :doc:`matrix view <user/translating>`, preventing repeated request parameters from rendering extra columns.
 * Removed implicit access to all projects, including private ones, from the built-in :ref:`Project creators team <default-teams>`.
 * Stopped :ref:`Git exporter <git-exporter>` GET and HEAD requests from forwarding bodies that could block the Git backend indefinitely.
 * Rotated the session key after :ref:`second-factor <2fa>` confirmation so copies of the previous session do not gain recent verification.

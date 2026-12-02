@@ -2713,6 +2713,20 @@ class SourceStringsTest(ViewTestCase):
         ]
         self.assertEqual(len(unit_queries), 2)
 
+    def test_matrix_load_deduplicates_languages(self) -> None:
+        url = reverse("matrix-load", kwargs=self.kw_component)
+        distinct = self.client.get(f"{url}?offset=0&lang=de&lang=cs")
+        repeated = self.client.get(
+            f"{url}?offset=0&lang=de&lang=cs&lang=de&lang=cs&lang=cs"
+        )
+        self.assertContains(distinct, 'lang="de"')
+        self.assertContains(distinct, 'lang="cs"')
+        self.assertLess(
+            distinct.content.index(b'lang="de"'),
+            distinct.content.index(b'lang="cs"'),
+        )
+        self.assertEqual(repeated.content, distinct.content)
+
     def test_toggle_flags(self) -> None:
         # Need extra power
         self.user.is_superuser = True
