@@ -803,6 +803,21 @@ class SeleniumTests(
         """Return a recent timestamp that renders consistently in screenshots."""
         return timezone.now() - timedelta(minutes=1)
 
+    def stabilize_editor_screenshot_history(self, unit: Unit) -> None:
+        """Render fixture history as absolute dates in a consistent time zone."""
+        self.driver.execute_cdp_cmd(
+            "Emulation.setTimezoneOverride", {"timezoneId": "UTC"}
+        )
+        self.addCleanup(
+            self.driver.execute_cdp_cmd,
+            "Emulation.setTimezoneOverride",
+            {"timezoneId": ""},
+        )
+        changes = list(unit.change_set.order_by("timestamp", "pk"))
+        for offset, change in enumerate(changes):
+            change.timestamp = SCREENSHOT_DATE + timedelta(seconds=offset)
+        Change.objects.bulk_update(changes, ["timestamp"])
+
     def stabilize_stats_timestamp(self, stats: BaseStats) -> None:
         """Freeze an existing stats cache timestamp for screenshots."""
         data = stats.load().copy()
@@ -973,9 +988,7 @@ class SeleniumTests(
         )
         self.wait_for_screenshot_ready()
         self.scroll_top()
-        Path(os.path.join(self.image_path, name)).write_bytes(
-            self.driver.get_screenshot_as_png()
-        )
+        self.capture_screenshot(name)
 
     def screenshot_viewport(self, name: str, width: int, height: int = 1024) -> None:
         """
@@ -988,9 +1001,31 @@ class SeleniumTests(
         self.driver.set_window_size(width, height)
         self.wait_for_screenshot_ready()
         self.scroll_top()
-        Path(os.path.join(self.image_path, name)).write_bytes(
-            self.driver.get_screenshot_as_png()
+        self.capture_screenshot(name)
+
+    def capture_screenshot(self, name: str) -> None:
+        """Hide the blinking caret for capture while preserving visible focus."""
+        focused = self.driver.switch_to.active_element
+        value, priority = self.driver.execute_script(
+            """
+            const style = arguments[0].style;
+            const value = style.getPropertyValue("caret-color");
+            const priority = style.getPropertyPriority("caret-color");
+            style.setProperty("caret-color", "transparent", "important");
+            return [value, priority];
+            """,
+            focused,
         )
+        try:
+            png = self.driver.get_screenshot_as_png()
+        finally:
+            self.driver.execute_script(
+                'arguments[0].style.setProperty("caret-color", arguments[1], arguments[2])',
+                focused,
+                value,
+                priority,
+            )
+        Path(os.path.join(self.image_path, name)).write_bytes(png)
 
     def use_live_server_widget_preview(self) -> None:
         """Load widget preview from the live server while displaying public URLs."""
@@ -1204,9 +1239,15 @@ class SeleniumTests(
     def do_login(self, *, create: Literal[False], superuser: bool = False) -> None: ...
     @overload
     def do_login(
-        self, *, create: Literal[True] = True, superuser: bool = False
+        self,
+        *,
+        create: Literal[True] = True,
+        superuser: bool = False,
+        language_codes: tuple[str, ...] = ("he", "cs", "hu"),
     ) -> User: ...
-    def do_login(self, *, create=True, superuser=False):
+    def do_login(
+        self, *, create=True, superuser=False, language_codes=("he", "cs", "hu")
+    ):
         # login page
         with self.wait_for_page_load():
             self.click(htmlid="login-button")
@@ -1219,9 +1260,7 @@ class SeleniumTests(
                 user.save()
             user.profile.language = "en"
             user.profile.save()
-            user.profile.languages.set(
-                Language.objects.filter(code__in=("he", "cs", "hu"))
-            )
+            user.profile.languages.set(Language.objects.filter(code__in=language_codes))
         else:
             user = None
 
@@ -4922,6 +4961,9 @@ class SeleniumTests(
         comment = Comment.objects.create(
             unit=unit, user=user, comment="Please check the punctuation."
         )
+        Suggestion.objects.filter(pk=suggestion.pk).update(timestamp=SCREENSHOT_DATE)
+        Comment.objects.filter(pk=comment.pk).update(timestamp=SCREENSHOT_DATE)
+        self.stabilize_editor_screenshot_history(unit)
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{unit.get_absolute_url()}")
 
@@ -5489,20 +5531,20 @@ class SeleniumTests(
             return self.get_demo_fixture()
         return self._build_demo_component()
 
-    def configure_screenshot_machinery(
-        self, project: Project, *, memory_only: bool = False
-    ) -> None:
-        """Give screenshots fixed internal engines regardless of fixture order."""
+    def configure_screenshot_machinery(self, *, memory_only: bool = False) -> None:
+        """Give screenshots fixed internal engines and their visible IDs."""
         services = (
-            (WeblateMemory,) if memory_only else (WeblateTranslation, WeblateMemory)
+            ((2, WeblateMemory),)
+            if memory_only
+            else ((1, WeblateTranslation), (2, WeblateMemory))
         )
         MachineryInstallation.objects.filter(
             project__isnull=True, workspace__isnull=True
         ).delete()
         MachineryInstallation.objects.bulk_create(
             [
-                MachineryInstallation(engine=service.get_identifier())
-                for service in services
+                MachineryInstallation(pk=pk, engine=service.get_identifier())
+                for pk, service in services
             ]
         )
 
@@ -5658,13 +5700,19 @@ class SeleniumTests(
 
     @reuse_demo_fixture
     def test_dashboard(self) -> None:
-        self.do_login()
+        self.do_login(language_codes=("cs",))
         self.create_component()
         # Generate nice changes data
         self.populate_dashboard_activity()
 
         # Screenshot search
         self.click("Search")
+        self.assertTrue(
+            self.driver.find_element(
+                By.XPATH,
+                '//code[normalize-space(.)="is:translated AND language: cs"]',
+            ).is_displayed()
+        )
         self.screenshot("search.png")
 
         # Render activity
@@ -5773,6 +5821,7 @@ class SeleniumTests(
         self.assertEqual(search.rect["y"], search_button.rect["y"])
         self.assertEqual(search.size["height"], search_button.size["height"])
         self.screenshot_viewport("screenshot-picker.png", 1200)
+        self.assertEqual(self.driver.switch_to.active_element, search)
         search.send_keys("strings", Keys.ENTER)
         WebDriverWait(self.driver, 10).until(staleness_of(search))
         radio = WebDriverWait(self.driver, 10).until(
@@ -5916,7 +5965,7 @@ class SeleniumTests(
         language = Language.objects.get(code="cs")
         # A single engine avoids response-order differences when both internal
         # engines return the same translation and their origins are merged.
-        self.configure_screenshot_machinery(project, memory_only=True)
+        self.configure_screenshot_machinery(memory_only=True)
 
         source = cast(
             "Unit",
@@ -6381,7 +6430,7 @@ class SeleniumTests(
     @reuse_demo_fixture
     def test_workspace_languages_keyboard_navigation(self) -> None:
         project = self.create_component()
-        self.configure_screenshot_machinery(project, memory_only=True)
+        self.configure_screenshot_machinery(memory_only=True)
         user = self.do_login(superuser=True)
         with acting_user_context(user):
             workspace = Workspace.objects.create(name="Review workspace")
@@ -6430,7 +6479,7 @@ class SeleniumTests(
     def test_project_operations(self) -> None:
         """Test project-level screenshots."""
         project = self.create_component()
-        self.configure_screenshot_machinery(project)
+        self.configure_screenshot_machinery()
         self.do_login(superuser=True)
         self.open_project(project)
 
@@ -6496,6 +6545,15 @@ class SeleniumTests(
             )
             self.assert_text_contains(".card:first-of-type tbody", "Weblate")
             self.assertEqual(self.count_elements(".card:first-of-type tbody tr"), 2)
+            self.assertEqual(
+                [
+                    badge.text
+                    for badge in self.driver.find_elements(
+                        By.CSS_SELECTOR, ".card:first-of-type tbody .format-item > span"
+                    )
+                ],
+                ["1", "2"],
+            )
             self.screenshot("project-machinery.png")
 
         # Access control settings
@@ -6686,7 +6744,7 @@ class SeleniumTests(
     def test_translation_workflow(self) -> None:
         """Test translation workflow screenshots."""
         project = self.create_component()
-        self.configure_screenshot_machinery(project)
+        self.configure_screenshot_machinery()
         user = self.do_login(superuser=True)
         self.open_translation(project=project)
         self.screenshot("strings-to-check.png")
@@ -6724,12 +6782,19 @@ class SeleniumTests(
         )
         self.click("Operations")
         self.screenshot("automatic-translation.png")
+        unit = Unit.objects.get(
+            translation__component__project=project,
+            translation__component__slug="django",
+            translation__language__code="cs",
+            source__startswith="%(count)s word",
+        )
+        self.stabilize_editor_screenshot_history(unit)
         self.click("Search")
         element = self.driver.find_element(By.ID, "id_q")
         element.send_keys("'%(count)s word'")
         with self.wait_for_page_load():
             element.submit()
-        self.click("History")
+        self.select_tab("toggle-history")
         self.screenshot("format-highlight.png")
         self.click("Comments")
         self.screenshot("plurals.png")
@@ -7330,7 +7395,8 @@ class SeleniumTests(
         )
         component_list.components.set(project.component_set.all())
         team = Group.objects.create(name="Spanish Admin-Reviewers")
-        team.roles.set(Role.objects.without_global_permissions()[:2])
+        role_names = {"Administration", "Edit source"}
+        team.roles.set(Role.objects.filter(name__in=role_names))
         team.projects.set([project])
         team.componentlists.set([component_list])
         team.languages.set(Language.objects.filter(code__in=("cs", "he")))
@@ -7340,6 +7406,15 @@ class SeleniumTests(
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{team.get_absolute_url()}")
         self.assert_text_contains("#basic", "Project selection")
+        self.assertEqual(
+            {
+                option.get_property("text")
+                for option in Select(
+                    self.driver.find_element(By.ID, "id_roles")
+                ).all_selected_options
+            },
+            role_names,
+        )
         self.screenshot("team-scope.png")
 
         self.click("Automatic assignments")
@@ -7590,6 +7665,7 @@ class SeleniumTests(
             )
             self.select_component_license("GPL-3.0-or-later")
             element = self.driver.find_element(By.ID, "id_language_regex")
+            self.driver.execute_script("arguments[0].spellcheck = false", element)
             element.clear()
             element.send_keys("^(cs|he|hu)$")
             self.screenshot("user-add-component.png")
