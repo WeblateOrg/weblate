@@ -49,11 +49,21 @@ def validate_rule_collection(file_count: int, total_size: int) -> None:
         raise ValidationError(gettext("ITS rule files are too large."))
 
 
+def is_rule_file(filename: Path) -> bool:
+    """
+    Check whether gettext can load the file as an ITS rule.
+
+    gettext matches the end of the filename, while Path.suffix is empty for
+    names such as "..loc" where only dots precede the extension.
+    """
+    return filename.name.endswith((".its", ".loc"))
+
+
 def get_bundled_rules_fingerprint(directory: Path) -> str:
     """Fingerprint the bundled rules, including their locating filenames."""
     digest = sha256()
     for path in sorted((directory / "its").iterdir()):
-        if path.suffix in {".its", ".loc"} and path.is_file():
+        if is_rule_file(path) and path.is_file():
             digest.update(path.name.encode("utf-8"))
             digest.update(b"\0")
             digest.update(sha256(path.read_bytes()).digest())
@@ -86,9 +96,8 @@ def validate_rule_file(filename: Path) -> None:
     if tree.docinfo.doctype:
         raise ValidationError(gettext("ITS rules must not contain a document type."))
     root = tree.getroot()
-    expected = (
-        "locatingRules" if filename.suffix == ".loc" else f"{{{ITS_NAMESPACE}}}rules"
-    )
+    is_locating = filename.name.endswith(".loc")
+    expected = "locatingRules" if is_locating else f"{{{ITS_NAMESPACE}}}rules"
     if root.tag != expected:
         raise ValidationError(gettext("Invalid ITS rule document root."))
     xpath_count = 0
@@ -98,7 +107,7 @@ def validate_rule_file(filename: Path) -> None:
         if not isinstance(element.tag, str):
             raise ValidationError(gettext("Unsupported ITS rule content."))
         tag = etree.QName(element)
-        if filename.suffix == ".loc":
+        if is_locating:
             if tag.namespace or tag.localname not in {
                 "locatingRules",
                 "locatingRule",
@@ -171,7 +180,7 @@ def resolve_data_dirs(root: Path, names: object) -> list[Path]:
                 params={"path": relative},
             )
         for filename in sorted(directory.iterdir()):
-            if filename.suffix not in {".its", ".loc"}:
+            if not is_rule_file(filename):
                 continue
             if filename.is_symlink() or not filename.is_file():
                 raise ValidationError(
