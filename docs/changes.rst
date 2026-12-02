@@ -13,6 +13,7 @@ Weblate 2026.12.1
 * Escaped spreadsheet formulas in each source location of downloaded :ref:`CSV files <download>`.
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
+* Bounded stale Git lock detection when remote error output contains a long path.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.

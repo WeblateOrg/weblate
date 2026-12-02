@@ -139,7 +139,10 @@ GITHUB_ENTERPRISE_SOCIAL_PROVIDERS = {
     "github-enterprise-team": "SOCIAL_AUTH_GITHUB_ENTERPRISE_TEAM_API_URL",
 }
 
-LOCK_ERROR = re.compile(r"Unable to create '([^']*\.git/[^']*\.lock)': File exists")
+# This is matched against complete command output, which includes text sent by
+# the remote. Keep a single unbounded repetition to avoid quadratic backtracking;
+# the lock location is validated by GitRepository.resolve_lock_path().
+LOCK_ERROR = re.compile(r"Unable to create '([^']*\.lock)': File exists")
 # Assume lock is stale after one hour
 LOCK_STALE_SECONDS = 3600
 TEMPORARY_BRANCHES = frozenset({"weblate-merge-tmp", "weblate-squash-tmp"})
@@ -977,12 +980,20 @@ class GitRepository(Repository):
     def should_retry_popen(cls, errormessage: str, *, cwd: str | None = None) -> bool:
         if cwd is None:
             return False
-        locks = LOCK_ERROR.findall(errormessage)
-        if locks and len(locks) == 1:
-            lock = Path(locks[0])
+        git_dir = Path(cwd) / ".git"
+        locks = []
+        for path in LOCK_ERROR.findall(errormessage):
+            if ".git/" not in path:
+                continue
+            lock = Path(path)
             if not lock.is_absolute():
                 lock = Path(cwd) / lock
-            return cls.cleanup_stale_lock(lock, Path(cwd) / ".git")
+            if cls.resolve_lock_path(lock, git_dir) is not None:
+                locks.append(lock)
+                if len(locks) > 1:
+                    return False
+        if len(locks) == 1:
+            return cls.cleanup_stale_lock(locks[0], git_dir)
         return False
 
     @classmethod
@@ -1526,13 +1537,19 @@ class GitRepository(Repository):
     def cleanup_interrupted_abort_lock(self, message: str) -> bool:
         if not self.lock.is_locked or not message:
             return False
-        lock_paths = LOCK_ERROR.findall(message)
+        git_dir = self.get_git_file_path("")
+        lock_paths = [
+            Path(lock)
+            for lock in LOCK_ERROR.findall(message)
+            if ".git/" in lock
+            and self.resolve_lock_path(Path(lock), git_dir) is not None
+        ]
         if len(lock_paths) != 1:
             return False
-        lock = Path(lock_paths[0])
+        lock = lock_paths[0]
         if not self.is_recoverable_abort_lock(lock):
             return False
-        if not self.cleanup_stale_lock(lock, self.get_git_file_path("")):
+        if not self.cleanup_stale_lock(lock, git_dir):
             return False
         self.add_breadcrumb(
             "cleanup interrupted git abort lock",
