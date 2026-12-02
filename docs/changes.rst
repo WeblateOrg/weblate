@@ -17,6 +17,7 @@ Weblate 2026.12.1
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
 * Removed implicit access to all projects, including private ones, from the built-in :ref:`Project creators team <default-teams>`.
+* Rotated the session key after :ref:`second-factor <2fa>` confirmation so copies of the previous session do not gain recent verification.
 * Preserved concurrent translation edits and read-only flags when editing a source string in a :ref:`monolingual component <bimono>`.
 * Hid inaccessible translations in duplicated file mask alerts and language removal confirmations.
 * Bounded repeated-wildcard source patterns in the :ref:`xgettext add-on <addon-weblate.gettext.xgettext>` to prevent stalled workers.
