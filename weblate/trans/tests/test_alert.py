@@ -1711,6 +1711,55 @@ class AlertTest(ReusableViewTestCase):
 
         self.assertFalse(component.alert_set.filter(name="DuplicateFilemask").exists())
 
+    def test_duplicate_mask_hides_inaccessible_translations(self) -> None:
+        component = self.component
+        restricted = self.create_link_existing(
+            name="Restricted duplicate", slug="restricted-duplicate", restricted=True
+        )
+        private = self.create_link_existing(
+            name="Private duplicate",
+            slug="private-duplicate",
+            project=self.create_project(
+                name="Hidden peers",
+                slug="hidden-peers",
+                access_control=Project.ACCESS_PRIVATE,
+            ),
+        )
+        hidden_filename = "embargo-only.po"
+        Translation.objects.filter(
+            component__in=(restricted, private), language_code="cs"
+        ).update(filename=hidden_filename)
+        self.update_component_alerts(component)
+        self.user.clear_permissions_cache()
+        alert = component.alert_set.get(name="DuplicateFilemask")
+        self.assertIn(hidden_filename, alert.details["duplicates"])
+        visible_url = component.translation_set.get(
+            language_code="de"
+        ).get_absolute_url()
+        hidden_urls = [
+            linked.translation_set.get(language_code="cs").get_absolute_url()
+            for linked in (restricted, private)
+        ]
+
+        for content in (
+            alert.render(self.user),
+            self.client.get(component.get_absolute_url()).content.decode(),
+        ):
+            self.assertIn("The following files were found multiple times", content)
+            self.assertIn(visible_url, content)
+            self.assertNotIn(private.project.name, content)
+            self.assertNotIn(hidden_filename, content)
+            for linked, url in zip((restricted, private), hidden_urls, strict=True):
+                self.assertNotIn(url, content)
+                self.assertNotIn(linked.name, content)
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        content = alert.render(self.user)
+        self.assertIn(hidden_filename, content)
+        for url in (visible_url, *hidden_urls):
+            self.assertIn(url, content)
+
     def test_inexistent_files_reject_symlinked_auxiliary_file(self) -> None:
         with tempfile.NamedTemporaryFile(delete=False) as handle:
             handle.write(b"outside repository")
