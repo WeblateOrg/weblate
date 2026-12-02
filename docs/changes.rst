@@ -21,6 +21,7 @@ Weblate 2026.12.1
 * Rotated the session key after :ref:`second-factor <2fa>` confirmation so copies of the previous session do not gain recent verification.
 * Preserved concurrent translation edits and read-only flags when editing a source string in a :ref:`monolingual component <bimono>`.
 * Hid inaccessible translations in duplicated file mask alerts and language removal confirmations.
+* Ignored ``configure`` directories and unreadable files when checking the :ref:`addon-weblate.gettext.configure` add-on.
 * Bounded repeated-wildcard source patterns in the :ref:`xgettext add-on <addon-weblate.gettext.xgettext>` to prevent stalled workers.
 * Removed remote URL credentials from CDN add-on alerts created before diagnostic redaction was introduced.
 * Hid inaccessible projects and components from Libre hosting checklists in component alerts and notifications.
