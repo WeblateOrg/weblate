@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
 from django.db import transaction
@@ -34,6 +35,8 @@ if TYPE_CHECKING:
     from weblate.kotlin_sdk.models import KotlinSDKBuild
 
 MAX_BUILD_RECORDS = 1000
+MAX_RESOURCES = 100000
+RESOURCES_LIMIT_MESSAGE = f"Expected between 1 and {MAX_RESOURCES} resources."
 
 API_DESCRIPTION = (
     "The Kotlin SDK API is in beta. No compatibility is guaranteed until the "
@@ -42,7 +45,34 @@ API_DESCRIPTION = (
 )
 
 
+class ResourceMapField(serializers.DictField):
+    """Bound validation work and report the first invalid resource ID."""
+
+    def run_child_validation(self, data: Mapping[str, object]) -> dict[str, Any]:
+        if len(data) > MAX_RESOURCES:
+            raise serializers.ValidationError(RESOURCES_LIMIT_MESSAGE)
+        result = {}
+        for key, value in data.items():
+            try:
+                result[str(key)] = self.child.run_validation(value)
+            except serializers.ValidationError as error:
+                raise serializers.ValidationError({str(key): error.detail}) from error
+        return result
+
+
 class BuildMetadataSerializer(serializers.Serializer):
+    def to_internal_value(self, data: object) -> dict[str, Any]:
+        if isinstance(data, Mapping):
+            strings = data.get("strings", {})
+            plurals = data.get("plurals", {})
+            if isinstance(strings, Mapping) and isinstance(plurals, Mapping):
+                counts = len(strings), len(plurals)
+                if max(counts) <= MAX_RESOURCES < sum(counts):
+                    raise serializers.ValidationError(
+                        {"non_field_errors": [RESOURCES_LIMIT_MESSAGE]}
+                    )
+        return super().to_internal_value(data)
+
     schemaVersion = serializers.IntegerField(  # ruff: ignore[mixed-case-variable-in-class-scope]
         default=1,
         min_value=1,
@@ -60,12 +90,12 @@ class BuildMetadataSerializer(serializers.Serializer):
         max_value=2100000000,
         help_text="Android version code. Together with packageName, identifies an immutable resource mapping.",
     )
-    strings = serializers.DictField(
+    strings = ResourceMapField(
         child=serializers.RegexField(r"^0x[0-9a-fA-F]{8}$"),
         default=dict,
         help_text='String resource names mapped to final resource IDs, for example {"welcome": "0x7f090003"}. Defaults to an empty object. Translated values come from Weblate.',
     )
-    plurals = serializers.DictField(
+    plurals = ResourceMapField(
         child=serializers.RegexField(r"^0x[0-9a-fA-F]{8}$"),
         default=dict,
         help_text='Plural resource names mapped to final resource IDs, for example {"count": "0x7f080004"}. Defaults to an empty object. Quantities and translated values come from Weblate, not this mapping.',
@@ -76,9 +106,8 @@ class BuildMetadataSerializer(serializers.Serializer):
             msg = "Unknown metadata fields."
             raise serializers.ValidationError(msg)
         total = len(attrs["strings"]) + len(attrs["plurals"])
-        if not 0 < total <= 100000:
-            msg = "Expected between 1 and 100000 resources."
-            raise serializers.ValidationError(msg)
+        if not 0 < total <= MAX_RESOURCES:
+            raise serializers.ValidationError(RESOURCES_LIMIT_MESSAGE)
         ids = set()
         package_ids = set()
         types = []
