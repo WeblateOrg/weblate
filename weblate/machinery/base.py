@@ -55,6 +55,7 @@ from .types import (
 )
 
 MACHINERY_DEFAULT_THRESHOLD = 80
+MACHINERY_ERROR_LENGTH = 2000
 ERROR_URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 
 
@@ -498,14 +499,28 @@ class BatchMachineTranslation(DocVersionsMixin):
             if not key.startswith("_") and key not in public_fields:
                 collect_values(value)
         if secrets:
-            message = re.sub(
-                "|".join(
-                    re.escape(value) for value in sorted(secrets, key=len, reverse=True)
-                ),
-                "[redacted]",
-                message,
-            )
-        return message[:2000]
+            # The service owner controls both the configuration and the provider
+            # message, so scan only what ends up in the stored diagnostics.
+            # Truncating before redacting could keep a part of a secret.
+            values = tuple(sorted(secrets, key=len, reverse=True))
+            parts: list[str] = []
+            length = position = 0
+            while position < len(message) and length < MACHINERY_ERROR_LENGTH:
+                if message.startswith(values, position):
+                    # Values are sorted by length, the longest match wins.
+                    position += next(
+                        len(value)
+                        for value in values
+                        if message.startswith(value, position)
+                    )
+                    part = "[redacted]"
+                else:
+                    part = message[position]
+                    position += 1
+                parts.append(part)
+                length += len(part)
+            message = "".join(parts)
+        return message[:MACHINERY_ERROR_LENGTH]
 
     def _save_machinery_error(self, exc: BaseException, cause: str) -> None:
         """Persist diagnostics without interfering with provider failures."""
