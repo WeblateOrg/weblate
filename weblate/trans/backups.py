@@ -2841,14 +2841,13 @@ class ProjectBackup:
                     )
                     for suggestion in unit.import_data["suggestions"]
                 )
-                suggestion_data = {
-                    item["target"]: item for item in unit.import_data["suggestions"]
-                }
-                for suggestion in suggestions:
-                    if suggestion_data[suggestion.target]["votes"]:
-                        self.restore_votes(
-                            suggestion, suggestion_data[suggestion.target]["votes"]
-                        )
+                # Targets are not unique, so pair the created suggestions with
+                # the backup data by position; bulk_create() preserves order.
+                for suggestion, item in zip(
+                    suggestions, unit.import_data["suggestions"], strict=True
+                ):
+                    if item["votes"]:
+                        self.restore_votes(suggestion, item["votes"])
 
     def restore_votes(
         self, suggestion: Suggestion, votes: list[dict[str, Any]]
