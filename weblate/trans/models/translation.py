@@ -3585,8 +3585,17 @@ class Translation(
                 except Unit.DoesNotExist:
                     pass
                 else:
-                    if original_unit is not None and not skip_existing:
-                        explanation = original_unit.source_explanation
+                    # The existing source string is shared by all languages,
+                    # permission to add a string to this translation is not
+                    # enough to change it
+                    update_source = not skip_existing and (
+                        request is None
+                        or bool(user.has_perm("meta:unit.flag", translation))
+                    )
+                    # The explanation belongs to the added translation string
+                    source_explanation = unit.explanation
+                    if original_unit is not None and update_source:
+                        source_explanation = original_unit.source_explanation
                         unit.update_source_unit(
                             component,
                             source,
@@ -3595,18 +3604,27 @@ class Translation(
                             original_unit.notes,
                             unit.location,
                             original_unit.flags,
-                            explanation,
+                            source_explanation,
                             tbx_terms=original_unit.tbx_terms,
                             tbx_flags=original_unit.tbx_flags,
                         )
                     flags = Flags(unit.extra_flags)
                     flags.merge(extra_flags)
                     new_flags = flags.format()
-                    if not skip_existing and (
-                        unit.extra_flags != new_flags or unit.explanation != explanation
+                    if (
+                        not skip_existing
+                        and not update_source
+                        and flags != Flags(unit.extra_flags)
+                    ):
+                        raise ValidationError(
+                            gettext("You do not have permission to edit string flags.")
+                        )
+                    if update_source and (
+                        unit.extra_flags != new_flags
+                        or unit.explanation != source_explanation
                     ):
                         unit.extra_flags = new_flags
-                        unit.explanation = explanation
+                        unit.explanation = source_explanation
                         unit.save(
                             update_fields=["extra_flags", "explanation"],
                             same_content=True,
