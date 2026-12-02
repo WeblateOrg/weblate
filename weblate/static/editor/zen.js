@@ -331,6 +331,7 @@
           `unit-state-cell ${data.unit_state_class}`,
         );
         statusdiv.setAttribute("title", data.unit_state_title);
+        updateZenChecks(row.closest(".zen-unit"), data.checks_html);
 
         if (data.translationsum === "") {
           row.classList.remove("translation-saved");
@@ -375,6 +376,55 @@
         row._saveTimer = undefined;
       });
   }
+
+  /* Checks */
+
+  /* Replace the checks of a Zen row with the rendered ones */
+  function updateZenChecks(unit, html) {
+    const container = unit.querySelector(".zen-checks");
+    const focused = container.contains(document.activeElement)
+      ? document.activeElement.closest(".check")
+      : null;
+    const index = [...container.children].indexOf(focused);
+    const selector = document.activeElement.matches(".check-dismiss")
+      ? ".check-dismiss"
+      : "a";
+    container.innerHTML = html;
+    // Keep the keyboard on the check now at that place, or in the editor
+    if (focused) {
+      (
+        container.children[index]?.querySelector(selector) ??
+        getUnitEditors(unit)[0]
+      )?.focus();
+    }
+  }
+
+  delegate(document, "click", ".zen-checks .check-dismiss", function (e) {
+    e.preventDefault();
+    const container = this.closest(".zen-checks");
+    fetch(this.getAttribute("href"), {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "X-Requested-With": "XMLHttpRequest",
+        Accept: "application/json",
+      },
+      body: new URLSearchParams({
+        csrfmiddlewaretoken: document.querySelector("#link-post input").value,
+      }),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        // Discard a refresh already on its way, which still lists the check
+        bumpUnitVersion(container.closest(".zen-unit"));
+        return fetchZenUnit(container);
+      })
+      .catch((err) => {
+        addAlert(err.message);
+      });
+  });
 
   /* Suggestions */
 
@@ -628,6 +678,7 @@
     const checksum = data.checksum;
 
     updateZenSuggestions(unit, data);
+    updateZenChecks(unit, data.checks_html);
 
     // State cell
     const statusdiv = getStatusCell(unit, checksum);

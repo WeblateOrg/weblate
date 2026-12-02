@@ -2775,6 +2775,61 @@ class ZenViewTest(ReusableViewTestCase):
 
         self.assertEqual(len(small), len(large))
 
+    def add_zen_check(self) -> str:
+        """Fail the double space check and return the URL dismissing it."""
+        self.edit_unit("Hello, world!\n", "Nazdar  svete!\n")
+        check = self.get_unit().check_set.get(name="double_space")
+        return reverse("js-ignore-check", kwargs={"check_id": check.pk})
+
+    def get_zen_unit_checks(self) -> str:
+        unit = self.get_unit()
+        response = self.client.get(
+            reverse("zen_unit", kwargs=self.kw_translation),
+            {"checksum": unit.checksum, "unit_id": unit.pk},
+        )
+        return response.json()["checks_html"]
+
+    def test_zen_checks_shown(self) -> None:
+        dismiss_url = self.add_zen_check()
+        response = self.client.get(reverse("zen", kwargs=self.kw_translation))
+        self.assertContains(response, "Double space")
+        self.assertContains(response, f'href="{dismiss_url}"')
+        # Fixing and resetting are left to the full editor
+        self.assertNotContains(response, "data-check-fixup")
+        self.assertNotContains(response, "check-revert")
+        self.assertNotContains(response, 'class="dismiss-all"')
+
+    def test_zen_checks_enforced(self) -> None:
+        dismiss_url = self.add_zen_check()
+        self.component.enforced_checks = ["double_space"]
+        self.component.save(update_fields=["enforced_checks"])
+        response = self.client.get(reverse("zen", kwargs=self.kw_translation))
+        self.assertContains(response, "Enforced")
+        self.assertNotContains(response, f'href="{dismiss_url}"')
+
+    def test_zen_checks_dismissed(self) -> None:
+        dismiss_url = self.add_zen_check()
+        self.assertIn(dismiss_url, self.get_zen_unit_checks())
+        self.client.post(dismiss_url)
+        self.assertNotIn("check-item", self.get_zen_unit_checks())
+        response = self.client.get(reverse("zen", kwargs=self.kw_translation))
+        self.assertNotContains(response, "check-item")
+
+    def test_save_zen_checks(self) -> None:
+        unit = self.get_unit()
+        response = self.client.post(
+            reverse("save_zen", kwargs=self.kw_translation),
+            {
+                "checksum": unit.checksum,
+                "contentsum": hash_to_checksum(unit.content_hash),
+                "translationsum": hash_to_checksum(unit.get_target_hash()),
+                "initial_state": str(unit.state),
+                "target_0": "Nazdar  svete!\n",
+                "review": "20",
+            },
+        )
+        self.assertIn("Double space", response.json()["checks_html"])
+
     def test_browse(self) -> None:
         response = self.client.get(reverse("search", kwargs=self.kw_translation))
         self.assertContains(response, "Thank you for using Weblate.")

@@ -3072,6 +3072,11 @@ table.table-simple tbody#glossary-terms .alert-info {
   border: 1px solid var(--wl-color-border-strong);
 }
 
+/* The row is always present, so that saving a string can fill it */
+.zen-checks-row:not(:has(.check)) {
+  display: none;
+}
+
 .zen-suggestions {
   position: relative;
 }
