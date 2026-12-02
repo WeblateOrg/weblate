@@ -551,6 +551,8 @@ if TYPE_CHECKING:
 
 _MT = TypeVar("_MT", bound=Model)  # Model Type
 
+MAX_COMPONENT_REFERENCES = 100
+
 
 @dataclass
 class ComponentReference:
@@ -619,6 +621,11 @@ class ComponentReferenceField(serializers.CharField):
 
 class ComponentReferenceListField(serializers.ListField):
     child = ComponentReferenceField()
+
+    def __init__(self, **kwargs) -> None:
+        # Each reference requires a lookup and permission check.
+        kwargs.setdefault("max_length", MAX_COMPONENT_REFERENCES)
+        super().__init__(**kwargs)
 
     def get_value(self, dictionary):
         if hasattr(dictionary, "getlist"):

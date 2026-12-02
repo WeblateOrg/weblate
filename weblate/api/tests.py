@@ -87,6 +87,7 @@ from weblate.api.docs import (
 from weblate.api.parsers import TranslationFileMultiPartParser
 from weblate.api.renderers import AutoCSVRenderer
 from weblate.api.serializers import (
+    MAX_COMPONENT_REFERENCES,
     CategorySerializer,
     ChangeSerializer,
     CommentSerializer,
@@ -14385,6 +14386,42 @@ class ComponentAPITest(APIBaseTest):
         created = target.translation_set.get(language_code="fa")
         created_unit = created.unit_set.get(source="Hello, world!\n")
         self.assertEqual(created_unit.target, "Duplicated source translation!\n")
+
+    def test_create_translation_from_component_limit(self) -> None:
+        target = self.create_po_new_base(name="target", project=self.component.project)
+        source = self.create_po_new_base(name="source", project=self.component.project)
+        self.assertIsNotNone(
+            source.add_new_language(Language.objects.get(code="fa"), None)
+        )
+
+        kwargs = {"project__slug": target.project.slug, "slug": target.slug}
+        response = self.do_request(
+            "api:component-translations",
+            kwargs,
+            method="post",
+            code=400,
+            superuser=True,
+            format="json",
+            request={
+                "language_code": "fa",
+                "from_component": [source.pk] * (MAX_COMPONENT_REFERENCES + 1),
+            },
+        )
+        self.assertEqual(response.data["errors"][0]["code"], "max_length")
+        self.assertFalse(target.translation_set.filter(language_code="fa").exists())
+
+        self.do_request(
+            "api:component-translations",
+            kwargs,
+            method="post",
+            code=201,
+            superuser=True,
+            format="json",
+            request={
+                "language_code": "fa",
+                "from_component": [source.pk] * MAX_COMPONENT_REFERENCES,
+            },
+        )
 
     def test_create_translation_from_component_language_code_style(self) -> None:
         target = self.create_po_new_base(name="target", project=self.component.project)
