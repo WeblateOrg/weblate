@@ -24,7 +24,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-11-26 19:18-0600\n"
-"PO-Revision-Date: 2026-12-01 10:57+0000\n"
+"PO-Revision-Date: 2026-12-02 09:20+0000\n"
 "Last-Translator: AefghThreenine <aefgh39622@users.noreply.hosted.weblate.org>"
 "\n"
 "Language-Team: Thai <https://hosted.weblate.org/projects/weblate/application/"
@@ -34,7 +34,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -4165,108 +4165,84 @@ msgid "Automation exceeds 100 nodes or eight nesting levels."
 msgstr "ระบบอัตโนมัติมีจำนวนโหนดเกิน 100 โหนด หรือมีการซ้อนทับกันเกิน 8 ระดับ"
 
 msgid "Automation action IDs must be unique."
-msgstr ""
+msgstr "ID การดำเนินการของระบบอัตโนมัติต้องไม่ซ้ำกัน"
 
 #, python-format
 msgid "%(path)s: trigger scope requires only change triggers."
-msgstr ""
+msgstr "%(path)s: ขอบเขตของตัวกระตุ้นต้องการเฉพาะตัวกระตุ้นการเปลี่ยนแปลง"
 
 #, python-format
 msgid "%(path)s: result scope requires an earlier action ID."
-msgstr ""
+msgstr "%(path)s: ขอบเขตของผลลัพธ์ต้องการ ID การดำเนินการก่อนหน้านี้"
 
 #, python-format
 msgid "%(path)s: not requires exactly one condition."
-msgstr ""
+msgstr "%(path)s: ไม่ได้กำหนดว่าจะต้องมีเงื่อนไขเพียงข้อเดียว"
 
-#, fuzzy
-#| msgid "Automatic component list assignment"
 msgid "Automation context is too large."
-msgstr "การกำหนดรายการคอมโพเนนต์อัตโนมัติ"
+msgstr "บริบทระบบอัตโนมัติใหญ่เกินไป"
 
 msgid "CEL validation or evaluation failed or exceeded its resource limit."
-msgstr ""
+msgstr "การตรวจสอบหรือประเมิน CEL ล้มเหลว หรือเกินขีดจำกัดทรัพยากร"
 
-#, fuzzy, python-format
-#| msgid "Repository branch"
+#, python-format
 msgid "Invalid CEL condition: %s"
-msgstr "สาขาคลังเก็บ"
+msgstr "เงื่อนไข CEL ไม่ถูกต้อง: %s"
 
 msgid "Workflow"
-msgstr ""
+msgstr "ขั้นตอน"
 
 msgid "Enter an automation definition as YAML or JSON."
-msgstr ""
+msgstr "ป้อนข้อกำหนดระบบอัตโนมัติในรูปแบบ YAML หรือ JSON"
 
-#, fuzzy
-#| msgid "Component"
 msgid "Component ID"
-msgstr "คอมโพเนนต์"
+msgstr "ID ส่วนประกอบ"
 
 msgid "Required for inherited automations."
-msgstr ""
+msgstr "จำเป็นสำหรับระบบอัตโนมัติที่สืบทอดมา"
 
-#, fuzzy
-#| msgid "Change"
 msgid "Change ID"
-msgstr "เปลี่ยนแปลง"
+msgstr "ID การเปลี่ยนแปลง"
 
 msgid "Required for workflows using only change triggers."
-msgstr ""
+msgstr "จำเป็นสำหรับขั้นตอนที่ใช้เฉพาะตัวกระตุ้นการเปลี่ยนแปลง"
 
-#, fuzzy
-#| msgid "Recent changes"
 msgid "Preview without changes"
-msgstr "การเปลี่ยนแปลงล่าสุด"
+msgstr "ดูตัวอย่างโดยไม่เปลี่ยนแปลง"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "Change events"
 msgstr "เหตุการณ์การเปลี่ยนแปลง"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The workflow runs for each of the selected events."
-msgstr "การดูแลระบบ"
+msgstr "ขั้นตอนจะทำงานสำหรับแต่ละเหตุการณ์ที่เลือก"
 
-#, fuzzy
-#| msgid "Regular expression"
 msgid "CEL expression"
-msgstr "นิพจน์ปกติ"
+msgstr "นิพจน์ CEL"
 
-#, fuzzy
-#| msgid "The translation has come to an end."
 msgid "The expression has to evaluate to a boolean."
-msgstr "การแปลมาถึงจุดสิ้นสุดแล้ว"
+msgstr "นิพจน์ต้องประเมินค่าเป็นบูลีน"
 
-#, fuzzy
-#| msgid "Rename"
 msgid "Category path"
-msgstr "เปลี่ยนชื่อ"
+msgstr "เส้นทางหมวดหมู่"
 
 msgid "Slash-separated category path inside the project."
-msgstr ""
+msgstr "เส้นทางหมวดหมู่ ซึ่งคั่นด้วยเครื่องหมายทับ ในโครงการ"
 
 msgid "Language code"
 msgstr "รหัสภาษา"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "Change event"
 msgstr "เหตุการณ์การเปลี่ยนแปลง"
 
-#, fuzzy
-#| msgid "Status"
 msgid "String state"
-msgstr "สถานะ"
+msgstr "สถานะข้อความ"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Action ID"
-msgstr "การกระทำ"
+msgstr "ID การดำเนินการ"
 
 msgid "Optional identifier so that later actions can use its results."
 msgstr ""
+"ตัวระบุเพิ่มเติมเพื่อให้การดำเนินการในขั้นตอนถัดไปสามารถนำผลลัพธ์ของขั้นตอนนี้ไปใช้งานได้"
 
 #, fuzzy
 #| msgid "Move component"
