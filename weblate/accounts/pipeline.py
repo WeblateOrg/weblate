@@ -34,6 +34,7 @@ from social_core.utils import PARTIAL_TOKEN_SESSION_NAME
 
 from weblate.accounts.flows import (
     EMAIL_SENT_SESSION,
+    PASSWORD_RESET_AUTH_HASH_SESSION,
     PASSWORD_RESET_SCOPE_SESSION,
     PASSWORD_RESET_USER_SESSION,
     get_email_link_lifetime,
@@ -434,13 +435,18 @@ def password_reset(
             name=social.uid,
             password=user.password,
         )
-        user.set_unusable_password()
-        user.save(update_fields=["password"])
+        # Keep already unusable passwords, so parallel confirmed resets share
+        # one state until one of them completes.
+        if user.has_usable_password():
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
         # Remove partial pipeline, we do not need it
         strategy.clean_partial_pipeline(current_partial.token)
         session = strategy.request.session
         # Store user ID
         session["perform_reset"] = user.pk
+        # A later password change or account lock invalidates this reset.
+        session[PASSWORD_RESET_AUTH_HASH_SESSION] = user.get_session_auth_hash()
         # Redirect to form to change password
         return redirect("password_reset")
     return None
