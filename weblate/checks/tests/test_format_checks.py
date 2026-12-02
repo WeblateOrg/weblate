@@ -1347,7 +1347,10 @@ class JavaFormatCheckTest(CheckTestCase):
     def test_malformed_zero_flags_are_linear(self) -> None:
         malformed = "%" + "0" * 20_000 + "!"
         started = monotonic()
-        self.assertIsNone(self.check.regexp.fullmatch(malformed))
+        regexp = self.check.regexp
+        if regexp is None:
+            self.fail("Java format pattern is missing")
+        self.assertIsNone(regexp.fullmatch(malformed))
         self.assertEqual(self.check.extract_matches(malformed), [])
         self.assertEqual(self.check.extract_matches("%s" + malformed), ["s"])
         self.assertLess(monotonic() - started, 1)
