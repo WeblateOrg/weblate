@@ -263,13 +263,20 @@ class RegexCheck(TargetCheckParametrized):
     def should_skip(self, unit: Unit) -> bool:
         if super().should_skip(unit):
             return True
-        return not self.get_value(unit).pattern
+        try:
+            return not self.get_value(unit).pattern
+        except ValueError:
+            # Let check_target_unit report an invalid flag as a failed check.
+            return False
 
     def get_description(self, check_obj: Check):
         unit = check_obj.unit
         if not self.has_value(unit):
             return super().get_description(check_obj)
-        check_regex = self.get_value(unit)
+        try:
+            check_regex = self.get_value(unit)
+        except ValueError:
+            return super().get_description(check_obj)
         return format_html(
             escape(gettext_lazy("Does not match regular expression {}.")),
             format_html("<code>{}</code>", check_regex.pattern),

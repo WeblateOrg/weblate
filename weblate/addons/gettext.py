@@ -51,6 +51,7 @@ from weblate.trans.file_format_params import (
 from weblate.utils.change_origin import get_acting_user
 from weblate.utils.commands import find_runtime_command, get_clean_env
 from weblate.utils.errors import report_error
+from weblate.utils.files import match_path_pattern
 from weblate.utils.site import get_site_url
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
 from weblate.vcs.base import RepositoryError
@@ -1411,7 +1412,7 @@ class XgettextAddon(ExtractPotBaseAddon):
             result = any(path in watched_paths for path in changed)
         else:
             result = any(
-                PurePosixPath(path).match(pattern)
+                match_path_pattern(path, pattern)
                 for pattern in self.get_source_patterns()
                 for path in changed
             )
@@ -1437,7 +1438,7 @@ class XgettextAddon(ExtractPotBaseAddon):
                     os.sep, "/"
                 )
                 if not any(
-                    PurePosixPath(relative).match(pattern) for pattern in patterns
+                    match_path_pattern(relative, pattern) for pattern in patterns
                 ):
                     continue
                 try:

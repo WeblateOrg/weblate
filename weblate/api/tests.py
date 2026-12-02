@@ -23205,6 +23205,42 @@ class ChangeAPITest(APIBaseTest):
                 )
         self.assertEqual(counts, [1, 1])
 
+    def test_duplicate_filename_alert_details_are_redacted(self) -> None:
+        alert = Alert.objects.create(
+            component=self.component,
+            name="DuplicateFilemask",
+            details={"duplicates": ["hidden-linked.po"]},
+        )
+        created = self.component.change_set.get(alert=alert, action=ActionEvents.ALERT)
+        dismissed = self.component.change_set.create(
+            action=ActionEvents.ALERT_DISMISSED,
+            user=self.user,
+            alert=alert,
+            details={
+                "alert": alert.name,
+                "alert_snapshot": {"details": alert.details},
+            },
+        )
+        for admin in (False, True):
+            self.authenticate(superuser=admin)
+            expected = ["hidden-linked.po"] if admin else []
+            for change in (created, dismissed):
+                with self.subTest(admin=admin, change=change.pk):
+                    response = self.client.get(
+                        reverse("api:change-detail", kwargs={"pk": change.pk})
+                    )
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(
+                        response.data["alert"]["details"]["duplicates"], expected
+                    )
+                    if change == dismissed:
+                        self.assertEqual(
+                            response.data["details"]["alert_snapshot"]["details"][
+                                "duplicates"
+                            ],
+                            expected,
+                        )
+
     def test_conflicting_repository_alert_hides_inaccessible_components(self) -> None:
         visible = self.create_po(project=self.project, name="Visible conflict peer")
         hidden = self.create_acl()

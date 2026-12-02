@@ -808,7 +808,7 @@ class ParseErrorNotification(Notification):
             context["details"]["filelink"] = change.component.get_repoweb_link(
                 change.details.get("filename"),
                 "1",
-                user=context["user"],
+                user=context["subscription_user"],
                 is_translation=True,
             )
         return context
