@@ -5102,6 +5102,12 @@ class ProjectLanguageDeleteForm(BaseDeleteForm):
     )
     warning_template = "trans/delete-project-language.html"
 
+    def get_template_context(self, obj):
+        context = super().get_template_context(obj)
+        # Components shared into the scope are not removed with the language
+        context["translations"] = obj.action_translation_set.prefetch().order()
+        return context
+
 
 class CategoryLanguageDeleteForm(BaseDeleteForm):
     confirm = forms.CharField(
@@ -5112,6 +5118,12 @@ class CategoryLanguageDeleteForm(BaseDeleteForm):
         required=True,
     )
     warning_template = "trans/delete-category-language.html"
+
+    def get_template_context(self, obj):
+        context = super().get_template_context(obj)
+        # Components shared into the scope are not removed with the language
+        context["translations"] = obj.action_translation_set.prefetch().order()
+        return context
 
 
 class AnnouncementForm(forms.ModelForm):

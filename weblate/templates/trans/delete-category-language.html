@@ -6,7 +6,7 @@
 
 <p>{% translate "The following translations will be removed:" %}</p>
 <ul>
-  {% for translation in object.translation_set %}
+  {% for translation in translations %}
     <li>
       <a href="{{ translation.get_absolute_url }}">{{ translation }}</a>
     </li>

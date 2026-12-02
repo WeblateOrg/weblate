@@ -73,6 +73,41 @@ class ComponentLinkTestCase(ReusableViewTestCase):
                 self.assertNotContains(response, self.component.name, status_code=200)
                 self.assertNotContains(response, self.project.name)
 
+    def test_language_removal_lists_only_removed_translations(self) -> None:
+        category = Category.objects.create(
+            name="Target category", slug="target-category", project=self.other
+        )
+        own = self.create_po(project=self.other, category=category, name="Own")
+        self.link.category = category
+        self.link.save(update_fields=["category"])
+        self.project.name = "restricted-shared-project"
+        self.project.save(update_fields=["name"])
+        self.component.name = "restricted-shared-language"
+        self.component.restricted = True
+        self.component.save(update_fields=["name", "restricted"])
+        self.other.add_user(self.user, "Administration")
+        self.user.clear_permissions_cache()
+
+        language = self.component.translation_set.get(language_code="cs").language
+        own_url = own.translation_set.get(language=language).get_absolute_url()
+        shared_url = self.component.translation_set.get(
+            language=language
+        ).get_absolute_url()
+        for obj in (
+            ProjectLanguage(self.other, language),
+            CategoryLanguage(category, language),
+        ):
+            with self.subTest(url=obj.get_absolute_url()):
+                self.assertTrue(self.user.has_perm("translation.delete", obj))
+                response = self.client.get(obj.get_absolute_url())
+                self.assertContains(
+                    response, "The following translations will be removed"
+                )
+                self.assertContains(response, own_url)
+                self.assertNotContains(response, shared_url)
+                self.assertNotContains(response, self.component.name)
+                self.assertNotContains(response, self.project.name)
+
     def test_shared_with_source_category_visible_at_root(self) -> None:
         """Shared component with a category in its source project should still appear at root of target project when the link has no category."""
         source_cat = Category.objects.create(

@@ -90,7 +90,7 @@ if TYPE_CHECKING:
     from django.utils.safestring import SafeString
     from django_stubs_ext import StrOrPromise
 
-    from weblate.billing.models import LibreCheckAlert
+    from weblate.billing.models import LibreCheck, LibreCheckAlert
     from weblate.metrics.contributors import ContributorScope, RankedContributor
     from weblate.metrics.wrapper import MetricsWrapper
     from weblate.trans.models import (
@@ -612,6 +612,24 @@ def visible_billing_alerts(
         for alert in filter_visible_alerts((item.alert for item in items), user)
     }
     return [item for item in items if item.alert.pk in visible_ids]
+
+
+@register.filter
+def visible_libre_checks(checks: Iterable[LibreCheck], user: User) -> list[LibreCheck]:
+    """Hide Libre-hosting checklist rows for objects the user cannot access."""
+    return [
+        check
+        for check in checks
+        if (check.project is None or user.can_access_project(check.project))
+        and (check.component is None or user.can_access_component(check.component))
+        and (
+            check.restricted_components is None
+            or any(
+                user.can_access_component(component)
+                for component in check.restricted_components
+            )
+        )
+    ]
 
 
 def component_alerts(
