@@ -504,9 +504,13 @@ def _add_component_permissions(
     languages: PermissionLanguageScope | None,
     projects: PermissionCacheType,
     components: SimplePermissionCacheType,
+    blocked_project_ids: set[int],
 ) -> None:
     for component_id, project_id in values:
         if not membership.allows_project(project_id):
+            continue
+        # A project block also revokes component and component list grants
+        if project_id in blocked_project_ids:
             continue
         components[component_id].append((membership.permission_codenames, languages))
         projects[project_id].append((set(), languages))
@@ -1890,6 +1894,16 @@ class User(AbstractBaseUser):
         projects: PermissionCacheType = defaultdict(list)
         components: SimplePermissionCacheType = defaultdict(list)
         workspaces: dict[uuid.UUID, set[str]] = defaultdict(set)
+        blocked_project_ids: set[int] = set()
+
+        if not ignore_temporary_restrictions:
+            now = timezone.now()
+            for block in self.userblock_set.all():
+                if block.expiry is not None and block.expiry <= now:
+                    # Delete expired blocks
+                    block.delete()
+                else:
+                    blocked_project_ids.add(block.project_id)
 
         with start_span(op="auth.permissions", name=self.username):
             for membership in self.cached_memberships:
@@ -1928,6 +1942,7 @@ class User(AbstractBaseUser):
                         languages,
                         projects,
                         components,
+                        blocked_project_ids,
                     )
                     continue
 
@@ -1939,6 +1954,7 @@ class User(AbstractBaseUser):
                         languages,
                         projects,
                         components,
+                        blocked_project_ids,
                     )
                     continue
 
@@ -1960,16 +1976,10 @@ class User(AbstractBaseUser):
                     # Project specific permissions
                     for project_id in membership.project_ids:
                         projects[project_id].append((permissions, languages))
-        if not ignore_temporary_restrictions:
-            # Apply blocking
-            now = timezone.now()
-            for block in self.userblock_set.all():
-                if block.expiry is not None and block.expiry <= now:
-                    # Delete expired blocks
-                    block.delete()
-                else:
-                    # Remove all permissions for blocked user
-                    projects[block.project_id] = [(None, None)]
+        # Apply blocking
+        for project_id in blocked_project_ids:
+            # Remove all permissions for blocked user
+            projects[project_id] = [(None, None)]
         return {
             "projects": projects,
             "components": components,

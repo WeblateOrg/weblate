@@ -412,7 +412,8 @@ Blocking users
 
 If users misbehave in your project, you can block them from contributing.
 Blocked users cannot access the project or use their project permissions,
-including project administration permissions. Site superusers are exempt.
+including project administration permissions and permissions granted by teams
+limited to its components or component lists. Site superusers are exempt.
 
 Blocking preserves team memberships. Permissions granted by those memberships
 apply again when the block expires or is removed. Blocking does not cancel
