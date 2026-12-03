@@ -59,6 +59,7 @@ class SettingsDict(TypedDict, total=False):
     deployment: str
     azure_endpoint: str
     source_language: SourceLanguageChoices
+    allowed_target_languages: list[str]
     _project: Project
     _installation_id: int
     _installation_slug: str

@@ -42,6 +42,14 @@ The listing shows support for translation, AI quality evaluation, rephrasing,
 glossaries, and translation context. Some features depend on the service plan
 or language pair. For example, DeepL rephrasing requires DeepL Pro.
 
+For services with editable settings, use :guilabel:`Allowed target languages`
+to configure which target languages an installation should serve. For example,
+select Simplified Chinese and French for one installation and Traditional
+Chinese for another. Leave the field empty for unrestricted use across the
+service's supported target languages. Weblate saves the selection separately
+for each installation. Applying the saved selection during translation
+requests requires runtime filtering, which is still pending.
+
 The listing summarizes basic configuration such as the model, source-language
 selection, and region, together with the installation ID and slug. Credentials,
 API URLs, and free-form prompts are excluded from these summaries.

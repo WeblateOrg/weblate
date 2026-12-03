@@ -12600,6 +12600,50 @@ class ViewsTest(FixtureTestCase):
         self.assertNotContains(response, '<script>alert("model")</script>')
 
     @patch.object(DeepLTranslation, "validate_settings")
+    def test_allowed_target_languages_browser_round_trip(self, validate: Mock) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        configuration = {"key": "test-key", "url": "https://api.deepl.com/"}
+        installation = MachineryInstallation.objects.create(
+            engine="deepl", project=self.project, configuration=configuration
+        )
+        sibling = MachineryInstallation.objects.create(
+            engine="deepl",
+            project=self.project,
+            configuration={**configuration, "allowed_target_languages": ["zh_Hant"]},
+        )
+        url = reverse(
+            "machinery-edit",
+            kwargs={"project": self.project.slug, "machinery": str(installation.pk)},
+        )
+        field = "allowed_target_languages"
+        form = self.client.get(url).context["form"]
+        self.assertIsNone(form[field].value())
+        self.assertEqual(
+            list(form.fields)[:4], ["source_language", field, "url", "key"]
+        )
+
+        response = self.client.post(url, {**configuration, field: ["zh-Hans"]})
+        self.assertIn(field, response.context["form"].errors)
+        validate.assert_not_called()
+        installation.refresh_from_db()
+        self.assertEqual(installation.configuration, configuration)
+
+        codes = ["fr", "zh_Hans"]
+        self.assertRedirects(
+            self.client.post(url, {**configuration, field: codes}), url
+        )
+        installation.refresh_from_db()
+        self.assertEqual(installation.configuration[field], codes)
+        self.assertEqual(self.client.get(url).context["form"][field].value(), codes)
+
+        self.assertRedirects(self.client.post(url, configuration), url)
+        installation.refresh_from_db()
+        self.assertEqual(installation.configuration[field], [])
+        sibling.refresh_from_db()
+        self.assertEqual(sibling.configuration[field], ["zh_Hant"])
+
+    @patch.object(DeepLTranslation, "validate_settings")
     def test_machinery_settings_save_stays_on_detail(self, validate: Mock) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -13349,6 +13393,36 @@ class CommandTest(FixtureComponentTestCase):
         self.assertEqual(
             installation.configuration, {"key": "x2", "url": "https://api.deepl.com/"}
         )
+
+    @http_mock.activate
+    def test_install_allowed_target_languages(self) -> None:
+        field = "allowed_target_languages"
+        configuration = {"key": "test-key", "url": "https://api.deepl.com/"}
+        for value in ("fr", None, ["fr", 1], ["zzz_unknown"]):
+            with self.subTest(value=value):
+                errors = StringIO()
+                with self.assertRaises(CommandError):
+                    call_command(
+                        "install_machinery",
+                        service="deepl",
+                        configuration=json.dumps({**configuration, field: value}),
+                        stderr=errors,
+                    )
+                self.assertIn(field, errors.getvalue())
+        self.assertEqual(len(http_mock.calls), 0)
+        codes = ["zh_Hans", "zh_Hant"]
+        DeepLTranslationTest.mock_response()
+        call_command(
+            "install_machinery",
+            service="deepl",
+            slug="language-limited",
+            configuration=json.dumps({**configuration, field: codes}),
+            stdout=StringIO(),
+        )
+        installation = MachineryInstallation.objects.get(
+            engine="deepl", slug="language-limited"
+        )
+        self.assertEqual(installation.configuration[field], codes)
 
     @http_mock.activate
     def test_update_creates_slugged_installation(self) -> None:

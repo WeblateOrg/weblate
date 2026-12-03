@@ -5,6 +5,8 @@ Weblate 2026.12.1
 
 .. rubric:: New features
 
+* Added a per-installation target language setting for :ref:`translation services <machine-translation-setup>`. Runtime enforcement is pending.
+
 .. rubric:: Improvements
 
 * Show the last recorded activity and any :setting:`scheduled inactivity removal <INACTIVE_ACCOUNT_EXPIRY>` on user account pages for administrators.
