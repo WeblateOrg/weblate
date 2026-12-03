@@ -50,6 +50,13 @@ from custom teams. Older backups do not record team type, so duplicate entries
 are restored as editable custom teams with numeric suffixes alongside the
 generated built-in team.
 
+Components using a :ref:`linked repository <internal-urls>` are skipped and
+reported in the import warnings when the linked component does not exist or the
+importing user cannot edit it. A team limited to components is skipped as well
+when none of its components are restored, because a team without components
+grants its roles to the whole project (see :ref:`manage-acl`). A skipped
+built-in team keeps its default roles and receives no restored members.
+
 Missing repository directories are skipped while component and translation
 data are still backed up. Repository maintenance failures are logged, and the
 backup continues with the available repository files.
