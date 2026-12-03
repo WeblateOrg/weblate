@@ -125,3 +125,35 @@ Dialogue: Marked=0,0:00:01.00,0:00:03.00,Default,,0000,0000,0000,,Source cue
     SECOND_CUE = (
         "Dialogue: Marked=0,0:00:04.00,0:00:06.00,Default,,0000,0000,0000,,Second cue\n"
     )
+
+
+class SubRipTimingSecurityTest(SimpleTestCase):
+    def test_failed_save_preserves_approved_cue(self) -> None:
+        with TemporaryDirectory() as directory:
+            source = Path(directory, "en.srt")
+            target = Path(directory, "cs.srt")
+            source.write_text(
+                SubRipFormatTest.SAMPLE + SubRipFormatTest.SECOND_CUE,
+                encoding="utf-8",
+            )
+            target.write_text(
+                SubRipFormatTest.SAMPLE.replace("Source cue", "Approved cue"),
+                encoding="utf-8",
+            )
+            template = SubRipFormat(source, is_template=True)
+            storage = SubRipFormat(target, template_store=template)
+            missing = storage.content_units[1]
+            unit, add = storage.find_unit(missing.context, missing.source)
+            self.assertTrue(add)
+            storage.add_unit(unit)
+            unit.set_target(
+                "Translated cue\n00:00:01,000 --> 00:00:03,000\nInjected cue"
+            )
+
+            original = target.read_bytes()
+            with self.assertRaises(ValueError):
+                storage.save()
+            self.assertEqual(target.read_bytes(), original)
+            reloaded = SubRipFormat(target, template_store=template)
+            self.assertEqual(len(reloaded.content_units), 2)
+            self.assertEqual(reloaded.content_units[0].target, "Approved cue")
