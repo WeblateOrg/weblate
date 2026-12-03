@@ -1308,7 +1308,6 @@ PROFILE_EXTERNAL_LINKS: dict[str, tuple[Any, Callable[[str | None], None]]] = {
 }
 
 
-@login_not_required
 @profile_response
 def user_profile_link(request: AuthenticatedHttpRequest, user: str, link: str):
     page_user = get_object_or_404(User.objects.select_related("profile"), username=user)
@@ -1342,7 +1341,6 @@ def user_profile_link(request: AuthenticatedHttpRequest, user: str, link: str):
     )
 
 
-@login_not_required
 def user_contact(request: AuthenticatedHttpRequest, user: str):
     return user_profile_link(request, user, "contact")
 

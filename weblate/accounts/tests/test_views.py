@@ -78,6 +78,7 @@ from weblate.trans.tests.test_models import RepoTestCase
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.trans.tests.utils import (
     create_test_billing,
+    enable_login_required_settings,
     social_core_modify_settings,
     social_core_override_settings,
 )
@@ -1737,6 +1738,36 @@ class ProfileTest(FixtureTestCase):
                 kwargs={"user": self.anotheruser.username, "link": "fediverse"},
             ),
         )
+
+    @enable_login_required_settings()
+    def test_profile_links_require_login_when_enabled(self) -> None:
+        profile = self.anotheruser.profile
+        profile.website = "https://example.org/profile"
+        profile.contact = "https://example.org/contact"
+        profile.codesite = "https://codeberg.org/example"
+        profile.save(update_fields=["website", "contact", "codesite"])
+        urls = [
+            reverse("user_page", kwargs={"user": self.anotheruser.username}),
+            reverse("user_contact", kwargs={"user": self.anotheruser.username}),
+            *(
+                reverse(
+                    "user_profile_link",
+                    kwargs={"user": self.anotheruser.username, "link": link},
+                )
+                for link in ("website", "contact", "codesite")
+            ),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.logout()
+        for url in urls:
+            with self.subTest(url=url, anonymous=True):
+                self.assertRedirects(
+                    self.client.get(url),
+                    f"{reverse('login')}?next={url}",
+                    fetch_redirect_response=False,
+                )
 
     def test_user_profile_link_missing(self) -> None:
         for link in ("website", "contact", "codesite", "fediverse"):
