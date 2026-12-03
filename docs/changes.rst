@@ -8,6 +8,7 @@ Weblate 2026.12.1
 .. rubric:: Improvements
 
 * Show the last recorded activity and any :setting:`scheduled inactivity removal <INACTIVE_ACCOUNT_EXPIRY>` on user account pages for administrators.
+* Ask for confirmation before deleting a :ref:`label <labels>`.
 
 .. rubric:: Security fixes
 
