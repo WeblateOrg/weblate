@@ -310,7 +310,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
                 path = component.get_validated_component_filename(name)
             except ValidationError:
                 continue
-            if path and os.path.exists(path):
+            if path and os.path.isfile(path):
                 yield path
 
     @classmethod
@@ -331,7 +331,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
             try:
                 if 'ALL_LINGUAS="' in Path(name).read_text(encoding="utf-8"):
                     return True
-            except UnicodeDecodeError:
+            except (OSError, UnicodeDecodeError):
                 continue
         return False
 
@@ -343,9 +343,14 @@ class UpdateConfigureAddon(GettextBaseAddon):
             .order_by("language_code")
         )
         expected = f'ALL_LINGUAS="{codes}"\n'
+        readable_paths: list[str] = []
         for path in paths:
-            with open(path, encoding="utf-8") as handle:
-                lines = handle.readlines()
+            try:
+                with open(path, encoding="utf-8") as handle:
+                    lines = handle.readlines()
+            except (OSError, UnicodeDecodeError):
+                continue
+            readable_paths.append(path)
 
             for i, line in enumerate(lines):
                 stripped = line.strip()
@@ -361,6 +366,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
             if added:
                 self.write_repo_file(path, "".join(lines))
 
+        paths[:] = readable_paths
         return added
 
     def _sync_linguas_for_translation(

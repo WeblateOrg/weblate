@@ -47,7 +47,7 @@ from weblate.trans.alerts.config import (
 )
 from weblate.trans.alerts.registry import update_alerts
 from weblate.trans.forms import ContextForm, UnitFlagsForm
-from weblate.trans.models import PendingUnitChange, Unit, WorkflowSetting
+from weblate.trans.models import PendingUnitChange, Project, Unit, WorkflowSetting
 from weblate.trans.tasks import component_after_save
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.trans.tests.utils import get_test_file
@@ -698,6 +698,39 @@ class GlossaryTest(ReusableViewTestCase):
         self.assertEqual(source.details["tbx_flags"], parsed.tbx_flags)
         self.assertEqual(source.note, parsed.notes)
 
+    def test_import_tbx_existing_source_requires_permission(self) -> None:
+        source_translation = self.glossary_component.source_translation
+        other_translation = self.glossary_component.translation_set.get(
+            language__code="de"
+        )
+        other_translation.add_unit(
+            None, "shared", "application", "Anwendung", author=self.user
+        )
+        self.glossary_component.unload_sources()
+        self.limit_user_to_glossary_language()
+        content = b"""<martif type="TBX"><text><body><termEntry id="shared">
+<descrip type="Translation needed">No</descrip>
+<note from="custom">Concept note</note>
+<langSet xml:lang="en"><tig><term>application</term></tig><tig><term>app</term></tig></langSet>
+<langSet xml:lang="cs"><tig><term>aplikace</term></tig></langSet>
+</termEntry></body></text></martif>"""
+        with BytesIO(content) as handle:
+            handle.name = "shared.tbx"
+            response = self.client.post(
+                reverse("upload", kwargs={"path": self.glossary.get_url_path()}),
+                {"file": handle, "method": "add"},
+            )
+        self.assertRedirects(response, self.glossary.get_absolute_url())
+        self.assertTrue(self.glossary.unit_set.filter(context="shared").exists())
+        source = source_translation.unit_set.get(context="shared")
+        self.assertEqual(source.get_source_plurals(), ["application"])
+        self.assertEqual(source.flags, "")
+        self.assertEqual(source.note, "")
+        self.assertNotIn("tbx_terms", source.details)
+        other = other_translation.unit_set.get(context="shared")
+        self.assertFalse(other.readonly)
+        self.assertEqual(other.state, STATE_TRANSLATED)
+
     def test_import_tbx_empty_dnt(self) -> None:
         content = b"""<martif type="TBX"><text><body><termEntry id="empty-dnt">
 <descrip type="Translation needed">No</descrip>
@@ -984,6 +1017,16 @@ class GlossaryTest(ReusableViewTestCase):
             {("thank", ((0, 5), (29, 34)))},
         )
 
+    def limit_user_to_glossary_language(self) -> None:
+        """Make the user a glossary manager for the Czech language only."""
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        self.project.add_user(self.user, "Glossary")
+        self.user.team_memberships.get(
+            group__defining_project=self.project
+        ).set_limit_languages([self.glossary.language], actor=self.user)
+        self.user.clear_permissions_cache()
+
     def do_add_unit(
         self, language: str = "cs", expected_status: int = 200, **kwargs
     ) -> None:
@@ -1050,6 +1093,51 @@ class GlossaryTest(ReusableViewTestCase):
         self.do_add_unit()
         # Should be added to the source and translation only
         self.assertEqual(Unit.objects.count(), start + 2)
+
+    def test_add_existing_keeps_shared_source(self) -> None:
+        """Test adding term to a language does not change the shared source."""
+        self.do_add_unit(language="de")
+        source = self.glossary_component.source_translation.unit_set.get(
+            source="source"
+        )
+        Unit.objects.filter(pk=source.pk).update(explanation="Source explanation")
+        self.limit_user_to_glossary_language()
+        self.assertTrue(self.user.has_perm("unit.add", self.glossary))
+        self.assertFalse(self.user.has_perm("meta:unit.flag", source))
+
+        # Flags of the existing source string can not be changed
+        url = reverse("new-unit", kwargs={"path": self.glossary.get_url_path()})
+        params = {"context": "context", "source_0": "source", "target_0": "překlad"}
+        response = self.client.post(url, {**params, "read_only": "1"}, follow=True)
+        self.assertContains(
+            response, "You do not have permission to edit string flags."
+        )
+        self.assertFalse(self.glossary.unit_set.filter(source="source").exists())
+
+        # Adding the string does not change the source string
+        response = self.client.post(url, params, follow=True)
+        self.assertContains(response, "New string has been added.")
+        self.assertTrue(self.glossary.unit_set.filter(source="source").exists())
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "")
+        self.assertEqual(source.explanation, "Source explanation")
+        self.assertEqual(
+            source.unit_set.get(translation__language__code="de").state,
+            STATE_TRANSLATED,
+        )
+
+        # Users allowed to edit the source string can still extend its flags,
+        # the explanation belongs to the added translation
+        self.make_manager()
+        self.user.clear_permissions_cache()
+        self.do_add_unit(language="it", read_only=1, explanation="Italian explanation")
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "read-only")
+        self.assertEqual(source.explanation, "Source explanation")
+        self.assertEqual(
+            source.unit_set.get(translation__language__code="it").explanation,
+            "Italian explanation",
+        )
 
     def test_add_terminology(self) -> None:
         start = Unit.objects.count()

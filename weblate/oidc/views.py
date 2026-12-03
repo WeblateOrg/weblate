@@ -15,6 +15,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect, QueryDict
 from django.utils.decorators import method_decorator
+from django.utils.http import MAX_URL_REDIRECT_LENGTH
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from oauth2_provider.exceptions import OAuthToolkitError
@@ -66,6 +67,17 @@ class WeblateAuthorizationView(AuthorizationView):
         self.oauth2_data: dict[str, Any] = {}
         if request.user.is_authenticated and not can_authenticate(request.user):
             raise PermissionDenied
+        if (
+            request.method == "POST"
+            and sum(
+                len(key) + len(value)
+                for key, values in request.POST.lists()
+                for value in values
+            )
+            > MAX_URL_REDIRECT_LENGTH
+        ):
+            # Authorization POSTs become redirect URLs or consent form parameters.
+            return oidc_login_error()
         if request.method == "POST" and (
             "weblate_consent" not in request.POST or not request.user.is_authenticated
         ):
@@ -87,7 +99,10 @@ class WeblateAuthorizationView(AuthorizationView):
             target = urlsplit(request.get_full_path())._replace(
                 query=params.urlencode()
             )
-            return HttpResponseRedirect(target.geturl(), status=303)
+            redirect_url = target.geturl()
+            if len(redirect_url) > MAX_URL_REDIRECT_LENGTH:
+                return oidc_login_error()
+            return HttpResponseRedirect(redirect_url, status=303)
         if request.method in {"GET", "HEAD"}:
             # LoginRequiredMixin otherwise redirects before validating the request.
             # Invalid probes must not change the user's session or its expiry.

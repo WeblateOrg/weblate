@@ -133,7 +133,7 @@ def update_rules(output_dir: Path, *, check: bool = False) -> bool:
     obsolete = sorted(
         path
         for path in (output_dir / "its").glob("*")
-        if path.suffix in {".its", ".loc"}
+        if path.name.endswith((".its", ".loc"))
         and (path.is_file() or path.is_symlink())
         and path not in generated
     )

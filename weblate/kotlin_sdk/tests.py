@@ -33,7 +33,11 @@ from weblate.kotlin_sdk.addons import (
     KotlinSDKAddon,
     KotlinSDKForm,
 )
-from weblate.kotlin_sdk.api import BuildMetadataSerializer
+from weblate.kotlin_sdk.api import (
+    MAX_RESOURCES,
+    BuildMetadataSerializer,
+    ResourceMapField,
+)
 from weblate.kotlin_sdk.models import KotlinSDKBuild, KotlinSDKCleanup
 from weblate.kotlin_sdk.publication import Publication
 from weblate.kotlin_sdk.retention import select_retired_builds
@@ -197,6 +201,50 @@ class MetadataTest(SimpleTestCase):
         ):
             serializer = BuildMetadataSerializer(data=metadata() | changes)
             self.assertFalse(serializer.is_valid(), changes)
+
+    def test_invalid_resources_bounded(self) -> None:
+        for kind in ("strings", "plurals"):
+            with self.subTest(kind=kind):
+                serializer = BuildMetadataSerializer(
+                    data=metadata() | {kind: {f"s{i}": 0 for i in range(1000)}}
+                )
+                self.assertFalse(serializer.is_valid())
+                self.assertEqual(list(serializer.errors[kind]), ["s0"])
+
+                serializer = BuildMetadataSerializer(
+                    data=metadata()
+                    | {kind: {f"s{i}": 0 for i in range(MAX_RESOURCES + 1)}}
+                )
+                field = serializer.fields[kind]
+                assert isinstance(field, ResourceMapField)
+                with patch.object(field.child, "run_validation") as run_validation:
+                    self.assertFalse(serializer.is_valid())
+                run_validation.assert_not_called()
+                self.assertEqual(
+                    serializer.errors,
+                    {kind: [f"Expected between 1 and {MAX_RESOURCES} resources."]},
+                )
+
+        # Reject the combined overflow before either map validates its entries.
+        serializer = BuildMetadataSerializer(
+            data=metadata()
+            | {
+                "strings": {f"s{i}": 0 for i in range(MAX_RESOURCES // 2 + 1)},
+                "plurals": {f"p{i}": 0 for i in range(MAX_RESOURCES // 2)},
+            }
+        )
+        strings_field = serializer.fields["strings"]
+        plurals_field = serializer.fields["plurals"]
+        assert isinstance(strings_field, ResourceMapField)
+        assert isinstance(plurals_field, ResourceMapField)
+        with (
+            patch.object(strings_field.child, "run_validation") as strings,
+            patch.object(plurals_field.child, "run_validation") as plurals,
+        ):
+            self.assertFalse(serializer.is_valid())
+        strings.assert_not_called()
+        plurals.assert_not_called()
+        self.assertIn("non_field_errors", serializer.errors)
 
     def test_same_name_different_type(self) -> None:
         serializer = BuildMetadataSerializer(

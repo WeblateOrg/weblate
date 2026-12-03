@@ -152,6 +152,7 @@ from weblate.accounts.forms import (
     WebAuthnTokenForm,
 )
 from weblate.accounts.import_data import import_user_settings
+from weblate.accounts.inactivity import account_expiry_days
 from weblate.accounts.models import AuditLog, Subscription, VerifiedEmail
 from weblate.accounts.notification_debug import (
     NOTIFICATION_DETAIL_LIMIT,
@@ -1150,7 +1151,10 @@ class UserPage(UpdateView):
         return user
 
     def get_queryset(self):
-        return super().get_queryset().select_related("profile")
+        queryset = super().get_queryset().select_related("profile")
+        if self.request.user.has_perm("user.edit"):
+            queryset = queryset.select_related("activity_state")
+        return queryset
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -1215,6 +1219,13 @@ class UserPage(UpdateView):
         context["page_user_billings"] = []
         if not request.user.has_perm("user.edit"):
             return context
+        activity = getattr(user, "activity_state", None)
+        context["page_user_last_activity"] = (
+            activity.last_activity if activity else None
+        )
+        context["page_user_removal_at"] = (
+            activity.removal_at if activity and account_expiry_days() else None
+        )
         context["page_user_blocks"] = user.userblock_set.select_related(
             "project", "user"
         )
@@ -1297,7 +1308,6 @@ PROFILE_EXTERNAL_LINKS: dict[str, tuple[Any, Callable[[str | None], None]]] = {
 }
 
 
-@login_not_required
 @profile_response
 def user_profile_link(request: AuthenticatedHttpRequest, user: str, link: str):
     page_user = get_object_or_404(User.objects.select_related("profile"), username=user)
@@ -1331,7 +1341,6 @@ def user_profile_link(request: AuthenticatedHttpRequest, user: str, link: str):
     )
 
 
-@login_not_required
 def user_contact(request: AuthenticatedHttpRequest, user: str):
     return user_profile_link(request, user, "contact")
 

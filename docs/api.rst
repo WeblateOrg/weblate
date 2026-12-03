@@ -2505,7 +2505,7 @@ Components
     :param component: Component URL slug
     :type component: string
     :<json string language_code: translation language code; see :http:get:`/api/languages/(string:language)/`
-    :<json array from_component: optional ordered list of source component references used for automatic translation. Accepts numeric component IDs or full Weblate component paths. For form submissions this field can be provided multiple times.
+    :<json array from_component: optional ordered list of up to 100 source component references used for automatic translation. Accepts numeric component IDs or full Weblate component paths. For form submissions this field can be provided multiple times.
     :<json boolean background: Queue creation and optional automatic translation (defaults to ``false``). See :ref:`api-background-operations`.
     :>json object data: New translation for an immediate response
     :>json string task_url: Task URL for a queued response

@@ -7,32 +7,50 @@ Weblate 2026.12.1
 
 .. rubric:: Improvements
 
+* Show the last recorded activity and any :setting:`scheduled inactivity removal <INACTIVE_ACCOUNT_EXPIRY>` on user account pages for administrators.
+
 .. rubric:: Security fixes
 
 * Hid inaccessible linked components from the :ref:`repository maintenance <repository-maintenance>` view.
+* Rejected oversized :ref:`OpenID Connect authorization <oidc-provider>` POST parameters before expanding them into redirect URLs.
 * Escaped spreadsheet formulas in each source location of downloaded :ref:`CSV files <download>`.
+* Bounded validation of invalid resource maps in :ref:`Kotlin SDK build registration <kotlin-sdk-build-api>`.
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
+* Bounded stale Git lock detection when remote error output contains a long path.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
+* Limited the JSON indentation :ref:`file format parameter <file_format_params>` to prevent excessive memory use when exporting JSON files.
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
+* Prevented :ref:`project backup <projectbackup>` restores from multiplying votes on duplicate suggestions.
 * Scoped cached :ref:`LLM translation suggestions <llm-translation-context>` to their translation and existing text, preventing suggestions from other projects or restricted components from being reused.
 * Removed implicit access to all projects, including private ones, from the built-in :ref:`Project creators team <default-teams>`.
 * Bounded redaction work when storing machine translation provider errors.
+* Adding a glossary term to one language now requires source-string permission to change shared flags or explanations.
+* Bounded Java and C# format matching on malformed strings, including placeholders checked in HTML attributes.
 * Stopped :ref:`Git exporter <git-exporter>` GET and HEAD requests from forwarding bodies that could block the Git backend indefinitely.
+* Limited the :http:post:`translation creation API </api/components/(string:project)/(string:component)/translations/>` to 100 source component references per request.
 * Rotated the session key after :ref:`second-factor <2fa>` confirmation so copies of the previous session do not gain recent verification.
+* Hid names of removed private projects from site-wide change listings and feeds.
 * Preserved concurrent translation edits and read-only flags when editing a source string in a :ref:`monolingual component <bimono>`.
+* Limited the length and frequency of :ref:`translation memory searches <machine-translation>` in the editor.
 * Hid inaccessible translations in duplicated file mask alerts and language removal confirmations.
+* Ignored ``configure`` directories and unreadable files when checking the :ref:`addon-weblate.gettext.configure` add-on.
 * Bounded repeated-wildcard source patterns in the :ref:`xgettext add-on <addon-weblate.gettext.xgettext>` to prevent stalled workers.
+* Validated dotted ITS locating-rule filenames that gettext can load.
 * Removed remote URL credentials from CDN add-on alerts created before diagnostic redaction was introduced.
+* Enforced :setting:`REQUIRE_LOGIN` on :doc:`user profile <user/profile>` contact and external link warning pages.
 * Hid inaccessible projects and components from Libre hosting checklists in component alerts and notifications.
+* Revoked component and component-list team permissions in :ref:`blocked projects <block-user>`.
 * Checked the recipient's repository permission before adding a repository link to parse-error :ref:`notifications`.
 * Invalidated unfinished password resets after a later password change or account lock.
 * Used the add-on identity for machine translation lookups triggered by the :ref:`automatic translation add-on <addon-weblate.autotranslate.autotranslate>`, preventing reuse of the change author's personal memory or private project translations.
+* Prevented :ref:`automation conditions <automation-workflows>` from probing server paths through time zone arguments.
 
 .. rubric:: Bug fixes
 
 * Clear repository divergence alerts when switching a component to :ref:`local files <vcs-local>`.
 * Reduced database work for the project-wide :ref:`inconsistent <check-inconsistent>` batch check on large projects.
+* Fixed a :ref:`Weblate upgrade <generic-upgrade-instructions>` failure caused by a missing slug constraint after upgrading from PostgreSQL 14 or earlier.
 
 .. rubric:: Compatibility
 

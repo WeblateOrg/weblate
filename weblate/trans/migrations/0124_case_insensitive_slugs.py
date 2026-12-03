@@ -94,8 +94,18 @@ class Migration(migrations.Migration):
                 nulls_distinct=False,
             ),
         ),
-        migrations.RemoveConstraint(
-            model_name="component",
-            name="component_slug_unique",
+        # Django skipped the old constraint on PostgreSQL versions before 15.
+        migrations.RunSQL(
+            sql='ALTER TABLE "trans_component" DROP CONSTRAINT IF EXISTS "component_slug_unique"',
+            reverse_sql=(
+                'ALTER TABLE "trans_component" ADD CONSTRAINT "component_slug_unique" '
+                'UNIQUE NULLS NOT DISTINCT ("project_id", "category_id", "slug")'
+            ),
+            state_operations=[
+                migrations.RemoveConstraint(
+                    model_name="component",
+                    name="component_slug_unique",
+                ),
+            ],
         ),
     ]

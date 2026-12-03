@@ -87,6 +87,7 @@ from weblate.api.docs import (
 from weblate.api.parsers import TranslationFileMultiPartParser
 from weblate.api.renderers import AutoCSVRenderer
 from weblate.api.serializers import (
+    MAX_COMPONENT_REFERENCES,
     CategorySerializer,
     ChangeSerializer,
     CommentSerializer,
@@ -14386,6 +14387,42 @@ class ComponentAPITest(APIBaseTest):
         created_unit = created.unit_set.get(source="Hello, world!\n")
         self.assertEqual(created_unit.target, "Duplicated source translation!\n")
 
+    def test_create_translation_from_component_limit(self) -> None:
+        target = self.create_po_new_base(name="target", project=self.component.project)
+        source = self.create_po_new_base(name="source", project=self.component.project)
+        self.assertIsNotNone(
+            source.add_new_language(Language.objects.get(code="fa"), None)
+        )
+
+        kwargs = {"project__slug": target.project.slug, "slug": target.slug}
+        response = self.do_request(
+            "api:component-translations",
+            kwargs,
+            method="post",
+            code=400,
+            superuser=True,
+            format="json",
+            request={
+                "language_code": "fa",
+                "from_component": [source.pk] * (MAX_COMPONENT_REFERENCES + 1),
+            },
+        )
+        self.assertEqual(response.data["errors"][0]["code"], "max_length")
+        self.assertFalse(target.translation_set.filter(language_code="fa").exists())
+
+        self.do_request(
+            "api:component-translations",
+            kwargs,
+            method="post",
+            code=201,
+            superuser=True,
+            format="json",
+            request={
+                "language_code": "fa",
+                "from_component": [source.pk] * MAX_COMPONENT_REFERENCES,
+            },
+        )
+
     def test_create_translation_from_component_language_code_style(self) -> None:
         target = self.create_po_new_base(name="target", project=self.component.project)
         source = self.create_po_new_base(
@@ -23105,6 +23142,69 @@ class ChangeAPITest(APIBaseTest):
                     self.assertEqual(
                         response.status_code, 200 if slug in expected else 404
                     )
+
+    def test_removed_project_history_respects_former_visibility(self) -> None:
+        changes = {
+            slug: Change.objects.create(
+                action=ActionEvents.REMOVE_PROJECT,
+                target=slug,
+                details=details,
+                user=self.user,
+                author=self.user,
+            )
+            for slug, details in (
+                ("removed-public", {"access_control": Project.ACCESS_PUBLIC}),
+                ("removed-protected", {"access_control": Project.ACCESS_PROTECTED}),
+                ("removed-private", {"access_control": Project.ACCESS_PRIVATE}),
+                ("removed-custom", {"access_control": Project.ACCESS_CUSTOM}),
+                ("removed-legacy", {}),
+            )
+        }
+        public = {"removed-public", "removed-protected"}
+        for viewer, expected in (
+            ("anonymous", public),
+            ("member", public),
+            ("superuser", set(changes)),
+        ):
+            if viewer == "anonymous":
+                self.client.credentials()
+            else:
+                self.authenticate(superuser=viewer == "superuser")
+            with self.subTest(viewer=viewer):
+                response = self.client.get(reverse("api:change-list"))
+                self.assertEqual(response.status_code, 200, response.data)
+                visible = {
+                    entry["target"]
+                    for entry in response.data["results"]
+                    if entry["id"] in {change.pk for change in changes.values()}
+                }
+                self.assertEqual(visible, expected)
+            for slug, change in changes.items():
+                with self.subTest(viewer=viewer, slug=slug):
+                    response = self.client.get(
+                        reverse("api:change-detail", kwargs={"pk": change.pk})
+                    )
+                    self.assertEqual(
+                        response.status_code, 200 if slug in expected else 404
+                    )
+
+    def test_removed_private_project_hidden_in_history(self) -> None:
+        project = self.create_acl().project
+        self.do_request(
+            "api:project-detail",
+            {"slug": project.slug},
+            method="delete",
+            superuser=True,
+            code=202,
+        )
+        self.assertFalse(Project.objects.filter(pk=project.pk).exists())
+        change = Change.objects.get(action=ActionEvents.REMOVE_PROJECT)
+        self.assertEqual(change.details["access_control"], Project.ACCESS_PRIVATE)
+        self.authenticate()
+        response = self.client.get(
+            reverse("api:change-detail", kwargs={"pk": change.pk})
+        )
+        self.assertEqual(response.status_code, 404)
 
     def test_conflict_visibility_preserves_unrelated_legacy_alerts(self) -> None:
         self.authenticate()

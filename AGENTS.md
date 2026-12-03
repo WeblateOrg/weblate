@@ -205,9 +205,15 @@ For application-developer workflows and broader product integration guidance, us
   when order is the behavior under test.
 - Screenshot tests must explicitly configure the services and fixture data
   visible in the captured UI. Do not depend on configuration inherited from
-  other tests or reusable database snapshots. Wait for asynchronous content to
-  finish loading before capture, and avoid competing providers whose response
-  order changes the rendered output.
+  other tests or reusable database snapshots. Set visible IDs, dates, profile
+  preferences, and selected records explicitly when they affect the image.
+  Wait for asynchronous content to finish loading before capture, and avoid
+  competing providers whose response order changes the rendered output.
+  Use the shared page capture helpers to suppress the blinking caret while
+  preserving focus and focus indicators. Disable browser spellcheck on technical
+  sample inputs if its annotations affect the capture. When fixing a visual
+  flake, compare captures from two independent test runs. Vary test order when
+  fixture state could affect the result, and check the changed region in Argos.
 - Complex data migrations must have populated upgrade tests in `ci/run-migrate`:
   add old-version setup and post-upgrade assertion scripts in
   `ci/migrate-scripts/`, gated to applicable source releases. Seed data that

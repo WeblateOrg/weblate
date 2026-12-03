@@ -75,6 +75,8 @@ if TYPE_CHECKING:
     from weblate.trans.models import Translation
     from weblate.workspaces.models import Workspace
 
+MEMORY_SEARCH_MAX_LENGTH = 2000
+
 
 class MachineryMixin:
     # Scope-specific setup populates this attribute before dispatch.
@@ -1100,6 +1102,10 @@ def handle_machinery(request: AuthenticatedHttpRequest, service, unit, search=No
         response["responseDetails"] = gettext("Service is currently not available.")
     else:
         response["service"] = translation_service.name
+        if not check_rate_limit("machinery", request):
+            response["responseStatus"] = 429
+            response["responseDetails"] = gettext("Too many translation requests.")
+            return JsonResponse(response, status=429)
         source_translation = get_machinery_source_translation(translation_service, unit)
         try:
             translations = get_machinery_translations(
@@ -1234,6 +1240,8 @@ def memory(request: AuthenticatedHttpRequest, unit_id: int):
     query = request.POST.get("q")
     if not query:
         return HttpResponseBadRequest("Missing search string")
+    if len(query) > MEMORY_SEARCH_MAX_LENGTH:
+        return HttpResponseBadRequest("Search string too long")
 
     installations = [
         installation

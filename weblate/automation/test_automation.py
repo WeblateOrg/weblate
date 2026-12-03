@@ -6,9 +6,12 @@ from __future__ import annotations
 
 import json
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from importlib.resources import files
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from textwrap import dedent
 from threading import Barrier
 from typing import TYPE_CHECKING, Any, TypedDict, Unpack
@@ -466,6 +469,58 @@ class DefinitionTest(SimpleTestCase):
             source = f"{items}.map(x{index}, {source})"
         with self.assertRaises(ValidationError):
             expressions([f"size({source}) > 0"], CONTEXT)
+
+    def test_cel_file_access(self) -> None:
+        timestamp = 'timestamp("2026-01-01T00:00:00Z")'
+        self.assertEqual(
+            expressions(
+                [
+                    f"{timestamp}.getHours() == 0",
+                    f'{timestamp}.getHours("UTC") == 0',
+                    f'{timestamp}.getHours("+02:00") == 2',
+                    f'{timestamp}.getHours("Europe/Prague") == 1',
+                ],
+                CONTEXT,
+            ),
+            [True, True, True, True],
+        )
+        # The runtime would load these from files, treating names as paths.
+        zone_file = files("tzdata.zoneinfo").joinpath("Europe", "Prague")
+        self.assertTrue(zone_file.is_file())
+        for zone in (
+            str(zone_file),
+            f"file:{zone_file}",
+            "/etc/passwd",
+        ):
+            with self.subTest(zone=zone), self.assertRaises(ValidationError):
+                expressions([f'{timestamp}.getHours("{zone}") == 1'], CONTEXT)
+
+        # A valid zone file and a missing path must have the same outcome.
+        with self.assertRaises(ValidationError) as existing:
+            expressions([f'{timestamp}.getHours("{zone_file}") == 1'], CONTEXT)
+        with self.assertRaises(ValidationError) as missing:
+            expressions([f'{timestamp}.getHours("{zone_file}-missing") == 1'], CONTEXT)
+        self.assertEqual(existing.exception.messages, missing.exception.messages)
+
+    def test_cel_timezone_without_system_database(self) -> None:
+        # The native runtime otherwise misses zones available from Python's tzdata.
+        with TemporaryDirectory() as empty_zoneinfo:
+            result = subprocess.run(
+                [sys.executable, "-I", str(Path(automation_cel.__file__))],
+                input=json.dumps(
+                    {
+                        "expressions": [
+                            'timestamp("2026-01-01T00:00:00Z").getHours("Europe/Prague") == 1'
+                        ],
+                        "context": {},
+                    }
+                ).encode(),
+                capture_output=True,
+                check=True,
+                timeout=5,
+                env={"LANG": "C.UTF-8", "TZDIR": empty_zoneinfo},
+            )
+        self.assertEqual(json.loads(result.stdout), {"results": [True]})
 
     def test_cel_platform_limits(self) -> None:
         for platform in ("darwin", "linux"):

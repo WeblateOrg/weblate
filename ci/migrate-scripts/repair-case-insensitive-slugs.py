@@ -23,3 +23,9 @@ Project.objects.filter(slug="Slug-Upgrade-Duplicate").update(
 Component.objects.filter(project__slug="Slug-Upgrade", slug="shared-component").update(
     slug="component-repaired"
 )
+
+# Simulate a database upgraded from PostgreSQL 14, where Django skipped this constraint.
+with connection.cursor() as cursor:
+    cursor.execute(
+        'ALTER TABLE "trans_component" DROP CONSTRAINT "component_slug_unique"'
+    )

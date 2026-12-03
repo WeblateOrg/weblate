@@ -1731,6 +1731,7 @@ def _remove_project(pk: int, uid: int | None) -> None:
         Change.objects.create(
             action=ActionEvents.REMOVE_PROJECT,
             target=project.slug,
+            details={"access_control": project.access_control},
             user=user,
             author=user,
         )
