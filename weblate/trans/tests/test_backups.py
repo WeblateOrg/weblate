@@ -927,6 +927,33 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             self.assertEqual(vote.user_id, get_anonymous().pk)
             self.assertEqual(vote.value, 1)
 
+    def test_restore_metadata_duplicate_suggestion_targets(self) -> None:
+        unit = self.component.source_translation.unit_set.order_by("pk")[0]
+        backup = self.metadata_backup([unit])
+        unit.import_data["suggestions"] = [
+            {
+                "target": "Duplicate restored suggestion",
+                "user": self.user.username,
+                "votes": votes,
+            }
+            for votes in (
+                [{"user": self.user.username, "value": 1}],
+                [],
+                [{"user": self.user.username, "value": -1}],
+            )
+        ]
+        backup.restore_unit_metadata([unit])
+        suggestions = Suggestion.objects.filter(
+            unit=unit, target="Duplicate restored suggestion"
+        ).order_by("pk")
+        self.assertEqual(
+            [
+                list(suggestion.vote_set.values_list("user_id", "value"))
+                for suggestion in suggestions
+            ],
+            [[(self.user.pk, 1)], [], [(self.user.pk, -1)]],
+        )
+
     def test_restore_metadata_failure_rolls_back_units(self) -> None:
         units = [
             Unit(
