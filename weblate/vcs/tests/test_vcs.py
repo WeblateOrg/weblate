@@ -19,7 +19,7 @@ from datetime import datetime
 from io import BytesIO
 from os import utime
 from pathlib import Path
-from time import time
+from time import monotonic, time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, NoReturn, Protocol
 from unittest.mock import MagicMock, call, patch
@@ -1120,9 +1120,14 @@ class RepositoryTest(TestCase):
             (git_dir / "REVERT_HEAD").touch()
             lockfile = git_dir / "REVERT_HEAD.lock"
             self.make_stale_lock(lockfile)
+            remote_git_dir = Path(tempdir) / "remote" / ".git"
+            remote_git_dir.mkdir(parents=True)
+            remote_lock = remote_git_dir / "index.lock"
+            self.make_stale_lock(remote_lock)
 
             error = RepositoryCommandError(
                 128,
+                f"remote: Unable to create '{remote_lock}': File exists.\n"
                 f"fatal: cannot lock ref 'REVERT_HEAD': Unable to create '{lockfile}': File exists.",
             )
 
@@ -1134,6 +1139,7 @@ class RepositoryTest(TestCase):
                 repo.execute_abort(["revert", "--abort"])
 
             self.assertFalse(lockfile.exists())
+            self.assertTrue(remote_lock.exists())
             self.assertEqual(
                 execute.call_args_list,
                 [
@@ -7702,6 +7708,58 @@ fatal: cannot lock ref 'HEAD': Unable to create '{lockfile}': File exists.
                 )
             )
             self.assertTrue(victim_lock.exists())
+
+            # A lock outside the Git directory is never removed.
+            worktree_lock = tempdir / "Gemfile.lock"
+            worktree_lock.touch()
+            utime(worktree_lock, (past_timestamp, past_timestamp))
+            for worktree_lock_name in (str(worktree_lock), worktree_lock.name):
+                self.assertFalse(
+                    self.repo.should_retry_popen(
+                        f"Unable to create '{worktree_lock_name}': File exists",
+                        cwd=str(tempdir),
+                    )
+                )
+            self.assertTrue(worktree_lock.exists())
+
+            # A remote's unrelated lock message does not hide a local Git lock.
+            mixed_lock = gitdir / "mixed.lock"
+            mixed_lock.touch()
+            utime(mixed_lock, (past_timestamp, past_timestamp))
+            self.assertTrue(
+                self.repo.should_retry_popen(
+                    f"remote: Unable to create 'foo.lock': File exists\n"
+                    f"Unable to create '{mixed_lock}': File exists",
+                    cwd=str(tempdir),
+                )
+            )
+            self.assertFalse(mixed_lock.exists())
+
+            # Another checkout's .git lock must not suppress local recovery.
+            remote_lock = victim_gitdir / "index.lock"
+            remote_lock.touch()
+            utime(remote_lock, (past_timestamp, past_timestamp))
+            mixed_lock.touch()
+            utime(mixed_lock, (past_timestamp, past_timestamp))
+            self.assertTrue(
+                self.repo.should_retry_popen(
+                    f"remote: Unable to create '{remote_lock}': File exists\n"
+                    f"Unable to create '{mixed_lock}': File exists",
+                    cwd=str(tempdir),
+                )
+            )
+            self.assertTrue(remote_lock.exists())
+            self.assertFalse(mixed_lock.exists())
+
+            # A lookalike sent by the remote is rejected in linear time.
+            started = monotonic()
+            self.assertFalse(
+                self.repo.should_retry_popen(
+                    f"remote: Unable to create '{'.git/' * 40000}",
+                    cwd=str(tempdir),
+                )
+            )
+            self.assertLess(monotonic() - started, 5)
 
             symlink_lock = gitdir / "symlink.lock"
             symlink_lock.symlink_to(victim_lock)
