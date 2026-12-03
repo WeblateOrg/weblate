@@ -615,9 +615,16 @@ class CreateComponent(BaseCreateView):
             if self.final_submission is not None
             else request.POST
         )
+        session_data = {}
+        if SESSION_CREATE_KEY in query and SESSION_CREATE_KEY in request.session:
+            session_data = request.session[SESSION_CREATE_KEY]
         try:
-            self.selected_project = int(data.get("project", query.get("project", "")))
-        except ValueError:
+            self.selected_project = int(
+                data.get(
+                    "project", query.get("project", session_data.get("project", ""))
+                )
+            )
+        except (ValueError, TypeError):
             self.selected_project = None
         try:
             self.selected_category = int(
@@ -627,9 +634,6 @@ class CreateComponent(BaseCreateView):
             self.selected_category = None
         self.projects = get_creation_projects(request.user)
         self.initial = {}
-        session_data = {}
-        if SESSION_CREATE_KEY in query and SESSION_CREATE_KEY in request.session:
-            session_data = request.session[SESSION_CREATE_KEY]
         self.integration_import_vcs = session_data.get(INTEGRATION_IMPORT_VCS_KEY, "")
         for field in self.initial_fields:
             if field in session_data:
