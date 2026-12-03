@@ -40,7 +40,7 @@ from weblate.memory.utils import (
     is_valid_memory_entry,
 )
 from weblate.utils.db import adjust_similarity_threshold
-from weblate.utils.errors import report_error
+from weblate.utils.errors import report_error, report_message
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -789,9 +789,12 @@ class MemoryManager(models.Manager["Memory"]):
                 gettext("Could not parse JSON file: %s") % error
             ) from error
         except ValidationError as error:
-            report_error("Could not validate memory")
+            # Do not render the exception, it pretty-prints the whole rejected
+            # value, which can be many times larger than the uploaded file.
+            detail = error.message[:300]
+            report_message("Could not validate memory", extra_log=detail)
             raise MemoryImportError(
-                gettext("Could not parse JSON file: %s") % error
+                gettext("Could not parse JSON file: %s") % detail
             ) from error
         entries: list[Memory] = []
         lang_cache: dict[str, Language] = {}
