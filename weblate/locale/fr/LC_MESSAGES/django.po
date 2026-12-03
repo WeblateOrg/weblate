@@ -39,14 +39,15 @@
 # Christophe CHAUVET <kryskool@users.noreply.hosted.weblate.org>, 2026.
 # Quentin <mrbydix@users.noreply.hosted.weblate.org>, 2026.
 # Phil <sib64@users.noreply.hosted.weblate.org>, 2026.
+# Kriss Kriss <w9204-gl@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-11-26 19:18-0600\n"
-"PO-Revision-Date: 2026-12-01 10:04+0000\n"
-"Last-Translator: Phil <sib64@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-03 15:49+0000\n"
+"Last-Translator: Kriss Kriss <w9204-gl@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/weblate/"
 "application/fr/>\n"
 "Language: fr\n"
@@ -54,7 +55,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -65,7 +66,7 @@ msgstr "Avatar de l’utilisateur"
 
 msgid "The saved submission could not be completed. Please submit it again."
 msgstr ""
-"La soumission sauvegardée n'a pas pu être terminée. Veuillez le soumettre à "
+"La soumission sauvegardée n'a pas pu être terminée. Veuillez la soumettre à "
 "nouveau."
 
 msgid "No notification"
@@ -1419,10 +1420,7 @@ msgstr ""
 "Cette invitation ne peut être acceptée que par l'adresse courriel désignée "
 "par l'invitant ; elle ne peut pas être utilisée par votre compte."
 
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Your e-mail no longer belongs to verified account, it has been changed to "
-#| "{0}."
+#, python-brace-format
 msgid ""
 "Your e-mail no longer belongs to a verified account, it has been changed to "
 "{0}."
@@ -2102,11 +2100,10 @@ msgstr ""
 msgid "Bulk edit"
 msgstr "Modification en masse"
 
-#, fuzzy
-#| msgid "Bulk edit flags, labels, or states of strings."
 msgid "Bulk edit text, flags, labels, or states of strings."
 msgstr ""
-"Modifier en masse les drapeaux, les étiquettes ou les statuts des chaînes."
+"Modifier en masse le texte, les drapeaux, les libellés ou les statuts des "
+"chaînes."
 
 msgid "Flag updated translations from repository as \"Needs rewriting\""
 msgstr "Signaler les traductions mises à jour du dépôt comme « À réécrire »"
@@ -2186,10 +2183,8 @@ msgstr ""
 "POT. À utiliser pour conserver les emplacements dans le modèle tout en les "
 "omettant des fichiers PO traduits."
 
-#, fuzzy
-#| msgid "Could not remove the string: %s"
 msgid "Keyword entries have to be strings."
-msgstr "Impossible de supprimer la chaîne : %s"
+msgstr "Les entrées des mots-clé doivent être des chaînes."
 
 msgid "ITS data directories"
 msgstr "Répertoires des données ITS"
@@ -2244,11 +2239,10 @@ msgstr ""
 msgid "Additional keywords"
 msgstr "Mots-clés supplémentaires"
 
-#, fuzzy
-#| msgid "Optional extra keyword passed to xgettext using --keyword."
 msgid "Newline-separated extra keywords passed to xgettext using --keyword."
 msgstr ""
-"Mot-clé facultatif supplémentaire transmis à xgettext en utilisant --keyword."
+"Mots-clé supplémentaires séparés par un passage à la ligne et passés à "
+"xgettext avec --keyword."
 
 msgid "Use keywords exclusively"
 msgstr "Utiliser exclusivement des mots-clés"
@@ -2262,23 +2256,17 @@ msgstr ""
 "clé supplémentaire, désactivant tous les mots-clés par défaut de sorte que "
 "seul le mot-clé spécifié ci-dessus soit reconnu."
 
-#, fuzzy
-#| msgid "Component alerts"
 msgid "Comment extraction"
-msgstr "Alertes du composant"
+msgstr "Extraction de commentaires"
 
-#, fuzzy
-#| msgid "words"
 msgid "Keywords"
-msgstr "mots"
+msgstr "Mots"
 
 msgid "Checks and ITS data"
 msgstr "Vérifications et données ITS"
 
-#, fuzzy
-#| msgid "Update preview"
 msgid "Update behavior"
-msgstr "Mettre à jour l'aperçu"
+msgstr "Mettre à jour le comportement"
 
 msgid "This field is required."
 msgstr "Ce champ est obligatoire."
@@ -2334,10 +2322,8 @@ msgstr ""
 "correspondantes à la racine du dépôt. S’il est présent à côté du manifeste, "
 "POTFILES.skip exclut les fichiers listés de l’extraction."
 
-#, fuzzy
-#| msgid "Font file"
 msgid "Input files"
-msgstr "Fichier de police"
+msgstr "Fichiers d'entrée"
 
 msgid "Invalid symbolic link in a repository."
 msgstr "Lien symbolique invalide dans un dépôt."
@@ -2367,10 +2353,8 @@ msgstr ""
 "L'extension Meson attend un répertoire gettext Meson contenant meson.build "
 "et POTFILES ou POTFILES.in."
 
-#, fuzzy
-#| msgid "Enable source reviews"
 msgid "Excluded source directories"
-msgstr "Activer la révision des chaînes sources"
+msgstr "Répertoires source exclus"
 
 msgid ""
 "Repository-relative directories to skip during extraction, one per line."
@@ -2595,21 +2579,14 @@ msgstr "Supprimer les composants pour les fichiers inexistants"
 msgid "I confirm the above matches look correct"
 msgstr "Je confirme que les correspondances ci-dessus semblent correctes"
 
-#, fuzzy
-#| msgid "File encoding"
 msgid "File matching"
-msgstr "Encodage des fichiers"
+msgstr "Fichier correspondant"
 
-#, fuzzy
-#| msgctxt "Source language selection"
-#| msgid "Component source language"
 msgid "Component naming and file templates"
-msgstr "Langue source du composant"
+msgstr "Nommage des composants et modèles de fichiers"
 
-#, fuzzy
-#| msgid "Component locked"
 msgid "Component lifecycle"
-msgstr "Le composant est verrouillé"
+msgstr "Cycle de vie des composants"
 
 #, python-format
 msgid "Generic preset: %(name)s [%(details)s]"
@@ -2694,22 +2671,19 @@ msgid "You can not use a base file for bilingual translation."
 msgstr ""
 "Vous ne pouvez pas utiliser un fichier de base pour une traduction bilingue."
 
-#, fuzzy
-#| msgid "Define the base file for new translations"
 msgid ""
 "Define the base file for new translations when creating components from a "
 "template."
-msgstr "Définit le fichier de base pour de nouvelles traductions"
+msgstr ""
+"Définit le fichier de base pour les nouvelles traductions lorsque les "
+"composants sont créés à partir d'un modèle."
 
-#, fuzzy
-#| msgid ""
-#| "Please add a monolingual base language file in the component settings."
 msgid ""
 "Define a monolingual base or new base filename when creating components from "
 "a template."
 msgstr ""
-"Veuillez ajouter un fichier de langue de base mono-langue dans les "
-"paramètres du composant."
+"Veuillez définir une base mono-langue ou un nouveau fichier de base dans les "
+"paramètres du composant créé par un modèle."
 
 msgid "The file mask must include a language wildcard (*)."
 msgstr ""
@@ -2801,20 +2775,14 @@ msgstr ""
 msgid "Include read-only strings"
 msgstr "Inclure les chaînes en lecture seule"
 
-#, fuzzy
-#| msgid "Source language"
 msgid "Source and target"
-msgstr "Langue source"
+msgstr "Source et cible"
 
-#, fuzzy
-#| msgid "Prepended static text"
 msgid "Prepended text"
-msgstr "Texte statique utilisé comme préfixe"
+msgstr "Texte préfixé"
 
-#, fuzzy
-#| msgid "Appended static text"
 msgid "Appended text"
-msgstr "Texte statique ajouté"
+msgstr "Texte ajouté"
 
 #, fuzzy
 #| msgid "Text direction"
@@ -2894,15 +2862,13 @@ msgstr ""
 "CERTIFICATE----- » ; ne collez pas la sortie de la commande « openssl x509 "
 "-text »."
 
-#, fuzzy
-#| msgid "Connection attempts"
 msgid "Connection timeout"
-msgstr "Tentatives de connexion"
+msgstr "La session a expiré"
 
-#, fuzzy
-#| msgid "How many seconds to wait between connection attempts."
 msgid "How many seconds to allow for connection and channel setup per attempt."
-msgstr "Nombre de secondes entre deux tentatives de connexion."
+msgstr ""
+"Nombre de secondes autorisé entre deux tentatives de connexion ou de "
+"définition de canaux."
 
 msgid "Publish timeout"
 msgstr "Délai d'expiration de la publication"
@@ -2939,10 +2905,8 @@ msgstr "Délais d’attente et nouvelles tentatives"
 msgid "TLS credentials"
 msgstr "Identifiants TLS"
 
-#, fuzzy
-#| msgid "Project selection"
 msgid "Event selection"
-msgstr "Sélection de projets"
+msgstr "Sélection d'évènements"
 
 msgid "Topic prefix can contain only ASCII characters."
 msgstr "Le préfixe du sujet ne peut contenir que des caractères ASCII."
