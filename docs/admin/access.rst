@@ -992,7 +992,10 @@ when a history entry has a more specific resource scope.
 
 Original archives omit auxiliary files when their translation scope is not
 allowed. Auxiliary files without a translation scope require component-wide
-download and contributor identity permissions.
+download and contributor identity permissions. The REST API downloads of the
+:http:get:`monolingual base file </api/components/(string:project)/(string:component)/monolingual_base/>`
+and the :http:get:`template for new translations </api/components/(string:project)/(string:component)/new_template/>`
+apply the same rules in addition to the component-wide download permission.
 
 Configured add-ons retain their administrative search scope, just as they do
 for restricted components. Removing a configuring user's contributor identity
