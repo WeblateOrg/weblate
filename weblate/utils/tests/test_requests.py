@@ -18,9 +18,12 @@ from django.test.utils import override_settings
 
 from weblate.utils.outbound import get_environment_proxy
 from weblate.utils.requests import (
+    MAX_CONNECTION_ADDRESSES,
     PEER_IP_RESPONSE_ATTR,
+    OutboundTransportPool,
     _get_response_peer_ip,
     _prepare_outbound_request,
+    _route_outbound_request,
     _validate_response_peer,
     async_fetch_url,
     async_fetch_validated_url,
@@ -893,6 +896,71 @@ class FetchValidatedURLTest(SimpleTestCase):
         self.assertEqual(
             http_mock.calls[0].request.extensions["sni_hostname"],
             "public.example.com",
+        )
+        mocked_getaddrinfo.assert_called_once_with(
+            "public.example.com", None, 0, 1, 0, 0
+        )
+
+    def test_route_outbound_request_limits_pinned_addresses(self) -> None:
+        created: list[httpx2.AsyncBaseTransport] = []
+
+        def transport_factory(proxy: str | None) -> httpx2.AsyncBaseTransport:
+            self.assertIsNone(proxy)
+            transport = httpx2.AsyncBaseTransport()
+            created.append(transport)
+            return transport
+
+        addresses = tuple(
+            f"93.184.216.{index}" for index in range(MAX_CONNECTION_ADDRESSES + 4)
+        )
+
+        routes = _route_outbound_request(
+            OutboundTransportPool(None, transport_factory),
+            httpx2.Request("GET", "https://public.example.com/source"),
+            addresses,
+            proxy=None,
+        )
+
+        self.assertEqual(
+            [request.url.host for _transport, request in routes],
+            list(addresses[:MAX_CONNECTION_ADDRESSES]),
+        )
+        self.assertEqual([transport for transport, _request in routes], created)
+
+    @http_mock.activate
+    @patch(
+        "weblate.utils.outbound.socket.getaddrinfo",
+        return_value=[
+            (0, 0, 0, "", (f"93.184.216.{index}", 443))
+            for index in range(MAX_CONNECTION_ADDRESSES + 4)
+        ],
+    )
+    def test_fetch_validated_url_limits_validated_addresses(
+        self, mocked_getaddrinfo
+    ) -> None:
+        url = "https://public.example.com/source"
+        http_mock.register_exception(
+            "GET",
+            url,
+            exception=httpx2.ConnectError("Connection refused"),
+        )
+
+        with self.assertRaises(httpx2.ConnectError):
+            fetch_validated_url(
+                "get",
+                url,
+                allow_private_targets=False,
+            )
+
+        self.assertEqual(
+            [
+                str(http_mock.get_transport_url(call.request))
+                for call in http_mock.calls
+            ],
+            [
+                f"https://93.184.216.{index}/source"
+                for index in range(MAX_CONNECTION_ADDRESSES)
+            ],
         )
         mocked_getaddrinfo.assert_called_once_with(
             "public.example.com", None, 0, 1, 0, 0

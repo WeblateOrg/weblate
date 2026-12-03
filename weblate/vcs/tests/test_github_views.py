@@ -1471,6 +1471,48 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             other_repo["full_name"],
         )
 
+    def test_creation_picker_preserves_selected_project(self) -> None:
+        other_project = Project.objects.create(
+            name=f"A {self.project.name}",
+            slug="another-project",
+            workspace=self.workspace,
+        )
+        repo = _repo_entry("test-org/repo1")
+        installation = GitHubInstallation.objects.create(
+            workspace=self.workspace,
+            installation_id="12345",
+            target_login="test-org",
+            repositories=[repo],
+        )
+        response = self.client.get(
+            reverse("create-component", query={"project": self.project.pk})
+        )
+        picker_url = reverse(
+            "github-app-creation-repositories", query={"project": self.project.pk}
+        )
+        self.assertContains(response, f'href="{picker_url}"')
+
+        response = self.client.get(picker_url)
+        import_url = reverse(
+            "github-app-creation-repository-import",
+            args=[installation.pk, repo["full_name"]],
+            query={"project": self.project.pk},
+        )
+        self.assertContains(response, f'href="{import_url}"')
+
+        response = self.client.get(import_url, follow=True)
+        self.assertEqual(response.status_code, 200)
+        document = BeautifulSoup(response.content, "html.parser")
+        options = document.select('select[name="project"] option')
+        self.assertEqual(
+            [option["value"] for option in options],
+            [str(other_project.pk), str(self.project.pk)],
+        )
+        self.assertEqual(
+            [option["value"] for option in options if option.has_attr("selected")],
+            [str(self.project.pk)],
+        )
+
     def test_repository_list_for_project_without_workspace(self) -> None:
         user = self.anotheruser
         self.workspace.add_owner(user)
