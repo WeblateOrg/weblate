@@ -647,7 +647,15 @@ class WorkspaceViewTest(BaseTestCase):
         remove_url = reverse("workspace-remove", kwargs={"pk": workspace.pk})
 
         self.client.login(username=user.username, password="testpassword")
-        response = self.client.post(remove_url, {"confirm": workspace.name})
+        verification = self.client.post(remove_url, {"confirm": workspace.name})
+        self.assertTrue(
+            verification["Location"].startswith(reverse("first-factor-verify"))
+        )
+        self.assertTrue(Workspace.objects.filter(pk=workspace.pk).exists())
+        self.assertEqual(len(http_mock.calls), 0)
+        response = self.client.post(
+            verification["Location"], {"password": "testpassword"}
+        )
 
         self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
         self.assertFalse(Workspace.objects.filter(pk=workspace.pk).exists())
@@ -685,8 +693,11 @@ class WorkspaceViewTest(BaseTestCase):
         remove_url = reverse("workspace-remove", kwargs={"pk": workspace.pk})
 
         self.client.login(username=user.username, password="testpassword")
+        verification = self.client.post(remove_url, {"confirm": workspace.name})
         with patch("weblate.vcs.github.report_error"):
-            response = self.client.post(remove_url, {"confirm": workspace.name})
+            response = self.client.post(
+                verification["Location"], {"password": "testpassword"}
+            )
 
         self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
         self.assertFalse(Workspace.objects.filter(pk=workspace.pk).exists())

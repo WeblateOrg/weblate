@@ -149,6 +149,9 @@ in :doc:`psa:configuration/django`.
 
         SOCIAL_AUTH_OPENSUSE_FORCE_EMAIL_VALIDATION = True
 
+    If a linked provider later reports a different address, Weblate asks the
+    user to confirm the new address before treating it as verified.
+
     .. seealso::
 
        :doc:`psa:pipeline`
@@ -181,14 +184,32 @@ to properly credit contributions users make.
 
     :doc:`Python Social Auth backend <psa:backends/index>`
 
+.. _authentication-storage-cleanup:
+
 Authentication storage cleanup
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Weblate removes expired OpenID protocol associations and OpenID Connect login
 nonces in its hourly authentication cleanup task. OIDC login attempts have a
 30-minute nonce lifetime by default; expiry is enforced during login even before
-the next cleanup runs. Linked accounts are preserved. Verification codes and
-partial pipelines retain their existing :setting:`AUTH_TOKEN_VALID` policy.
+the next cleanup runs. Linked accounts are preserved.
+
+Verification codes expire after
+:setting:`SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`. Paused
+authentication flows expire seven days after they first pause by default.
+Python Social Auth uses the same lifetime at resume time and during hourly
+cleanup. To set a different lifetime in seconds, use
+``SOCIAL_AUTH_PARTIAL_PIPELINE_EXPIRED_THRESHOLD`` or a backend-specific
+setting such as ``SOCIAL_AUTH_GITHUB_PARTIAL_PIPELINE_EXPIRED_THRESHOLD``.
+Set the threshold to ``0`` or ``None`` to disable partial expiry.
+
+A confirmation link requires both a valid code and a valid paused flow.
+The e-mail and the :guilabel:`Check your e-mail` page show the shorter enabled lifetime.
+A flow that paused before the code was issued can expire sooner.
+
+If a confirmation link issued before the upgrade fails, start the affected
+action again to request a fresh link. Verification codes are now bound to the
+flow that issued them.
 
 The social-auth database migration gives existing undated OIDC nonces a
 30-minute grace period from upgrade. Follow the usual upgrade procedure with
@@ -532,6 +553,9 @@ The redirect URL is ``https://WEBLATE SERVER/accounts/complete/gitea/``.
    for an example of production deployment with Forgejo,
    see `Codeberg Translate <https://translate.codeberg.org>`_.
 
+When the provider returns verified e-mail addresses during sign-in, they are
+stored for account and commit e-mail selection the same way as for GitHub.
+
 .. seealso::
 
    :doc:`psa:backends/gitea`
@@ -549,9 +573,10 @@ deployments.
 
 Weblate can be configured to use common or specific tenants for authentication.
 
-The redirect URL is ``https://WEBLATE SERVER/accounts/complete/azuread-oauth2/``
-for common and ``https://WEBLATE SERVER/accounts/complete/azuread-tenant-oauth2/``
-for tenant-specific authentication.
+Use ``https://WEBLATE SERVER/accounts/complete/azuread-oauth2/`` as the
+redirect URL for the ``azuread-oauth2`` backend. Use
+``https://WEBLATE SERVER/accounts/complete/azuread-tenant-oauth2/`` for
+``azuread-tenant-oauth2``.
 
 You will need following:
 
@@ -593,6 +618,29 @@ You will need following:
     SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_SECRET = ""
     # Directory (tenant) ID
     SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_TENANT_ID = ""
+
+For ``azuread-tenant-oauth2``, set
+``SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_TENANT_ID`` to the directory GUID to
+restrict sign-in to one tenant. Use ``common`` for the common authority or
+``organizations`` for the multi-tenant authority limited to organizational
+accounts.
+
+When upgrading a deployment that uses a multi-tenant authority, configure
+trusted directory GUIDs for each policy you use. Use the settings for your
+backend.
+
+* With ``azuread-oauth2``, set ``SOCIAL_AUTH_AZUREAD_OAUTH2_EMAIL_TENANT_IDS``
+  and ``SOCIAL_AUTH_AZUREAD_OAUTH2_GROUPS_TENANT_IDS`` as applicable.
+* With ``azuread-tenant-oauth2``, set
+  ``SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_EMAIL_TENANT_IDS`` and
+  ``SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_GROUPS_TENANT_IDS`` as applicable.
+
+An e-mail or domain allowlist requires the ``EMAIL_TENANT_IDS`` setting.
+Group and role checks, including :ref:`sso-team-sync`, require the
+``GROUPS_TENANT_IDS`` setting. On a multi-tenant authority, sign-in fails if
+an enabled policy needs a list that is unset. For group and role checks
+only, you can set ``GROUPS_ALLOW_ANY_TENANT`` with the same backend prefix
+to ``True`` to trust assignments from any tenant accepted by the authority.
 
 .. include:: /snippets/oauth-site.rst
 
@@ -908,6 +956,13 @@ Please follow the Python Social Auth instructions for configuration. Notable dif
 * Following settings are automatically filled in:
   ``SOCIAL_AUTH_SAML_SP_ENTITY_ID``, ``SOCIAL_AUTH_SAML_TECHNICAL_CONTACT``,
   ``SOCIAL_AUTH_SAML_SUPPORT_CONTACT``
+
+If you rely on default SAML identifier selection, verify sign-in with existing
+linked accounts when upgrading. Python Social Auth now prefers a persistent
+NameID over the login name. It migrates a legacy login-name association to
+the persistent NameID only when the saved NameID matches. If the saved
+identity is missing or conflicts, use an existing sign-in or account recovery
+method to recover access.
 
 Example configuration:
 
@@ -1295,15 +1350,28 @@ a project token; complete a separate second-factor challenge for those actions.
 Viewing the personal API key and changing credentials, access permissions, or
 account status requires credential verification from the last 10 minutes in a
 browser session. This includes managing project members and tokens, teams,
-roles, user accounts, and project and component visibility.
+roles, user accounts, project and component visibility, and moves between
+projects. The check also applies to corresponding operations in Django
+administration and requests authenticated with a browser session in the API.
 Opening a :ref:`translation service installation <machine-translation-setup>`
 or changing its exclusions also requires recent verification.
+
+Weblate also verifies your identity before showing SSH private keys, backup
+passphrases, GitHub App credentials, or full settings for webhook, CDN, and
+Fedora Messaging add-ons.
+Changing SSH host trust, managing site backups, registering or removing GitHub
+Apps, disconnecting installations, and installing, configuring, or removing
+those add-ons require verification. Downloading project backups and exporting
+personal data also require verification.
+
 Weblate prompts for a second factor when one is configured. Otherwise, enter your current password,
 verify through a configured Django authentication backend, or sign in again through
 an already connected provider. Weblate holds supported form submissions for
 up to ten minutes and completes them automatically after successful
 verification. This includes uploads on the leaked-password report page.
-Password-entry forms and other file uploads may require another submission.
+Some actions require another submission after verification, including Django
+administration forms and personal data exports. If verification expires
+during GitHub App registration, start the registration again.
 
 Account deletion still requires confirmation through a link sent to your
 e-mail address. API token requests continue to use token authentication.

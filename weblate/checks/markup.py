@@ -33,6 +33,7 @@ from docutils.nodes import (
     target as docutils_target,
 )
 from docutils.parsers.rst import Parser, languages
+from docutils.parsers.rst.directives.misc import Include
 from docutils.parsers.rst.states import Inliner
 from docutils.readers.standalone import Reader
 from docutils.writers.null import Writer
@@ -74,6 +75,19 @@ if TYPE_CHECKING:
     from .base import FixupType
 
 DOCUTILS_PARSER_LOCK = threading.Lock()
+MAX_RST_CHECK_LENGTH = 4096
+
+
+class RSTComplexityError(ValueError):
+    """RST text exceeds the safe budget for synchronous docutils parsing."""
+
+
+def check_rst_length(text: str) -> None:
+    if len(text) > MAX_RST_CHECK_LENGTH:
+        msg = "RST text is too long to check."
+        raise RSTComplexityError(msg)
+
+
 # Single tag token. Name stops at [, ], @, whitespace, or = so [url=…] and
 # [codeblock lang=…] pair on the tag name.
 BBCODE_TOKEN = re.compile(
@@ -963,6 +977,7 @@ def update_rst_target_offset(
 def extract_rst_references(
     text: str,
 ) -> tuple[dict[str, str], Counter, tuple[RSTHighlight, ...]]:
+    check_rst_length(text)
     memo = SimpleNamespace()
     publisher = get_rst_publisher()
     document = utils.new_document("", publisher.settings)
@@ -1074,8 +1089,11 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
     def check_single(
         self, source: str, target: str, unit: Unit
     ) -> bool | MissingExtraDict:
-        src_references, src_set, _alltags = extract_rst_references(source)
-        tgt_references, tgt_set, _alltags = extract_rst_references(target)
+        try:
+            src_references, src_set, _alltags = extract_rst_references(source)
+            tgt_references, tgt_set, _alltags = extract_rst_references(target)
+        except RSTComplexityError:
+            return {"errors": [gettext("The reStructuredText is too long to check.")]}
 
         missing = src_set - tgt_set
         extra = tgt_set - src_set
@@ -1099,7 +1117,7 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
         return False
 
     def check_highlight(self, source: str, unit: Unit) -> Iterable[Highlight]:
-        if self.should_skip(unit):
+        if self.should_skip(unit) or len(source) > MAX_RST_CHECK_LENGTH:
             return
         _references, _counter, highlights = extract_rst_references(source)
         yield from highlights
@@ -1107,6 +1125,15 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
 
 @cache
 def get_rst_publisher() -> Publisher:
+    # Docutils converts the :parser: option of the include directive by
+    # importing the named module. This happens while parsing the directive,
+    # before it honors file_insertion_enabled, so remove the option to keep
+    # checked strings from importing code. Directives are shared by all parsers.
+    Include.option_spec = {
+        name: conversion
+        for name, conversion in (Include.option_spec or {}).items()
+        if name != "parser"
+    }
     parser = Parser()
     reader: Reader = Reader(parser)
     writer = Writer()
@@ -1130,6 +1157,7 @@ def get_rst_publisher() -> Publisher:
 def validate_rst_snippet(
     snippet: str, source_tags: tuple[str] | None = None
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    check_rst_length(snippet)
     publisher = get_rst_publisher()
     document = utils.new_document("", publisher.settings)
 
@@ -1197,8 +1225,11 @@ class RSTSyntaxCheck(PluralResultDescriptionMixin, RSTBaseCheck):
     def check_single(
         self, source: str, target: str, unit: Unit
     ) -> bool | MissingExtraDict:
-        source_errors, source_roles = validate_rst_snippet(source)
-        rst_errors, _target_roles = validate_rst_snippet(target, source_roles)
+        try:
+            source_errors, source_roles = validate_rst_snippet(source)
+            rst_errors, _target_roles = validate_rst_snippet(target, source_roles)
+        except RSTComplexityError:
+            return {"errors": [gettext("The reStructuredText is too long to check.")]}
         # Errors already present in the source come from the surrounding
         # document, for example a literal block marker whose block was not
         # extracted together with the paragraph
@@ -1263,17 +1294,62 @@ def iter_asciidoc_macros(text: str) -> Iterable[re.Match[str]]:
             consumed = match.end()
 
 
-# cross references: <<id>> or <<id,text>>.
-ASCIIDOC_XREF = re.compile(r"(?<!<)<<(?P<id>[^,>]++)(?:,(?P<text>[^>]*+))?>>")
-# inline anchors: [[id]] or [[id,label]].
+# cross references: <<id>> or <<id,text>>. The terminator is optional to let an
+# unterminated candidate consume the text it scanned, see iter_asciidoc_terminated.
+ASCIIDOC_XREF = re.compile(r"(?<!<)<<(?P<id>[^,>]++)(?:,(?P<text>[^>]*+))?(?P<end>>>)?")
+# inline anchors: [[id]] or [[id,label]], with an optional terminator as above.
 ASCIIDOC_INLINE_ANCHOR = re.compile(
-    r"(?<!\[)\[\[(?P<id>[^,\]]++)(?:,(?P<label>[^\]]*+))?\]\]"
+    r"(?<!\[)\[\[(?P<id>[^,\]]++)(?:,(?P<label>[^\]]*+))?(?P<end>\]\])?"
 )
+
+
+def iter_asciidoc_terminated(
+    pattern: re.Pattern[str], text: str
+) -> Iterable[re.Match[str]]:
+    """Skip unterminated candidates, openers inside them end at the same place."""
+    return (match for match in pattern.finditer(text) if match.group("end"))
+
+
 # passthroughs. Bare single-plus `+...+` is excluded to avoid false positives.
 ASCIIDOC_PASSTHROUGH = re.compile(
     r"\+\+\+.+?\+\+\+|\+\+.+?\+\+|`\+.+?\+`|\$\$.+?\$\$",
     re.DOTALL,
 )
+ASCIIDOC_PASSTHROUGH_START = re.compile(r"(?=\+\+|`\+|\$\$)")
+# opening and closing delimiters, in the order of the alternatives above.
+ASCIIDOC_PASSTHROUGH_DELIMITERS = (
+    ("+++", "+++"),
+    ("++", "++"),
+    ("`+", "+`"),
+    ("$$", "$$"),
+)
+
+
+def iter_asciidoc_passthroughs(text: str) -> Iterable[re.Match[str]]:
+    """Locate the last closing delimiters before trying passthrough openers."""
+    closers = {
+        closing: text.rfind(closing)
+        for _opening, closing in ASCIIDOC_PASSTHROUGH_DELIMITERS
+    }
+    if max(closers.values()) == -1:
+        return
+
+    consumed = 0
+    for opener in ASCIIDOC_PASSTHROUGH_START.finditer(text):
+        start = opener.start()
+        if start < consumed:
+            continue
+        for opening, closing in ASCIIDOC_PASSTHROUGH_DELIMITERS:
+            # The delimiters enclose at least one character.
+            content = start + len(opening) + 1
+            if content > closers[closing] or not text.startswith(opening, start):
+                continue
+            end = text.find(closing, content) + len(closing)
+            match = ASCIIDOC_PASSTHROUGH.match(text, start, end)
+            if match is not None:
+                yield match
+                consumed = match.end()
+            break
 
 
 def is_preceded_by_asciidoc_escape(text: str, start: int) -> bool:
@@ -1346,17 +1422,17 @@ def extract_asciidoc_markup(text: str) -> Counter[str]:
             )
     tokens.extend(
         f"<<{match.group('id')}>>"
-        for match in ASCIIDOC_XREF.finditer(text)
+        for match in iter_asciidoc_terminated(ASCIIDOC_XREF, text)
         if not is_preceded_by_asciidoc_escape(text, match.start())
     )
     tokens.extend(
         f"[[{match.group('id')}]]"
-        for match in ASCIIDOC_INLINE_ANCHOR.finditer(text)
+        for match in iter_asciidoc_terminated(ASCIIDOC_INLINE_ANCHOR, text)
         if not is_preceded_by_asciidoc_escape(text, match.start())
     )
     tokens.extend(
         match.group()
-        for match in ASCIIDOC_PASSTHROUGH.finditer(text)
+        for match in iter_asciidoc_passthroughs(text)
         if not is_preceded_by_asciidoc_escape(text, match.start())
     )
     return Counter(tokens)
@@ -1367,15 +1443,15 @@ def iter_asciidoc_highlights(text: str) -> Iterable[Highlight]:
         if is_preceded_by_asciidoc_escape(text, match.start()):
             continue
         yield Highlight(match.start(), match.end(), match.group(), kind="syntax")
-    for match in ASCIIDOC_XREF.finditer(text):
+    for match in iter_asciidoc_terminated(ASCIIDOC_XREF, text):
         if is_preceded_by_asciidoc_escape(text, match.start()):
             continue
         yield Highlight(match.start(), match.end(), match.group(), kind="syntax")
-    for match in ASCIIDOC_INLINE_ANCHOR.finditer(text):
+    for match in iter_asciidoc_terminated(ASCIIDOC_INLINE_ANCHOR, text):
         if is_preceded_by_asciidoc_escape(text, match.start()):
             continue
         yield Highlight(match.start(), match.end(), match.group(), kind="syntax")
-    for match in ASCIIDOC_PASSTHROUGH.finditer(text):
+    for match in iter_asciidoc_passthroughs(text):
         if is_preceded_by_asciidoc_escape(text, match.start()):
             continue
         yield Highlight(match.start(), match.end(), match.group(), kind="syntax")

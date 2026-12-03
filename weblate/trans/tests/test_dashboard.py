@@ -7,7 +7,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
-from django.test.utils import override_settings
+from django.db import connection
+from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 
 from weblate.accounts.models import Profile
@@ -15,6 +16,7 @@ from weblate.lang.models import Language
 from weblate.trans.models import Announcement, ComponentList, Project
 from weblate.trans.models.component import translation_prefetch_tasks
 from weblate.trans.tests.test_views import FixtureTestCase
+from weblate.trans.views.dashboard import get_visible_componentlists
 from weblate.utils.state import STATE_APPROVED
 
 if TYPE_CHECKING:
@@ -108,6 +110,46 @@ class DashboardTest(FixtureTestCase):
             response, reverse("component-list", kwargs={"name": "testcl"})
         )
         self.assertEqual(len(response.context["componentlists"]), 1)
+
+    def test_component_list_restricted(self) -> None:
+        restricted = self.create_po(
+            project=self.component.project, name="Restricted", restricted=True
+        )
+        clist = ComponentList.objects.create(name="RestrictedCL", slug="restrictedcl")
+        clist.components.add(restricted)
+
+        response = self.client.get(reverse("home"))
+        self.assertNotContains(response, "RestrictedCL")
+        self.assertEqual(len(response.context["all_componentlists"]), 0)
+
+        clist.components.add(self.component)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "RestrictedCL")
+        self.assertEqual(len(response.context["all_componentlists"]), 1)
+        self.assertGreater(restricted.stats.all, 0)
+        self.assertEqual(
+            response.context["all_componentlists"][0].stats.all,
+            self.component.stats.all,
+        )
+
+    def test_component_list_dashboard_stats_prefetch(self) -> None:
+        for index in range(3):
+            componentlist = ComponentList.objects.create(
+                name=f"List {index}", slug=f"list-{index}"
+            )
+            componentlist.components.add(self.component)
+
+        with CaptureQueriesContext(connection) as queries:
+            componentlists = get_visible_componentlists(self.user)
+
+        self.assertEqual(len(componentlists), 3)
+        self.assertIs(
+            componentlists[0].visible_components[0],
+            componentlists[1].visible_components[0],
+        )
+        # ruff: ignore[private-member-access]
+        through_table = ComponentList.components.through._meta.db_table
+        self.assertEqual(sum(through_table in query["sql"] for query in queries), 2)
 
     def test_component_list_ghost(self) -> None:
         new_component = self.create_po_new_base(

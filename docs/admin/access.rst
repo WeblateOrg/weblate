@@ -412,7 +412,8 @@ Blocking users
 
 If users misbehave in your project, you can block them from contributing.
 Blocked users cannot access the project or use their project permissions,
-including project administration permissions. Site superusers are exempt.
+including project administration permissions and permissions granted by teams
+limited to its components or component lists. Site superusers are exempt.
 
 Blocking preserves team memberships. Permissions granted by those memberships
 apply again when the block expires or is removed. Blocking does not cancel
@@ -735,6 +736,11 @@ the following rules:
   those languages. Project-wide, component-wide and global permissions from that
   team are not granted for that member.
 
+  Weblate blocks deleting a language that is the last language of a per-member
+  or invitation language limit, because an empty limit applies no additional
+  limit. Remove the language from the limit after reviewing the membership, or
+  add another language that will remain.
+
 Aggregate translation downloads apply these rules to each translation. Project,
 category, component, component-list, and workspace archives contain only
 components and languages for which the user has :guilabel:`Download translation file`
@@ -776,6 +782,11 @@ the same project.
   complete shared checkout. Grant this permission only to users trusted by the
   repository owner with that checkout. Ordinary translation permissions do not
   grant this administrative access.
+
+  Changing the component URL slug or category, or moving the component to
+  another project, additionally requires the :guilabel:`Edit project settings`
+  permission on its current project. Moving it requires that permission on
+  the destination project as well.
 
   Repository-wide VCS permissions protect explicit commit, push, reset, and
   update operations. They are not required for Weblate's normal background
@@ -981,7 +992,10 @@ when a history entry has a more specific resource scope.
 
 Original archives omit auxiliary files when their translation scope is not
 allowed. Auxiliary files without a translation scope require component-wide
-download and contributor identity permissions.
+download and contributor identity permissions. The REST API downloads of the
+:http:get:`monolingual base file </api/components/(string:project)/(string:component)/monolingual_base/>`
+and the :http:get:`template for new translations </api/components/(string:project)/(string:component)/new_template/>`
+apply the same rules in addition to the component-wide download permission.
 
 Configured add-ons retain their administrative search scope, just as they do
 for restricted components. Removing a configuring user's contributor identity
@@ -1072,6 +1086,10 @@ however, re-create them if you delete or rename them.
     .. versionadded:: 5.1
 
     Users who can create new projects.
+
+    .. versionchanged:: 2026.12.1
+
+       The team no longer grants access to existing projects.
 
     Default roles: `Add new projects`
 

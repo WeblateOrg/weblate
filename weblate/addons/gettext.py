@@ -51,6 +51,7 @@ from weblate.trans.file_format_params import (
 from weblate.utils.change_origin import get_acting_user
 from weblate.utils.commands import find_runtime_command, get_clean_env
 from weblate.utils.errors import report_error
+from weblate.utils.files import match_path_pattern
 from weblate.utils.site import get_site_url
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
 from weblate.vcs.base import RepositoryError
@@ -309,7 +310,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
                 path = component.get_validated_component_filename(name)
             except ValidationError:
                 continue
-            if path and os.path.exists(path):
+            if path and os.path.isfile(path):
                 yield path
 
     @classmethod
@@ -330,7 +331,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
             try:
                 if 'ALL_LINGUAS="' in Path(name).read_text(encoding="utf-8"):
                     return True
-            except UnicodeDecodeError:
+            except (OSError, UnicodeDecodeError):
                 continue
         return False
 
@@ -342,9 +343,14 @@ class UpdateConfigureAddon(GettextBaseAddon):
             .order_by("language_code")
         )
         expected = f'ALL_LINGUAS="{codes}"\n'
+        readable_paths: list[str] = []
         for path in paths:
-            with open(path, encoding="utf-8") as handle:
-                lines = handle.readlines()
+            try:
+                with open(path, encoding="utf-8") as handle:
+                    lines = handle.readlines()
+            except (OSError, UnicodeDecodeError):
+                continue
+            readable_paths.append(path)
 
             for i, line in enumerate(lines):
                 stripped = line.strip()
@@ -360,6 +366,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
             if added:
                 self.write_repo_file(path, "".join(lines))
 
+        paths[:] = readable_paths
         return added
 
     def _sync_linguas_for_translation(
@@ -1411,7 +1418,7 @@ class XgettextAddon(ExtractPotBaseAddon):
             result = any(path in watched_paths for path in changed)
         else:
             result = any(
-                PurePosixPath(path).match(pattern)
+                match_path_pattern(path, pattern)
                 for pattern in self.get_source_patterns()
                 for path in changed
             )
@@ -1437,7 +1444,7 @@ class XgettextAddon(ExtractPotBaseAddon):
                     os.sep, "/"
                 )
                 if not any(
-                    PurePosixPath(relative).match(pattern) for pattern in patterns
+                    match_path_pattern(relative, pattern) for pattern in patterns
                 ):
                     continue
                 try:
@@ -1824,6 +1831,7 @@ class DjangoAddon(ExtractPotBaseAddon):
             return False
         command = [
             sys.executable,
+            "-I",
             os.fspath(DJANGO_EXTRACT_RUNNER),
             "-d",
             domain,
@@ -1837,10 +1845,16 @@ class DjangoAddon(ExtractPotBaseAddon):
         )
         with tempfile.TemporaryDirectory(prefix="weblate-django-") as tempdir:
             locale_dir = Path(tempdir) / "locale"
-            env = {"WEBLATE_EXTRACT_LOCALE_PATH": os.fspath(locale_dir)}
+            env = {
+                "WEBLATE_EXTRACT_LOCALE_PATH": os.fspath(locale_dir),
+                "WEBLATE_EXTRACT_REPOSITORY_PATH": os.fspath(component.full_path),
+            }
             if (
                 self.run_process(
-                    component, command, env=env, cwd=os.fspath(component.full_path)
+                    component,
+                    command,
+                    env=env,
+                    cwd=os.fspath(DJANGO_EXTRACT_RUNNER.parent),
                 )
                 is None
             ):

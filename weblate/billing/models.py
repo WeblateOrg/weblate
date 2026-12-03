@@ -50,6 +50,7 @@ from weblate.trans.models import (
     Translation,
 )
 from weblate.trans.removal import get_current_removal_batch
+from weblate.trans.util import cleanup_repo_url
 from weblate.utils.change_origin import capture_change_origin, get_acting_user
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.html import format_html_join_comma, list_to_tuples
@@ -77,10 +78,15 @@ class LibreCheck:
         license_error=None,
         repository_url=None,
         file_format=None,
+        *,
+        project=None,
+        restricted_components=None,
     ) -> None:
         self.result = result
         self.message = message
+        self.project = project
         self.component = component
+        self.restricted_components = restricted_components
         self.alerts = alerts or []
         self.license_name = license_name
         self.license_error = license_error
@@ -1230,9 +1236,14 @@ class Billing(models.Model):
                     or reverse("settings", kwargs={"path": project.get_url_path()}),
                     project.web or gettext("Project website missing!"),
                 ),
+                project=project,
             )
             if project.access_control and not self.plan.change_access_control:
-                yield LibreCheck(False, gettext("Only public projects are allowed"))
+                yield LibreCheck(
+                    False,
+                    gettext("Only public projects are allowed"),
+                    project=project,
+                )
         components = (
             Component.objects.filter(project__in=self.all_projects)
             .defer_huge()
@@ -1253,12 +1264,14 @@ class Billing(models.Model):
         with suppress(TypeError):
             message %= component_count
         yield LibreCheck(component_count > 0, message)
-        if not self.plan.change_access_control and any(
-            component.restricted for component in components
-        ):
+        restricted_components = [
+            component for component in components if component.restricted
+        ]
+        if not self.plan.change_access_control and restricted_components:
             yield LibreCheck(
                 False,
                 gettext("Restricted components are not allowed by this billing plan."),
+                restricted_components=restricted_components,
             )
         for component in components:
             license_name = component.get_license_display()
@@ -1272,7 +1285,9 @@ class Billing(models.Model):
                 license_name = format_html(
                     '<a href="{0}">{1}</a>', component.license_url, license_name
                 )
-            repo_url = component.repo
+            # The checklist is visible to people who cannot view repository
+            # credentials, including unrelated users of public projects.
+            repo_url = cleanup_repo_url(component.repo)
             if repo_url.startswith("https://"):
                 repo_url = format_html('<a href="{0}">{0}</a>', repo_url)
             yield LibreCheck(

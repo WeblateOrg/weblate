@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, TypeGuard
 from uuid import uuid4
 
 from django.core.cache import cache
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.utils.translation import gettext
 
@@ -38,6 +39,22 @@ def checkout_needs_recovery(repository: Repository) -> TypeGuard[GitRepository]:
     )
 
 
+def validate_checkout_path(component: Component, original: Path) -> None:
+    """Ensure the checkout to replace is still the storage of the component."""
+    # The repository path was calculated before waiting for the repository lock
+    # and the component might have been moved meanwhile. Replacing the stale
+    # location could then follow symlinks from another checkout created there.
+    try:
+        # Resolves symlinks and refuses paths outside the VCS directory.
+        current = type(component).objects.get(pk=component.pk).full_path
+    except (ObjectDoesNotExist, ValueError):
+        current = None
+    if current != original.as_posix():
+        raise RepositoryError(
+            1, gettext("Invalid file path during repository recovery.")
+        )
+
+
 @contextmanager
 # Keep preparation, filesystem replacement, and the caller inside one rollback boundary.
 def recover_checkout(component: Component) -> Generator[bool]:
@@ -47,6 +64,7 @@ def recover_checkout(component: Component) -> Generator[bool]:
         yield False
         return
     original = Path(repository.path)
+    validate_checkout_path(component, original)
     recovery_root = get_repo_temp_dir(
         original.parent,
         temp_dir=data_path("repository-recovery") / str(component.pk),
@@ -74,6 +92,8 @@ def recover_checkout(component: Component) -> Generator[bool]:
         ):
             staged_path = Path(temporary) / "checkout"
             repository.stage_recovery_checkout(staged_path, original)
+            # Cloning takes time, verify again right before touching the path.
+            validate_checkout_path(component, original)
             if original.exists() or original.is_symlink():
                 original.rename(preserved)
                 moved = True

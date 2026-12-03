@@ -35,7 +35,7 @@ def _disable_expired_user(user: User) -> None:
             None,
             activity="token-removed",
             method="site",
-            actor=InternalBot.TEAM_ASSIGNMENT.get_user(),
+            membership_actor=InternalBot.TEAM_ASSIGNMENT.get_user(),
         )
         return
     # Use save() to create audit log entry
@@ -58,9 +58,10 @@ def disable_expired() -> None:
 
 @app.task(trail=False)
 def cleanup_invitations() -> None:
-    Invitation.objects.filter(
-        timestamp__lte=timezone.now() - timedelta(seconds=settings.AUTH_TOKEN_VALID)
-    ).delete()
+    if lifetime := settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD:
+        Invitation.objects.filter(
+            timestamp__lte=timezone.now() - timedelta(seconds=lifetime)
+        ).delete()
 
 
 @app.on_after_finalize.connect

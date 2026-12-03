@@ -339,6 +339,22 @@ class PermissionsTest(FixtureComponentTestCase):
         self.assertTrue(self.user.has_perm("project.add"))
         self.assertTrue(self.user.has_perm("workspace.add"))
 
+    def test_project_creators_do_not_access_private_projects(self) -> None:
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save(update_fields=["access_control"])
+        team = Group.objects.get(name="Project creators")
+        self.assertEqual(team.project_selection, SELECTION_MANUAL)
+        self.user.groups.add(team)
+        self.user.clear_permissions_cache()
+
+        self.assertTrue(self.user.has_perm("project.add"))
+        self.assertFalse(self.user.can_access_project(self.project))
+        self.assertNotIn(self.project, self.user.allowed_projects)
+        self.client.force_login(self.user)
+        self.assertEqual(
+            self.client.get(self.project.get_absolute_url()).status_code, 404
+        )
+
     def test_scoped_teams_do_not_grant_global_permissions(self) -> None:
         role = Role.objects.create(name="Scoped global permission")
         role.permissions.add(Permission.objects.get(codename="user.edit"))
@@ -762,6 +778,51 @@ class PermissionsTest(FixtureComponentTestCase):
         )
         self.assertFalse(self.user.has_perm("unit.edit", self.component))
         self.user.userblock_set.all().delete()
+
+    def test_user_block_component_team(self) -> None:
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save(update_fields=["access_control"])
+        translation = self.component.translation_set.get(language_code="cs")
+        component_list = ComponentList.objects.create(
+            name="Blocked components", slug="blocked-components"
+        )
+        component_list.components.add(self.component)
+        roles = Role.objects.filter(name__in=["Translate", "Manage repository"])
+
+        for scope in ("components", "componentlists"):
+            with self.subTest(scope=scope):
+                group = Group.objects.create(
+                    name=f"Limited to {scope}", language_selection=SELECTION_ALL
+                )
+                group.roles.set(roles)
+                if scope == "components":
+                    group.components.add(self.component)
+                else:
+                    group.componentlists.add(component_list)
+                self.user.groups.set([group])
+                self.user.userblock_set.all().delete()
+                self.user.clear_permissions_cache()
+                self.assertIn(self.component.pk, self.user.component_permissions)
+                self.assertTrue(self.user.has_perm("unit.edit", translation))
+                self.assertTrue(self.user.has_perm("vcs.reset", self.component))
+
+                # Block revokes component and component list grants as well
+                self.user.userblock_set.create(project=self.project)
+                self.user.clear_permissions_cache()
+                self.assertNotIn(self.component.pk, self.user.component_permissions)
+                self.assertFalse(self.user.has_perm("unit.edit", translation))
+                self.assertFalse(self.user.has_perm("vcs.reset", self.component))
+                self.assertFalse(
+                    Component.objects.filter_permission_scope(
+                        self.user, "unit.edit"
+                    ).exists()
+                )
+
+                # Team membership is preserved and applies again once unblocked
+                self.user.userblock_set.all().delete()
+                self.user.clear_permissions_cache()
+                self.assertTrue(self.user.has_perm("unit.edit", translation))
+                self.assertTrue(self.user.has_perm("vcs.reset", self.component))
 
     def test_having_perm_excludes_active_blocks(self) -> None:
         self.project.add_user(self.user, "Administration")

@@ -91,6 +91,7 @@ from weblate.vcs.base import (
     RepositoryInternalError,
     RepositoryRecoveryEvent,
     RepositoryRedirectError,
+    RepositorySymlinkError,
     RepositoryValidationError,
     is_possible_checkout_error,
     is_ssh_host_key_mismatch_error,
@@ -138,7 +139,10 @@ GITHUB_ENTERPRISE_SOCIAL_PROVIDERS = {
     "github-enterprise-team": "SOCIAL_AUTH_GITHUB_ENTERPRISE_TEAM_API_URL",
 }
 
-LOCK_ERROR = re.compile(r"Unable to create '([^']*\.git/[^']*\.lock)': File exists")
+# This is matched against complete command output, which includes text sent by
+# the remote. Keep a single unbounded repetition to avoid quadratic backtracking;
+# the lock location is validated by GitRepository.resolve_lock_path().
+LOCK_ERROR = re.compile(r"Unable to create '([^']*\.lock)': File exists")
 # Assume lock is stale after one hour
 LOCK_STALE_SECONDS = 3600
 TEMPORARY_BRANCHES = frozenset({"weblate-merge-tmp", "weblate-squash-tmp"})
@@ -976,12 +980,20 @@ class GitRepository(Repository):
     def should_retry_popen(cls, errormessage: str, *, cwd: str | None = None) -> bool:
         if cwd is None:
             return False
-        locks = LOCK_ERROR.findall(errormessage)
-        if locks and len(locks) == 1:
-            lock = Path(locks[0])
+        git_dir = Path(cwd) / ".git"
+        locks = []
+        for path in LOCK_ERROR.findall(errormessage):
+            if ".git/" not in path:
+                continue
+            lock = Path(path)
             if not lock.is_absolute():
                 lock = Path(cwd) / lock
-            return cls.cleanup_stale_lock(lock, Path(cwd) / ".git")
+            if cls.resolve_lock_path(lock, git_dir) is not None:
+                locks.append(lock)
+                if len(locks) > 1:
+                    return False
+        if len(locks) == 1:
+            return cls.cleanup_stale_lock(locks[0], git_dir)
         return False
 
     @classmethod
@@ -1525,13 +1537,19 @@ class GitRepository(Repository):
     def cleanup_interrupted_abort_lock(self, message: str) -> bool:
         if not self.lock.is_locked or not message:
             return False
-        lock_paths = LOCK_ERROR.findall(message)
+        git_dir = self.get_git_file_path("")
+        lock_paths = [
+            Path(lock)
+            for lock in LOCK_ERROR.findall(message)
+            if ".git/" in lock
+            and self.resolve_lock_path(Path(lock), git_dir) is not None
+        ]
         if len(lock_paths) != 1:
             return False
-        lock = Path(lock_paths[0])
+        lock = lock_paths[0]
         if not self.is_recoverable_abort_lock(lock):
             return False
-        if not self.cleanup_stale_lock(lock, self.get_git_file_path("")):
+        if not self.cleanup_stale_lock(lock, git_dir):
             return False
         self.add_breadcrumb(
             "cleanup interrupted git abort lock",
@@ -1926,7 +1944,7 @@ class GitRepository(Repository):
         for branch in self.list_branches():
             if branch != local_branch:
                 self.execute(
-                    ["branch", "--delete", "--force", branch], remote_op="none"
+                    ["branch", "--delete", "--force", "--", branch], remote_op="none"
                 )
         # Remove any tags
         for tag in self.execute(
@@ -2082,10 +2100,11 @@ class GitWithGerritRepository(GitRepository):
         if url is not None:
             if url.startswith("git@"):
                 return url.split(":")[-1].split("/")[0]
-            if url.startswith(("ssh://", "https://")) and "@" in url:
-                return url.split("//")[-1].split("@")[0]
             if url.startswith(("ssh://", "https://")):
-                return url.split("//")[-1].split("/")[1]
+                parsed = urlparse(url)
+                if parsed.username:
+                    return parsed.username
+                return parsed.path.split("/")[1]
             return ""
         return ""
 
@@ -2112,11 +2131,24 @@ class GitWithGerritRepository(GitRepository):
         self.config_update(
             ('remote "gerrit"', "fetch", self.get_gerrit_fetch_refspec(branch)),
             ('remote "gerrit"', "tagOpt", "--no-tags"),
+            ('remote "gerrit"', "pushurl", None),
+            ("gitreview", "usepushurl", "0"),
+            # Remote credentials are already in the validated URL. Clear a
+            # username that older versions may have stored with its password.
+            ("gitreview", "username", None),
         )
+
+    def validate_gitreview(self) -> None:
+        """Reject checkout configuration that could read outside the repository."""
+        try:
+            self.resolve_symlinks(".gitreview")
+        except RepositorySymlinkError as error:
+            raise RepositoryError(0, "Invalid .gitreview file") from error
 
     def push(self, branch: str, *, force: bool | None = None) -> None:
         target_branch = self.validate_review_target(branch or self.branch)
         if self.needs_push(branch):
+            self.validate_gitreview()
             self.configure_gerrit_target_branch(target_branch)
             try:
                 self.execute(
@@ -2137,12 +2169,16 @@ class GitWithGerritRepository(GitRepository):
                 ('remote "gerrit"', "url", push_url),
                 ('remote "gerrit"', "fetch", self.get_gerrit_fetch_refspec(branch)),
                 ('remote "gerrit"', "tagOpt", "--no-tags"),
+                ('remote "gerrit"', "pushurl", None),
                 ("gitreview", "username", gerrit_user),
+                ("gitreview", "usepushurl", "0"),
             )
         return (
             ('remote "gerrit"', "url", None),
             ('remote "gerrit"', "fetch", None),
             ('remote "gerrit"', "tagOpt", None),
+            ('remote "gerrit"', "pushurl", None),
+            ("gitreview", "usepushurl", "0"),
         )
 
 
@@ -2380,6 +2416,9 @@ class GitMergeRequestBase(GitRepository):
     REQUIRED_CONFIG: ClassVar[set[str]] = {"username", "token"}
     OPTIONAL_CONFIG: ClassVar[set[str]] = {"scheme"}
     fork_configuration_version: ClassVar[int | None] = None
+    supports_nested_slug: ClassVar[bool] = False
+    supports_nested_owner: ClassVar[bool] = False
+    allows_empty_owner: ClassVar[bool] = False
     direct_push_label: ClassVar[StrOrPromise] = gettext_lazy(
         "This will push changes to the upstream repository."
     )
@@ -2518,15 +2557,40 @@ class GitMergeRequestBase(GitRepository):
     def format_url(
         self, scheme: str, hostname: str, owner: str, slug: str, **extra: str
     ) -> str:
+        self.validate_repo_path(owner, slug)
+        # Clone URLs can already contain escapes; normalize once after validation.
+        owner = urllib.parse.unquote(owner)
+        slug = urllib.parse.unquote(slug)
         return self.API_TEMPLATE.format(
             host=hostname,
-            owner=owner,
-            slug=slug,
+            owner=urllib.parse.quote(owner, safe="/"),
+            slug=urllib.parse.quote(slug, safe="/"),
             owner_url=urllib.parse.quote_plus(owner),
             slug_url=urllib.parse.quote_plus(slug),
             scheme=scheme,
             **extra,
         )
+
+    @classmethod
+    def validate_repo_path(cls, owner: str, slug: str) -> None:
+        """Keep repository names inside their expected hosting API path."""
+        for value, nested, allow_empty in (
+            (owner, cls.supports_nested_owner, cls.allows_empty_owner),
+            (slug, cls.supports_nested_slug, False),
+        ):
+            if not value and allow_empty:
+                continue
+            if not value or (not nested and "/" in value):
+                raise RepositoryError(0, "Invalid repository path")
+            for segment in value.split("/"):
+                decoded = urllib.parse.unquote(segment)
+                if (
+                    not segment
+                    or decoded in {".", ".."}
+                    or any(char in decoded for char in "/\\?#;%:")
+                    or any(ord(char) < 32 or ord(char) == 127 for char in decoded)
+                ):
+                    raise RepositoryError(0, "Invalid repository path")
 
     @classmethod
     def validate_configuration(cls) -> list[str]:
@@ -2582,6 +2646,7 @@ class GitMergeRequestBase(GitRepository):
 
     def get_credentials(self) -> GitCredentials:
         scheme, username, password, host, owner, slug = self.parse_repo_url()
+        self.validate_repo_path(owner, slug)
         hostname = self.format_api_host(host).lower()
         credentials = self.get_credentials_by_hostname(hostname)
 
@@ -2734,7 +2799,7 @@ class GitMergeRequestBase(GitRepository):
         self.validate_pull_url()
         if self.component is not None and self.component.push:
             self.validate_push_url()
-        credentials = self.get_credentials()
+        credentials = self.get_credentials() if self.creates_merge_request() else None
         if not self.should_use_fork(branch):
             fork_remote = "origin"
             fork_branch = branch
@@ -2748,13 +2813,18 @@ class GitMergeRequestBase(GitRepository):
                 else (bool(branch) and branch != self.branch),
             )
         else:
+            if credentials is None:
+                raise RepositoryError(0, "Missing merge request credentials")
             fork_remote = credentials["username"]
             self.fork(credentials)
             fork_branch = self.get_fork_branch_name()
             self.push_to_fork(credentials, current_branch, fork_branch)
         if self.creates_merge_request():
             return self.create_pull_request(
-                credentials, current_branch, fork_remote, fork_branch
+                credentials or self.get_credentials(),
+                current_branch,
+                fork_remote,
+                fork_branch,
             )
         return None
 
@@ -3167,6 +3237,7 @@ class AzureDevOpsRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("Azure DevOps pull request")
     api_service_name: ClassVar[str] = "Azure DevOps"
     identifier: ClassVar[str] = "azure_devops"
+    supports_nested_owner: ClassVar[bool] = True
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/{owner}/_apis/git/repositories/{slug}"
     )
@@ -4479,6 +4550,7 @@ class GitLabRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("GitLab merge request")
     api_service_name: ClassVar[str] = "GitLab"
     identifier: ClassVar[str] = "gitlab"
+    supports_nested_slug: ClassVar[bool] = True
     fork_configuration_version: ClassVar[int | None] = 1
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/api/v4/projects/{owner_url}%2F{slug_url}"
@@ -4680,6 +4752,8 @@ class GitLabRepository(GitMergeRequestBase):
 
 
 class PagureRepository(GitMergeRequestBase):
+    supports_nested_slug: ClassVar[bool] = True
+    allows_empty_owner: ClassVar[bool] = True
     name: ClassVar[StrOrPromise] = gettext_lazy("Pagure merge request")
     api_service_name: ClassVar[str] = "Pagure"
     identifier: ClassVar[str] = "pagure"
@@ -4834,6 +4908,14 @@ class BitbucketServerRepository(GitMergeRequestBase):
     push_label: ClassVar[StrOrPromise] = gettext_lazy(
         "This will push changes and create a Bitbucket Data Center pull request."
     )
+
+    def parse_repo_url(
+        self, repo: str | None = None
+    ) -> tuple[str | None, str | None, str | None, str, str, str]:
+        scheme, username, password, host, owner, slug = super().parse_repo_url(repo)
+        if owner == "scm" and "/" in slug:
+            owner, slug = slug.split("/", 1)
+        return scheme, username, password, host, owner, slug
 
     def __init__(
         self,
@@ -5015,6 +5097,11 @@ class BitbucketCloudRepository(GitMergeRequestBase):
         "{scheme}://api.{host}/2.0/repositories/{owner}/{slug}"
     )
     REQUIRED_CONFIG: ClassVar[set[str]] = {"username", "token", "workspace"}
+
+    def format_api_host(self, host: str) -> str:
+        if host.lower() == "ssh.bitbucket.org":
+            return "bitbucket.org"
+        return host
 
     def get_credentials(self) -> GitCredentials:
         """Return credentials for Bitbucket Cloud."""

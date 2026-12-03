@@ -73,6 +73,14 @@ check
 ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-base.py"
 check
 
+# Seed site-wide team selection and membership before its scope is narrowed.
+semver_compare "2026.10" "<=" "$1" && semver_compare "$1" "<" "2026.12.1"
+project_creators_migrate=$?
+if [ "$project_creators_migrate" -eq 0 ]; then
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-project-creators.py"
+    check
+fi
+
 # Add stale comment removal add-on for cleanup settings migration test
 # This migration is already applied when migrating from 2026.5 or newer.
 semver_compare "$1" "<" "2026.5"
@@ -482,5 +490,9 @@ fi
 
 if [ "$editable_roles_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-editable-roles.py"
+    check
+fi
+if [ "$project_creators_migrate" -eq 0 ]; then
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-project-creators.py"
     check
 fi

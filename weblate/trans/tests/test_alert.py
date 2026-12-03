@@ -40,7 +40,12 @@ from weblate.trans.alerts.base import AlertSeverity, MultiAlert
 from weblate.trans.alerts.config import BrokenBrowserURL
 from weblate.trans.alerts.files import DuplicateString
 from weblate.trans.alerts.registry import update_alerts
-from weblate.trans.alerts.vcs import PushFailure, RepositoryErrorAlert, UpdateFailure
+from weblate.trans.alerts.vcs import (
+    REPOSITORY_DIVERGENCE_ALERTS,
+    PushFailure,
+    RepositoryErrorAlert,
+    UpdateFailure,
+)
 from weblate.trans.diagnostics import DIAGNOSTICS_LINK_LIMIT, get_diagnostics_context
 from weblate.trans.models import (
     Category,
@@ -52,10 +57,11 @@ from weblate.trans.models import (
     Unit,
 )
 from weblate.trans.models.alert import Alert
-from weblate.trans.tasks import update_repository_alerts
+from weblate.trans.tasks import repository_alerts, update_repository_alerts
 from weblate.trans.templatetags.translations import project_alerts
 from weblate.trans.tests.test_views import ReusableViewTestCase, ViewTestCase
 from weblate.trans.tests.utils import create_test_addon, get_test_actor
+from weblate.utils.change_origin import acting_user_context
 from weblate.utils.docs import get_doc_url
 from weblate.utils.stats import ProjectLanguage
 from weblate.utils.tests.network import mock_dns
@@ -65,7 +71,7 @@ from weblate.vcs.base import (
     RepositoryInternalError,
     RepositoryStructuredError,
 )
-from weblate.vcs.git import GitRepository, SubversionRepository
+from weblate.vcs.git import GitRepository, LocalRepository, SubversionRepository
 from weblate.vcs.github import GitHubAppCredentials
 from weblate.vcs.mercurial import HgRepository
 from weblate.workspaces.models import Workspace
@@ -1095,6 +1101,44 @@ class AlertTest(ReusableViewTestCase):
             )
             self.assertEqual(tracked_outgoing.call_count, 2)
 
+    def test_repository_divergence_alerts_clear_on_switch_to_local(self) -> None:
+        component = self.component
+        linked = self.create_link_existing()
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.add_alert(name)
+        alerts = Alert.objects.filter(
+            component__in=[component, linked], name__in=REPOSITORY_DIVERGENCE_ALERTS
+        )
+        self.assertEqual(alerts.count(), 4)
+
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            acting_user_context(self.user),
+        ):
+            component.vcs = "local"
+            component.repo = "local:"
+            component.save(update_fields=["vcs", "repo"])
+
+        self.assertFalse(alerts.exists())
+
+    def test_repository_divergence_check_clears_stale_local_alerts(self) -> None:
+        component = self.component
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.add_alert(name)
+        Component.objects.filter(pk=component.pk).update(vcs="local", repo="local:")
+
+        with (
+            patch.object(LocalRepository, "count_missing") as count_missing,
+            patch.object(LocalRepository, "count_outgoing") as count_outgoing,
+        ):
+            repository_alerts(threshold=0)
+
+        count_missing.assert_not_called()
+        count_outgoing.assert_not_called()
+        self.assertFalse(
+            component.alert_set.filter(name__in=REPOSITORY_DIVERGENCE_ALERTS).exists()
+        )
+
     def test_linked_repository_diagnostic_counts_require_owner_permission(self) -> None:
         linked = self.create_link_existing()
         self.component.add_alert(
@@ -1666,6 +1710,55 @@ class AlertTest(ReusableViewTestCase):
         self.update_component_alerts(component)
 
         self.assertFalse(component.alert_set.filter(name="DuplicateFilemask").exists())
+
+    def test_duplicate_mask_hides_inaccessible_translations(self) -> None:
+        component = self.component
+        restricted = self.create_link_existing(
+            name="Restricted duplicate", slug="restricted-duplicate", restricted=True
+        )
+        private = self.create_link_existing(
+            name="Private duplicate",
+            slug="private-duplicate",
+            project=self.create_project(
+                name="Hidden peers",
+                slug="hidden-peers",
+                access_control=Project.ACCESS_PRIVATE,
+            ),
+        )
+        hidden_filename = "embargo-only.po"
+        Translation.objects.filter(
+            component__in=(restricted, private), language_code="cs"
+        ).update(filename=hidden_filename)
+        self.update_component_alerts(component)
+        self.user.clear_permissions_cache()
+        alert = component.alert_set.get(name="DuplicateFilemask")
+        self.assertIn(hidden_filename, alert.details["duplicates"])
+        visible_url = component.translation_set.get(
+            language_code="de"
+        ).get_absolute_url()
+        hidden_urls = [
+            linked.translation_set.get(language_code="cs").get_absolute_url()
+            for linked in (restricted, private)
+        ]
+
+        for content in (
+            alert.render(self.user),
+            self.client.get(component.get_absolute_url()).content.decode(),
+        ):
+            self.assertIn("The following files were found multiple times", content)
+            self.assertIn(visible_url, content)
+            self.assertNotIn(private.project.name, content)
+            self.assertNotIn(hidden_filename, content)
+            for linked, url in zip((restricted, private), hidden_urls, strict=True):
+                self.assertNotIn(url, content)
+                self.assertNotIn(linked.name, content)
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        content = alert.render(self.user)
+        self.assertIn(hidden_filename, content)
+        for url in (visible_url, *hidden_urls):
+            self.assertIn(url, content)
 
     def test_inexistent_files_reject_symlinked_auxiliary_file(self) -> None:
         with tempfile.NamedTemporaryFile(delete=False) as handle:

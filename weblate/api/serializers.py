@@ -93,6 +93,7 @@ from weblate.trans.inherited_settings import (
     INHERITABLE_COMPONENT_SETTINGS,
     apply_create_inheritance_defaults,
 )
+from weblate.trans.mixins import RepositoryPathError
 from weblate.trans.models import (
     Alert,
     Announcement,
@@ -550,6 +551,8 @@ if TYPE_CHECKING:
 
 _MT = TypeVar("_MT", bound=Model)  # Model Type
 
+MAX_COMPONENT_REFERENCES = 100
+
 
 @dataclass
 class ComponentReference:
@@ -618,6 +621,11 @@ class ComponentReferenceField(serializers.CharField):
 
 class ComponentReferenceListField(serializers.ListField):
     child = ComponentReferenceField()
+
+    def __init__(self, **kwargs) -> None:
+        # Each reference requires a lookup and permission check.
+        kwargs.setdefault("max_length", MAX_COMPONENT_REFERENCES)
+        super().__init__(**kwargs)
 
     def get_value(self, dictionary):
         if hasattr(dictionary, "getlist"):
@@ -2638,9 +2646,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
         self, component: Component
     ) -> Generator[None, None, None]:
         """Clean up a checkout created by failed remote repository validation."""
-        parent = component.category or component.project
-        path = os.path.join(parent.full_path, component.slug)
-        with component.repository.lock.hold_before_recovery():
+        try:
+            parent = component.category or component.project
+            path = os.path.join(parent.full_path, component.slug)
+            repository = component.repository
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
+        with repository.lock.hold_before_recovery():
             existed = os.path.lexists(path) or self.repository_path_is_owned(component)
             try:
                 yield
@@ -2666,6 +2680,14 @@ class ComponentSerializer(RemovableSerializer[Component]):
         self, attrs, instance: Component, docfile, zipfile
     ) -> None:
         instance.clean_unique_together()
+        try:
+            # Resolve before tracking the upload so cleanup cannot fail on this path.
+            # ruff: ignore[useless-expression]
+            instance.full_path
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
         self.track_uploaded_repository(instance)
 
         if docfile is not None:
@@ -2780,6 +2802,21 @@ class ComponentSerializer(RemovableSerializer[Component]):
                 data["from_component"],
                 "from_component",
             )
+            if source_component.linked_component_id is not None:
+                try:
+                    owner = validate_repository_link(
+                        self.context["request"].user, source_component.repo
+                    )
+                except DjangoValidationError:
+                    owner = None
+                if owner is None or owner.pk != source_component.linked_component_id:
+                    raise serializers.ValidationError(
+                        {
+                            "from_component": (
+                                "You do not have permission to use this component."
+                            )
+                        }
+                    )
             self.populate_from_component_input_defaults(data, source_component)
         # Provide a reasonable default
         if "manage_units" not in data and data.get("template") and not self.partial:
@@ -2990,6 +3027,14 @@ class ComponentSerializer(RemovableSerializer[Component]):
     def validate_local_from_component_instance(
         instance: Component, source_component: Component
     ) -> None:
+        try:
+            # This creation path skips model validation and its path check.
+            # ruff: ignore[useless-expression]
+            instance.full_path
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
         instance.clean_model_settings()
         validation_instance = copy(instance)
         validation_instance.linked_component = source_component
@@ -4680,6 +4725,9 @@ class CategorySerializer(RemovableSerializer[Category]):
     def validate(self, attrs):
         # Call model validation here, DRF does not do that
         if self.instance:
+            project = attrs.get("project")
+            if project is not None and project.pk != self.instance.project_id:
+                check_session_sensitive_verification(self.context.get("request"))
             instance = copy(self.instance)
             for key, value in attrs.items():
                 setattr(instance, key, value)
@@ -4712,10 +4760,8 @@ class CategorySerializer(RemovableSerializer[Category]):
         result = super().to_internal_value(data)
 
         # Add missing project context
-        if "project" in self._context:
+        if self.instance is None and "project" in self._context:
             result["project"] = self._context["project"]
-        elif self.instance:
-            result["project"] = self.instance.project
 
         # Workaround for https://github.com/encode/django-rest-framework/issues/7489
         if "category" not in result and not self.partial:
@@ -4842,6 +4888,11 @@ def filter_alert_details(
             for key, value in details.items()
             if key not in REPOSITORY_DIVERGENCE_DETAILS
         }
+    if name == "DuplicateFilemask" and (user is None or not user.is_superuser):
+        # A visible component can have duplicate filenames only in hidden
+        # linked components. The HTML alert resolves them for each viewer,
+        # while stored API details have no such access scope.
+        return {**details, "duplicates": []}
     if name != "ConflictingRepositorySetup":
         return details
 
@@ -5146,7 +5197,7 @@ class ChangeSerializer(RemovableSerializer[Change]):
                 else details.get("alert")
             )
             if (
-                alert_name == "ConflictingRepositorySetup"
+                alert_name in {"ConflictingRepositorySetup", "DuplicateFilemask"}
                 or alert_name in REPOSITORY_DIVERGENCE_ALERTS
             ):
                 details = deepcopy(details)
@@ -5322,6 +5373,27 @@ class AddonSerializer(serializers.ModelSerializer[Addon]):
     )
     configuration = serializers.JSONField(required=False)
 
+    def to_representation(self, instance: Addon):
+        result = super().to_representation(instance)
+        request = self.context.get("request")
+        if (
+            request is not None
+            and instance.is_valid
+            and instance.addon.verify_configuration
+            and isinstance(
+                getattr(request, "successful_authenticator", None),
+                SessionAuthentication,
+            )
+            and not has_recent_sensitive_verification(request)
+        ):
+            public_fields = instance.addon.get_public_configuration_fields()
+            result["configuration"] = {
+                key: value
+                for key, value in result["configuration"].items()
+                if key in public_fields
+            }
+        return result
+
     class Meta:
         model = Addon
         fields = (
@@ -5383,6 +5455,11 @@ class AddonSerializer(serializers.ModelSerializer[Addon]):
             raise serializers.ValidationError(
                 {"name": f"Add-on not found: {name}"}
             ) from error
+
+        if addon_class.verify_configuration and (
+            not instance or "configuration" in attrs
+        ):
+            check_session_sensitive_verification(self.context.get("request"))
 
         # Don't allow duplicate add-ons
         addon = instance.addon if instance else addon_class(Addon())

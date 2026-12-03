@@ -675,6 +675,11 @@ Generic settings
       * :ref:`production-site`
       * :setting:`SITE_DOMAIN`
 
+.. envvar:: WEBLATE_INACTIVE_ACCOUNT_EXPIRY
+
+   Configures :setting:`INACTIVE_ACCOUNT_EXPIRY` in days. The default of ``0``
+   disables automatic account removal.
+
 .. envvar:: WEBLATE_ADMIN_NAME
 .. envvar:: WEBLATE_ADMIN_EMAIL
 
@@ -1705,6 +1710,12 @@ Generic settings
 
    Configures :setting:`PROJECT_BACKUP_IMPORT_MAX_MEMBERS`.
 
+.. envvar:: WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+
+   Configures :setting:`PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`.
+
+   The value is in bytes.
+
 .. envvar:: WEBLATE_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
 
    .. versionadded:: 2026.5
@@ -1898,6 +1909,13 @@ Authentication settings
 .. hint::
 
    The e-mail based authentication is turned on unless disabled by :envvar:`WEBLATE_NO_EMAIL_AUTH`.
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
+
+   Sets :setting:`SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD` in seconds.
+   The default is ``172800`` (two days). Set it to ``0`` to disable expiry.
+   When this variable is absent, Docker also accepts ``WEBLATE_AUTH_TOKEN_VALID``
+   as a fallback for upgrades.
 
 LDAP
 ~~~~
@@ -2653,7 +2671,10 @@ To enable support for Sentry, set following:
 
 .. envvar:: SENTRY_MONITOR_BEAT_TASKS
 
-    Whether to monitor Celery Beat tasks with Sentry, defaults to ``True``.
+    Selects which Celery Beat tasks to monitor with Sentry. Use ``none``,
+    ``heartbeat`` (default), or ``all``. Existing ``true``, ``yes``, and ``1``
+    values select ``all``. Existing ``false``, ``no``, ``0``, and empty values
+    select ``none``. See :setting:`SENTRY_MONITOR_BEAT_TASKS`.
 
 .. envvar:: SENTRY_TRACES_SAMPLE_RATE
 

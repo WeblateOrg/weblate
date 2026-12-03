@@ -278,7 +278,7 @@ C_SHARP_MATCH = re.compile(
         (?P<format>
             :                           # ':' identifier
             ((
-                [a-zA-Z0#.,\s]*         # type
+                [a-zA-Z0#.,\s]*+        # type
                 (?:\d+)?                # numerical
             ))?
         )?
@@ -292,7 +292,7 @@ JAVA_MATCH = re.compile(
         %((?![\s])                     # initial % (no space after)
           (?:(?P<ord>\d+)\$)?          # variable order, like %1$s
     (?P<fullvar>
-        [-.#+0,(]*                     # flags
+        [-.#+0,(]*+                    # flags
         (?:\d+)?                       # width
         (?:\.\d+)?                     # precision
         (?P<type>
@@ -307,7 +307,7 @@ JAVA_MESSAGE_MATCH = re.compile(
     r"""
     {                                   # initial {
         (?P<arg>\d+)                    # variable order
-        \s*
+        \s*+                            # Do not retry the same spaces in the final group
         (
         ,\s*(?P<format>[a-z]+)          # format type
         (,\s*(?P<style>\S+))?            # format style

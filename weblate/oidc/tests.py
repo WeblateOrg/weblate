@@ -25,9 +25,11 @@ from bs4 import BeautifulSoup, Tag
 from django.apps import apps
 from django.conf import settings
 from django.contrib.sessions.models import Session
+from django.http import QueryDict
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import MAX_URL_REDIRECT_LENGTH
 from django_otp.oath import totp
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
@@ -1470,6 +1472,36 @@ class OIDCProviderTest(TestCase):
         self.assertEqual(form["max_age"].value(), "60")
         self.assertEqual(form["resource"].value(), " ".join(params["resource"]))
 
+    def test_authorization_post_oversized(self) -> None:
+        self.application.skip_authorization = False
+        self.application.save()
+        resource = "a " * MAX_URL_REDIRECT_LENGTH
+        for authenticated, consent in product((False, True), repeat=2):
+            with (
+                self.subTest(authenticated=authenticated, consent=consent),
+                patch.object(QueryDict, "urlencode") as urlencode_mock,
+            ):
+                self.client.logout()
+                if authenticated:
+                    self.client.force_login(self.user)
+                params = {**self.params, "resource": resource}
+                if consent:
+                    params.update({"weblate_consent": "1", "allow": "Authorize"})
+                response = self.client.post(self.authorize_url, params)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response["Content-Type"], "text/plain")
+                urlencode_mock.assert_not_called()
+                self.assertFalse(Grant.objects.filter(user=self.user).exists())
+
+        # Percent-encoding can expand a short Unicode value past the URL limit.
+        self.client.logout()
+        response = self.client.post(
+            self.authorize_url,
+            {**self.params, "resource": "é" * (MAX_URL_REDIRECT_LENGTH // 4)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response["Content-Type"], "text/plain")
+
     def test_authorization_post_freshness(self) -> None:
         for params in ({"prompt": "login"}, {"max_age": "0"}, {"max_age": "60"}):
             with self.subTest(params=params):
@@ -2064,12 +2096,17 @@ class OIDCProviderTest(TestCase):
 
     def test_admin_only(self) -> None:
         self.client.force_login(self.user)
-        response = self.client.get(reverse("admin:oauth2_provider_application_add"))
+        url = reverse("admin:oauth2_provider_application_add")
+        response = self.client.get(url)
         self.assertEqual(response.status_code, 302)
         self.user.is_superuser = True
         self.user.save()
-        response = self.client.get(reverse("admin:oauth2_provider_application_add"))
-        self.assertEqual(response.status_code, 200)
+        response = self.client.get(url)
+        self.assertEqual(
+            urlsplit(response["Location"]).path, reverse("first-factor-verify")
+        )
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, url)
         for path in ("applications/register/", "register/", "logout/", "introspect/"):
             self.assertEqual(self.client.get(f"/oidc/{path}").status_code, 404)
 

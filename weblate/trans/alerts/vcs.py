@@ -97,6 +97,14 @@ class RepositoryDivergenceAlert(RepositoryAlert):
         super().__init__(instance)
 
     @classmethod
+    def is_relevant(cls, component: Component) -> bool:
+        return not component.effective_repo_component.is_repo_local
+
+    @classmethod
+    def check_component(cls, component: Component) -> bool | None:
+        return None if cls.is_relevant(component) else False
+
+    @classmethod
     def get_dismissal_context(cls, component: Component, details: dict) -> dict:
         return super().get_dismissal_context(
             component,

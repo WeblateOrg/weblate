@@ -832,10 +832,12 @@ class _FluentInnerHTMLCheck:
                 # missing-semicolon-after-character-reference
                 # We treat this as an unintended expansion on the user's part.
                 raise _HTMLUnexpectedCharacterReferenceError(sequence)
-            if closes_with_semicolon and expanded[-1] == ";":
-                # Failed to expand at all (e.g. for the parse error
-                # unknown-named-character-reference), or expanded earlier than
-                # the intended ";".
+            if closes_with_semicolon and (not expanded or expanded[-1] == ";"):
+                # Expanded to nothing (html.unescape drops the control and
+                # noncharacter code points, e.g. for the parse error
+                # control-character-reference), failed to expand at all (e.g.
+                # for the parse error unknown-named-character-reference), or
+                # expanded earlier than the intended ";".
                 #
                 # We treat this as the user trying to do an expansion that
                 # fails.

@@ -150,6 +150,67 @@ def resolve_private_example(host, *args, **kwargs):
     return [(0, 0, 0, "", (address, 443))]
 
 
+class BackupJsonLimitTest(SimpleTestCase):
+    @staticmethod
+    def make_archive(payloads: dict[str, bytes]) -> ZipFile:
+        buffer = BytesIO()
+        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+            for name, payload in payloads.items():
+                archive.writestr(name, payload)
+        buffer.seek(0)
+        return ZipFile(buffer)
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=1024)
+    def test_many_small_values_rejected_before_json_load(self) -> None:
+        for value in (b"{}", b'{"key":0}'):
+            with (
+                self.subTest(value=value),
+                self.make_archive(
+                    {"weblate-backup.json": b"[" + (value + b",") * 100}
+                ) as archive,
+                patch("weblate.trans.backups.json.load") as load,
+                self.assertRaisesRegex(ValueError, "exceeds the memory limit"),
+            ):
+                ProjectBackup().load_json(archive, "weblate-backup.json")
+            load.assert_not_called()
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=30_000)
+    def test_string_punctuation_does_not_count(self) -> None:
+        values = ["[{," * 1000, '"[{,']
+        for encoding in ("utf-8", "utf-16", "utf-32"):
+            with self.subTest(encoding=encoding):
+                payload = json.dumps(values).encode(encoding)
+                with self.make_archive({"weblate-backup.json": payload}) as archive:
+                    self.assertEqual(
+                        ProjectBackup().load_json(archive, "weblate-backup.json"),
+                        values,
+                    )
+
+    def test_escaped_quote_at_chunk_boundary(self) -> None:
+        # The backslash is the final byte of the first 1 MiB read after the
+        # four-byte encoding probe; the escaped quote begins the next chunk.
+        value = "x" * (1024 * 1024 + 1) + '"[{,'
+        payload = json.dumps([value]).encode()
+        with (
+            override_settings(
+                PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=2 * len(payload) + 128
+            ),
+            self.make_archive({"weblate-backup.json": payload}) as archive,
+        ):
+            self.assertEqual(
+                ProjectBackup().load_json(archive, "weblate-backup.json"),
+                [value],
+            )
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=800)
+    def test_budget_shared_by_backup_members(self) -> None:
+        with self.make_archive({"a.json": b"[{},{}]", "b.json": b"[{},{}]"}) as archive:
+            backup = ProjectBackup()
+            self.assertEqual(backup.load_json(archive, "a.json"), [{}, {}])
+            with self.assertRaisesRegex(ValueError, "exceeds the memory limit"):
+                backup.load_json(archive, "b.json")
+
+
 class BackupSettingCoverageTest(SimpleTestCase):
     def test_backup_setting_coverage(self) -> None:
         """Ensure newly introduced editable settings are not silently omitted."""
@@ -287,16 +348,18 @@ class BackupErrorFormattingTest(SimpleTestCase):
         backup = ProjectBackup()
         backup.skipped_components = ["missing"]
         backup.renamed_teams = [("Legacy", "Legacy (2)")]
+        backup.skipped_teams = ["Limited"]
         self.assertEqual(
             backup.get_restore_warnings(),
             [
                 "Component missing was skipped because its linked repository is unavailable.",
                 "Team Legacy was renamed to Legacy (2) because its name was already in use.",
+                "Team Limited was skipped because none of its components were restored.",
             ],
         )
 
 
-class BackupsTest(ReusableViewTestCase):
+class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods]
     CREATE_GLOSSARIES: bool = True
 
     def setUp(self) -> None:
@@ -866,6 +929,33 @@ class BackupsTest(ReusableViewTestCase):
             self.assertEqual(vote.user_id, get_anonymous().pk)
             self.assertEqual(vote.value, 1)
 
+    def test_restore_metadata_duplicate_suggestion_targets(self) -> None:
+        unit = self.component.source_translation.unit_set.order_by("pk")[0]
+        backup = self.metadata_backup([unit])
+        unit.import_data["suggestions"] = [
+            {
+                "target": "Duplicate restored suggestion",
+                "user": self.user.username,
+                "votes": votes,
+            }
+            for votes in (
+                [{"user": self.user.username, "value": 1}],
+                [],
+                [{"user": self.user.username, "value": -1}],
+            )
+        ]
+        backup.restore_unit_metadata([unit])
+        suggestions = Suggestion.objects.filter(
+            unit=unit, target="Duplicate restored suggestion"
+        ).order_by("pk")
+        self.assertEqual(
+            [
+                list(suggestion.vote_set.values_list("user_id", "value"))
+                for suggestion in suggestions
+            ],
+            [[(self.user.pk, 1)], [], [(self.user.pk, -1)]],
+        )
+
     def test_restore_metadata_failure_rolls_back_units(self) -> None:
         units = [
             Unit(
@@ -1218,21 +1308,31 @@ class BackupsTest(ReusableViewTestCase):
                     for warning in restore.get_restore_warnings()
                     if "restored as public" in warning
                 ]
+                project_warnings = [
+                    warning
+                    for warning in restore.get_restore_warnings()
+                    if "Project access changed" in warning
+                ]
                 if made_public:
                     self.assertEqual(len(public_warnings), 1)
                     self.assertIn(self.component.slug, public_warnings[0])
+                    self.assertEqual(len(project_warnings), 1)
+                    self.assertIn("from Private to Public", project_warnings[0])
                     self.assertEqual(
                         Client().get(component.get_absolute_url()).status_code, 200
                     )
                 else:
                     self.assertEqual(public_warnings, [])
+                    self.assertEqual(project_warnings, [])
                 # Reusing the restore must not mutate input flags or retain old warnings.
                 self.assertIn(self.component.slug, restore.get_restricted_components())
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_import_preview_warns_before_exposing_restricted_components(self) -> None:
         Project.objects.filter(pk=self.project.pk).update(
-            use_shared_tm=False, contribute_shared_tm=False
+            access_control=Project.ACCESS_PUBLIC,
+            use_shared_tm=False,
+            contribute_shared_tm=False,
         )
         Component.objects.filter(pk=self.component.pk).update(restricted=True)
         self.project.refresh_from_db()
@@ -1255,6 +1355,25 @@ class BackupsTest(ReusableViewTestCase):
         self.assertEqual(Project.objects.filter(workspace=billing.workspace).count(), 0)
         # The notice remains accurate if a different workspace is selected below it.
         self.assertContains(response, "If the selected workspace")
+        self.assertNotContains(response, "this project will be publicly accessible")
+
+        result = import_project_backup(
+            "Restored public project",
+            "restored-public-project",
+            self.user.id,
+            self.client.session["import_project"],
+            billing_id=billing.pk,
+            workspace_id=str(billing.workspace_id),
+        )
+        self.assertEqual(
+            result["warnings"],
+            [
+                (
+                    f"Restricted component {self.component.slug} was restored as public "
+                    "because the target workspace's billing plan requires public content."
+                )
+            ],
+        )
 
     def test_download_uses_configured_static_storage(self) -> None:
         storage = MagicMock()
@@ -4158,6 +4277,46 @@ class BackupsTest(ReusableViewTestCase):
         ):
             ProjectBackup(filename).validate()
 
+    def test_restore_allows_backend_repository_link(self) -> None:
+        filename = self.write_tampered_component_backup(
+            component_updates={"vcs": "mercurial"},
+            repo="weblate://missing-project/missing-component",
+        )
+        with remove_file_after(filename):
+            ProjectBackup(filename).validate()
+
+    def test_restore_rejects_backend_local_path_urls(self) -> None:
+        for url in (
+            "weblate://project/component/../../../repo",
+            "HTTPS://public.example/../../repo",
+        ):
+            with self.subTest(url=url):
+                filename = self.write_tampered_component_backup(
+                    component_updates={"vcs": "mercurial"},
+                    repo="https://public.example/repo",
+                    push=url,
+                )
+                with (
+                    remove_file_after(filename),
+                    override_settings(
+                        VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
+                    ),
+                    patch(
+                        "weblate.utils.outbound.socket.getaddrinfo",
+                        side_effect=resolve_private_example,
+                    ),
+                    self.assertRaises(ValidationError) as error,
+                ):
+                    ProjectBackup(filename).validate()
+                self.assertEqual(
+                    error.exception.message_dict,
+                    {
+                        "push": [
+                            "Could not validate repository URL: Could not parse URL."
+                        ]
+                    },
+                )
+
     def test_restore_rejects_invalid_revision_before_project_creation(self) -> None:
         for field in ("local_revision", "remote_revision"):
             with self.subTest(field=field):
@@ -4464,6 +4623,64 @@ class BackupsTest(ReusableViewTestCase):
         self.assertIn(
             f"<code>{self.component.slug}</code>",
             history_data["change_details_fields"][-1]["content"],
+        )
+
+    def test_restore_skips_team_limited_to_skipped_components(self) -> None:
+        victim_project = Project.objects.create(name="Victim", slug="victim")
+        victim_component = self.create_po(project=victim_project, name="Victim")
+        glossary = self.project.component_set.get(slug="glossary")
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        role = Role.objects.get(name="Administration")
+        limited = Group.objects.create(name="Limited", defining_project=self.project)
+        partial = Group.objects.create(name="Partial", defining_project=self.project)
+        builtin = self.project.defined_groups.get(name="Translate", internal=True)
+        for team in (limited, partial, builtin):
+            team.projects.add(self.project)
+            team.roles.set([role])
+            team.components.add(self.component)
+            team.user_set.add(self.user)
+            team.autogroup_set.create(match="^.*@example.org$")
+        partial.components.add(glossary)
+        temp_name = self.write_tampered_component_backup(
+            repo=victim_component.get_repo_link_url()
+        )
+
+        with remove_file_after(temp_name):
+            restore = ProjectBackup(temp_name)
+            restore.validate()
+            restored = restore.restore(
+                project_name="Limited restore",
+                project_slug="limited-restore",
+                user=self.anotheruser,
+            )
+
+        self.assertEqual(restore.skipped_components, [self.component.slug])
+        self.assertEqual(restore.skipped_teams, ["Translate", "Limited"])
+        self.assertIn(
+            "Team Limited was skipped because none of its components were restored.",
+            restore.get_restore_warnings(),
+        )
+        # A team without components grants its roles on the whole project.
+        self.assertFalse(restored.defined_groups.filter(name="Limited").exists())
+        restored_builtin = restored.defined_groups.get(name="Translate")
+        self.assertEqual(
+            list(restored_builtin.roles.values_list("name", flat=True)), ["Translate"]
+        )
+        self.assertFalse(restored_builtin.autogroup_set.exists())
+        self.assertFalse(restored_builtin.user_set.filter(pk=self.user.pk).exists())
+        restored_partial = restored.defined_groups.get(name="Partial")
+        self.assertEqual(
+            list(restored_partial.components.all()),
+            [restored.component_set.get(slug="glossary")],
+        )
+        self.assertEqual(
+            set(
+                Invitation.objects.filter(
+                    user=self.user, group__defining_project=restored
+                ).values_list("group__name", flat=True)
+            ),
+            {"Partial"},
         )
 
     def test_restore_skips_missing_linked_component(self) -> None:
@@ -5182,6 +5399,46 @@ class BackupsTest(ReusableViewTestCase):
             self.assertEqual(repository.get_config("paths", "default"), component.repo)
 
     @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
+    def test_restore_mercurial_requires_does_not_load_extensions(self) -> None:
+        original = self.create_po(
+            vcs="mercurial", name="Mercurial", project=self.project
+        )
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+
+        for filename in ("requires", "store/requires"):
+            with (
+                self.subTest(filename=filename),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                requires_name = f"vcs/mercurial/.hg/{filename}"
+                archive = Path(temporary) / "backup.zip"
+                with (
+                    ZipFile(backup.filename) as source_zip,
+                    ZipFile(archive, "w") as target_zip,
+                ):
+                    self.assertIn(requires_name, source_zip.namelist())
+                    for info in source_zip.infolist():
+                        data = source_zip.read(info.filename)
+                        if info.filename == requires_name:
+                            data += b"largefiles\n"
+                        target_zip.writestr(copy(info), data)
+
+                restore = ProjectBackup(archive.as_posix())
+                restore.validate()
+                restored = restore.restore(
+                    project_name=f"Restored {filename}",
+                    project_slug=f"restored-{filename.replace('/', '-')}",
+                    user=self.user,
+                )
+                component = restored.component_set.get(slug=original.slug)
+                with self.assertRaisesRegex(
+                    RepositoryCommandError,
+                    "requires features unknown to this Mercurial: largefiles",
+                ):
+                    component.repository.status()
+
+    @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
     def test_restore_mercurial_missing_requires(self) -> None:
         original = self.create_po(
             vcs="mercurial", name="Mercurial", project=self.project
@@ -5527,6 +5784,79 @@ class BackupsTest(ReusableViewTestCase):
             self.assertEqual(kwargs["user_id"], self.user.id)
             self.assertIsNone(kwargs["billing_id"])
             self.assertFalse(Project.objects.filter(slug="import-test").exists())
+
+
+class BackupVisibilityTest(ReusableViewTestCase):
+    def _backup_project(self, access_control: int) -> ProjectBackup:
+        Project.objects.filter(pk=self.project.pk).update(
+            access_control=access_control,
+            use_shared_tm=False,
+            contribute_shared_tm=False,
+        )
+        self.project.component_set.update(restricted=False)
+        self.project.refresh_from_db()
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+        self.addCleanup(Path(backup.filename).unlink, missing_ok=True)
+        return backup
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    def test_import_warns_before_and_after_making_private_project_public(self) -> None:
+        backup = self._backup_project(Project.ACCESS_PRIVATE)
+        billing = create_test_billing(self.user)
+        billing.plan.change_access_control = False
+        billing.plan.save(update_fields=["change_access_control"])
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        url = reverse("create-project-import")
+        with open(backup.filename, "rb") as handle:
+            response = self.client.post(
+                url, {"zipfile": handle, "workspace": billing.workspace_id}, follow=True
+            )
+        self.assertContains(response, "Public access on import")
+        self.assertContains(
+            response, "this project will be publicly accessible after import."
+        )
+        self.assertNotContains(response, "the following restricted components")
+        self.assertFalse(Project.objects.filter(workspace=billing.workspace).exists())
+
+        with modify_settings(INSTALLED_APPS={"remove": "weblate.billing"}):
+            self.assertNotContains(self.client.get(url), "Public access on import")
+
+        result = import_project_backup(
+            "Restored private project",
+            "restored-private-project",
+            self.user.id,
+            self.client.session["import_project"],
+            billing_id=billing.pk,
+            workspace_id=str(billing.workspace_id),
+        )
+        project = Project.objects.get(slug="restored-private-project")
+        self.assertEqual(project.access_control, Project.ACCESS_PUBLIC)
+        self.assertEqual(
+            result,
+            {
+                "message": "Project backup import completed with warnings.",
+                "warnings": [
+                    (
+                        "Project access changed from Private to Public because the target "
+                        "workspace's billing plan requires public content."
+                    )
+                ],
+            },
+        )
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    def test_import_preview_omits_warning_for_public_backup(self) -> None:
+        backup = self._backup_project(Project.ACCESS_PUBLIC)
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        with open(backup.filename, "rb") as handle:
+            response = self.client.post(
+                reverse("create-project-import"), {"zipfile": handle}, follow=True
+            )
+        with remove_file_after(self.client.session["import_project"]):
+            self.assertNotContains(response, "Public access on import")
 
 
 class GitHubAppBackupTest(ReusableViewTestCase):

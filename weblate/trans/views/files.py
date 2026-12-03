@@ -178,6 +178,30 @@ def get_auxiliary_download_permissions(
     return result
 
 
+def resolve_auxiliary_download_permissions(
+    component: Component, permissions: dict[str, bool]
+) -> dict[str, bool]:
+    """Combine access for translation paths resolving to the same file."""
+    resolved: dict[str, bool] = {}
+    for name, authorized in permissions.items():
+        if name:
+            path = os.path.realpath(os.path.join(component.full_path, name))
+            resolved[path] = resolved.get(path, True) and authorized
+    return resolved
+
+
+def can_download_auxiliary_file(
+    user: User, component: Component, filename: str
+) -> bool:
+    """Authorize one auxiliary file using the original archive's scope rule."""
+    permissions = get_auxiliary_download_permissions(user, {component.pk: component})[
+        component.pk
+    ]
+    resolved = resolve_auxiliary_download_permissions(component, permissions)
+    fullname = os.path.realpath(os.path.join(component.full_path, filename))
+    return resolved.get(fullname, permissions.get("", False))
+
+
 def _write_repository_download_files(
     zipfile: ZipFile,
     repo_component: Component,
@@ -202,13 +226,9 @@ def _write_repository_download_files(
                 continue
 
             permissions = auxiliary_permissions.get(translation.component_id, {})
-            resolved_permissions: dict[str, bool] = {}
-            for name, authorized in permissions.items():
-                if name:
-                    resolved = os.path.realpath(os.path.join(component.full_path, name))
-                    resolved_permissions[resolved] = (
-                        resolved_permissions.get(resolved, True) and authorized
-                    )
+            resolved_permissions = resolve_auxiliary_download_permissions(
+                component, permissions
+            )
             for getter in (
                 component.get_template_filename,
                 component.get_new_base_filename,

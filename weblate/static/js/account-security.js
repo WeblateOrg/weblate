@@ -21,7 +21,11 @@ document.querySelectorAll("[data-security-progress]").forEach((container) => {
       bar.setAttribute("aria-valuenow", result.progress);
       bar.textContent = `${result.progress}%`;
       count.textContent = interpolate(
-        gettext("Processed %(processed)s of %(total)s entries."),
+        ngettext(
+          "Processed %(processed)s of %(total)s entry.",
+          "Processed %(processed)s of %(total)s entries.",
+          result.total,
+        ),
         result,
         true,
       );

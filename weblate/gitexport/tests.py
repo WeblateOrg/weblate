@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+import gzip
 import os.path
 import pathlib
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import tempfile
 from base64 import b64encode
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
 
 from django.db import connection
@@ -24,6 +26,7 @@ from weblate.gitexport.views import (
     MAX_PRECHECK_PKT_LINES,
     GitHTTPBackendWrapper,
     authenticate,
+    decode_request_body,
     format_backend_error,
     get_wanted_revisions,
     has_missing_requested_revision,
@@ -33,6 +36,9 @@ from weblate.trans.tests.test_models import BaseLiveServerTestCase
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.trans.tests.utils import RepoTestMixin, create_test_user
 from weblate.utils.commands import get_clean_env
+
+if TYPE_CHECKING:
+    from weblate.auth.models import AuthenticatedHttpRequest
 
 
 def pkt_line(payload: bytes) -> bytes:
@@ -149,6 +155,43 @@ class GitExportTest(ReusableViewTestCase):
         )
         self.assertEqual(404, response.status_code)
 
+    def create_nested_repository(self, path: str) -> None:
+        """Create files shaped like a bare repository, as upstream could commit."""
+        nested = pathlib.Path(self.component.full_path, path)
+        for name in ("objects", "refs"):
+            (nested / name).mkdir(parents=True)
+        (nested / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+
+    def test_git_nested_path(self) -> None:
+        nested = "info/a/b/c/d/e"
+        self.create_nested_repository(nested)
+        url = self.get_git_url()
+        for method, path in (
+            ("GET", "info/refs"),
+            ("GET", "HEAD"),
+            ("GET", "objects/info/packs"),
+            ("GET", f"objects/00/{'0' * 38}"),
+            ("POST", "git-upload-pack"),
+            ("POST", "git-receive-pack"),
+        ):
+            with self.subTest(method=method, path=path):
+                response = self.client.generic(
+                    method, url.replace("info/refs", f"{nested}/{path}")
+                )
+                self.assertEqual(404, response.status_code)
+        for path in ("info/refs/", "info/packs", "git-upload-pack-x"):
+            with self.subTest(path=path):
+                response = self.client.get(url.replace("info/refs", path), follow=True)
+                self.assertEqual(404, response.status_code)
+
+    def test_git_backend_ignores_working_tree(self) -> None:
+        nested = "info/a/b/c/d/e"
+        self.create_nested_repository(nested)
+        request = self.get_request()
+        request.META["QUERY_STRING"] = "service=git-upload-pack"
+        wrapper = GitHTTPBackendWrapper(self.component, request, f"{nested}/info/refs")
+        self.assertEqual(404, wrapper.get_response().status_code)
+
     def git_receive(self, **kwargs):
         return self.client.get(
             self.get_git_url(),
@@ -167,6 +210,41 @@ class GitExportTest(ReusableViewTestCase):
         self.assertRedirects(
             response,
             "/git/test/test/info/refs?service=git-upload-pack",
+            status_code=301,
+            fetch_redirect_response=False,
+        )
+
+    def test_redirect_link_requires_owner_permission(self) -> None:
+        self.enable_acl()
+        public_project = self.create_project(name="Public", slug="public")
+        linked = self.create_link_existing(project=public_project)
+        owner_url = self.get_git_url(component=self.component)
+
+        for method, path in (("GET", "info/refs"), ("POST", "git-upload-pack")):
+            with self.subTest(method=method, path=path):
+                response = self.client.generic(
+                    method, self.get_git_url(component=linked, path=path)
+                )
+                self.assertEqual(response.status_code, 401)
+                self.assertNotIn("Location", response)
+                self.assertNotIn(owner_url, response.content.decode())
+
+        self.client.force_login(self.user)
+        for method, path in (("GET", "info/refs"), ("POST", "git-upload-pack")):
+            with self.subTest(method=method, path=path):
+                response = self.client.generic(
+                    method, self.get_git_url(component=linked, path=path)
+                )
+                self.assertEqual(response.status_code, 403)
+                self.assertNotIn("Location", response)
+                self.assertNotIn(owner_url, response.content.decode())
+
+        self.project.add_user(self.user, "VCS")
+        self.user.clear_permissions_cache()
+        response = self.client.get(self.get_git_url(component=linked))
+        self.assertRedirects(
+            response,
+            owner_url,
             status_code=301,
             fetch_redirect_response=False,
         )
@@ -271,6 +349,103 @@ class GitExportTest(ReusableViewTestCase):
         self.assertEqual(response["Content-Type"], "text/plain; charset=utf-8")
         self.assertEqual(response.content.decode(), "Unsupported Git service.\n")
 
+    def test_compressed_upload_pack_uses_decoded_body(self) -> None:
+        payload = b"0000"
+        with (
+            patch("weblate.gitexport.views.is_shallow_checkout", return_value=False),
+            patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class,
+        ):
+            wrapper_class.return_value.get_response.return_value = HttpResponse(
+                status=204
+            )
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(payload),
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(wrapper_class.call_args.kwargs["body"], payload)
+
+    def test_compressed_upload_pack_accepts_concatenated_members(self) -> None:
+        payload = b"0000"
+        with (
+            patch("weblate.gitexport.views.is_shallow_checkout", return_value=False),
+            patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class,
+        ):
+            wrapper_class.return_value.get_response.return_value = HttpResponse(
+                status=204
+            )
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"00") + gzip.compress(b"00"),
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(wrapper_class.call_args.kwargs["body"], payload)
+
+    def test_compressed_upload_pack_limits_all_members(self) -> None:
+        with (
+            patch("weblate.gitexport.views.MAX_GIT_REQUEST_BODY_SIZE", 1024),
+            patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class,
+        ):
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"0" * 600) + gzip.compress(b"0" * 425),
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 413)
+        wrapper_class.assert_not_called()
+
+    def test_compressed_upload_pack_limits_empty_members(self) -> None:
+        with patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class:
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"") * 17,
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 400)
+        wrapper_class.assert_not_called()
+
+    def test_compressed_upload_pack_rejects_expansion(self) -> None:
+        with (
+            patch("weblate.gitexport.views.MAX_GIT_REQUEST_BODY_SIZE", 1024),
+            patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class,
+        ):
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"0" * 1025),
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 413)
+        wrapper_class.assert_not_called()
+
+    def test_compressed_upload_pack_rejects_truncated_stream(self) -> None:
+        with patch("weblate.gitexport.views.GitHTTPBackendWrapper") as wrapper_class:
+            response = self.client.generic(
+                "POST",
+                self.get_git_url(path="git-upload-pack"),
+                gzip.compress(b"0000")[:-1],
+                CONTENT_TYPE="application/x-git-upload-pack-request",
+                HTTP_CONTENT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 400)
+        wrapper_class.assert_not_called()
+
+    def test_request_decoder_preserves_plain_and_gzip_data(self) -> None:
+        payload = b"0000"
+        self.assertEqual(decode_request_body(payload, ""), payload)
+        self.assertEqual(decode_request_body(gzip.compress(payload), "x-gzip"), payload)
+
     def test_git_receive(self) -> None:
         response = self.git_receive()
         self.assertContains(response, "refs/heads/main")
@@ -339,6 +514,38 @@ class GitExportTest(ReusableViewTestCase):
         )
         # ruff: ignore[private-member-access]
         self.assertEqual(wrapper._stdout, [b"body"])
+
+    def test_git_backend_receives_body_only_for_post(self) -> None:
+        for method in ("GET", "HEAD", "POST"):
+            with self.subTest(method=method):
+                request = cast(
+                    "AuthenticatedHttpRequest",
+                    self.factory.generic(
+                        method,
+                        "/",
+                        b"x" * 300_000,
+                        content_type="application/octet-stream",
+                    ),
+                )
+                request.user = self.user
+                with (
+                    patch(
+                        "weblate.gitexport.views.find_git_http_backend",
+                        return_value="git",
+                    ),
+                    patch("weblate.gitexport.views.subprocess.Popen") as popen,
+                ):
+                    wrapper = GitHTTPBackendWrapper(
+                        self.component,
+                        request,
+                        "info/refs" if method != "POST" else "git-upload-pack",
+                        body=b"decoded" if method == "POST" else None,
+                    )
+                wrapper.send_body()
+                popen.return_value.stdin.write.assert_called_once_with(
+                    b"decoded" if method == "POST" else b""
+                )
+                popen.return_value.stdin.close.assert_called_once_with()
 
     def enable_acl(self) -> None:
         self.project.access_control = Project.ACCESS_PRIVATE
@@ -563,6 +770,22 @@ class GitExportTest(ReusableViewTestCase):
         )
         self.assertTrue(response.content.endswith(b"0000"))
         self.assertNotIn(b"user:secret@", response.content)
+
+    def test_missing_revision_precheck_reads_compressed_body(self) -> None:
+        self.mark_component_shallow()
+        body = pkt_line(b"want deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\n") + b"0000"
+        response = self.client.generic(
+            "POST",
+            self.get_git_url(path="git-upload-pack"),
+            gzip.compress(body),
+            CONTENT_TYPE="application/x-git-upload-pack-request",
+            HTTP_CONTENT_ENCODING="gzip",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"ERR The requested revision is not available", response.content)
+        self.assertEqual(
+            response["Content-Type"], "application/x-git-upload-pack-result"
+        )
 
     def test_missing_have_does_not_short_circuit_upload_pack(self) -> None:
         self.mark_component_shallow()

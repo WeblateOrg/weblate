@@ -132,6 +132,15 @@ Weblate relies on `Biome`_ for formatting and linting the JavaScript and CSS
 code. Django templates are formatted and linted separately by :program:`djade`
 and :program:`djlint`.
 
+Ruff bans ``crispy_forms.layout.HTML`` because crispy compiles its argument as
+template source. Use ``ContextDiv`` with a named Django template to add markup
+to a crispy form layout. Pass runtime values as template context so Django
+renders them as data with HTML autoescaping.
+
+Crispy also compiles ``Fieldset`` legends and ``Submit`` labels as template
+source. Use application-defined strings for these arguments and check them
+during code review. The Ruff ban applies only to ``crispy_forms.layout.HTML``.
+
 .. _Biome: https://biomejs.dev/
 
 

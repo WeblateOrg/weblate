@@ -8,7 +8,7 @@ from __future__ import annotations
 import os.path
 from collections import Counter
 from collections.abc import Mapping
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from typing import TYPE_CHECKING, TypedDict, cast
 from urllib.parse import unquote
 from uuid import UUID
@@ -55,6 +55,7 @@ from drf_standardized_errors.openapi_serializers import ErrorResponse403Serializ
 from rest_framework import parsers, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.fields import empty
 from rest_framework.mixins import CreateModelMixin, DestroyModelMixin, UpdateModelMixin
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -76,6 +77,7 @@ from rest_framework.utils import formatting
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
+from weblate.accounts.inactivity import account_expiry_days
 from weblate.accounts.models import Subscription
 from weblate.accounts.utils import remove_user
 from weblate.accounts.visibility import (
@@ -201,6 +203,7 @@ from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ActionEvents
 from weblate.trans.autotranslate import AutoTranslate, check_auto_translate_permission
 from weblate.trans.backups import list_backups
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.exceptions import (
     FailedCommitError,
     FileParseError,
@@ -251,11 +254,13 @@ from weblate.trans.uploads import queue_translation_upload
 from weblate.trans.util import get_upload_error_message
 from weblate.trans.validators import TranslationTextTooLongError
 from weblate.trans.views.files import (
+    can_download_auxiliary_file,
     download_multi,
     get_download_components,
     prepare_download_scope,
 )
 from weblate.trans.views.reports import get_report_scope_values, render_report_data
+from weblate.trans.views.settings import locked_for_rename
 from weblate.trans.workspace_move import get_project_move_plan_error
 from weblate.utils.celery import (
     get_task_metadata,
@@ -268,6 +273,7 @@ from weblate.utils.errors import report_error
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.messages import store_task_completion_message
 from weblate.utils.search import SearchQueryError, parse_query
+from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.similarity import Comparer
 from weblate.utils.state import (
     STATE_APPROVED,
@@ -299,7 +305,7 @@ from .renderers import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
 
     from django.db.models import Model
     from django.http import HttpResponse
@@ -677,6 +683,8 @@ class NotSourceUnit(APIException):
 
 class WeblateExceptionHandler(ExceptionHandler):
     def convert_known_exceptions(self, exc: Exception) -> Exception:
+        if isinstance(exc, SearchBudgetExceededError):
+            return ValidationError({"q": gettext("Regular expression is too complex.")})
         if isinstance(exc, RepositoryTemplateError):
             return ValidationError(str(exc))
         if isinstance(exc, WeblateLockTimeoutError):
@@ -1139,6 +1147,8 @@ class MultipleFieldViewSet(WeblateViewSet):
                 continue
 
             *categories, slug = unquote(self.kwargs[field]).split("/")
+            if len(categories) > CATEGORY_DEPTH:
+                raise Http404
             lookup[f"{field}__iexact"] = slug
             prefix = field.removesuffix("slug")
             for category in reversed(categories):
@@ -1270,6 +1280,47 @@ def scheduled_operation_response(
         },
         status=HTTP_202_ACCEPTED,
     )
+
+
+@contextmanager
+def locked_for_storage_move(
+    serializer: serializers.BaseSerializer, fields: tuple[str, ...]
+) -> Generator[None]:
+    """Keep repository paths stable while moving project or category storage."""
+    instance = cast("Project | Category", serializer.instance)
+    if not any(field in serializer.validated_data for field in fields):
+        yield
+        return
+    with locked_for_rename(instance):
+        # The serializer instance was loaded before waiting for repository locks.
+        # Save against the current database values and recalculate its path.
+        instance.refresh_from_db()
+        instance.invalidate_path_cache()
+        if isinstance(instance, Project):
+            instance.__dict__.pop("all_repo_components", None)
+        elif "project" in serializer.validated_data:
+            # The target project can also have been renamed while we waited.
+            target = serializer.validated_data["project"]
+            serializer.validated_data["project"] = (
+                Project.objects.select_for_update().get(pk=target.pk)
+            )
+        if isinstance(instance, Category):
+            parent = serializer.validated_data.get("category")
+            if parent is not None:
+                serializer.validated_data["category"] = (
+                    Category.objects.select_for_update().get(pk=parent.pk)
+                )
+            # The pre-lock validation may no longer match the current project.
+            try:
+                serializer.validate(serializer.validated_data)
+            except DjangoValidationError as error:
+                detail = (
+                    error.message_dict
+                    if hasattr(error, "error_dict")
+                    else error.messages
+                )
+                raise ValidationError(detail) from error
+        yield
 
 
 def get_delete_memory_option(request: Request) -> bool:
@@ -1431,6 +1482,9 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         if not user.is_authenticated:
             return User.objects.none()
         queryset = User.objects.order_by("id")
+        if self.action in {"update", "partial_update"} and account_expiry_days():
+            # Match the username against the same row the update will save.
+            queryset = queryset.select_for_update(of=("self",), no_key=True)
         if not user.has_perm("user.edit") and not user.has_perm("user.view"):
             return queryset
         return queryset.prefetch_related(
@@ -1585,6 +1639,10 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         instance = self.get_object()
         remove_user(instance, cast("AuthenticatedHttpRequest", request))
         return Response(status=HTTP_204_NO_CONTENT)
+
+    def update(self, request: Request, *args, **kwargs):
+        with transaction.atomic() if account_expiry_days() else nullcontext():
+            return super().update(request, *args, **kwargs)
 
     def perform_update(self, serializer) -> None:
         serializer.instance.store_audit_state()
@@ -3237,7 +3295,7 @@ class ProjectViewSet(
             for field in self.sensitive_fields
         ):
             self.check_sensitive_verification(self.request)
-        with transaction.atomic():
+        with locked_for_storage_move(serializer, ("slug",)), transaction.atomic():
             workspace = serializer.validated_data.get("workspace")
             if (
                 "weblate.billing" in settings.INSTALLED_APPS
@@ -3608,11 +3666,14 @@ class ProjectViewSet(
         obj = self.get_object()
         if not request.user.has_perm("project.edit", obj):
             self.permission_denied(request, "Can not download backup")
+        self.check_sensitive_verification(request)
 
         for backup in list_backups(obj.pk):
             if backup["name"] != kwargs["backup"]:
                 continue
-            return self.download_file(backup["path"], "application/zip")
+            response = self.download_file(backup["path"], "application/zip")
+            add_never_cache_headers(response)
+            return response
         msg = "Project backup"
         raise not_found_http404(msg)
 
@@ -3750,7 +3811,12 @@ class ComponentViewSet(
     def monolingual_base(self, request: Request, **kwargs):
         obj = self.get_object()
 
-        if not request.user.has_perm("translation.download", obj):
+        # Original files can carry contributor identities in their metadata
+        if not request.user.has_perm(
+            "translation.download", obj
+        ) or not can_download_auxiliary_file(
+            cast("User", request.user), obj, obj.template
+        ):
             raise PermissionDenied
 
         with obj.effective_repo_component.repository.lock.read():
@@ -3775,7 +3841,12 @@ class ComponentViewSet(
     def new_template(self, request: Request, **kwargs):
         obj = self.get_object()
 
-        if not request.user.has_perm("translation.download", obj):
+        # Original files can carry contributor identities in their metadata
+        if not request.user.has_perm(
+            "translation.download", obj
+        ) or not can_download_auxiliary_file(
+            cast("User", request.user), obj, obj.new_base
+        ):
             raise PermissionDenied
 
         if not obj.new_base:
@@ -5035,6 +5106,15 @@ class LanguageViewSet(viewsets.ModelViewSet):
         self.perm_check(request)
         return super().destroy(request, *args, **kwargs)
 
+    def perform_destroy(self, instance: Language) -> None:
+        try:
+            with transaction.atomic(
+                using=router.db_for_write(Language, instance=instance)
+            ):
+                super().perform_destroy(instance)
+        except DjangoValidationError as error:
+            raise ValidationError(error.messages) from error
+
     @extend_schema(
         description="Return statistics for a language.",
         methods=["get"],
@@ -5092,6 +5172,17 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
 
     queryset = Unit.objects.none()
     serializer_class = UnitWriteSerializer
+
+    def update(self, request: Request, *args, **kwargs):
+        # Model field validation compiles regex flags, so authorize the field
+        # before DRF calls serializer.is_valid().
+        if isinstance(request.data, Mapping) and "extra_flags" in request.data:
+            unit = self.get_object()
+            if not request.user.has_perm("meta:unit.flag", unit.translation):
+                self.permission_denied(
+                    request, "You do not have permission to edit string flags."
+                )
+        return super().update(request, *args, **kwargs)
 
     def get_serializer_class(self):
         """Get correct serializer based on action."""
@@ -5896,7 +5987,7 @@ class ChangeViewSet(viewsets.ReadOnlyModelViewSet):
     retrieve=extend_schema(description="Return information about component list."),
     partial_update=extend_schema(description="Change the component list parameters."),
 )
-class ComponentListViewSet(viewsets.ModelViewSet):
+class ComponentListViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     """Component lists API."""
 
     queryset = ComponentList.objects.none()
@@ -5920,6 +6011,7 @@ class ComponentListViewSet(viewsets.ModelViewSet):
     def perm_check(self, request: Request) -> None:
         if not request.user.has_perm("componentlist.edit"):
             self.permission_denied(request, "Can not manage component lists")
+        self.check_sensitive_verification(request)
 
     def update(self, request: Request, *args, **kwargs):
         """Change the component list parameters."""
@@ -6047,6 +6139,21 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
     lookup_field = "pk"
     request: AuthenticatedRequest  # type: ignore[assignment]
 
+    def create(self, request: Request, *args, **kwargs):
+        # Resolve the project and authorize it before validating check_flags.
+        if not isinstance(request.data, Mapping):
+            return super().create(request, *args, **kwargs)
+        serializer = self.get_serializer(data=request.data)
+        try:
+            project = serializer.fields["project"].run_validation(
+                request.data.get("project", empty)
+            )
+        except ValidationError as error:
+            raise ValidationError({"project": error.detail}) from error
+        if not request.user.has_perm("project.edit", project):
+            self.permission_denied(request, "Can not manage categories in this project")
+        return super().create(request, *args, **kwargs)
+
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Category.objects.none()
@@ -6101,7 +6208,8 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
             self.permission_denied(
                 self.request, "Can not manage categories in this project"
             )
-        serializer.save()
+        with locked_for_storage_move(serializer, ("slug", "project", "category")):
+            serializer.save()
 
     @extend_schema(
         description="""Return statistics for a category.""",
@@ -6653,10 +6761,20 @@ class TasksViewSet(ViewSet):
     retrieve=extend_schema(description="Returns information about add-on information."),
     partial_update=extend_schema(description="Edit partial information about add-on."),
 )
-class AddonViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelMixin):
+class AddonViewSet(
+    SensitiveSessionVerificationMixin,
+    viewsets.ReadOnlyModelViewSet,
+    UpdateModelMixin,
+    DestroyModelMixin,
+):
     queryset = Addon.objects.none()
     serializer_class = AddonSerializer
     request: AuthenticatedRequest  # type: ignore[assignment]
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        add_never_cache_headers(response)
+        return response
 
     @extend_schema(
         description="Preview an automation without executing operations. Requires add-on management permission.",
@@ -6703,6 +6821,12 @@ class AddonViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModel
     def get_queryset(self):
         return Addon.objects.filter_access(self.request.user).order_by("id")
 
+    def retrieve(self, request: Request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.is_valid and instance.addon.verify_configuration:
+            self.check_sensitive_verification(request)
+        return Response(self.get_serializer(instance).data)
+
     def perm_check(self, request: Request, instance: Addon) -> None:
         if instance.component:
             # Component-level add-ons
@@ -6730,6 +6854,8 @@ class AddonViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModel
         """Delete add-on."""
         instance = self.get_object()
         self.perm_check(request, instance)
+        if instance.is_valid and instance.addon.verify_configuration:
+            self.check_sensitive_verification(request)
         return super().destroy(request, *args, **kwargs)
 
     @extend_schema(

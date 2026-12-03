@@ -5,6 +5,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
 from weblate.lang.models import Language
 from weblate.utils.management.base import BaseCommand
 
@@ -30,4 +33,8 @@ class Command(BaseCommand):
             if language.show_language_code:
                 self.stdout.write(f"{language}: {language.translation_set.count()}")
                 if options["delete"]:
-                    language.delete()
+                    try:
+                        with transaction.atomic():
+                            language.delete()
+                    except ValidationError as error:
+                        self.stderr.write(f"{language}: {' '.join(error.messages)}")

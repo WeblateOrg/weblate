@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, ClassVar, cast
 
 from altcha import Payload, create_challenge, verify_solution
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import HTML, Div, Field, Fieldset, Layout, Submit
+from crispy_forms.layout import Div, Field, Fieldset, Layout, Submit
 from django import forms
 from django.conf import settings
 from django.contrib.auth import authenticate, password_validation
@@ -27,7 +27,7 @@ from django.middleware.csrf import rotate_token
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
-from django.utils.html import escape, format_html
+from django.utils.html import format_html
 from django.utils.translation import (
     activate,
     get_language,
@@ -1149,12 +1149,18 @@ class NotificationForm(forms.Form):
             "component",
             Fieldset(
                 gettext("Component wide notifications"),
-                HTML(escape(self.get_help_component())),
+                ContextDiv(
+                    template="accounts/notification-help.html",
+                    context={"text": self.get_help_component()},
+                ),
                 *component_fields,
             ),
             Fieldset(
                 gettext("Translation notifications"),
-                HTML(escape(self.get_help_translation())),
+                ContextDiv(
+                    template="accounts/notification-help.html",
+                    context={"text": self.get_help_translation()},
+                ),
                 *language_fields,
             ),
         )

@@ -53,7 +53,7 @@ from weblate.utils.outbound import (
     validate_outbound_url,
     validate_runtime_url,
 )
-from weblate.utils.regex import REGEX_TIMEOUT, compile_regex
+from weblate.utils.regex import REGEX_TIMEOUT, RegexCompileLimitError, compile_regex
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -132,7 +132,7 @@ def validate_re(
 ) -> None:
     try:
         compiled = compile_regex(value)
-    except regex.error as error:
+    except (regex.error, RegexCompileLimitError) as error:
         raise ValidationError(
             gettext("Compilation failed: {0}").format(error)
         ) from error
@@ -1041,8 +1041,9 @@ def resolve_repo_url(
         return None
     normalized_url, parsed, implicit_ssh = parsed_result
 
-    # Allow Weblate internal URLs
-    if parsed.scheme in {"weblate", "local"}:
+    # Allow Weblate internal URLs, anything else using their schemes is
+    # handed to the VCS and has to pass the checks below
+    if url == "local:" or url.startswith("weblate://"):
         return None
 
     # Filter out schemes early

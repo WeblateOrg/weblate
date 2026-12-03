@@ -21,6 +21,7 @@ from django.db.models import Manager, Model
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
 
@@ -29,6 +30,7 @@ from weblate.accounts.notifications import (
     DIGEST_MAX_ITEMS,
     RECIPIENT_USERNAME_HEADER,
     SUBSCRIPTION_CACHE_SIZE,
+    ChangedStringNotificaton,
     LastAuthorCommentNotificaton,
     MergeFailureNotification,
     NewComponentNotificaton,
@@ -37,11 +39,13 @@ from weblate.accounts.notifications import (
     NotificationScope,
     PendingSuggestionsNotification,
     RepositoryNotification,
+    TranslatedStringNotificaton,
     TranslationActivitySummaryNotification,
     get_email_headers,
     get_notification_emails,
 )
 from weblate.accounts.tasks import (
+    NotificationFactory,
     get_digest_projects,
     notify_changes,
     notify_daily,
@@ -62,6 +66,7 @@ from weblate.trans.models import (
     Category,
     Change,
     Comment,
+    Component,
     Project,
     Suggestion,
     Translation,
@@ -342,6 +347,73 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             Subscription.objects.filter(notification="LockNotification").exists()
         )
 
+    def test_notify_onetime_batch(self) -> None:
+        Subscription.objects.filter(notification="LockNotification").delete()
+        Subscription.objects.create(
+            user=self.user,
+            scope=NotificationScope.SCOPE_WATCHED,
+            notification="LockNotification",
+            frequency=NotificationFrequency.FREQ_INSTANT,
+            onetime=True,
+        )
+        changes = [
+            self.component.change_set.create(action=action, user=self.automation_user)
+            for action in (ActionEvents.LOCK, ActionEvents.UNLOCK)
+        ]
+        notify_changes([change.pk for change in changes])
+        self.validate_notifications(1)
+        self.assertFalse(
+            Subscription.objects.filter(notification="LockNotification").exists()
+        )
+
+    def test_onetime_subscription_invalidates_skip_cache(self) -> None:
+        Subscription.objects.filter(
+            user=self.user, notification="ApprovedStringNotificaton"
+        ).delete()
+        Subscription.objects.filter(
+            user=self.user, notification="TranslatedStringNotificaton"
+        ).update(onetime=True)
+        change = self.get_unit().change_set.create(
+            action=ActionEvents.CHANGE, user=self.anotheruser, old=""
+        )
+        factory = NotificationFactory()
+        notifications = {
+            type(notification): notification
+            for notification in factory.for_action(ActionEvents.CHANGE)
+        }
+        parent = notifications[ChangedStringNotificaton]
+        child = notifications[TranslatedStringNotificaton]
+
+        self.assertTrue(parent.should_skip(self.user, change))
+        self.assertIn(child, parent.child_notify or [])
+        child.notify_immediate(change)
+        self.assertFalse(
+            Subscription.objects.filter(
+                user=self.user, notification="TranslatedStringNotificaton"
+            ).exists()
+        )
+        self.assertTrue(parent.should_skip(self.user, change))
+        factory.finish_change()
+        self.assertFalse(parent.should_skip(self.user, change))
+
+    def test_onetime_subscription_suppresses_same_change_duplicate(self) -> None:
+        Subscription.objects.filter(
+            user=self.user, notification="ApprovedStringNotificaton"
+        ).delete()
+        Subscription.objects.filter(
+            user=self.user, notification="TranslatedStringNotificaton"
+        ).update(onetime=True)
+        changes = [
+            self.get_unit().change_set.create(
+                action=ActionEvents.CHANGE, user=self.anotheruser, old=""
+            )
+            for _ in range(2)
+        ]
+
+        notify_changes([change.pk for change in changes])
+
+        self.validate_notifications(2)
+
     def test_notify_license(self) -> None:
         self.component.license = "WTFPL"
         self.save_with_callbacks(self.component)
@@ -530,6 +602,71 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             f'href="https://source.example.com/{translation.filename}#L1"',
             get_html_content(mail.outbox[0]),
         )
+
+    def test_notify_parse_error_repository_link_permission(self) -> None:
+        """The link derived from the repository follows the recipient's permissions."""
+        # No repository browser configured, the link is derived from the repository
+        self.component.repo = "https://github.com/WeblateOrg/test.git"
+        self.component.repoweb = ""
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=self.component.repo, repoweb=""
+        )
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        self.project.add_user(self.user, "Translate")
+        self.project.add_user(self.anotheruser, "Administration")
+        translation = self.get_translation()
+        link = (
+            'href="https://github.com/WeblateOrg/test/blob/'
+            f'{self.component.branch}/{translation.filename}#L1"'
+        )
+
+        def get_content() -> str:
+            (message,) = (
+                message for message in mail.outbox if message.to == [self.user.email]
+            )
+            return get_html_content(message)
+
+        # Triggered by a user who can view the repository location
+        self.assertFalse(self.user.has_perm("vcs.view", self.component))
+        self.assertTrue(self.anotheruser.has_perm("vcs.view", self.component))
+        with acting_user_context(self.anotheruser):
+            self.trigger_parse_error(translation=translation)
+        self.assertIn(translation.filename, get_content())
+        self.assertNotIn("github.com", get_content())
+
+        # Triggered by a bot that cannot view the repository location
+        self.assertFalse(self.automation_user.has_perm("vcs.view", self.component))
+        mail.outbox.clear()
+        self.project.add_user(self.user, "Administration")
+        self.trigger_parse_error(translation=translation)
+        self.assertIn(link, get_content())
+
+    def test_parse_error_preview_uses_viewer_permissions(self) -> None:
+        self.component.repo = "https://github.com/WeblateOrg/test.git"
+        self.component.repoweb = ""
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=self.component.repo, repoweb=""
+        )
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        self.project.add_user(self.user, "Translate")
+        self.project.add_user(self.anotheruser, "Administration")
+        translation = self.get_translation()
+        change = self.trigger_parse_error(translation=translation)
+        url = reverse("show_change", kwargs={"pk": change.pk})
+
+        self.assertFalse(self.user.has_perm("vcs.view", self.component))
+        self.assertTrue(self.anotheruser.has_perm("vcs.view", self.component))
+        self.client.force_login(self.user)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "github.com/WeblateOrg/test/blob/")
+
+        self.client.force_login(self.anotheruser)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "github.com/WeblateOrg/test/blob/")
 
     def test_notify_new_string(self) -> None:
         unit = self.get_unit()

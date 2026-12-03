@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import json
 import os
@@ -105,6 +106,7 @@ from weblate.utils.hash import checksum_to_hash, hash_to_checksum
 from weblate.utils.validators import validate_filename
 from weblate.utils.version import VERSION
 from weblate.utils.zip import (
+    ZipSafetyError,
     ZipSafetyLimits,
     extract_zip_member,
     iter_safe_zip_members,
@@ -349,6 +351,9 @@ class ProjectBackup:
     MAX_TOTAL_UNCOMPRESSED_SIZE = (
         defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
     )
+    MAX_JSON_OBJECT_SIZE = defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+    JSON_OBJECT_OVERHEAD = 256
+    JSON_VALUE_OVERHEAD = 64
 
     def __init__(self, filename: str = "", *, fileio: BinaryIO | None = None) -> None:
         self.data: dict[str, Any] = {}
@@ -376,11 +381,13 @@ class ProjectBackup:
         self.duplicate_errors: list[str] = []
         self.duplicate_targets: dict[str, dict[int, SkippedTranslation]] = {}
         self.skipped_components: list[str] = []
+        self.skipped_teams: list[str] = []
         self.renamed_teams: list[tuple[str, str]] = []
         self.skipped_parameters: list[tuple[str, str, str, bool]] = []
         self.component_data: dict[str, dict[str, Any]] = {}
         self.memory_data: list[dict[str, Any]] = []
         self.memory_loaded = False
+        self.json_object_size = 0
         self.category_paths: set[str] = set()
         self.component_full_slugs: set[str] = set()
         self.component_slug_siblings: set[tuple[str, str]] = set()
@@ -1424,17 +1431,57 @@ class ProjectBackup:
             validate_member=self.validate_backup_zip_member,
         )
 
+    # ruff: ignore[any-type]
+    def load_json(self, zipfile: ZipFile, filename: str) -> Any:
+        """Account for JSON values before allocating Python objects."""
+        limit = self.get_limit(
+            "PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE", self.MAX_JSON_OBJECT_SIZE
+        )
+        size = self.json_object_size
+        quoted = escaped = False
+        with zipfile.open(filename) as handle:
+            prefix = handle.read(4)
+            decoder = codecs.getincrementaldecoder(json.detect_encoding(prefix))()
+            chunk = prefix
+            while chunk:
+                # json.load keeps decoded source and parsed objects at once.
+                # Charge strings, containers and object members separately;
+                # ignore punctuation inside strings, including across chunks.
+                size += 2 * len(chunk)
+                for character in decoder.decode(chunk):
+                    if quoted:
+                        if escaped:
+                            escaped = False
+                        elif character == "\\":
+                            escaped = True
+                        elif character == '"':
+                            quoted = False
+                    elif character == '"':
+                        quoted = True
+                        size += self.JSON_VALUE_OVERHEAD
+                    elif character == "{":
+                        size += self.JSON_OBJECT_OVERHEAD
+                    elif character in "[,:":
+                        size += self.JSON_VALUE_OVERHEAD
+                if size > limit:
+                    raise ZipSafetyError(
+                        gettext("The project backup JSON exceeds the memory limit.")
+                    )
+                chunk = handle.read(1024 * 1024)
+            decoder.decode(b"", final=True)
+        self.json_object_size = size
+        with zipfile.open(filename) as handle:
+            return json.load(handle)
+
     def load_data(self, zipfile: ZipFile) -> None:
-        with zipfile.open("weblate-backup.json") as handle:
-            self.data = json.load(handle)
+        self.data = self.load_json(zipfile, "weblate-backup.json")
         self.validate_data()
         self.timestamp = datetime.fromisoformat(self.data["metadata"]["timestamp"])
 
     def load_memory(self, zipfile: ZipFile) -> list[dict[str, Any]]:
         if self.memory_loaded:
             return self.memory_data
-        with zipfile.open("weblate-memory.json") as handle:
-            data = json.load(handle)
+        data = self.load_json(zipfile, "weblate-memory.json")
         validate_schema(data, "weblate-memory.schema.json")
         self.validate_memory_objects(data)
         self.memory_data = data
@@ -1496,7 +1543,8 @@ class ProjectBackup:
         )
         for field in ("repo", "push"):
             url = getattr(component_object, field)
-            if not url:
+            # Repository links are resolved on restore, not passed to the VCS
+            if not url or (field == "repo" and component_object.is_repo_link):
                 continue
             try:
                 component_object.repository_class.validate_remote_url(url)
@@ -2085,8 +2133,7 @@ class ProjectBackup:
         try:
             data = self.component_data[filename]
         except KeyError:
-            with zipfile.open(filename) as handle:
-                data = json.load(handle)
+            data = self.load_json(zipfile, filename)
             validate_schema(data, "weblate-component.schema.json")
             self.prepare_component_parameters(data["component"], filename)
             self.validate_component_object(zipfile, filename, data)
@@ -2236,6 +2283,7 @@ class ProjectBackup:
         self.skipped_parameters.clear()
         self.memory_data.clear()
         self.memory_loaded = False
+        self.json_object_size = 0
         self.component_full_slugs = set()
         self.component_slug_siblings = set()
         self.component_slugs_by_length = []
@@ -2561,6 +2609,12 @@ class ProjectBackup:
         )
         for index, team in enumerate(data):
             name = team["name"]
+            if team["components"] and not self.get_items_from_cache(
+                self.components_cache, team["components"]
+            ):
+                # Without component assignments, the team applies project-wide.
+                self.skipped_teams.append(name)
+                continue
             is_builtin = index in builtin_entries
             group = generated_teams.pop(name, None) if is_builtin else None
             if not is_builtin and name in used_names:
@@ -2605,8 +2659,26 @@ class ProjectBackup:
 
     def get_restore_warnings(self) -> list[str]:
         """Return user-facing warnings for all changes made during import."""
+        project_warnings = []
+        if (
+            self.public_only_restore
+            and self.project is not None
+            and self.project.access_control == Project.ACCESS_PUBLIC
+            and (original_access := self.data["project"]["access_control"])
+            != Project.ACCESS_PUBLIC
+        ):
+            project_warnings.append(
+                gettext(
+                    "Project access changed from %(original)s to %(current)s because the target workspace's billing plan requires public content."
+                )
+                % {
+                    "original": dict(Project.ACCESS_CHOICES)[original_access],
+                    "current": self.project.get_access_control_display(),
+                }
+            )
         return (
-            [
+            project_warnings
+            + [
                 gettext(
                     "Component %(component)s was skipped because its linked repository is unavailable."
                 )
@@ -2643,6 +2715,13 @@ class ProjectBackup:
             ]
             + self.duplicate_warnings()
             + get_team_rename_warnings(self.renamed_teams)
+            + [
+                gettext(
+                    "Team %(team)s was skipped because none of its components were restored."
+                )
+                % {"team": team}
+                for team in self.skipped_teams
+            ]
             + [
                 (
                     gettext(
@@ -2776,14 +2855,13 @@ class ProjectBackup:
                     )
                     for suggestion in unit.import_data["suggestions"]
                 )
-                suggestion_data = {
-                    item["target"]: item for item in unit.import_data["suggestions"]
-                }
-                for suggestion in suggestions:
-                    if suggestion_data[suggestion.target]["votes"]:
-                        self.restore_votes(
-                            suggestion, suggestion_data[suggestion.target]["votes"]
-                        )
+                # Targets are not unique, so pair the created suggestions with
+                # the backup data by position; bulk_create() preserves order.
+                for suggestion, item in zip(
+                    suggestions, unit.import_data["suggestions"], strict=True
+                ):
+                    if item["votes"]:
+                        self.restore_votes(suggestion, item["votes"])
 
     def restore_votes(
         self, suggestion: Suggestion, votes: list[dict[str, Any]]
@@ -3383,6 +3461,7 @@ class ProjectBackup:
         self.components_made_public.clear()
         self.public_only_restore = False
         self.skipped_components.clear()
+        self.skipped_teams.clear()
         self.renamed_teams.clear()
         self.created_media.clear()
         self.project = None

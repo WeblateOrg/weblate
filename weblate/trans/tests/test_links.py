@@ -73,6 +73,41 @@ class ComponentLinkTestCase(ReusableViewTestCase):
                 self.assertNotContains(response, self.component.name, status_code=200)
                 self.assertNotContains(response, self.project.name)
 
+    def test_language_removal_lists_only_removed_translations(self) -> None:
+        category = Category.objects.create(
+            name="Target category", slug="target-category", project=self.other
+        )
+        own = self.create_po(project=self.other, category=category, name="Own")
+        self.link.category = category
+        self.link.save(update_fields=["category"])
+        self.project.name = "restricted-shared-project"
+        self.project.save(update_fields=["name"])
+        self.component.name = "restricted-shared-language"
+        self.component.restricted = True
+        self.component.save(update_fields=["name", "restricted"])
+        self.other.add_user(self.user, "Administration")
+        self.user.clear_permissions_cache()
+
+        language = self.component.translation_set.get(language_code="cs").language
+        own_url = own.translation_set.get(language=language).get_absolute_url()
+        shared_url = self.component.translation_set.get(
+            language=language
+        ).get_absolute_url()
+        for obj in (
+            ProjectLanguage(self.other, language),
+            CategoryLanguage(category, language),
+        ):
+            with self.subTest(url=obj.get_absolute_url()):
+                self.assertTrue(self.user.has_perm("translation.delete", obj))
+                response = self.client.get(obj.get_absolute_url())
+                self.assertContains(
+                    response, "The following translations will be removed"
+                )
+                self.assertContains(response, own_url)
+                self.assertNotContains(response, shared_url)
+                self.assertNotContains(response, self.component.name)
+                self.assertNotContains(response, self.project.name)
+
     def test_shared_with_source_category_visible_at_root(self) -> None:
         """Shared component with a category in its source project should still appear at root of target project when the link has no category."""
         source_cat = Category.objects.create(
@@ -745,3 +780,47 @@ class ComponentLinkTestCase(ReusableViewTestCase):
         )
         response = self.client.get(third.get_absolute_url())
         self.assertContains(response, self.component.get_absolute_url())
+
+    def test_categorize_requires_managed_project(self) -> None:
+        """Cannot read or change link category in a project the user does not manage."""
+        self.project.add_user(self.user, "Administration")
+        current = Category.objects.create(
+            name="Current category", slug="current-category", project=self.other
+        )
+        hidden = Category.objects.create(
+            name="Hidden category", slug="hidden-category", project=self.other
+        )
+        self.link.category = current
+        self.link.save(update_fields=["category"])
+        path = {"path": self.component.get_url_path()}
+        categories_url = reverse("component-link-categories", kwargs=path)
+        delete_url = reverse("component-link-delete", kwargs=path)
+
+        # Categories of a non-managed project are not listed
+        response = self.client.get(self.component.get_absolute_url())
+        self.assertNotContains(response, current.name)
+        self.assertNotContains(response, hidden.name)
+        self.assertNotContains(response, categories_url)
+        # The link itself can still be removed
+        self.assertContains(response, delete_url)
+
+        # Cannot move or uncategorize the link in a non-managed project
+        for category in (hidden.pk, ""):
+            response = self.client.post(
+                categories_url, {"link_id": self.link.pk, "category": category}
+            )
+            self.assertEqual(response.status_code, 403)
+            self.link.refresh_from_db()
+            self.assertEqual(self.link.category, current)
+
+        # Can categorize after gaining management
+        self.other.add_user(self.user, "Administration")
+        response = self.client.get(self.component.get_absolute_url())
+        self.assertContains(response, current.name)
+        self.assertContains(response, hidden.name)
+        self.assertContains(response, categories_url)
+        self.client.post(
+            categories_url, {"link_id": self.link.pk, "category": hidden.pk}
+        )
+        self.link.refresh_from_db()
+        self.assertEqual(self.link.category, hidden)

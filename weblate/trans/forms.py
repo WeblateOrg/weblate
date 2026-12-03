@@ -16,13 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypedDict, c
 import jsonschema
 from crispy_forms.bootstrap import InlineCheckboxes, InlineRadios, Tab, TabHolder
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import (
-    HTML,
-    Div,
-    Field,
-    Fieldset,
-    Layout,
-)
+from crispy_forms.layout import Div, Field, Fieldset, Layout
 from django import forms
 from django.conf import settings
 from django.core import signing
@@ -957,8 +951,17 @@ class TranslationForm(UnitForm):
             initial_state is not None
             and self.user_can_edit
             and "suggest" not in self.data
+            and state_changed
         ):
-            unit.validate_review_state(initial_state)
+            # Allow repeated edits by the same author, matching the
+            # translationsum exemption above: when the user's own save
+            # changed the review state, tolerate the stale initial_state
+            # from a browser-cached form.
+            last_author = unit.get_last_content_change()[0]
+            if last_author == self.user:
+                self.cleaned_data["initial_state"] = unit.state
+            else:
+                unit.validate_review_state(initial_state)
 
         fuzzy_state = unit.state if unit.state in FUZZY_STATES else STATE_FUZZY
 
@@ -1237,7 +1240,7 @@ class SearchForm(forms.Form):
             Field("checksum"),
             # Add hidden submit button so that submission via enter works
             # See https://stackoverflow.com/a/477699/225718
-            HTML('<input type="submit" hidden />'),
+            ContextDiv(template="snippets/hidden-submit.html"),
         )
 
     def get_name(self):
@@ -3689,8 +3692,16 @@ class ComponentRenameForm(
 
     def __init__(self, request: AuthenticatedHttpRequest, *args, **kwargs) -> None:
         super().__init__(request, *args, **kwargs)
-        self.fields["project"].queryset = request.user.accessible_managed_projects
+        self.fields["project"].queryset = Project.objects.filter(
+            Q(pk=self.instance.project_id)
+            | Q(pk__in=request.user.accessible_managed_projects)
+        )
         self.fields["category"].queryset = self.instance.project.category_set.all()
+
+    def clean_project(self) -> Project:
+        # The rename view checks source and destination project permissions
+        # after it can distinguish a name change from a storage path change.
+        return self.cleaned_data["project"]
 
 
 class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):
@@ -3758,6 +3769,9 @@ class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):
 
 class ComponentLinkCategoryForm(forms.Form):
     """Form for updating the category of an existing component link."""
+
+    project_name: str
+    can_categorize: bool
 
     link_id = forms.IntegerField(widget=forms.HiddenInput)
     category = forms.ModelChoiceField(
@@ -4350,15 +4364,19 @@ class ProjectImportCreateForm(ProjectCreateForm):
             )
         else:
             del self.fields["skip_duplicates"], self.fields["duplicate_scope"]
+        has_billing = "weblate.billing" in settings.INSTALLED_APPS
         self.helper.layout = Layout(
             ContextDiv(
                 template="trans/project_import_info.html",
                 context={
                     "projectbackup": projectbackup,
+                    "non_public_project": (
+                        has_billing
+                        and projectbackup.data["project"]["access_control"]
+                        != Project.ACCESS_PUBLIC
+                    ),
                     "restricted_components": (
-                        projectbackup.get_restricted_components()
-                        if "weblate.billing" in settings.INSTALLED_APPS
-                        else []
+                        projectbackup.get_restricted_components() if has_billing else []
                     ),
                 },
             ),
@@ -4438,6 +4456,10 @@ class MatrixLanguageForm(forms.Form):
             pk=component.source_language_id
         )
         self.fields["lang"].choices = languages.as_choices()
+
+    def clean_lang(self) -> list[str]:
+        # A language contributes exactly one matrix column, in request order.
+        return list(dict.fromkeys(self.cleaned_data["lang"]))
 
 
 class NewUnitBaseForm(forms.Form):
@@ -5087,6 +5109,12 @@ class ProjectLanguageDeleteForm(BaseDeleteForm):
     )
     warning_template = "trans/delete-project-language.html"
 
+    def get_template_context(self, obj):
+        context = super().get_template_context(obj)
+        # Components shared into the scope are not removed with the language
+        context["translations"] = obj.action_translation_set.prefetch().order()
+        return context
+
 
 class CategoryLanguageDeleteForm(BaseDeleteForm):
     confirm = forms.CharField(
@@ -5097,6 +5125,12 @@ class CategoryLanguageDeleteForm(BaseDeleteForm):
         required=True,
     )
     warning_template = "trans/delete-category-language.html"
+
+    def get_template_context(self, obj):
+        context = super().get_template_context(obj)
+        # Components shared into the scope are not removed with the language
+        context["translations"] = obj.action_translation_set.prefetch().order()
+        return context
 
 
 class AnnouncementForm(forms.ModelForm):
@@ -5517,11 +5551,15 @@ class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
         self.helper.form_tag = False
         self.helper.layout = Layout(
             Field("enable", template="bootstrap5/layout/switch.html"),
-            HTML(
-                format_html(
-                    '<p id="workflow-enable-hint" class="text-muted">{}</p>',
-                    gettext("Turn on customization above to change these settings."),
-                )
+            ContextDiv(
+                template="snippets/form-description.html",
+                context={
+                    "description_id": "workflow-enable-hint",
+                    "description_class": "text-muted",
+                    "description": gettext(
+                        "Turn on customization above to change these settings."
+                    ),
+                },
             ),
             Div(
                 *([Field("source_language")] if project is not None else []),

@@ -355,16 +355,19 @@ Codeberg's Forgejo-backed avatar service)::
    * :setting:`ENABLE_AVATARS`
    * :ref:`avatars`
 
-.. setting:: AUTH_TOKEN_VALID
+.. setting:: SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
 
-AUTH_TOKEN_VALID
-----------------
+SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
+----------------------------------------------
 
-How long the authentication token and temporary password from password reset e-mails is valid for.
-Set in number of seconds, defaulting to 172800 (2 days).
-E-mail validation codes are checked against this lifetime when used, even if
-scheduled cleanup has not yet removed them. This does not set a deadline for
-other authentication pipeline steps.
+Lifetime in seconds for e-mail verification codes, team invitations, and
+signed password-reset scope tokens. Defaults to ``172800`` (two days).
+Set it to ``0`` or ``None`` to disable expiry for those items.
+Weblate checks expiry when they are used, independently of scheduled cleanup.
+Confirmation links can expire sooner if the
+:ref:`paused authentication flow <authentication-storage-cleanup>` expires first.
+
+In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`.
 
 
 AUTH_PASSWORD_DAYS
@@ -1258,7 +1261,9 @@ BITBUCKETCLOUD_CREDENTIALS
 
 .. versionadded:: 5.8
 
-List for credentials for Bitbucket Cloud servers.
+Credentials for Bitbucket Cloud. Use ``bitbucket.org`` as the key, including
+for repositories cloned over SSH from ``ssh.bitbucket.org``. Weblate sends API
+requests to ``api.bitbucket.org``.
 
 .. code-block:: python
 
@@ -1269,10 +1274,6 @@ List for credentials for Bitbucket Cloud servers.
             "token": "your-api-token",
         },
     }
-
-The configuration dictionary consists of credentials defined for each API host.
-The API host might be different from what you use in the web browser, for
-example GitHub API is accessed as ``api.github.com``.
 
 The following configuration is available for each host:
 
@@ -1404,6 +1405,38 @@ HIDE_VERSION
 
 Compatibility alias for :setting:`VERSION_DISPLAY`. Set this to ``True`` to
 get the same behavior as ``VERSION_DISPLAY = "hide"``.
+
+.. setting:: INACTIVE_ACCOUNT_EXPIRY
+
+INACTIVE_ACCOUNT_EXPIRY
+-----------------------
+
+The number of days of inactivity before Weblate schedules account removal.
+The default is ``0``, which disables automatic account removal.
+
+Weblate checks active accounts with an e-mail address daily. It excludes bots,
+superusers, and accounts past their configured expiry. It queues a warning
+30 days before removal, a reminder at least five days before removal, and a
+final notice after anonymization. The notice periods start when Weblate queues
+each message. Delivery is best effort. Signing in or using an authenticated
+browser session or Weblate API token, including for Git exports, cancels
+pending removal. Changing the account's primary e-mail address also counts
+as activity and cancels pending removal.
+
+While the policy is enabled, Weblate records activity at most once per hour
+per account. Before scheduling or removing an account that appears stale,
+Weblate also checks the account's most recent recorded change. This can count
+activity from when the policy was disabled. Authenticated read-only API
+requests count as activity while the policy is enabled. Earlier browsing and
+read-only API requests may have left no activity record. Accounts with no
+recent activity on record can receive a warning on the first check.
+
+Disabling the policy clears pending removals at the next check.
+:setting:`AUDITLOG_EXPIRY` controls how long removal audit entries are retained.
+
+.. seealso::
+
+   :doc:`/admin/privacy`
 
 .. setting:: INTERNAL_BOT_EMAIL_TEMPLATE
 
@@ -2032,6 +2065,22 @@ In Docker, configure this using the
 
    :ref:`projectbackup`
 
+.. setting:: PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+
+PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+------------------------------------------
+
+Limits estimated memory use while parsing JSON files in an imported project
+backup. Defaults to 1073741824 bytes (1 GiB). Before parsing, Weblate charges
+twice the JSON source size, 256 bytes per object opening, and 64 bytes per
+string, array opening, member separator, or element separator. Punctuation
+inside strings is excluded. The charges accumulate across JSON files in the
+archive. This limit is separate from the ZIP size limit and can be increased
+for unusually large projects.
+
+In Docker, configure this using the
+``WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`` environment variable.
+
 .. setting:: PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
 
 PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
@@ -2500,7 +2549,8 @@ RATELIMIT_MACHINERY_ATTEMPTS
 
 Maximum interactive machine-translation requests per user during
 :setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 30. The usual superuser
-rate-limit exemption applies.
+rate-limit exemption applies. Translation memory searches in the editor count
+towards this limit.
 
 Interactive requests also allow at most two concurrent calls per user per
 configured service installation. Other installations remain available. Excess
@@ -2850,7 +2900,20 @@ SENTRY_MONITOR_BEAT_TASKS
 
 .. versionadded:: 5.13
 
-Configure whether to monitor Celery Beat tasks with Sentry. Defaults to ``True``.
+Choose which Celery Beat tasks to monitor with Sentry.
+
+``none``
+    Disable Celery Beat check-ins.
+``heartbeat`` (default)
+    Monitor the two-minute Celery heartbeat. Hosted Weblate also monitors
+    ``pending-payments`` and ``recurring-payments``.
+``all``
+    Monitor all Celery Beat tasks supported by the Sentry SDK.
+
+Existing boolean settings still work. ``True`` selects ``all`` and ``False``
+selects ``none``. For existing Sentry monitors that no longer receive check-ins,
+disable them in Sentry to stop missed check-in alerts and free quota for the
+next billing cycle.
 
 .. setting:: SENTRY_PROFILES_SAMPLE_RATE
 

@@ -148,6 +148,7 @@ class Notification:
         outgoing: list[OutgoingEmail],
         *,
         user_ids: list[int] | None = None,
+        instances: dict[str, Notification] | None = None,
     ) -> None:
         self.outgoing: list[OutgoingEmail] = outgoing
         self.user_ids = user_ids
@@ -155,6 +156,8 @@ class Notification:
             tuple[int | None, bool], list[Subscription]
         ] = OrderedDict()
         self.child_notify: list[Notification] | None = None
+        self.instances = instances
+        self.onetime_deleted = False
 
     def get_language_filter(
         self, change: Change | None, translation: Translation | None
@@ -512,9 +515,18 @@ class Notification:
         if not self.skip_when_notify:
             return False
         if self.child_notify is None:
-            self.child_notify = [
-                notify_class([]) for notify_class in self.skip_when_notify
-            ]
+            self.child_notify = []
+            for notify_class in self.skip_when_notify:
+                name = notify_class.get_name()
+                if self.instances is not None:
+                    child = self.instances.get(name)
+                    if child is None:
+                        child = self.instances[name] = notify_class(
+                            self.outgoing, instances=self.instances
+                        )
+                else:
+                    child = notify_class([])
+                self.child_notify.append(child)
         converted_change = self._convert_change_skip(change)
         return any(
             list(
@@ -540,6 +552,11 @@ class Notification:
                 current_subscription = cast("Subscription", user.current_subscription)
                 if current_subscription.onetime:
                     current_subscription.delete()
+                    # Keep same-change skip decisions until all handlers finish.
+                    if self.instances is None:
+                        self.subscription_cache.clear()
+                    else:
+                        self.onetime_deleted = True
 
     def send_digest(
         self,
@@ -808,7 +825,7 @@ class ParseErrorNotification(Notification):
             context["details"]["filelink"] = change.component.get_repoweb_link(
                 change.details.get("filename"),
                 "1",
-                user=context["user"],
+                user=context["subscription_user"],
                 is_translation=True,
             )
         return context

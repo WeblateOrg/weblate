@@ -8,7 +8,11 @@ import importlib
 import os.path
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 from django.apps import apps
@@ -59,6 +63,7 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.community import (
     MissingTranslationInstructions,
 )
+from weblate.trans.backups import PROJECTBACKUP_PREFIX
 from weblate.trans.forms import ProjectTokenCreateForm
 from weblate.trans.models import (
     Component,
@@ -81,6 +86,9 @@ from weblate.workspaces.models import (
     Workspace,
 )
 
+if TYPE_CHECKING:
+    from django.http import FileResponse
+
 TEST_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-data")
 
 
@@ -99,6 +107,38 @@ class BillingTest(BaseTestCase):
         )
         self.projectnum = 0
         self.componentnum = 0
+
+    def test_restore_backup_requires_recent_verification(self) -> None:
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        self.client.force_login(self.user)
+        path = "123/456.zip"
+        url = reverse("restore_backup", query={"path": path})
+        with TemporaryDirectory() as directory, override_settings(DATA_DIR=directory):
+            archive = Path(directory) / PROJECTBACKUP_PREFIX / path
+            archive.parent.mkdir(parents=True)
+            archive.write_bytes(b"backup archive")
+
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302)
+            destination = urlsplit(response["Location"])
+            self.assertEqual(destination.path, reverse("first-factor-verify"))
+            self.assertEqual(parse_qs(destination.query)["next"], [url])
+            self.assertNotIn("Content-Disposition", response.headers)
+
+            verified = self.client.post(
+                response["Location"], {"password": "testpassword"}
+            )
+            self.assertRedirects(verified, url, fetch_redirect_response=False)
+            download = self.client.get(url)
+            self.assertEqual(download.status_code, 200)
+            self.assertEqual(
+                download["Content-Disposition"], 'attachment; filename="456.zip"'
+            )
+            self.assertEqual(
+                b"".join(cast("FileResponse", download).streaming_content),
+                b"backup archive",
+            )
 
     def refresh_from_db(self) -> None:
         self.billing = Billing.objects.get(pk=self.billing.pk)
@@ -491,6 +531,30 @@ class BillingTest(BaseTestCase):
         )
         for url in urls:
             self.assertNotContains(self.client.get(url), "Resolve the issues below")
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_libre_warning_clears_on_switch_to_local(self) -> None:
+        self.use_libre_plan()
+        component = self.add_component(self.add_project(), "first")
+        self.set_alert_timestamp(
+            component, "RepositoryChanges", timezone.now() - timedelta(days=91)
+        )
+        libre_cleanup_check()
+        self.refresh_from_db()
+        self.assertIsNotNone(self.billing.libre_cleanup_warned_at)
+
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            acting_user_context(self.user),
+            patch.object(Component, "sync_git_repo", return_value=False),
+        ):
+            component.vcs = "local"
+            component.repo = "local:"
+            component.save(update_fields=["vcs", "repo"])
+
+        self.refresh_from_db()
+        self.assertIsNone(self.billing.libre_cleanup_warned_at)
+        self.assertEqual(self.billing.state, Billing.STATE_ACTIVE)
 
     @override_settings(OFFER_HOSTING=True)
     def test_libre_warning_refresh_only_for_affected_billings(self) -> None:
@@ -1214,6 +1278,112 @@ class BillingTest(BaseTestCase):
         )
         self.assertNotIn("Your billing plan has exceeded its limits.", content)
         self.assertNotIn(f"{component.get_absolute_url()}?alerts=1#alerts", content)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_libre_checklist_redacts_repository_credentials(self) -> None:
+        self.plan.price = 0
+        self.plan.save(update_fields=["price"])
+        project = self.add_project()
+        project.web = "https://example.org/"
+        project.access_control = Project.ACCESS_PUBLIC
+        self.enterContext(acting_user_context(self.user))
+        project.save(update_fields=["web", "access_control"])
+        token = "test-repository-token"
+        component = self.add_component(
+            project,
+            "000000",
+            repo=f"https://owner:{token}@example.org/repo.git",
+        )
+        component.add_alert("NoLibreConditions")
+        self.refresh_from_db()
+
+        check = next(
+            item
+            for item in self.billing.libre_component_checklist_without_alerts
+            if item.component.pk == component.pk
+        )
+        safe_link = (
+            '<a href="https://example.org/repo.git">https://example.org/repo.git</a>'
+        )
+        self.assertIn(safe_link, str(check.repository_url))
+        self.assertNotIn(token, str(check))
+
+        outsider = create_another_user()
+        alert = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": outsider},
+        )
+        self.assertIn(safe_link, alert)
+        self.assertNotIn(token, alert)
+
+        self.client.force_login(outsider)
+        response = self.client.get(component.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, token)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_no_libre_alert_hides_inaccessible_objects(self) -> None:
+        self.plan.price = 0
+        self.plan.change_access_control = False
+        self.plan.save(update_fields=["price", "change_access_control"])
+        project = self.add_project()
+        private = self.add_project()
+        Project.objects.filter(pk=project.pk).update(
+            access_control=Project.ACCESS_PUBLIC
+        )
+        Project.objects.filter(pk=private.pk).update(
+            name="Hidden project",
+            web="https://hidden.example.org/",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        component = self.add_component(project, "000000")
+        restricted = self.add_component(
+            project, "000001", repo="https://example.org/secret.git"
+        )
+        hidden = self.add_component(
+            private, "000002", repo="https://example.org/hidden.git"
+        )
+        Component.objects.filter(pk=restricted.pk).update(
+            name="Secret component", restricted=True
+        )
+        Component.objects.filter(pk=hidden.pk).update(name="Hidden component")
+        component = Component.objects.get(pk=component.pk)
+        leaks = (
+            "Hidden project",
+            "https://hidden.example.org/",
+            "Secret component",
+            "https://example.org/secret.git",
+            "Hidden component",
+            "https://example.org/hidden.git",
+            private.get_absolute_url(),
+            restricted.get_absolute_url(),
+            hidden.get_absolute_url(),
+        )
+
+        content = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": create_another_user()},
+        )
+        self.assertIn(component.get_absolute_url(), content)
+        self.assertNotIn("Only public projects are allowed", content)
+        self.assertNotIn(
+            "Restricted components are not allowed by this billing plan.", content
+        )
+        for leak in leaks:
+            self.assertNotIn(leak, content)
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        content = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": self.user},
+        )
+        self.assertIn("Only public projects are allowed", content)
+        self.assertIn(
+            "Restricted components are not allowed by this billing plan.", content
+        )
+        for leak in leaks:
+            self.assertIn(leak, content)
 
     @override_settings(OFFER_HOSTING=True)
     def test_billing_overview_compacts_component_checklist(self) -> None:

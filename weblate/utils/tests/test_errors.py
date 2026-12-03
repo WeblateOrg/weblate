@@ -13,13 +13,18 @@ from uuid import uuid4
 
 import httpcore2
 import httpx2
+from django.apps import apps
+from django.conf import settings
 from django.test import SimpleTestCase, override_settings
 from sentry_sdk import Client
+from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.httpx2 import Httpx2Integration
 from sentry_sdk.transport import Transport
+from sentry_sdk.utils import match_regex_list
 
 from weblate.machinery.google import GoogleTranslation
 from weblate.utils import errors
+from weblate.utils.celery import app, configure_error_handling
 from weblate.vcs.git import GitRepository
 from weblate.vcs.github import (
     GitHubAppCredentials,
@@ -41,6 +46,64 @@ def raise_broken_error() -> None:
 
 
 class ErrorCollectionSettingsTest(SimpleTestCase):
+    @override_settings(
+        SENTRY_DSN="https://public@example.com/1",
+        SENTRY_MONITOR_BEAT_TASKS="heartbeat",
+    )
+    def test_sentry_celery_configuration_before_apps_are_ready(self) -> None:
+        for hosted in (False, True):
+            installed_apps = list(settings.INSTALLED_APPS)
+            if hosted:
+                installed_apps.append("wlhosted.integrations")
+            with (
+                self.subTest(hosted=hosted),
+                patch.object(settings, "INSTALLED_APPS", installed_apps),
+                patch.object(apps, "apps_ready", False),
+                patch.object(errors.get_sentry_sdk(), "init") as init,
+            ):
+                configure_error_handling(app)
+                init.assert_called_once()
+                integration = next(
+                    integration
+                    for integration in init.call_args.kwargs["integrations"]
+                    if isinstance(integration, CeleryIntegration)
+                )
+                self.assertTrue(integration.monitor_beat_tasks)
+                self.assertFalse(
+                    match_regex_list("heartbeat", integration.exclude_beat_tasks)
+                )
+                for name in ("pending-payments", "recurring-payments"):
+                    self.assertEqual(
+                        match_regex_list(name, integration.exclude_beat_tasks),
+                        not hosted,
+                    )
+
+    def test_sentry_beat_monitor_mode(self) -> None:
+        for value, expected in (
+            (True, "all"),
+            (False, "none"),
+            ("true", "all"),
+            ("YES", "all"),
+            ("1", "all"),
+            ("false", "none"),
+            ("NO", "none"),
+            ("0", "none"),
+            ("", "none"),
+            ("  Heartbeat\n", "heartbeat"),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(errors.sentry_beat_monitor_mode(value), expected)
+
+    def test_invalid_sentry_beat_monitor_mode(self) -> None:
+        for value in ("heartbeats", None, 1):
+            with (
+                self.subTest(value=value),
+                self.assertRaisesMessage(
+                    errors.ImproperlyConfigured, "SENTRY_MONITOR_BEAT_TASKS"
+                ),
+            ):
+                errors.sentry_beat_monitor_mode(value)
+
     @override_settings(
         SENTRY_DSN="https://public@example.com/1",
         GOOGLE_CLOUD_ERROR_REPORTING=None,

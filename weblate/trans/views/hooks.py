@@ -11,7 +11,8 @@ from urllib.parse import quote, urlparse
 
 from asgiref.sync import async_to_sync
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import F, Func, Q, Value
+from django.db.models.lookups import In
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import parsers, serializers
 from rest_framework.exceptions import (
@@ -34,6 +35,7 @@ from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
 from weblate.trans.hooks.repository import (
     normalize_full_name,
+    parse_repo_url,
     repo_connection,
     repo_is_scp_like,
     repo_path,
@@ -136,26 +138,30 @@ class HookPayloadError(Exception):
 
 def exact_repositories_filter(repos: list[str], *, include_variants: bool = True) -> Q:
     """Build a filter for exact repository URL matching."""
-    spfilter = Q(repo__in=repos)
+    exact = Q(repo__in=repos)
     if not include_variants:
-        return spfilter
-    variants = []
+        return exact
+
+    credential_targets = []
     for repo in repos:
-        # We need to match also URLs which include username and password
-        if repo.startswith("http://"):
-            variants.append(
-                Q(repo__startswith="http://") & Q(repo__endswith=f"@{repo[7:]}")
-            )
-        elif repo.startswith("https://"):
-            variants.append(
-                Q(repo__startswith="https://") & Q(repo__endswith=f"@{repo[8:]}")
-            )
-    # Build the OR once; repeatedly combining Q objects copies prior conditions.
-    return (
-        spfilter
-        | Q(repo__in=[f"{repo}/" for repo in repos])
-        | Q(*variants, _connector=Q.OR)
-    )
+        if not repo.startswith(("http://", "https://")):
+            continue
+        parsed = parse_repo_url(repo)
+        if parsed is not None and parsed.hostname and parsed.username is None:
+            credential_targets.append(repo)
+
+    matches = exact | Q(repo__in=[f"{repo}/" for repo in repos])
+    if credential_targets:
+        # Match only userinfo characters before the authority's @ delimiter.
+        # Use a fixed pattern and compare the remaining URL literally.
+        without_userinfo = Func(
+            F("repo"),
+            Value(r"^(https?://)[A-Za-z0-9._~!$&'()*+,;=:%-]*@"),
+            Value(r"\1"),
+            function="REGEXP_REPLACE",
+        )
+        matches |= Q(In(without_userinfo, credential_targets))
+    return matches
 
 
 def get_hook_components(

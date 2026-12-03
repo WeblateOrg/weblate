@@ -34,6 +34,7 @@ from weblate.addons.forms import CDNJSForm
 from weblate.addons.tasks import cdn_parse_html, publish_cdn_files
 from weblate.formats.txt import AppStoreParser
 from weblate.utils.cdn import CDNFileMetadata, content_metadata
+from weblate.utils.files import is_unsafe_path
 from weblate.utils.lock import LockScope, WeblateLock
 from weblate.utils.state import STATE_TRANSLATED
 
@@ -51,6 +52,7 @@ if TYPE_CHECKING:
 
 
 class CDNBaseAddon(BaseAddon):
+    verify_configuration = True
     user_name = "cdn"
     user_verbose = "CDN add-on"
     icon = "cloud-upload.svg"
@@ -375,6 +377,10 @@ class CDNFilesAddon(CDNBaseAddon):
 
     @staticmethod
     def validate_output_filename(filename: str) -> None:
+        if is_unsafe_path(filename):
+            raise ValueError(
+                gettext("The filename can not contain reference to a parent directory.")
+            )
         CDNBaseAddon.validate_manifest_filename(filename)
         if Path(filename).as_posix() == CDN_JS_FILENAME:
             raise ValueError(

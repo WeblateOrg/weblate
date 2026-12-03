@@ -649,7 +649,22 @@ class ChangeScopeTest(ViewTestCase):
                         f'<li class="breadcrumb-item"><a href="{url}">{escape(str(language))}</a></li>',
                         content,
                     )
-                    self.assertIn(f'href="{url}"\n', content)
+                    actions = html.fromstring(content).xpath(
+                        '//div[@class="content-actions"]'
+                    )
+                    self.assertEqual(len(actions), 1)
+                    primary_links = actions[0].xpath("./a/@href")
+                    if change.pk is None:
+                        self.assertEqual(primary_links, [url])
+                    else:
+                        self.assertEqual(
+                            primary_links,
+                            [reverse("change-detail", kwargs={"pk": change.pk})],
+                        )
+                        self.assertEqual(
+                            actions[0].xpath(".//a[@class='dropdown-item']/@href"),
+                            [url],
+                        )
                     self.assertEqual(change.get_absolute_url(), url)
                     self.assertIsNone(change.translation_id)
 
@@ -887,8 +902,8 @@ class ChangesTest(ReusableViewTestCase):
                         (language_change, False),
                     ):
                         rows = document.xpath(
-                            '//tbody[@id="changes-list"]/tr[.//a[@title="View details" and @href=$url]]',
-                            url=change.get_absolute_url(),
+                            '//tbody[@id="changes-list"]/tr[.//a[@href=$url]]',
+                            url=reverse("change-detail", kwargs={"pk": change.pk}),
                         )
                         self.assertEqual(len(rows), 1)
                         icons = rows[0].xpath(

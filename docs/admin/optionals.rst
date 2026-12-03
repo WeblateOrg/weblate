@@ -9,6 +9,8 @@ Git exporter
 ------------
 
 Provides you read-only access to the underlying Git repository using HTTP(S).
+Git fetch request bodies can use gzip compression; Weblate limits the decoded
+request body to 10 MiB before passing it to Git.
 
 Installation
 ++++++++++++

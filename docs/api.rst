@@ -31,6 +31,12 @@ the ``Authorization`` header with the ``Token`` or ``Bearer`` scheme.
 Unsupported schemes, such as ``Basic``, return :http:statuscode:`401`, even
 for public endpoints or when you are signed in using a browser session.
 
+Requests authenticated by a browser session need :ref:`recent identity
+verification <sensitive-action-verification>` for sensitive operations.
+Verify your identity in Weblate before retrying a request denied for this
+reason. Add-on lists omit private webhook, CDN, and Fedora Messaging
+configuration fields until the browser session has been verified.
+
 .. http:any:: /
 
     Generic request behaviour for the API, the headers, status codes and
@@ -1111,6 +1117,7 @@ Languages
 
     :param language: Language's code
     :type language: string
+    :statuscode 400: The language is the last language of a team member or invitation language limit. Remove it from the limit or add another language first.
 
 .. http:get:: /api/languages/(string:language)/statistics/
 
@@ -2466,6 +2473,9 @@ Components
 
     Downloads base file for monolingual translations.
 
+    Requires ``translation.download`` and ``contribution.view_author``
+    permissions, see :ref:`confidential-collaboration`.
+
     :param project: Project URL slug
     :type project: string
     :param component: Component URL slug
@@ -2474,6 +2484,9 @@ Components
 .. http:get:: /api/components/(string:project)/(string:component)/new_template/
 
     Downloads template file for new translations.
+
+    Requires ``translation.download`` and ``contribution.view_author``
+    permissions, see :ref:`confidential-collaboration`.
 
     :param project: Project URL slug
     :type project: string
@@ -2499,7 +2512,7 @@ Components
     :param component: Component URL slug
     :type component: string
     :<json string language_code: translation language code; see :http:get:`/api/languages/(string:language)/`
-    :<json array from_component: optional ordered list of source component references used for automatic translation. Accepts numeric component IDs or full Weblate component paths. For form submissions this field can be provided multiple times.
+    :<json array from_component: optional ordered list of up to 100 source component references used for automatic translation. Accepts numeric component IDs or full Weblate component paths. For form submissions this field can be provided multiple times.
     :<json boolean background: Queue creation and optional automatic translation (defaults to ``false``). See :ref:`api-background-operations`.
     :>json object data: New translation for an immediate response
     :>json string task_url: Task URL for a queued response
@@ -2874,6 +2887,11 @@ Translations
     :statuscode 200: Returns the newly created unit in the format documented at :http:get:`/api/units/(int:id)/`.
 
     Creating a unit in the approved state requires permission to review strings.
+
+    Adding a unit with a target to the source language of a bilingual
+    component stores the target in all translations and requires permission
+    to add strings in each of them. Approved targets also require review
+    permission in each translation.
 
     .. seealso::
 

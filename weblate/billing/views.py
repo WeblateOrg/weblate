@@ -14,10 +14,16 @@ from django.db import transaction
 from django.db.models import Prefetch, prefetch_related_objects
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from weblate.accounts.utils import (
+    has_recent_sensitive_verification,
+    sensitive_verification_redirect,
+)
 from weblate.accounts.views import mail_admins_contact
 from weblate.auth.models import TeamMembership
 from weblate.trans.backups import PROJECTBACKUP_PREFIX
@@ -123,6 +129,7 @@ BACKUP_RE = re.compile(r"^[0-9]+/[0-9]+.zip$")
 
 
 @login_required
+@never_cache
 def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponse:
     if not request.user.is_superuser:
         raise PermissionDenied
@@ -130,6 +137,10 @@ def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponse:
     if not path or not BACKUP_RE.match(path):
         msg = "Invalid backup path!"
         raise Http404(msg)
+    if not has_recent_sensitive_verification(request):
+        return sensitive_verification_redirect(
+            request, reverse("restore_backup", query={"path": path})
+        )
     backup_path = data_path(PROJECTBACKUP_PREFIX) / path
     if not backup_path.exists():
         msg = "File not found!"

@@ -34,7 +34,7 @@ jobs:
       with:
         persist-credentials: false
         path: source/second
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       with:
         enable-cache: false
         version: 0.13.10
@@ -165,7 +165,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       with:
         enable-cache: false
         version: 0.13.10
@@ -174,7 +174,7 @@ jobs:
       id: setup_python
       with:
         python-version: '3.14'
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1   # v7.1.0
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
       with:
         node-version: 26
         package-manager-cache: false
@@ -265,7 +265,7 @@ jobs:
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.14'
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       with:
         enable-cache: false
         version: 0.13.10
@@ -293,12 +293,19 @@ jobs:
       run: |
         source_dir=$(mktemp -d)
         tar --strip-components=1 -xf dist/*.tar.gz -C "$source_dir"
+
+        # check-wheel-contents compares paths. Derive the expected wheel
+        # catalogs from the source catalogs in the extracted sdist.
+        set -- "$source_dir"/weblate/locale/*/LC_MESSAGES/*.po
+        if [ ! -f "$1" ]; then
+          echo "No source catalogs found in the sdist" >&2
+          exit 1
+        fi
+        for catalog in "$@"; do
+          touch "${catalog%.po}.mo"
+        done
+
         echo "path=$source_dir" >> "$GITHUB_OUTPUT"
-    - name: Build source catalogs
-      working-directory: ${{ steps.wheel-source.outputs.path }}
-      # Wheels ship generated .mo files, while Git and sdist ship .po sources.
-      # Compile catalogs before comparing the wheel against the sdist tree.
-      run: uv run --frozen --project "$GITHUB_WORKSPACE" --only-group package-build python setup.py build_mo
     - name: check-wheel-contents
       working-directory: ${{ steps.wheel-source.outputs.path }}
       run: uv run --frozen --project "$GITHUB_WORKSPACE" --only-group package-lint check-wheel-contents "$GITHUB_WORKSPACE"/dist/*.whl
@@ -315,7 +322,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       with:
         enable-cache: false
         version: 0.13.10
@@ -324,9 +331,10 @@ jobs:
       with:
         python-version: '3.14'
     - name: Install apt dependencies
-      run: |
-        sudo apt update
-        sudo apt install -y graphviz pandoc
+      uses: $/.github/actions/apt-install
+      with:
+        profile: tools
+        save-cache: 'true'
     - name: Install Python dependencies
       run: uv sync --only-group docs --frozen
     - name: Restore intersphinx inventories

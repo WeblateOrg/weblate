@@ -6,9 +6,12 @@ from __future__ import annotations
 
 import json
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from importlib.resources import files
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from textwrap import dedent
 from threading import Barrier
 from typing import TYPE_CHECKING, Any, TypedDict, Unpack
@@ -21,6 +24,7 @@ from django.template.loader import render_to_string
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import override
+from jsonschema.exceptions import ValidationError as SchemaValidationError
 from lxml import html
 from rest_framework.test import APIClient
 
@@ -35,7 +39,11 @@ from weblate.addons.tasks import run_addon_manually
 from weblate.automation import cel as automation_cel
 from weblate.automation.addon import AutomationAddon
 from weblate.automation.context import automation_origin
-from weblate.automation.definition import parse_workflow
+from weblate.automation.definition import (
+    MAX_LIST_ITEMS,
+    WorkflowValidator,
+    parse_workflow,
+)
 from weblate.automation.expressions import expressions
 from weblate.automation.forms import AutomationForm, WorkflowField, validate_operations
 from weblate.automation.operations import (
@@ -78,6 +86,7 @@ from weblate.utils.change_origin import (
     change_origin_context,
 )
 from weblate.utils.search import MAX_SEARCH_QUERY_LENGTH
+from weblate.utils.search_budget import search_budget_session
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -248,6 +257,45 @@ class DefinitionTest(SimpleTestCase):
                 ),
             ):
                 parse_workflow(value)
+
+    def test_list_limit_precedes_schema_validation(self) -> None:
+        for path, workflow in (
+            ("workflow.triggers", WORKFLOW | {"triggers": list(range(8000))}),
+            (
+                "workflow.triggers[0].events",
+                WORKFLOW
+                | {"triggers": [{"trigger": "change", "events": list(range(8000))}]},
+            ),
+            ("workflow.actions", WORKFLOW | {"actions": [{}] * 8000}),
+            (
+                "workflow.actions[0].sequence",
+                WORKFLOW | {"actions": [{"sequence": [{}] * 101}]},
+            ),
+        ):
+            with (
+                self.subTest(path=path),
+                patch.object(WorkflowValidator, "iter_errors") as iter_errors,
+                self.assertRaisesMessage(
+                    ValidationError,
+                    f"{path}: Lists cannot exceed {MAX_LIST_ITEMS} items.",
+                ),
+            ):
+                parse_workflow(workflow)
+            iter_errors.assert_not_called()
+
+    def test_invalid_alternatives_do_not_collect_error_tree(self) -> None:
+        workflow = WORKFLOW | {"actions": [{"sequence": [{}]}]}
+        with (
+            patch(
+                "weblate.automation.definition.SchemaValidationError",
+                wraps=SchemaValidationError,
+            ) as error,
+            self.assertRaisesMessage(
+                ValidationError, "is not valid under any of the given schemas"
+            ),
+        ):
+            parse_workflow(workflow)
+        self.assertEqual(error.call_count, 2)
 
     @patch("weblate.automation.runner.execute_operation")
     def test_runs_can_overlap_without_sharing_results(self, operation: Mock) -> None:
@@ -466,6 +514,58 @@ class DefinitionTest(SimpleTestCase):
         with self.assertRaises(ValidationError):
             expressions([f"size({source}) > 0"], CONTEXT)
 
+    def test_cel_file_access(self) -> None:
+        timestamp = 'timestamp("2026-01-01T00:00:00Z")'
+        self.assertEqual(
+            expressions(
+                [
+                    f"{timestamp}.getHours() == 0",
+                    f'{timestamp}.getHours("UTC") == 0',
+                    f'{timestamp}.getHours("+02:00") == 2',
+                    f'{timestamp}.getHours("Europe/Prague") == 1',
+                ],
+                CONTEXT,
+            ),
+            [True, True, True, True],
+        )
+        # The runtime would load these from files, treating names as paths.
+        zone_file = files("tzdata.zoneinfo").joinpath("Europe", "Prague")
+        self.assertTrue(zone_file.is_file())
+        for zone in (
+            str(zone_file),
+            f"file:{zone_file}",
+            "/etc/passwd",
+        ):
+            with self.subTest(zone=zone), self.assertRaises(ValidationError):
+                expressions([f'{timestamp}.getHours("{zone}") == 1'], CONTEXT)
+
+        # A valid zone file and a missing path must have the same outcome.
+        with self.assertRaises(ValidationError) as existing:
+            expressions([f'{timestamp}.getHours("{zone_file}") == 1'], CONTEXT)
+        with self.assertRaises(ValidationError) as missing:
+            expressions([f'{timestamp}.getHours("{zone_file}-missing") == 1'], CONTEXT)
+        self.assertEqual(existing.exception.messages, missing.exception.messages)
+
+    def test_cel_timezone_without_system_database(self) -> None:
+        # The native runtime otherwise misses zones available from Python's tzdata.
+        with TemporaryDirectory() as empty_zoneinfo:
+            result = subprocess.run(
+                [sys.executable, "-I", str(Path(automation_cel.__file__))],
+                input=json.dumps(
+                    {
+                        "expressions": [
+                            'timestamp("2026-01-01T00:00:00Z").getHours("Europe/Prague") == 1'
+                        ],
+                        "context": {},
+                    }
+                ).encode(),
+                capture_output=True,
+                check=True,
+                timeout=5,
+                env={"LANG": "C.UTF-8", "TZDIR": empty_zoneinfo},
+            )
+        self.assertEqual(json.loads(result.stdout), {"results": [True]})
+
     def test_cel_platform_limits(self) -> None:
         for platform in ("darwin", "linux"):
             with (
@@ -636,6 +736,31 @@ class DefinitionTest(SimpleTestCase):
 
 
 class AutomationTest(ReusableComponentTestCase):
+    def test_matching_strings_timeout_records_error(self) -> None:
+        workflow = validate_operations(
+            parse_workflow(
+                WORKFLOW
+                | {
+                    "conditions": [
+                        {"condition": "matching_strings", "value": 'source:r"hello"'}
+                    ]
+                }
+            ),
+            self.component,
+        )
+        runner = Runner(
+            workflow,
+            execution_context(self.component, "manual"),
+            self.component,
+            self.user,
+        )
+        with (
+            patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 0),
+            search_budget_session(),
+        ):
+            self.assertEqual(runner.run(), AddonActivityLogStatus.ERROR)
+        self.assertIn("Regular expression is too complex.", runner.trace[0]["error"])
+
     def test_author_queries_survive_creator_permission_changes(self) -> None:
         from weblate.auth.models import Permission, Role, User, get_anonymous  # ruff: ignore[import-outside-top-level]
         from weblate.trans.models import Comment, Project, Suggestion  # ruff: ignore[import-outside-top-level]
@@ -2335,8 +2460,12 @@ class AutomationTest(ReusableComponentTestCase):
         self.assertLess(translation, rendered.index('name="add_translation_flags"'))
         self.assertLess(rendered.index('name="remove_translation_flags"'), labels)
         self.assertLess(labels, rendered.index('name="add_labels"'))
-        self.assertIn(
-            'aria-describedby="id_automation_settings_weblate_bulk_edit_add_flags_scope"',
+        description_id = "id_automation_settings_weblate_bulk_edit_add_flags_scope"
+        self.assertIn(f'aria-describedby="{description_id}"', rendered)
+        self.assertInHTML(
+            f'<p id="{description_id}">'
+            "Flags are set on the source strings corresponding to your filter "
+            "results and apply to their translations in every language.</p>",
             rendered,
         )
 

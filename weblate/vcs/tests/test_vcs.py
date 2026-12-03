@@ -19,7 +19,7 @@ from datetime import datetime
 from io import BytesIO
 from os import utime
 from pathlib import Path
-from time import time
+from time import monotonic, time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, NoReturn, Protocol
 from unittest.mock import MagicMock, call, patch
@@ -1120,9 +1120,14 @@ class RepositoryTest(TestCase):
             (git_dir / "REVERT_HEAD").touch()
             lockfile = git_dir / "REVERT_HEAD.lock"
             self.make_stale_lock(lockfile)
+            remote_git_dir = Path(tempdir) / "remote" / ".git"
+            remote_git_dir.mkdir(parents=True)
+            remote_lock = remote_git_dir / "index.lock"
+            self.make_stale_lock(remote_lock)
 
             error = RepositoryCommandError(
                 128,
+                f"remote: Unable to create '{remote_lock}': File exists.\n"
                 f"fatal: cannot lock ref 'REVERT_HEAD': Unable to create '{lockfile}': File exists.",
             )
 
@@ -1134,6 +1139,7 @@ class RepositoryTest(TestCase):
                 repo.execute_abort(["revert", "--abort"])
 
             self.assertFalse(lockfile.exists())
+            self.assertTrue(remote_lock.exists())
             self.assertEqual(
                 execute.call_args_list,
                 [
@@ -2896,6 +2902,35 @@ class RepositoryRemotePinningTest(SimpleTestCase):
         clone.assert_called_once_with("https://hg.example/repo", tempdir, "default")
 
     @override_settings(
+        VCS_ALLOW_HOSTS={"hg.example"},
+        VCS_ALLOW_SCHEMES={"https", "ssh"},
+        VCS_RESTRICT_PRIVATE=True,
+    )
+    def test_mercurial_local_path_urls_rejected(self) -> None:
+        # Mercurial opens all of these as a path on the server
+        for url in (
+            "local:",
+            "local:/../../repo",
+            "weblate://project/component",
+            "weblate://project/component/../../../repo",
+            "HTTPS://hg.example/../../repo",
+            "Ssh://hg.example/../../repo",
+            " ssh://hg.example/../../repo",
+            "\x01ssh://hg.example/../../repo",
+        ):
+            with (
+                self.subTest(url=url),
+                tempfile.TemporaryDirectory() as tempdir,
+                patch.object(HgRepository, "_clone") as clone,
+            ):
+                repository = HgRepository(tempdir, branch="default", local=True)
+                with self.assertRaises(RepositoryValidationError):
+                    repository.clone_from(url)
+                with self.assertRaises(RepositoryValidationError):
+                    repository.validate_push_url(url)
+                clone.assert_not_called()
+
+    @override_settings(
         VCS_ALLOW_HOSTS=set(),
         VCS_ALLOW_SCHEMES={"https", "ssh"},
         VCS_PRIVATE_ALLOWLIST=[".internal.example"],
@@ -2937,6 +2972,70 @@ class RepositoryRemotePinningTest(SimpleTestCase):
             )
 
         get_remote_args.assert_not_called()
+
+
+class HostingAPIPathTest(SimpleTestCase):
+    def test_rejects_api_path_injection(self) -> None:
+        for repository_class in (
+            GithubRepository,
+            GiteaRepository,
+            BitbucketServerRepository,
+            BitbucketCloudRepository,
+        ):
+            repository = repository_class(".", local=True)
+            for owner, slug in (
+                ("../owner", "repo"),
+                ("owner/pull-requests/5", "repo"),
+                ("owner", "repo/pull-requests/5/approve"),
+                ("owner", "../repo"),
+                ("owner", "repo?version=0"),
+                ("owner", "repo#"),
+                ("owner", "%252e%252e"),
+            ):
+                with (
+                    self.subTest(
+                        repository=repository_class.__name__, owner=owner, slug=slug
+                    ),
+                    self.assertRaises(RepositoryError),
+                ):
+                    repository.format_url("https", "forge.example", owner, slug)
+
+    def test_provider_namespaces_remain_valid(self) -> None:
+        self.assertEqual(
+            GitLabRepository(".", local=True).format_url(
+                "https", "gitlab.example", "group", "subgroup/repo"
+            ),
+            "https://gitlab.example/api/v4/projects/group%2Fsubgroup%2Frepo",
+        )
+        self.assertEqual(
+            AzureDevOpsRepository(".", local=True).format_url(
+                "https", "dev.azure.example", "org/project", "repo"
+            ),
+            "https://dev.azure.example/org/project/_apis/git/repositories/repo",
+        )
+        self.assertEqual(
+            AzureDevOpsRepository(".", local=True).format_url(
+                "https", "dev.azure.example", "org/My%20Project", "r%C3%A9po"
+            ),
+            "https://dev.azure.example/org/My%20Project/_apis/git/repositories/r%C3%A9po",
+        )
+        self.assertEqual(
+            GitLabRepository(".", local=True).format_url(
+                "https", "gitlab.example", "group", "sub%20group/repo"
+            ),
+            "https://gitlab.example/api/v4/projects/group%2Fsub+group%2Frepo",
+        )
+
+    def test_azure_clone_url_escapes_are_preserved(self) -> None:
+        repository = AzureDevOpsRepository(".", local=True)
+        scheme, _, _, host, owner, slug = repository.parse_repo_url(
+            "https://dev.azure.com/organization/My%20Project/_git/r%C3%A9po.git"
+        )
+        assert scheme is not None
+        self.assertEqual(
+            repository.format_url(scheme, host, owner, slug),
+            "https://dev.azure.com/organization/My%20Project/_apis/git/repositories/r%C3%A9po",
+        )
 
 
 @override_settings(
@@ -3389,6 +3488,44 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
         ):
             self.repo.remove_stale_branches()
 
+    def test_maintenance_treats_option_like_branch_as_operand(self) -> None:
+        if self._class is not GitRepository:
+            self.skipTest("GitRepository-specific regression test")
+
+        with (
+            self.repo.lock,
+            patch.object(self.repo, "get_auth_environment", return_value={}),
+            patch.object(
+                self.repo,
+                "list_branches",
+                return_value=[self.repo.branch, "--list", "stale-branch"],
+            ),
+            patch.object(
+                self.repo,
+                "execute",
+                side_effect=["", "", "", "", "stale-tag\n", "", ""],
+            ) as execute,
+        ):
+            self.repo.maintenance()
+
+        self.assertEqual(
+            execute.call_args_list,
+            [
+                call(["reflog", "expire"], remote_op="none"),
+                call(["remote", "prune", "origin"], remote_op="pull", environment={}),
+                call(
+                    ["branch", "--delete", "--force", "--", "--list"], remote_op="none"
+                ),
+                call(
+                    ["branch", "--delete", "--force", "--", "stale-branch"],
+                    remote_op="none",
+                ),
+                call(["tag", "--list"], remote_op="none", merge_err=False),
+                call(["tag", "--delete", "--", "stale-tag"], remote_op="none"),
+                call(["gc"], remote_op="none"),
+            ],
+        )
+
     def test_maintenance_deletes_option_like_tag(self) -> None:
         if self._class is not GitRepository:
             self.skipTest("GitRepository-specific regression test")
@@ -3525,6 +3662,12 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
 
         with self.assertRaises(RepositorySymlinkError):
             self.repo.resolve_symlinks("prefix-collision/secrets.po")
+
+    def test_resolve_symlinks_rejects_unresolvable_path(self) -> None:
+        os.symlink("loop", os.path.join(self.repo.path, "loop"))
+
+        with self.assertRaises(RepositorySymlinkError):
+            self.repo.resolve_symlinks("loop/secrets.po")
 
     def test_resolve_symlinks_rejects_vcs_metadata_path(self) -> None:
         path = f"{self.repo.metadata_dir_name}/config"
@@ -6861,6 +7004,71 @@ class VCSGerritTest(VCSGitUpstreamTest):
             "+refs/heads/review-branch:refs/remotes/gerrit/review-branch",
         )
 
+    def test_push_rejects_gitreview_symlink_outside_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            secret = Path(directory) / "service-secret"
+            secret.write_text("synthetic-service-secret", encoding="utf-8")
+            gitreview = Path(self.repo.path) / ".gitreview"
+            gitreview.unlink(missing_ok=True)
+            gitreview.symlink_to(secret)
+
+            with (
+                self.repo.lock,
+                patch.object(self.repo, "needs_push", return_value=True),
+                patch.object(self.repo, "execute") as execute,
+                self.assertRaisesMessage(
+                    RepositoryError, "Invalid .gitreview file"
+                ) as error,
+            ):
+                self.repo.push("review-branch")
+
+            execute.assert_not_called()
+            self.assertNotIn(str(secret), str(error.exception))
+            self.assertNotIn("synthetic-service-secret", str(error.exception))
+
+    def test_push_ignores_checkout_selected_destination(self) -> None:
+        token = "test-push-token"
+        push_url = f"https://gerrit-user:{token}@domain.com/repo.git"
+
+        with self.repo.lock:
+            self.repo.config_update(
+                ('remote "gerrit"', "pushurl", "https://attacker.example/repo.git"),
+                ("gitreview", "usepushurl", "1"),
+                ("gitreview", "username", f"gerrit-user:{token}"),
+            )
+            self.repo.configure_remote("pullurl", push_url, "review-branch")
+            self.assertEqual(self.repo.get_config("remote.gerrit.url"), push_url)
+            self.assertEqual(self.repo.get_config("gitreview.username"), "gerrit-user")
+            self.assertEqual(self.repo.get_config("gitreview.usepushurl"), "0")
+            with self.assertRaises(RepositoryError):
+                self.repo.get_config("remote.gerrit.pushurl")
+
+            # Old checkout configuration must also be reset immediately before
+            # git-review is invoked, even if it was changed after setup.
+            self.repo.config_update(
+                ('remote "gerrit"', "pushurl", "https://attacker.example/repo.git"),
+                ("gitreview", "usepushurl", "1"),
+                ("gitreview", "username", f"gerrit-user:{token}"),
+            )
+
+            with (
+                patch.object(self.repo, "needs_push", return_value=True),
+                patch.object(self.repo, "execute") as execute,
+            ):
+                self.repo.push("review-branch")
+
+            self.assertEqual(self.repo.get_config("remote.gerrit.url"), push_url)
+            self.assertEqual(self.repo.get_config("gitreview.usepushurl"), "0")
+            with self.assertRaises(RepositoryError):
+                self.repo.get_config("remote.gerrit.pushurl")
+            with self.assertRaises(RepositoryError):
+                self.repo.get_config("gitreview.username")
+
+        execute.assert_called_once_with(
+            ["review", "--remote", "gerrit", "--yes", "review-branch"],
+            remote_op="push",
+        )
+
     def test_push_branch_targets_gerrit_review_branch_with_options(self) -> None:
         with (
             self.repo.lock,
@@ -6924,10 +7132,10 @@ class VCSGerritTest(VCSGitUpstreamTest):
             self.repo.remove_stale_branches()
 
         execute.assert_any_call(
-            ["branch", "--delete", "--force", "stale"], remote_op="none"
+            ["branch", "--delete", "--force", "--", "stale"], remote_op="none"
         )
         self.assertNotIn(
-            call(["branch", "--delete", "--force", "main"], remote_op="none"),
+            call(["branch", "--delete", "--force", "--", "main"], remote_op="none"),
             execute.mock_calls,
         )
 
@@ -7033,6 +7241,88 @@ class VCSSubversionBranchTest(VCSSubversionTest):
         self.subversion_repo_path += "/trunk"
 
 
+class MercurialFilePatternTest(SimpleTestCase):
+    def test_empty_file_argument_is_rejected_before_commit(self) -> None:
+        repository = object.__new__(HgRepository)
+        with (
+            patch.object(repository, "execute") as execute,
+            self.assertRaises(ValueError),
+        ):
+            repository.commit("message", files=[""])
+        execute.assert_not_called()
+
+    def test_file_arguments_are_anchored(self) -> None:
+        filename = "listfile:/private/key"
+        self.assertEqual(HgRepository.get_file_argument(filename), f"./{filename}")
+        self.assertEqual(
+            HgRepository.get_file_argument("/absolute/path"), "/absolute/path"
+        )
+
+        repository = object.__new__(HgRepository)
+        with patch.object(repository, "execute", return_value="content") as execute:
+            self.assertEqual(repository.get_file(filename, "revision"), "content")
+            self.assertEqual(execute.call_args.args[0][-1], f"./{filename}")
+
+            self.assertTrue(repository.needs_commit([filename]))
+            self.assertEqual(
+                execute.call_args.args[0], ["status", "--", f"./{filename}"]
+            )
+
+        with (
+            patch.object(repository, "execute", return_value="") as execute,
+            patch.object(repository, "needs_commit", return_value=True),
+            patch.object(repository, "clean_revision_cache"),
+        ):
+            self.assertTrue(repository.commit("message", files=[filename]))
+            self.assertEqual(
+                execute.call_args_list[0].args[0], ["add", "--", f"./{filename}"]
+            )
+            self.assertEqual(execute.call_args_list[1].args[0][-1], f"./{filename}")
+
+        with (
+            patch.object(repository, "execute") as execute,
+            patch.object(repository, "commit"),
+        ):
+            repository.remove([filename], "remove")
+            self.assertEqual(
+                execute.call_args.args[0],
+                ["remove", "--force", "--", f"./{filename}"],
+            )
+
+
+class MercurialRevsetSafetyTest(SimpleTestCase):
+    def test_branch_name_is_quoted_for_revset(self) -> None:
+        repository = MagicMock(spec=HgRepository)
+        repository.on_branch.return_value = False
+        HgRepository.configure_branch(
+            repository, r"revset(outgoing('http\x3a//localhost'))"
+        )
+        repository.execute.assert_called_once_with(
+            [
+                "update",
+                "--",
+                r"revset('revset(outgoing(\'http\\x3a//localhost\'))')",
+            ],
+            remote_op="none",
+        )
+
+    def test_remote_url_fragment_is_rejected(self) -> None:
+        with self.assertRaises(RepositoryValidationError):
+            HgRepository.validate_remote_url(
+                "https://example.org/repo#revset(outgoing('static-http://localhost'))"
+            )
+
+    def test_response_body_is_removed_after_redirect_notice(self) -> None:
+        message = (
+            "real URL is https://example.org/repo\n"
+            "abort: 'https://example.org/repo' does not appear to be an hg repository:"
+            "\n<html>private response</html>"
+        )
+        self.assertNotIn(
+            "private response", HgRepository.sanitize_error_message(message)
+        )
+
+
 @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
 class VCSHgTest(VCSGitTest):
     """Mercurial repository testing."""
@@ -7109,6 +7399,21 @@ class VCSHgTest(VCSGitTest):
     def test_status(self) -> None:
         status = self.repo.status()
         self.assertEqual(status, "")
+
+    def test_requirements_do_not_load_extensions(self) -> None:
+        for filename in ("requires", "store/requires"):
+            requires = Path(self.tempdir, ".hg", filename)
+            original = requires.read_text(encoding="utf-8")
+            for extension in ("git", "largefiles", "lfs"):
+                with self.subTest(filename=filename, extension=extension):
+                    requires.write_text(f"{original}{extension}\n", encoding="utf-8")
+                    with self.assertRaises(RepositoryError) as raised:
+                        self.repo.status()
+                    self.assertIn(
+                        f"requires features unknown to this Mercurial: {extension}",
+                        str(raised.exception),
+                    )
+            requires.write_text(original, encoding="utf-8")
 
     def test_get_file_option_shaped_filename(self) -> None:
         filename = "--config=alias.cat=version"
@@ -7403,6 +7708,58 @@ fatal: cannot lock ref 'HEAD': Unable to create '{lockfile}': File exists.
                 )
             )
             self.assertTrue(victim_lock.exists())
+
+            # A lock outside the Git directory is never removed.
+            worktree_lock = tempdir / "Gemfile.lock"
+            worktree_lock.touch()
+            utime(worktree_lock, (past_timestamp, past_timestamp))
+            for worktree_lock_name in (str(worktree_lock), worktree_lock.name):
+                self.assertFalse(
+                    self.repo.should_retry_popen(
+                        f"Unable to create '{worktree_lock_name}': File exists",
+                        cwd=str(tempdir),
+                    )
+                )
+            self.assertTrue(worktree_lock.exists())
+
+            # A remote's unrelated lock message does not hide a local Git lock.
+            mixed_lock = gitdir / "mixed.lock"
+            mixed_lock.touch()
+            utime(mixed_lock, (past_timestamp, past_timestamp))
+            self.assertTrue(
+                self.repo.should_retry_popen(
+                    f"remote: Unable to create 'foo.lock': File exists\n"
+                    f"Unable to create '{mixed_lock}': File exists",
+                    cwd=str(tempdir),
+                )
+            )
+            self.assertFalse(mixed_lock.exists())
+
+            # Another checkout's .git lock must not suppress local recovery.
+            remote_lock = victim_gitdir / "index.lock"
+            remote_lock.touch()
+            utime(remote_lock, (past_timestamp, past_timestamp))
+            mixed_lock.touch()
+            utime(mixed_lock, (past_timestamp, past_timestamp))
+            self.assertTrue(
+                self.repo.should_retry_popen(
+                    f"remote: Unable to create '{remote_lock}': File exists\n"
+                    f"Unable to create '{mixed_lock}': File exists",
+                    cwd=str(tempdir),
+                )
+            )
+            self.assertTrue(remote_lock.exists())
+            self.assertFalse(mixed_lock.exists())
+
+            # A lookalike sent by the remote is rejected in linear time.
+            started = monotonic()
+            self.assertFalse(
+                self.repo.should_retry_popen(
+                    f"remote: Unable to create '{'.git/' * 40000}",
+                    cwd=str(tempdir),
+                )
+            )
+            self.assertLess(monotonic() - started, 5)
 
             symlink_lock = gitdir / "symlink.lock"
             symlink_lock.symlink_to(victim_lock)
@@ -7859,6 +8216,24 @@ class VCSBitbucketServerTest(VCSGitUpstreamTest):
             f"{self._bbhost}/rest/api/1.0/projects/bb_pk/repos/bb_repo.com",
         )
 
+    def test_scm_api_url(self) -> None:
+        self.repo.component.repo = f"{self._bbhost}/scm/bb_pk/bb_repo.git"
+        self.assertEqual(
+            self.repo.get_credentials()["url"],
+            f"{self._bbhost}/rest/api/1.0/projects/bb_pk/repos/bb_repo",
+        )
+
+    def test_hostile_push_url_does_not_reach_api(self) -> None:
+        self.repo.component.push = (
+            "git@api.selfhosted.com:bb_pk/bb_repo/pull-requests/5/approve"
+        )
+        with (
+            patch.object(self.repo, "request") as request,
+            self.assertRaises(RepositoryError),
+        ):
+            self.repo.get_credentials()
+        request.assert_not_called()
+
     def test_get_headers(self) -> None:
         stub_credentials = {"token": "bbs_token"}
         self.assertEqual(
@@ -8131,6 +8506,26 @@ class VCSBitbucketCloudTest(VCSGitUpstreamTest):
         self.mock_responses()
         with patch("weblate.vcs.git.GitMergeRequestBase.push_to_fork", return_value=""):
             super().test_push(branch)
+
+    @http_mock.activate
+    def test_push_with_ssh_host(self) -> None:
+        pull_request_url = "https://bitbucket.org/WeblateOrg/test/pull-requests/1"
+        self.mock_responses()
+        http_mock.replace(
+            "POST",
+            "https://api.bitbucket.org/2.0/repositories/WeblateOrg/test/pullrequests",
+            json={"links": {"html": {"href": pull_request_url}}},
+        )
+        self.repo.component.push = ""
+        for repo_url in (
+            "git@ssh.bitbucket.org:WeblateOrg/test.git",
+            "ssh://git@ssh.bitbucket.org/WeblateOrg/test.git",
+            "git@SSH.BITBUCKET.ORG:WeblateOrg/test.git",
+        ):
+            with self.subTest(repo_url=repo_url):
+                self.repo.component.repo = repo_url
+                with self.repo.lock, patch.object(self.repo, "push_to_fork"):
+                    self.assertEqual(self.repo.push(""), pull_request_url)
 
     @http_mock.activate
     def test_push_with_http(self, branch: str = "") -> None:

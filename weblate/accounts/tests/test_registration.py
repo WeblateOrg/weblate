@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import inspect
 import os
 import re
 from datetime import timedelta
@@ -30,7 +31,9 @@ from django.utils import timezone
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework.authtoken.models import Token
 from social_core.backends.email import EmailAuth
+from social_core.backends.gitea import GiteaOAuth2
 from social_core.pipeline.social_auth import social_names
+from social_core.utils import PARTIAL_TOKEN_SESSION_NAME
 from social_django.models import Code, DjangoStorage, Partial, UserSocialAuth
 
 from weblate.accounts.captcha import solve_altcha
@@ -38,13 +41,15 @@ from weblate.accounts.flows import (
     PASSWORD_RESET_EMAIL_SESSION,
     PASSWORD_RESET_SCOPE_TOKEN_PARAM,
     PASSWORD_RESET_SCOPE_WEBLATE_SERVICES,
+    get_signed_password_reset_scope,
     sign_password_reset_scope,
 )
-from weblate.accounts.forms import UniqueEmailMixin
+from weblate.accounts.forms import SetPasswordForm, UniqueEmailMixin
 from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.accounts.pipeline import (
     ensure_valid,
     handle_invite,
+    reauthenticate,
     store_email,
     user_full_name,
 )
@@ -98,6 +103,14 @@ GH_BACKENDS = (
     "social_core.backends.github.GithubOAuth2",
     "weblate.accounts.auth.WeblateUserBackend",
 )
+
+GITEA_BACKENDS = (
+    "social_core.backends.email.EmailAuth",
+    "social_core.backends.gitea.GiteaOAuth2",
+    "weblate.accounts.auth.WeblateUserBackend",
+)
+
+GITEA_OAUTH_Fetches_EMAILS = "/emails" in inspect.getsource(GiteaOAuth2.user_data)
 
 SAML_BACKENDS = (
     "social_core.backends.email.EmailAuth",
@@ -267,13 +280,28 @@ class WeblateStrategyTest(SimpleTestCase):
         )
 
     @override_settings(AUTH_TOKEN_VALID=60)
-    def test_code_expiry_uses_auth_token_valid(self) -> None:
+    def test_code_expiry_uses_native_setting(self) -> None:
         strategy = WeblateStrategy(DjangoStorage)
-        self.assertEqual(strategy.setting("EMAIL_VALIDATION_EXPIRED_THRESHOLD"), 60)
-        with override_settings(AUTH_TOKEN_VALID=120):
+        self.assertEqual(strategy.setting("EMAIL_VALIDATION_EXPIRED_THRESHOLD"), 172800)
+        with override_settings(SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD=120):
             self.assertEqual(
                 strategy.setting("EMAIL_VALIDATION_EXPIRED_THRESHOLD"), 120
             )
+
+    @override_settings(SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD=60)
+    def test_reset_scope_token_uses_native_lifetime(self) -> None:
+        with patch("django.core.signing.time") as signing_time:
+            signing_time.time.return_value = 1000
+            token = sign_password_reset_scope(
+                PASSWORD_RESET_SCOPE_WEBLATE_SERVICES, "test@example.com"
+            )
+            signing_time.time.return_value = 1061
+            self.assertEqual(get_signed_password_reset_scope(token), "")
+            with override_settings(SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD=0):
+                self.assertEqual(
+                    get_signed_password_reset_scope(token),
+                    PASSWORD_RESET_SCOPE_WEBLATE_SERVICES,
+                )
 
     def test_password_reset_request_data_uses_session_email(self) -> None:
         """Password reset social auth can continue without e-mail in request data."""
@@ -470,7 +498,10 @@ class BaseRegistrationTest(TestCase, RegistrationTestMixin):
 
     def expire_invitation(self, invitation: Invitation) -> None:
         Invitation.objects.filter(pk=invitation.pk).update(
-            timestamp=timezone.now() - timedelta(seconds=settings.AUTH_TOKEN_VALID + 1)
+            timestamp=timezone.now()
+            - timedelta(
+                seconds=settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD + 1
+            )
         )
 
     @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False)
@@ -529,6 +560,50 @@ class BaseRegistrationTest(TestCase, RegistrationTestMixin):
 
 
 class EmailRecoveryTest(BaseRegistrationTest):
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_empty_primary_email_requires_recovery_link(self) -> None:
+        user = User.objects.create_user("empty-primary", "")
+        social = user.social_auth.create(
+            provider="email", uid="recovery@example.org", id_key="email"
+        )
+        VerifiedEmail.objects.create(social=social, email="recovery@example.org")
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("password_reset"), {"email": "recovery@example.org"}
+            )
+
+        self.assertRedirects(response, reverse("email-sent"))
+        url = self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
+        self.assertEqual(mail.outbox[-1].to, ["recovery@example.org"])
+        self.assertNotIn("perform_reset", self.client.session)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.confirm_registration_url(url, follow=True)
+
+        self.assertRedirects(response, reverse("password_reset"))
+        self.assertEqual(self.client.session["perform_reset"], user.pk)
+        self.assertContains(response, "You can now set new one")
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_password_reset_token_is_not_logged(self) -> None:
+        user = User.objects.create_user("reset-log", "reset-log@example.org", "secret")
+
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.client.post(
+                reverse("password_reset"), {"email": user.email}
+            )
+
+        self.assertRedirects(response, reverse("email-sent"))
+        url = self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
+        logged = "\n".join(logs.output)
+        self.assertIn("sending notification reset on email", logged)
+        for values in parse_qs(urlparse(url).query).values():
+            self.assertNotIn(values[0], logged)
+
     @override_settings(REGISTRATION_CAPTCHA=False)
     def test_expired_email_setup_completes_password_recovery(self) -> None:
         user = User.objects.create_user("email-only", "email-only@example.com")
@@ -661,6 +736,128 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
             self.client.login(username=self.user.username, password="1new-pa$$word!")
         )
         self.assert_addition_rejected(url)
+
+    def test_password_confirmation_records_association(self) -> None:
+        association = {
+            "backend": "email",
+            "uid": "unused@example.net",
+            "user_pk": self.user.pk,
+            "partial_token": "pending-token",
+        }
+        session = self.client.session
+        session["reauthenticate"] = {**association, "backend_verbose": "E-mail"}
+        session.save()
+
+        response = self.client.post(reverse("confirm"), {"password": "secret"})
+
+        self.assertRedirects(
+            response,
+            reverse("social:complete", args=("email",)),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(self.client.session["reauthenticate_done"], association)
+
+        response = self.client.get(reverse("confirm"))
+        self.assertRedirects(response, reverse("home"))
+        self.assertEqual(self.client.session["reauthenticate_done"], association)
+
+    def test_legacy_password_confirmation_expires(self) -> None:
+        session = self.client.session
+        session["reauthenticate"] = {
+            "backend": "email",
+            "uid": "unused@example.net",
+            "user_pk": self.user.pk,
+            "backend_verbose": "E-mail",
+        }
+        session.save()
+
+        response = self.client.post(reverse("confirm"), {"password": "secret"})
+
+        self.assertRedirects(response, reverse("home"))
+        self.assertNotIn("reauthenticate", self.client.session)
+        self.assertNotIn("reauthenticate_done", self.client.session)
+
+    def test_signed_out_addition_link_does_not_link_account(self) -> None:
+        url = self.start_addition()
+        self.client.logout()
+
+        response = self.confirm_registration_url(url)
+
+        self.assertRedirects(response, reverse("login"))
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+    def test_password_confirmation_cannot_authorize_other_association(self) -> None:
+        backend = EmailAuth(WeblateStrategy(DjangoStorage))
+        session = {
+            "reauthenticate_done": {
+                "backend": "email",
+                "uid": "other-unused@example.net",
+                "user_pk": self.owner.pk,
+                "partial_token": "pending-token",
+            }
+        }
+        strategy = SimpleNamespace(request=SimpleNamespace(session=session))
+        current_partial = SimpleNamespace(token="pending-token")
+        session[PARTIAL_TOKEN_SESSION_NAME] = "pending-token"
+
+        response = reauthenticate.__wrapped__(
+            strategy,
+            backend,
+            self.user,
+            None,
+            "unused@example.net",
+            "activation",
+            current_partial,
+        )
+        self.assertEqual(response.url, reverse("confirm"))
+        self.assertEqual(session["reauthenticate"]["user_pk"], self.user.pk)
+        self.assertNotIn("reauthenticate_done", session)
+
+        session["reauthenticate_done"] = {
+            "backend": "email",
+            "uid": "unused@example.net",
+            "user_pk": self.user.pk,
+            "partial_token": "old-token",
+        }
+        response = reauthenticate.__wrapped__(
+            strategy,
+            backend,
+            self.user,
+            None,
+            "unused@example.net",
+            "activation",
+            current_partial,
+        )
+        self.assertEqual(response.url, reverse("confirm"))
+        self.assertNotIn("reauthenticate_done", session)
+        session["reauthenticate_done"] = {
+            key: session["reauthenticate"][key]
+            for key in ("backend", "uid", "user_pk", "partial_token")
+        }
+        self.assertIsNone(
+            reauthenticate.__wrapped__(
+                strategy,
+                backend,
+                self.user,
+                None,
+                "unused@example.net",
+                "activation",
+                current_partial,
+            )
+        )
+        self.assertNotIn("reauthenticate_done", session)
+        response = reauthenticate.__wrapped__(
+            strategy,
+            backend,
+            self.user,
+            None,
+            "unused@example.net",
+            "activation",
+            current_partial,
+        )
+        self.assertEqual(response.url, reverse("confirm"))
 
     def test_password_change_revokes_pending_password_confirmation(self) -> None:
         url = self.start_addition()
@@ -845,6 +1042,39 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
         )
         self.assertFalse(
             VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+    def test_empty_primary_email_requires_addition_link(self) -> None:
+        self.user.email = ""
+        self.user.save(update_fields=["email"])
+
+        response = self.submit_email("unused@example.net")
+
+        self.assertRedirects(response, reverse("email-sent"))
+        url = self.assert_registration_mailbox(
+            "[Weblate] Verify your e-mail address on Weblate"
+        )
+        self.assertEqual(mail.outbox[-1].to, ["unused@example.net"])
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.confirm_registration_url(url)
+        self.assertRedirects(response, reverse("confirm"))
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("confirm"), {"password": "secret"}, follow=True
+            )
+        self.assertRedirects(response, f"{reverse('profile')}#account")
+        self.assertTrue(
+            VerifiedEmail.objects.filter(
+                social__user=self.user, email="unused@example.net"
+            ).exists()
         )
 
     def test_add_email_confirmation(self) -> None:
@@ -1050,6 +1280,21 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
 
 
 class RegistrationTest(BaseRegistrationTest):
+    @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False)
+    def test_activation_token_is_not_logged(self) -> None:
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.client.post(reverse("register"), REGISTRATION_DATA)
+
+        self.assertRedirects(response, reverse("email-sent"))
+        url = self.assert_registration_mailbox()
+        logged = "\n".join(logs.output)
+        self.assertIn("sending notification activation on email", logged)
+        for values in parse_qs(urlparse(url).query).values():
+            self.assertNotIn(values[0], logged)
+
     @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=True)
     def test_direct_email_completion_does_not_send_registration_mail(self) -> None:
         self.client.post(reverse("social:begin", args=("email",)))
@@ -2142,6 +2387,119 @@ class RegistrationTest(BaseRegistrationTest):
         )
         self.assertContains(response, "Password reset has been already completed.")
 
+    def confirm_password_reset(self, client: Client) -> None:
+        mail.outbox = []
+        response = client.post(reverse("password_reset"), {"email": "test@example.com"})
+        self.assertRedirects(response, reverse("email-sent"))
+        response = self.confirm_registration_url(
+            self.assert_registration_mailbox("[Weblate] Password reset on Weblate"),
+            client,
+            follow=True,
+        )
+        self.assertRedirects(response, reverse("password_reset"))
+        self.assertContains(response, "You can now set new one")
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_stale_locked(self) -> None:
+        """Test that confirmed password reset does not survive account lock."""
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        client2 = Client()
+
+        # Confirm first reset, but do not complete it
+        self.confirm_password_reset(self.client)
+
+        # Complete second reset
+        self.confirm_password_reset(client2)
+        response = client2.post(
+            reverse("password_reset"),
+            {"new_password1": "2pa$$word!", "new_password2": "2pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Your password has been changed")
+
+        # Locking the account makes the password unusable again
+        lock_user(user, "locked")
+
+        # The first reset is no longer valid
+        response = self.client.post(
+            reverse("password_reset"),
+            {"new_password1": "3pa$$word!", "new_password2": "3pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Password reset has been already completed.")
+        self.assertNotIn("perform_reset", self.client.session)
+        user.refresh_from_db()
+        self.assertFalse(user.has_usable_password())
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_stale_repeated(self) -> None:
+        """Test that confirmed password reset does not survive later reset."""
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        client2 = Client()
+        client3 = Client()
+
+        # Confirm first reset, but do not complete it
+        self.confirm_password_reset(self.client)
+
+        # Complete second reset
+        self.confirm_password_reset(client2)
+        response = client2.post(
+            reverse("password_reset"),
+            {"new_password1": "2pa$$word!", "new_password2": "2pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Your password has been changed")
+
+        # Confirming third reset makes the password unusable again
+        self.confirm_password_reset(client3)
+
+        # The first reset is no longer valid
+        response = self.client.post(
+            reverse("password_reset"),
+            {"new_password1": "3pa$$word!", "new_password2": "3pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Password reset has been already completed.")
+        user.refresh_from_db()
+        self.assertFalse(user.has_usable_password())
+
+        # The third reset can be completed
+        response = client3.post(
+            reverse("password_reset"),
+            {"new_password1": "4pa$$word!", "new_password2": "4pa$$word!"},
+            follow=True,
+        )
+        self.assertContains(response, "Your password has been changed")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("4pa$$word!"))
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_changed_during_form_validation(self) -> None:
+        """A reset cannot overwrite a password changed after its first check."""
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        self.confirm_password_reset(self.client)
+        original_is_valid = SetPasswordForm.is_valid
+
+        def change_password_after_validation(form: SetPasswordForm) -> bool:
+            valid = original_is_valid(form)
+            if valid:
+                user.set_password("2pa$$word!")
+                user.save(update_fields=["password"])
+            return valid
+
+        with patch.object(
+            SetPasswordForm, "is_valid", change_password_after_validation
+        ):
+            response = self.client.post(
+                reverse("password_reset"),
+                {"new_password1": "3pa$$word!", "new_password2": "3pa$$word!"},
+                follow=True,
+            )
+        self.assertContains(response, "Password reset has been already completed.")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("2pa$$word!"))
+        self.assertFalse(user.check_password("3pa$$word!"))
+
     def test_wrong_username(self) -> None:
         response = self.client.get(reverse("register"))
         data = REGISTRATION_DATA.copy()
@@ -2398,31 +2756,75 @@ class RegistrationTest(BaseRegistrationTest):
         # We should fallback to default URL
         self.assertRedirects(response, "/accounts/profile/#account")
 
+    def mock_oauth_json(
+        self,
+        token_url: str,
+        user_url: str,
+        emails_url: str,
+        user_json: dict[str, object],
+        emails: list[dict[str, object]],
+    ) -> None:
+        responses.add(
+            responses.POST,
+            token_url,
+            json={"access_token": "123", "token_type": "bearer"},
+        )
+        responses.add(responses.GET, user_url, json=user_json)
+        responses.add(responses.GET, emails_url, json=emails)
+
+    def complete_oauth_login(self, provider: str) -> _MonkeyPatchedWSGIResponse:
+        response = self.client.post(reverse("social:begin", args=(provider,)))
+        self.assertEqual(response.status_code, 302)
+        query = parse_qs(urlparse(response["Location"]).query)
+        return_query = parse_qs(urlparse(query["redirect_uri"][0]).query)
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.get(
+                reverse("social:complete", args=(provider,)),
+                {
+                    "state": query["state"][0] or return_query["state"][0],
+                    "code": "XXX",
+                },
+                follow=True,
+            )
+
+    def finish_oauth_tos(
+        self, response: _MonkeyPatchedWSGIResponse
+    ) -> _MonkeyPatchedWSGIResponse:
+        if "weblate.legal.pipeline.tos_confirm" in settings.SOCIAL_AUTH_PIPELINE:
+            with self.captureOnCommitCallbacks(execute=True):
+                return self.confirm_tos(self.client, response)
+        return response
+
+    def assert_verified_emails(self, expected: set[tuple[str, bool]]) -> User:
+        user = User.objects.get(username="weblate")
+        self.assertEqual(
+            set(
+                VerifiedEmail.objects.filter(social__user=user).values_list(
+                    "email", "is_deliverable"
+                )
+            ),
+            expected,
+        )
+        return user
+
     @responses.activate
     @social_core_override_settings(AUTHENTICATION_BACKENDS=GH_BACKENDS)
     def test_github(self, confirm=None, fail=False, blocked=False) -> None:
         """Test GitHub integration."""
         if self.client.session.get(SESSION_KEY):
             self.verify_sensitive_password("x")
-        responses.add(
-            responses.POST,
+        emails_url = "https://api.github.com/user/emails"
+        self.mock_oauth_json(
             "https://github.com/login/oauth/access_token",
-            json={"access_token": "123", "token_type": "bearer"},
-        )
-        responses.add(
-            responses.GET,
             "https://api.github.com/user",
-            json={
+            emails_url,
+            {
                 "email": "",
                 "login": "weblate",
                 "id": 1,
                 "name": "Test Weblate Name",
             },
-        )
-        responses.add(
-            responses.GET,
-            "https://api.github.com/user/emails",
-            json=[
+            [
                 {
                     "email": "noreply@users.noreply.github.com",
                     "verified": True,
@@ -2449,23 +2851,8 @@ class RegistrationTest(BaseRegistrationTest):
                 },
             ],
         )
-        response = self.client.post(reverse("social:begin", args=("github",)))
-        self.assertEqual(response.status_code, 302)
-        self.assertTrue(
-            response["Location"].startswith("https://github.com/login/oauth/authorize")
-        )
-        query = parse_qs(urlparse(response["Location"]).query)
-        return_query = parse_qs(urlparse(query["redirect_uri"][0]).query)
-        with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.get(
-                reverse("social:complete", args=("github",)),
-                {
-                    "state": query["state"][0] or return_query["state"][0],
-                    "code": "XXX",
-                },
-                follow=True,
-            )
-        responses.assert_call_count("https://api.github.com/user/emails", 1)
+        response = self.complete_oauth_login("github")
+        responses.assert_call_count(emails_url, 1)
         if fail:
             self.assertContains(response, "is already in use for another account")
             return
@@ -2484,31 +2871,80 @@ class RegistrationTest(BaseRegistrationTest):
                 response = self.client.post(
                     reverse("confirm"), {"password": confirm}, follow=True
                 )
-        # Accept terms if using legal
-        if "weblate.legal.pipeline.tos_confirm" in settings.SOCIAL_AUTH_PIPELINE:
-            with self.captureOnCommitCallbacks(execute=True):
-                response = self.confirm_tos(self.client, response)
+        response = self.finish_oauth_tos(response)
         self.assertContains(response, "Test Weblate Name")
-        user = User.objects.get(username="weblate")
-        self.assertEqual(user.full_name, "Test Weblate Name")
-        self.assertEqual(user.email, "noreply-weblate@example.org")
-        self.assertEqual(
-            set(
-                VerifiedEmail.objects.filter(social__user=user).values_list(
-                    "email", "is_deliverable"
-                )
-            ),
+        user = self.assert_verified_emails(
             {
                 ("noreply-other@example.org", True),
                 ("noreply-weblate@example.org", True),
                 ("noreply@users.noreply.github.com", False),
-            },
+            }
         )
+        self.assertEqual(user.full_name, "Test Weblate Name")
+        self.assertEqual(user.email, "noreply-weblate@example.org")
+
+    @responses.activate
+    @social_core_override_settings(
+        AUTHENTICATION_BACKENDS=GITEA_BACKENDS,
+        SOCIAL_AUTH_GITEA_KEY="test",
+        SOCIAL_AUTH_GITEA_SECRET="test",
+    )
+    def test_gitea(self) -> None:
+        """Test Gitea integration and verified secondary e-mails."""
+        if not GITEA_OAUTH_Fetches_EMAILS:
+            self.skipTest(
+                "Requires social-auth-core release with Gitea /api/v1/user/emails"
+            )
+        if self.client.session.get(SESSION_KEY):
+            self.verify_sensitive_password("x")
+        emails_url = "https://gitea.com/api/v1/user/emails"
+        self.mock_oauth_json(
+            "https://gitea.com/login/oauth/access_token",
+            "https://gitea.com/api/v1/user",
+            emails_url,
+            {
+                "email": "primary@example.org",
+                "login": "weblate",
+                "id": 1,
+                "full_name": "Test Gitea Name",
+            },
+            [
+                {
+                    "email": "primary@example.org",
+                    "verified": True,
+                    "primary": True,
+                },
+                {
+                    "email": "secondary@example.org",
+                    "verified": True,
+                    "primary": False,
+                },
+                {
+                    "email": "unverified@example.org",
+                    "verified": False,
+                    "primary": False,
+                },
+            ],
+        )
+        response = self.complete_oauth_login("gitea")
+        responses.assert_call_count(emails_url, 1)
+        response = self.finish_oauth_tos(response)
+        self.assertContains(response, "Test Gitea Name")
+        user = self.assert_verified_emails(
+            {
+                ("primary@example.org", True),
+                ("secondary@example.org", True),
+            }
+        )
+        self.assertEqual(user.full_name, "Test Gitea Name")
+        self.assertEqual(user.email, "primary@example.org")
 
     @override_settings(REGISTRATION_ALLOW_DISPOSABLE_EMAILS=False)
     def test_store_email_policy(self) -> None:
         user = User.objects.create_user("weblate", "user@example.org", "x")
         social = user.social_auth.create(provider="github", uid="1", id_key="id")
+        backend = MagicMock(REQUIRES_EMAIL_VALIDATION=False)
+        backend.setting.return_value = False
         noreply = "12345+weblate@users.noreply.github.com"
         for pattern, expected in (
             (".*", {("user@example.org", True), (noreply, False)}),
@@ -2528,7 +2964,7 @@ class RegistrationTest(BaseRegistrationTest):
                 )
                 store_email(
                     MagicMock(),
-                    MagicMock(),
+                    backend,
                     user,
                     social,
                     {
@@ -2618,13 +3054,15 @@ class RegistrationTest(BaseRegistrationTest):
         """Store all verified e-mails and clean up stale duplicate entries."""
         user = User.objects.create_user("weblate", "noreply-weblate@example.org", "x")
         social = user.social_auth.create(provider="github", uid="1", id_key="id")
+        backend = MagicMock(REQUIRES_EMAIL_VALIDATION=False)
+        backend.setting.return_value = False
         VerifiedEmail.objects.create(social=social, email="old@example.org")
         VerifiedEmail.objects.create(social=social, email="first@example.org")
         VerifiedEmail.objects.create(social=social, email="first@example.org")
 
         store_email(
             MagicMock(),
-            MagicMock(),
+            backend,
             user,
             social,
             {
@@ -2715,6 +3153,47 @@ class RegistrationTest(BaseRegistrationTest):
         self.assert_notify_mailbox(mail.outbox[0])
         self.assertEqual(mail.outbox[0].to, ["noreply-weblate@example.org"])
 
+    @responses.activate
+    @social_core_override_settings(AUTHENTICATION_BACKENDS=GH_BACKENDS)
+    def test_github_proof_does_not_link(self) -> None:
+        """A flow started as identity proof cannot link another identity."""
+        user = User.objects.create_user("weblate", "noreply-weblate@example.org")
+        association = user.social_auth.create(provider="github", uid="1", id_key="id")
+        self.client.force_login(
+            user, backend="social_core.backends.github.GithubOAuth2"
+        )
+        responses.add(
+            responses.POST,
+            "https://github.com/login/oauth/access_token",
+            json={"access_token": "123", "token_type": "bearer"},
+        )
+        responses.add(
+            responses.GET,
+            "https://api.github.com/user",
+            json={"email": "", "login": "other", "id": 2, "name": "Other"},
+        )
+        responses.add(responses.GET, "https://api.github.com/user/emails", json=[])
+        complete_url = reverse("social:complete", args=("github",))
+        verify_url = reverse("first-factor-verify")
+        # Direct linking is refused without recent verification
+        response = self.client.post(reverse("social:begin", args=("github",)))
+        self.assertTrue(response["Location"].startswith(verify_url))
+        # Start two identity proofs, the first completion consumes the intent
+        states = []
+        for _ in range(2):
+            response = self.client.post(
+                verify_url, {"target": "sensitive", "association": association.pk}
+            )
+            query = parse_qs(urlparse(response["Location"]).query)
+            states.append(query["state"][0])
+        response = self.client.get(complete_url, {"state": states[0], "code": "XXX"})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        response = self.client.get(complete_url, {"state": states[1], "code": "XXX"})
+        self.assertTrue(response["Location"].startswith(verify_url))
+        self.assertEqual(
+            list(user.social_auth.filter(provider="github")), [association]
+        )
+
     def test_saml_disabled(self) -> None:
         url = reverse("social:saml-metadata")
         response = self.client.get(url)
@@ -2754,12 +3233,98 @@ class RegistrationTest(BaseRegistrationTest):
         self.assertContains(response, url)
 
 
+class EmailLinkLifetimeTest(BaseRegistrationTest):
+    @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False)
+    def test_confirmation_link_advertises_effective_lifetime(self) -> None:
+        for overrides, duration in (
+            ({}, "48 hours"),
+            (
+                {"SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD": 14 * 86400},
+                "168 hours",
+            ),
+            (
+                {"SOCIAL_AUTH_EMAIL_PARTIAL_PIPELINE_EXPIRED_THRESHOLD": 60},
+                "1 minute",
+            ),
+            (
+                {
+                    "SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD": 0,
+                    "SOCIAL_AUTH_PARTIAL_PIPELINE_EXPIRED_THRESHOLD": None,
+                },
+                None,
+            ),
+        ):
+            with self.subTest(overrides=overrides), override_settings(**overrides):
+                reset_rate_limit("registration", address="127.0.0.1")
+                mail.outbox.clear()
+                response = self.do_register()
+                self.assertContains(response, REGISTRATION_SUCCESS)
+                self.assert_registration_mailbox()
+                if duration is None:
+                    self.assertNotContains(response, "valid for up to")
+                    self.assertNotIn("valid for up to", mail.outbox[0].body)
+                else:
+                    message = f"The confirmation link is valid for up to {duration}."
+                    self.assertContains(response, message)
+                    self.assertIn(message, mail.outbox[0].body)
+
+    @override_settings(
+        REGISTRATION_OPEN=True,
+        REGISTRATION_CAPTCHA=False,
+        SOCIAL_AUTH_EMAIL_PARTIAL_PIPELINE_EXPIRED_THRESHOLD=90,
+    )
+    def test_simulated_registration_advertises_same_lifetime(self) -> None:
+        message = "The confirmation link is valid for up to 90 seconds."
+        self.assertContains(self.do_register(), message)
+        self.assert_registration_mailbox()
+        self.assertIn(message, mail.outbox[0].body)
+        partial = Partial.objects.get(backend="email")
+
+        User.objects.create_user("existing", REGISTRATION_DATA["email"])
+
+        response = self.do_register()
+
+        self.assertContains(response, message)
+        self.assertEqual(
+            list(Partial.objects.values_list("pk", flat=True)), [partial.pk]
+        )
+
+
 class CookieRegistrationTest(BaseRegistrationTest):
     def test_register(self) -> None:
         self.perform_registration()
 
+    @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False)
+    def test_registration_link_without_code_binding_requires_restart(self) -> None:
+        self.do_register()
+        url = self.assert_registration_mailbox()
+        query = parse_qs(urlparse(url).query)
+        partial = cast("Partial", Partial.objects.get(token=query["partial_token"][0]))
+        del partial.data["kwargs"]["email_validation_code_hash"]
+        partial.save(update_fields=["data"])
+
+        response = self.confirm_registration_url(url)
+
+        self.assertRedirects(response, reverse("login"))
+        self.assertContains(response, "confirmation link probably expired")
+        code = DjangoStorage.code.get_code(query["verification_code"][0])
+        self.assertIsNotNone(code)
+        self.assertFalse(code.verified)
+        self.assertFalse(
+            User.objects.filter(username=REGISTRATION_DATA["username"]).exists()
+        )
+
+        mail.outbox.clear()
+        self.do_register()
+        self.assert_registration()
+        self.assertTrue(
+            User.objects.filter(username=REGISTRATION_DATA["username"]).exists()
+        )
+
     @override_settings(
-        REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False, AUTH_TOKEN_VALID=60
+        REGISTRATION_OPEN=True,
+        REGISTRATION_CAPTCHA=False,
+        SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD=60,
     )
     def test_expired_registration_code(self) -> None:
         self.do_register()
@@ -2782,7 +3347,10 @@ class CookieRegistrationTest(BaseRegistrationTest):
             User.objects.filter(username=REGISTRATION_DATA["username"]).exists()
         )
 
-    @override_settings(REGISTRATION_CAPTCHA=False, AUTH_TOKEN_VALID=60)
+    @override_settings(
+        REGISTRATION_CAPTCHA=False,
+        SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD=60,
+    )
     def test_expired_password_reset_code(self) -> None:
         user = User.objects.create_user("testuser", "test@example.com", "old-password")
         self.client.post(reverse("password_reset"), {"email": user.email}, follow=True)

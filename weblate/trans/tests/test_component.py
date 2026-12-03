@@ -32,7 +32,7 @@ from django.urls import reverse
 from django.utils import timezone
 from translate.storage.base import ParseError
 
-from weblate.auth.models import setup_project_groups
+from weblate.auth.models import get_anonymous, setup_project_groups
 from weblate.checks.models import Check
 from weblate.formats.ttkit import PoFormat
 from weblate.formats.txt import AppStoreFormat, MultiparserError
@@ -1283,6 +1283,24 @@ class ComponentTest(RepoTestCase):
         # valid settings
         component.push_branch = "branch"
         component.clean()
+
+    @override_settings(
+        GITHUB_CREDENTIALS={"api.github.com": {"username": "test", "token": "token"}}
+    )
+    def test_push_branch_change_revalidates_merge_request_settings(self) -> None:
+        component = self.create_po_push()
+        component.vcs = "github"
+        component.push = "git@github.com:WeblateOrg/test.git"
+        component.push_branch = "translations"
+        component.vcs_params = {"create_merge_request": True}
+        component.save(update_fields=["vcs", "push", "push_branch", "vcs_params"])
+
+        component.push_branch = ""
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Push branch cannot be empty when using pull/merge requests",
+        ):
+            component.clean()
 
     def test_github_app_validation_requires_branch_and_clears_push(self) -> None:
         component = self.create_po()
@@ -3348,6 +3366,52 @@ class AddNewLanguageTest(ComponentTestCase):
         self.assertIsNotNone(translation)
 
 
+class AddLanguageTemplateRaceTest(ComponentTestCase):
+    def create_component(self) -> Component:
+        return self._create_component(
+            "html",
+            "html/*.html",
+            "html/en.html",
+            "html/en.html",
+            new_lang="add",
+            edit_template=False,
+            manage_units=False,
+        )
+
+    def test_template_swapped_while_waiting_for_lock(self) -> None:
+        language = Language.objects.get(code="fa")
+        template_name = self.component.get_template_filename()
+        self.assertIsNotNone(template_name)
+        template = pathlib.Path(cast("str", template_name))
+        base = pathlib.Path(self.component.full_path, "new.html")
+        shutil.copyfile(template, base)
+        self.component.new_base = "new.html"
+        self.assertEqual(self.component.get_new_base_filename(), str(base))
+        ensure_repository = self.component.ensure_local_repository
+
+        with TemporaryDirectory() as directory:
+            outside = pathlib.Path(directory, "secret.txt")
+            outside.write_text("private data", encoding="utf-8")
+
+            def swap_template() -> None:
+                ensure_repository()
+                template.unlink()
+                template.symlink_to(outside)
+
+            with patch.object(
+                self.component, "ensure_local_repository", side_effect=swap_template
+            ):
+                self.assertIsNone(
+                    self.component.add_new_language(
+                        language, self.get_request(), create_translations=False
+                    )
+                )
+
+        self.assertFalse(
+            self.component.translation_set.filter(language=language).exists()
+        )
+
+
 class ExistingIntermediateLanguageFileTest(ComponentTestCase):
     def create_component(self) -> Component:
         return self.create_po_mono(new_lang="add")
@@ -5367,3 +5431,18 @@ class ComponentRepoWebTestCase(FixtureTestCase):
             "https://dev.azure.com/f/c/_git/ATEST/blob/main/test.py#L42",
             self.get_url(),
         )
+
+    def test_repo_link_generation_azure_omits_credentials(self) -> None:
+        token = "test-token"
+        self.component.repo = f"https://user:{token}@f.visualstudio.com/c/_git/ATEST"
+        expected = "https://dev.azure.com/f/c/_git/ATEST/blob/main/test.py#L42"
+
+        self.assertEqual(self.get_url(), expected)
+        self.assertEqual(
+            self.component.get_repoweb_link("test.py", "42", user=get_anonymous()),
+            expected,
+        )
+        self.assertNotIn(token, expected)
+
+        self.component.repo = "https://dev.azure.com/f/c/_git/ATEST"
+        self.assertEqual(self.get_url(), expected)

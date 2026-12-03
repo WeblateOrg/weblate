@@ -90,7 +90,7 @@ if TYPE_CHECKING:
     from django.utils.safestring import SafeString
     from django_stubs_ext import StrOrPromise
 
-    from weblate.billing.models import LibreCheckAlert
+    from weblate.billing.models import LibreCheck, LibreCheckAlert
     from weblate.metrics.contributors import ContributorScope, RankedContributor
     from weblate.metrics.wrapper import MetricsWrapper
     from weblate.trans.models import (
@@ -228,6 +228,22 @@ def show_message(tags, message):
         "task_id": task_id,
         "message": message,
         "progress": 0,
+    }
+
+
+@register.filter
+def auth_link_duration(seconds: int) -> str:
+    """Format an authentication lifetime without rounding."""
+    if seconds % 3600 == 0:
+        count = seconds // 3600
+        return ngettext("%(count)s hour", "%(count)s hours", count) % {"count": count}
+    if seconds % 60 == 0:
+        count = seconds // 60
+        return ngettext("%(count)s minute", "%(count)s minutes", count) % {
+            "count": count
+        }
+    return ngettext("%(count)s second", "%(count)s seconds", seconds) % {
+        "count": seconds
     }
 
 
@@ -596,6 +612,24 @@ def visible_billing_alerts(
         for alert in filter_visible_alerts((item.alert for item in items), user)
     }
     return [item for item in items if item.alert.pk in visible_ids]
+
+
+@register.filter
+def visible_libre_checks(checks: Iterable[LibreCheck], user: User) -> list[LibreCheck]:
+    """Hide Libre-hosting checklist rows for objects the user cannot access."""
+    return [
+        check
+        for check in checks
+        if (check.project is None or user.can_access_project(check.project))
+        and (check.component is None or user.can_access_component(check.component))
+        and (
+            check.restricted_components is None
+            or any(
+                user.can_access_component(component)
+                for component in check.restricted_components
+            )
+        )
+    ]
 
 
 def component_alerts(
@@ -1266,6 +1300,8 @@ def format_last_changes_content(
     offset: int | None = None,
     translate_url: str | None = None,
     full_content: bool = False,
+    *,
+    editor_unit_id: int | None = None,
 ) -> dict[str, Any]:
     """
     Format last changes content for display.
@@ -1284,8 +1320,13 @@ def format_last_changes_content(
     user = prepare_contributor_visibility(user, last_changes)
     processed_changes = []
     for change in last_changes:
+        has_detail = change.pk is not None
         # Permissions
-        can_revert = change.can_revert() and user.has_perm("unit.edit", change.unit)
+        can_revert = (
+            has_detail
+            and change.can_revert()
+            and user.has_perm("unit.edit", change.unit)
+        )
         can_block_user = (
             change.user
             and not change.user.is_anonymous
@@ -1297,6 +1338,14 @@ def format_last_changes_content(
         processed_changes.append(
             {
                 "change": change,
+                "show_change_link": has_detail and not full_content,
+                "show_notification_link": has_detail and debug,
+                "can_open_related": not in_email
+                and (
+                    change.unit_id != editor_unit_id
+                    if change.unit_id
+                    else bool(change.screenshot_id or change.path_object)
+                ),
                 "permissions": {
                     "can_revert": can_revert,
                     "can_block_user": can_block_user,
@@ -1321,7 +1370,6 @@ def format_last_changes_content(
         "profile_viewer": user,
         "subscription_user": user if in_email else None,
         "in_email": in_email,
-        "debug": debug,
         "query_params": QueryDict(search_url or ""),
         "offset": offset if search_url else None,
         "translate_url": translate_url,

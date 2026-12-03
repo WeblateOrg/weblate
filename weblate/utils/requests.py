@@ -54,6 +54,9 @@ PEER_IP_RESPONSE_ATTR = "_weblate_peer_ip"
 ORIGINAL_URL_REQUEST_EXTENSION = "weblate_original_url"
 JSON_RESPONSE_ERRORS = (json.JSONDecodeError, UnicodeDecodeError)
 ADDRESS_FALLBACK_DELAY = 0.25
+# DNS decides how many addresses a host has, and each pinned address needs
+# a transport with its own TLS context and a connection probe.
+MAX_CONNECTION_ADDRESSES = 16
 MAX_REDIRECTS = 5
 DEFAULT_RESPONSE_SIZE = 2 * 1024 * 1024
 MACHINERY_RESPONSE_SIZE = 1024 * 1024
@@ -387,7 +390,9 @@ def _route_outbound_request[
     *,
     proxy: str | None,
 ) -> tuple[tuple[TransportType, httpx2.Request], ...]:
-    addresses: tuple[str | None, ...] = connection_addresses or (None,)
+    # Every address was validated; only the resolver's preferred ones are tried.
+    pinned_addresses = connection_addresses[:MAX_CONNECTION_ADDRESSES]
+    addresses: tuple[str | None, ...] = pinned_addresses or (None,)
     return tuple(
         (
             pool.get(

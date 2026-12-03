@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING, ClassVar
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
-from translate.storage.fluent import FluentSelectorBranch, FluentUnit
+from fluent.syntax import ast
+from translate.storage.fluent import FluentReference, FluentSelectorBranch, FluentUnit
 
 from weblate.checks.flags import Flags
 from weblate.checks.fluent.inner_html import (
@@ -2283,6 +2284,20 @@ class FluentInnerHTMLCheckTestBase:
                 "The sequence <code>&amp;#09a;</code> is not a valid HTML "
                 "character reference.",
             )
+            # Explicit character reference that expands to nothing.
+            for sequence in ("&#1;", "&#x7F;", "&#xFDD0;"):
+                self.assert_html_error(
+                    f"content{sequence}more",
+                    fluent_type,
+                    f"The sequence <code>&amp;{sequence[1:]}</code> is not a "
+                    "valid HTML character reference.",
+                )
+            self.assert_html_error(
+                '<div title="{ "&#1;" }">content</div>',
+                fluent_type,
+                "The sequence <code>&amp;#1;</code> is not a valid HTML "
+                "character reference.",
+            )
 
             # Some errors with variants.
             self.assert_html_error(
@@ -2983,6 +2998,29 @@ class FluentResourceLimitsTest(SimpleTestCase):
         FluentReferencesCheck(),
         FluentTargetInnerHTMLCheck(),
     ]
+
+    def test_term_reference_highlight_long_failed_argument(self) -> None:
+        reference = FluentReference(ast.TermReference(ast.Identifier("term")))
+        pattern = FluentPatterns.reference(reference)
+        source = "{ -term(" + " " * 20_000 + "$x) }"
+        start = monotonic()
+        self.assertEqual(FluentPatterns.highlight_source(source, [pattern]), [])
+        self.assertLess(monotonic() - start, 2)
+
+    def test_literal_scan_long_brace_run(self) -> None:
+        source = '{ F($x, "' + "{" * 20_000 + '") }'
+        start = monotonic()
+        self.assertEqual(
+            list(FluentPatterns.split_literal_expressions(source)),
+            [(0, source, None)],
+        )
+        self.assertLess(monotonic() - start, 2)
+
+        valid = '{ { "literal" } } and { 3 }'
+        self.assertEqual(
+            list(FluentPatterns.split_literal_expressions(valid)),
+            [(0, "", "literal"), (17, " and ", "3"), (27, "", None)],
+        )
 
     def run_all_checks(self, source: str, target: str) -> set[str]:
         """Run the checks the way saving and viewing a string does."""

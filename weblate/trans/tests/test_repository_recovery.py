@@ -230,6 +230,44 @@ class RepositoryRecoveryTest(ComponentTestCase):
         clone.assert_not_called()
         self.assertTrue(path.is_symlink())
 
+    def test_moved_component_checkout_is_not_reconstructed(self) -> None:
+        # The component was renamed while the reset waited for the repository lock
+        path = Path(self.component.repository.path)
+        moved = path.with_name("moved")
+        path.rename(moved)
+        Component.objects.filter(pk=self.component.pk).update(slug="moved")
+        with patch.object(type(self.component.repository), "clone_from") as clone:
+            self.assertFalse(
+                self.component.do_reset(self.get_request(), keep_changes=True)
+            )
+        clone.assert_not_called()
+        self.assertFalse(path.exists())
+        self.assertTrue((moved / ".git").is_dir())
+
+    def test_checkout_below_symlink_is_not_reconstructed(self) -> None:
+        # The parent directory was replaced by a symlink pointing elsewhere
+        path = Path(self.component.repository.path)
+        with TemporaryDirectory() as temporary:
+            target = Path(temporary) / path.name
+            target.mkdir()
+            (target / "config").write_text("keep me")
+            parent = path.parent.with_name(f"{path.parent.name}-moved")
+            path.parent.rename(parent)
+            path.parent.symlink_to(temporary, target_is_directory=True)
+            try:
+                with patch.object(
+                    type(self.component.repository), "clone_from"
+                ) as clone:
+                    self.assertFalse(
+                        self.component.do_reset(self.get_request(), keep_changes=True)
+                    )
+            finally:
+                path.parent.unlink()
+                parent.rename(path.parent)
+            clone.assert_not_called()
+            self.assertEqual((target / "config").read_text(), "keep me")
+            self.assertEqual(list(target.iterdir()), [target / "config"])
+
     def test_recovery_can_stage_next_to_checkout(self) -> None:
         path = Path(self.component.full_path)
         remove_tree(path / ".git")

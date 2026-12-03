@@ -29,6 +29,7 @@ from weblate.accounts.continuation import (
 )
 from weblate.accounts.utils import (
     has_recent_sensitive_verification,
+    require_sensitive_verification,
 )
 from weblate.auth.utils import get_team_rename_warnings
 from weblate.trans.backups import (
@@ -453,7 +454,7 @@ def _validate_removal_scope(
 
 
 @contextmanager
-def _locked_for_rename(
+def locked_for_rename(
     obj: Component | Project | Category,
 ) -> Generator[Component | Project | Category, None, None]:
     if isinstance(obj, Component):
@@ -488,13 +489,45 @@ def _locked_for_rename(
 def perform_rename(
     form_cls,
     request: AuthenticatedHttpRequest,
+    submission: Submission,
+    path: list[str],
     obj,
     perm: str,
 ):
     if not request.user.has_perm(perm, obj):
         raise PermissionDenied
 
-    with _locked_for_rename(obj) as locked_obj:
+    with locked_for_rename(obj) as locked_obj:
+        if isinstance(locked_obj, Component):
+            source_project = locked_obj.project
+            source_slug = locked_obj.slug
+            source_category_id = locked_obj.category_id
+        form = form_cls(request, submission.data, instance=locked_obj)
+        if isinstance(locked_obj, (Category, Component)) and not (
+            has_recent_sensitive_verification(request)
+        ):
+            project_field = form["project"]
+            try:
+                target = project_field.field.clean(project_field.value())
+            except ValidationError as error:
+                messages.error(request, " ".join(error.messages))
+                return redirect_param(locked_obj, "#organize")
+            if target.pk != locked_obj.project_id:
+                if isinstance(locked_obj, Component) and not request.user.has_perm(
+                    "project.edit", locked_obj.project
+                ):
+                    raise PermissionDenied
+                if not request.user.has_perm("project.edit", target):
+                    raise PermissionDenied
+                return stage_sensitive_submission(
+                    request,
+                    "rename-translation-object",
+                    f"{locked_obj.get_absolute_url()}#organize",
+                    path=path,
+                    target_id=locked_obj.pk,
+                    target_type=type(locked_obj).__name__,
+                )
+
         # Make sure any non-rename related issues are resolved first
         try:
             locked_obj.full_clean()
@@ -508,7 +541,6 @@ def perform_rename(
             )
             return redirect_param(locked_obj, "#organize")
 
-        form = form_cls(request, request.POST, instance=locked_obj)
         if not form.is_valid():
             show_form_errors(request, form)
             # Reload the object from DB to revert possible rejected change
@@ -516,7 +548,22 @@ def perform_rename(
             return redirect_param(locked_obj, "#organize")
 
         target = form.cleaned_data.get("project")
-        if target is not None and not request.user.has_perm("project.edit", target):
+        if isinstance(locked_obj, Component):
+            path_changed = (
+                target != source_project
+                or form.cleaned_data["slug"] != source_slug
+                or getattr(form.cleaned_data.get("category"), "pk", None)
+                != source_category_id
+            )
+            if path_changed and not request.user.has_perm(
+                "project.edit", source_project
+            ):
+                raise PermissionDenied
+            if target != source_project and not request.user.has_perm(
+                "project.edit", target
+            ):
+                raise PermissionDenied
+        elif target is not None and not request.user.has_perm("project.edit", target):
             raise PermissionDenied
 
         # Invalidate old stats
@@ -533,13 +580,34 @@ def perform_rename(
 @login_required
 @require_POST
 def rename(request: AuthenticatedHttpRequest, path):
+    return submit_rename(request, Submission(request.POST, request.GET), path)
+
+
+@sensitive_operation("rename-translation-object")
+def submit_rename(
+    request: AuthenticatedHttpRequest,
+    submission: Submission,
+    path: list[str],
+    target_id: int | None = None,
+    target_type: str | None = None,
+):
     obj = parse_path(request, path, (Component, Project, Category))
+    if target_id is not None and (
+        obj.pk != target_id or type(obj).__name__ != target_type
+    ):
+        raise Http404
     try:
         if isinstance(obj, Component):
-            return perform_rename(ComponentRenameForm, request, obj, "component.edit")
+            return perform_rename(
+                ComponentRenameForm, request, submission, path, obj, "component.edit"
+            )
         if isinstance(obj, Category):
-            return perform_rename(CategoryRenameForm, request, obj, "project.edit")
-        return perform_rename(ProjectRenameForm, request, obj, "project.edit")
+            return perform_rename(
+                CategoryRenameForm, request, submission, path, obj, "project.edit"
+            )
+        return perform_rename(
+            ProjectRenameForm, request, submission, path, obj, "project.edit"
+        )
     except WeblateLockTimeoutError:
         _show_repository_lock_timeout(request)
         return redirect_param(obj, "#organize")
@@ -678,6 +746,10 @@ def component_link_categories(request: AuthenticatedHttpRequest, path):
         link = ComponentLink.objects.get(pk=link_id, component=obj)
     except (ComponentLink.DoesNotExist, ValueError, TypeError) as e:
         raise Http404 from e
+
+    # The category belongs to the target project, same as when adding the link
+    if not request.user.has_perm("project.edit", link.project):
+        raise PermissionDenied
 
     form = ComponentLinkCategoryForm(request.POST, project=link.project)
     if form.is_valid():
@@ -884,6 +956,8 @@ class BackupsView(BackupsMixin, TemplateView):
 
 @method_decorator(login_required, name="dispatch")
 class BackupsDownloadView(BackupsMixin):
+    @method_decorator(never_cache)
+    @method_decorator(require_sensitive_verification)
     def get(self, request: AuthenticatedHttpRequest, *args, **kwargs):
         for backup in list_backups(self.obj):
             if backup["name"] != kwargs["backup"]:

@@ -14,8 +14,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-19 18:05-0600\n"
-"PO-Revision-Date: 2026-11-25 19:12+0000\n"
+"POT-Creation-Date: 2026-11-26 19:18-0600\n"
+"PO-Revision-Date: 2026-11-30 11:45+0000\n"
 "Last-Translator: Aindriú Mac Giolla Eoin "
 "<aindriu80@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Irish <https://hosted.weblate.org/projects/weblate/"
@@ -34,6 +34,11 @@ msgstr "Ceann ar bith"
 
 msgid "User avatar"
 msgstr "Abhatár an úsáideora"
+
+msgid "The saved submission could not be completed. Please submit it again."
+msgstr ""
+"Níorbh fhéidir an t-aighneacht shábháilte a chur i gcrích. Cuir isteach arís "
+"í, le do thoil."
 
 msgid "No notification"
 msgstr "Fógra ar bith"
@@ -1524,9 +1529,6 @@ msgstr "Tástáil saor in aisce"
 msgid "Notification diagnostics for %(user)s"
 msgstr "Diagnóisic fógraí do %(user)s"
 
-msgid "This user can not be edited."
-msgstr "Ní féidir an t-úsáideoir seo a chur in eagar."
-
 #, python-format
 msgid "Reverting edits by %(user)s site-wide was scheduled."
 msgstr "Bhí sceideal ann athruithe %(user)s a aisiompú ar fud an tsuímh."
@@ -2314,6 +2316,18 @@ msgid ""
 msgstr ""
 "Tá an breiseán Meson ag súil le heolaire gettext Meson le meson.build agus "
 "POTFILES nó POTFILES.in."
+
+msgid "Excluded source directories"
+msgstr "Eolaire foinse eisiata"
+
+msgid ""
+"Repository-relative directories to skip during extraction, one per line."
+msgstr ""
+"Eolaire atá gaolmhar leis an stór agus atá le scipeáil le linn an eastóscta; "
+"ceann amháin in aghaidh an líne."
+
+msgid "Enter a repository-relative directory path."
+msgstr "Cuir isteach cosán eolaire atá gaolmhar leis an stór."
 
 msgid "The component has to define a gettext template for new translations."
 msgstr ""
@@ -3223,6 +3237,15 @@ msgstr ""
 "Scag de réir gníomh athraithe. Déan an paraiméadar seo arís chun scagadh a "
 "dhéanamh de réir ilghníomhartha."
 
+msgid "List changes at or after this ISO 8601 timestamp."
+msgstr "Liostaigh athruithe ag an stampa ama ISO 8601 seo nó ina dhiaidh."
+
+msgid "List changes at or before this ISO 8601 timestamp."
+msgstr "Liostaigh athruithe ag an stampa ama ISO 8601 seo nó roimhe."
+
+msgid "Filter by username."
+msgstr "Scag de réir ainm úsáideora."
+
 msgid "Allowed number of requests to perform"
 msgstr "Líon iarratas ceadaithe a dhéanamh"
 
@@ -3428,6 +3451,9 @@ msgid ""
 msgstr ""
 "Níorbh fhéidir glas %(scope)s a fháil le haghaidh %(origin)s chun an "
 "oibríocht a dhéanamh."
+
+msgid "This user can not be edited."
+msgstr "Ní féidir an t-úsáideoir seo a chur in eagar."
 
 msgid "Expected an object."
 msgstr "Bhíothas ag súil le réad."
@@ -4803,8 +4829,8 @@ msgstr "Billeáil"
 msgid "Billing event"
 msgstr "Imeacht billeála"
 
-msgid "Project has no components."
-msgstr "Níl aon chomhpháirteanna ag an tionscadal."
+msgid "Workspace has no components."
+msgstr "Níl aon chomhpháirteanna ag an spás oibre."
 
 msgid "monthly"
 msgstr "míosúil"
@@ -5953,6 +5979,12 @@ msgstr "Aistriúchán gan athrú"
 msgid "Source and translation are identical."
 msgstr "Tá an fhoinse agus an t-aistriúchán mar a chéile."
 
+msgid "Saving string failed"
+msgstr "Theip ar shábháil teaghrán"
+
+msgid "The string could not be written to the translation file."
+msgstr "Níorbh fhéidir an teaghrán a scríobh chuig an gcomhad aistriúcháin."
+
 msgid "Unpluralised"
 msgstr "Neamhiolra"
 
@@ -6138,6 +6170,9 @@ msgstr "XLIFF 1.1 le síntí gettext"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
+msgid "XLIFF 1.1 (plain text)"
+msgstr "XLIFF 1.1 (téacs simplí)"
+
 msgid "TBX"
 msgstr "TBX"
 
@@ -6176,6 +6211,9 @@ msgstr "Excel Oscailte XML"
 
 msgid "Could not open the workbook archive."
 msgstr "Níorbh fhéidir cartlann an leabhair oibre a oscailt."
+
+msgid "The workbook header row is empty."
+msgstr "Tá an tsraith cheanntásc sa leabhar oibre folamh."
 
 #, python-format
 msgid ""
@@ -6471,6 +6509,10 @@ msgstr "Comhaid meiteashonraí ó App Store"
 msgid "File validation is required for directory-based formats."
 msgstr ""
 "Teastaíonn bailíochtú comhad le haghaidh formáidí atá bunaithe ar eolaire."
+
+#, python-format
+msgid "Workbook header exceeds the maximum width of %d columns."
+msgstr "Sáraíonn ceanntásc an leabhair oibre uasleithead de %d colún."
 
 #, python-format
 msgid "Workbook archive exceeds the maximum expanded size of %d bytes."
@@ -7651,6 +7693,18 @@ msgstr "Teanga foinse an chomhpháirte"
 msgctxt "Source language selection"
 msgid "Secondary language defined in project or component"
 msgstr "Teanga thánaisteach atá sainmhínithe sa tionscadal nó sa chomhpháirt"
+
+msgid "Rephrasing"
+msgstr "Athfhrásáil"
+
+msgid "Rephrasing (requires Pro)"
+msgstr "Athfhrásáil (teastaíonn Pro)"
+
+msgid "Rephrasing requires DeepL Pro."
+msgstr "Teastaíonn DeepL Pro chun athfhrásaíocht a dhéanamh."
+
+msgid "Translation context"
+msgstr "Comhthéacs aistriúcháin"
 
 msgid "Rate limit reset."
 msgstr "Athshocraíodh an teorainn ráta."
@@ -9020,19 +9074,6 @@ msgid ""
 msgstr ""
 "Úsáidtear an eochair API freisin chun stórtha Git a easpórtáiltear go "
 "huathoibríoch a fhíordheimhniú."
-
-msgid "Code-hosting connections"
-msgstr "Naisc óstála cóid"
-
-msgid ""
-"Manage code-hosting accounts connected to workspaces you administer. These "
-"connections are separate from sign-in identities."
-msgstr ""
-"Bainistigh cuntais óstála cóid atá nasctha le spásanna oibre a riarann tú. "
-"Tá na naisc seo ar leithligh ó chéannachtaí logáil isteach."
-
-msgid "Manage code-hosting connections"
-msgstr "Bainistigh naisc óstála cóid"
 
 msgid "Pending invitation"
 msgstr "Cuireadh ar feitheamh"
@@ -10541,10 +10582,11 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+"Resolve the issues below by %(date)s to keep Libre hosting for your "
+"workspace."
 msgstr ""
 "Réitigh na saincheisteanna thíos faoin %(date)s chun óstáil Libre a "
-"choinneáil chun do thionscadal."
+"choinneáil chun do spás oibre."
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
@@ -10553,6 +10595,15 @@ msgstr ""
 "Cuireann Weblate comhpháirteanna atá ann cheana faoi ghlas le haghaidh "
 "aistriúcháin nuair a eisíonn sé an rabhadh seo. Is féidir le cothaitheoirí "
 "tionscadail iad a dhíghlasáil."
+
+msgid "Add a component to keep Libre hosting"
+msgstr "Cuir comhpháirt leis chun óstáil Libre a choinneáil ar bun"
+
+msgid "Add a project to get started"
+msgstr "Cuir tionscadal leis chun tús a chur leis"
+
+msgid "View affected components"
+msgstr "Féach ar na comhpháirteanna lena mbaineann"
 
 msgid "Customer"
 msgstr "Custaiméir"
@@ -10966,6 +11017,9 @@ msgstr "Déan an chomhpháirt seo a dhúbailt"
 
 msgid "Share in projects"
 msgstr "Roinn i dtionscadail"
+
+msgid "May affect Libre hosting"
+msgstr "D’fhéadfadh tionchar a bheith aige ar óstáil Libre"
 
 msgid "dismissed"
 msgstr "dhíbhe"
@@ -12854,8 +12908,12 @@ msgstr ""
 "Nuair a bhíonn sé cumasaithe, liostaíonn weblate.org sonraí do shuímh agus "
 "tionscadail phoiblí nó faoi chosaint."
 
-msgid "Your Weblate is listed on weblate.org"
-msgstr "Tá do Ghréasán liostaithe ar weblate.org"
+msgid ""
+"Discovery is enabled. New listings appear after weblate.org verifies this "
+"instance."
+msgstr ""
+"Tá an fionnachtain cumasaithe. Beidh liostuithe nua le feiceáil tar éis do "
+"weblate.org an institiúid seo a fhíorú."
 
 msgid "Your Weblate is not listed on weblate.org"
 msgstr "Níl do Ghréasán liostaithe ar weblate.org"
@@ -13687,6 +13745,15 @@ msgstr "Iompórtáil cuimhne aistriúcháin"
 msgid "Delete announcement"
 msgstr "Scrios fógra"
 
+msgid "Contributors"
+msgstr "Rannpháirtithe"
+
+msgid "Contributor rankings are being prepared."
+msgstr "Tá rangú na rannpháirtithe á ullmhú."
+
+msgid "No contributors found."
+msgstr "Níor aimsíodh aon rannpháirtithe."
+
 msgid ""
 "The translator instructions has info on how to start translating into other "
 "languages."
@@ -13773,6 +13840,12 @@ msgstr "Údaraigh"
 msgid "Deny"
 msgstr "Séan"
 
+msgid "First page"
+msgstr "An chéad leathanach"
+
+msgid "Previous page"
+msgstr "An leathanach roimhe seo"
+
 msgid "Click to edit position"
 msgstr "Cliceáil chun suíomh a chur in eagar"
 
@@ -13790,6 +13863,12 @@ msgstr "Léim go"
 #, python-format
 msgid "/ %(total)s"
 msgstr "/ %(total)s"
+
+msgid "Next page"
+msgstr "An chéad leathanach eile"
+
+msgid "Last page"
+msgstr "An leathanach deireanach"
 
 msgid "Labels"
 msgstr "Lipéid"
@@ -14448,6 +14527,9 @@ msgstr "Cás íogaireacht"
 msgid "Most active translators"
 msgstr "Aistritheoirí is gníomhaí"
 
+msgid "Browse contributors"
+msgstr "Brabhsáil rannpháirtithe"
+
 msgid "Browse all users"
 msgstr "Brabhsáil gach úsáideoir"
 
@@ -14526,9 +14608,6 @@ msgstr "Treochtaí na 30 lá seo caite"
 
 msgid "Quick numbers"
 msgstr "Uimhreacha tapa"
-
-msgid "Contributors"
-msgstr "Rannpháirtithe"
 
 msgid "Translations"
 msgstr "Aistriúcháin"
@@ -14888,6 +14967,17 @@ msgstr "Cheist"
 msgid "Refresh results"
 msgstr "Athnuaigh na torthaí"
 
+msgid "Original file"
+msgstr "Comhad bunaidh"
+
+msgid "File in its original format, as stored in the repository."
+msgstr "Comhad ina fhormáid bhunaidh, mar atá sé stóráilte sa stór."
+
+msgid ""
+"Converted files enriched with comments; suitable for offline translation."
+msgstr ""
+"Comhaid thiontaithe arna saibhriú le nótaí; oiriúnach d’aistriúchán as líne."
+
 msgid ""
 "You don't have permission to view reports for all users; contributor reports "
 "will list only your contributions."
@@ -15065,6 +15155,27 @@ msgstr ""
 msgid "IP address copied to clipboard."
 msgstr "Cóipeáladh an seoladh IP chuig an ngearrthaisce."
 
+msgid "Strings"
+msgstr "Teaghráin"
+
+#, python-format
+msgid "%(number)s word"
+msgid_plural "%(number)s words"
+msgstr[0] "%(number)s focal"
+msgstr[1] "%(number)s focal"
+msgstr[2] "%(number)s focal"
+msgstr[3] "%(number)s focal"
+msgstr[4] "%(number)s focal"
+
+#, python-format
+msgid "%(number)s character"
+msgid_plural "%(number)s characters"
+msgstr[0] "%(number)s carachtar"
+msgstr[1] "%(number)s carachtar"
+msgstr[2] "%(number)s carachtar"
+msgstr[3] "%(number)s carachtar"
+msgstr[4] "%(number)s carachtar"
+
 msgid "Suggestion added"
 msgstr "Moladh curtha leis"
 
@@ -15126,9 +15237,6 @@ msgstr "Téarmaí sprice"
 
 msgid "Translation status"
 msgstr "Stádas an aistriúcháin"
-
-msgid "Strings"
-msgstr "Teaghráin"
 
 msgid "Words"
 msgstr "Focail"
@@ -15290,9 +15398,6 @@ msgstr "Cumraigh %(addon)s"
 msgid "Weblate could not execute script add-on."
 msgstr "Níorbh fhéidir le Weblate an breiseán script a rith."
 
-msgid "The following occurrences were found:"
-msgstr "Fuarthas na teagmhais seo a leanas:"
-
 msgid "Command"
 msgstr "Ordú"
 
@@ -15314,6 +15419,9 @@ msgid ""
 msgstr ""
 "Léiríonn na cóid teanga seo macratheanga, agus de ghnáth is fearr cód na "
 "teanga aonair a úsáid ina ionad."
+
+msgid "The following occurrences were found:"
+msgstr "Fuarthas na teagmhais seo a leanas:"
 
 msgid "Suggested individual language codes"
 msgstr "Cóid teanga aonair molta"
@@ -15339,6 +15447,34 @@ msgid ""
 msgstr ""
 "Breathnaíonn an chomhpháirt amhail is go bhfuil comhaid PO gettext rialta "
 "inti, ach tá sí cumraithe mar PO gettext aonteangach."
+
+#, python-format
+msgid ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entry has an empty source string and context that looks like source text."
+msgid_plural ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entries have empty source strings and context that looks like source text."
+msgstr[0] ""
+"I sampla ón mbunfhadhb <code>%(sampled_template)s</code>, tá teaghráin "
+"fhoinse fholmha ag %(count)s iontráil, chomh maith le comhthéacs a bhfuil "
+"cuma téacs foinse air."
+msgstr[1] ""
+"I sampla ón mbunfhadhb <code>%(sampled_template)s</code>, tá teaghráin "
+"fhoinse fholmha ag %(count)s iontráil, chomh maith le comhthéacs a bhfuil "
+"cuma téacs foinse air."
+msgstr[2] ""
+"I sampla ón mbunfhadhb <code>%(sampled_template)s</code>, tá teaghráin "
+"fhoinse fholmha ag %(count)s iontráil, chomh maith le comhthéacs a bhfuil "
+"cuma téacs foinse air."
+msgstr[3] ""
+"I sampla ón mbunfhadhb <code>%(sampled_template)s</code>, tá teaghráin "
+"fhoinse fholmha ag %(count)s iontráil, chomh maith le comhthéacs a bhfuil "
+"cuma téacs foinse air."
+msgstr[4] ""
+"I sampla ón mbunfhadhb <code>%(sampled_template)s</code>, tá teaghráin "
+"fhoinse fholmha ag %(count)s iontráil, chomh maith le comhthéacs a bhfuil "
+"cuma téacs foinse air."
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -15485,6 +15621,9 @@ msgid ""
 msgstr ""
 "Níor aimsíodh an stór in aghaidh an tsrutha. Seiceáil an bhfuil sé ann agus "
 "an bhfuil rochtain ag Weblate air."
+
+msgid "Replace the expired SSH key in Azure DevOps"
+msgstr "Cuir eochair SSH atá imithe in éag in áit eile in Azure DevOps"
 
 msgid ""
 "The upstream repository could not be accessed. Please check whether it is "
@@ -15801,10 +15940,10 @@ msgstr "Níl na comhaid seo a leanas i láthair sa stór a thuilleadh:"
 msgid "Template for new translations"
 msgstr "Teimpléad le haghaidh aistriúcháin nua"
 
-msgid "Weblate could not merge upstream changes while updating the repository."
+msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
-"Níorbh fhéidir le Weblate athruithe réamhtheachtacha a chumasc agus an stór "
-"á nuashonrú."
+"Níorbh fhéidir le Weblate athruithe ón bhfoinse a chomhtháthú ina stór "
+"áitiúil."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -15848,6 +15987,21 @@ msgstr ""
 "Tá cuma aonteangach ar chomhpháirt an aistriúcháin, ach níl sé socraithe le "
 "bheith."
 
+#, python-format
+msgid ""
+"In <code>%(example_filename)s</code>, none of the source strings contain "
+"spaces, while some translated strings do."
+msgstr ""
+"I <code>%(example_filename)s</code>, níl spásanna i gceann ar bith de na "
+"teaghráin fhoinseacha, ach tá spásanna i roinnt de na teaghráin aistrithe."
+
+msgid ""
+"In one of the translations, none of the source strings contain spaces, while "
+"some translated strings do."
+msgstr ""
+"I gceann de na haistriúcháin, níl spásanna i gceann ar bith de na teaghráin "
+"fhoinseacha, ach tá spásanna i gcuid de na teaghráin aistrithe."
+
 msgid "Please add a monolingual base language file in the component settings."
 msgstr "Cuir comhad bonnteanga aonteangach leis sna socruithe comhpháirteanna."
 
@@ -15885,15 +16039,18 @@ msgstr ""
 "<code>%(filemask)s</code> ag teacht le comhaid i stórlann do chórais "
 "rialaithe leaganacha."
 
-#. Translators: This is shown when an alert contains too many occurrences, the count will be always at least 100
 #, python-format
-msgid "Only some of the %(count)s occurrence is shown."
-msgid_plural "Only some of the %(count)s occurrences are shown."
-msgstr[0] "Ní thaispeántar ach cuid den teagmhas %(count)s."
-msgstr[1] "Ní thaispeántar ach cuid de na %(count)s teagmhas."
-msgstr[2] "Ní thaispeántar ach cuid de na %(count)s teagmhas."
-msgstr[3] "Ní thaispeántar ach cuid de na %(count)s teagmhas."
-msgstr[4] "Ní thaispeántar ach cuid de na %(count)s teagmhas."
+msgid "Showing the first %(shown)s of %(total)s occurrences."
+msgstr "Á thaispeáint: an chéad %(shown)s de %(total)s teagmhas."
+
+#, python-format
+msgid "%(total)s occurrence found."
+msgid_plural "%(total)s occurrences found."
+msgstr[0] "%(total)s teagmhas aimsithe."
+msgstr[1] "%(total)s teagmhas aimsithe."
+msgstr[2] "%(total)s teagmhas aimsithe."
+msgstr[3] "%(total)s teagmhas aimsithe."
+msgstr[4] "%(total)s teagmhas aimsithe."
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -15925,6 +16082,34 @@ msgstr ""
 msgid "Push the repository"
 msgstr "Brúigh an stór"
 
+#, python-format
+msgid ""
+"The repository has %(count)s outgoing commit compared to the tracked "
+"upstream branch."
+msgid_plural ""
+"The repository has %(count)s outgoing commits compared to the tracked "
+"upstream branch."
+msgstr[0] ""
+"Tá %(count)s tiomantas amach ag an stór i gcomparáid leis an mbrainse uas-"
+"srutha atá á rianú."
+msgstr[1] ""
+"Tá %(count)s tiomantas amach ag an stór i gcomparáid leis an mbrainse uas-"
+"srutha atá á rianú."
+msgstr[2] ""
+"Tá %(count)s tiomantas amach ag an stór i gcomparáid leis an mbrainse uas-"
+"srutha atá á rianú."
+msgstr[3] ""
+"Tá %(count)s tiomantas amach ag an stór i gcomparáid leis an mbrainse uas-"
+"srutha atá á rianú."
+msgstr[4] ""
+"Tá %(count)s tiomantas amach ag an stór i gcomparáid leis an mbrainse uas-"
+"srutha atá á rianú."
+
+msgid "Please merge the changes manually or set up push to automate this."
+msgstr ""
+"Cuir na hathruithe le chéile de láimh nó socraigh brú chun é seo a "
+"uathoibriú."
+
 msgid ""
 "The VCS repository has many changes compared to the upstream. Please merge "
 "the changes manually or set up push to automate this."
@@ -15938,6 +16123,34 @@ msgstr ""
 
 msgid "Reset the repository"
 msgstr "Athshocraigh an stórlann"
+
+#, python-format
+msgid ""
+"The local repository is missing %(count)s commit from the tracked upstream "
+"branch."
+msgid_plural ""
+"The local repository is missing %(count)s commits from the tracked upstream "
+"branch."
+msgstr[0] ""
+"Tá %(count)s tiomantas in easnamh ón stór áitiúil i gcomparáid leis an "
+"mbrainse uachtarach atá á rianú."
+msgstr[1] ""
+"Tá %(count)s tiomantas in easnamh ón stór áitiúil i gcomparáid leis an "
+"mbrainse uachtarach atá á rianú."
+msgstr[2] ""
+"Tá %(count)s tiomantas in easnamh ón stór áitiúil i gcomparáid leis an "
+"mbrainse uachtarach atá á rianú."
+msgstr[3] ""
+"Tá %(count)s tiomantas in easnamh ón stór áitiúil i gcomparáid leis an "
+"mbrainse uachtarach atá á rianú."
+msgstr[4] ""
+"Tá %(count)s tiomantas in easnamh ón stór áitiúil i gcomparáid leis an "
+"mbrainse uachtarach atá á rianú."
+
+msgid "Please merge changes manually or set up hooks to automate this."
+msgstr ""
+"Cumaisc na hathruithe de láimh, le do thoil, nó socraigh crúcaí chun é seo a "
+"uathoibriú."
 
 msgid ""
 "The VCS repository is not up to date with the upstream one. Please merge "
@@ -15991,6 +16204,14 @@ msgstr[3] ""
 msgstr[4] ""
 "Níl aon aistriúchán faighte ag an gcomhpháirt laistigh de %(count)s "
 "laethanta."
+
+#, python-format
+msgid "Most recent recorded translation change was on %(date)s."
+msgstr ""
+"Ba ar an %(date)s a rinneadh an t-athrú aistriúcháin is déanaí a taifeadadh."
+
+msgid "No translation changes have been recorded."
+msgstr "Níor taifeadadh aon athruithe ar an aistriúchán."
 
 msgid "Please consider removing the component if it is no longer useful."
 msgstr ""
@@ -16187,42 +16408,13 @@ msgstr ""
 "Cruthaigh comhad ZIP ina bhfuil aon chomhaid aistriúcháin atá agat cheana "
 "féin, agus %(link_start)supload é %(link_end)s."
 
-msgid ""
-"Pick a repository from a connected account. The component creation form will "
-"be pre-filled with the clone URL, default branch, and matching VCS driver."
+msgid "Choose a connected repository to pre-fill the component creation form."
 msgstr ""
-"Roghnaigh stórlann ó chuntas ceangailte. Beidh an fhoirm chruthaithe "
-"comhpháirteanna réamhlíonta leis an URL clónála, an brainse réamhshocraithe, "
-"agus an tiománaí VCS comhoiriúnach."
+"Roghnaigh stór nasctha chun an fhoirm chruthaithe comhpháirte a líonadh "
+"roimh ré."
 
-msgid "Add or configure account"
-msgstr "Cuir cuntas leis nó cumraigh é"
-
-msgid "Visibility"
-msgstr "Infheictheacht"
-
-msgid "Import"
-msgstr "Iompórtáil"
-
-msgid ""
-"No repositories available yet. Connect a code-hosting account to make "
-"repositories available here."
-msgstr ""
-"Níl aon stórtha ar fáil go fóill. Ceangail cuntas óstála cóid chun stórtha a "
-"chur ar fáil anseo."
-
-msgid ""
-"No repositories are available from connected accounts for this project "
-"workspace."
-msgstr ""
-"Níl aon stórtha ar fáil ó chuntais nasctha don spás oibre tionscadail seo."
-
-msgid ""
-"Select a project with a workspace to connect an account or import "
-"repositories from an existing connection."
-msgstr ""
-"Roghnaigh tionscadal le spás oibre chun cuntas a nascadh nó stórtha a "
-"allmhairiú ó nasc atá ann cheana féin."
+msgid "Browse connected repositories"
+msgstr "Brabhsáil stórtha nasctha"
 
 msgid ""
 "You will be able to edit more options in the component settings after "
@@ -16362,57 +16554,25 @@ msgstr ""
 "a bheith neamhiomlán. Is féidir leat comhaid aistriúcháin atá ar iarraidh a "
 "chumrú de láimh."
 
-msgid "Typical workflow for fixing merge conflicts"
-msgstr "Sreabhadh oibre tipiciúil chun coinbhleachtaí cumaisc a shocrú"
-
 msgid ""
-"The exported Weblate repository can be shallow by default, so this workflow "
-"works best from an up-to-date upstream checkout. Cloning from the exported "
-"Weblate repository or using an outdated upstream checkout can fail even when "
-"Weblate and upstream are in sync. See the FAQ below for details."
+"To keep changes from both repositories, use Lock and Commit in Repository "
+"maintenance. Merge the Weblate commits into an up-to-date upstream checkout "
+"and resolve the conflicting files there. Land the merge directly or through "
+"a pull request that preserves the Weblate commits. Then use Update and "
+"Unlock in Repository maintenance."
 msgstr ""
-"Is féidir leis an stórlann Weblate onnmhairithe a bheith éadomhain de réir "
-"réamhshocraithe, mar sin oibríonn an sreabhadh oibre seo is fearr ó "
-"sheiceáil amach suas an tsrutha atá cothrom le dáta. Is féidir le clónáil ón "
-"stórlann Weblate onnmhairithe nó úsáid a bhaint as seiceáil amach suas an "
-"tsrutha atá as dáta teip fiú nuair a bhíonn Weblate agus an t-uas an tsrutha "
-"sioncrónaithe. Féach ar na Ceisteanna Coitianta thíos le haghaidh sonraí."
+"Chun athruithe ó na stórtha araon a choinneáil, bain úsáid as Glasáil agus "
+"Tiomnaighi gcothabháil na stórtha. Cumaisc na tiomantais ó Weblate isteach i "
+"leagan reatha den stór foinseach, agus réitigh na comhaid a bhfuil "
+"coinbhleacht eatarthu ansin. Cuir an cumasc i gcrích go díreach nó trí "
+"iarratas tarraingthe a chaomhnaíonn na tiomantais Weblate. Ansin bain úsáid "
+"as Nuashonrú agus Díghlasáil i gcothabháil Stórtha."
 
-msgid ""
-"Open an existing checkout of the upstream repository or perform a fresh one."
-msgstr ""
-"Oscail seiceáil amach reatha den stór in aghaidh an tsrutha nó déan ceann úr."
+msgid "How to resolve merge conflicts"
+msgstr "Conas coinbhleachtaí cumaisc a réiteach"
 
-msgid ""
-"Commit all pending changes in Weblate and lock the translation component."
-msgstr ""
-"Déan gach athrú atá ar feitheamh ar Weblate a dhéanamh agus glasáil an "
-"chomhpháirt aistriúcháin."
-
-msgid "Add Weblate exported repository as a remote."
-msgstr "Cuir stór easpórtáilte Weblate leis mar chianda."
-
-msgid "Merge Weblate changes and resolve any conflicts."
-msgstr "Cumaisc athruithe Weblate agus aon choinbhleachtaí a réiteach."
-
-msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
-msgstr ""
-"Athruithe Rebase Weblate ar bharr an tsrutha agus aon choinbhleachtaí a "
-"réiteach."
-
-msgid "Push changes into upstream repository."
-msgstr "Brúigh athruithe isteach sa stór in aghaidh an tsrutha."
-
-msgid ""
-"Weblate should now be able to see updated repository and you can unlock it."
-msgstr ""
-"Ba cheart go mbeadh Weblate in ann stór nuashonraithe a fheiceáil anois agus "
-"is féidir leat é a dhíghlasáil."
-
-msgid "Check the FAQ for info on how to resolve this."
-msgstr ""
-"Seiceáil na Ceisteanna Coitianta le haghaidh faisnéise ar conas é seo a "
-"réiteach."
+msgid "How to avoid merge conflicts"
+msgstr "Conas coinbhleachtaí cumaisc a sheachaint"
 
 msgid "You can use Django templates markup in the commit messages."
 msgstr ""
@@ -16543,6 +16703,17 @@ msgstr ""
 "Má éilíonn plean billeála an spáis oibre roghnaithe go mbeadh ábhar poiblí "
 "ann, beidh an tionscadal agus na comhpháirteanna srianta seo a leanas "
 "inrochtana go poiblí tar éis iad a allmhairiú:"
+
+msgid "Conflicting translation files"
+msgstr "Comhaid aistriúcháin contrártha"
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check the "
+"destination languages and SIMPLIFY_LANGUAGES to preserve every translation."
+msgstr ""
+"Déantar teangacha cúltaca iolracha a mhapáil chuig teanga chinn scríbe "
+"amháin. Seiceáil na teangacha cinn scríbe agus an socrú SIMPLIFY_LANGUAGES "
+"chun gach aistriúchán a chaomhnú."
 
 msgid "Token copied to clipboard."
 msgstr "Cóipeáladh an comhartha chuig an ngearrthaisce."
@@ -16836,6 +17007,12 @@ msgstr "Uaslódáil seat scáileáin"
 msgid "String information"
 msgstr "Eolas teaghrán"
 
+msgid "Last translator"
+msgstr "An t-aistritheoir deireanach"
+
+msgid "Last approver"
+msgstr "An t-údaróir deireanach"
+
 msgid "No explanation currently provided."
 msgstr "Níl aon mhíniú tugtha faoi láthair."
 
@@ -16982,23 +17159,6 @@ msgstr ""
 "breise a bheith ag teastáil. Bain úsáid as easpórtáil ghinte thíos le "
 "haghaidh aistriúcháin as líne."
 
-msgid "File in original format as translated in the repository"
-msgstr "Comhad sa bhunfhormáid mar a aistríodh é sa stór"
-
-msgid ""
-"All strings, converted files enriched with comments; suitable for offline "
-"translation"
-msgstr ""
-"Gach teaghráin, comhaid a chomhshó saibhrithe le tuairimí; oiriúnach le "
-"haghaidh aistriúcháin as líne"
-
-msgid ""
-"Unfinished strings, converted files enriched with comments; suitable for "
-"offline translation"
-msgstr ""
-"Teaghráin neamhchríochnaithe, comhaid tiontaithe saibhrithe le tuairimí; "
-"oiriúnach le haghaidh aistriúcháin as líne"
-
 msgid "The uploaded file will be merged with the current translation."
 msgstr "Déanfar an comhad uaslódáilte a chumasc leis an aistriúchán reatha."
 
@@ -17015,76 +17175,6 @@ msgid ""
 msgstr ""
 "Taispeántar an teachtaireacht ar leathanach an aistriúcháin, go dtí go "
 "rachaidh sé in éag nó go scriosfar í."
-
-msgid ""
-"You do not manage any workspaces. VCS accounts can be connected only to "
-"workspaces you manage."
-msgstr ""
-"Ní bhainistíonn tú aon spásanna oibre. Ní féidir cuntais VCS a nascadh ach "
-"le spásanna oibre a bhainistíonn tú féin."
-
-msgid ""
-"No code-hosting connections are available. A site administrator needs to "
-"register a code-hosting app first."
-msgstr ""
-"Níl aon naisc óstála cóid ar fáil. Caithfidh riarthóir suímh aip óstála cóid "
-"a chlárú ar dtús."
-
-#, python-format
-msgid ""
-"Connect code-hosting accounts to %(workspace)s. These accounts can then be "
-"used when creating components from version control."
-msgstr ""
-"Ceangail cuntais óstála cóid le %(workspace)s. Is féidir na cuntais seo a "
-"úsáid ansin agus comhpháirteanna á gcruthú ó rialú leaganacha."
-
-msgid ""
-"Connect code-hosting accounts to workspaces you manage. These accounts can "
-"then be used when creating components from version control."
-msgstr ""
-"Ceangail cuntais óstála cóid le spásanna oibre a bhainistíonn tú. Is féidir "
-"na cuntais seo a úsáid ansin agus comhpháirteanna á gcruthú ó rialú "
-"leaganacha."
-
-msgid "Code-hosting app"
-msgstr "Aip óstála cóid"
-
-msgid "Not registered"
-msgstr "Gan chlárú"
-
-#, python-format
-msgid ""
-"Code-hosting app credentials are not registered for %(hostname)s. Existing "
-"connected accounts can be removed, but new accounts cannot be connected "
-"until a site administrator registers the app again."
-msgstr ""
-"Níl dintiúir aip óstála cóid cláraithe do %(hostname)s. Is féidir cuntais "
-"nasctha atá ann cheana a bhaint, ach ní féidir cuntais nua a nascadh go dtí "
-"go gcláróidh riarthóir suímh an aip arís."
-
-msgid "Connect accounts"
-msgstr "Ceangail cuntais"
-
-msgid "Connect GitHub account"
-msgstr "Ceangail cuntas GitHub"
-
-msgid "Connected accounts"
-msgstr "Cuntais nasctha"
-
-msgid "Provider ID"
-msgstr "Aitheantas an tSoláthraí"
-
-msgid "Repositories"
-msgstr "Taisclanna"
-
-msgid "Refresh"
-msgstr "Athnuaigh"
-
-msgid "No connected accounts yet."
-msgstr "Gan aon chuntais nasctha fós."
-
-msgid "Code-hosting integrations"
-msgstr "Comhtháthú óstála cóid"
 
 #, python-format
 msgid "Migrate %(workspace_name)s to the Weblate GitHub App"
@@ -17115,9 +17205,6 @@ msgstr "Cuntais GitHub nasctha:"
 msgid "Refresh repositories"
 msgstr "Athnuachan na stórtha"
 
-msgid "Migrate selected components"
-msgstr "Imighraigh comhpháirteanna roghnaithe"
-
 msgid ""
 "Connect or update the GitHub App to grant access to the remaining "
 "repositories."
@@ -17142,15 +17229,28 @@ msgstr ""
 msgid "Migration status"
 msgstr "Stádas imirce"
 
+#, python-format
+msgid "Select %(component)s"
+msgstr "Roghnaigh %(component)s"
+
+msgid "Using GitHub App"
+msgstr "Ag Úsáid Aip GitHub"
+
 msgid "Ready"
 msgstr "Réidh"
 
 msgid "Repository access needed"
 msgstr "Teastaíonn rochtain ar an stórlann"
 
+msgid "Migrate selected components"
+msgstr "Imighraigh comhpháirteanna roghnaithe"
+
 msgid "There are no GitHub components in this workspace that can be migrated."
 msgstr ""
 "Níl aon chomhpháirteanna GitHub sa spás oibre seo ar féidir iad a aistriú."
+
+msgid "Code-hosting connections"
+msgstr "Naisc óstála cóid"
 
 msgid "Register Weblate GitHub App"
 msgstr "Cláraigh Aip GitHub Weblate"
@@ -17220,6 +17320,90 @@ msgstr "Ainm an aip"
 msgid "Continue to %(host)s"
 msgstr "Lean ar aghaidh go %(host)s"
 
+msgid "Migrate eligible components"
+msgstr "Imir comhpháirteanna incháilithe"
+
+#, python-format
+msgid ""
+"More than %(batch_size)s candidate components were found. Review migration "
+"in each connected workspace."
+msgstr ""
+"Aimsíodh níos mó ná %(batch_size)s comhpháirt iarrthach. Déan athbhreithniú "
+"ar an imirce i ngach spás oibre nasctha."
+
+msgid ""
+"The components below will use the GitHub App. Their repository URLs will be "
+"replaced with canonical HTTPS URLs, and separate push URLs will be removed."
+msgstr ""
+"Úsáidfidh na comhpháirteanna thíos an Aip GitHub. Cuirfear URLanna canónacha "
+"HTTPS in ionad a n-URLanna stórtha, agus bainfear URLanna brú ar leithligh."
+
+#, python-format
+msgid ""
+"This batch contains %(batch_size)s components. Return here after migrating "
+"them to review the next batch."
+msgstr ""
+"Tá %(batch_size)s comhpháirt sa bhaisc seo. Fill ar ais anseo tar éis iad a "
+"aistriú chun an chéad bhaisc eile a athbhreithniú."
+
+msgid "Migrate these components"
+msgstr "Aistrigh na comhpháirteanna seo"
+
+msgid "No components are ready to migrate."
+msgstr "Níl aon chomhpháirteanna réidh le himirce a dhéanamh."
+
+msgid "Back to connections"
+msgstr "Ar ais chuig na naisc"
+
+msgid "Connected accounts"
+msgstr "Cuntais nasctha"
+
+msgid "Provider ID"
+msgstr "Aitheantas an tSoláthraí"
+
+msgid "Repositories"
+msgstr "Taisclanna"
+
+msgid "No connected accounts yet."
+msgstr "Gan aon chuntais nasctha fós."
+
+msgid "Create a workspace before connecting a GitHub account."
+msgstr "Cruthaigh spás oibre sula nascann tú cuntas GitHub."
+
+msgid ""
+"A site administrator needs to register a GitHub App for this host before an "
+"account can be connected."
+msgstr ""
+"Caithfidh riarthóir suímh Aip GitHub a chlárú don óstach seo sular féidir "
+"cuntas a nascadh."
+
+#, python-format
+msgid "Choose a workspace to connect on %(hostname)s"
+msgstr "Roghnaigh spás oibre chun nascadh ar %(hostname)s"
+
+msgid "Connect GitHub account"
+msgstr "Ceangail cuntas GitHub"
+
+#, python-format
+msgid "Connect a GitHub account to %(workspace)s"
+msgstr "Ceangail cuntas GitHub le %(workspace)s"
+
+msgid ""
+"Choose an existing installation to give this workspace access to its "
+"selected repositories."
+msgstr ""
+"Roghnaigh suiteáil atá ann cheana chun rochtain a thabhairt don spás oibre "
+"seo ar na stórtha atá roghnaithe di."
+
+msgid "Install on another GitHub account"
+msgstr "Suiteáil ar chuntas GitHub eile"
+
+msgid "Accounts from workspaces you own"
+msgstr "Cuntais ó spásanna oibre atá i do sheilbh"
+
+msgid "Other accounts"
+msgstr "Cuntais eile"
+
 msgid ""
 "GitHub only shows accounts where your GitHub user can install or request "
 "this app. If an organization is missing, check your organization role and "
@@ -17228,6 +17412,26 @@ msgstr ""
 "Ní thaispeánann GitHub ach cuntais inar féidir le d'úsáideoir GitHub an aip "
 "seo a shuiteáil nó a iarraidh. Mura bhfuil eagraíocht ann, seiceáil ról "
 "d'eagraíochta agus srianta suiteála Aip GitHub i GitHub."
+
+msgid ""
+"GitHub rejected the authorization code. Authorize again to finish connecting "
+"this installation."
+msgstr ""
+"Dhiúltaigh GitHub don chód údaraithe. Údarú arís chun an nasc don suiteáil "
+"seo a chur i gcrích."
+
+msgid "Authorize again"
+msgstr "Údaraigh arís"
+
+msgid ""
+"Choose the workspace that should have access to this installation’s "
+"repositories, then authorize Weblate on GitHub."
+msgstr ""
+"Roghnaigh an spás oibre ar cheart go mbeadh rochtain aige ar stórtha an "
+"tsuiteála seo, agus ansin údarás a thabhairt do Weblate ar GitHub."
+
+msgid "Authorize on GitHub"
+msgstr "Údarú ar GitHub"
 
 msgid "Choose GitHub host"
 msgstr "Roghnaigh óstach GitHub"
@@ -17247,6 +17451,9 @@ msgstr "Suiteáil ar %(hostname)s"
 msgid "Connected GitHub account: %(login)s"
 msgstr "Cuntas GitHub ceangailte: %(login)s"
 
+msgid "Add or configure account"
+msgstr "Cuir cuntas leis nó cumraigh é"
+
 #, python-format
 msgid ""
 "Weblate GitHub app credentials are not registered for %(hostname)s. Token "
@@ -17265,6 +17472,12 @@ msgstr "Nuashonraíodh na stórtha"
 
 msgid "Available Repositories"
 msgstr "Stórtha atá ar Fáil"
+
+msgid "Visibility"
+msgstr "Infheictheacht"
+
+msgid "Import"
+msgstr "Iompórtáil"
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -17295,6 +17508,9 @@ msgstr ""
 "le soláthraithe óstála cóid. Ceangail cuntas le gach aip chun stórtha a "
 "allmhairiú ón gcuntas sin."
 
+msgid "No code-hosting app is registered yet."
+msgstr "Níl aon aip óstála cóid cláraithe go fóill."
+
 msgid "Remove app"
 msgstr "Bain an aip"
 
@@ -17322,18 +17538,39 @@ msgstr ""
 "Fanann an Aip féin suiteáilte ar GitHub. Scrios í ar leithligh ó GitHub mura "
 "bhfuil sí uait a thuilleadh."
 
-msgid ""
-"No connected accounts yet. Use the button above to connect an organization "
-"or user account."
-msgstr ""
-"Gan aon chuntais nasctha fós. Úsáid an cnaipe thuas chun cuntas eagraíochta "
-"nó úsáideora a nascadh."
+#, python-format
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Cuntas amháin nasctha"
+msgstr[1] "%(count)s cuntas nasctha"
+msgstr[2] "%(count)s cuntas nasctha"
+msgstr[3] "%(count)s cuntas nasctha"
+msgstr[4] "%(count)s cuntas nasctha"
+
+msgid "View connections"
+msgstr "Féach ar na naisc"
+
+msgid "View all connections"
+msgstr "Féach ar gach nasc"
 
 msgid "From connected account"
 msgstr "Ó chuntas ceangailte"
 
 msgid "Import from connected account"
 msgstr "Iompórtáil ó chuntas ceangailte"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+"Roghnaigh tionscadal le spás oibre sula gceanglaíonn tú cuntas. Tá cuntais "
+"óstála cóid ceangailte le spásanna oibre."
+
+msgid "Refresh"
+msgstr "Athnuaigh"
+
+msgid "Repositories from these accounts"
+msgstr "Stórtha ó na cuntais seo"
 
 msgid ""
 "Select a repository to import. This will pre-fill the component creation "
@@ -17350,18 +17587,85 @@ msgid ""
 msgstr ""
 "Suiteáil aip GitHub Weblate chun cuntas eagraíochta nó úsáideora a nascadh."
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-"Roghnaigh tionscadal le spás oibre sula gceanglaíonn tú cuntas. Tá cuntais "
-"óstála cóid ceangailte le spásanna oibre."
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "Iarr ar úinéir spáis oibre cuntas GitHub a nascadh."
 
 msgid "Weblate GitHub app is not registered on this Weblate instance."
 msgstr "Níl aip GitHub Weblate cláraithe ar an sampla seo de Weblate."
 
 msgid "Try refreshing the repository list."
 msgstr "Bain triail as an liosta stórtha a athnuachan."
+
+#, python-format
+msgid "Migrate to GitHub App on %(host)s"
+msgstr "Imirce chuig an Aip GitHub ar %(host)s"
+
+msgid ""
+"Connect accounts and review components as a site administrator, or leave "
+"these steps to the project administrators. Connecting an account requires "
+"workspace management rights."
+msgstr ""
+"Ceangail cuntais agus déan athbhreithniú ar chomhpháirteanna i do riarthóir "
+"suímh, nó fág na céimeanna seo faoi riarthóirí an tionscadail. Chun cuntas a "
+"nascadh, tá gá le cearta bainistíochta spáis oibre."
+
+msgid "Find projects and workspaces"
+msgstr "Aimsigh tionscadail agus spásanna oibre"
+
+msgid "Projects moved to these workspaces:"
+msgstr "Tionscadail a aistríodh chuig na spásanna oibre seo:"
+
+msgid "Projects without a workspace"
+msgstr "Tionscadail gan spás oibre"
+
+msgid "Workspace creation on this site is managed through billing."
+msgstr ""
+"Déantar spásanna oibre a chruthú ar an suíomh seo a bhainistiú trí bhíthin "
+"an bhilleála."
+
+msgid "You do not have permission to create workspaces."
+msgstr "Níl cead agat spásanna oibre a chruthú."
+
+msgid ""
+"Project administrators become owners of their own project's new workspace. "
+"If you choose a shared workspace, you can delegate ownership after creating "
+"it. Owners can manage all GitHub connections in their workspace."
+msgstr ""
+"Éiríonn riarthóirí tionscadail ina n-úinéirí ar spás oibre nua a "
+"dtionscadail féin. Má roghnaíonn tú spás oibre comhroinnte, is féidir leat "
+"úinéireacht a shannadh do dhuine eile tar éis duit an spás oibre a chruthú. "
+"Is féidir le húinéirí gach nasc GitHub ina spás oibre a bhainistiú."
+
+msgid "Move selected projects"
+msgstr "Bog tionscadail roghnaithe"
+
+msgid "No projects without a workspace match your search."
+msgstr "Níl aon tionscadal gan spás oibre ann a fhreagraíonn chun do chuardach."
+
+msgid "Workspaces without a connection"
+msgstr "Spásanna oibre gan nasc"
+
+msgid "No unconnected workspaces match your search."
+msgstr ""
+"Níl aon spásanna oibre neamhcheangailte ann a mheaitseálann do chuardach."
+
+msgid "Connected workspaces"
+msgstr "Spásanna oibre nasctha"
+
+msgid "Review component migration"
+msgstr "Athbhreithniú ar imirce comhpháirteanna"
+
+msgid "Connect another account"
+msgstr "Ceangail cuntas eile"
+
+msgid "No connected workspaces match your search."
+msgstr "Níl aon spásanna oibre ceangailte ann a mheaitseálann do chuardach."
+
+msgid "Migrate all eligible components across workspaces"
+msgstr "Aistrigh gach comhpháirt incháilithe trasna spásanna oibre"
+
+msgid "Choose a workspace for code-hosting connections"
+msgstr "Roghnaigh spás oibre le haghaidh naisc óstála cóid"
 
 msgid "Remove connected account?"
 msgstr "Bain an cuntas ceangailte?"
@@ -17406,6 +17710,41 @@ msgstr[1] "agus %(counter)s chomhpháirt eile"
 msgstr[2] "agus %(counter)s chomhpháirt eile"
 msgstr[3] "agus %(counter)s chomhpháirt eile"
 msgstr[4] "agus %(counter)s chomhpháirt eile"
+
+msgid "Find a workspace"
+msgstr "Aimsigh spás oibre"
+
+msgid "No workspaces match your search."
+msgstr "Níl aon spásanna oibre ann a mheaitseálann do chuardach."
+
+msgid "A site administrator needs to register a code-hosting app first."
+msgstr "Caithfidh riarthóir suímh aip óstála cód a chlárú ar dtús."
+
+msgid ""
+"Use connected accounts to import repositories and migrate existing "
+"components."
+msgstr ""
+"Úsáid cuntais nasctha chun stórtha a iompórtáil agus comhpháirteanna atá ann "
+"cheana a aistriú."
+
+msgid "Migrate all eligible components"
+msgstr "Aistrigh gach comhpháirt incháilithe"
+
+msgid "Code-hosting app"
+msgstr "Aip óstála cóid"
+
+msgid "Not registered"
+msgstr "Gan chlárú"
+
+#, python-format
+msgid ""
+"Code-hosting app credentials are not registered for %(hostname)s. Existing "
+"connected accounts can be removed, but new accounts cannot be connected "
+"until a site administrator registers the app again."
+msgstr ""
+"Níl dintiúir aip óstála cóid cláraithe do %(hostname)s. Is féidir cuntais "
+"nasctha atá ann cheana a bhaint, ach ní féidir cuntais nua a nascadh go dtí "
+"go gcláróidh riarthóir suímh an aip arís."
 
 msgid "Invitations"
 msgstr "cuirí"
@@ -17940,9 +18279,6 @@ msgstr "Bogadh an chatagóir"
 
 msgid "Weblate could not save a changed string."
 msgstr "Níorbh fhéidir le Weblate teaghrán athraithe a shábháil."
-
-msgid "Saving string failed"
-msgstr "Theip ar shábháil teaghrán"
 
 msgid "A new string was found while synchronizing from the repository."
 msgstr "Fuarthas teaghrán nua agus sioncrónú á dhéanamh ón stór."
@@ -18554,6 +18890,32 @@ msgstr "Tá an comhad uaslódáilte rómhór."
 msgid "Could not validate screenshot: %(error)s"
 msgstr "Níorbh fhéidir an scáileán a bhailíochtú: %(error)s"
 
+#, python-format
+msgid "Multiple files resolve to the source language %(language)s."
+msgstr "Tagraíonn comhaid iolracha don teanga fhoinse %(language)s."
+
+#, python-format
+msgid ""
+"Cannot determine which file the component will scan first for %(language)s."
+msgstr ""
+"Ní féidir a chinneadh cén comhad a scanfaidh an comhpháirt ar dtús le "
+"haghaidh %(language)s."
+
+#, python-format
+msgid ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) and %(code)s (%(filename)s) "
+"resolve to %(language)s. Keeping %(kept_filename)s omits %(filename)s from "
+"Weblate (units: %(units)d, comments: %(comments)d, suggestions: "
+"%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
+"%(pending)d, screenshots: %(screenshots)d)."
+msgstr ""
+"%(component)s: Tagraíonn %(kept_code)s (%(kept_filename)s) agus %(code)s (%"
+"(filename)s) araon don teanga %(language)s. Má choinnítear %(kept_filename)"
+"s, fágfar %(filename)s ar lár ó Weblate (aonaid: %(units)d, nótaí tráchta: %"
+"(comments)d, moltaí: %(suggestions)d, vótaí: %(votes)d, seiceálacha: %"
+"(checks)d, eagarthóireachtaí ar feitheamh: %(pending)d, scáthghabhálacha: %"
+"(screenshots)d)."
+
 msgid "Referenced component does not exist."
 msgstr "Níl an chomhpháirt tagartha ann."
 
@@ -18569,6 +18931,16 @@ msgstr "Ní bhaineann sonraí an stórais le comhpháirt athchóirithe."
 msgid "Repository-linked components can not contain repository data."
 msgstr ""
 "Ní féidir sonraí stórtha a bheith i gcomhpháirteanna atá nasctha le stórtha."
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check "
+"SIMPLIFY_LANGUAGES."
+msgstr ""
+"Réitíonn teangacha cúltaca iolracha go teanga sprice amháin. Seiceáil "
+"SIMPLIFY_LANGUAGES."
+
+msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
+msgstr "Seiceáil na sainmhínithe teanga sprice agus SIMPLIFY_LANGUAGES."
 
 msgid "Imported authors"
 msgstr "Údair allmhairithe"
@@ -18608,6 +18980,14 @@ msgstr ""
 
 #, python-format
 msgid ""
+"Authorship for %(username)s was skipped because the local account conflicts "
+"with the internal bot definition."
+msgstr ""
+"Rinneadh neamhaird d’údaracht i gcás %(username)s toisc go bhfuil "
+"coinbhleacht ann idir an cuntas áitiúil agus sainmhíniú inmheánach an róbait."
+
+#, python-format
+msgid ""
 "Parameter %(parameter)s in %(family)s of %(component)s was skipped because "
 "it is unknown."
 msgstr ""
@@ -18628,8 +19008,26 @@ msgstr "Paraiméadair rialaithe leaganacha"
 msgid "File format parameters"
 msgstr "Paraiméadair formáid comhaid"
 
+#, python-format
+msgid ""
+"No compatible plural rule for language %(language)s and plural source "
+"%(source)s."
+msgstr ""
+"Níl aon riail iolra chomhoiriúnach ann don teanga %(language)s agus don "
+"fhoinse iolra %(source)s."
+
+msgid ""
+"Repository scan order does not match the duplicate translations in the "
+"preview."
+msgstr ""
+"Ní hionann ord scanadh an stórais agus na haistriúcháin dhúblacha sa "
+"réamhamharc."
+
 msgid "The project repository directory already exists."
 msgstr "Tá eolaire stórtha an tionscadail ann cheana féin."
+
+msgid "Review the duplicate translations before importing."
+msgstr "Athbhreithnigh na haistriúcháin dhúblacha sula n-allmhairítear iad."
 
 msgid "Invalid search type."
 msgstr "Cineál cuardaigh neamhbhailí."
@@ -19416,8 +19814,21 @@ msgstr ""
 msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr "Míniú breise chun brí nó úsáid na téad a shoiléiriú."
 
+msgid "To propose an explanation change, leave a comment."
+msgstr "Chun athrú ar an míniú a mholadh, fág trácht."
+
 msgid "Source string explanation"
 msgstr "Míniú teaghrán foinse"
+
+msgid ""
+"Suggestions can only change the translation. To suggest a translation, "
+"restore the original explanation."
+msgstr ""
+"Ní féidir le moltaí ach an t-aistriúchán a athrú. Chun aistriúchán a "
+"mholadh, cuir an míniú bunaidh ar ais."
+
+msgid "To save the explanation directly, use Save and stay."
+msgstr "Chun an míniú a shábháil go díreach, bain úsáid as Sábháil agus fan."
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr ""
@@ -19849,6 +20260,23 @@ msgstr ""
 
 msgid "No matching workspace found."
 msgstr "Ní bhfuarthas aon spás oibre comhoiriúnach."
+
+msgid "Skip duplicate target translations"
+msgstr "Ná hiontráil aistriúcháin sprice atá dúblach"
+
+msgid ""
+"The repository files are preserved. Weblate data listed for the skipped "
+"translations will be omitted."
+msgstr ""
+"Coinnítear comhaid an stórtha. Fágfar sonraí Weblate, atá liostaithe i "
+"gcomhair na n-aistriúchán a fágadh ar lár, ar lár."
+
+msgid ""
+"The conflicting translations changed. Reload this page to review the updated "
+"preview."
+msgstr ""
+"Athraíodh na haistriúcháin contrártha. Athlódáil an leathanach seo chun an "
+"réamhamharc nuashonraithe a athbhreithniú."
 
 msgid "ZIP file containing project backup"
 msgstr "Comhad ZIP ina bhfuil cúltaca tionscadail"
@@ -20511,11 +20939,6 @@ msgstr "Comhpháirt cruthaithe trí uaslódáil ZIP"
 
 msgid "Component created via document upload"
 msgstr "Comhpháirt cruthaithe trí uaslódáil doiciméad"
-
-#. Translators: condensed rendering of a change action in history
-#, python-format
-msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
-msgstr "%(action)s ag %(time)s ar %(translation)s le %(user)s"
 
 msgctxt "Change origin badge"
 msgid "API"
@@ -23017,6 +23440,14 @@ msgstr "Níl cead agat an spás oibre sprice a chur in eagar."
 msgid "You do not have permission to add projects to the target workspace."
 msgstr "Níl cead agat tionscadail a chur leis an spás oibre sprice."
 
+#, python-format
+msgid ""
+"ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
+"address or quote the display name."
+msgstr ""
+"Ní faighteoir SMTP bailí é iontráil %(index)d in ADMINS. Úsáid seoladh "
+"ríomhphoist simplí nó cuir an t-ainm taispeána idir comharthaí athfhriotail."
+
 msgid "Borg completed with warnings without any output."
 msgstr "Chríochnaigh Borg le rabhaidh gan aon aschur."
 
@@ -23512,7 +23943,8 @@ msgid "This template node is not supported."
 msgstr "Ní thacaítear leis an nód teimpléid seo."
 
 msgid "Replacement requires string values and arguments."
-msgstr "Teastaíonn luachanna teaghráin agus argóintí le haghaidh athsholáthair."
+msgstr ""
+"Teastaíonn luachanna teaghráin agus argóintí le haghaidh athsholáthair."
 
 #, python-format
 msgid "Replacement exceeds the intermediate size limit of %(limit)d bytes."
@@ -24196,6 +24628,26 @@ msgstr ""
 msgid "Repository has an interrupted Git %(operation)s operation."
 msgstr "Tá oibríocht Git %(operation)s curtha isteach sa stór."
 
+msgid ""
+"The Git checkout changed during the update. Check the active branch and "
+"retry."
+msgstr ""
+"Athraíodh an tseiceáil amach Git le linn an nuashonraithe. Seiceáil an "
+"brainse gníomhach agus bain triail as arís."
+
+#, python-format
+msgid ""
+"The Git checkout has tracked changes. Commit or restore these paths before "
+"updating: %(paths)s"
+msgstr ""
+"Tá athruithe rianaithe ag an Git checkout. Déan na conairí seo a choimitiú "
+"nó a athchóiriú sula ndéantar nuashonrú: %(paths)s"
+
+msgid "Resolve the interrupted Git update before creating a project backup."
+msgstr ""
+"Réitigh an nuashonrú Git a cuireadh isteach air sula gcruthóidh tú cúltaca "
+"den tionscadal."
+
 #, python-format
 msgid "Could not recover interrupted Git %(operation)s operation."
 msgstr ""
@@ -24321,6 +24773,27 @@ msgstr "Comhpháirteanna le haistriú"
 
 msgid "Select at least one component to migrate."
 msgstr "Roghnaigh comhpháirt amháin ar a laghad le haistriú."
+
+msgid "Projects to move"
+msgstr "Tionscadail le bogadh"
+
+msgid "Create workspaces"
+msgstr "Cruthaigh spásanna oibre"
+
+msgid "One workspace per project"
+msgstr "Spás oibre amháin in aghaidh an tionscadail"
+
+msgid "One shared workspace"
+msgstr "Spás oibre comhroinnte amháin"
+
+msgid "Shared workspace name"
+msgstr "Ainm an spáis oibre chomhroinnte"
+
+msgid "Required when creating a shared workspace."
+msgstr "Ag teastáil agus spás oibre comhroinnte á chruthú."
+
+msgid "Enter a name for the shared workspace."
+msgstr "Cuir ainm isteach don spás oibre comhroinnte."
 
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
@@ -24767,8 +25240,8 @@ msgstr "Roghnaigh spás oibre sula gceanglaítear cuntas GitHub."
 msgid "Weblate GitHub app is not configured for the selected host."
 msgstr "Níl aip GitHub Weblate cumraithe don óstach roghnaithe."
 
-msgid "Connected GitHub account updated."
-msgstr "Cuntas GitHub ceangailte nuashonraithe."
+msgid "GitHub did not return a valid installation ID."
+msgstr "Níor thug GitHub aitheantóir suiteála bailí ar ais."
 
 msgid ""
 "The Weblate GitHub app installation link is no longer valid. Start the "
@@ -24777,19 +25250,10 @@ msgstr ""
 "Níl nasc suiteála aip GitHub Weblate bailí a thuilleadh. Tosaigh an suiteáil "
 "arís."
 
-msgid "You do not have permission to connect GitHub to this workspace."
-msgstr "Níl cead agat GitHub a nascadh leis an spás oibre seo."
-
-msgid "GitHub did not return a valid installation ID."
-msgstr "Níor thug GitHub aitheantóir suiteála bailí ar ais."
-
-msgid ""
-"Too many GitHub account connection attempts. The GitHub installation was not "
-"connected and might still be pending. Try connecting the account again later."
+msgid "Weblate could not verify the installation with GitHub. Try again later."
 msgstr ""
-"An iomarca iarrachtaí déanta chun cuntas GitHub a nascadh. Níor ceanglaíodh "
-"suiteáil GitHub agus d'fhéadfadh sé go bhfuil sí fós ar feitheamh. Déan "
-"iarracht an cuntas a nascadh arís níos déanaí."
+"Níorbh fhéidir le Weblate an tsuiteáil a fhíorú le GitHub. Bain triail as "
+"arís níos déanaí."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
@@ -24799,6 +25263,20 @@ msgstr ""
 "Ní raibh Weblate in ann a dhearbhú gur féidir leat an suiteáil GitHub seo a "
 "riaradh. Tosaigh an suiteáil arís le húsáideoir GitHub ar leis an gcuntas nó "
 "ar féidir leis an eagraíocht a riaradh."
+
+msgid "Connected GitHub account updated."
+msgstr "Cuntas GitHub ceangailte nuashonraithe."
+
+msgid "You do not have permission to connect GitHub to this workspace."
+msgstr "Níl cead agat GitHub a nascadh leis an spás oibre seo."
+
+msgid ""
+"Too many GitHub account connection attempts. The GitHub installation was not "
+"connected and might still be pending. Try connecting the account again later."
+msgstr ""
+"An iomarca iarrachtaí déanta chun cuntas GitHub a nascadh. Níor ceanglaíodh "
+"suiteáil GitHub agus d'fhéadfadh sé go bhfuil sí fós ar feitheamh. Déan "
+"iarracht an cuntas a nascadh arís níos déanaí."
 
 msgid ""
 "GitHub is still syncing the connected GitHub account. The connection is "
@@ -24819,6 +25297,20 @@ msgstr ""
 msgid "Connected GitHub account added."
 msgstr "Cuireadh cuntas GitHub ceangailte leis."
 
+msgid "The project selection changed. Select the projects again."
+msgstr "Athraíodh roghnú na dtionscadal. Roghnaigh na tionscadail arís."
+
+#, python-format
+msgid "Could not move projects to %(workspace)s: %(error)s"
+msgstr "Níorbh fhéidir tionscadail a aistriú chuig %(workspace)s: %(error)s"
+
+msgid "Could not lock a component for migration."
+msgstr "Níorbh fhéidir comhpháirt a ghlasáil le haghaidh imirce."
+
+#, python-format
+msgid "Could not migrate %(component)s: %(error)s"
+msgstr "Níorbh fhéidir %(component)s a imirce: %(error)s"
+
 #, python-format
 msgid "Migrated one component to the Weblate GitHub App."
 msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
@@ -24829,30 +25321,27 @@ msgstr[3] "Aistríodh %(count)d comhpháirt chuig Aip GitHub Weblate."
 msgstr[4] "Aistríodh %(count)d comhpháirt chuig Aip GitHub Weblate."
 
 #, python-format
-msgid ""
-"One component was not migrated because its repository is no longer available."
-msgid_plural ""
-"%(count)d components were not migrated because their repositories are no "
-"longer available."
-msgstr[0] ""
-"Níor aistríodh comhpháirt amháin toisc nach bhfuil a stórlann ar fáil a "
-"thuilleadh."
+msgid "One component was no longer eligible for migration."
+msgid_plural "%(count)d components were no longer eligible for migration."
+msgstr[0] "Ní raibh comhpháirt amháin incháilithe a thuilleadh don imirce."
 msgstr[1] ""
-"Níor aistríodh %(count)d comhpháirt toisc nach bhfuil a gcuid stórtha ar "
-"fáil a thuilleadh."
+"Ní raibh %(count)d comhpháirt incháilithe a thuilleadh le haghaidh imirce."
 msgstr[2] ""
-"Níor aistríodh %(count)d comhpháirt toisc nach bhfuil a gcuid stórtha ar "
-"fáil a thuilleadh."
+"Ní raibh %(count)d comhpháirt incháilithe a thuilleadh le haghaidh imirce."
 msgstr[3] ""
-"Níor aistríodh %(count)d comhpháirt toisc nach bhfuil a gcuid stórtha ar "
-"fáil a thuilleadh."
+"Ní raibh %(count)d comhpháirt incháilithe a thuilleadh le haghaidh imirce."
 msgstr[4] ""
-"Níor aistríodh %(count)d comhpháirt toisc nach bhfuil a gcuid stórtha ar "
-"fáil a thuilleadh."
+"Ní raibh %(count)d comhpháirt incháilithe a thuilleadh le haghaidh imirce."
 
-#, python-format
-msgid "Could not migrate %(component)s: %(error)s"
-msgstr "Níorbh fhéidir %(component)s a imirce: %(error)s"
+msgid "The migration preview has expired. Open it again to continue."
+msgstr ""
+"Tá an réamhamharc imirce imithe in éag. Oscail arís é chun leanúint ar "
+"aghaidh."
+
+msgid "Some components in this preview are no longer eligible for migration."
+msgstr ""
+"Níl roinnt comhpháirteanna sa réamhamharc seo incháilithe a thuilleadh le "
+"haghaidh aistrithe."
 
 msgid "Enter a valid GitHub App name and host."
 msgstr "Cuir isteach ainm agus óstach bailí d'aip GitHub."
@@ -25141,20 +25630,13 @@ msgstr "Tuairisc ón %(date)s"
 msgid "%(filename)s — %(report)s"
 msgstr "%(filename)s — %(report)s"
 
-msgid ""
-"Your identity verification has expired. Confirm your identity, then select "
-"and upload the CSV report again."
-msgstr ""
-"Tá do fhíorú céannachta imithe in éag. Deimhnigh do chéannacht, ansin "
-"roghnaigh agus uaslódáil an tuairisc CSV arís."
+msgid "Choose a CSV report of at most 10 MiB."
+msgstr "Roghnaigh tuairisc CSV nach mó ná 10 MiB."
 
 msgid "Could not store the encrypted upload. Try again."
 msgstr ""
 "Níorbh fhéidir an t-ábhar uaslódáilte criptithe a stóráil. Bain triail as "
 "arís."
-
-msgid "Choose a CSV report of at most 10 MiB."
-msgstr "Roghnaigh tuairisc CSV nach mó ná 10 MiB."
 
 msgid "Could not read the uploaded report. Upload it again."
 msgstr "Níorbh fhéidir an tuairisc uaslódáilte a léamh. Uaslódáil arís í."
@@ -25402,6 +25884,178 @@ msgstr "Ní féidir an spás oibre a bhaint mar go bhfuil sé fós in úsáid."
 msgid "The workspace has been removed."
 msgstr "Baineadh an spás oibre."
 
+#~ msgid ""
+#~ "Manage code-hosting accounts connected to workspaces you administer. "
+#~ "These connections are separate from sign-in identities."
+#~ msgstr ""
+#~ "Bainistigh cuntais óstála cóid atá nasctha le spásanna oibre a riarann "
+#~ "tú. Tá na naisc seo ar leithligh ó chéannachtaí logáil isteach."
+
+#~ msgid "Your Weblate is listed on weblate.org"
+#~ msgstr "Tá do Ghréasán liostaithe ar weblate.org"
+
+#, python-format
+#~ msgid "Only some of the %(count)s occurrence is shown."
+#~ msgid_plural "Only some of the %(count)s occurrences are shown."
+#~ msgstr[0] "Ní thaispeántar ach cuid den teagmhas %(count)s."
+#~ msgstr[1] "Ní thaispeántar ach cuid de na %(count)s teagmhas."
+#~ msgstr[2] "Ní thaispeántar ach cuid de na %(count)s teagmhas."
+#~ msgstr[3] "Ní thaispeántar ach cuid de na %(count)s teagmhas."
+#~ msgstr[4] "Ní thaispeántar ach cuid de na %(count)s teagmhas."
+
+#~ msgid ""
+#~ "Pick a repository from a connected account. The component creation form "
+#~ "will be pre-filled with the clone URL, default branch, and matching VCS "
+#~ "driver."
+#~ msgstr ""
+#~ "Roghnaigh stórlann ó chuntas ceangailte. Beidh an fhoirm chruthaithe "
+#~ "comhpháirteanna réamhlíonta leis an URL clónála, an brainse "
+#~ "réamhshocraithe, agus an tiománaí VCS comhoiriúnach."
+
+#~ msgid ""
+#~ "No repositories available yet. Connect a code-hosting account to make "
+#~ "repositories available here."
+#~ msgstr ""
+#~ "Níl aon stórtha ar fáil go fóill. Ceangail cuntas óstála cóid chun "
+#~ "stórtha a chur ar fáil anseo."
+
+#~ msgid ""
+#~ "No repositories are available from connected accounts for this project "
+#~ "workspace."
+#~ msgstr ""
+#~ "Níl aon stórtha ar fáil ó chuntais nasctha don spás oibre tionscadail seo."
+
+#~ msgid ""
+#~ "The exported Weblate repository can be shallow by default, so this "
+#~ "workflow works best from an up-to-date upstream checkout. Cloning from "
+#~ "the exported Weblate repository or using an outdated upstream checkout "
+#~ "can fail even when Weblate and upstream are in sync. See the FAQ below "
+#~ "for details."
+#~ msgstr ""
+#~ "Is féidir leis an stórlann Weblate onnmhairithe a bheith éadomhain de "
+#~ "réir réamhshocraithe, mar sin oibríonn an sreabhadh oibre seo is fearr ó "
+#~ "sheiceáil amach suas an tsrutha atá cothrom le dáta. Is féidir le clónáil "
+#~ "ón stórlann Weblate onnmhairithe nó úsáid a bhaint as seiceáil amach suas "
+#~ "an tsrutha atá as dáta teip fiú nuair a bhíonn Weblate agus an t-uas an "
+#~ "tsrutha sioncrónaithe. Féach ar na Ceisteanna Coitianta thíos le haghaidh "
+#~ "sonraí."
+
+#~ msgid ""
+#~ "Open an existing checkout of the upstream repository or perform a fresh "
+#~ "one."
+#~ msgstr ""
+#~ "Oscail seiceáil amach reatha den stór in aghaidh an tsrutha nó déan ceann "
+#~ "úr."
+
+#~ msgid ""
+#~ "Commit all pending changes in Weblate and lock the translation component."
+#~ msgstr ""
+#~ "Déan gach athrú atá ar feitheamh ar Weblate a dhéanamh agus glasáil an "
+#~ "chomhpháirt aistriúcháin."
+
+#~ msgid "Add Weblate exported repository as a remote."
+#~ msgstr "Cuir stór easpórtáilte Weblate leis mar chianda."
+
+#~ msgid "Merge Weblate changes and resolve any conflicts."
+#~ msgstr "Cumaisc athruithe Weblate agus aon choinbhleachtaí a réiteach."
+
+#~ msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
+#~ msgstr ""
+#~ "Athruithe Rebase Weblate ar bharr an tsrutha agus aon choinbhleachtaí a "
+#~ "réiteach."
+
+#~ msgid "Push changes into upstream repository."
+#~ msgstr "Brúigh athruithe isteach sa stór in aghaidh an tsrutha."
+
+#~ msgid ""
+#~ "Weblate should now be able to see updated repository and you can unlock "
+#~ "it."
+#~ msgstr ""
+#~ "Ba cheart go mbeadh Weblate in ann stór nuashonraithe a fheiceáil anois "
+#~ "agus is féidir leat é a dhíghlasáil."
+
+#~ msgid "Check the FAQ for info on how to resolve this."
+#~ msgstr ""
+#~ "Seiceáil na Ceisteanna Coitianta le haghaidh faisnéise ar conas é seo a "
+#~ "réiteach."
+
+#~ msgid ""
+#~ "Unfinished strings, converted files enriched with comments; suitable for "
+#~ "offline translation"
+#~ msgstr ""
+#~ "Teaghráin neamhchríochnaithe, comhaid tiontaithe saibhrithe le tuairimí; "
+#~ "oiriúnach le haghaidh aistriúcháin as líne"
+
+#~ msgid ""
+#~ "You do not manage any workspaces. VCS accounts can be connected only to "
+#~ "workspaces you manage."
+#~ msgstr ""
+#~ "Ní bhainistíonn tú aon spásanna oibre. Ní féidir cuntais VCS a nascadh "
+#~ "ach le spásanna oibre a bhainistíonn tú féin."
+
+#, python-format
+#~ msgid ""
+#~ "Connect code-hosting accounts to %(workspace)s. These accounts can then "
+#~ "be used when creating components from version control."
+#~ msgstr ""
+#~ "Ceangail cuntais óstála cóid le %(workspace)s. Is féidir na cuntais seo a "
+#~ "úsáid ansin agus comhpháirteanna á gcruthú ó rialú leaganacha."
+
+#~ msgid ""
+#~ "Connect code-hosting accounts to workspaces you manage. These accounts "
+#~ "can then be used when creating components from version control."
+#~ msgstr ""
+#~ "Ceangail cuntais óstála cóid le spásanna oibre a bhainistíonn tú. Is "
+#~ "féidir na cuntais seo a úsáid ansin agus comhpháirteanna á gcruthú ó "
+#~ "rialú leaganacha."
+
+#~ msgid "Connect accounts"
+#~ msgstr "Ceangail cuntais"
+
+#~ msgid "Code-hosting integrations"
+#~ msgstr "Comhtháthú óstála cóid"
+
+#~ msgid ""
+#~ "No connected accounts yet. Use the button above to connect an "
+#~ "organization or user account."
+#~ msgstr ""
+#~ "Gan aon chuntais nasctha fós. Úsáid an cnaipe thuas chun cuntas "
+#~ "eagraíochta nó úsáideora a nascadh."
+
+#, python-format
+#~ msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
+#~ msgstr "%(action)s ag %(time)s ar %(translation)s le %(user)s"
+
+#, python-format
+#~ msgid ""
+#~ "One component was not migrated because its repository is no longer "
+#~ "available."
+#~ msgid_plural ""
+#~ "%(count)d components were not migrated because their repositories are no "
+#~ "longer available."
+#~ msgstr[0] ""
+#~ "Níor aistríodh comhpháirt amháin toisc nach bhfuil a stórlann ar fáil a "
+#~ "thuilleadh."
+#~ msgstr[1] ""
+#~ "Níor aistríodh %(count)d comhpháirt toisc nach bhfuil a gcuid stórtha ar "
+#~ "fáil a thuilleadh."
+#~ msgstr[2] ""
+#~ "Níor aistríodh %(count)d comhpháirt toisc nach bhfuil a gcuid stórtha ar "
+#~ "fáil a thuilleadh."
+#~ msgstr[3] ""
+#~ "Níor aistríodh %(count)d comhpháirt toisc nach bhfuil a gcuid stórtha ar "
+#~ "fáil a thuilleadh."
+#~ msgstr[4] ""
+#~ "Níor aistríodh %(count)d comhpháirt toisc nach bhfuil a gcuid stórtha ar "
+#~ "fáil a thuilleadh."
+
+#~ msgid ""
+#~ "Your identity verification has expired. Confirm your identity, then "
+#~ "select and upload the CSV report again."
+#~ msgstr ""
+#~ "Tá do fhíorú céannachta imithe in éag. Deimhnigh do chéannacht, ansin "
+#~ "roghnaigh agus uaslódáil an tuairisc CSV arís."
+
 #, python-format
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "Brabhsáil gluais %(name)s"
@@ -25537,9 +26191,6 @@ msgstr "Baineadh an spás oibre."
 
 #~ msgid "Manage machinery"
 #~ msgstr "Bainistigh innealra"
-
-#~ msgid "Preview component ID"
-#~ msgstr "Réamhamharc ar ID an chomhpháirte"
 
 #~ msgid "Preview change ID"
 #~ msgstr "Réamhamharc ar ID an athraithe"
@@ -25823,9 +26474,6 @@ msgstr "Baineadh an spás oibre."
 
 #~ msgid "Skipped components:"
 #~ msgstr "Comhpháirteanna scipeáilte:"
-
-#~ msgid "Permission required on:"
-#~ msgstr "Cead ag teastáil ar:"
 
 #~ msgid ""
 #~ "A repository was skipped because one or more of its components are not "
@@ -26180,13 +26828,6 @@ msgstr "Baineadh an spás oibre."
 #~ msgstr "Comhtháthú Sentry a thástáil"
 
 #, fuzzy
-#~| msgctxt "Label on donate page"
-#~| msgid "GitHub star"
-#~| msgid_plural "GitHub stars"
-#~ msgid "GitHub App"
-#~ msgstr "Réalta GitHub"
-
-#, fuzzy
 #~| msgid "Invitations"
 #~ msgid "VCS Installations"
 #~ msgstr "cuirí"
@@ -26324,9 +26965,6 @@ msgstr "Baineadh an spás oibre."
 
 #~ msgid "Return to the component"
 #~ msgstr "Fill ar an gcomhpháirt"
-
-#~ msgid "View all alerts"
-#~ msgstr "Féach ar gach foláireamh"
 
 #~ msgid "Review guidelines from the community localization checklist."
 #~ msgstr ""

@@ -42,6 +42,7 @@ from weblate.auth.forms import (
 )
 from weblate.auth.models import Group, Invitation, TeamMembership, User
 from weblate.auth.utils import (
+    active_user_blocks,
     format_membership_limit_language_codes,
     has_project_admin_grant,
     prefetch_membership_limit_languages,
@@ -362,7 +363,9 @@ def block_user(request: AuthenticatedHttpRequest, submission: Submission, obj: P
         messages.error(request, gettext("You can not block yourself on this project."))
     elif (
         form is not None
-        and not form.cleaned_data["user"].userblock_set.filter(project=obj).exists()
+        and not active_user_blocks(form.cleaned_data["user"])
+        .filter(project=obj)
+        .exists()
         and has_project_admin_grant(form.cleaned_data["user"], obj)
     ):
         messages.error(
@@ -377,6 +380,9 @@ def block_user(request: AuthenticatedHttpRequest, submission: Submission, obj: P
             expiry = timezone.now() + timedelta(days=int(form.cleaned_data["expiry"]))
         else:
             expiry = None
+        # Expired rows are normally removed while building permissions. Remove
+        # one here so it cannot make a new block look like an existing block.
+        user.userblock_set.filter(project=obj, expiry__lte=timezone.now()).delete()
         _userblock, created = user.userblock_set.get_or_create(
             project=obj,
             defaults={"expiry": expiry, "note": form.cleaned_data.get("note", "")},

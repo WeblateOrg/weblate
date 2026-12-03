@@ -56,6 +56,10 @@ SITE_TITLE = get_env_str("WEBLATE_SITE_TITLE", trans_defaults.DEFAULT_SITE_TITLE
 # Site domain
 SITE_DOMAIN = get_env_str("WEBLATE_SITE_DOMAIN", required=True)
 
+INACTIVE_ACCOUNT_EXPIRY = get_env_int(
+    "WEBLATE_INACTIVE_ACCOUNT_EXPIRY", accounts_defaults.DEFAULT_INACTIVE_ACCOUNT_EXPIRY
+)
+
 # Whether site uses https
 ENABLE_HTTPS = get_env_bool("WEBLATE_ENABLE_HTTPS", trans_defaults.DEFAULT_ENABLE_HTTPS)
 
@@ -158,6 +162,7 @@ LANGUAGES = (
     ("kk", "Қазақ тілі"),
     ("ko", "한국어"),
     ("lo", "ລາວ"),
+    ("mk", "Македонски"),
     ("nb", "Norsk bokmål"),
     ("nl", "Nederlands"),
     ("pl", "Polski"),
@@ -727,6 +732,14 @@ SOCIAL_AUTH_STRATEGY = "weblate.accounts.strategy.WeblateStrategy"
 SOCIAL_AUTH_RAISE_EXCEPTIONS = True
 
 SOCIAL_AUTH_EMAIL_VALIDATION_FUNCTION = "weblate.accounts.pipeline.send_validation"
+SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD = get_env_int_or_none(
+    "WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD"
+)
+if SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD is None:
+    SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD = get_env_int(
+        "WEBLATE_AUTH_TOKEN_VALID",
+        trans_defaults.DEFAULT_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,
+    )
 SOCIAL_AUTH_EMAIL_VALIDATION_URL = f"{URL_PREFIX}/accounts/email-sent/"
 SOCIAL_AUTH_LOGIN_ERROR_URL = f"{URL_PREFIX}/accounts/login/"
 SOCIAL_AUTH_EMAIL_FORM_URL = f"{URL_PREFIX}/accounts/email/"
@@ -927,6 +940,7 @@ BOT_PROTECTION_CRAWLER_FILE = get_env_str("WEBLATE_BOT_PROTECTION_CRAWLER_FILE",
 MIDDLEWARE = [
     "weblate.middleware.RedirectMiddleware",
     "weblate.middleware.ProxyMiddleware",
+    "weblate.middleware.SearchBudgetMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -1261,6 +1275,10 @@ PROJECT_BACKUP_IMPORT_MAX_MEMBERS = get_env_int(
 PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE = get_env_int(
     "WEBLATE_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE",
     trans_defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE,
+)
+PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE = get_env_int(
+    "WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE",
+    trans_defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE,
 )
 PROJECT_BACKUP_IMPORT_MAX_COMPRESSED_ENTRY_SIZE = get_env_int(
     "WEBLATE_PROJECT_BACKUP_IMPORT_MAX_COMPRESSED_ENTRY_SIZE",
@@ -1724,7 +1742,7 @@ GOOGLE_ANALYTICS_ID = get_env_str(
 )
 SENTRY_DSN = get_env_str("SENTRY_DSN", utils_defaults.DEFAULT_SENTRY_DSN)
 SENTRY_ENVIRONMENT = get_env_str("SENTRY_ENVIRONMENT", SITE_DOMAIN)
-SENTRY_MONITOR_BEAT_TASKS = get_env_bool(
+SENTRY_MONITOR_BEAT_TASKS = get_env_str(
     "SENTRY_MONITOR_BEAT_TASKS", utils_defaults.DEFAULT_SENTRY_MONITOR_BEAT_TASKS
 )
 SENTRY_TRACES_SAMPLE_RATE = get_env_float(

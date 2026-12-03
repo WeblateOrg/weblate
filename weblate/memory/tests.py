@@ -164,6 +164,25 @@ class MemoryParserTest(SimpleTestCase):
             load_memory_json_data(b"[{}, {}]")
         validate_data.assert_not_called()
 
+    def test_json_schema_error_is_bounded(self) -> None:
+        # Rendering the schema error would pretty-print the whole rejected entry
+        content = b"[[" + b"[]," * 1000 + b"[]]]"
+        with (
+            BytesIO(content) as stream,
+            patch.object(
+                JSONSchemaValidationError, "__str__", side_effect=AssertionError
+            ),
+            self.assertLogs("weblate.errors", level="WARNING") as logs,
+            self.assertRaisesMessage(
+                MemoryImportError, "Could not parse JSON file: [[], []"
+            ) as raised,
+        ):
+            Memory.objects.import_json(
+                request=None, fileobj=stream, origin="memory.json"
+            )
+        self.assertLess(len(str(raised.exception)), 400)
+        self.assertLess(len("".join(logs.output)), 400)
+
     def test_json_entry_limit_boundary(self) -> None:
         content = Path(get_test_file("memory.json")).read_bytes()
         with override_settings(TRANSLATION_MAX_UNITS=1):
@@ -696,7 +715,7 @@ class MemoryModelTest(FixtureTestCase):
         self.user.userblock_set.create(project=self.project)
         self.user.clear_permissions_cache()
 
-        self.assertIn(self.component.id, self.user.component_permissions)
+        self.assertNotIn(self.component.id, self.user.component_permissions)
         self.assertFalse(self.user.can_access_component(self.component))
         self.assertTrue(self.user.can_access_project(destination))
         queryset = Memory.objects.filter_type(

@@ -113,11 +113,14 @@ from weblate.accounts.data import (
     NotificationScope,
 )
 from weblate.accounts.flows import (
+    EMAIL_SENT_SESSION,
+    PASSWORD_RESET_AUTH_HASH_SESSION,
     PASSWORD_RESET_EMAIL_SESSION,
     PASSWORD_RESET_SCOPE_SESSION,
     PASSWORD_RESET_SCOPE_TOKEN_PARAM,
     PASSWORD_RESET_SCOPE_TOKEN_SESSION,
     PASSWORD_RESET_USER_SESSION,
+    get_email_link_lifetime,
     get_signed_password_reset_scope,
 )
 from weblate.accounts.forms import (
@@ -149,6 +152,7 @@ from weblate.accounts.forms import (
     WebAuthnTokenForm,
 )
 from weblate.accounts.import_data import import_user_settings
+from weblate.accounts.inactivity import account_expiry_days
 from weblate.accounts.models import AuditLog, Subscription, VerifiedEmail
 from weblate.accounts.notification_debug import (
     NOTIFICATION_DETAIL_LIMIT,
@@ -301,11 +305,14 @@ class EmailSentView(TemplateView):
 
     do_password_reset: bool
     do_account_remove: bool
+    email_backend: str
 
     def get_context_data(self, **kwargs):
         """Create context for rendering page."""
         context = super().get_context_data(**kwargs)
-        context["validity"] = settings.AUTH_TOKEN_VALID // 3600
+        context["validity"] = get_email_link_lifetime(
+            load_strategy(self.request), self.email_backend
+        )
         context["is_reset"] = False
         context["is_remove"] = False
         context["is_email_verification"] = False
@@ -324,9 +331,11 @@ class EmailSentView(TemplateView):
         return context
 
     def get(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
-        if not request.session.get("registration-email-sent"):
+        backend = request.session.pop(EMAIL_SENT_SESSION, None)
+        if not backend:
             return redirect("home")
 
+        self.email_backend = backend if isinstance(backend, str) else "email"
         self.do_password_reset = request.session["password_reset"]
         self.do_account_remove = request.session["account_remove"]
 
@@ -335,8 +344,6 @@ class EmailSentView(TemplateView):
         # with multiple registrations from single browser.
         if not request.user.is_authenticated:
             request.session.flush()
-        else:
-            request.session.pop("registration-email-sent")
 
         return super().get(request, *args, **kwargs)
 
@@ -708,6 +715,14 @@ def confirm(request: AuthenticatedHttpRequest):
     details = request.session.get("reauthenticate")
     if not details:
         return redirect("home")
+    if not details.get("partial_token"):
+        # Confirmations started before token binding cannot authorize a
+        # resumed pipeline. Discard them on submission and require a fresh
+        # confirmation without letting a GET erase a completed proof.
+        if request.method == "POST":
+            request.session.pop("reauthenticate", None)
+            request.session.pop("reauthenticate_done", None)
+        return redirect("home")
 
     if request.method == "POST":
         confirm_form = PasswordConfirmForm(
@@ -715,7 +730,10 @@ def confirm(request: AuthenticatedHttpRequest):
         )
         if confirm_form.is_valid():
             request.session.pop("reauthenticate")
-            request.session["reauthenticate_done"] = True
+            request.session["reauthenticate_done"] = {
+                key: details[key]
+                for key in ("backend", "uid", "user_pk", "partial_token")
+            }
             return redirect("social:complete", backend=details["backend"])
     else:
         confirm_form = PasswordConfirmForm(request)
@@ -1133,7 +1151,10 @@ class UserPage(UpdateView):
         return user
 
     def get_queryset(self):
-        return super().get_queryset().select_related("profile")
+        queryset = super().get_queryset().select_related("profile")
+        if self.request.user.has_perm("user.edit"):
+            queryset = queryset.select_related("activity_state")
+        return queryset
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -1198,6 +1219,13 @@ class UserPage(UpdateView):
         context["page_user_billings"] = []
         if not request.user.has_perm("user.edit"):
             return context
+        activity = getattr(user, "activity_state", None)
+        context["page_user_last_activity"] = (
+            activity.last_activity if activity else None
+        )
+        context["page_user_removal_at"] = (
+            activity.removal_at if activity and account_expiry_days() else None
+        )
         context["page_user_blocks"] = user.userblock_set.select_related(
             "project", "user"
         )
@@ -1280,7 +1308,6 @@ PROFILE_EXTERNAL_LINKS: dict[str, tuple[Any, Callable[[str | None], None]]] = {
 }
 
 
-@login_not_required
 @profile_response
 def user_profile_link(request: AuthenticatedHttpRequest, user: str, link: str):
     page_user = get_object_or_404(User.objects.select_related("profile"), username=user)
@@ -1314,7 +1341,6 @@ def user_profile_link(request: AuthenticatedHttpRequest, user: str, link: str):
     )
 
 
-@login_not_required
 def user_contact(request: AuthenticatedHttpRequest, user: str):
     return user_profile_link(request, user, "contact")
 
@@ -1502,7 +1528,7 @@ class WeblateLogoutView(TemplateView):
 
 def fake_email_sent(request: AuthenticatedHttpRequest, reset: bool = False):
     """Fake redirect to e-mail sent page."""
-    request.session["registration-email-sent"] = True
+    request.session[EMAIL_SENT_SESSION] = "email"
     request.session["password_reset"] = reset
     request.session["account_remove"] = False
     return redirect("email-sent")
@@ -1701,7 +1727,19 @@ def password(request: AuthenticatedHttpRequest):
 def reset_password_set(request: AuthenticatedHttpRequest):
     """Perform actual password reset."""
     user = User.objects.get(pk=request.session["perform_reset"])
-    if user.has_usable_password():
+    session_auth_hash = request.session.get(PASSWORD_RESET_AUTH_HASH_SESSION)
+
+    def is_current_reset(current_user: User) -> bool:
+        return (
+            not current_user.has_usable_password()
+            and isinstance(session_auth_hash, str)
+            and constant_time_compare(
+                session_auth_hash, current_user.get_session_auth_hash()
+            )
+        )
+
+    # An unusable password does not prove that this reset is still pending.
+    if not is_current_reset(user):
         request.session.flush()
         request.session.set_expiry(None)
         messages.error(request, gettext("Password reset has been already completed."))
@@ -1709,8 +1747,20 @@ def reset_password_set(request: AuthenticatedHttpRequest):
     if request.method == "POST":
         form = SetPasswordForm(user, request.POST)
         if form.is_valid():
-            request.session.set_expiry(None)
-            form.save(request, delete_session=True)
+            # Validation can take time. Lock and recheck the account state in
+            # the same transaction that writes the new password.
+            with transaction.atomic():
+                locked_user = User.objects.select_for_update().get(pk=user.pk)
+                if not is_current_reset(locked_user):
+                    request.session.flush()
+                    request.session.set_expiry(None)
+                    messages.error(
+                        request, gettext("Password reset has been already completed.")
+                    )
+                    return redirect("login")
+                form.user = locked_user
+                request.session.set_expiry(None)
+                form.save(request, delete_session=True)
             return redirect("login")
     else:
         form = SetPasswordForm(user)
@@ -1864,7 +1914,11 @@ def submit_reset_api_key(request: AuthenticatedHttpRequest, _submission: Submiss
 @require_POST
 @login_required
 @session_ratelimit_post("userdata")
+@never_cache
 def userdata(request: AuthenticatedHttpRequest):
+    if not has_recent_sensitive_verification(request):
+        messages.info(request, gettext("Request the export again after verification."))
+        return sensitive_verification_redirect(request, reverse("profile") + "#account")
     response = JsonResponse(request.user.profile.dump_data())
     response["Content-Disposition"] = content_disposition_header(
         as_attachment=True, filename="weblate.json"
@@ -3171,6 +3225,10 @@ class SecondFactorMixin(View):
         user = self.get_user()
         user.profile.log_2fa(self.request, device)
         clear_second_factor_session(self.request, preserve_social=True)
+        # Signing in cycles the key in auth_login, but confirming an already
+        # signed-in session does not; copies of it must not gain verification
+        self.request.session.cycle_key()
+        rotate_token(self.request)
         self.request.session[SESSION_SECOND_FACTOR_TIMESTAMP] = {
             "user": user.pk,
             "time": int(time.time()),

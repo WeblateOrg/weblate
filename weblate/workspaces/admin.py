@@ -4,13 +4,14 @@
 
 from django.contrib import admin
 
+from weblate.wladmin.mixins import SensitiveModelAdmin
 from weblate.wladmin.models import WeblateModelAdmin
 
 from .models import Workspace
 
 
 @admin.register(Workspace)
-class WorkspaceAdmin(WeblateModelAdmin):
+class WorkspaceAdmin(SensitiveModelAdmin, WeblateModelAdmin):
     list_display = ("name",)
     search_fields = ("name",)
 

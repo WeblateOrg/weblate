@@ -34,8 +34,18 @@ class MercurialSubrepositoryTest(TestCase):
                 ):
                     repository.execute([command], remote_op="none", needs_lock=False)
                     self.assertEqual(
-                        run.call_args.kwargs["args"][1:4],
-                        ["--config", "subrepos.allowed=false", command],
+                        run.call_args.kwargs["args"][1:],
+                        [
+                            "--config",
+                            "subrepos.allowed=false",
+                            "--config",
+                            "extensions.git=!",
+                            "--config",
+                            "extensions.largefiles=!",
+                            "--config",
+                            "extensions.lfs=!",
+                            command,
+                        ],
                     )
 
     def test_cleanup_preserves_working_files_and_primary_metadata(self) -> None:

@@ -26,6 +26,7 @@ from django.shortcuts import redirect
 from django.test.utils import CaptureQueriesContext, modify_settings, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from jsonschema import validate
 from jwt.exceptions import InvalidAlgorithmError
@@ -49,28 +50,42 @@ from weblate.accounts.forms import (
     ProfileForm,
     UserSettingsForm,
 )
-from weblate.accounts.models import Profile, Subscription, VerifiedEmail
+from weblate.accounts.models import (
+    AccountActivity,
+    Profile,
+    Subscription,
+    VerifiedEmail,
+)
 from weblate.accounts.notifications import (
     NOTIFICATIONS,
     NotificationFrequency,
     NotificationScope,
 )
 from weblate.accounts.tests.visibility import VisibilityPermissions
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.accounts.views import (
     auth_token_error_message,
     log_handled_auth_failure,
     team_search,
 )
+from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import Group, Permission, Role, User, UserBlock
 from weblate.billing.defines import TRIAL_PLAN_SLUG
 from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
-from weblate.trans.models import Category, Change, SavedSearch, Translation
+from weblate.trans.models import (
+    Category,
+    Change,
+    ComponentList,
+    SavedSearch,
+    Translation,
+)
 from weblate.trans.tests.test_models import RepoTestCase
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.trans.tests.utils import (
     create_test_billing,
+    enable_login_required_settings,
     social_core_modify_settings,
     social_core_override_settings,
 )
@@ -1731,6 +1746,36 @@ class ProfileTest(FixtureTestCase):
             ),
         )
 
+    @enable_login_required_settings()
+    def test_profile_links_require_login_when_enabled(self) -> None:
+        profile = self.anotheruser.profile
+        profile.website = "https://example.org/profile"
+        profile.contact = "https://example.org/contact"
+        profile.codesite = "https://codeberg.org/example"
+        profile.save(update_fields=["website", "contact", "codesite"])
+        urls = [
+            reverse("user_page", kwargs={"user": self.anotheruser.username}),
+            reverse("user_contact", kwargs={"user": self.anotheruser.username}),
+            *(
+                reverse(
+                    "user_profile_link",
+                    kwargs={"user": self.anotheruser.username, "link": link},
+                )
+                for link in ("website", "contact", "codesite")
+            ),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.logout()
+        for url in urls:
+            with self.subTest(url=url, anonymous=True):
+                self.assertRedirects(
+                    self.client.get(url),
+                    f"{reverse('login')}?next={url}",
+                    fetch_redirect_response=False,
+                )
+
     def test_user_profile_link_missing(self) -> None:
         for link in ("website", "contact", "codesite", "fediverse"):
             with self.subTest(link=link):
@@ -1766,6 +1811,66 @@ class ProfileTest(FixtureTestCase):
                 self.assertContains(
                     response, "This profile link is no longer available."
                 )
+
+    def test_profile_dashboard_restricted_component_list(self) -> None:
+        restricted = self.create_po(
+            project=self.project, name="Restricted", restricted=True
+        )
+        hidden = ComponentList.objects.create(
+            name="RestrictedCL", slug="restrictedcl", show_dashboard=True
+        )
+        hidden.components.add(restricted)
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component, restricted)
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
+        response = self.client.get(reverse("profile"))
+        self.assertContains(response, "Component list: VisibleCL")
+        self.assertNotContains(response, "RestrictedCL")
+
+    def test_profile_dashboard_empty_component_list_for_manager(self) -> None:
+        ComponentList.objects.create(
+            name="EmptyCL", slug="emptycl", show_dashboard=True
+        )
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component)
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
+
+    def test_profile_dashboard_restricted_list_for_list_manager(self) -> None:
+        restricted = self.create_po(
+            project=self.project, name="Restricted", restricted=True
+        )
+        hidden = ComponentList.objects.create(
+            name="RestrictedCL", slug="restrictedcl", show_dashboard=True
+        )
+        hidden.components.add(restricted)
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component)
+        group = Group.objects.create(
+            name="Component list managers", language_selection=SELECTION_ALL
+        )
+        role = Role.objects.create(name="Component list management")
+        role.permissions.add(Permission.objects.get(codename="componentlist.edit"))
+        group.roles.add(role)
+        self.user.groups.add(group)
+        self.user.clear_permissions_cache()
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
 
     def test_profile_dashboard(self) -> None:
         # Save profile with invalid settings
@@ -1812,7 +1917,15 @@ class ProfileTest(FixtureTestCase):
             frequency=frequency,
             component=self.component,
         )
-        response = self.client.post(reverse("userdata"))
+        url = reverse("userdata")
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        response = self.client.post(url)
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        self.assertNotIn("Content-Disposition", response.headers)
+        self.client.post(response["Location"], {"password": "testpassword"})
+        response = self.client.post(url)
         self.assertContains(response, "basic")
 
         # Add more languages
@@ -2273,6 +2386,7 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"))
         self.assertNotContains(response, "Project: Test")
         self.assertNotContains(response, "Component: Test/Test")
+
         # Configure project
         response = self.client.get(
             reverse("profile"), {"notify_project": self.project.pk}
@@ -2293,6 +2407,31 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"), {"notify_project": "a"})
         self.assertNotContains(response, "Project: Test")
         self.assertNotContains(response, "Component: Test/Test")
+
+    def test_subscription_scope_names_render_as_text(self) -> None:
+        self.project.name = "Project & <name>"
+        self.project.save(update_fields=["name"])
+        self.component.name = "{{ user.username }} & <name>"
+        self.component.save(update_fields=["name"])
+        for parameter, pk, name in (
+            ("notify_project", self.project.pk, "Project &amp; &lt;name&gt;"),
+            (
+                "notify_component",
+                self.component.pk,
+                "Project &amp; &lt;name&gt;/{{ user.username }} &amp; &lt;name&gt;",
+            ),
+        ):
+            with self.subTest(scope=parameter):
+                response = self.client.get(reverse("profile"), {parameter: pk})
+                self.assertContains(
+                    response,
+                    f"You will receive a notification for every such event in {name}.",
+                )
+                self.assertContains(
+                    response,
+                    "You will only receive these notifications for your "
+                    f"translated languages in {name}.",
+                )
 
     def test_subscription_hides_inaccessible_scopes(self) -> None:
         self.project.name = "PRIVATE_TEST_PROJECT_12345"
@@ -2489,6 +2628,85 @@ class EditUserTest(FixtureTestCase):
         super().setUp()
         self.user.is_superuser = True
         self.user.save()
+
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=365)
+    def test_account_activity_and_removal_dates(self) -> None:
+        target = User.objects.create_user(username="target", email="target@example.org")
+        url = target.get_absolute_url()
+        response = self.client.get(url)
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
+
+        now = timezone.now()
+        last_login = now - timedelta(days=500)
+        last_activity = now - timedelta(days=400)
+        expires_at = now + timedelta(days=90)
+        User.objects.filter(pk=target.pk).update(
+            last_login=last_login, date_expires=expires_at
+        )
+        activity = AccountActivity.objects.create(
+            user=target, last_activity=last_activity
+        )
+        activity_label = (
+            f"Last activity on {date_format(timezone.localtime(last_activity))}"
+        )
+        for removal_at in (now + timedelta(days=10), now - timedelta(days=1), None):
+            with self.subTest(removal_at=removal_at):
+                activity.removal_at = removal_at
+                activity.save(update_fields=["removal_at"])
+                response = self.client.get(url)
+                self.assertContains(
+                    response,
+                    f"Last sign-in on {date_format(timezone.localtime(last_login))}",
+                )
+                self.assertContains(response, activity_label)
+                self.assertContains(
+                    response,
+                    f"Account expires on {date_format(timezone.localtime(expires_at))}",
+                )
+                if removal_at is None:
+                    self.assertNotContains(response, "Scheduled for removal on")
+                else:
+                    self.assertContains(
+                        response,
+                        f"Scheduled for removal on {date_format(timezone.localtime(removal_at))}",
+                    )
+
+        activity.removal_at = now + timedelta(days=10)
+        activity.save(update_fields=["removal_at"])
+        with override_settings(INACTIVE_ACCOUNT_EXPIRY=0):
+            response = self.client.get(url)
+        self.assertContains(response, activity_label)
+        self.assertNotContains(response, "Scheduled for removal on")
+
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=365)
+    def test_account_activity_and_removal_require_user_edit(self) -> None:
+        target = User.objects.create_user(username="target", email="target@example.org")
+        self.user.is_superuser = False
+        self.user.save(update_fields=["is_superuser"])
+        now = timezone.now()
+        activity = AccountActivity.objects.create(
+            user=target,
+            last_activity=now - timedelta(days=400),
+            removal_at=now + timedelta(days=10),
+        )
+        url = target.get_absolute_url()
+        with VisibilityPermissions(profile="authenticated"):
+            response = self.client.get(url)
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
+
+        self.client.force_login(target)
+        # Preserve the pending schedule so this request tests visibility.
+        activity.removal_at = now + timedelta(days=10)
+        activity.save(update_fields=["removal_at"])
+        with mock.patch(
+            "weblate.accounts.middleware.record_account_activity", return_value=True
+        ):
+            response = self.client.get(url)
+        self.assertContains(response, "Last sign-in on")
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
 
     def test_team_choices_are_loaded_on_demand(self) -> None:
         groups = [

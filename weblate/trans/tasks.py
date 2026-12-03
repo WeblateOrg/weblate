@@ -52,6 +52,10 @@ from weblate.checks.models import Check
 from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
+from weblate.trans.alerts.vcs import (
+    REPOSITORY_DIVERGENCE_ALERTS,
+    RepositoryDivergenceAlert,
+)
 from weblate.trans.autotranslate import BatchAutoTranslate
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.coordination import translation_task
@@ -1286,7 +1290,8 @@ def _cleanup_stale_repos(
     empty_dir = True
     for path in root.glob("*"):
         if (
-            not path.is_dir()
+            path.is_symlink()
+            or not path.is_dir()
             or (
                 root_is_known_container
                 and path.name.casefold() in MANAGED_VCS_METADATA_DIRS
@@ -1314,10 +1319,10 @@ def _cleanup_stale_repo_child(
 
     try:
         is_link = lookup.component_is_link(parts)
-        if lookup.is_container(parts):
-            return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         if is_link is False:
             return False
+        if lookup.is_container(parts):
+            return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         if not ((path / ".git").exists() or (path / ".hg").exists()):
             return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         return path.stat().st_mtime <= yesterday and _remove_stale_checkout(path, parts)
@@ -1364,6 +1369,10 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
 
 
 def update_repository_alerts(component: Component, threshold: int) -> None:
+    if not RepositoryDivergenceAlert.is_relevant(component):
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.delete_alert(name)
+        return
     missing = component.repository.count_missing()
     if missing > threshold:
         component.add_alert(
@@ -1696,6 +1705,7 @@ def cleanup_project_tokens(project: Project, user: User | None) -> None:
         remove_user(
             token_user,
             None,
+            actor=user,
             activity="token-removed",
             project=project.name,
             username=username,
@@ -1721,6 +1731,7 @@ def _remove_project(pk: int, uid: int | None) -> None:
         Change.objects.create(
             action=ActionEvents.REMOVE_PROJECT,
             target=project.slug,
+            details={"access_control": project.access_control},
             user=user,
             author=user,
         )
@@ -1839,6 +1850,7 @@ def get_auto_translate_target(
 def auto_translate(
     *,
     user_id: int | None,
+    machinery_user_id: int | None = None,
     mode: str,
     q: str,
     auto_source: Literal["mt", "others"],
@@ -1903,6 +1915,11 @@ def auto_translate(
         auto = BatchAutoTranslate(
             obj,
             user=user,
+            machinery_user=(
+                User.objects.get(pk=machinery_user_id)
+                if machinery_user_id is not None
+                else user
+            ),
             q=q,
             mode=mode,
             component_wide=component_wide,

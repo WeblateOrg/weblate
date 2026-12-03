@@ -17,12 +17,14 @@ from docutils.nodes import target as docutils_target
 
 from weblate.checks.markup import (
     BBCODE_TOKEN,
+    MAX_RST_CHECK_LENGTH,
     XML_MATCH,
     AsciiDocMarkupCheck,
     BBCodeCheck,
     MarkdownLinkCheck,
     MarkdownRefLinkCheck,
     MarkdownSyntaxCheck,
+    RSTComplexityError,
     RSTReferencesCheck,
     RSTSyntaxCheck,
     SafeHTMLCheck,
@@ -36,8 +38,10 @@ from weblate.checks.markup import (
     has_changed_placeholder_attributes,
     parse_rst_explicit_title,
     strip_entities,
+    validate_rst_snippet,
 )
 from weblate.checks.tests.test_checks import CheckTestCase
+from weblate.trans.autofixes.chars import PunctuationSpacing
 from weblate.trans.tests.factories import make_check, make_unit
 from weblate.utils.html import HTMLTag, MarkdownSyntax
 from weblate.utils.regex import regex_finditer
@@ -958,6 +962,19 @@ class SafeHTMLCheckTest(CheckTestCase):
             ),
         )
 
+    def test_malformed_placeholder_attribute_is_bounded(self) -> None:
+        source = '<a href="%s">link</a>'
+        for malformed in (
+            "%" + "0" * 20_000 + "!",
+            "{0:" + "0" * 20_000 + "!}",
+            "{0" + " " * 50_000 + "!}",
+        ):
+            with self.subTest(start=malformed[:3]):
+                target = f"<a href=\"'{malformed}'\">link</a>"
+                started = monotonic()
+                self.do_test(False, (source, target, "safe-html"))
+                self.assertLess(monotonic() - started, 1)
+
     def test_no_placeholder_attribute_skips_target_normalization(self) -> None:
         target = f'<a title="{"„" * 1000}">link</a>'
         with patch(
@@ -1126,6 +1143,27 @@ class SafeHTMLCheckTest(CheckTestCase):
 
 class RSTReferencesCheckTest(CheckTestCase):
     check = RSTReferencesCheck()
+
+    def test_long_rst_is_not_parsed_or_autofixed(self) -> None:
+        target = "-" * (MAX_RST_CHECK_LENGTH + 1)
+        unit = make_unit(source="Short RST", target=target, flags="rst-text", code="fr")
+        with patch("weblate.checks.markup.Inliner.parse") as parse:
+            with self.assertRaises(RSTComplexityError):
+                extract_rst_references(target)
+            self.assertEqual(list(self.check.check_highlight(target, unit)), [])
+        parse.assert_not_called()
+        result = self.check.check_single(unit.source, target, unit)
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
+        self.assertIn("too long", result["errors"][0])
+        self.assertEqual(
+            PunctuationSpacing().fix_single_target(target, unit.source, unit),
+            (target, False),
+        )
+
+    def test_rst_at_limit_still_parses(self) -> None:
+        text = "a" * MAX_RST_CHECK_LENGTH
+        self.assertEqual(extract_rst_references(text)[1], {})
 
     def test_unterminated_explicit_title(self) -> None:
         malformed = "a" * 10000 + "<" * 10000 + "a" * 10000
@@ -1735,6 +1773,16 @@ class RSTReferencesCheckTest(CheckTestCase):
 class RSTSyntaxCheckTest(CheckTestCase):
     check = RSTSyntaxCheck()
 
+    def test_long_rst_returns_check_error(self) -> None:
+        target = "-" * (MAX_RST_CHECK_LENGTH + 1)
+        unit = make_unit(source="Short RST", target=target, flags="rst-text")
+        with self.assertRaises(RSTComplexityError):
+            validate_rst_snippet(target)
+        result = self.check.check_single(unit.source, target, unit)
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
+        self.assertIn("too long", result["errors"][0])
+
     def setUp(self) -> None:
         super().setUp()
         base = "``foo``"
@@ -1943,6 +1991,19 @@ class RSTSyntaxCheckTest(CheckTestCase):
             ),
         )
 
+    def test_include_parser(self) -> None:
+        # Docutils would import the module named by the parser option
+        with patch("docutils.parsers.get_parser_class") as mocked:
+            self.do_test(
+                True,
+                (
+                    "Text",
+                    "Text\n\n.. include:: missing.rst\n   :parser: rst",
+                    "rst-text",
+                ),
+            )
+        mocked.assert_not_called()
+
 
 class AsciiDocMarkupCheckTest(CheckTestCase):
     check = AsciiDocMarkupCheck()
@@ -1972,6 +2033,56 @@ class AsciiDocMarkupCheckTest(CheckTestCase):
             [(0, len(text), text)],
         )
         self.assertLess(monotonic() - started, 2)
+
+    def test_repeated_unterminated_candidates_are_linear(self) -> None:
+        for text in (
+            "`+a" * 40_000,
+            "`+a" * 40_000 + "$$",
+            "<<a" * 40_000,
+            "<<a" * 40_000 + ">x>>",
+            "<<a," * 30_000 + ">x>>",
+            "[[a" * 40_000,
+            "[[a" * 40_000 + "]x]]",
+            "[[a," * 30_000 + "]x]]",
+        ):
+            with self.subTest(start=text[:4], ending=text[-4:]):
+                unit = make_unit(source=text, target=text, flags="asciidoc-text")
+                started = monotonic()
+                self.assertFalse(self.check.check_target([text], [text], unit))
+                self.assertEqual(list(self.check.check_highlight(text, unit)), [])
+                self.assertLess(monotonic() - started, 2)
+
+    def test_long_valid_passthrough(self) -> None:
+        text = "`+a" * 40_000 + "+`"
+        unit = make_unit(source=text, target=text, flags="asciidoc-text")
+        started = monotonic()
+        self.assertEqual(extract_asciidoc_markup(text), {text: 1})
+        highlights = list(self.check.check_highlight(text, unit))
+        self.assertEqual(
+            [(item.start, item.end, item.text) for item in highlights],
+            [(0, len(text), text)],
+        )
+        self.assertLess(monotonic() - started, 2)
+
+    def test_markup_after_unterminated_candidate(self) -> None:
+        for text, expected in (
+            ("<<,<<intro>>", ["<<intro>>"]),
+            ("<<a>x<<intro,Intro>>", ["<<intro>>"]),
+            ("<<a,b>x<<intro>>", ["<<intro>>"]),
+            ("[[,[[install]]", ["[[install]]"]),
+            ("[[a]x[[install,Install]]", ["[[install]]"]),
+            ("+++a $$b$$", ["$$b$$"]),
+            ("`+a $$b$$ ++c", ["$$b$$"]),
+            ("+++a++ b++", ["+++a++"]),
+            ("+++++", ["+++++"]),
+            ("++a+++b++ c++", ["++a++", "++ c++"]),
+            ("$$a `+b$$c+`", ["$$a `+b$$"]),
+            ("++++", []),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    sorted(extract_asciidoc_markup(text).elements()), sorted(expected)
+                )
 
     def setUp(self) -> None:
         super().setUp()

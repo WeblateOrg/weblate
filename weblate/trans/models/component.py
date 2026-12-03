@@ -106,6 +106,7 @@ from weblate.trans.mixins import (
     ComponentCategoryMixin,
     LockMixin,
     PathMixin,
+    RepositoryPathError,
 )
 from weblate.trans.models.alert import Alert
 from weblate.trans.models.audit import log_setting_changes, should_track_field
@@ -279,7 +280,7 @@ PAGURE_REPOS_REGEXP = [r"(?:ssh|https):\/\/(?:(?:git@|)pagure.io)\/([^/]*)\/([^/
 
 AZURE_REPOS_REGEXP = [
     r"(?:https):\/\/(?:dev.azure.com)\/([^/]*)\/([^/]*)\/(?:_git)\/([^/]*)",
-    r"(?:https):\/\/(?:([^/]*).visualstudio.com)\/([^/]*)\/(?:_git)\/([^/]*)",
+    r"(?:https):\/\/(?:[^/]*@)?([^/@:]+)\.visualstudio\.com\/([^/]*)\/(?:_git)\/([^/]*)",
     r"(?:[^/]*)\@vs-ssh.visualstudio.com:v3\/([^/]*)\/([^/]*)\/([^/]*)",
     r"(?:git@ssh.dev.azure.com:v3)\/([^/]*)\/([^/]*)\/([^/]*)",
 ]
@@ -470,6 +471,8 @@ class ComponentQuerySet(models.QuerySet["Component", "Component"]):
             project, *categories, component = path.split("/")
         except ValueError as error:
             raise Component.DoesNotExist from error
+        if len(categories) > CATEGORY_DEPTH:
+            return self.none()
         kwargs: dict[str, str | None] = {}
         prefix = ""
         for category in reversed(categories):
@@ -2174,6 +2177,9 @@ class Component(  # ruff: ignore[too-many-public-methods]
         component_names = {component.name for component in project.child_components}
         component_slugs = {component.slug for component in project.child_components}
         if "Glossary" in component_names or "glossary" in component_slugs:
+            return
+        # Categories share the URL slugs and repository paths with components
+        if project.category_set.filter(category=None, slug__iexact="glossary").exists():
             return
 
         # Create glossary component
@@ -5907,7 +5913,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
                         {setting: self.LINKED_REPOSITORY_SETTING_MESSAGE}
                     )
         # Make sure we are not using stale link even if link is not present.
-        self.refresh_linked_component()
+        try:
+            self.refresh_linked_component()
+        except RepositoryPathError as error:
+            raise ValidationError(
+                {"slug": gettext("Repository path for this component is not valid.")}
+            ) from error
 
     def clean_lang_codes(self, matches: list[str]) -> None:
         """Validate that there are no double language codes."""
@@ -6432,8 +6443,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
         - validation fetches repository
         - it tries to find translation files and checks that they are valid
         """
-        self.clean_model_settings()
         try:
+            self.clean_model_settings()
             self._clean_repository_settings()
         except FileMaskTimeoutError as error:
             report_error(
@@ -6445,6 +6456,10 @@ class Component(  # ruff: ignore[too-many-public-methods]
                         "The file mask is too complex and took too long to evaluate."
                     )
                 }
+            ) from error
+        except RepositoryPathError as error:
+            raise ValidationError(
+                {"slug": gettext("Repository path for this component is not valid.")}
             ) from error
 
     def can_validate_repository_compatibility(self, old: Component | None) -> bool:
@@ -6586,6 +6601,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
         else:
             self.clean_branches()
+            self.clean_push_branch_settings()
 
         # Template validation needs a writer only when it can create a file.
         repository_lock = self.repository.lock
@@ -7342,6 +7358,18 @@ class Component(  # ruff: ignore[too-many-public-methods]
             code = language_aliases[code]
         return code
 
+    def validate_new_language_template(self) -> None:
+        """Reload and validate the template after obtaining the repository lock."""
+        if template_filename := self.get_template_filename():
+            if not os.path.exists(template_filename):
+                msg = "Missing template file."
+                raise ValidationError(msg)
+            template_store = self.template_store
+            if template_store is None:
+                msg = "Invalid template file."
+                raise ValidationError(msg)
+            template_store.check_valid()
+
     @transaction.atomic
     def add_new_language(
         self,
@@ -7410,14 +7438,17 @@ class Component(  # ruff: ignore[too-many-public-methods]
 
         with self.repository.lock:
             self.ensure_local_repository()
+            # The checkout may have changed while the preflight check waited.
+            self.drop_template_store_cache()
             if create_translations:
                 self.commit_pending("add language", None)
 
             try:
                 # An update may have replaced the base while we waited for the lock.
+                self.validate_new_language_template()
                 base_filename = self.get_new_base_filename()
                 self.check_file_is_valid(fullname)
-            except ValidationError:
+            except (ValidationError, FileParseError, ValueError):
                 fail_message(gettext("Could not add new translation file."))
                 return None
 

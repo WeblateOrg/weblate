@@ -32,8 +32,10 @@ from weblate.trans.tests.test_views import ViewTestCase
 from weblate.trans.tests.utils import create_another_user, get_test_actor
 from weblate.trans.util import PLURAL_SEPARATOR
 from weblate.utils.search import (
+    MAX_PARSED_QUERY_SIZE,
     MAX_SEARCH_QUERY_LENGTH,
     MAX_SEARCH_QUERY_TERMS,
+    ParsedQuery,
     SearchHighlightField,
     SearchQueryError,
     UnitTermExpr,
@@ -189,6 +191,38 @@ class BooleanOperatorParserTest(TestCase):
             parse_query(f"{'NOT ' * 16}alpha"),
             parse_query("alpha"),
         )
+
+
+class ParsedQueryComplexityTest(SimpleTestCase):
+    def test_nested_search_expression(self) -> None:
+        query = "comment:a"
+        for _ in range(8):
+            query = f"NOT ({query} AND (changed:1 OR changed:2))"
+            parse_query(query)
+
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            parse_query(f"NOT ({query} AND (changed:1 OR changed:2))")
+
+    def test_nested_change_query_expansion(self) -> None:
+        pair = ParsedQuery.from_change_query(Q(action=1)).combine_or(
+            ParsedQuery.from_change_query(Q(action=2))
+        )
+        query = ParsedQuery.from_query(Q(comment="a"))
+        for _ in range(8):
+            query = query.combine_and(pair).negate()
+
+        self.assertLessEqual(query.size, MAX_PARSED_QUERY_SIZE)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            query.combine_and(pair)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            query.combine_or(query)
+
+    def test_plain_queries_cannot_hide_expanded_size(self) -> None:
+        expanded = ParsedQuery.from_query(Q(comment="a"), size=MAX_PARSED_QUERY_SIZE)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            expanded.combine_and(ParsedQuery.from_query(Q(source="b")))
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            expanded.combine_or(ParsedQuery.from_query(Q(source="b")))
 
 
 def source_query(**lookup: str | int | datetime) -> Q:
@@ -1032,6 +1066,10 @@ class UserQueryParserTest(SearchTestCase):
             self.assert_query("is:superuser", Q(is_superuser=True))
         with self.assertRaises(SearchQueryError):
             self.assert_query("is:active", Q(is_active=True))
+        with self.assertRaises(SearchQueryError):
+            self.assert_query(
+                "is:pending-removal", Q(activity_state__removal_at__isnull=False)
+            )
 
     def test_language(self) -> None:
         self.assert_query("language:cs", (Q(profile__languages__code__iexact="cs")))
@@ -1115,13 +1153,21 @@ class SuperuserQueryParserTest(UserQueryParserTest):
             (
                 Q(username__icontains="hello")
                 | Q(full_name__icontains="hello")
+                | Q(email__iexact="hello")
                 | Q(social_auth__verifiedemail__email__iexact="hello")
             ),
         )
 
     def test_email(self) -> None:
         self.assert_query(
-            "email:hello", Q(social_auth__verifiedemail__email__icontains="hello")
+            "email:hello",
+            Q(email__icontains="hello")
+            | Q(social_auth__verifiedemail__email__icontains="hello"),
+        )
+        self.assert_query(
+            "email:=hello@example.org",
+            Q(email__exact="hello@example.org")
+            | Q(social_auth__verifiedemail__email__exact="hello@example.org"),
         )
 
     def test_ip(self) -> None:
@@ -1135,6 +1181,7 @@ class SuperuserQueryParserTest(UserQueryParserTest):
             "192.0.2.1",
             Q(username__icontains="192.0.2.1")
             | Q(full_name__icontains="192.0.2.1")
+            | Q(email__iexact="192.0.2.1")
             | Q(social_auth__verifiedemail__email__iexact="192.0.2.1")
             | Q(auditlog__address="192.0.2.1"),
         )
@@ -1143,6 +1190,9 @@ class SuperuserQueryParserTest(UserQueryParserTest):
         self.assert_query("is:bot", Q(is_bot=True))
         self.assert_query("is:superuser", Q(is_superuser=True))
         self.assert_query("is:active", Q(is_active=True))
+        self.assert_query(
+            "is:pending-removal", Q(activity_state__removal_at__isnull=False)
+        )
 
 
 class SearchTest(ViewTestCase, SearchTestCase):

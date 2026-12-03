@@ -27,6 +27,7 @@ from weblate.trans.views.hooks import (
     HookRequestSerializer,
     extract_payload,
     extract_request_data,
+    get_hook_components,
     gitea_like_repo_variants,
     normalize_branch_ref,
     require_mapping,
@@ -1586,6 +1587,78 @@ class HooksViewTest(ReusableViewTestCase):
             headers={"x-github-event": "push"},
         )
         self.assertContains(response, "Update triggered")
+
+    @override_settings(ENABLE_HOOKS=True)
+    def test_hook_github_path_is_not_userinfo(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            repo="https://git.example.net/mirrors/@github.com/defunkt/github.git"
+        )
+        with patch("weblate.trans.views.hooks.perform_update.delay") as enqueue:
+            response = self.client.post(
+                reverse("webhook", kwargs={"service": "github"}),
+                {"payload": GITHUB_NEW_PAYLOAD},
+                headers={"x-github-event": "push"},
+            )
+
+        self.assertContains(
+            response, "No matching repositories found!", status_code=202
+        )
+        self.assertNotContains(response, self.component.full_slug, status_code=202)
+        self.assertEqual(
+            response.json()["match_status"],
+            {
+                "repository_matches": 0,
+                "branch_matches": 0,
+                "enabled_hook_matches": 0,
+            },
+        )
+        enqueue.assert_not_called()
+        self.assertFalse(
+            self.component.change_set.filter(action=ActionEvents.HOOK).exists()
+        )
+
+    def test_hook_repository_credential_variants(self) -> None:
+        cases = (
+            ("https://user%40team:p%2Fq@host.example:8443/org/a.git", True),
+            ("https://user@other.example:8443/org/a.git", False),
+            ("https://user@host.example/org/a.git", False),
+            ("https://user@host.example:8443/org/b.git", False),
+            ("https://other.example?repo=@host.example:8443/org/a.git", False),
+            ("https://other.example#@host.example:8443/org/a.git", False),
+        )
+        target = "https://host.example:8443/org/a.git"
+        component = Component.objects.filter(pk=self.component.pk)
+        for configured, expected in cases:
+            with self.subTest(configured=configured):
+                component.update(repo=configured)
+                self.assertEqual(
+                    get_hook_components([target]).filter(pk=self.component.pk).exists(),
+                    expected,
+                )
+
+        configured = "http://user@host.example/org/a.git"
+        component.update(repo=configured)
+        self.assertTrue(
+            get_hook_components(["http://host.example/org/a.git"])
+            .filter(pk=self.component.pk)
+            .exists()
+        )
+        self.assertFalse(
+            get_hook_components(["http://host.example/org/a.git"], exact_match=True)
+            .filter(pk=self.component.pk)
+            .exists()
+        )
+        self.assertTrue(
+            get_hook_components([configured], exact_match=True)
+            .filter(pk=self.component.pk)
+            .exists()
+        )
+
+    def test_hook_repository_malformed_credential_variant(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(repo="http://user@[::1")
+        self.assertFalse(
+            get_hook_components(["http://[::1"]).filter(pk=self.component.pk).exists()
+        )
 
     @override_settings(ENABLE_HOOKS=True)
     def test_hook_github_trailing_slash(self) -> None:

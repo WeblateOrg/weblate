@@ -61,6 +61,7 @@ from weblate.auth.utils import (
     migrate_permissions,
     migrate_roles,
 )
+from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.defines import EMAIL_LENGTH, FULLNAME_LENGTH, USERNAME_LENGTH
 from weblate.trans.fields import RegexField
@@ -88,7 +89,6 @@ if TYPE_CHECKING:
     from weblate.accounts.models import Subscription
     from weblate.accounts.strategy import WeblateStrategy
     from weblate.auth.results import PermissionResult
-    from weblate.lang.models import Language
     from weblate.trans.models.project import ProjectQuerySet
     from weblate.utils.stats import CategoryLanguage, ProjectLanguage
     from weblate.wladmin.models import SupportStatusDict
@@ -498,15 +498,57 @@ def prevent_component_list_team_scope_escalation(
         )
 
 
+@receiver(pre_delete, sender=Language)
+def prevent_language_limit_scope_escalation(
+    sender: type[Language],
+    instance: Language,
+    using: str,
+    origin: Language | models.QuerySet[Language] | None = None,
+    **kwargs: object,
+) -> None:
+    """Reject deletions that would leave a member language limit empty."""
+    if origin is not None and not _first_deleted_instance(instance, origin):
+        return
+    language_ids = {instance.pk} if origin is None else _deletion_origin_ids(origin)
+    # An empty limit means no limit, so removing its last language lifts it.
+    for model, owner in (
+        (TeamMembership, "teammembership_id"),
+        (Invitation, "invitation_id"),
+    ):
+        limits = model.limit_languages.through.objects.using(using)
+        limited = limits.filter(language_id__in=language_ids).values(owner)
+        affected = model.objects.using(using).filter(pk__in=limited)
+
+        # Concurrent deletions of different languages must check the same limit in turn.
+        locked_ids = list(
+            affected.order_by("pk")
+            .select_for_update(no_key=True)
+            .values_list("pk", flat=True)
+        )
+        remaining = limits.exclude(language_id__in=language_ids).values(owner)
+        if affected.filter(pk__in=locked_ids).exclude(pk__in=remaining).exists():
+            raise ValidationError(
+                gettext(
+                    "Remove the language from team member and invitation language "
+                    "limits before deleting it. Deleting the last language of a limit "
+                    "would expand the member's access."
+                )
+            )
+
+
 def _add_component_permissions(
     membership: CachedPermissionMembership,
     values: set[tuple[int, int]],
     languages: PermissionLanguageScope | None,
     projects: PermissionCacheType,
     components: SimplePermissionCacheType,
+    blocked_project_ids: set[int],
 ) -> None:
     for component_id, project_id in values:
         if not membership.allows_project(project_id):
+            continue
+        # A project block also revokes component and component list grants
+        if project_id in blocked_project_ids:
             continue
         components[component_id].append((membership.permission_codenames, languages))
         projects[project_id].append((set(), languages))
@@ -1237,7 +1279,7 @@ class User(AbstractBaseUser):
 
     def save(self, *args, **kwargs) -> None:
         # ruff: ignore[import-outside-top-level]
-        from weblate.accounts.models import AuditLog
+        from weblate.accounts.models import AccountActivity, AuditLog
 
         original = None
         if self.pk:
@@ -1259,11 +1301,43 @@ class User(AbstractBaseUser):
             self.email = None
         if not self.is_active:
             self.date_expires = None
-        super().save(*args, **kwargs)
+        update_fields = kwargs.get("update_fields")
+        if (
+            original is not None
+            and original.email != self.email
+            and (update_fields is None or "email" in update_fields)
+            and not self.is_bot
+            and not self.is_anonymous
+            and (self.is_active or self.full_name != "Deleted User")
+        ):
+            from weblate.accounts.inactivity import account_expiry_days  # ruff: ignore[import-outside-top-level]
+
+            using = kwargs.get("using") or router.db_for_write(
+                type(self), instance=self
+            )
+            with transaction.atomic(using=using):
+                super().save(*args, **kwargs)
+                activity_fields = {
+                    "last_activity": timezone.now(),
+                    "removal_at": None,
+                    "reminded": False,
+                }
+                activity_states = AccountActivity.objects.using(using)
+                if account_expiry_days():
+                    activity_states.update_or_create(
+                        user_id=self.pk, defaults=activity_fields
+                    )
+                else:
+                    activity_states.filter(
+                        user_id=self.pk, removal_at__isnull=False
+                    ).update(**activity_fields)
+        else:
+            super().save(*args, **kwargs)
         self.clear_permissions_cache()
         if (
             original
             and original.is_active != self.is_active
+            and (update_fields is None or "is_active" in update_fields)
             and self.full_name != "Deleted User"
             and not self.is_anonymous
             and self._audit_state is None
@@ -1359,9 +1433,18 @@ class User(AbstractBaseUser):
     def is_internal(self):
         return self.is_anonymous or (self.is_bot and ":" in self.username)
 
+    @property
+    def is_anonymized(self) -> bool:
+        if self.is_active or self.full_name != "Deleted User":
+            return False
+        deleted_username = f"deleted-{self.pk}"
+        return self.username == deleted_username or self.username.startswith(
+            f"{deleted_username}-"
+        )
+
     def account_edit_blocked(self, actor: object) -> bool:
-        """Protect internal accounts and require another actor to edit a bot."""
-        return self.is_internal or (self.is_bot and self == actor)
+        """Protect internal and anonymized accounts and prevent bot self-edits."""
+        return self.is_internal or self.is_anonymized or (self.is_bot and self == actor)
 
     def _has_generated_token_identity(self, username_prefix: str) -> bool:
         return (
@@ -1849,6 +1932,16 @@ class User(AbstractBaseUser):
         projects: PermissionCacheType = defaultdict(list)
         components: SimplePermissionCacheType = defaultdict(list)
         workspaces: dict[uuid.UUID, set[str]] = defaultdict(set)
+        blocked_project_ids: set[int] = set()
+
+        if not ignore_temporary_restrictions:
+            now = timezone.now()
+            for block in self.userblock_set.all():
+                if block.expiry is not None and block.expiry <= now:
+                    # Delete expired blocks
+                    block.delete()
+                else:
+                    blocked_project_ids.add(block.project_id)
 
         with start_span(op="auth.permissions", name=self.username):
             for membership in self.cached_memberships:
@@ -1887,6 +1980,7 @@ class User(AbstractBaseUser):
                         languages,
                         projects,
                         components,
+                        blocked_project_ids,
                     )
                     continue
 
@@ -1898,6 +1992,7 @@ class User(AbstractBaseUser):
                         languages,
                         projects,
                         components,
+                        blocked_project_ids,
                     )
                     continue
 
@@ -1919,16 +2014,10 @@ class User(AbstractBaseUser):
                     # Project specific permissions
                     for project_id in membership.project_ids:
                         projects[project_id].append((permissions, languages))
-        if not ignore_temporary_restrictions:
-            # Apply blocking
-            now = timezone.now()
-            for block in self.userblock_set.all():
-                if block.expiry is not None and block.expiry <= now:
-                    # Delete expired blocks
-                    block.delete()
-                else:
-                    # Remove all permissions for blocked user
-                    projects[block.project_id] = [(None, None)]
+        # Apply blocking
+        for project_id in blocked_project_ids:
+            # Remove all permissions for blocked user
+            projects[project_id] = [(None, None)]
         return {
             "projects": projects,
             "components": components,
@@ -2768,14 +2857,15 @@ class Invitation(models.Model):
         required_db_vendor = "postgresql"
 
     def __str__(self) -> str:
-        return f"invitation {self.uuid} for {self.user or self.email} to {self.group}"
+        return f"invitation for {self.user or self.email} to {self.group}"
 
     def get_absolute_url(self) -> str:
         return reverse("invitation", kwargs={"pk": self.uuid})
 
     def is_expired(self) -> bool:
-        return self.timestamp <= timezone.now() - timedelta(
-            seconds=settings.AUTH_TOKEN_VALID
+        lifetime = settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
+        return bool(
+            lifetime and self.timestamp <= timezone.now() - timedelta(seconds=lifetime)
         )
 
     def matches_email(self, email: str) -> bool:
@@ -2806,7 +2896,10 @@ class Invitation(models.Model):
             [email],
             "invite",
             info=f"{self}",
-            context={"invitation": self, "validity": settings.AUTH_TOKEN_VALID // 3600},
+            context={
+                "invitation": self,
+                "validity": settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,
+            },
             user=self.user,
         )
 
@@ -2846,7 +2939,16 @@ class Invitation(models.Model):
             msg = "Invitation expired on accept!"
             raise InvitationExpiredError(msg)
 
-        if not current.matches_user(user):
+        # An account removal can commit while this request waits for the team.
+        was_active = user.is_active
+        try:
+            user.refresh_from_db(
+                from_queryset=User.objects.select_for_update(no_key=True)
+            )
+        except User.DoesNotExist as error:
+            msg = "User mismatch on accept!"
+            raise InvitationUserMismatchError(msg) from error
+        if (was_active and not user.is_active) or not current.matches_user(user):
             msg = "User mismatch on accept!"
             raise InvitationUserMismatchError(msg)
 

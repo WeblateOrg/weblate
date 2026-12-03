@@ -473,6 +473,42 @@ class RepositoryPermissionScopeTest(ViewTestCase):
         self.assertContains(response, f'href="{settings_url}#vcs"', count=1)
         self.assertNotContains(response, f'href="{linked_settings_url}#vcs"')
 
+    def test_status_cross_project_repository_hides_restricted_link(self) -> None:
+        other_project = self.create_project(name="Other", slug="other")
+        linked = self.create_link_existing(
+            project=other_project, name="Hidden link", slug="hidden-link"
+        )
+        linked.restricted = True
+        linked.save(update_fields=["restricted"])
+        self.user.groups.clear()
+        self.grant_permission("vcs.view", project=self.project)
+        self.grant_permission("vcs.view", project=other_project)
+        self.grant_permission("vcs.push", project=self.project)
+        status_url = reverse(
+            "git_status", kwargs={"path": other_project.get_url_path()}
+        )
+        self.assertFalse(self.user.can_access_component(linked))
+
+        # The repository owner stands in for the inaccessible component
+        response = self.client.get(status_url)
+        self.assertContains(response, "Repository status")
+        self.assertEqual(list(response.context["repositories"]), [self.component])
+        self.assertNotContains(response, linked.name)
+        self.assertNotContains(response, linked.get_absolute_url())
+
+        # Accessible component of the project is preferred
+        visible = self.create_link_existing(
+            project=other_project, name="Visible link", slug="visible-link"
+        )
+        response = self.client.get(status_url)
+        self.assertEqual(list(response.context["repositories"]), [visible])
+        self.assertNotContains(response, linked.name)
+        self.assertNotContains(response, linked.get_absolute_url())
+
+        self.grant_permission("vcs.view", component=linked)
+        response = self.client.get(status_url)
+        self.assertEqual(list(response.context["repositories"]), [linked])
+
     def test_status_mixed_push_configuration(self) -> None:
         independent = self.create_po(project=self.project, name="Independent")
         Component.objects.filter(pk=self.component.pk).update(push="")

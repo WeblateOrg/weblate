@@ -77,13 +77,11 @@ def get_registration_attempt_password_reset_url(activity: str) -> str | None:
 @app.task(trail=False)
 def cleanup_social_auth() -> None:
     """Clean expired social authentication data and protocol associations."""
-    age = now() - timedelta(seconds=settings.AUTH_TOKEN_VALID)
-    # Delete old not verified codes
-    Code.objects.filter(verified=False, timestamp__lt=age).delete()
+    if lifetime := settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD:
+        age = now() - timedelta(seconds=lifetime)
+        Code.objects.filter(verified=False, timestamp__lte=age).delete()
 
-    # Delete old partial data
-    Partial.objects.filter(timestamp__lt=age).delete()
-
+    Partial.cleanup_expired()
     Association.cleanup_expired()
 
 
@@ -169,6 +167,13 @@ def cleanup_totp_enrollments() -> None:
 
 
 @app.task(trail=False)
+def cleanup_inactive_accounts() -> None:
+    from weblate.accounts.inactivity import check_inactive_accounts  # ruff: ignore[import-outside-top-level]
+
+    check_inactive_accounts()
+
+
+@app.task(trail=False)
 def cleanup_auditlog() -> None:
     """Cleanup old auditlog entries."""
     # ruff: ignore[import-outside-top-level]
@@ -220,13 +225,21 @@ class NotificationFactory:
             try:
                 yield self.instances[name]
             except KeyError:
-                result = self.instances[name] = notification_cls(self.outgoing)
+                result = self.instances[name] = notification_cls(
+                    self.outgoing, instances=self.instances
+                )
                 yield result
 
     def send_queued(self) -> None:
         if self.outgoing:
             queue_mails(self.outgoing)
             self.outgoing.clear()
+
+    def finish_change(self) -> None:
+        for notification in self.instances.values():
+            if notification.onetime_deleted:
+                notification.subscription_cache.clear()
+                notification.onetime_deleted = False
 
 
 @app.task(trail=False)
@@ -241,6 +254,7 @@ def notify_changes(change_ids: list[int]) -> None:
         change.fill_in_prefetched()
         for notification in factory.for_action(change.action):
             notification.notify_immediate(change)
+        factory.finish_change()
         factory.send_queued()
 
 
@@ -593,6 +607,11 @@ def setup_periodic_tasks(sender: Celery, **kwargs: object) -> None:
     )
     sender.add_periodic_task(3600, cleanup_social_auth.s(), name="social-auth-cleanup")
     sender.add_periodic_task(3600, cleanup_auditlog.s(), name="auditlog-cleanup")
+    sender.add_periodic_task(
+        crontab(hour=4, minute=0),
+        cleanup_inactive_accounts.s(),
+        name="inactive-account-cleanup",
+    )
     sender.add_periodic_task(
         3600, cleanup_totp_enrollments.s(), name="totp-enrollment-cleanup"
     )

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -26,10 +27,29 @@ MAX_RULE_ELEMENTS = 10_000
 MAX_RULE_XPATHS = 1_000
 MAX_RULE_XPATH_LENGTH = 4_096
 
+# Encoding from the XML declaration, optionally preceded by a UTF-8 BOM.
+RULE_ENCODING_RE = re.compile(
+    rb"""\A(?:\xef\xbb\xbf)?<\?xml\s[^>]*?encoding\s*=\s*["']([^"']*)["']"""
+)
+
 
 def validate_rule_file_size(filename: Path) -> None:
     if filename.stat().st_size > MAX_RULE_FILE_SIZE:
         raise ValidationError(gettext("ITS rule file is too large."))
+
+
+def validate_rule_encoding(filename: Path) -> None:
+    """
+    Reject rules declaring an encoding other than UTF-8.
+
+    xgettext makes libxml2 read the rules as UTF-8 regardless of the XML
+    declaration. Refuse conflicting declarations instead of relying on lxml
+    and xgettext, which may use different libxml2 builds, resolving the
+    conflict the same way.
+    """
+    declared = RULE_ENCODING_RE.match(filename.read_bytes())
+    if declared and declared[1].lower() not in {b"utf-8", b"utf8"}:
+        raise ValidationError(gettext("ITS rules must be encoded in UTF-8."))
 
 
 def validate_rule_xpath(value: str, namespaces: dict[str, str], count: int) -> None:
@@ -49,11 +69,21 @@ def validate_rule_collection(file_count: int, total_size: int) -> None:
         raise ValidationError(gettext("ITS rule files are too large."))
 
 
+def is_rule_file(filename: Path) -> bool:
+    """
+    Check whether gettext can load the file as an ITS rule.
+
+    gettext matches the end of the filename, while Path.suffix is empty for
+    names such as "..loc" where only dots precede the extension.
+    """
+    return filename.name.endswith((".its", ".loc"))
+
+
 def get_bundled_rules_fingerprint(directory: Path) -> str:
     """Fingerprint the bundled rules, including their locating filenames."""
     digest = sha256()
     for path in sorted((directory / "its").iterdir()):
-        if path.suffix in {".its", ".loc"} and path.is_file():
+        if is_rule_file(path) and path.is_file():
             digest.update(path.name.encode("utf-8"))
             digest.update(b"\0")
             digest.update(sha256(path.read_bytes()).digest())
@@ -75,7 +105,10 @@ def validate_data_dirs(value: object) -> list[str]:
 def validate_rule_file(filename: Path) -> None:
     """Check rules without loading DTDs, entities, or external resources."""
     validate_rule_file_size(filename)
+    validate_rule_encoding(filename)
     parser = etree.XMLParser(
+        # Decode the rules the same way as xgettext does
+        encoding="utf-8",
         resolve_entities=False,
         load_dtd=False,
         no_network=True,
@@ -86,9 +119,8 @@ def validate_rule_file(filename: Path) -> None:
     if tree.docinfo.doctype:
         raise ValidationError(gettext("ITS rules must not contain a document type."))
     root = tree.getroot()
-    expected = (
-        "locatingRules" if filename.suffix == ".loc" else f"{{{ITS_NAMESPACE}}}rules"
-    )
+    is_locating = filename.name.endswith(".loc")
+    expected = "locatingRules" if is_locating else f"{{{ITS_NAMESPACE}}}rules"
     if root.tag != expected:
         raise ValidationError(gettext("Invalid ITS rule document root."))
     xpath_count = 0
@@ -98,7 +130,7 @@ def validate_rule_file(filename: Path) -> None:
         if not isinstance(element.tag, str):
             raise ValidationError(gettext("Unsupported ITS rule content."))
         tag = etree.QName(element)
-        if filename.suffix == ".loc":
+        if is_locating:
             if tag.namespace or tag.localname not in {
                 "locatingRules",
                 "locatingRule",
@@ -171,7 +203,7 @@ def resolve_data_dirs(root: Path, names: object) -> list[Path]:
                 params={"path": relative},
             )
         for filename in sorted(directory.iterdir()):
-            if filename.suffix not in {".its", ".loc"}:
+            if not is_rule_file(filename):
                 continue
             if filename.is_symlink() or not filename.is_file():
                 raise ValidationError(

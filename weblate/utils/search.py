@@ -46,6 +46,11 @@ from weblate.trans.models import Category, Component, Label, Project, Translatio
 from weblate.trans.util import PLURAL_SEPARATOR
 from weblate.utils.db import RegexAnalysisLimitError, re_escape, validate_search_regex
 from weblate.utils.regex import REGEX_TIMEOUT
+from weblate.utils.search_budget import (
+    SearchBudgetExceededError,
+    activate_search_budget,
+    with_search_budget,
+)
 from weblate.utils.state import (
     FUZZY_STATES,
     STATE_APPROVED,
@@ -87,6 +92,7 @@ class RegexExpr:
             raise SearchQueryError(
                 gettext("Regular expression is too complex.")
             ) from error
+        activate_search_budget()
 
 
 class RangeExpr:
@@ -105,6 +111,7 @@ OPERATOR_MAP = {
 }
 
 MAX_PARSED_QUERY_CLAUSES = 64
+MAX_PARSED_QUERY_SIZE = 1024
 MAX_SEARCH_QUERY_LENGTH = 2048
 MAX_SEARCH_QUERY_TERMS = 128
 
@@ -115,6 +122,7 @@ class ParsedQueryClause:
     change_query: Q | None = None
     changes: QuerySet[Change] | None = None
     resource_bounded: bool = False
+    size: int = 1
 
     def materialize(self) -> Q:
         if self.change_query is None:
@@ -144,6 +152,7 @@ class ParsedQueryClause:
             change_query,
             self.changes if self.changes is not None else other.changes,
             self.resource_bounded or other.resource_bounded,
+            self.size + other.size,
         )
 
 
@@ -152,8 +161,8 @@ class ParsedQuery:
     clauses: list[ParsedQueryClause]
 
     @classmethod
-    def from_query(cls, query: Q) -> ParsedQuery:
-        return cls([ParsedQueryClause(query)])
+    def from_query(cls, query: Q, *, size: int = 1) -> ParsedQuery:
+        return cls([ParsedQueryClause(query, size=size)])
 
     @classmethod
     def from_change_query(
@@ -177,14 +186,27 @@ class ParsedQuery:
     def has_change_query(self) -> bool:
         return any(clause.change_query is not None for clause in self.clauses)
 
-    def combine_and(self, other: ParsedQuery) -> ParsedQuery:
-        if not self.has_change_query() and not other.has_change_query():
-            return ParsedQuery.from_query(self.materialize() & other.materialize())
+    @property
+    def size(self) -> int:
+        return sum(clause.size for clause in self.clauses)
 
-        new_clause_count = len(self.clauses) * len(other.clauses)
-        if new_clause_count > MAX_PARSED_QUERY_CLAUSES:
+    @staticmethod
+    def check_complexity(clause_count: int, size: int) -> None:
+        if clause_count > MAX_PARSED_QUERY_CLAUSES or size > MAX_PARSED_QUERY_SIZE:
             msg = gettext("Search query is too complex.")
             raise SearchQueryError(msg)
+
+    def combine_and(self, other: ParsedQuery) -> ParsedQuery:
+        if not self.has_change_query() and not other.has_change_query():
+            size = self.size + other.size
+            self.check_complexity(1, size)
+            return ParsedQuery.from_query(
+                self.materialize() & other.materialize(), size=size
+            )
+
+        new_clause_count = len(self.clauses) * len(other.clauses)
+        new_size = self.size * len(other.clauses) + other.size * len(self.clauses)
+        self.check_complexity(new_clause_count, new_size)
 
         return ParsedQuery(
             [
@@ -196,17 +218,19 @@ class ParsedQuery:
 
     def combine_or(self, other: ParsedQuery) -> ParsedQuery:
         if not self.has_change_query() and not other.has_change_query():
-            return ParsedQuery.from_query(self.materialize() | other.materialize())
+            size = self.size + other.size
+            self.check_complexity(1, size)
+            return ParsedQuery.from_query(
+                self.materialize() | other.materialize(), size=size
+            )
 
         new_clause_count = len(self.clauses) + len(other.clauses)
-        if new_clause_count > MAX_PARSED_QUERY_CLAUSES:
-            msg = gettext("Search query is too complex.")
-            raise SearchQueryError(msg)
+        self.check_complexity(new_clause_count, self.size + other.size)
 
         return ParsedQuery([*self.clauses, *other.clauses])
 
     def negate(self) -> ParsedQuery:
-        return ParsedQuery.from_query(~self.materialize())
+        return ParsedQuery.from_query(~self.materialize(), size=self.size)
 
 
 def build_parser(term_expression: type[BaseTermExpr]) -> ParserElement:
@@ -1278,8 +1302,17 @@ class UserTermExpr(BaseTermExpr):
 
 class SuperuserUserTermExpr(UserTermExpr):
     STRING_FIELD_MAP: ClassVar[dict[str, str]] = {
-        "email": "social_auth__verifiedemail__email",
+        "email": "email",
     }
+
+    def email_field(self, text: str | RegexExpr, context: dict) -> Q:
+        return self.build_field_query("email", text) | self.build_field_query(
+            "email",
+            text,
+            lambda field, suffix: (
+                "social_auth__verifiedemail__" + self.field_name(field, suffix)
+            ),
+        )
 
     def convert_ip(self, text: str) -> str:
         try:
@@ -1302,6 +1335,7 @@ class SuperuserUserTermExpr(UserTermExpr):
         result = (
             Q(username__icontains=self.match)
             | Q(full_name__icontains=self.match)
+            | Q(email__iexact=self.match)
             | Q(social_auth__verifiedemail__email__iexact=self.match)
         )
         try:
@@ -1317,6 +1351,8 @@ class SuperuserUserTermExpr(UserTermExpr):
             return Q(is_bot=True)
         if text == "superuser":
             return Q(is_superuser=True)
+        if text == "pending-removal":
+            return Q(activity_state__removal_at__isnull=False)
 
         return super().is_field(text, context)
 
@@ -1714,12 +1750,18 @@ def unit_query_without_duplicates(query: Q, annotations: dict[str, Expression]) 
     return scalar & Q(Exists(matches))
 
 
+@with_search_budget
 def parse_query(
     text: str, parser: SearchParser = "unit", **context
 ) -> tuple[Q, dict[str, Expression]]:
-    parsed = parse_string(text, parser)
-    filters = parser_to_query(parsed, context)
-    annotations = parser_annotations(parsed, context)
-    if parser == "unit":
-        filters = unit_query_without_duplicates(filters, annotations)
+    # Returned Q objects are lazy. HTTP and automation callers keep an outer
+    # search_budget_session active while evaluating their querysets.
+    try:
+        parsed = parse_string(text, parser)
+        filters = parser_to_query(parsed, context)
+        annotations = parser_annotations(parsed, context)
+        if parser == "unit":
+            filters = unit_query_without_duplicates(filters, annotations)
+    except SearchBudgetExceededError as error:
+        raise SearchQueryError(gettext("Regular expression is too complex.")) from error
     return filters, annotations

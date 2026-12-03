@@ -55,6 +55,7 @@ from weblate.trans.inherited_settings import (
     INHERITABLE_COMPONENT_SETTINGS,
     get_inherit_field_name,
 )
+from weblate.trans.mixins import RepositoryPathError
 from weblate.trans.models import Category, Component, Project
 from weblate.trans.tasks import import_project_backup, perform_update
 from weblate.utils import messages
@@ -614,9 +615,16 @@ class CreateComponent(BaseCreateView):
             if self.final_submission is not None
             else request.POST
         )
+        session_data = {}
+        if SESSION_CREATE_KEY in query and SESSION_CREATE_KEY in request.session:
+            session_data = request.session[SESSION_CREATE_KEY]
         try:
-            self.selected_project = int(data.get("project", query.get("project", "")))
-        except ValueError:
+            self.selected_project = int(
+                data.get(
+                    "project", query.get("project", session_data.get("project", ""))
+                )
+            )
+        except (ValueError, TypeError):
             self.selected_project = None
         try:
             self.selected_category = int(
@@ -626,9 +634,6 @@ class CreateComponent(BaseCreateView):
             self.selected_category = None
         self.projects = get_creation_projects(request.user)
         self.initial = {}
-        session_data = {}
-        if SESSION_CREATE_KEY in query and SESSION_CREATE_KEY in request.session:
-            session_data = request.session[SESSION_CREATE_KEY]
         self.integration_import_vcs = session_data.get(INTEGRATION_IMPORT_VCS_KEY, "")
         for field in self.initial_fields:
             if field in session_data:
@@ -719,6 +724,11 @@ class CreateFromZip(CreateComponent):
 
         try:
             create_component_from_zip(form.cleaned_data)
+        except RepositoryPathError:
+            form.add_error(
+                "slug", gettext("Repository path for this component is not valid.")
+            )
+            return self.form_invalid(form)
         except (BadZipfile, OSError, RepositoryError):
             form.add_error("zipfile", gettext("Could not parse uploaded ZIP file."))
             return self.form_invalid(form)
@@ -743,11 +753,17 @@ class CreateFromDoc(CreateComponent):
         if self.stage != "init":
             return super().form_valid(form)
 
-        fake = create_component_from_doc(
-            form.cleaned_data,
-            form.cleaned_data.pop("docfile"),
-            form.cleaned_data.pop("target_language", None),
-        )
+        try:
+            fake = create_component_from_doc(
+                form.cleaned_data,
+                form.cleaned_data.pop("docfile"),
+                form.cleaned_data.pop("target_language", None),
+            )
+        except RepositoryPathError:
+            form.add_error(
+                "slug", gettext("Repository path for this component is not valid.")
+            )
+            return self.form_invalid(form)
         # Move to discover phase
         self.stage = "discover"
         self.update_initial(form.cleaned_data)

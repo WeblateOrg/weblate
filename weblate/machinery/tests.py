@@ -62,6 +62,7 @@ from weblate.machinery.base import (
     InternalMachineTranslation,
     MachineryRateLimitError,
     MachineTranslationError,
+    TranslationDownloadPlan,
     sanitize_machinery_error,
 )
 from weblate.machinery.cyrtranslit import CyrTranslitTranslation
@@ -102,7 +103,11 @@ from weblate.machinery.openai import AzureOpenAITranslation, OpenAITranslation
 from weblate.machinery.saptranslationhub import SAPTranslationHub
 from weblate.machinery.systran import SystranTranslation
 from weblate.machinery.tmserver import TMServerTranslation
-from weblate.machinery.views import DeprecatedMachinery, MachineryConfiguration
+from weblate.machinery.views import (
+    MEMORY_SEARCH_MAX_LENGTH,
+    DeprecatedMachinery,
+    MachineryConfiguration,
+)
 from weblate.machinery.weblatetm import WeblateTranslation
 from weblate.machinery.yandex import YandexTranslation
 from weblate.machinery.yandexv2 import YandexV2Translation
@@ -131,6 +136,7 @@ if TYPE_CHECKING:
     from weblate.machinery.base import (
         SettingsDict,
     )
+    from weblate.machinery.types import TranslationResultDict
 
 HTTPError = httpx2.HTTPStatusError
 
@@ -1489,6 +1495,92 @@ class MachineTranslationCleanupTest(SimpleTestCase):
             "[X8X] done [X999X]",
         )
 
+    def test_repeated_placeholder_restore_is_limited(self) -> None:
+        machine = DummyTranslation({})
+        replacements = {"[X0X]": "X" * 8000}
+        self.assertEqual(
+            machine.uncleanup_text(replacements, "[X0X]" * 100), "X" * 800_000
+        )
+        with self.assertRaises(MachineTranslationError):
+            machine.uncleanup_text(replacements, "[X0X]" * 200)
+
+    def test_repeated_xml_placeholder_restore_is_limited(self) -> None:
+        machine = DeepLTranslation({})
+        placeholder = '<x id="0"></x>'
+        replacements = {placeholder: "X" * 8000}
+        self.assertEqual(
+            machine.uncleanup_text(replacements, placeholder * 100), "X" * 800_000
+        )
+        with self.assertRaises(MachineTranslationError):
+            machine.uncleanup_text(replacements, placeholder * 200)
+
+    def test_placeholder_restore_limit_is_shared_by_results(self) -> None:
+        machine = DummyTranslation({})
+        replacements = {"[X0X]": "X" * 8000}
+
+        def get_results(count: int) -> list[TranslationResultDict]:
+            return [
+                {
+                    "text": "[X0X]" * 50,
+                    "quality": machine.max_score,
+                    "service": machine.name,
+                    "source": "[X0X]",
+                }
+                for _ in range(count)
+            ]
+
+        results = get_results(2)
+        machine.uncleanup_results(replacements, results)
+        self.assertEqual(
+            [(len(item["text"]), len(item["source"])) for item in results],
+            [(400_000, 8000)] * 2,
+        )
+        with self.assertRaises(MachineTranslationError):
+            machine.uncleanup_results(replacements, get_results(3))
+
+    def test_placeholder_restore_limit_is_shared_by_downloaded_batch(self) -> None:
+        machine = DummyTranslation({})
+
+        def get_batch(count: int):
+            sources = [f"source-{index}" for index in range(count)]
+            plan = TranslationDownloadPlan(
+                output=[[] for _ in sources],
+                pending={
+                    source: [(index, None, source, {"[X0X]": "X" * 8000})]
+                    for index, source in enumerate(sources)
+                },
+                pending_units=dict.fromkeys(sources),
+                pending_texts={source: source for source in sources},
+                pending_occurrences=dict.fromkeys(sources, 0),
+                cache_keys=dict.fromkeys(sources),
+            )
+            translations = {
+                source: [
+                    {
+                        "text": "[X0X]" * 50,
+                        "source": "[X0X]",
+                        "quality": machine.max_score,
+                        "service": machine.name,
+                    }
+                ]
+                for source in sources
+            }
+            return plan, translations
+
+        plan, translations = get_batch(2)
+        # ruff: ignore[private-member-access]
+        machine._apply_downloaded_translations(plan, list(plan.pending), translations)
+        self.assertEqual(
+            [len(items[0]["text"]) for items in plan.output], [400_000] * 2
+        )
+
+        plan, translations = get_batch(3)
+        with self.assertRaises(MachineTranslationError):
+            # ruff: ignore[private-member-access]
+            machine._apply_downloaded_translations(
+                plan, list(plan.pending), translations
+            )
+
     def test_cyrillic_placeholder_shape(self) -> None:
         machine = CyrTranslitTranslation({})
         self.assertEqual(
@@ -2253,6 +2345,90 @@ class GoogleV3TranslationTest(BaseMachineTranslationTest):
         "location": "global",
         "credentials": GOOGLEV3_KEY,
     }
+
+    def test_service_account_token_url_is_fixed(self) -> None:
+        valid_info = json.loads(GOOGLEV3_KEY)
+        for token_uri in (
+            "http://127.0.0.1/token",
+            "http://169.254.169.254/latest/meta-data/",
+            "https://attacker.example/redirect",
+            "https://oauth2.googleapis.com/token?redirect=1",
+            ["https://oauth2.googleapis.com/token"],
+            None,
+        ):
+            with self.subTest(token_uri=token_uri):
+                info = {**valid_info, "token_uri": token_uri}
+                if token_uri is None:
+                    del info["token_uri"]
+                machine = GoogleV3Translation(
+                    {**self.CONFIGURATION, "credentials": json.dumps(info)}
+                )
+                form = GoogleV3Translation.settings_form(
+                    GoogleV3Translation,
+                    data={
+                        **machine.settings,
+                        "bucket_name": "",
+                    },
+                    allow_private_targets=False,
+                )
+                self.assertFalse(form.is_valid())
+                self.assertIn("credentials", form.errors)
+                with patch.object(
+                    service_account.Credentials, "from_service_account_info"
+                ) as sdk_credentials:
+                    for client_name in ("client", "storage_client"):
+                        with self.assertRaises(ValueError):
+                            getattr(machine, client_name)
+                sdk_credentials.assert_not_called()
+
+        machine = GoogleV3Translation(
+            {**self.CONFIGURATION, "credentials": json.dumps([valid_info])}
+        )
+        form = GoogleV3Translation.settings_form(
+            GoogleV3Translation,
+            data={**machine.settings, "bucket_name": ""},
+            allow_private_targets=False,
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("credentials", form.errors)
+        self.assertIn("must be a JSON object", str(form.errors["credentials"]))
+        with patch.object(
+            service_account.Credentials, "from_service_account_info"
+        ) as sdk_credentials:
+            for client_name in ("client", "storage_client"):
+                with self.assertRaises(ValueError):
+                    getattr(machine, client_name)
+        sdk_credentials.assert_not_called()
+
+    def test_valid_service_account_token_url_reaches_both_clients(self) -> None:
+        for token_uri in (
+            "https://oauth2.googleapis.com/token",
+            "https://accounts.google.com/o/oauth2/token",
+        ):
+            with self.subTest(token_uri=token_uri):
+                info = {**json.loads(GOOGLEV3_KEY), "token_uri": token_uri}
+                machine = GoogleV3Translation(
+                    {**self.CONFIGURATION, "credentials": json.dumps(info)}
+                )
+                form = GoogleV3Translation.settings_form(
+                    GoogleV3Translation,
+                    data={**machine.settings, "bucket_name": ""},
+                    allow_private_targets=False,
+                )
+                with patch.object(GoogleV3Translation, "validate_settings"):
+                    self.assertTrue(form.is_valid(), form.errors)
+                with (
+                    patch.object(
+                        service_account.Credentials, "from_service_account_info"
+                    ) as sdk_credentials,
+                    patch("weblate.machinery.googlev3.TranslationServiceClient"),
+                    patch("weblate.machinery.googlev3.storage.Client"),
+                ):
+                    _ = machine.client
+                    _ = machine.storage_client
+                self.assertEqual(sdk_credentials.call_count, 2)
+                for call_args in sdk_credentials.call_args_list:
+                    self.assertEqual(call_args.args[0]["token_uri"], token_uri)
 
     def mock_empty(self) -> NoReturn:
         self.skipTest("Not tested")
@@ -7080,6 +7256,52 @@ class OpenAITranslationTest(BaseMachineTranslationTest):
 
         self.assertNotEqual(original_cache_parts, changed_cache_parts)
 
+    def test_translation_cache_uses_existing_translation(self) -> None:
+        machine = self.get_machine()
+        unit = make_unit(
+            code="fr",
+            source="Hello, world!",
+            target="Bonjour le monde !",
+        )
+        cleaned_source, replacements = machine.cleanup_text(unit.source, unit)
+
+        original_cache_parts = machine.get_translation_cache_parts(
+            unit, "en", "fr", cleaned_source, 75, replacements
+        )
+
+        unit.target = "Salut tout le monde !"
+        changed_cache_parts = machine.get_translation_cache_parts(
+            unit, "en", "fr", cleaned_source, 75, replacements
+        )
+
+        unit.target = ""
+        unit.state = STATE_EMPTY
+        untranslated_cache_parts = machine.get_translation_cache_parts(
+            unit, "en", "fr", cleaned_source, 75, replacements
+        )
+
+        self.assertNotEqual(original_cache_parts, changed_cache_parts)
+        self.assertNotEqual(original_cache_parts, untranslated_cache_parts)
+        self.assertNotEqual(changed_cache_parts, untranslated_cache_parts)
+
+    def test_translation_cache_is_scoped_to_translation(self) -> None:
+        machine = self.get_machine()
+        unit = make_unit(code="fr", source="Hello, world!")
+        other_unit = make_unit(code="fr", source="Hello, world!")
+        other_translation = other_unit.translation
+        other_translation.id = unit.translation.id + 1
+        other_unit.translation = other_translation
+        cleaned_source, replacements = machine.cleanup_text(unit.source, unit)
+
+        cache_parts = machine.get_translation_cache_parts(
+            unit, "en", "fr", cleaned_source, 75, replacements
+        )
+        other_cache_parts = machine.get_translation_cache_parts(
+            other_unit, "en", "fr", cleaned_source, 75, replacements
+        )
+
+        self.assertNotEqual(cache_parts, other_cache_parts)
+
     def test_translation_cache_uses_stable_secondary_language_name(self) -> None:
         machine = self.get_machine()
         unit = make_unit(
@@ -9839,6 +10061,73 @@ class OpenAILLMContextTest(FixtureComponentTestCase):
 
         self.assertEqual(translation[cleaned_source][0]["text"], "Ahoj světe\n")
 
+    def assert_translation_cache_respects_access(self, protected: Component) -> None:
+        public_unit = self.get_unit(language="cs")
+        protected_translation = protected.translation_set.get(language_code="cs")
+        secret = "Protected translation for automatic suggestions\n"
+        Unit.objects.filter(
+            translation=protected_translation, source=public_unit.source
+        ).update(target=secret, state=STATE_TRANSLATED)
+        protected_unit = self.get_unit(translation=protected_translation)
+        machine = OpenAITranslation(
+            {"key": "x", "model": "auto", "persona": "", "style": ""}
+        )
+        machine.delete_cache()
+        requests: list[list[dict[str, Any]]] = []
+
+        def request_callback(
+            _prompt: str,
+            content: str,
+            _previous_content: str,
+            _previous_response: str,
+        ) -> str:
+            strings = json.loads(content)["strings"]
+            requests.append(strings)
+            # Keep the existing translation like the prompt asks the model to
+            return json.dumps(
+                [item.get("translation", "Ahoj světe!\n") for item in strings]
+            )
+
+        with patch.object(
+            machine, "fetch_llm_translations", side_effect=request_callback
+        ):
+            protected_result = machine.translate(protected_unit)
+            public_result = machine.translate(public_unit)
+            # Unchanged strings are still served from the cache
+            machine.translate(protected_unit)
+            machine.translate(public_unit)
+
+            self.assertEqual(len(requests), 2)
+            self.assertEqual(requests[0][0]["translation"], secret)
+            self.assertEqual(protected_result[0][0]["text"], secret)
+            self.assertNotIn("translation", requests[1][0])
+            self.assertEqual(public_result[0][0]["text"], "Ahoj světe!\n")
+
+            # Changed translation is not answered from the previous one
+            changed = "Changed translation for automatic suggestions\n"
+            Unit.objects.filter(pk=protected_unit.pk).update(target=changed)
+            changed_result = machine.translate(
+                self.get_unit(translation=protected_translation)
+            )
+
+        self.assertEqual(len(requests), 3)
+        self.assertEqual(requests[2][0]["translation"], changed)
+        self.assertEqual(changed_result[0][0]["text"], changed)
+
+    def test_translation_cache_does_not_leak_private_project(self) -> None:
+        private = Project.objects.create(
+            name="Private suggestions",
+            slug="private-suggestions",
+            web="https://example.com/",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        protected = self.create_po(project=private, name="Private source")
+        self.assert_translation_cache_respects_access(protected)
+
+    def test_translation_cache_does_not_leak_restricted_component(self) -> None:
+        protected = self.create_po(name="Restricted source", restricted=True)
+        self.assert_translation_cache_respects_access(protected)
+
 
 class OpenAICustomTranslationTest(OpenAITranslationTest):
     EXPECTED_ORIGIN: ClassVar[str] = "gpt-5-nano · custom.example.com"
@@ -11518,6 +11807,15 @@ class ViewsTest(FixtureTestCase):
         # Missing param
         response = self.client.post(url)
         self.assertEqual(response.status_code, 400)
+        with patch.object(WeblateMemory, "search", return_value=[]) as search:
+            response = self.client.post(
+                url, {"q": "a" * (MEMORY_SEARCH_MAX_LENGTH + 1)}
+            )
+        self.assertEqual(response.status_code, 400)
+        search.assert_not_called()
+        response = self.client.post(url, {"q": "a" * MEMORY_SEARCH_MAX_LENGTH})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["responseStatus"], 200)
         # Valid query
         response = self.client.post(url, {"q": "a"})
         self.assertEqual(response.status_code, 200)
@@ -11546,6 +11844,28 @@ class ViewsTest(FixtureTestCase):
                 for item in response.json()["translations"]
             )
         )
+
+    def test_memory_rate_limit(self) -> None:
+        from weblate.utils.ratelimit import reset_rate_limit  # ruff: ignore[import-outside-top-level]
+
+        self.enterContext(override_settings(RATELIMIT_MACHINERY_ATTEMPTS=1))
+        reset_rate_limit("machinery", user=self.user)
+        self.addCleanup(reset_rate_limit, "machinery", user=self.user)
+        MachineryInstallation.objects.get_or_create(
+            engine=WeblateMemory.get_identifier(),
+            project=None,
+            workspace=None,
+        )
+        url = reverse("js-memory", kwargs={"unit_id": self.get_unit().pk})
+        self.assertEqual(self.client.post(url, {"q": "a"}).status_code, 200)
+        with patch.object(WeblateMemory, "search", return_value=[]) as search:
+            response = self.client.post(url, {"q": "a"})
+        self.assertEqual(response.status_code, 429)
+        search.assert_not_called()
+        data = response.json()
+        self.assertEqual(data["service"], WeblateMemory.name)
+        self.assertEqual(data["responseStatus"], 429)
+        self.assertEqual(data["responseDetails"], "Too many translation requests.")
 
     def test_memory_includes_context(self) -> None:
         """The JSON payload carries the memory context for the editor."""

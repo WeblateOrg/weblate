@@ -21,6 +21,7 @@ from weblate.utils.files import (
     REPO_TEMP_DIRNAME,
     PathMatchBudget,
     PathMatchLimitError,
+    _realpath_allow_missing,
     bounded_glob,
     get_archive_vcs_metadata_members,
     get_repo_temp_dir,
@@ -28,8 +29,10 @@ from weblate.utils.files import (
     is_managed_vcs_metadata_path,
     is_path_within_directory,
     is_unsafe_path,
+    match_path_pattern,
     read_file_bytes,
     remove_tree,
+    resolve_path,
     should_skip,
 )
 from weblate.utils.unittest import tempdir_setting
@@ -141,6 +144,38 @@ class BoundedGlobTest(SimpleTestCase):
             bounded_glob(str(self.root / "missing"), "*.po", budget=PathMatchBudget()),
             [],
         )
+
+
+class MatchPathPatternTest(SimpleTestCase):
+    def test_patterns(self) -> None:
+        cases = (
+            ("src/app.py", "src/*.py", True),
+            ("src/app.py", "*.py", True),
+            ("src/app.py", "app.py", True),
+            ("lib/src/app.py", "src/*.py", True),
+            ("src/lib/app.py", "src/*.py", False),
+            ("src/lib/app.py", "src/**/*.py", True),
+            ("src/app.py", "src/**/*.py", False),
+            ("src/app.py", "s?c/[a-c]pp.py", True),
+            ("src/app.py", "s?c/[!a-c]pp.py", False),
+            ("src/.hidden.py", "src/*.py", True),
+            ("src/App.py", "src/app.py", False),
+            ("app.py", "src/*.py", False),
+            ("src/app.py", "./src//*.py", True),
+            ("src/app.py", "/src/*.py", False),
+            ("src/app.py", "", False),
+        )
+        for path, pattern, expected in cases:
+            with self.subTest(path=path, pattern=pattern):
+                self.assertIs(match_path_pattern(path, pattern), expected)
+
+    def test_repeated_wildcards(self) -> None:
+        # PurePosixPath.match backtracks exponentially on these
+        name = "pack-7f3a9d1c5b8e2046a1d3c5e7f9b0a2c4d6e8f0a1.idx"
+        self.assertFalse(
+            match_path_pattern(f".git/objects/pack/{name}", "*?" * 20 + "Z")
+        )
+        self.assertTrue(match_path_pattern(f".git/objects/pack/{name}", "*?" * 20))
 
 
 class FilesTestCase(SimpleTestCase):
@@ -378,6 +413,84 @@ class FilesTestCase(SimpleTestCase):
             Path(outside_path).write_text("test", encoding="utf-8")
 
             self.assertFalse(is_path_within_directory(outside_path, repo_path))
+
+    @staticmethod
+    def create_unresolvable_symlink(tempdir: str) -> tuple[str, str]:
+        """Create a symlink escaping the repository stored beyond PATH_MAX."""
+        repo_path = os.path.join(tempdir, "repo")
+        outside_path = os.path.join(tempdir, "outside")
+        os.makedirs(repo_path)
+        os.makedirs(outside_path)
+        Path(outside_path, "secrets.po").write_text("test", encoding="utf-8")
+        # Deep enough to exceed PATH_MAX regardless of the temporary directory.
+        # Keep each link target below macOS's shorter symlink target limit.
+        parts = ["d" * 238] * 17
+        link_indices = range(2, len(parts) - 1, 3)
+        fd = os.open(repo_path, os.O_RDONLY)
+        try:
+            for index, part in enumerate(parts):
+                os.mkdir(part, dir_fd=fd)
+                child = os.open(part, os.O_RDONLY, dir_fd=fd)
+                os.close(fd)
+                fd = child
+                if index in link_indices:
+                    target = "/".join(parts[index + 1 : index + 4])
+                    if index + 4 < len(parts):
+                        target += "/next"
+                    os.symlink(target, "next", dir_fd=fd)
+            os.symlink("../" * len(parts) + "../outside", "L" * 250, dir_fd=fd)
+        finally:
+            os.close(fd)
+        # The kernel follows shorter links while the resolved path exceeds PATH_MAX.
+        os.symlink("/".join(parts[:3]), os.path.join(repo_path, "short"))
+        return repo_path, os.path.join(
+            repo_path, "short", "next", "L" * 250, "secrets.po"
+        )
+
+    def test_is_path_within_directory_rejects_unresolvable_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            repo_path, filename = self.create_unresolvable_symlink(tempdir)
+
+            self.assertTrue(os.path.exists(filename))
+            self.assertFalse(is_path_within_directory(filename, repo_path))
+
+    def test_resolve_path(self) -> None:
+        for resolve in (resolve_path, _realpath_allow_missing):
+            with (
+                self.subTest(resolve=resolve.__name__),
+                tempfile.TemporaryDirectory() as tempdir,
+            ):
+                repo_path, filename = self.create_unresolvable_symlink(tempdir)
+                repo_path = os.path.realpath(repo_path)
+                os.symlink("loop", os.path.join(repo_path, "loop"))
+                os.symlink("missing/target", os.path.join(repo_path, "dangling"))
+                os.symlink("missing/../target", os.path.join(repo_path, "ambiguous"))
+
+                with self.assertRaises(OSError):
+                    resolve(filename)
+                with self.assertRaises(OSError):
+                    resolve(os.path.join(repo_path, "loop", "cs.po"))
+                self.assertEqual(
+                    os.fspath(resolve(os.path.join(repo_path, "locale", "cs.po"))),
+                    os.path.join(repo_path, "locale", "cs.po"),
+                )
+                self.assertEqual(
+                    os.fspath(resolve(os.path.join(repo_path, "dangling", "cs.po"))),
+                    os.path.join(repo_path, "missing", "target", "cs.po"),
+                )
+                with self.assertRaises(FileNotFoundError):
+                    resolve(os.path.join(repo_path, "missing", "..", "cs.po"))
+                with self.assertRaises(FileNotFoundError):
+                    resolve(os.path.join(repo_path, "ambiguous", "cs.po"))
+
+    def test_resolve_path_walks_missing_suffix_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            path = os.path.join(
+                os.path.realpath(tempdir), "missing", *("nested" for _ in range(200))
+            )
+            with patch("weblate.utils.files.os.lstat", wraps=os.lstat) as lstat:
+                self.assertEqual(resolve_path(path), Path(path))
+            self.assertLess(lstat.call_count, 10)
 
     def test_should_skip_rejects_prefix_collision(self) -> None:
         with (

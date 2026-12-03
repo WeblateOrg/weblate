@@ -8,17 +8,104 @@ from __future__ import annotations
 
 import os.path
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import IO
 from unittest.mock import Mock, patch
 
 from django.core.exceptions import ValidationError
+from django.test import SimpleTestCase
 
 from weblate.formats.tests.test_formats import BaseFormatTest
-from weblate.formats.txt import AppStoreFormat, MultiparserError
+from weblate.formats.txt import (
+    AppStoreFormat,
+    AppStoreParser,
+    MultiparserError,
+    TextItem,
+)
 from weblate.lang.models import Language
 from weblate.trans.tests.utils import get_test_file
 
 APPSTORE_FILE = get_test_file("short_description.txt")
+
+
+class AppStoreParserPathTest(SimpleTestCase):
+    def test_directory_is_not_globbed(self) -> None:
+        with TemporaryDirectory() as directory:
+            literal = Path(directory, "[0]123", "de")
+            sibling = Path(directory, "0123", "de")
+            literal.mkdir(parents=True)
+            sibling.mkdir(parents=True)
+            (literal / "title.txt").write_text("own", encoding="utf-8")
+            (sibling / "title.txt").write_text("sibling", encoding="utf-8")
+
+            matches = {
+                path
+                for path, _flags in AppStoreParser.iter_file_matches(
+                    str(literal), accept_directory=lambda path: path == str(literal)
+                )
+            }
+            self.assertIn(str(literal / "title.txt"), matches)
+            self.assertNotIn(str(sibling / "title.txt"), matches)
+
+
+class AppStoreWritePathTest(SimpleTestCase):
+    def test_save_rejects_symlinked_destination_directory(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "metadata"
+            outside = root / "outside"
+            base.mkdir()
+            outside.mkdir()
+            (base / "changelogs").symlink_to(outside, target_is_directory=True)
+
+            def validate(filename: str) -> str:
+                if not Path(filename).resolve().is_relative_to(base.resolve()):
+                    msg = "Invalid symbolic link in a repository."
+                    raise ValidationError(msg)
+                return filename
+
+            store = AppStoreFormat(str(base), file_validator=validate)
+            unit = TextItem("changelogs/title.txt", 1, "attacker")
+            unit.needs_save = True
+            store.store.units.append(unit)
+
+            with self.assertRaises(ValidationError):
+                store.save()
+            target = outside / "title.txt"
+            self.assertFalse(target.exists())
+
+            target.write_text("keep", encoding="utf-8")
+            with self.assertRaises(ValidationError):
+                store.save()
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
+
+    def test_delete_rejects_symlinked_destination_directory(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "metadata"
+            outside = root / "outside"
+            base.mkdir()
+            outside.mkdir()
+
+            def validate(filename: str) -> str:
+                if not Path(filename).resolve().is_relative_to(base.resolve()):
+                    msg = "Invalid symbolic link in a repository."
+                    raise ValidationError(msg)
+                return filename
+
+            store = AppStoreFormat(str(base), file_validator=validate)
+            (base / "changelogs").symlink_to(outside, target_is_directory=True)
+            target = outside / "title.txt"
+            unit = TextItem("changelogs/title.txt", 1, "")
+            for exists in (True, False):
+                with self.subTest(exists=exists):
+                    if exists:
+                        target.write_text("keep", encoding="utf-8")
+                    with self.assertRaises(ValidationError):
+                        store.delete_unit(unit)
+                    if exists:
+                        self.assertEqual(target.read_text(encoding="utf-8"), "keep")
+                        target.unlink()
 
 
 class AppStoreFormatTest(BaseFormatTest):

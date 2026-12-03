@@ -35,14 +35,14 @@ jobs:
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.14'
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       with:
         enable-cache: false
         version: 0.13.10
     - name: Install apt dependencies
-      run: |
-        sudo apt update
-        sudo apt install -y graphviz
+      uses: $/.github/actions/apt-install
+      with:
+        profile: tools
     - name: Install Python dependencies
       run: uv sync --only-group docs --frozen
     - name: Restore intersphinx inventories

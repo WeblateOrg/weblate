@@ -29,6 +29,7 @@
             {% if not service.enabled %}
               <span class="badge text-bg-warning">{% translate "Turned off" %}</span>
             {% endif %}
+            <small class="text-body-secondary">{{ service.timestamp|naturaltime }}</small>
           </h4>
         </div>
         <div class="card-body">
@@ -47,28 +48,6 @@
           {% endif %}
 
           <div class="accordion" id="backup-service-{{ service.pk }}-details">
-            <div class="accordion-item">
-              <h5 class="accordion-header"
-                  id="backup-service-{{ service.pk }}-credentials-heading">
-                <button type="button"
-                        class="accordion-button collapsed"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#backup-service-{{ service.pk }}-credentials"
-                        aria-expanded="false"
-                        aria-controls="backup-service-{{ service.pk }}-credentials">
-                  <span class="d-flex flex-wrap align-items-center gap-2 w-100 me-3">
-                    <span class="fw-semibold">{% translate "Backup service credentials" %}</span>
-                    <span class="small text-body-secondary ms-lg-auto">{{ service.timestamp|naturaltime }}</span>
-                  </span>
-                </button>
-              </h5>
-              <div id="backup-service-{{ service.pk }}-credentials"
-                   class="accordion-collapse collapse"
-                   aria-labelledby="backup-service-{{ service.pk }}-credentials-heading">
-                <div class="accordion-body">{% include "manage/snippets/backup-credentials.html" %}</div>
-              </div>
-            </div>
-
             {% for log in service.display_logs %}
               <div class="accordion-item">
                 <h5 class="accordion-header"
@@ -97,6 +76,8 @@
           </div>
         </div>
         <div class="card-footer">
+          <a class="btn btn-primary"
+             href="{% url 'manage-backup-credentials' pk=service.pk %}">{% translate "Backup service credentials" %}</a>
           <input type="hidden" name="service" value="{{ service.pk }}" />
           <input type="submit"
                  class="btn btn-primary"
@@ -136,7 +117,7 @@
                 <strong>{% translate "By removing the backup service, the credentials will be removed and you might lose access to the backups." %}</strong>
               </p>
               <p>{% translate "In case you want to be able to restore the backups, please record credentials below." %}</p>
-              {% include "manage/snippets/backup-credentials.html" %}
+              <a href="{% url 'manage-backup-credentials' pk=service.pk %}">{% translate "Backup service credentials" %}</a>
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-primary" data-bs-dismiss="modal">{% translate "Close" %}</button>

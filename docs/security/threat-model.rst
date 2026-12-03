@@ -480,8 +480,11 @@ Build-time and configuration variants
        *(documented)* (source: :ref:`automation-workflows`)
      - Expressions receive JSON context rather than application objects. A
        resource-limited helper process parses and evaluates CEL without custom
-       function bindings; workflows cannot supply Python code. This is a distinct
-       expression-evaluation boundary, not a sandbox for arbitrary Python.
+       function bindings; workflows cannot supply Python code. The helper
+       loads the installed IANA time zones beforehand and opens no files during
+       evaluation, so time zone names cannot address the filesystem. This is a
+       distinct expression-evaluation boundary, not a sandbox for arbitrary
+       Python.
        On macOS, the helper enforces CPU and wall-time limits but no memory cap,
        so expressions can exhaust memory within those time limits.
        *(maintainer)*
@@ -629,6 +632,8 @@ Input assumptions
      - Provider URLs, credentials, model or service settings
      - Trusted to administrators or users granted configuration permissions.
        *(documented)* (source: :doc:`/admin/machine`, :doc:`/admin/access`)
+       Project and workspace service-account JSON cannot select a different
+       Google OAuth token endpoint for Cloud Translation Advanced. *(maintainer)*
      - Treat configured providers as recipients of the data sent to them; the
        submitted content varies by provider and enabled feature. *(maintainer)*
    * - Management commands
@@ -660,6 +665,12 @@ Size and rate assumptions:
   *(documented)* (source: :ref:`upload`, :setting:`RATELIMIT_UPLOAD_ATTEMPTS`)
 * Weblate relies on application and reverse-proxy upload limits for large HTTP
   requests. *(documented)* (source: :setting:`PROJECT_BACKUP_UPLOAD_MAX_SIZE`)
+* The Git exporter limits decoded fetch request bodies to 10 MiB before
+  invoking Git. Processing within that limit still consumes backend capacity.
+  *(documented)* (source: :ref:`git-exporter`)
+* User-supplied search regular expressions have one database execution budget
+  across a request or automation operation. This also bounds PostgreSQL regex
+  compilation and lazy result, count, and pagination queries. *(maintainer)*
 * Project backup imports are bounded by member count, aggregate uncompressed
   size, compressed entry size, minimum ratio size, and compression ratio
   settings. *(documented)* (source: :doc:`/admin/config`)
@@ -875,8 +886,13 @@ Security properties Weblate provides
        token team membership, changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
-       Reading full translation service configurations and changing installations
-       or exclusions also require recent verification for browser sessions.
+       This includes changes through Django administration and
+       session-authenticated API requests. Reading protected integration
+       configuration or infrastructure credentials, downloading backup archives,
+       exporting personal data, changing SSH host trust, and configuring
+       protected integrations also require recent verification. Continued GitHub
+       App registration requires a current grant and the original signed
+       registration state.
        Accounts with 2FA use a second factor; other accounts confirm their password or an existing
        sign-in provider. Weblate can hold an authorized browser form submission
        in encrypted server-side storage while verification is pending. The
@@ -900,6 +916,8 @@ Security properties Weblate provides
        workflows and configured credentials. Project backup restores allow only
        non-executable Git, git-svn, and Mercurial repository state, and rebuild
        repository-local configuration from validated component settings.
+       Mercurial extensions which repository requirements would load
+       automatically are disabled (see :ref:`vcs-mercurial`).
        Weblate does not populate Git submodules (see :ref:`git-submodules`).
      - Command injection or arbitrary code execution as the Weblate user.
      - Security-critical.
@@ -965,6 +983,9 @@ Security properties Weblate provides
        authenticated web-action rate-limit lockouts, and project or component
        setting changes in audit logs or history. Account-removal audit entries
        retain the former e-mail address until :setting:`AUDITLOG_EXPIRY`.
+       The opt-in inactivity policy authorizes a system actor to use the same
+       removal flow after queuing advance notices and a fresh check for
+       activity. E-mail delivery is best effort.
        Detailed :ref:`team audit records <team-audit>` require the corresponding
        project or workspace administrative authority; site-wide and deleted-scope
        records require site administration. Sensitive membership history is not
@@ -977,7 +998,8 @@ Security properties Weblate provides
        retained beyond the configured audit-log expiry.
      - Security-critical when it blocks investigation of privileged changes or
        discloses retained personal data; privacy-impacting when data exceeds the
-       configured retention; correctness-only for minor event gaps.
+       configured retention or premature automatic account anonymization;
+       correctness-only for minor event gaps.
    * - New project moves enforce the destination billing plan's public-only
        rule on both project access and component restrictions, except for
        superusers. Existing incompatible data is retained for administrator

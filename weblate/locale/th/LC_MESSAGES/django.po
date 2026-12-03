@@ -17,15 +17,16 @@
 # PPNplus <ppnplus@protonmail.com>, 2026.
 # KuroisKitsune <161731320+KuroisKitsune@users.noreply.github.com>, 2026.
 # คนแปล มังงะฝึกหัด <mangahadplae@users.noreply.hosted.weblate.org>, 2026.
+# AefghThreenine <aefgh39622@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-19 18:05-0600\n"
-"PO-Revision-Date: 2026-11-13 10:37+0000\n"
-"Last-Translator: GitHub webhook <noreply-webhook-github-"
-"integration@weblate.org>\n"
+"POT-Creation-Date: 2026-11-26 19:18-0600\n"
+"PO-Revision-Date: 2026-12-01 10:57+0000\n"
+"Last-Translator: AefghThreenine <aefgh39622@users.noreply.hosted.weblate.org>"
+"\n"
 "Language-Team: Thai <https://hosted.weblate.org/projects/weblate/application/"
 "th/>\n"
 "Language: th\n"
@@ -37,10 +38,13 @@ msgstr ""
 
 msgctxt "No known user"
 msgid "None"
-msgstr "ตกลง"
+msgstr "ไม่มี"
 
 msgid "User avatar"
 msgstr "รูปประจำตัวผู้ใช้"
+
+msgid "The saved submission could not be completed. Please submit it again."
+msgstr "ไม่สามารถส่งข้อมูลที่บันทึกไว้ได้สำเร็จ กรุณาส่งใหม่อีกครั้ง"
 
 msgid "No notification"
 msgstr "ไม่มีการแจ้งเตือน"
@@ -60,21 +64,17 @@ msgstr "สรุปรายเดือน"
 msgid "All"
 msgstr "ทั้งหมด"
 
-#, fuzzy
-#| msgid "Watch"
 msgid "Watched"
-msgstr "เฝ้าดู"
+msgstr "เฝ้าดูอยู่"
 
-#, fuzzy
-#| msgid "Administered projects"
 msgid "Administered"
-msgstr "โครงการที่ดูแล"
+msgstr "ดูแลอยู่"
 
 msgid "Project"
 msgstr "โครงการ"
 
 msgid "Component"
-msgstr "คอมโพเนนต์"
+msgstr "ส่วนประกอบ"
 
 msgid ""
 "This e-mail address is already in use. Please supply a different e-mail "
@@ -91,34 +91,27 @@ msgid ""
 "Your full name may appear in version control commits, depending on the "
 "commit name setting below."
 msgstr ""
+"ชื่อ-นามสกุลของคุณอาจปรากฏอยู่ในรายการ Commit ของระบบควบคุมเวอร์ชัน ทั้งนี้ขึ้นอยู่กับการตั้งค่าชื่อ"
+"สำหรับ Commit ที่ระบุไว้ด้านล่างนี้"
 
-#, fuzzy
-#| msgid "User"
 msgid "User data file"
-msgstr "ผู้ใช้"
+msgstr "ไฟล์ข้อมูลผู้ใช้"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Import general notification settings"
-msgstr "กระทำการ"
+msgstr "นำเข้าการตั้งค่าการแจ้งเตือนทั่วไป"
 
 msgid "Import commit identity choices"
-msgstr ""
+msgstr "นำเข้าตัวเลือกตัวตนสำหรับ Commit"
 
-#, fuzzy
-#| msgid "A required file is not available."
 msgid "The user data file is too large."
-msgstr "ไฟล์ที่จำเป็นไม่พร้อมใช้งาน."
+msgstr "ไฟล์ข้อมูลผู้ใช้ใหญ่เกินไป"
 
-#, fuzzy, python-format
-#| msgid "The translation is not valid XML"
+#, python-format
 msgid "The uploaded file is not valid user data: %s"
-msgstr "คำแปลไม่ใช่ XML ที่ถูกต้อง"
+msgstr "ไฟล์ที่อัปโหลดมาไม่ใช่ข้อมูลผู้ใช้ที่ถูกต้อง: %s"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The uploaded file contains too many settings."
-msgstr "การดูแลระบบ"
+msgstr "ไฟล์ที่อัปโหลดมีการตั้งค่ามากเกินไป"
 
 msgid "Commit e-mail"
 msgstr "อีเมลสำหรับ Commit"
@@ -130,23 +123,21 @@ msgid ""
 "Used in version-control commits. The address stays in the repository forever "
 "once changes are committed by Weblate."
 msgstr ""
-"ใช้ใน Commit ของระบบควบคุมเวอร์ชัน ที่อยู่นี้จะอยู่ในคลังโค้ด (Repository) ตลอดไปเมื่อ "
-"Weblate ทำการ Commit การเปลี่ยนแปลง"
+"ใช้ใน Commit ของระบบควบคุมเวอร์ชัน ที่อยู่นี้จะอยู่ในคลังโค้ดตลอดไปเมื่อ Weblate ยืนยันการเปลี่ยน"
+"แปลง"
 
 msgid "Commit name"
-msgstr "ชื่อคอมมิต"
+msgstr "ชื่อ Commit"
 
 msgid ""
 "Used in version control commits. The name stays in the repository forever, "
 "once changes are committed by Weblate."
 msgstr ""
-"ใช้ในการคอมมิตการควบคุมเวอร์ชัน ชื่อนี้จะคงอยู่ในที่เก็บข้อมูลตลอดไป เมื่อ Weblate "
-"คอมมิตการเปลี่ยนแปลงแล้ว"
+"ใช้ใน Commit ของระบบควบคุมเวอร์ชัน ชื่อนี้จะอยู่ในคลังโค้ดตลอดไปเมื่อ Weblate ยืนยันการเปลี่ยนแ"
+"ปลง"
 
-#, fuzzy
-#| msgid "Versions"
 msgid "Version control identity"
-msgstr "รุ่น"
+msgstr "ตัวตนสำหรับการควบคุมเวอร์ชัน"
 
 msgid "Public e-mail"
 msgstr "อีเมลสาธารณะ"
@@ -154,20 +145,18 @@ msgstr "อีเมลสาธารณะ"
 msgid "Hide e-mail address from public view"
 msgstr "ซ่อนที่อยู่อีเมลไม่ให้บุคคลทั่วไปเห็น"
 
-#, fuzzy
-#| msgid "Language"
 msgid "Display"
-msgstr "ภาษา"
+msgstr "แสดง"
 
 msgid "Translation"
-msgstr "คำแปล"
+msgstr "การแปล"
 
 msgid "Dashboard"
 msgstr "แดชบอร์ด"
 
 #, python-format
 msgid "Component list: %s"
-msgstr "รายการคอมโพเนนต์: %s"
+msgstr "รายการส่วนประกอบ: %s"
 
 msgid "Account e-mail"
 msgstr "อีเมลของบัญชี"
@@ -177,8 +166,6 @@ msgid ""
 "below."
 msgstr "ใช้สำหรับการแจ้งเตือนทางอีเมลและใช้เป็นอีเมลสำหรับ Commit หากไม่ได้กำหนดไว้ด้านล่าง"
 
-#, fuzzy
-#| msgid "Personal info"
 msgid "Personal information"
 msgstr "ข้อมูลส่วนตัว"
 
@@ -263,7 +250,7 @@ msgid "This account is inactive."
 msgstr "บัญชีนี้ไม่ได้ใช้งานแล้ว"
 
 msgid "Component wide notifications"
-msgstr "การแจ้งเตือนระดับคอมโพเนนต์"
+msgstr "การแจ้งเตือนระดับส่วนประกอบ"
 
 msgid "Translation notifications"
 msgstr "แจ้งเตือนการแปล"
@@ -284,7 +271,7 @@ msgid "Project: {}"
 msgstr "โครงการ: {}"
 
 msgid "Component: {}"
-msgstr "คอมโพเนนต์: {}"
+msgstr "ส่วนประกอบ: {}"
 
 msgid ""
 "You will receive a notification for every such event in non-watched projects."
@@ -342,7 +329,7 @@ msgid "Date joined"
 msgstr "วันที่เข้าร่วม"
 
 msgid "Translations made"
-msgstr "คำแปลที่สร้าง"
+msgstr "การแปลที่สร้าง"
 
 msgid "Suggestions made"
 msgstr "คำแนะนำที่เสนอ"
@@ -395,58 +382,53 @@ msgstr "รหัสกู้คืนใช้ได้เพียงครั
 msgid "Enter the code from the app"
 msgstr "ป้อนรหัสจากแอป"
 
-#, fuzzy
-#| msgid "Authentication app (%s)"
 msgid "Authentication app"
-msgstr "แอปยืนยันตัวตน (%s)"
+msgstr "แอปยืนยันตัวตน"
 
-#, fuzzy
-#| msgid "Lock component, preventing translations"
 msgid "Project, category, component, or translation path"
-msgstr "ล็อกคอมโพเนนต์และป้องกันไม่ให้มีการแปล"
+msgstr "โครงการ หมวดหมู่ ส่วนประกอบ หรือเส้นทางการแปล"
 
 msgid ""
 "Enter slash-separated slugs, for example project/category/component/cs. "
 "Project and category paths summarize inherited settings and component "
 "exceptions."
 msgstr ""
+"ป้อน Slug โดยคั่นด้วยเครื่องหมายทับ เช่น project/category/component/cs โดยเส้นทางของโค"
+"รงการและหมวดหมู่จะสรุปการตั้งค่าที่รับทอดมา และข้อยกเว้นระดับส่วนประกอบ"
 
-#, fuzzy
-#| msgid "Language"
 msgid "Enter a valid object path."
-msgstr "ภาษา"
+msgstr "โปรดป้อนเส้นทางวัตถุที่ถูกต้อง"
 
 msgid "The target does not exist or you cannot access it."
-msgstr ""
+msgstr "เป้าหมายไม่มีอยู่จริง หรือคุณไม่สามารถเข้าถึงได้"
 
-#, fuzzy
-#| msgid "Notification settings"
 msgid "Notification setting"
 msgstr "การตั้งค่าการแจ้งเตือน"
 
-#, fuzzy
-#| msgid "Search"
 msgid "Saved search"
-msgstr "ค้นหา"
+msgstr "การค้นหาที่บันทึก"
 
 msgid ""
 "A lookalike e-mail identity was removed, the password was disabled, and API "
 "tokens were revoked."
 msgstr ""
+"ลบตัวตนอีเมลที่ปลอมแปลงขึ้นมา รวมถึงปิดใช้งานรหัสผ่าน และเพิกถอนโทเค็น API แล้ว"
 
 msgid ""
 "Password disabled as reported leaked credential matched the password; API "
 "tokens revoked."
 msgstr ""
+"ปิดใช้งานรหัสผ่านเนื่องจากพบข้อมูลรับรองที่รั่วไหลซึ่งตรงกับรหัสผ่านดังกล่าว และโทเค็น API ต่าง ๆ ถู"
+"กเพิกถอนแล้ว"
 
 #. Translators: Audit log entry
 msgid "Password changed."
 msgstr "เปลี่ยนรหัสผ่านแล้ว"
 
 #. Translators: Audit log entry
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Rate limit exceeded for {scope} at {path}."
-msgstr "เกินขีดจำกัดอัตราสำหรับ {scope} ที่ {path}."
+msgstr "เกินขีดจำกัดอัตราสำหรับ {scope} ที่ {path}"
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -547,7 +529,7 @@ msgstr "ส่งเมลยืนยันไปยัง {email} แล้ว
 msgid ""
 "The system created a user to track authorship of translations uploaded by "
 "other user."
-msgstr "ระบบสร้างผู้ใช้เพื่อติดตามความเป็นเจ้าของคำแปลที่อัปโหลดโดยผู้ใช้อื่น"
+msgstr "ระบบสร้างผู้ใช้เพื่อติดตามความเป็นเจ้าของการแปลที่อัปโหลดโดยผู้ใช้อื่น"
 
 msgid ""
 "Account created externally from weblate.org for access to purchased services."
@@ -560,27 +542,26 @@ msgstr "การเข้าถึงโครงการ {project} ถูก�
 
 #. Translators: Audit log entry
 msgid "User was enabled by administrator."
-msgstr "ผู้ใช้ถูกเปิดใช้งานโดยผู้ดูแลระบบ"
+msgstr "ผู้ดูแลระบบได้เปิดใช้งานผู้ใช้"
 
 #. Translators: Audit log entry
 msgid "User was disabled by administrator."
-msgstr "ผู้ใช้ถูกปิดใช้งานโดยผู้ดูแลระบบ"
+msgstr "ผู้ดูแลระบบได้ปิดใช้งานผู้ใช้"
 
 msgid "User was disabled because the access has expired."
 msgstr "ผู้ใช้ถูกปิดใช้งานเนื่องจากการเข้าถึงหมดอายุ"
 
 #, python-brace-format
 msgid "User was added to the site-wide {team} team by {username}."
-msgstr "เพิ่มผู้ใช้ลงในทีม {team} โดย {username}"
+msgstr "{username} ได้เพิ่มผู้ใช้ลงในทีม {team} ในระดับไซต์"
 
-#, fuzzy, python-brace-format
-#| msgid "User was added to the {team} team by {username}."
+#, python-brace-format
 msgid "User access to the site-wide {team} team was changed by {username}."
-msgstr "การเข้าถึงของผู้ใช้สำหรับทีม {team} ถูกเปลี่ยนโดย {username}."
+msgstr "{username} ได้เปลี่ยนการเข้าถึงของผู้ใช้สำหรับทีม {team} ในระดับไซต์"
 
 #, python-brace-format
 msgid "User was removed from the site-wide {team} team by {username}."
-msgstr "ผู้ใช้ถูกลบออกจากทีม {team} โดย {username}"
+msgstr "{username} ได้ลบผู้ใช้ออกจากทีม {team} ในระดับไซต์"
 
 #. Translators: Audit log entry
 msgid "Superuser privileges granted."
@@ -597,22 +578,19 @@ msgstr "แสดงการตรวจสอบสถานะการสน
 #. Translators: Audit log entry
 #, python-brace-format
 msgid "User was added to the {team} team by {username}."
-msgstr "เพิ่มผู้ใช้ลงในทีม {team} โดย {username}"
+msgstr "{username} ได้เพิ่มผู้ใช้ลงในทีม {team}"
 
-#, fuzzy, python-brace-format
-#| msgid "User was added to the {team} team by {username}."
+#, python-brace-format
 msgid "User access to the {team} team was changed by {username}."
-msgstr "ผู้ใช้ได้รับการเข้าถึงกับทีม {team} ถูกเปลี่ยนโดย {username}"
+msgstr "{username} ได้เปลี่ยนการเข้าถึงของผู้ใช้สำหรับทีม {team}"
 
-#, fuzzy, python-brace-format
-#| msgid "User was added to the {team} team by {username}."
+#, python-brace-format
 msgid "Team administrator access to {team} was granted by {username}."
-msgstr "ผู้ใช้ได้รับการเข้าถึงกับทีม {team} ถูกเปลี่ยนโดย {username}"
+msgstr "{username} ได้มอบสิทธิ์การเข้าถึงของผู้ดูแลทีมให้แก่ {team}"
 
-#, fuzzy, python-brace-format
-#| msgid "User was added to the {team} team by {username}."
+#, python-brace-format
 msgid "Team administrator access to {team} was removed by {username}."
-msgstr "ผู้ใช้ได้รับการเข้าถึงกับทีม {team} ถูกเปลี่ยนโดย {username}"
+msgstr "{username} ได้ลบการเข้าถึงของผู้ดูแลทีม {team}"
 
 #, python-brace-format
 msgid "User was removed from the {team} team by {username}."
@@ -678,18 +656,19 @@ msgstr "ได้รับเชิญเข้าร่วม {project} โด�
 msgid "Password configured."
 msgstr "กำหนดค่ารหัสผ่านแล้ว"
 
-#, fuzzy
-#| msgid "If it was you, reset your password to regain access to your account."
 msgid ""
 "Reset your password to restore password access and review your account "
 "activity."
-msgstr "หากเป็นคุณ, โปรดรีเซ็ตรหัสผ่านเพื่อเข้าถึงบัญชีของคุณอีกครั้ง"
+msgstr ""
+"โปรดรีเซ็ตรหัสผ่านเพื่อกลับเข้ามาใช้งานได้ด้วยรหัสผ่านอีกครั้ง และตรวจสอบกิจกรรมในบัญชีของคุณ"
 
 msgid ""
 "Reset your password to restore password access. Choose a unique password and "
 "review your account activity. The report didn't disclose the source of the "
 "leak."
 msgstr ""
+"โปรดรีเซ็ตรหัสผ่านเพื่อกลับเข้ามาใช้งานได้ด้วยรหัสผ่านอีกครั้ง ให้เลือกรหัสผ่านที่ไม่ซ้ำกับที่อื่น และตรวจ"
+"สอบกิจกรรมในบัญชีของคุณ ทั้งนี้ รายงานไม่ได้เปิดเผยที่มาของการรั่วไหลของข้อมูล"
 
 msgid "To restore access to your account, please reset your password."
 msgstr "หากต้องการกู้คืนการเข้าถึงบัญชีของคุณ โปรดรีเซ็ตรหัสผ่าน"
@@ -698,12 +677,12 @@ msgid "Please contact project maintainers if you feel this is inappropriate."
 msgstr "โปรดติดต่อผู้ดูแลโครงการหากคุณรู้สึกว่าสิ่งนี้ไม่เหมาะสม"
 
 msgid "If it was you, reset your password to regain access to your account."
-msgstr "หากเป็นคุณ, โปรดรีเซ็ตรหัสผ่านเพื่อเข้าถึงบัญชีของคุณอีกครั้ง"
+msgstr "หากเป็นคุณ โปรดรีเซ็ตรหัสผ่านเพื่อเข้าถึงบัญชีของคุณอีกครั้ง"
 
 #. Translators: User agent device type
 msgctxt "User agent device type"
 msgid "PC"
-msgstr ""
+msgstr "PC"
 
 #. Translators: User agent device type
 msgctxt "User agent device type"
@@ -711,63 +690,42 @@ msgid "Other"
 msgstr "อื่นๆ"
 
 #. Translators: User agent device type
-#, fuzzy
-#| msgid "Generate"
 msgctxt "User agent device type"
 msgid "Generic Smartphone"
 msgstr "สมาร์ทโฟนทั่วไป"
 
-#, fuzzy
-#| msgid "Repository status"
 msgctxt "User agent device type"
 msgid "Generic Feature Phone"
 msgstr "ฟีเจอร์โฟนทั่วไป"
 
 #. Translators: User agent device type
-#, fuzzy
-#| msgid "Service"
 msgctxt "User agent device type"
 msgid "iOS-Device"
 msgstr "เครื่อง-iOS"
 
-#, fuzzy
-#| msgid "Versions"
 msgid "Site-wide"
-msgstr "รุ่น"
+msgstr "ระดับไซต์"
 
 msgid "Workspace"
-msgstr ""
+msgstr "พื้นที่ทำงาน"
 
-#, fuzzy
-#| msgid "Backup repository"
 msgid "Team created"
-msgstr "สำรองข้อมูลคลังโค้ด"
+msgstr "สร้างทีมแล้ว"
 
-#, fuzzy
-#| msgid "Last change"
 msgid "Team changed"
-msgstr "การเปลี่ยนแปลงล่าสุด"
+msgstr "เปลี่ยนแปลงทีมแล้ว"
 
-#, fuzzy
-#| msgid "Font deleted."
 msgid "Team deleted"
-msgstr "ลบแบบอักษรแล้ว"
+msgstr "ลบทีมแล้ว"
 
-#, fuzzy
-#| msgid "Label name"
 msgid "Team member added"
-msgstr "ชื่อป้ายชื่อ"
+msgstr "เพิ่มสมาชิกทีมแล้ว"
 
-#, fuzzy
-#| msgid "Language"
 msgid "Team member removed"
-msgstr "ภาษา"
+msgstr "ลบสมาชิกทีมแล้ว"
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "License was changed"
 msgid "Team member access changed"
-msgstr "เปลี่ยนสัญญาอนุญาตแล้ว"
+msgstr "เปลี่ยนแปลงการเข้าถึงของสมาชิกทีมแล้ว"
 
 msgid "Account activity"
 msgstr "กิจกรรมของบัญชี"
@@ -800,9 +758,8 @@ msgstr "ข้อเสนอแนะ"
 msgid "Comments"
 msgstr "ข้อคิดเห็น"
 
-#, fuzzy
 msgid "Invalid listing column selection."
-msgstr "คอลัมน์ของรายการที่เลือกไว้ไม่ถูกต้อง."
+msgstr "การเลือกคอลัมน์ในรายการไม่ถูกต้อง"
 
 msgid "Interface Language"
 msgstr "ภาษาอินเทอร์เฟซ"
@@ -836,9 +793,8 @@ msgstr "แสดงคำแปลภาษารองในโหมด Zen"
 msgid "Hide source if a secondary translation exists"
 msgstr "ซ่อนต้นฉบับหากมีคำแปลภาษารอง"
 
-#, fuzzy
 msgid "Show all columns in lists using horizontal scrolling"
-msgstr "แสดงคอลัมน์ทั้งหมด โดยใช้การเลื่อนแนวนอน"
+msgstr "แสดงคอลัมน์ทั้งหมดเป็นรายการ โดยใช้การเลื่อนแนวนอน"
 
 msgid ""
 "Instead of hiding columns on narrow screens, keep all columns and scroll the "
@@ -851,7 +807,7 @@ msgstr "คอลัมน์ที่มองเห็นได้ในรา
 msgid ""
 "Choose which statistics columns are shown in project, component, and "
 "language lists."
-msgstr "เลือกคอลัมน์สถิติที่จะให้แสดงในรายการโปรเจกต์, คอมโพเนนต์ และภาษา."
+msgstr "เลือกคอลัมน์สถิติที่จะให้แสดงในรายการโปรเจกต์ ส่วนประกอบ และภาษา"
 
 msgid "Editor link"
 msgstr "ลิงก์ตัวแก้ไข"
@@ -917,10 +873,10 @@ msgid "Watched translations"
 msgstr "งานแปลที่ติดตาม"
 
 msgid "All component lists"
-msgstr "รายการคอมโพเนนต์ทั้งหมด"
+msgstr "รายการส่วนประกอบทั้งหมด"
 
 msgid "Component list"
-msgstr "รายการคอมโพเนนต์"
+msgstr "รายการส่วนประกอบ"
 
 msgid "Suggested translations"
 msgstr "คำแนะนำการแปล"
@@ -929,7 +885,7 @@ msgid "Default dashboard view"
 msgstr "มุมมองแดชบอร์ดเริ่มต้น"
 
 msgid "Default component list"
-msgstr "รายการคอมโพเนนต์เริ่มต้น"
+msgstr "รายการส่วนประกอบเริ่มต้น"
 
 msgid ""
 "You can receive notifications for watched projects and they are shown on the "
@@ -1000,10 +956,10 @@ msgstr "ส่วนตัว"
 
 msgid ""
 "Please choose which component list you want to display on the dashboard."
-msgstr "โปรดเลือกรายการคอมโพเนนต์ที่คุณต้องการแสดงบนแดชบอร์ด"
+msgstr "โปรดเลือกรายการส่วนประกอบที่คุณต้องการแสดงบนแดชบอร์ด"
 
 msgid "Selecting component list has no effect when not shown on the dashboard."
-msgstr "การเลือกรายการคอมโพเนนต์จะไม่มีผลหากไม่ได้ตั้งให้แสดงบนแดชบอร์ด"
+msgstr "การเลือกรายการส่วนประกอบจะไม่มีผลหากไม่ได้ตั้งให้แสดงบนแดชบอร์ด"
 
 #, python-format
 msgid ""
@@ -1020,64 +976,55 @@ msgstr "ใช้ชื่อบัญชี"
 msgid "Please provide an e-mail address for submitting translations."
 msgstr "โปรดระบุที่อยู่อีเมลสำหรับการส่งคำแปล"
 
-#, fuzzy
-#| msgid "No matching strings found."
 msgid "No matching subscription."
-msgstr "ไม่พบสตริงที่ตรงกัน"
+msgstr "ไม่พบการสมัครรับข้อมูลที่ตรงกัน"
 
-#, fuzzy
-#| msgid "Terminate recurring payment"
 msgid "Inactive users and bots do not receive notifications."
-msgstr "สิ้นสุดการชำระเงินตามระยะเวลาที่กำหนด"
+msgstr "ผู้ใช้ที่ไม่ได้ใช้งานและบอตจะไม่ได้รับการแจ้งเตือน"
 
-#, fuzzy
-#| msgid "This user can not be edited."
 msgid "The user cannot access this target."
-msgstr "ผู้ใช้ไม่สามารถแก้ไขได้."
+msgstr "ผู้ใช้ไม่สามารถเข้าถึงเป้าหมายนี้ได้"
 
 msgid "This language is not among the user’s notification languages."
-msgstr ""
+msgstr "ภาษานี้ไม่ได้อยู่ในรายการภาษาสำหรับการแจ้งเตือนของผู้ใช้"
 
 msgid "This notification ignores watched-project subscriptions."
-msgstr ""
+msgstr "การแจ้งเตือนนี้ไม่รวมการสมัครรับข้อมูลจากโครงการที่เฝ้าดู"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The user is not watching this project."
-msgstr "การดูแลระบบ"
+msgstr "ผู้ใช้ไม่ได้เฝ้าดูโครงการนี้อยู่"
 
 msgid "No administered-project subscription matches this target."
-msgstr ""
+msgstr "ไม่มีการสมัครรับข้อมูลโครงการที่ดูแลซึ่งตรงกับเป้าหมายนี้"
 
 msgid "The project or component subscriptions apply to other targets."
-msgstr ""
+msgstr "การสมัครรับข้อมูลของโครงการหรือส่วนประกอบจะมีผลกับเป้าหมายอื่น ๆ ด้วย"
 
 msgid "Disabled by the effective subscription."
-msgstr ""
+msgstr "ถูกปิดใช้งานเนื่องจากการสมัครรับข้อมูลที่มีผลอยู่"
 
 msgid "Eligible when the notification’s event conditions are met."
-msgstr ""
+msgstr "มีสิทธิ์เมื่อเงื่อนไขเหตุการณ์ของการแจ้งเตือนครบถ้วนตามที่กำหนดไว้"
 
 msgid "Requires a corresponding event on this target."
-msgstr ""
+msgstr "ต้องมีเหตุการณ์ที่สอดคล้องกันบนเป้าหมายนี้"
 
 #, python-format
 msgid "Instant delivery can be suppressed by: %(notification)s."
-msgstr ""
+msgstr "การส่งข้อความทันทีสามารถปิดได้โดย: %(notification)s"
 
 msgid ""
 "Language-specific events require one of the user’s notification languages."
-msgstr ""
+msgstr "เหตุการณ์เฉพาะภาษาต้องการภาษาสำหรับการแจ้งเตือนภาษาใดภาษาหนึ่งของผู้ใช้"
 
 msgid ""
 "This scope is too large to check. Choose a smaller category, a component, or "
 "a translation."
 msgstr ""
+"ขอบเขตนี้ใหญ่เกินกว่าจะตรวจสอบได้ ให้เลือกหมวดหมู่ ส่วนประกอบ หรือคำแปลที่เล็กลง"
 
-#, fuzzy
-#| msgid "Contributor stats"
 msgid "Contributor"
-msgstr "สถิติผู้มีส่วนร่วม"
+msgstr "ผู้มีส่วนร่วม"
 
 msgctxt "Notification name"
 msgid "Operation was performed in the repository"
@@ -1089,11 +1036,11 @@ msgstr "ดำเนินการหลายรายการในคลั
 
 msgctxt "Notification name"
 msgid "Component was locked or unlocked"
-msgstr "คอมโพเนนต์ถูกล็อกหรือปลดล็อกแล้ว"
+msgstr "ส่วนประกอบถูกล็อกหรือปลดล็อกแล้ว"
 
 msgctxt "Notification name"
 msgid "Components were locked or unlocked"
-msgstr "คอมโพเนนต์หลายรายการถูกล็อกหรือปลดล็อกแล้ว"
+msgstr "ส่วนประกอบหลายรายการถูกล็อกหรือปลดล็อกแล้ว"
 
 msgctxt "Notification name"
 msgid "License was changed"
@@ -1145,16 +1092,18 @@ msgstr "แปลภาษาหลายรายการเสร็จสม
 
 msgctxt "Notification name"
 msgid "Component was translated"
-msgstr "แปลคอมโพเนนต์เสร็จสมบูรณ์แล้ว"
+msgstr "แปลส่วนประกอบเสร็จสมบูรณ์แล้ว"
 
 msgctxt "Notification name"
 msgid "Components were translated"
-msgstr "แปลคอมโพเนนต์หลายรายการเสร็จสมบูรณ์แล้ว"
+msgstr "แปลส่วนประกอบหลายรายการเสร็จสมบูรณ์แล้ว"
 
 msgid ""
 "Source-string comments ignore notification languages; other comments require "
 "a matching language."
 msgstr ""
+"ความคิดเห็นที่แนบกับข้อความต้นทางจะไม่คำนึงถึงภาษาสำหรับการแจ้งเตือน ส่วนความคิดเห็นอื่น ๆ ต้องใ"
+"ช้ภาษาที่ตรงกัน"
 
 msgctxt "Notification name"
 msgid "Comment was added"
@@ -1165,7 +1114,7 @@ msgid "Comments were added"
 msgstr "เพิ่มความคิดเห็นหลายรายการแล้ว"
 
 msgid "The comment must mention this user."
-msgstr ""
+msgstr "ความคิดเห็นต้องกล่าวถึงผู้ใช้นี้"
 
 msgctxt "Notification name"
 msgid "You were mentioned in a comment"
@@ -1179,17 +1128,15 @@ msgid ""
 "The user must have contributed to the string or previously participated in "
 "its discussion."
 msgstr ""
+"ผู้ใช้ต้องได้มีส่วนร่วมกับข้อความ หรือเคยเข้าร่วมในการอภิปรายเกี่ยวกับข้อความนั้นมาก่อน"
 
 msgctxt "Notification name"
 msgid "String you contributed to received a comment"
 msgstr "มีความคิดเห็นในข้อความที่คุณร่วมเขียน"
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Your translation received comments"
 msgctxt "Notification name"
 msgid "Strings you contributed to received comments"
-msgstr "มีความคิดเห็นในข้อความที่คุณเขียน"
+msgstr "มีความคิดเห็นในข้อความที่คุณร่วมเขียน"
 
 msgctxt "Notification name"
 msgid "String was edited by user"
@@ -1225,16 +1172,18 @@ msgstr "มีการเพิ่มหรือขอเพิ่มภาษ
 
 msgctxt "Notification name"
 msgid "New translation component was created"
-msgstr "สร้างคอมโพเนนต์การแปลใหม่แล้ว"
+msgstr "สร้างส่วนประกอบการแปลใหม่แล้ว"
 
 msgctxt "Notification name"
 msgid "New translation components were created"
-msgstr "สร้างคอมโพเนนต์การแปลใหม่แล้ว"
+msgstr "สร้างส่วนประกอบการแปลใหม่แล้ว"
 
 msgid ""
 "The announcement must enable notifications. If it specifies a language, that "
 "language must match the user’s notification languages."
 msgstr ""
+"ประกาศดังกล่าวจะต้องเปิดใช้งานการแจ้งเตือนไว้ และถ้าระบุภาษาไว้ ภาษาที่ระบุนั้นก็จะต้องตรงกับภาษ"
+"าสำหรับการแจ้งเตือนของผู้ใช้"
 
 msgctxt "Notification name"
 msgid "Announcement was published"
@@ -1248,14 +1197,16 @@ msgid ""
 "The alert must be at least a warning and the user must be able to act on it. "
 "Linked-component and project-wide alerts can be deduplicated."
 msgstr ""
+"การแจ้งเตือนจะต้องเป็นอย่างน้อยระดับคำเตือน และผู้ใช้ต้องสามารถดำเนินการตามได้ การแจ้งเตือนที่เ"
+"ชื่อมโยงกับส่วนประกอบและการแจ้งเตือนระดับโครงการสามารถตัดความซ้ำซ้อนออกได้"
 
 msgctxt "Notification name"
 msgid "New alert emerged in a component"
-msgstr "มีการแจ้งเตือนใหม่ในคอมโพเนนต์"
+msgstr "มีการแจ้งเตือนใหม่ในส่วนประกอบ"
 
 msgctxt "Notification name"
 msgid "New alerts emerged in a component"
-msgstr "มีการแจ้งเตือนใหม่ในคอมโพเนนต์"
+msgstr "มีการแจ้งเตือนใหม่ในส่วนประกอบ"
 
 msgctxt "Notification name"
 msgid "Repository operation failed"
@@ -1277,6 +1228,7 @@ msgid ""
 "This sign-in request has expired or changed. Start signing in again from the "
 "application."
 msgstr ""
+"คำขอเข้าสู่ระบบนี้หมดอายุแล้วหรือถูกเปลี่ยนแปลง ให้เริ่มขั้นตอนเข้าสู่ระบบอีกครั้งจากแอปพลิเคชัน"
 
 msgid "This password consists of only whitespace."
 msgstr "รหัสผ่านนี้มีแต่อักขระเว้นวรรค"
@@ -1328,25 +1280,27 @@ msgid ""
 "inviter; it can't be used by your account."
 msgstr "คำเชิญนี้สามารถยอมรับได้โดยที่อยู่อีเมลที่ผู้เชิญเลือกไว้เท่านั้น ไม่สามารถใช้กับบัญชีของคุณได้"
 
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Your e-mail no longer belongs to verified account, it has been changed to "
-#| "{0}."
+#, python-brace-format
 msgid ""
 "Your e-mail no longer belongs to a verified account, it has been changed to "
 "{0}."
-msgstr "อีเมลของคุณไม่ได้ผูกกับบัญชีที่ยืนยันแล้วอีกต่อไป อีเมลถูกเปลี่ยนเป็น {0}"
+msgstr ""
+"อีเมลของคุณไม่ได้ผูกกับบัญชีที่ยืนยันแล้วอีกต่อไป อีเมลถูกเปลี่ยนเป็น {0}"
 
 msgid ""
 "Your account e-mail is no longer verified and has been removed. Add and "
 "verify an e-mail address to recover your password, then select it as your "
 "account e-mail in Account settings to receive notifications."
 msgstr ""
+"อีเมลในบัญชีของคุณไม่ผ่านการยืนยันอีกต่อไป และถูกลบออกแล้ว ให้เพิ่มและยืนยันที่อยู่อีเมลเพื่อกู้คืนรหัสผ่า"
+"น จากนั้นเลือกอีเมลดังกล่าวเป็นอีเมลสำหรับบัญชีของคุณในการตั้งค่าบัญชีเพื่อรับการแจ้งเตือนต่าง ๆ"
 
 msgid ""
 "Your e-mail address has been added. You can now select it as your account e-"
 "mail address in Account settings."
 msgstr ""
+"เพิ่มที่อยู่อีเมลของคุณแล้ว ตอนนี้คุณสามารถเลือกที่อยู่อีเมลดังกล่าวเป็นที่อยู่อีเมลสำหรับบัญชีของคุณได้แล้วใ"
+"นการตั้งค่าบัญชี"
 
 #, python-brace-format
 msgid ""
@@ -1354,10 +1308,8 @@ msgid ""
 "{0}."
 msgstr "อีเมลของคุณไม่ได้ผูกกับบัญชีที่ยืนยันแล้วอีกต่อไป อีเมลถูกเปลี่ยนเป็น {0}"
 
-#, fuzzy
-#| msgid "Use security key (WebAuthn)"
 msgid "Use a passkey or security key (WebAuthn)"
-msgstr "ใช้คีย์ความปลอดภัย (WebAuthn)"
+msgstr "ใช้พาสคีย์หรือคีย์ความปลอดภัย (WebAuthn)"
 
 msgid "Use authentication app (TOTP)"
 msgstr "ใช้แอปยืนยันตัวตน (TOTP)"
@@ -1380,11 +1332,8 @@ msgstr "มืด"
 msgid "Please confirm your identity using a second factor before proceeding."
 msgstr "โปรดยืนยันตัวตนของคุณโดยใช้วิธียืนยันตัวตนสองขั้นตอนก่อนดำเนินการต่อ"
 
-#, fuzzy
-#| msgid ""
-#| "Please confirm your identity using a second factor before proceeding."
 msgid "Please confirm your identity before proceeding."
-msgstr "โปรดยืนยันตัวตนของคุณโดยใช้วิธียืนยันตัวตนสองขั้นตอนก่อนดำเนินการต่อ"
+msgstr "โปรดยืนยันตัวตนของคุณก่อนดำเนินการต่อ"
 
 #, python-format
 msgid "Security key (%s)"
@@ -1396,7 +1345,7 @@ msgstr "แอปยืนยันตัวตน (%s)"
 
 #, python-format
 msgid "%(name)s (#%(id)s)"
-msgstr ""
+msgstr "%(name)s (#%(id)s)"
 
 msgid "Password reset"
 msgstr "การรีเซ็ตรหัสผ่าน"
@@ -1404,10 +1353,8 @@ msgstr "การรีเซ็ตรหัสผ่าน"
 msgid "Remove account"
 msgstr "ลบบัญชี"
 
-#, fuzzy
-#| msgid "Human verification"
 msgid "E-mail verification"
-msgstr "การยืนยันความเป็นมนุษย์"
+msgstr "การยืนยันอีเมล"
 
 msgid "User registration"
 msgstr "การลงทะเบียนผู้ใช้"
@@ -1436,10 +1383,8 @@ msgstr "ติดต่อ"
 msgid "Hosting"
 msgstr "โฮสติ้ง"
 
-#, fuzzy
-#| msgid "Manage users"
 msgid "Invalid trial plan."
-msgstr "จัดการผู้ใช้"
+msgstr "แผนทดลองใช้ไม่ถูกต้อง"
 
 msgid ""
 "Seems you've already requested a trial period recently. Please contact us "
@@ -1456,13 +1401,9 @@ msgstr "เริ่มช่วงทดลองใช้งานของค
 msgid "Gratis trial"
 msgstr "ทดลองใช้ฟรี"
 
-#, fuzzy, python-format
-#| msgid "Mute notifications for %(object)s"
+#, python-format
 msgid "Notification diagnostics for %(user)s"
-msgstr "ปิดการแจ้งเตือนสำหรับ %(object)s"
-
-msgid "This user can not be edited."
-msgstr "ผู้ใช้ไม่สามารถแก้ไขได้."
+msgstr "การวินิจฉัยการแจ้งเตือนสำหรับ %(user)s"
 
 #, python-format
 msgid "Reverting edits by %(user)s site-wide was scheduled."
@@ -1472,8 +1413,6 @@ msgstr "มีการกำหนดเวลาให้ยกเลิกก
 msgid "Cleaning up contributions by %(user)s site-wide was scheduled."
 msgstr "มีการกำหนดเวลาให้ยกเลิกการแก้ไขทั้งหมดบนเว็บไซต์โดยผู้ใช้ %(user)s"
 
-#, fuzzy
-#| msgid "User invitation was removed."
 msgid "No cleanup action was selected."
 msgstr "ไม่ได้เลือกการดำเนินการล้างข้อมูล"
 
@@ -1483,10 +1422,8 @@ msgstr "เว็บไซต์"
 msgid "Code site"
 msgstr "โค้ดเว็บไซต์"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "This profile link is no longer available."
-msgstr "ลิงก์โปรไฟล์ไม่สามารถเข้าถึงได้."
+msgstr "ลิงก์โปรไฟล์ไม่สามารถเข้าถึงได้อีกต่อไป"
 
 msgid "External profile link"
 msgstr "ลิงก์โปรไฟล์ภายนอก"
@@ -1497,10 +1434,8 @@ msgstr "เข้าสู่ระบบ"
 msgid "Signed out"
 msgstr "ออกจากระบบแล้ว"
 
-#, fuzzy
-#| msgid "Use account e-mail address"
 msgid "Add and verify e-mail address"
-msgstr "ใช้ที่อยู่อีเมลของบัญชี"
+msgstr "เพิ่มและยืนยันที่อยู่อีเมล"
 
 msgid "Cannot reset password, e-mail authentication is turned off."
 msgstr "ไม่สามารถรีเซ็ตรหัสผ่านได้ ระบบปิดการยืนยันตัวตนผ่านอีเมลไว้"
@@ -1516,17 +1451,14 @@ msgstr "รีเซ็ตรหัสผ่านเรียบร้อยแ
 
 #, python-format
 msgid " and %s more"
-msgstr ""
+msgstr " และอีก %s"
 
-#, fuzzy, python-format
-#| msgid "Versions"
+#, python-format
 msgid "Some settings could not be imported: %s"
-msgstr "รุ่น"
+msgstr "การตั้งค่าบางอย่างไม่สามารถนำเข้าได้: %s"
 
-#, fuzzy
-#| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
-msgstr "อัปเดตโปรไฟล์ของคุณแล้ว"
+msgstr "นำเข้าการตั้งค่าของคุณแล้ว"
 
 msgid "Could not remove user identity"
 msgstr "ไม่สามารถลบข้อมูลประจำตัวผู้ใช้"
@@ -1544,25 +1476,25 @@ msgid "You can also request a new password, if you have lost your credentials."
 msgstr "คุณสามารถขอรหัสผ่านใหม่ได้หากลืมข้อมูลเข้าสู่ระบบ"
 
 msgid "Please authenticate with the provider again."
-msgstr ""
+msgstr "โปรดยืนยันตัวตนกับผู้ให้บริการอีกครั้ง"
 
-#, fuzzy
-#| msgid "The authentication provider could not be reached."
 msgid ""
 "The authentication response could not be verified. Please try signing in "
 "again."
-msgstr "ไม่สามารถติดต่อผู้ให้บริการยืนยันตัวตนได้"
+msgstr ""
+"ไม่สามารถตรวจสอบการตอบกลับสำหรับการยืนยันตัวตนได้ โปรดลองเข้าสู่ระบบอีกครั้ง"
 
 msgid "The authentication response has expired. Please try signing in again."
-msgstr ""
+msgstr "การตอบกลับสำหรับการยืนยันตัวตนหมดอายุแล้ว โปรดลองเข้าสู่ระบบอีกครั้ง"
 
 msgid "The authorization code was rejected. Please try signing in again."
-msgstr ""
+msgstr "รหัสการอนุญาตถูกปฏิเสธ โปรดลองเข้าสู่ระบบอีกครั้ง"
 
 msgid ""
 "Authentication could not be completed. Please try signing in again. If the "
 "problem persists, contact the administrator."
 msgstr ""
+"ไม่สามารถยืนยันตัวตนให้เสร็จสมบูรณ์ โปรดลองเข้าสู่ระบบอีกครั้ง ถ้าปัญหายังคงอยู่ ให้ติดต่อผู้ดูแลระบบ"
 
 msgid ""
 "Try resetting your password again to verify your identity, the confirmation "
@@ -1604,21 +1536,18 @@ msgstr "ที่อยู่อีเมลที่ระบุถูกใช
 msgid "The supplied username is already in use for another account."
 msgstr "ชื่อผู้ใช้ที่ระบุถูกใช้กับบัญชีอื่นแล้ว"
 
-#, fuzzy
-#| msgid "The authentication provider could not be reached."
 msgid ""
 "The authentication provider is temporarily unavailable. Please try again "
 "later."
-msgstr "ไม่สามารถติดต่อผู้ให้บริการยืนยันตัวตนได้"
+msgstr ""
+"ผู้ให้บริการยืนยันตัวตนไม่สามารถใช้งานได้ชั่วคราว โปรดลองอีกครั้งในภายหลัง"
 
 msgid "Authentication needs an administrator to check its configuration."
-msgstr ""
+msgstr "การยืนยันตัวตนต้องให้ผู้ดูแลระบบตรวจสอบการกำหนดค่า"
 
-#, fuzzy
-#| msgid "Administration"
 msgid ""
 "Authentication could not be completed. Please contact the administrator."
-msgstr "การดูแลระบบ"
+msgstr "ไม่สามารถยืนยันตัวตนให้เสร็จสมบูรณ์ได้ โปรดติดต่อผู้ดูแลระบบ"
 
 msgid "Notification settings adjusted."
 msgstr "ปรับการตั้งค่าการแจ้งเตือนแล้ว"
@@ -1642,67 +1571,50 @@ msgstr "ลบแอปยืนยันตัวตนแล้ว"
 msgid "The authentication app %s was registered."
 msgstr "ลงทะเบียนแอปยืนยันตัวตน %s แล้ว"
 
-#, fuzzy
-#| msgid "The registration link has been invalidated."
 msgid ""
 "This authentication app registration is no longer valid. Start a new "
 "registration."
-msgstr "ลิงก์ลงทะเบียนใช้งานไม่ได้แล้ว"
+msgstr "การลงทะเบียนแอปยืนยันตัวตนนี้ใช้งานไม่ได้แล้ว ให้เริ่มการลงทะเบียนใหม่"
 
-#, fuzzy
-#| msgid "If it was you, reset your password to regain access to your account."
 msgid ""
 "Too many failed authentication attempts. Please reset your password to "
 "regain access to your account."
-msgstr "หากเป็นคุณ, โปรดรีเซ็ตรหัสผ่านเพื่อเข้าถึงบัญชีของคุณอีกครั้ง"
+msgstr ""
+"มีการพยายามยืนยันตัวตนไม่สำเร็จหลายครั้งเกินไป โปรดรีเซ็ตรหัสผ่านเพื่อเข้าถึงบัญชีของคุณอีกครั้ง"
 
 msgid "Second factor sign in"
 msgstr "การเข้าสู่ระบบแบบสองขั้นตอน"
 
-#, fuzzy
-#| msgid "Authentication"
 msgid "Evaluation service"
-msgstr "การรับรองความถูกต้อง"
+msgstr "บริการประเมินคุณภาพ"
 
-#, fuzzy
-#| msgid "Update frequency"
 msgid "Evaluation frequency"
-msgstr "ความถี่ในการอัปเดต"
+msgstr "ความถี่ในการประเมิน"
 
-#, fuzzy
-#| msgid "Dismiss"
 msgid "Disabled"
-msgstr "เพิกเฉย"
+msgstr "ปิดใช้งาน"
 
 msgid "Daily"
 msgstr "ทุกวัน"
 
-#, fuzzy
-#| msgid "Weekly digest"
 msgid "Weekly"
-msgstr "สรุปรายสัปดาห์"
+msgstr "ทุกสัปดาห์"
 
 msgid "Monthly"
-msgstr "รายเดือน"
+msgstr "ทุกเดือน"
 
-#, fuzzy
-#| msgid "Browse all translation changes"
 msgid "Evaluate translation changes"
-msgstr "เรียกดูการเปลี่ยนแปลงคำแปลทั้งหมด"
+msgstr "ประเมินการเปลี่ยนแปลงคำแปล"
 
-#, fuzzy
-#| msgid "Reset repository to upstream"
 msgid "Evaluate repository updates"
-msgstr "ตั้งค่าคลังเก็บใหม่เป็นต้นน้ำ"
+msgstr "ประเมินการอัปเดตคลังโค้ด"
 
-#, fuzzy
-#| msgid "Plural equation"
 msgid "AI quality evaluation"
-msgstr "สมการรูปแบบพหูพจน์"
+msgstr "การประเมินคุณภาพ AI"
 
 msgid ""
 "Evaluates existing translations using an LLM and records quality checks."
-msgstr ""
+msgstr "ประเมินคำแปลที่มีอยู่โดยใช้ LLM และบันทึกผลการตรวจสอบคุณภาพ"
 
 msgid "Automatic translation"
 msgstr "การแปลอัตโนมัติ"
@@ -1710,12 +1622,11 @@ msgstr "การแปลอัตโนมัติ"
 msgid ""
 "Automatically translates strings using machine translation or other "
 "components."
-msgstr "แปลข้อความโดยอัตโนมัติด้วยระบบแปลภาษาหรือจากคอมโพเนนต์อื่น"
+msgstr "แปลข้อความโดยอัตโนมัติด้วยระบบแปลภาษาหรือจากส่วนประกอบอื่น"
 
-#, fuzzy, python-format
-#| msgid "Error"
+#, python-format
 msgid "Error: %s"
-msgstr "ข้อผิดพลาด"
+msgstr "ข้อผิดพลาด: %s"
 
 msgid "enabled"
 msgstr "เปิดใช้งานแล้ว"
@@ -1725,10 +1636,8 @@ msgid ""
 "update it."
 msgstr "คลังโค้ดเป็นเวอร์ชันเก่า คุณอาจไม่ได้รับผลลัพธ์ที่คาดหวังจนกว่าจะอัปเดต"
 
-#, fuzzy
-#| msgid "The translation files CDN add-on cannot publish weblate.js."
 msgid "The CDN add-on cannot publish a translation as manifest.json."
-msgstr "ส่วนเสริม CDN สำหรับไฟล์แปลภาษาไม่สามารถเผยแพร่ weblate.js ได้"
+msgstr "ส่วนเสริม CDN ไม่สามารถเผยแพร่คำแปลในรูปแบบ manifest.json ได้"
 
 msgid "JavaScript localization CDN"
 msgstr "CDN สำหรับการแปล JavaScript"
@@ -1777,25 +1686,25 @@ msgstr "เพิ่มภาษาที่ขาดหายไป"
 msgid ""
 "Ensures a consistent set of languages is used for all components within a "
 "project."
-msgstr "ตรวจสอบให้แน่ใจว่ามีการใช้ชุดภาษาเดียวกันสำหรับทุกคอมโพเนนต์ในโครงการ"
+msgstr "ตรวจสอบให้แน่ใจว่ามีการใช้ชุดภาษาเดียวกันสำหรับทุกส่วนประกอบในโครงการ"
 
 msgid ""
 "This add-on affects the whole project and may create translation files "
 "across many components or repositories."
-msgstr "ส่วนเสริมนี้ส่งผลกระทบต่อทั้งโปรเจ็กต์และอาจสร้างไฟล์แปลภาษาในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
+msgstr ""
+"ส่วนเสริมนี้ส่งผลกระทบต่อทั้งโครงการและอาจสร้างไฟล์การแปลในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
 
 msgid ""
 "This add-on affects the whole category and may create translation files "
 "across many components or repositories."
 msgstr ""
-"ส่วนเสริมนี้ส่งผลกระทบต่อทั้งหมวดหมู่ และอาจสร้างไฟล์แปลในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
+"ส่วนเสริมนี้ส่งผลกระทบต่อทั้งหมวดหมู่ และอาจสร้างไฟล์การแปลในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
 
 msgid ""
 "This add-on affects all projects and may create translation files across "
 "many components or repositories."
 msgstr ""
-"ส่วนเสริมนี้ส่งผลกระทบต่อทุกโปรเจ็กต์ "
-"และอาจสร้างไฟล์แปลภาษาในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
+"ส่วนเสริมนี้ส่งผลกระทบต่อทุกโครงการ และอาจสร้างไฟล์การแปลในหลายส่วนประกอบหรือแหล่งเก็บข้อมูล"
 
 msgid ""
 "The given language maps to a different language. Check language aliases "
@@ -1812,12 +1721,13 @@ msgid "The given language is filtered by the language filter."
 msgstr "ภาษาที่ระบุจะถูกกรองโดยตัวกรองภาษา"
 
 msgid "Component discovery"
-msgstr "การค้นหาคอมโพเนนต์"
+msgstr "การค้นหาส่วนประกอบ"
 
 msgid ""
 "Automatically adds or removes project components based on file changes in "
 "the version control system."
-msgstr "เพิ่มหรือลบคอมโพเนนต์ของโครงการโดยอัตโนมัติตามการเปลี่ยนแปลงของไฟล์ในระบบควบคุมเวอร์ชัน"
+msgstr ""
+"เพิ่มหรือลบส่วนประกอบของโครงการโดยอัตโนมัติตามการเปลี่ยนแปลงของไฟล์ในระบบควบคุมเวอร์ชัน"
 
 msgid "Pending"
 msgstr "รอดำเนินการ"
@@ -1832,50 +1742,46 @@ msgid "Skipped"
 msgstr "ข้ามแล้ว"
 
 msgid "The add-on is not compatible with this component."
-msgstr "ส่วนเสริมนี้ไม่สามารถใช้งานร่วมกับส่วนประกอบนี้ได้."
+msgstr "ส่วนเสริมนี้ไม่สามารถใช้งานร่วมกับส่วนประกอบนี้ได้"
 
 msgid "There are no compatible components to process."
 msgstr "ไม่มีส่วนประกอบที่รองรับเพื่อดำเนินการ"
 
 msgid "The add-on is not scheduled to run yet."
-msgstr "ส่วนเสริมยังไม่ได้ถูกตั้งกำหนดเวลาให้ทำงาน."
+msgstr "ส่วนเสริมยังไม่ได้ถูกตั้งกำหนดเวลาให้ทำงาน"
 
 msgid "There are no relevant changes to process."
-msgstr "ไม่พบการเปลี่ยนแปลงที่เกี่ยวข้องให้นำไปประมวลผล."
+msgstr "ไม่พบการเปลี่ยนแปลงที่เกี่ยวข้องให้นำไปประมวลผล"
 
 msgid "Background processing is disabled."
 msgstr "การประมวลผลเบื้องหลังถูกปิดใช้งาน"
 
 msgid "The component is not scheduled for background processing today."
-msgstr "ส่วนประกอบนี้ยังไม่ถึงกำหนดเวลาสำหรับการประมวลผลเบื้องหลังในวันนี้."
+msgstr "ส่วนประกอบนี้ยังไม่ถึงกำหนดเวลาสำหรับการประมวลผลเบื้องหลังในวันนี้"
 
 msgid "There are no eligible strings to process."
-msgstr "ไม่มีข้อความที่ตรงตามเงื่อนไขเพื่อดำเนินการ."
+msgstr "ไม่มีข้อความที่ตรงตามเงื่อนไขเพื่อดำเนินการ"
 
 msgid "The target no longer exists."
 msgstr "ไม่พบปลายทางดังกล่าวแล้ว"
 
 msgid "A required file is not available."
-msgstr "ไฟล์ที่จำเป็นไม่พร้อมใช้งาน."
+msgstr "ไฟล์ที่จำเป็นไม่พร้อมใช้งาน"
 
 msgid "There are no outgoing commits to process."
-msgstr "ไม่มีคอมมิตขาออกเพื่อดำเนินการ."
+msgstr "ไม่มี Commit ขาออกเพื่อดำเนินการ"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The add-on does not apply to this event."
 msgstr "ส่วนเสริมนี้ไม่ได้ถูกนำมาใช้กับเหตุการณ์นี้"
 
-#, fuzzy
-#| msgid "No source strings are currently assigned!"
 msgid "No source files are configured."
-msgstr "ไม่มีไฟล์ต้นทางที่ถูกตั้งค่าไว้"
+msgstr "ไม่มีไฟล์ต้นทางที่ถูกกำหนดค่าไว้"
 
 msgid "The configured output path is invalid."
-msgstr "เส้นทางเอาต์พุตที่กำหนดค่าไว้ไม่ถูกต้อง."
+msgstr "เส้นทางเอาต์พุตที่กำหนดค่าไว้ไม่ถูกต้อง"
 
 msgid "The add-on execution failed."
-msgstr "การติดตั้งเพิ่มเข้าไปล้มเหลว."
+msgstr "การติดตั้งเพิ่มเข้าไปล้มเหลว"
 
 msgid "Example add-on"
 msgstr "ส่วนเสริมตัวอย่าง"
@@ -1884,7 +1790,7 @@ msgid "This add-on does nothing it is just an example."
 msgstr "ส่วนเสริมนี้ไม่ทำอะไร เป็นเพียงแค่ตัวอย่างเท่านั้น"
 
 msgid "Execute script before commit"
-msgstr "เรียกใช้สคริปต์ก่อน Commit"
+msgstr "เรียกใช้สคริปต์ก่อนยืนยัน"
 
 msgid "This add-on executes a script."
 msgstr "ส่วนเสริมนี้จะเรียกใช้สคริปต์"
@@ -1939,6 +1845,7 @@ msgstr "ใบรับรอง Client SSL ต้องเป็นใบรั
 msgid ""
 "Could not verify TLS connection to the Fedora Messaging broker: %(error)s"
 msgstr ""
+"ไม่สามารถยืนยันการเชื่อมต่อ TLS กับโบรกเกอร์ Fedora Messaging: %(error)s"
 
 msgid "Flag new source strings as \"Needs checking\""
 msgstr "ติดธงข้อความต้นฉบับใหม่เป็น \"ต้องตรวจสอบ\""
@@ -1977,10 +1884,8 @@ msgstr ""
 msgid "Bulk edit"
 msgstr "แก้ไขจำนวนมาก"
 
-#, fuzzy
-#| msgid "Bulk edit flags, labels, or states of strings."
 msgid "Bulk edit text, flags, labels, or states of strings."
-msgstr "แก้ไขธง ป้ายกำกับ หรือสถานะของข้อความจำนวนมาก"
+msgstr "แก้ไขข้อความ ธง ป้ายกำกับ หรือสถานะของข้อความจำนวนมาก"
 
 msgid "Flag updated translations from repository as \"Needs rewriting\""
 msgstr "ติดธงคำแปลที่อัปเดตจากคลังโค้ดเป็น \"ต้องเขียนใหม่\""
@@ -2013,7 +1918,7 @@ msgstr "ความถี่ในการอัปเดต"
 msgid ""
 "How often the add-on should update the POT file when the component is "
 "refreshed."
-msgstr "แอดออนควรทำการอัปเดตไฟล์ POT บ่อยแค่ไหนเมื่อมีการรีเฟรชคอมโพเนนต์"
+msgstr "ส่วนเสริมควรทำการอัปเดตไฟล์ POT บ่อยแค่ไหนเมื่อมีการรีเฟรชส่วนประกอบ"
 
 msgid "Normalize POT header"
 msgstr "ปรับค่าส่วนหัว POT ให้เป็นมาตรฐาน"
@@ -2021,10 +1926,8 @@ msgstr "ปรับค่าส่วนหัว POT ให้เป็นม�
 msgid "Updates gettext headers and replaces placeholder POT comments."
 msgstr "อัปเดตส่วนหัวของ gettext และแทนที่ข้อความแสดงความคิดเห็น POT ที่เป็นตัวอย่าง"
 
-#, fuzzy
-#| msgid "Update PO files to match POT (msgmerge)"
 msgid "Update PO files using msgmerge"
-msgstr "อัปเดตไฟล์ PO ให้ตรงกับ POT (msgmerge)"
+msgstr "อัปเดตไฟล์ PO โดยใช้ msgmerge"
 
 msgid ""
 "Ensures the msgmerge add-on is installed and triggers it after the POT file "
@@ -2033,64 +1936,50 @@ msgstr ""
 "ตรวจสอบให้แน่ใจว่าได้ติดตั้งส่วนเสริม msgmerge แล้ว และจะเรียกใช้งานหลังจากไฟล์ POT "
 "ได้รับการอัปเดต"
 
-#, fuzzy
-#| msgid "Source string location"
 msgid "Source locations"
-msgstr "ตำแหน่งที่ตั้งของสตริงต้นฉบับ"
+msgstr "ตำแหน่งต้นทาง"
 
-#, fuzzy
-#| msgid "Use default setting"
 msgid "Use file format settings"
-msgstr "ใช้ตั้งค่าเริ่มต้น"
+msgstr "ใช้การตั้งค่ารูปแบบไฟล์"
 
-#, fuzzy
-#| msgid "Extract strings from HTML files"
 msgid "Extract locations to the POT file"
-msgstr "ดึงข้อความจากไฟล์ HTML"
+msgstr "ดึงตำแหน่งไปยังไฟล์ POT"
 
-#, fuzzy
-#| msgid "%(count)s vote"
-#| msgid_plural "%(count)s votes"
 msgid "Do not extract locations"
-msgstr "%(count)s เสียง"
+msgstr "ไม่ดึงตำแหน่ง"
 
 msgid ""
 "Choose how extraction writes source locations to the POT file. Use this to "
 "keep locations in the template while omitting them from translated PO files."
 msgstr ""
+"เลือกว่าจะให้ระบุตำแหน่งต้นทางไว้ในไฟล์ POT อย่างไร ให้ใช้ค่านี้เพื่อคงข้อมูลตำแหน่งไว้ในเทมเพลต "
+"แต่ละเว้นข้อมูลนั้นออกจากไฟล์ PO ที่แปลแล้ว"
 
-#, fuzzy
-#| msgid "Failed to parse TMX file!"
 msgid "Keyword entries have to be strings."
-msgstr "ไม่สามารถแยกวิเคราะห์ไฟล์ TMX ได้!"
+msgstr "รายการคำหลักต้องเป็นข้อความ"
 
 msgid "ITS data directories"
-msgstr ""
+msgstr "ไดเรกทอรีข้อมูล ITS"
 
 msgid ""
 "Newline-separated repository-relative directories containing an its "
 "subdirectory, for example po for po/its. Earlier directories override later "
 "directories and bundled rules."
 msgstr ""
+"ไดเรกทอรีที่สัมพันธ์กับคลังโค้ดซึ่งคั่นด้วยอักขระขึ้นบรรทัดใหม่ โดยแต่ละไดเรกทอรีจะมีไดเรกทอรีย่อยอยู่ภ"
+"ายใน เช่น po สำหรับ po/its ไดเรกทอรีที่อยู่ก่อนหน้าจะแทนที่ไดเรกทอรีที่อยู่ภายหลังและกฎที่รวมไว้"
 
-#, fuzzy
-#| msgid "%(count)s vote"
-#| msgid_plural "%(count)s votes"
 msgid "Do not extract comments"
-msgstr "%(count)s เสียง"
+msgstr "ไม่ดึงความคิดเห็น"
 
-#, fuzzy
-#| msgid "Browse all components"
 msgid "Extract all comments"
-msgstr "เรียกดูคอมโพเนนต์ทั้งหมด"
+msgstr "ดึงความคิดเห็นทั้งหมด"
 
 msgid "Extract comments with tag"
 msgstr "ดึงความคิดเห็นที่มีแท็ก"
 
-#, fuzzy
-#| msgid "Comments"
 msgid "Code comments"
-msgstr "ข้อคิดเห็น"
+msgstr "ความคิดเห็นโค้ด"
 
 msgid ""
 "Choose whether xgettext should extract no comments, all comments, or only "
@@ -2099,32 +1988,25 @@ msgstr ""
 "เลือกได้ว่า xgettext ควรดึงข้อมูลความคิดเห็นหรือไม่ ดึงข้อมูลความคิดเห็นทั้งหมด "
 "หรือดึงเฉพาะความคิดเห็นที่มีแท็กเฉพาะเจาะจงเท่านั้น"
 
-#, fuzzy
-#| msgid "Comment text"
 msgid "Comment tag"
-msgstr "ข้อความแสดงความคิดเห็น"
+msgstr "แท็กความคิดเห็น"
 
 msgid ""
 "Tag passed to xgettext for comment extraction when using tagged comment mode."
 msgstr "ส่งแท็กไปยัง xgettext เพื่อดึงข้อมูลความคิดเห็นเมื่อใช้โหมดความคิดเห็นแบบมีแท็ก"
 
-#, fuzzy
-#| msgid "gettext PO"
 msgid "xgettext checks"
-msgstr "gettext PO"
+msgstr "การตรวจสอบ xgettext"
 
 msgid "Additional xgettext validation checks to enable for extracted messages."
 msgstr "เพิ่มการตรวจสอบความถูกต้องของ xgettext สำหรับข้อความที่ดึงออกมา"
 
-#, fuzzy
-#| msgid "Additional message"
 msgid "Additional keywords"
-msgstr "ข้อความเพิ่มเติม"
+msgstr "คำหลักเพิ่มเติม"
 
-#, fuzzy
-#| msgid "Optional extra keyword passed to xgettext using --keyword."
 msgid "Newline-separated extra keywords passed to xgettext using --keyword."
-msgstr "คีย์เวิร์ดเพิ่มเติมที่ส่งไปยัง xgettext โดยใช้ --keyword (เป็นทางเลือก)"
+msgstr ""
+"คำหลักเพิ่มเติมที่ส่งไปยัง xgettext โดยใช้ --keyword ซึ่งคั่นด้วยอักขระขึ้นบรรทัดใหม่"
 
 msgid "Use keywords exclusively"
 msgstr "ใช้คำหลักเพียงอย่างเดียว"
@@ -2134,43 +2016,32 @@ msgid ""
 "additional keyword, disabling all default keywords so that only the keyword "
 "specified above is recognized."
 msgstr ""
+"เมื่อเปิดใช้งานแล้ว จะส่ง --keyword โดยไม่มีค่า ไปยัง xgettext ก่อนหน้าคำหลักเพิ่มเติม ซึ่งจะเป็"
+"นการปิดใช้งานคำหลักเริ่มต้นทั้งหมด ส่งผลให้จดจำเฉพาะคำหลักที่ระบุไว้ข้างต้นเท่านั้น"
 
-#, fuzzy
-#| msgid "Component wide notifications"
 msgid "Comment extraction"
-msgstr "การแจ้งเตือนระดับคอมโพเนนต์"
+msgstr "การดึงความคิดเห็น"
 
-#, fuzzy
-#| msgid "Words"
 msgid "Keywords"
-msgstr "คำ"
+msgstr "คำหลัก"
 
 msgid "Checks and ITS data"
-msgstr ""
+msgstr "การตรวจสอบและข้อมูล ITS"
 
-#, fuzzy
-#| msgid "Overview"
 msgid "Update behavior"
-msgstr "ภาพรวม"
+msgstr "พฤติกรรมการอัปเดต"
 
-#, fuzzy
-#| msgid "This field is required."
 msgid "This field is required."
-msgstr "ฟิลด์นี้จำเป็น"
+msgstr "ต้องกรอกข้อมูลในช่องนี้"
 
 msgid "An additional keyword is required when using keywords exclusively."
-msgstr ""
+msgstr "ต้องมีคำหลักเพิ่มเติมเมื่อใช้คำหลักโดยเฉพาะ"
 
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Edit source"
 msgid "Input source"
-msgstr "แก้ไขต้นฉบับ"
+msgstr "แหล่งข้อมูลนำเข้า"
 
-#, fuzzy
-#| msgid "Special characters"
 msgid "Source file patterns"
-msgstr "อักขระพิเศษ"
+msgstr "รูปแบบไฟล์ต้นทาง"
 
 msgid "POTFILES manifest"
 msgstr "รายการไฟล์ศักยภาพ"
@@ -2182,18 +2053,15 @@ msgstr ""
 "เลือกได้ว่า xgettext ควรจะอ่านไฟล์ต้นฉบับจากรูปแบบ glob หรือจากไฟล์ manifest ชื่อ "
 "POTFILES/POTFILES.in"
 
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Manage languages"
 msgid "xgettext language"
-msgstr "จัดการภาษา"
+msgstr "ภาษาของ xgettext"
 
-#, fuzzy
-#| msgid "Programming language passed to xgettext, for example Python or C."
 msgid ""
 "Programming language passed to xgettext, for example Python or C. Leave "
 "blank to let xgettext guess the language from file extensions."
-msgstr "ภาษาโปรแกรมที่ส่งไปยังฟังก์ชัน xgettext เช่น Python หรือ C"
+msgstr ""
+"ภาษาโปรแกรมที่ส่งไปยังฟังก์ชัน xgettext เช่น Python หรือ C ถ้าต้องการให้ xgettext คาดเดาภ"
+"าษาจากนามสกุลของไฟล์ ให้เว้นว่างไว้"
 
 msgid ""
 "Newline-separated repository-relative glob patterns for files to extract "
@@ -2212,21 +2080,17 @@ msgstr ""
 "จะถูกระบุโดยอ้างอิงจากรากของที่เก็บข้อมูล หากมี POTFILES.skip อยู่ถัดจาก manifest "
 "จะเป็นการยกเว้นไฟล์ที่ระบุไว้จากการแตกไฟล์"
 
-#, fuzzy
-#| msgid "Font file"
 msgid "Input files"
-msgstr "ไฟล์แบบอักษร"
+msgstr "ไฟล์ข้อมูลนำเข้า"
 
 msgid "Invalid symbolic link in a repository."
-msgstr ""
+msgstr "Symbolic Link ไม่ถูกต้องในคลังโค้ด"
 
 msgid "POTFILES path has to point to a file."
 msgstr "เส้นทางของ POTFILES ต้องชี้ไปยังไฟล์ใดไฟล์หนึ่ง"
 
-#, fuzzy
-#| msgid "Repository status"
 msgid "Meson preset"
-msgstr "สถานะคลังเก็บ"
+msgstr "การตั้งค่า Meson"
 
 msgid "GLib"
 msgstr "GLib"
@@ -2246,72 +2110,64 @@ msgstr ""
 "ส่วนเสริม Meson คาดหวังว่าจะมีไดเร็กทอรี gettext ของ Meson ซึ่งประกอบด้วยไฟล์ "
 "meson.build และ POTFILES หรือ POTFILES.in"
 
-#, fuzzy
-#| msgid "Administration"
-msgid "The component has to define a gettext template for new translations."
-msgstr "การดูแลระบบ"
+msgid "Excluded source directories"
+msgstr "ไดเรกทอรีต้นทางที่ยกเว้น"
 
-#, fuzzy
-#| msgid ""
-#| "The Django add-on expects the template for new translations to be named "
-#| "\"django.pot\" or \"djangojs.pot\"."
+msgid ""
+"Repository-relative directories to skip during extraction, one per line."
+msgstr ""
+"ไดเรกทอรีที่สัมพันธ์กับคลังโค้ด ซึ่งจะให้ข้ามระหว่างการดึงข้อความ ระบุหนึ่งรายการต่อบรรทัด"
+
+msgid "Enter a repository-relative directory path."
+msgstr "โปรดป้อนเส้นทางไดเรกทอรีที่สัมพันธ์กับคลังโค้ด"
+
+msgid "The component has to define a gettext template for new translations."
+msgstr "ส่วนประกอบต้องกำหนดเทมเพลต gettext สำหรับการแปลใหม่"
+
 msgid ""
 "The Django add-on expects the template for new translations to be named "
 "\"django.pot\", \"djangojs.pot\", \"django.po\", or \"djangojs.po\"."
 msgstr ""
-"ส่วนเสริม Django คาดหวังว่าเทมเพลตสำหรับการแปลใหม่จะมีชื่อว่า \"django.pot\" หรือ "
-"\"djangojs.pot\""
+"ส่วนเสริม Django คาดหวังว่าเทมเพลตสำหรับการแปลใหม่จะมีชื่อว่า \"django.pot\", "
+"\"djangojs.pot\", \"django.po\" หรือ \"djangojs.po\""
 
-#, fuzzy
-#| msgid "Fix string"
 msgid "Filtering"
-msgstr "แก้ไขสตริง"
+msgstr "การกรอง"
 
 msgctxt "None filtering"
 msgid "None"
 msgstr "ไม่มี"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Weblate documentation"
-msgstr "การดูแลระบบ"
+msgstr "เอกสารประกอบของ Weblate"
 
 msgid ""
 "Optionally remove strings that are not useful to translate after Sphinx "
 "extraction."
-msgstr ""
+msgstr "เลือกตัดข้อความที่ไม่จำเป็นต้องแปลออก หลังจากการดึงข้อความด้วย Sphinx"
 
-#, fuzzy
-#| msgid "Administration"
 msgid ""
 "The Sphinx add-on expects the template for new translations to be a .pot "
 "file."
-msgstr "การดูแลระบบ"
+msgstr "ส่วนเสริม Sphinx คาดหวังว่าเทมเพลตสำหรับการแปลใหม่จะเป็นไฟล์ .pot"
 
-#, fuzzy
-#| msgid "Administration"
 msgid ""
 "The Sphinx add-on expects the template for new translations to live in a "
 "\"locales\" directory."
-msgstr "การดูแลระบบ"
+msgstr ""
+"ส่วนเสริม Sphinx คาดหวังว่าเทมเพลตสำหรับการแปลใหม่จะอยู่ในไดเรกทอรี \"locales\""
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Could not determine Sphinx source directory."
-msgstr "การดูแลระบบ"
+msgstr "ไม่สามารถระบุไดเรกทอรีต้นทางของ Sphinx"
 
 msgid "Output scope"
-msgstr ""
+msgstr "ขอบเขตข้อมูลส่งออก"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "One file per translation"
-msgstr "การดูแลระบบ"
+msgstr "หนึ่งไฟล์ต่อการแปล"
 
-#, fuzzy
-#| msgid "Delete"
 msgid "One file per component"
-msgstr "ลบ"
+msgstr "หนึ่งไฟล์ต่อส่วนประกอบ"
 
 msgid "Name of generated file"
 msgstr "ชื่อของไฟล์ที่สร้างขึ้น"
@@ -2334,10 +2190,8 @@ msgstr "แยกตามไฟล์"
 msgid "Per author"
 msgstr "แยกตามผู้เขียน"
 
-#, fuzzy
-#| msgid "Per language"
 msgid "Per author and language"
-msgstr "แยกตามภาษา"
+msgstr "แยกตามผู้เขียนและภาษา"
 
 msgid "Append trailers to squashed commit message"
 msgstr "ต่อท้ายส่วนท้าย (trailers) ในข้อความ Commit ที่รวมแล้ว"
@@ -2364,23 +2218,18 @@ msgstr "จำนวนวันที่เก็บรักษา"
 msgid "Voting threshold"
 msgstr "เกณฑ์การโหวต"
 
-#, fuzzy
-#| msgid ""
-#| "Threshold for removal. This field has no effect with voting turned off."
 msgid ""
 "Threshold for removal. Leave empty to remove suggestions regardless of "
 "votes. This field has no effect with voting turned off."
-msgstr "เกณฑ์สำหรับการลบ ฟิลด์นี้จะไม่มีผลหากปิดการโหวต"
+msgstr ""
+"เกณฑ์สำหรับการลบ หากต้องการลบคำแนะนำโดยไม่คำนึงถึงจำนวนคะแนนโหวตให้เว้นว่างไว้ ช่องนี้จะไม่"
+"มีผลหากปิดการโหวต"
 
-#, fuzzy
-#| msgid "I confirm the above matches look correct"
 msgid "I confirm the above actions look correct"
-msgstr "ฉันยืนยันว่าการจับคู่ข้างต้นดูถูกต้อง"
+msgstr "ฉันยืนยันว่าการดำเนินการข้างต้นถูกต้องแล้ว"
 
-#, fuzzy
-#| msgid "Please review and confirm the matched components."
 msgid "Please review and confirm the missing language changes."
-msgstr "โปรดตรวจสอบและยืนยันคอมโพเนนต์ที่จับคู่"
+msgstr "โปรดตรวจสอบและยืนยันการเปลี่ยนแปลงส่วนภาษาที่ขาดหายไป"
 
 msgid "Regular expression to match translation files against"
 msgstr "นิพจน์ทั่วไป (Regular expression) เพื่อจับคู่ไฟล์คำแปล"
@@ -2391,58 +2240,51 @@ msgid ""
 "mask is set, omit language and match the monolingual base or new base file "
 "instead."
 msgstr ""
+"นิพจน์ทั่วไปต้องกำหนดกลุ่มที่มีชื่อสำหรับส่วนประกอบ และต้องกำหนดกลุ่มที่มีชื่อสำหรับภาษาด้วยในกรณีที่จับคู่"
+"กับไฟล์การแปล หากตั้งค่าไฟล์มาสก์ไว้ ให้ละส่วนของภาษาออกไป แล้วเปลี่ยนไปจับคู่กับไฟล์ฐานภาษาเดีย"
+"ว หรือไฟล์ฐานใหม่แทน"
 
 msgid "File format"
 msgstr "รูปแบบไฟล์"
 
 msgid "Customize the component name"
-msgstr "กำหนดชื่อคอมโพเนนต์เอง"
+msgstr "กำหนดชื่อส่วนประกอบเอง"
 
 msgid "Use Django template syntax. This template must include {{ component }}."
-msgstr ""
+msgstr "ใช้ไวยากรณ์เทมเพลต Django เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
 
 msgid "Define the monolingual base filename"
 msgstr "กำหนดชื่อไฟล์ฐานภาษาเดียว"
 
-#, fuzzy
-#| msgid "Leave empty for bilingual translation files."
 msgid ""
 "Leave empty for bilingual translation files. When set, this template must "
 "include {{ component }}."
-msgstr "เว้นว่างไว้สำหรับไฟล์คำแปลสองภาษา"
+msgstr ""
+"เว้นว่างไว้สำหรับไฟล์การแปลสองภาษา เมื่อตั้งค่าไว้ เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
 
 msgid "Define the base file for new translations"
 msgstr "กำหนดไฟล์ฐานสำหรับคำแปลใหม่"
 
-#, fuzzy
-#| msgid ""
-#| "Filename of file used for creating new translations. For gettext "
-#| "choose .pot file."
 msgid ""
 "Filename of file used for creating new translations. For gettext choose .pot "
 "file. This template must include {{ component }}."
-msgstr "ชื่อไฟล์ที่ใช้สร้างคำแปลใหม่ สำหรับ gettext ให้เลือกไฟล์ .pot"
+msgstr ""
+"ชื่อไฟล์ที่ใช้สร้างการแปลใหม่ สำหรับ gettext ให้เลือกไฟล์ .pot เทมเพลตนี้ต้องรวม {{ "
+"component }} ด้วย"
 
 msgid "Intermediate language file"
 msgstr "ไฟล์ภาษากลาง"
 
-#, fuzzy
-#| msgid ""
-#| "Filename of intermediate translation file. In most cases this is a "
-#| "translation file provided by developers and is used when creating actual "
-#| "source strings."
 msgid ""
 "Filename of intermediate translation file. In most cases this is a "
 "translation file provided by developers and is used when creating actual "
 "source strings. This template must include {{ component }}."
 msgstr ""
-"ชื่อไฟล์คำแปลภาษากลาง ในกรณีส่วนใหญ่นี่คือไฟล์คำแปลที่นักพัฒนาให้มา "
-"และใช้เมื่อสร้างข้อความต้นฉบับจริง"
+"ชื่อไฟล์การแปลภาษากลาง ในกรณีส่วนใหญ่นี่คือไฟล์การแปลที่นักพัฒนาให้มา และใช้เมื่อสร้างข้อความต้นฉบั"
+"บจริง เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Define the file mask"
-msgstr "การดูแลระบบ"
+msgstr "กำหนดมาสก์ไฟล์"
 
 msgid ""
 "Leave empty to match translation files directly. When set, discovery matches "
@@ -2450,6 +2292,10 @@ msgid ""
 "mask. Include a language wildcard and {{ component }}, for example locale/*/"
 "{{ component }}.po or docs/{{ component }}_*.md."
 msgstr ""
+"หากต้องการจับคู่กับไฟล์การแปลโดยตรงให้เว้นว่างไว้ เมื่อตั้งค่าแล้ว ระบบจะค้นหาโดยเทียบกับไฟล์ฐานภ"
+"าษาเดีย หรือไฟล์ฐานใหม่ แล้วใช้เทมเพลตนี้เป็นมาสก์ไฟล์ โดยให้รวม Wildcard ภาษาและ {{ "
+"component }} ไว้ด้วย เช่น locale/*/{{ component }}.po หรือ docs/{{ component }}"
+"_*.md"
 
 msgid "Language filter"
 msgstr "ตัวกรองภาษา"
@@ -2460,95 +2306,76 @@ msgid ""
 msgstr "นิพจน์ทั่วไปเพื่อกรองไฟล์คำแปลเมื่อสแกนหามาสก์ไฟล์"
 
 msgid "Clone add-ons from the main component to the newly created ones"
-msgstr "คัดลอกส่วนเสริมจากคอมโพเนนต์หลักไปยังคอมโพเนนต์ที่สร้างใหม่"
+msgstr "คัดลอกส่วนเสริมจากส่วนประกอบหลักไปยังส่วนประกอบที่สร้างใหม่"
 
 msgid "Remove components for inexistent files"
-msgstr "ลบคอมโพเนนต์สำหรับไฟล์ที่ไม่มีอยู่"
+msgstr "ลบส่วนประกอบสำหรับไฟล์ที่ไม่มีอยู่"
 
 msgid "I confirm the above matches look correct"
 msgstr "ฉันยืนยันว่าการจับคู่ข้างต้นดูถูกต้อง"
 
-#, fuzzy
-#| msgid "Vietnamese"
 msgid "File matching"
-msgstr "เวียดนาม"
+msgstr "การจับคู่ไฟล์"
 
-#, fuzzy
-#| msgid "Component name"
 msgid "Component naming and file templates"
-msgstr "ชื่อคอมโพเนนต์"
+msgstr "การตั้งชื่อส่วนประกอบและเทมเพลตไฟล์"
 
-#, fuzzy
-#| msgid "Component list"
 msgid "Component lifecycle"
-msgstr "รายการคอมโพเนนต์"
+msgstr "Lifecycle ของส่วนประกอบ"
 
 #, python-format
 msgid "Generic preset: %(name)s [%(details)s]"
-msgstr ""
+msgstr "การตั้งค่าทั่วไป: %(name)s [%(details)s]"
 
-#, fuzzy
-#| msgid "Repository status"
 msgid "format not preset"
-msgstr "สถานะคลังเก็บ"
+msgstr "ไม่ได้ตั้งค่ารูปแบบ"
 
-#, fuzzy, python-format
-#| msgid "Monolingual base language file"
+#, python-format
 msgid "monolingual base: %(base)s"
-msgstr "ไฟล์ภาษาพื้นฐานแบบภาษาเดียว"
+msgstr "ไฟล์ฐานภาษาเดียว: %(base)s"
 
-#, fuzzy
-#| msgid "Define the monolingual base filename"
 msgid "no monolingual base"
-msgstr "กำหนดชื่อไฟล์ฐานภาษาเดียว"
+msgstr "ไม่มีไฟล์ฐานภาษาเดียว"
 
 #, python-format
 msgid "%(format)s; %(base)s"
-msgstr ""
+msgstr "%(format)s; %(base)s"
 
-#, fuzzy
-#| msgid "Secondary languages"
 msgid "One folder per language"
-msgstr "ภาษารอง"
+msgstr "หนึ่งโฟลเดอร์ต่อภาษา"
 
 msgid "Matches files like cs/application.po."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น cs/application.po"
 
 msgid "Gettext locales layout"
-msgstr ""
+msgstr "รูปแบบภาษาของ Gettext"
 
 msgid "Matches files like locale/cs/LC_MESSAGES/application.po."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น locale/cs/LC_MESSAGES/application.po"
 
-#, fuzzy
-#| msgid "Component name"
 msgid "Complex filenames"
-msgstr "ชื่อคอมโพเนนต์"
+msgstr "ชื่อไฟล์ที่ซับซ้อน"
 
 msgid "Matches files like src/locale/application.cs.po."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น src/locale/application.cs.po"
 
 msgid "Filename-based language variants"
-msgstr ""
+msgstr "รูปแบบภาษาที่อ้างอิงจากชื่อไฟล์"
 
 msgid "Matches files like news_en.md."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น news_en.md"
 
-#, fuzzy
-#| msgid "Language"
 msgid "Repeated language code"
-msgstr "ภาษา"
+msgstr "รหัสภาษาที่ซ้ำกัน"
 
 msgid "Matches files like locale/cs/application/cs.po."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น locale/cs/application/cs.po"
 
-#, fuzzy
-#| msgid "Search"
 msgid "Split Android strings"
-msgstr "ค้นหา"
+msgstr "แยกสตริง Android"
 
 msgid "Matches files like res/values-cs/strings-about.xml."
-msgstr ""
+msgstr "จับคู่ไฟล์ต่าง ๆ เช่น res/values-cs/strings-about.xml"
 
 msgid "Matching multiple paths"
 msgstr "จับคู่เส้นทางหลายเส้นทาง"
@@ -2557,20 +2384,17 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+"จับคู่โครงสร้างคุณสมบัติแบบซ้อนกันใน Java พร้อมทั้งเติมข้อมูลลงในเทมเพลตชื่อส่วนประกอบ"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
-msgstr ""
+msgstr "ตรวจพบ: %(pattern)s [%(details)s]"
 
-#, fuzzy
-#| msgid "Versions"
 msgid "Detected from repository"
-msgstr "รุ่น"
+msgstr "ตรวจพบจากคลังโค้ด"
 
-#, fuzzy
-#| msgid "Repository status"
 msgid "Generic presets"
-msgstr "สถานะคลังเก็บ"
+msgstr "การตั้งค่าทั่วไป"
 
 msgid "You can not use a monolingual translation without a base file."
 msgstr "คุณไม่สามารถใช้คำแปลภาษาเดียวโดยไม่มีไฟล์ฐานได้"
@@ -2578,36 +2402,34 @@ msgstr "คุณไม่สามารถใช้คำแปลภาษา
 msgid "You can not use a base file for bilingual translation."
 msgstr "คุณไม่สามารถใช้ไฟล์ฐานสำหรับการแปลสองภาษาได้"
 
-#, fuzzy
-#| msgid "Define the base file for new translations"
 msgid ""
 "Define the base file for new translations when creating components from a "
 "template."
-msgstr "กำหนดไฟล์ฐานสำหรับคำแปลใหม่"
+msgstr "กำหนดไฟล์ฐานสำหรับการแปลใหม่เมื่อสร้างส่วนประกอบจากเทมเพลต"
 
 msgid ""
 "Define a monolingual base or new base filename when creating components from "
 "a template."
 msgstr ""
+"กำหนดชื่อไฟล์ฐานภาษาเดียวหรือชื่อไฟล์ฐานใหม่เมื่อสร้างส่วนประกอบจากเทมเพลต"
 
 msgid "The file mask must include a language wildcard (*)."
-msgstr ""
+msgstr "มาสก์ไฟล์ต้องมี Wildcard ภาษา (*) ด้วย"
 
 msgid "Please review and confirm the matched components."
-msgstr "โปรดตรวจสอบและยืนยันคอมโพเนนต์ที่จับคู่"
+msgstr "โปรดตรวจสอบและยืนยันส่วนประกอบที่จับคู่"
 
 msgid ""
 "Omit the language named group when creating components from a monolingual "
 "base or new base file."
 msgstr ""
+"ให้ละเว้นกลุ่มที่มีชื่อของภาษาเมื่อสร้างส่วนประกอบจากไฟล์ฐานภาษาเดียวหรือไฟล์ฐานใหม่"
 
 msgid "This template must include {{ component }}."
-msgstr ""
+msgstr "เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
 
-#, fuzzy
-#| msgid "Please include component markup in the template."
 msgid "This template must include component markup."
-msgstr "โปรดใส่ markup ของคอมโพเนนต์ในแม่แบบ"
+msgstr "เทมเพลตนี้ต้องรวมมาร์กอัปของส่วนประกอบด้วย"
 
 msgid "Translation threshold"
 msgstr "เกณฑ์การแปล"
@@ -2668,30 +2490,22 @@ msgstr "ตัวคูณข้อความตัวแปร"
 msgid ""
 "How many times to repeat the variable text depending on the length of the "
 "source string."
-msgstr "จำนวนครั้งที่จะทำซ้ำข้อความตัวแปร โดยขึ้นอยู่กับความยาวของข้อความต้นฉบับ"
+msgstr "จะให้ทำซ้ำข้อความตัวแปรกี่ครั้ง โดยขึ้นอยู่กับความยาวของข้อความต้นฉบับ"
 
 msgid "Include read-only strings"
 msgstr "รวมข้อความแบบอ่านได้อย่างเดียว"
 
-#, fuzzy
-#| msgid "Source language"
 msgid "Source and target"
-msgstr "ภาษาต้นฉบับ"
+msgstr "ต้นฉบับและเป้าหมาย"
 
-#, fuzzy
-#| msgid "Prepended static text"
 msgid "Prepended text"
-msgstr "ข้อความคงที่ที่เติมนำหน้า"
+msgstr "ข้อความที่เติมนำหน้า"
 
-#, fuzzy
-#| msgid "Appended static text"
 msgid "Appended text"
-msgstr "ข้อความคงที่ที่เติมต่อท้าย"
+msgstr "ข้อความที่เติมต่อท้าย"
 
-#, fuzzy
-#| msgid "Text direction"
 msgid "Text expansion"
-msgstr "ทิศทางข้อความ"
+msgstr "การขยายตัวของข้อความ"
 
 msgid "The source and target have to be different languages."
 msgstr "ภาษาต้นทางและเป้าหมายต้องเป็นคนละภาษากัน"
@@ -2699,28 +2513,20 @@ msgstr "ภาษาต้นทางและเป้าหมายต้อ
 msgid "Enable case-sensitive key sorting"
 msgstr "เปิดใช้งานการเรียงลำดับคีย์แบบแยกตัวพิมพ์เล็ก-ใหญ่"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "Change events to trigger"
-msgstr "เหตุการณ์การเปลี่ยนแปลง"
+msgstr "เหตุการณ์การเปลี่ยนแปลงที่จะเรียก"
 
-#, fuzzy
-#| msgid "Translation comment"
 msgid "Translation content events"
-msgstr "ข้อคิดเห็นของคำแปล"
+msgstr "เหตุการณ์เกี่ยวกับเนื้อหาการแปล"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "All change events"
-msgstr "เหตุการณ์การเปลี่ยนแปลง"
+msgstr "เหตุการณ์การเปลี่ยนแปลงทั้งหมด"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "Selected change events"
-msgstr "เหตุการณ์การเปลี่ยนแปลง"
+msgstr "เหตุการณ์การเปลี่ยนแปลงที่เลือก"
 
 msgid "Choose which change events should trigger this add-on."
-msgstr ""
+msgstr "เลือกเหตุการณ์การเปลี่ยนแปลงที่ต้องการให้เรียกส่วนเสริมนี้"
 
 msgid "Webhook URL"
 msgstr "URL เว็บฮุค"
@@ -2731,104 +2537,95 @@ msgstr "รหัสลับเว็บฮุค"
 msgid "The Standard Webhooks secret is a base64 encoded string."
 msgstr "รหัสลับ Webhooks มาตรฐานคือข้อความที่เข้ารหัส base64"
 
-#, fuzzy
-#| msgid "AMQP broker host"
 msgid "AMQP broker URL"
-msgstr "โฮสต์ตัวกลาง AMQP"
+msgstr "URL โบรกเกอร์ AMQP"
 
-#, fuzzy
-#| msgid "The AMQP broker to connect to."
 msgid "The AMQP broker URL to connect to."
-msgstr "ตัวกลาง AMQP ที่จะเชื่อมต่อ"
+msgstr "URL โบรกเกอร์ AMQP ที่จะเชื่อมต่อ"
 
 msgid "Topic prefix"
-msgstr ""
+msgstr "คำนำหน้าหัวข้อ"
 
 msgid "Optional prefix to prepend to generated message topics."
-msgstr ""
+msgstr "คำนำหน้าสำหรับเติมไว้หน้าหัวข้อข้อความที่สร้างขึ้น"
 
-#, fuzzy
-#| msgid "CA certificates"
 msgid "CA certificate bundle (PEM)"
-msgstr "ใบรับรอง CA"
+msgstr "ชุดใบรับรอง CA (PEM)"
 
 msgid ""
 "Paste only PEM certificate blocks, each starting with \"-----BEGIN "
 "CERTIFICATE-----\" and ending with \"-----END CERTIFICATE-----\"."
 msgstr ""
+"ให้วางเฉพาะบล็อกใบรับรองรูปแบบ PEM เท่านั้น โดยแต่ละบล็อกจะต้องขึ้นต้นด้วย \"-----BEGIN "
+"CERTIFICATE-----\" และลงท้ายด้วย \"-----END CERTIFICATE-----\""
 
 msgid "Client private key (PEM)"
-msgstr ""
+msgstr "Private Key ของไคลเอนต์ (PEM)"
 
 msgid ""
 "Paste a single unencrypted PEM private key block. Encrypted private keys are "
 "not supported."
 msgstr ""
+"วางบล็อก Private Key รูปแบบ PEM ที่ไม่เข้ารหัสลับเพียงหนึ่งชุดเท่านั้น ไม่รองรับ Private Key ที่"
+"เข้ารหัสลับ"
 
-#, fuzzy
-#| msgid "Client SSL certificates"
 msgid "Client certificate (PEM)"
-msgstr "ใบรับรอง SSL ของไคลเอ็นต์"
+msgstr "ใบรับรองของไคลเอ็นต์ (PEM)"
 
 msgid ""
 "Paste only the PEM certificate block starting with \"-----BEGIN "
 "CERTIFICATE-----\"; do not paste the output from \"openssl x509 -text\"."
 msgstr ""
+"ให้วางเฉพาะบล็อกใบรับรองรูปแบบ PEM เท่านั้น ซึ่งขึ้นต้นด้วย \"-----BEGIN CERTIFICATE-----"
+"\" อย่าวางข้อมูลส่งออกจาก \"openssl x509 -text\""
 
-#, fuzzy
-#| msgid "Creation timestamp"
 msgid "Connection timeout"
-msgstr "การประทับเวลาที่สร้าง"
+msgstr "ค่า Timeout ของการเชื่อมต่อ"
 
 msgid "How many seconds to allow for connection and channel setup per attempt."
 msgstr ""
+"จะอนุญาตให้ใช้เวลากี่วินาทีในการเชื่อมต่อและตั้งค่าช่องทางสื่อสารต่อความพยายาม 1 ครั้ง"
 
 msgid "Publish timeout"
-msgstr ""
+msgstr "ค่า Timeout ของการเผยแพร่"
 
 msgid ""
 "How many seconds to allow for sending and the broker delivery "
 "acknowledgement per attempt, after connection setup."
 msgstr ""
+"จะอนุญาตให้ใช้เวลากี่วินาทีในการส่งและ Broker delivery acknowledgement ต่อความพยายาม "
+"1 ครั้ง หลังจากตั้งค่าการเชื่อมต่อแล้ว"
 
 msgid "Connection attempts"
-msgstr ""
+msgstr "จำนวนความพยายามเชื่อมต่อ"
 
 msgid "How many times to try connecting to the broker."
-msgstr ""
+msgstr "จะพยายามเชื่อมต่อกับโบรกเกอร์กี่ครั้ง"
 
-#, fuzzy
-#| msgid "Repository details"
 msgid "Retry delay"
-msgstr "รายละเอียดคลังเก็บ"
+msgstr "หน่วงเวลาลองใหม่"
 
 msgid "How many seconds to wait between connection attempts."
-msgstr ""
+msgstr "จะให้รอระหว่างความพยายามเชื่อมต่อแต่ละครั้งเป็นเวลากี่วินาที"
 
-#, fuzzy
-#| msgid "Hosting translations"
 msgid "Broker connection"
-msgstr "การโฮสต์การแปล"
+msgstr "การเชื่อมต่อโบรกเกอร์"
 
 msgid "Timeouts and retries"
-msgstr ""
+msgstr "หมดเวลาและลองใหม่"
 
 msgid "TLS credentials"
-msgstr ""
+msgstr "ข้อมูลรับรอง TLS"
 
-#, fuzzy
-#| msgid "Project selection"
 msgid "Event selection"
-msgstr "การเลือกโครงการ"
+msgstr "การเลือกเหตุการณ์"
 
-#, fuzzy
-#| msgid "Control characters"
 msgid "Topic prefix can contain only ASCII characters."
-msgstr "อักขระควบคุม"
+msgstr "คำนำหน้าหัวข้อมีได้แค่ตัวอักษร ASCII เท่านั้น"
 
 #, python-format
 msgid "Topic prefix must not exceed %(limit)d characters."
-msgstr ""
+msgstr "คำนำหน้าหัวข้อต้องไม่เกิน %(limit)d ตัวอักษร"
 
 msgid "The SSL certificates are not used without a SSL connection."
 msgstr "ใบรับรอง SSL จะไม่ถูกใช้งานหากไม่มีการเชื่อมต่อ SSL"
@@ -2868,24 +2665,18 @@ msgstr "สร้างไฟล์ MO โดยอัตโนมัติส�
 msgid "Update LINGUAS file"
 msgstr "อัปเดตไฟล์ LINGUAS"
 
-#, fuzzy
-#| msgid "Updates the LINGUAS file when a new translation is added."
 msgid "Updates the LINGUAS file when a translation is added or removed."
-msgstr "อัปเดตไฟล์ LINGUAS เมื่อมีการเพิ่มคำแปลใหม่"
+msgstr "อัปเดตไฟล์ LINGUAS เมื่อมีการเพิ่มหรือลบคำแปล"
 
 msgid "Update ALL_LINGUAS variable in the \"configure\" file"
 msgstr "อัปเดตตัวแปร ALL_LINGUAS ในไฟล์ \"configure\""
 
-#, fuzzy
-#| msgid ""
-#| "Updates the ALL_LINGUAS variable in \"configure\", \"configure.in\" or "
-#| "\"configure.ac\" files, when a new translation is added."
 msgid ""
 "Updates the ALL_LINGUAS variable in \"configure\", \"configure.in\" or "
 "\"configure.ac\" files, when a translation is added or removed."
 msgstr ""
 "อัปเดตตัวแปร ALL_LINGUAS ในไฟล์ \"configure\", \"configure.in\" หรือ "
-"\"configure.ac\" เมื่อมีการเพิ่มคำแปลใหม่"
+"\"configure.ac\" เมื่อมีการเพิ่มหรือลบคำแปล"
 
 msgid "Update PO files to match POT (msgmerge)"
 msgstr "อัปเดตไฟล์ PO ให้ตรงกับ POT (msgmerge)"
@@ -2897,134 +2688,109 @@ msgstr ""
 "อัปเดตไฟล์ PO ทั้งหมด (ตามที่กำหนดค่าไว้ใน \"มาสก์ไฟล์\") ให้ตรงกับไฟล์ POT "
 "(ตามที่กำหนดค่าไว้ใน \"แม่แบบสำหรับคำแปลใหม่\") โดยใช้ msgmerge"
 
-#, fuzzy
-#| msgid "Update PO files to match POT (msgmerge)"
 msgid "Update POT file (xgettext)"
-msgstr "อัปเดตไฟล์ PO ให้ตรงกับ POT (msgmerge)"
+msgstr "อัปเดตไฟล์ POT (xgettext)"
 
 msgid "Updates the gettext template using xgettext on selected source files."
-msgstr ""
+msgstr "อัปเดตเทมเพลต gettext โดยใช้ xgettext ในไฟล์ต้นทางที่เลือก"
 
-#, fuzzy
-#| msgid "Update PO files to match POT (msgmerge)"
 msgid "Update POT file (Meson)"
-msgstr "อัปเดตไฟล์ PO ให้ตรงกับ POT (msgmerge)"
+msgstr "อัปเดตไฟล์ POT (Meson)"
 
-#, fuzzy
-#| msgid "Information"
 msgid "Updates the gettext template using Meson gettext conventions."
-msgstr "ข้อมูล"
+msgstr "อัปเดตเทมเพลต gettext โดยใช้รูปแบบ gettext ของ Meson"
 
 msgid "Update gettext template (Django)"
-msgstr ""
+msgstr "อัปเดตเทมเพลต gettext (Django)"
 
 msgid ""
 "Updates the gettext template using Django's built-in makemessages command."
-msgstr ""
+msgstr "อัปเดตเทมเพลต gettext โดยใช้คำสั่ง makemessages ในตัวของ Django"
 
 msgid "Update POT file (Sphinx)"
-msgstr ""
+msgstr "อัปเดตไฟล์ POT (Sphinx)"
 
 msgid ""
 "Updates the gettext template using Sphinx's gettext builder without loading "
 "project configuration."
 msgstr ""
+"อัปเดตเทมเพลต gettext โดยใช้ตัวสร้าง gettext ของ Sphinx โดยไม่โหลดการกำหนดค่าโครงกา"
+"ร"
 
-#, fuzzy
-#| msgid "A required file is not available."
 msgid "ITS rule file is too large."
-msgstr "ไฟล์ที่จำเป็นไม่พร้อมใช้งาน."
+msgstr "ไฟล์กฎ ITS ใหญ่เกินไป"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "ITS rule file contains too many XPath expressions."
-msgstr "การดูแลระบบ"
+msgstr "ไฟล์กฎ ITS มีนิพจน์ XPath มากเกินไป"
 
 msgid "ITS XPath expression is too long."
-msgstr ""
+msgstr "นิพจน์ XPath ของ ITS ยาวเกินไป"
 
 msgid "Too many ITS rule files."
-msgstr ""
+msgstr "มีไฟล์กฎ ITS มากเกินไป"
 
-#, fuzzy
-#| msgid "No source strings are currently assigned!"
 msgid "ITS rule files are too large."
-msgstr "ไม่มีไฟล์ต้นทางที่ถูกตั้งค่าไว้"
+msgstr "ไฟล์กฎ ITS ใหญ่เกินไป"
 
 msgid "ITS directories must be a list of strings."
-msgstr ""
+msgstr "ไดเรกทอรี ITS ต้องเป็นรายการข้อความ"
 
-#, fuzzy
-#| msgid "Delete"
 msgid "Invalid ITS directory path."
-msgstr "ลบ"
+msgstr "เส้นทางไดเรกทอรี ITS ไม่ถูกต้อง"
 
 msgid "ITS rules must not contain a document type."
-msgstr ""
+msgstr "กฎ ITS ต้องไม่มีชนิดเอกสาร"
 
 msgid "Invalid ITS rule document root."
-msgstr ""
+msgstr "Document Root ของกฎ ITS ไม่ถูกต้อง"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "ITS rule file contains too many elements."
-msgstr "การดูแลระบบ"
+msgstr "ไฟล์กฎ ITS มีองค์ประกอบมากเกินไป"
 
-#, fuzzy
-#| msgid "Unsupported file format."
 msgid "Unsupported ITS rule content."
-msgstr "รูปแบบไฟล์ที่ไม่สนับสนุน"
+msgstr "ไม่รองรับเนื้อหากฎ ITS"
 
-#, fuzzy
-#| msgid "Unsupported file!"
 msgid "Unsupported ITS locating rule."
-msgstr "ไม่รองรับไฟล์นี้!"
+msgstr "ไม่รองรับกฎการหาตำแหน่งของ ITS"
 
 msgid "ITS locating rules require a pattern."
-msgstr ""
+msgstr "กฎการหาตำแหน่งของ ITS ต้องมีรูปแบบ"
 
 msgid "ITS locating rules require a target or a document rule."
-msgstr ""
+msgstr "กฎการหาตำแหน่งของ ITS ต้องมีเป้าหมายหรือกฎเอกสาร"
 
 msgid "ITS document rules require a target."
-msgstr ""
+msgstr "กฎเอกสารของ ITS ต้องมีเป้าหมาย"
 
-#, fuzzy
-#| msgid "Unsupported file format."
 msgid "Unsupported ITS rule namespace."
-msgstr "รูปแบบไฟล์ที่ไม่สนับสนุน"
+msgstr "ไม่รองรับเนมสเปซของกฎ ITS"
 
 msgid "External ITS rule references are not allowed."
-msgstr ""
+msgstr "ไม่อนุญาตให้มีการอ้างอิงกฎ ITS จากภายนอก"
 
 msgid "ITS targets must name a rule in the same directory."
-msgstr ""
+msgstr "เป้าหมาย ITS ต้องระบุชื่อกฎที่อยู่ในไดเรกทอรีเดียวกัน"
 
 msgid "ITS target is missing or is a symbolic link."
-msgstr ""
+msgstr "เป้าหมาย ITS ขาดหายไป หรือเป็น Symbolic Link"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "ITS directories must not contain symbolic links."
-msgstr "การดูแลระบบ"
+msgstr "ไดเรกทอรี ITS ต้องไม่มี Symbolic Link"
 
-#, fuzzy, python-format
-#| msgid "Administration"
+#, python-format
 msgid "ITS directory does not exist: %(path)s"
-msgstr "การดูแลระบบ"
+msgstr "ไดเรกทอรี ITS ไม่มีอยู่จริง: %(path)s"
 
 msgid "ITS rules must be regular files, not symbolic links."
-msgstr ""
+msgstr "กฎ ITS ต้องเป็นไฟล์ทั่วไป ไม่ใช่ Symbolic Link"
 
-#, fuzzy, python-format
-#| msgid "Error in parameter %(field)s: %(error)s"
+#, python-format
 msgid "Invalid ITS rule %(path)s: %(error)s"
-msgstr "ข้อผิดพลาดในพารามิเตอร์ %(field)s: %(error)s"
+msgstr "กฎ ITS %(path)s ไม่ถูกต้อง: %(error)s"
 
-#, fuzzy, python-format
-#| msgid "Failed to parse TMX file!"
+#, python-format
 msgid "Could not parse ITS rule: %(path)s"
-msgstr "ไม่สามารถแยกวิเคราะห์ไฟล์ TMX ได้!"
+msgstr "ไม่สามารถแยกวิเคราะห์กฎ ITS: %(path)s"
 
 msgid "Squash Git commits"
 msgstr "รวม Git Commit (Squash)"
@@ -3032,26 +2798,18 @@ msgstr "รวม Git Commit (Squash)"
 msgid "Squash Git commits prior to pushing changes."
 msgstr "รวม Git Commit ก่อนที่จะ Push การเปลี่ยนแปลง"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "API add-ons must be installed directly on a component."
-msgstr "การดูแลระบบ"
+msgstr "ส่วนเสริม API ต้องติดตั้งบนส่วนประกอบโดยตรง"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "This add-on is already installed on this component."
-msgstr "การดูแลระบบ"
+msgstr "ส่วนเสริมนี้ติดตั้งอยู่บนส่วนประกอบนี้แล้ว"
 
-#, fuzzy
-#| msgid "Administration"
 msgid ""
 "Repository add-ons must be installed on the component owning the repository."
-msgstr "การดูแลระบบ"
+msgstr "ส่วนเสริมคลังโค้ดต้องติดตั้งบนส่วนประกอบที่เป็นเจ้าของคลังโค้ดนั้น"
 
-#, fuzzy
-#| msgid "This add-on executes a script."
 msgid "This add-on cannot be triggered manually."
-msgstr "ส่วนเสริมนี้สั่งทำงานสคริปต์"
+msgstr "ส่วนเสริมนี้ไม่สามารถเรียกด้วยตนเองได้"
 
 msgid "Format the Java properties file"
 msgstr "จัดรูปแบบไฟล์ Java properties"
@@ -3082,26 +2840,20 @@ msgstr ""
 "อัปเดตไฟล์คำแปลทั้งหมดให้ตรงกับไฟล์ฐานภาษาเดียวต้นน้ำ ข้อความที่ไม่ได้ใช้จะถูกลบออก "
 "และข้อความใหม่จะถูกเพิ่มเป็นสำเนาของข้อความต้นฉบับ"
 
-#, fuzzy
-#| msgid "Manage site-wide add-ons"
 msgid "site-wide add-ons"
-msgstr "จัดการส่วนเสริมระดับไซต์"
+msgstr "ส่วนเสริมระดับไซต์"
 
-#, fuzzy
-#| msgid "Repository"
 msgctxt "Add-on scope"
 msgid "Repository"
-msgstr "คลังเก็บ"
+msgstr "คลังโค้ด"
 
 msgctxt "Add-on scope"
 msgid "Component"
-msgstr "คอมโพเนนต์"
+msgstr "ส่วนประกอบ"
 
-#, fuzzy
-#| msgid "Language"
 msgctxt "Add-on scope"
 msgid "Parent category"
-msgstr "ภาษา"
+msgstr "หมวดหมู่แม่"
 
 msgctxt "Add-on scope"
 msgid "Category"
@@ -3113,12 +2865,10 @@ msgstr "โครงการ"
 
 msgctxt "Add-on scope"
 msgid "Site"
-msgstr ""
+msgstr "ไซต์"
 
-#, fuzzy
-#| msgid "Component lists"
 msgid "a component you cannot access"
-msgstr "รายการคอมโพเนนต์"
+msgstr "ส่วนประกอบที่คุณไม่สามารถเข้าถึงได้"
 
 #, python-format
 msgid "Invalid add-on name: ”%s”"
@@ -3131,10 +2881,8 @@ msgstr "ไม่สามารถติดตั้งส่วนเสริ
 msgid "Add-on installed, please review integration instructions."
 msgstr "ติดตั้งส่วนเสริมแล้ว โปรดตรวจสอบคำแนะนำการเชื่อมต่อ"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Add-on run has been scheduled."
-msgstr "การดูแลระบบ"
+msgstr "มีการกำหนดเวลาให้ส่วนเสริมทำงาน"
 
 msgid "Webhook"
 msgstr "เว็บฮุค"
@@ -3174,65 +2922,60 @@ msgstr ""
 "โทเค็นเหล่านี้มีคำนำหน้า `wlp_`"
 
 msgid "Successful response."
-msgstr ""
+msgstr "การตอบกลับสำเร็จ"
 
-#, fuzzy
-#| msgid "The security key was removed."
 msgid "The resource was created."
-msgstr "ลบคีย์ความปลอดภัยแล้ว"
+msgstr "สร้างทรัพยากรแล้ว"
 
 msgid "The request was accepted for asynchronous processing."
-msgstr ""
+msgstr "ตอบรับคำร้องขอสำหรับการประมวลผลแบบอะซิงโครนัสแล้ว"
 
 msgid "Successful response without a response body."
-msgstr ""
+msgstr "การตอบกลับสำเร็จโดยไม่มีเนื้อหาการตอบกลับ"
 
-#, fuzzy
-#| msgid "The authentication provider could not be reached."
 msgid "The request was invalid or could not be parsed."
-msgstr "ไม่สามารถติดต่อผู้ให้บริการยืนยันตัวตนได้"
+msgstr "คำร้องขอไม่ถูกต้องหรือไม่สามารถแยกวิเคราะห์ได้"
 
 msgid "Authentication credentials were missing or invalid."
-msgstr ""
+msgstr "ข้อมูลรับรองสำหรับการยืนยันตัวตนขาดหายไปหรือไม่ถูกต้อง"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The authenticated user does not have permission for this operation."
-msgstr "การดูแลระบบ"
+msgstr "ผู้ใช้ที่ยืนยันตัวตนไม่มีสิทธิ์ในการดำเนินการนี้"
 
 msgid "The requested resource was not found or is not accessible."
-msgstr ""
+msgstr "ไม่พบทรัพยากรที่ร้องขอหรือเข้าถึงไม่ได้"
 
 msgid "The HTTP method is not allowed for this resource."
-msgstr ""
+msgstr "ไม่อนุญาตให้ใช้ HTTP Method นี้ สำหรับทรัพยากรนี้"
 
-#, fuzzy
-#| msgid "The entered token is not valid."
 msgid "The requested response media type is not available."
-msgstr "โทเค็นที่ป้อนไม่ถูกต้อง"
+msgstr "ไม่มีข้อมูล Media Type ของการตอบกลับที่ร้องขอ"
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "The request media type is not supported."
-msgstr "ระบบไม่รองรับการเรียงลำดับที่เลือกไว้"
+msgstr "ไม่รองรับ Media Type ของคำร้องขอ"
 
-#, fuzzy
-#| msgid ".NET resource file"
 msgid "The resource is locked."
-msgstr "ไฟล์ทรัพยากร .NET"
+msgstr "ทรัพยากรถูกล็อกอยู่"
 
 msgid "The API request rate limit was exceeded."
-msgstr ""
+msgstr "เกิน Rate Limit สำหรับคำร้องขอ API แล้ว"
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Parse error occurred"
 msgid "An unexpected server error occurred."
-msgstr "เกิดข้อผิดพลาดในการอ่านโครงสร้างไฟล์"
+msgstr "เกิดข้อผิดพลาดเซิร์ฟเวอร์ที่ไม่คาดคิด"
 
 msgid ""
 "Filter by change action. Repeat this parameter to filter by multiple actions."
 msgstr ""
+"กรองตามการดำเนินการเปลี่ยนแปลง ระบุพารามิเตอร์นี้ซ้ำเพื่อกรองตามการดำเนินการหลายรายการ"
+
+msgid "List changes at or after this ISO 8601 timestamp."
+msgstr "แสดงการเปลี่ยนแปลงที่เกิดขึ้น ณ หรือหลังไทม์แสตมป์ ISO 8601 นี้"
+
+msgid "List changes at or before this ISO 8601 timestamp."
+msgstr "แสดงการเปลี่ยนแปลงที่เกิดขึ้น ณ หรือก่อนไทม์แสตมป์ ISO 8601 นี้"
+
+msgid "Filter by username."
+msgstr "กรองตามชื่อผู้ใช้"
 
 msgid "Allowed number of requests to perform"
 msgstr "จำนวนคำร้องขอที่อนุญาตให้ทำได้"
@@ -3243,58 +2986,45 @@ msgstr "จำนวนคำร้องขอที่เหลือที่
 msgid "Number of seconds until the rate-limit window resets"
 msgstr "จำนวนวินาทีก่อนที่ช่วงเวลาจำกัดอัตรา (rate-limit) จะรีเซ็ต"
 
-#, fuzzy
-#| msgid "Delete"
 msgid "Invalid component path."
-msgstr "ลบ"
+msgstr "เส้นทางส่วนประกอบไม่ถูกต้อง"
 
 msgid "URL slug"
-msgstr ""
+msgstr "URL Slug"
 
 msgid "Name used in URLs and filenames."
-msgstr ""
+msgstr "ชื่อที่ใช้ใน URL และชื่อไฟล์"
 
 msgid "Required for credits, contributor stats, and translator work reports."
 msgstr ""
+"จำเป็นต้องใช้สำหรับการให้เครดิต สถิติของผู้มีส่วนร่วม และรายงานการทำงานของผู้แปล"
 
-#, fuzzy
-#| msgid "Manage users"
 msgid "Invalid workspace."
-msgstr "จัดการผู้ใช้"
+msgstr "พื้นที่ทำงานไม่ถูกต้อง"
 
-#, fuzzy
-#| msgid "Invalid merge request!"
 msgid "Invalid project."
-msgstr "คำขอผสานไม่ถูกต้อง!"
+msgstr "โครงการไม่ถูกต้อง"
 
-#, fuzzy
-#| msgid "Invalid image!"
 msgid "Invalid category."
-msgstr "ภาพไม่ถูกต้อง!"
+msgstr "หมวดหมู่ไม่ถูกต้อง"
 
 msgid "Do not specify a scope on a scoped reports endpoint."
-msgstr ""
+msgstr "ไม่ต้องระบุขอบเขตบน endpoint ของรายงานที่มีขอบเขต"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Choose at most one report scope."
-msgstr "การดูแลระบบ"
+msgstr "ให้เลือกขอบเขตรายงานได้สูงสุดหนึ่งรายการ"
 
 msgid "Start and end timestamps are required."
-msgstr ""
+msgstr "ต้องระบุไทม์แสตมป์เริ่มต้นและสิ้นสุด"
 
-#, fuzzy
-#| msgid "This string has been translated in the past"
 msgid "The report start must be before its end."
-msgstr "สตริงนี้ได้ถูกแปลแล้วในอดีต"
+msgstr "เวลาเริ่มต้นของรายงานต้องอยู่ก่อนเวลาสิ้นสุด"
 
 msgid "Minimum changes can not exceed maximum changes."
-msgstr ""
+msgstr "จำนวนการเปลี่ยนแปลงขั้นต่ำต้องไม่เกินจำนวนการเปลี่ยนแปลงสูงสุด"
 
-#, fuzzy
-#| msgid "Choose commit e-mail from verified addresses."
 msgid "This e-mail address has not been verified."
-msgstr "เลือกส่งอีเมล์จากที่อยู่ของอีเมลที่ได้รับการยืนยันแล้ว."
+msgstr "ที่อยู่อีเมลนี้ยังไม่ได้รับการยืนยัน"
 
 msgid "Scope"
 msgstr "ขอบเขต"
@@ -3330,44 +3060,32 @@ msgstr ""
 msgid "Cannot change this on a built-in team."
 msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีมาให้ในระบบได้"
 
-#, fuzzy
-#| msgid "Cannot change this on a built-in team."
 msgid "Cannot change this on an existing team."
-msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีมาให้ในระบบได้"
+msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีอยู่ได้"
 
 msgid "Choose either a project or a workspace."
-msgstr ""
+msgstr "เลือกโครงการหรือพื้นที่ทำงานอย่างใดอย่างหนึ่ง"
 
-#, fuzzy
-#| msgid "A user with that username already exists."
 msgid "A team with this name already exists in this workspace."
-msgstr "มีผู้ใช้ที่ใช้ชื่อผู้ใช้นั้นอยู่แล้ว"
+msgstr "มีทีมที่ใช้ชื่อนี้ในพื้นที่ทำงานนี้อยู่แล้ว"
 
-#, fuzzy
-#| msgid "Cannot change this on a built-in team."
 msgid "Cannot change this on a scoped team."
-msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีมาให้ในระบบได้"
+msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีขอบเขตได้"
 
-#, fuzzy
-#| msgid "Add new word"
 msgid "Inherit enforced checks from the workspace."
-msgstr "เพิ่มคำใหม่"
+msgstr "สืบทอดการตรวจสอบที่บังคับใช้จากพื้นที่ทำงาน"
 
 msgid "Inherit enforced checks from the project, category or workspace."
-msgstr ""
+msgstr "สืบทอดการตรวจสอบที่บังคับใช้จากโครงการ หมวดหมู่ หรือพื้นที่ทำงาน"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to access this component."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์เข้าถึงส่วนประกอบนี้"
 
-#, fuzzy
-#| msgid "You do not have permission to change project access control."
 msgid "You do not have permission to change restricted access."
-msgstr "คุณไม่มีสิทธิอนุญาตในการเปลี่ยนการควบคุมการเข้าถึงโครงการ"
+msgstr "คุณไม่มีสิทธิ์เปลี่ยนการเข้าถึงจำกัด"
 
 msgid "Commit"
-msgstr "Commit"
+msgstr "ยืนยัน"
 
 msgid "Update"
 msgstr "อัปเดต"
@@ -3399,42 +3117,35 @@ msgstr "บังคับเขียนคำแปลทั้งหมดล
 msgid "Rescan all translation files in the Weblate repository"
 msgstr "สแกนไฟล์คำแปลทั้งหมดในคลังโค้ด Weblate อีกครั้ง"
 
-#, fuzzy
-#| msgid "Versions"
 msgid "Please provide a suggestion"
-msgstr "รุ่น"
+msgstr "โปรดระบุคำแนะนำ"
 
-#, fuzzy
-#| msgid "Number of plurals"
 msgid "Number of plurals does not match"
-msgstr "จำนวนรูปแบบพหูพจน์"
+msgstr "จำนวนรูปแบบพหูพจน์ไม่ตรงกัน"
 
 msgid "Your suggestion is similar to the current translation!"
-msgstr ""
+msgstr "คำแนะนำของคุณดูคล้ายกับคำแปลปัจจุบัน!"
 
 msgid "Translation text too long!"
-msgstr ""
+msgstr "ข้อความคำแปลยาวเกินไป!"
 
 msgid "Your suggestion already exists!"
-msgstr ""
+msgstr "คำแนะนำของคุณมีอยู่แล้ว!"
 
-#, fuzzy
-#| msgid "Per file"
 msgid "Search query"
-msgstr "ต่อไฟล์"
+msgstr "คำค้น"
 
 msgid "Inherit enforced checks from the parent category, project or workspace."
-msgstr ""
+msgstr "สืบทอดการตรวจสอบที่บังคับใช้จากหมวดหมู่ โครงการ หรือพื้นที่ทำงานแม่"
 
 msgid "Weblate's REST API"
 msgstr "REST API ของ Weblate"
 
-#, fuzzy
-#| msgid "Could not authenticate due to invalid session state."
 msgid ""
 "Could not remove the string because another background operation is in "
 "progress. Please try again later."
-msgstr "ไม่สามารถรับรองความถูกต้องได้เนื่องจากมีสถานะเซสชันที่ไม่ถูกต้อง"
+msgstr ""
+"ไม่สามารถลบข้อความได้เนื่องจากมีการดำเนินการเบื้องหลังอยู่ โปรดลองอีกครั้งภายหลัง"
 
 msgid "Could not obtain the lock to perform the operation."
 msgstr "ไม่สามารถล็อกเพื่อดำเนินการได้"
@@ -3449,67 +3160,51 @@ msgstr "ไม่สามารถล็อกคลังโค้ดสำห
 #, python-format
 msgid ""
 "Could not obtain the update lock for component %s to perform the operation."
-msgstr "ไม่สามารถล็อกการอัปเดตสำหรับคอมโพเนนต์ %s เพื่อดำเนินการได้"
+msgstr "ไม่สามารถล็อกการอัปเดตสำหรับส่วนประกอบ %s เพื่อดำเนินการได้"
 
 #, python-format
 msgid ""
 "Could not obtain the %(scope)s lock for %(origin)s to perform the operation."
 msgstr "ไม่สามารถล็อก %(scope)s สำหรับ %(origin)s เพื่อดำเนินการได้"
 
+msgid "This user can not be edited."
+msgstr "ผู้ใช้ไม่สามารถแก้ไขได้."
+
 msgid "Expected an object."
-msgstr ""
+msgstr "คาดหวังอ็อบเจกต์"
 
 msgid "At least one team is required for a project token."
-msgstr ""
+msgstr "ต้องระบุอย่างน้อยหนึ่งทีมสำหรับโทเค็นของโครงการ"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "This role cannot be assigned to this team."
-msgstr "การดูแลระบบ"
+msgstr "บทบาทนี้ไม่สามารถมอบหมายให้กับทีมนี้ได้"
 
-#, fuzzy
-#| msgid "Cannot change this on a built-in team."
 msgid "Cannot change languages on a workspace team."
-msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีมาให้ในระบบได้"
+msgstr "ไม่สามารถเปลี่ยนภาษาในทีมของพื้นที่ทำงานได้"
 
-#, fuzzy
-#| msgid "Cannot change this on a built-in team."
 msgid "Cannot change projects on a scoped team."
-msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีมาให้ในระบบได้"
+msgstr "ไม่สามารถเปลี่ยนโครงการในทีมที่มีขอบเขตได้"
 
-#, fuzzy
-#| msgid "Cannot change this on a built-in team."
 msgid "Cannot change component lists on a scoped team."
-msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีมาให้ในระบบได้"
+msgstr "ไม่สามารถเปลี่ยนรายการส่วนประกอบในทีมที่มีขอบเขตได้"
 
-#, fuzzy
-#| msgid "Cannot change this on a built-in team."
 msgid "Cannot change components on a workspace team."
-msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีมาให้ในระบบได้"
+msgstr "ไม่สามารถเปลี่ยนส่วนประกอบในทีมของพื้นที่ทำงานได้"
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Repository operation failed"
 msgid "Report generation scheduled."
-msgstr "การทำงานของคลังโค้ดล้มเหลว"
+msgstr "กำหนดเวลาสร้างรายงานแล้ว"
 
 msgid "Specify a workspace when multiple workspaces can be used."
-msgstr ""
+msgstr "ระบุพื้นที่ทำงานเมื่อสามารถใช้พื้นที่ทำงานหลายพื้นที่ได้"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to approve strings."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์อนุมัติข้อความ"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "This string seems to already exist."
-msgstr "การดูแลระบบ"
+msgstr "ดูเหมือนว่าข้อความนี้จะมีอยู่แล้ว"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Automatic translation in progress"
-msgstr "การดูแลระบบ"
+msgstr "อยู่ระหว่างแปลอัตโนมัติ"
 
 msgid "Category"
 msgstr "หมวดหมู่"
@@ -3525,20 +3220,20 @@ msgid ""
 "changes, Manage reports, and access-management permissions. Permissions from "
 "all assigned roles are additive."
 msgstr ""
+"ตัวตนของผู้มีส่วนร่วม จะถูกเปิดเผยโดยสิทธิ์ในการดูตัวตนของผู้มีส่วนร่วม ดาวน์โหลดการเปลี่ยนแปลง จัด"
+"การรายงาน รวมถึงการจัดการสิทธิ์การเข้าถึง ทั้งนี้ สิทธิ์จากทุกบทบาทที่ได้รับมอบหมายจะถูกนำมารวมกัน"
 
 msgid "Built-in"
-msgstr ""
+msgstr "มีในตัว"
 
-#, fuzzy
-#| msgid "Custom"
 msgid "Customized"
 msgstr "กำหนดเอง"
 
 msgid "Reset built-in roles to defaults"
-msgstr ""
+msgstr "รีเซ็ตบทบาทที่มีในตัวเป็นค่าเริ่มต้น"
 
 msgid "Built-in role permissions reset."
-msgstr ""
+msgstr "รีเซ็ตสิทธิ์ของบทบาทที่มีในตัวแล้ว"
 
 msgid "Personal info"
 msgstr "ข้อมูลส่วนตัว"
@@ -3553,16 +3248,14 @@ msgid "Important dates"
 msgstr "วันที่สำคัญ"
 
 msgid "This is not used when a component list is selected."
-msgstr "รายการนี้จะไม่ถูกใช้เมื่อมีการเลือกรายการคอมโพเนนต์"
+msgstr "รายการนี้จะไม่ถูกใช้เมื่อมีการเลือกรายการส่วนประกอบ"
 
 msgid "This is not used when a component is selected."
-msgstr "รายการนี้จะไม่ถูกใช้เมื่อมีการเลือกคอมโพเนนต์"
+msgstr "รายการนี้จะไม่ถูกใช้เมื่อมีการเลือกส่วนประกอบ"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Contributor agreement"
 msgid "View contributor identities"
-msgstr "ข้อตกลงสำหรับผู้มีส่วนร่วม"
+msgstr "ดูตัวตนของผู้มีส่วนร่วม"
 
 #. Translators: Permission name
 msgid "Download changes"
@@ -3582,11 +3275,11 @@ msgstr "ทำเครื่องหมายความคิดเห็น
 
 #. Translators: Permission name
 msgid "Edit component settings"
-msgstr "แก้ไขการตั้งค่าคอมโพเนนต์"
+msgstr "แก้ไขการตั้งค่าส่วนประกอบ"
 
 #. Translators: Permission name
 msgid "Lock component, preventing translations"
-msgstr "ล็อกคอมโพเนนต์เพื่อป้องกันการแปล"
+msgstr "ล็อกส่วนประกอบเพื่อป้องกันการแปล"
 
 #. Translators: Permission name
 msgid "Add glossary entry"
@@ -3629,11 +3322,8 @@ msgid "Manage project access"
 msgstr "จัดการสิทธิ์การเข้าถึงโครงการ"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Manage repository"
 msgid "Manage reports"
-msgstr "จัดการคลังโค้ด"
+msgstr "จัดการรายงาน"
 
 #. Translators: Permission name
 msgid "Add screenshot"
@@ -3737,7 +3427,7 @@ msgstr "เข้าถึงคลังโค้ดภายใน"
 
 #. Translators: Permission name
 msgid "Commit changes to the internal repository"
-msgstr "Commit การเปลี่ยนแปลงไปยังคลังโค้ดภายใน"
+msgstr "ยืนยันการเปลี่ยนแปลงไปยังคลังโค้ดภายใน"
 
 #. Translators: Permission name
 msgid "Push change from the internal repository"
@@ -3760,66 +3450,48 @@ msgid "Post announcements"
 msgstr "โพสต์ประกาศ"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "New announcement"
 msgid "Delete announcements"
-msgstr "ประกาศใหม่"
+msgstr "ลบประกาศ"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Edit source strings"
 msgid "Edit workspace settings"
-msgstr "แก้ไขข้อความต้นฉบับ"
+msgstr "แก้ไขการตั้งค่าพื้นที่ทำงาน"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Language"
 msgid "Add projects to workspace"
-msgstr "ภาษา"
+msgstr "เพิ่มโครงการไปยังพื้นที่ทำงาน"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Manage project access"
 msgid "Manage workspace access"
-msgstr "จัดการสิทธิ์การเข้าถึงโครงการ"
+msgstr "จัดการสิทธิ์การเข้าถึงพื้นที่ทำงาน"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Browse all languages"
 msgid "Browse users"
-msgstr "เรียกดูภาษาทั้งหมด"
+msgstr "เรียกดูผู้ใช้"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Current user identities"
 msgid "Search resource contributors"
-msgstr "ข้อมูลเฉพาะตัวของผู้ใช้ปัจจุบัน"
+msgstr "ค้นหาผู้มีส่วนร่วมในทรัพยากร"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "User profile"
 msgid "View user profiles"
-msgstr "โปรไฟล์ผู้ใช้"
+msgstr "ดูโปรไฟล์ผู้ใช้"
 
 #. Translators: Permission name
 msgid "Use management interface"
 msgstr "ใช้อินเทอร์เฟซการจัดการ"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Weblate configuration"
 msgid "Manage site configuration"
-msgstr "การกำหนดค่า Weblate"
+msgstr "จัดการการกำหนดค่าไซต์"
 
 #. Translators: Permission name
 msgid "Add new projects"
 msgstr "เพิ่มโครงการใหม่"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Add new word"
 msgid "Add new workspaces"
-msgstr "เพิ่มคำใหม่"
+msgstr "เพิ่มพื้นที่ทำงานใหม่"
 
 #. Translators: Permission name
 msgid "Add language definitions"
@@ -3862,14 +3534,12 @@ msgid "Manage translation memory"
 msgstr "จัดการคลังคำแปลเดิม"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Use machine translation services"
 msgid "Manage translation services"
-msgstr "ใช้บริการแปลด้วยเครื่อง"
+msgstr "จัดการบริการแปล"
 
 #. Translators: Permission name
 msgid "Manage component lists"
-msgstr "จัดการรายการคอมโพเนนต์"
+msgstr "จัดการรายการส่วนประกอบ"
 
 #. Translators: Permission name
 msgid "Manage billing"
@@ -3879,17 +3549,13 @@ msgstr "จัดการการเรียกเก็บเงิน"
 msgid "Manage site-wide add-ons"
 msgstr "จัดการส่วนเสริมระดับไซต์"
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgctxt "Access-control role"
 msgid "Discover users"
-msgstr "ค้นพบ Weblate"
+msgstr "ค้นพบผู้ใช้"
 
-#, fuzzy
-#| msgid "User profile"
 msgctxt "Access-control role"
 msgid "View user profiles"
-msgstr "โปรไฟล์ผู้ใช้"
+msgstr "ดูโปรไฟล์ผู้ใช้"
 
 msgctxt "Access-control role"
 msgid "Administration"
@@ -3951,17 +3617,13 @@ msgctxt "Access-control role"
 msgid "Manage repository"
 msgstr "จัดการคลังโค้ด"
 
-#, fuzzy
-#| msgid "Administration"
 msgctxt "Access-control role"
 msgid "Workspace administration"
-msgstr "การดูแลระบบ"
+msgstr "การบริหารจัดการพื้นที่ทำงาน"
 
-#, fuzzy
-#| msgid "Add new projects"
 msgctxt "Access-control role"
 msgid "Add workspace projects"
-msgstr "เพิ่มโครงการใหม่"
+msgstr "เพิ่มโครงการสำหรับพื้นที่ทำงาน"
 
 msgctxt "Access-control role"
 msgid "Add new projects"
@@ -4037,46 +3699,41 @@ msgstr "VCS"
 
 #, python-format
 msgid "%(details)s; and %(count)d more"
-msgstr ""
+msgstr "%(details)s และอีก %(count)d"
 
 msgid "User invitation e-mail was sent."
 msgstr "ส่งอีเมลเชิญผู้ใช้แล้ว"
 
-#, fuzzy
-#| msgid "IP address"
 msgid "E-mail addresses"
-msgstr "ที่อยู่ IP"
+msgstr "ที่อยู่อีเมล"
 
 msgid "Enter one or more e-mail addresses separated by whitespace."
-msgstr ""
+msgstr "ป้อนที่อยู่อีเมลอย่างน้อยหนึ่งรายการโดยคั่นด้วยช่องว่าง"
 
 #, python-format
 msgid "%(email)s: duplicate address in the submission"
-msgstr ""
+msgstr "%(email)s: ที่อยู่ซ้ำในข้อมูลที่ส่งเข้ามา"
 
 #, python-format
 msgid "%(email)s: %(error)s"
-msgstr ""
+msgstr "%(email)s: %(error)s"
 
 #, python-format
 msgid "%(email)s: pending invitation already exists"
-msgstr ""
+msgstr "%(email)s: มีคำเชิญที่รอดำเนินการอยู่แล้ว"
 
-#, fuzzy, python-format
-#| msgid "User invitation e-mail was sent."
+#, python-format
 msgid "%(count)d invitation e-mail was sent."
 msgid_plural "%(count)d invitation e-mails were sent."
-msgstr[0] "ส่งอีเมลเชิญผู้ใช้แล้ว"
+msgstr[0] "ส่งอีเมลเชิญ %(count)d รายการแล้ว"
 
 #, python-format
 msgid "Skipped %(count)d address: %(details)s"
 msgid_plural "Skipped %(count)d addresses: %(details)s"
-msgstr[0] ""
+msgstr[0] "ข้ามที่อยู่ %(count)d รายการ: %(details)s"
 
-#, fuzzy
-#| msgid "User invitation was removed."
 msgid "No invitations were created."
-msgstr "ลบคำเชิญผู้ใช้แล้ว"
+msgstr "ไม่มีการสร้างคำเชิญใด ๆ"
 
 msgid "Superuser status"
 msgstr "สถานะ Superuser"
@@ -4091,6 +3748,8 @@ msgid ""
 "Grants access to all languages, including ones added in the future. Turn off "
 "to choose individual languages below."
 msgstr ""
+"ให้สิทธิ์การเข้าถึงสำหรับภาษาทั้งหมด รวมถึงภาษาที่จะเพิ่มเข้ามาในอนาคต ปิดเพื่อเลือกทีละภาษาด้านล่า"
+"ง"
 
 #, python-format
 msgid "%s (site-wide permission)"
@@ -4104,17 +3763,21 @@ msgstr "เลือกสิทธิ์ที่จะมอบให้กั
 
 msgid ""
 "Remove the component from project teams before moving it to another project."
-msgstr ""
+msgstr "โปรดลบส่วนประกอบออกจากทีมของโครงการก่อนที่จะย้ายไปยังโครงการอื่น"
 
 msgid ""
 "Remove the component from its teams before deleting it. Deleting the last "
 "assigned component would expand the team's access."
 msgstr ""
+"โปรดลบส่วนประกอบออกจากทีมที่ใช้งานอยู่ก่อนทำการลบ การลบส่วนประกอบสุดท้ายที่มอบหมายไว้จะทำให้"
+"สิทธิ์การเข้าถึงของทีมขยายวงกว้างขึ้น"
 
 msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
 msgstr ""
+"โปรดลบรายการส่วนประกอบออกจากทีมที่ใช้งานอยู่ก่อนทำการลบ การลบรายการส่วนประกอบสุดท้ายที่มอบ"
+"หมายไว้จะทำให้สิทธิ์การเข้าถึงของทีมขยายวงกว้างขึ้น"
 
 msgid "Roles"
 msgstr "บทบาท"
@@ -4138,19 +3801,19 @@ msgid "All protected projects"
 msgstr "โครงการที่ได้รับการป้องกันทั้งหมด"
 
 msgid "From component list"
-msgstr "จากรายการคอมโพเนนต์"
+msgstr "จากรายการส่วนประกอบ"
 
 msgid "Projects"
 msgstr "โครงการ"
 
 msgid "Components"
-msgstr "คอมโพเนนต์"
+msgstr "ส่วนประกอบ"
 
 msgid "Empty selection grants access to all components in project scope."
-msgstr "การไม่เลือกอะไรเลยจะเป็นการให้สิทธิ์เข้าถึงทุกคอมโพเนนต์ในขอบเขตโครงการ"
+msgstr "การไม่เลือกอะไรเลยจะเป็นการให้สิทธิ์เข้าถึงทุกส่วนประกอบในขอบเขตโครงการ"
 
 msgid "Component lists"
-msgstr "รายการคอมโพเนนต์"
+msgstr "รายการส่วนประกอบ"
 
 msgid "Language selection"
 msgstr "การเลือกภาษา"
@@ -4175,11 +3838,10 @@ msgstr "กำหนดให้ผู้ใช้ต้องตั้งค่
 
 msgid "Team can be scoped either to a project or to a workspace."
 msgstr ""
+"ทีมสามารถกำหนดขอบเขตให้อยู่เฉพาะในระดับโครงการ หรือครอบคลุมทั้งพื้นที่ทำงานก็ได้"
 
-#, fuzzy
-#| msgid "A user with that username already exists."
 msgid "A team with this name already exists in this project."
-msgstr "มีผู้ใช้ที่ใช้ชื่อผู้ใช้นั้นอยู่แล้ว"
+msgstr "มีทีมที่ใช้ชื่อนี้อยู่แล้วในโครงการนี้"
 
 #, fuzzy
 #| msgid "Languages"
@@ -4193,10 +3855,9 @@ msgid ""
 "additional limit."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Enter a valid e-mail address."
+#, python-format
 msgid "Internal bot e-mail address is too long: %s"
-msgstr "ป้อนที่อยู่อีเมลที่ถูกต้อง"
+msgstr "ที่อยู่อีเมลบอตภายในยาวเกินไป: %s"
 
 msgid ""
 "Username may only contain letters, numbers or the following characters: @ . "
@@ -4259,35 +3920,31 @@ msgstr "แนะนำชื่อผู้ใช้ให้ผู้ใช้
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "แนะนำชื่อ-นามสกุลให้ผู้ใช้ สามารถเปลี่ยนได้ในภายหลัง"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to edit glossary entries."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์แก้ไขรายการอภิธานศัพท์"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to add glossary entries."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์เพิ่มรายการอภิธานศัพท์"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to delete glossary entries."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์ลบรายการอภิธานศัพท์"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to upload glossary entries."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์อัปโหลดรายการอภิธานศัพท์"
 
 msgid ""
 "Only privileged users can edit strings directly in this language because of "
 "its translation workflow. Add a suggestion instead."
 msgstr ""
+"เฉพาะผู้ใช้ที่มีสิทธิ์เท่านั้นที่สามารถแก้ไขข้อความในภาษานี้ได้โดยตรงเนื่องจากขั้นตอนในการแปล โปรดเพิ่"
+"มคำแนะนำแทน"
 
 msgid ""
 "Only privileged users can edit strings directly in this language because of "
 "its translation workflow. Ask a project administrator for access."
 msgstr ""
+"เฉพาะผู้ใช้ที่มีสิทธิ์เท่านั้นที่สามารถแก้ไขข้อความในภาษานี้ได้โดยตรงเนื่องจากขั้นตอนในการแปล โปรดติด"
+"ต่อผู้ดูแลโครงการเพื่อขอสิทธิ์เข้าถึง"
 
 msgid "Can not perform this operation without an e-mail address."
 msgstr "ไม่สามารถดำเนินการนี้ได้หากไม่มีที่อยู่อีเมล"
@@ -4308,33 +3965,23 @@ msgstr "การมีส่วนร่วมในคำแปลนี้ต
 msgid "Sign in to save translations."
 msgstr "เข้าสู่ระบบเพื่อบันทึกคำแปล"
 
-#, fuzzy
-#| msgid "Administration"
 msgid ""
 "You do not have permission to approve translations in this restricted "
 "component."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์อนุมัติคำแปลในส่วนประกอบที่ถูกจำกัดนี้"
 
-#, fuzzy
-#| msgid "Administration"
 msgid ""
 "You do not have permission to save translations in this restricted component."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์บันทึกคำแปลในส่วนประกอบที่ถูกจำกัดนี้"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to approve translations."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์อนุมัติคำแปล"
 
-#, fuzzy
-#| msgid "You don't have permission to start a new translation"
 msgid "You do not have permission to save translations in this project."
-msgstr "คุณไม่มีสิทธิ์เริ่มการแปลใหม่"
+msgstr "คุณไม่มีสิทธิ์บันทึกคำแปลในโครงการนี้"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to edit source strings."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์แก้ไขข้อความต้นฉบับ"
 
 msgid "Suggestion voting is disabled."
 msgstr "การโหวตคำแนะนำถูกปิดใช้งาน"
@@ -4343,6 +3990,7 @@ msgid ""
 "This translation is configured for suggestion voting. Add a suggestion "
 "instead of saving a direct translation."
 msgstr ""
+"คำแปลนี้ถูกกำหนดค่าสำหรับการโหวตคำแนะนำ ให้เพิ่มคำแนะนำแทนที่จะบันทึกคำแปลโดยตรง"
 
 msgid "Pay the bills to unlock this project."
 msgstr "ชำระเงินเพื่อปลดล็อกโครงการนี้"
@@ -4376,40 +4024,34 @@ msgid "Add the string to the source language instead."
 msgstr "เพิ่มข้อความลงในภาษาต้นทางแทน"
 
 msgid "Adding strings is disabled in the component configuration."
-msgstr "การเพิ่มข้อความถูกปิดใช้งานในการกำหนดค่าคอมโพเนนต์"
+msgstr "การเพิ่มข้อความถูกปิดใช้งานในการกำหนดค่าส่วนประกอบ"
 
-#, fuzzy
-#| msgid "Adding strings is disabled in the component configuration."
 msgid "Editing source strings is disabled in the component configuration."
-msgstr "การเพิ่มข้อความถูกปิดใช้งานในการกำหนดค่าคอมโพเนนต์"
+msgstr "การแก้ไขข้อความถูกปิดใช้งานในการกำหนดค่าส่วนประกอบ"
 
 msgid "The file format does not support this."
 msgstr "รูปแบบไฟล์ไม่รองรับการทำงานนี้"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You do not have permission to edit this glossary."
-msgstr "การดูแลระบบ"
+msgstr "คุณไม่มีสิทธิ์แก้ไขอภิธานศัพท์"
 
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr "ไม่สามารถลบคำแปลศัพท์บัญญัติได้ ให้ลบข้อความต้นฉบับแทน"
 
 msgid "Adding new translations is turned off in the component configuration."
-msgstr "การเพิ่มคำแปลใหม่ถูกปิดใช้งานในการกำหนดค่าคอมโพเนนต์"
+msgstr "การเพิ่มคำแปลใหม่ถูกปิดใช้งานในการกำหนดค่าส่วนประกอบ"
 
 msgid "This component is currently locked."
-msgstr "คอมโพเนนต์นี้ถูกล็อกอยู่ในขณะนี้"
+msgstr "ส่วนประกอบนี้ถูกล็อกอยู่ในขณะนี้"
 
 msgid ""
 "Suggestions are turned off for this language. Ask a project administrator to "
 "enable them."
-msgstr ""
+msgstr "คำแนะนำถูกปิดไว้สำหรับภาษานี้ ให้ติดต่อผู้ดูแลโครงการเพื่อเปิดใช้งาน"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "You need to log in to upload translations."
-msgstr "การดูแลระบบ"
+msgstr "คุณต้องเข้าสู่ระบบเพื่ออัปโหลดคำแปล"
 
 msgid "The file format does not support updating source strings."
 msgstr "รูปแบบไฟล์ไม่รองรับการอัปเดตข้อความต้นฉบับ"
@@ -4418,44 +4060,42 @@ msgid ""
 "Create the component and grant yourself explicit access before enabling "
 "restricted access."
 msgstr ""
+"โปรดสร้างส่วนประกอบและให้สิทธิ์เข้าถึงโดยตรงกับคุณเอง ก่อนที่จะเปิดใช้งานการเข้าถึงจำกัด"
 
 msgid "The billing plan does not allow private access control."
-msgstr ""
+msgstr "แผนการเรียกเก็บเงินนี้ไม่อนุญาตให้ตั้งค่าการควบคุมการเข้าถึงแบบส่วนตัว"
 
 msgid ""
 "You need explicit access to this component before enabling restricted "
 "access; otherwise, you would lock yourself out."
 msgstr ""
+"คุณต้องมีสิทธิ์เข้าถึงโดยตรงสำหรับส่วนประกอบนี้ก่อนที่จะเปิดใช้งานการเข้าถึงจำกัด มิฉะนั้น คุณจะล็อกตัว"
+"เองไม่ให้เข้าถึงได้"
 
 msgid "Blocked users cannot be granted project administration rights."
-msgstr ""
+msgstr "ไม่สามารถให้สิทธิ์ผู้ดูแลโครงการแก่ผู้ใช้ที่ถูกบล็อกได้"
 
 #, python-format
 msgid ""
 "Team %(name)s was renamed to %(new_name)s because its name was already in "
 "use."
 msgstr ""
+"ทีม %(name)s ถูกเปลี่ยนชื่อเป็น %(new_name)s เนื่องจากชื่อนั้นถูกใช้ไปแล้ว"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The anonymous user can not be assigned to teams."
-msgstr "การดูแลระบบ"
+msgstr "ผู้ใช้ที่ไม่ระบุตัวตนไม่สามารถมอบหมายให้กับทีมได้"
 
 msgid "Inactive users can not be assigned to teams."
-msgstr ""
+msgstr "ผู้ใช้ที่ไม่ได้ใช้งานไม่สามารถมอบหมายให้กับทีมได้"
 
 msgid "Project tokens can not be assigned to teams here."
-msgstr ""
+msgstr "โปรเจกต์โทเค็นไม่สามารถมอบหมายให้กับทีมที่นี่ได้"
 
-#, fuzzy
-#| msgid "Audit log"
 msgid "Team audit log"
-msgstr "บันทึกการตรวจสอบ"
+msgstr "บันทึกการตรวจสอบทีม"
 
-#, fuzzy
-#| msgid "Administrators"
 msgid "Team audit entry"
-msgstr "ผู้ดูแลระบบ"
+msgstr "รายการการตรวจสอบทีม"
 
 msgid "Cannot remove built-in team!"
 msgstr "ไม่สามารถลบทีมที่มีมาให้ในระบบได้!"
@@ -4463,88 +4103,66 @@ msgstr "ไม่สามารถลบทีมที่มีมาให้
 msgid "User invitation was removed."
 msgstr "ลบคำเชิญผู้ใช้แล้ว"
 
-#, fuzzy
-#| msgid "User invitation was removed."
 msgid "This invitation was already accepted or removed."
-msgstr "ลบคำเชิญผู้ใช้แล้ว"
+msgstr "คำเชิญนี้ถูกตอบรับหรือลบไปแล้ว"
 
 msgid "Remove the project block before accepting this invitation."
-msgstr ""
+msgstr "ให้เอาการบล็อกโครงการออกก่อนที่จะตอบรับคำเชิญนี้"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
 msgstr "ตอบรับคำเชิญเข้าร่วมทีม %s แล้ว"
 
-#, fuzzy
-#| msgid "Automatic detection"
 msgid "Automation"
-msgstr "การตรวจหาอัตโนมัติ"
+msgstr "ระบบอัตโนมัติ"
 
 msgid "Runs ordered translation operations with conditions and branches."
-msgstr ""
+msgstr "ดำเนินการแปลตามลำดับขั้นตอน โดยมีเงื่อนไขและการแยกแขนง"
 
-#, fuzzy
-#| msgid "Information"
 msgid "Select a component for this automation."
-msgstr "ข้อมูล"
+msgstr "เลือกส่วนประกอบสำหรับระบบอัตโนมัตินี้"
 
-#, fuzzy
-#| msgid "This component is currently locked."
 msgid "The component is outside this add-on's scope or is incompatible."
-msgstr "คอมโพเนนต์นี้ถูกล็อกอยู่ในขณะนี้"
+msgstr "ส่วนประกอบอยู่นอกขอบเขตของส่วนเสริมนี้หรือใช้ร่วมกันไม่ได้"
 
-#, fuzzy
-#| msgid "Browse all changes for user"
 msgid "Select a change for this automation."
-msgstr "เรียกดูการเปลี่ยนแปลงทั้งหมดสำหรับผู้ใช้"
+msgstr "เลือกการเปลี่ยนแปลงสำหรับระบบอัตโนมัตินี้"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The change does not belong to this component."
-msgstr "การดูแลระบบ"
+msgstr "การเปลี่ยนแปลงไม่ได้เป็นของส่วนประกอบนี้"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "The change event does not match this automation's triggers."
-msgstr "การดูแลระบบ"
+msgstr "เหตุการณ์การเปลี่ยนแปลงไม่ตรงกับตัวกระตุ้นของระบบอัตโนมัตินี้"
 
-#, fuzzy
-#| msgid "Avoid years that are associated with you."
 msgid "Trigger scope requires a change with a string."
-msgstr "หลีกเลี่ยงการใช้หมายเลขปีต่างๆ ที่เกี่ยวข้องกับคุณ"
+msgstr "ขอบเขตตัวกระตุ้นต้องมีการเปลี่ยนแปลงด้วยข้อความ"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Automation nesting is too deep."
-msgstr "การดูแลระบบ"
+msgstr "การซ้อนคำสั่งอัตโนมัติลึกเกินไป"
 
 msgid "Automation definitions cannot exceed 64 KiB."
-msgstr ""
+msgstr "ข้อกำหนดของระบบอัตโนมัติต้องมีขนาดไม่เกิน 64 KiB"
 
 #, python-format
 msgid "%(path)s: Unknown change event “%(event)s”. Valid events: %(choices)s"
 msgstr ""
+"%(path)s: ไม่รู้จักเหตุการณ์การเปลี่ยนแปลง “%(event)s” เหตุการณ์ที่ถูกต้อง: %(choices)s"
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "YAML aliases and tags are not supported."
-msgstr "ระบบไม่รองรับการเรียงลำดับที่เลือกไว้"
+msgstr "ไม่รองรับการใช้งาน Alias และ Tag ใน YAML"
 
-#, fuzzy
-#| msgid "Automatic translation"
 msgid "Automation keys must be strings."
-msgstr "การแปลแบบอัตโนมัติ"
+msgstr "คีย์สำหรับระบบอัตโนมัติต้องเป็นข้อความ"
 
 msgid "Invalid automation YAML or JSON."
-msgstr ""
+msgstr "รูปแบบ YAML หรือ JSON สำหรับระบบอัตโนมัติไม่ถูกต้อง"
 
-#, fuzzy, python-format
-#| msgid "Error in parameter %(field)s: %(error)s"
+#, python-format
 msgid "%(path)s: %(error)s"
-msgstr "ข้อผิดพลาดในพารามิเตอร์ %(field)s: %(error)s"
+msgstr "%(path)s: %(error)s"
 
 msgid "Automation exceeds 100 nodes or eight nesting levels."
-msgstr ""
+msgstr "ระบบอัตโนมัติมีจำนวนโหนดเกิน 100 โหนด หรือมีการซ้อนทับกันเกิน 8 ระดับ"
 
 msgid "Automation action IDs must be unique."
 msgstr ""
@@ -4682,25 +4300,17 @@ msgstr ""
 msgid "Bulk editing"
 msgstr "การแก้ไขจำนวนมาก"
 
-#, fuzzy
-#| msgid "Component name"
 msgid "Component update"
-msgstr "ชื่อคอมโพเนนต์"
+msgstr "การอัปเดตส่วนประกอบ"
 
-#, fuzzy
-#| msgid "Past due date"
 msgid "Repository update"
-msgstr "วันครบกำหนด"
+msgstr "การอัปเดตคลังโค้ด"
 
-#, fuzzy
-#| msgid "Repository changes"
 msgid "Repository commit"
-msgstr "การเปลี่ยนแปลงคลังเก็บ"
+msgstr "การยืนยันคลังโค้ด"
 
-#, fuzzy
-#| msgid "Repository status"
 msgid "Repository push"
-msgstr "สถานะคลังเก็บ"
+msgstr "การ Push คลังโค้ด"
 
 msgid "Manual run"
 msgstr ""
@@ -4803,22 +4413,19 @@ msgstr "โปรดอธิบายโครงการและความ
 msgid "Billing plan"
 msgstr "แผนการเรียกเก็บเงิน"
 
-#, fuzzy
-#| msgid "Started trial period."
 msgid "Reset trial period"
-msgstr "เริ่มช่วงทดลองใช้งานแล้ว"
+msgstr "รีเซ็ตช่วงทดลองใช้งาน"
 
 msgid ""
 "Set this billing to the regular trial period and clear scheduled removal."
 msgstr ""
+"ตั้งค่าการเรียกเก็บเงินนี้เป็นช่วงทดลองใช้งานปกติ และยกเลิกการลบตามกำหนดเวลา"
 
 msgid "No valid billing found or limit exceeded."
-msgstr ""
+msgstr "ไม่พบข้อมูลการเรียกเก็บเงินที่ถูกต้อง หรือใช้งานเกินวงเงินที่กำหนด"
 
-#, fuzzy
-#| msgid "Customize the component name"
 msgid "Customer name"
-msgstr "กำหนดชื่อคอมโพเนนต์เอง"
+msgstr "ชื่อลูกค้า"
 
 msgid "Trial"
 msgstr "ทดลองใช้งาน"
@@ -4841,43 +4448,35 @@ msgstr "ชำระเงินแล้ว"
 msgid "In limits"
 msgstr "อยู่ในขีดจำกัด"
 
-#, fuzzy
-#| msgid "Terminate recurring payment"
 msgid "Inactive recurring payment notification"
-msgstr "สิ้นสุดการชำระเงินตามระยะเวลาที่กำหนด"
+msgstr "การแจ้งเตือนการชำระเงินตามรอบเวลาที่ไม่เคลื่อนไหว"
 
 msgid "Latest upstream commit"
-msgstr ""
+msgstr "Commit ล่าสุดจากต้นน้ำ"
 
-#, fuzzy
-#| msgid "Commit pending changes"
 msgid "Oldest pending Weblate change"
-msgstr "ส่งการเปลี่ยนแปลงที่รอค้างอยู่"
+msgstr "การเปลี่ยนแปลงใน Weblate ที่รอค้างอยู่ซึ่งเก่าที่สุด"
 
-#, fuzzy
-#| msgid "Repository changes"
 msgid "Repository changes alert"
-msgstr "การเปลี่ยนแปลงคลังเก็บ"
+msgstr "การแจ้งเตือนการเปลี่ยนแปลงคลังโค้ด"
 
 msgid "Push failure alert"
-msgstr ""
+msgstr "การแจ้งเตือน Push ไม่สำเร็จ"
 
-#, fuzzy
-#| msgid "Terminate recurring payment"
 msgid "Scheduled recurring payment disablement"
-msgstr "สิ้นสุดการชำระเงินตามระยะเวลาที่กำหนด"
+msgstr "การยกเลิกการชำระเงินตามรอบเวลาที่ตั้งไว้"
 
 msgid "Billing workspace can not be changed."
-msgstr ""
+msgstr "ไม่สามารถเปลี่ยนพื้นที่ทำงานที่จะเรียกเก็บเงินได้"
 
 msgid "Billing needs to be saved before assigning projects."
-msgstr ""
+msgstr "ต้องบันทึกข้อมูลการเรียกเก็บเงินก่อนผูกกับโครงการ"
 
 msgid "Project already belongs to another workspace."
-msgstr ""
+msgstr "โครงการเป็นของพื้นที่ทำงานอื่นไปแล้ว"
 
 msgid "Project needs to be saved before assigning it to billing."
-msgstr ""
+msgstr "ต้องบันทึกโครงการก่อนผูกกับบัญชีเรียกเก็บเงิน"
 
 msgid "Changes in last month"
 msgstr "การเปลี่ยนแปลงในเดือนที่แล้ว"
@@ -4918,10 +4517,10 @@ msgstr "อนุญาตเฉพาะโครงการสาธารณ
 #, python-format
 msgid "Contains %d component"
 msgid_plural "Contains %d components"
-msgstr[0] "มี %d คอมโพเนนต์"
+msgstr[0] "มี %d ส่วนประกอบ"
 
 msgid "Restricted components are not allowed by this billing plan."
-msgstr ""
+msgstr "ไม่อนุญาตให้ใช้ส่วนประกอบที่ถูกจำกัดภายใต้แผนการเรียกเก็บเงินนี้"
 
 msgid "Missing license"
 msgstr "ไม่มีใบอนุญาต"
@@ -4935,49 +4534,38 @@ msgstr "การเรียกเก็บเงิน"
 msgid "Billing event"
 msgstr "เหตุการณ์การเรียกเก็บเงิน"
 
-#, fuzzy
-#| msgid "Delete"
-msgid "Project has no components."
-msgstr "ลบ"
+msgid "Workspace has no components."
+msgstr "พื้นที่ทำงานไม่มีส่วนประกอบ"
 
-#, fuzzy
-#| msgid "Monthly"
 msgid "monthly"
 msgstr "รายเดือน"
 
 msgid "yearly"
-msgstr ""
+msgstr "รายปี"
 
-#, fuzzy
-#| msgctxt "Plural type"
-#| msgid "Unknown"
 msgid "unknown period"
-msgstr "ไม่รู้จัก"
+msgstr "ไม่ทราบระยะเวลา"
 
-#, fuzzy
-#| msgid "E-mail changed from {old} to {new}."
 msgid "Changed from \"{}\" to \"{}\"."
-msgstr "เปลี่ยนอีเมลจาก {old} เป็น {new}"
+msgstr "เปลี่ยนจาก \"{}\" เป็น \"{}\" แล้ว"
 
 msgid "Payment \"{}\" initiated for \"{}\" ({})."
-msgstr ""
+msgstr "เริ่มต้นการชำระเงิน \"{}\" สำหรับ \"{}\" แล้ว ({})"
 
 msgid "Payment \"{}\" for \"{}\" ({}) was rejected: {}."
-msgstr ""
+msgstr "การชำระเงิน \"{}\" สำหรับ \"{}\" ({}) ถูกปฏิเสธ: {}"
 
 msgid "Payment \"{}\" for \"{}\" ({}) was rejected."
-msgstr ""
+msgstr "การชำระเงิน \"{}\" สำหรับ \"{}\" ({}) ถูกปฏิเสธ"
 
 msgid "Automatic payment \"{}\" received for \"{}\" ({})."
-msgstr ""
+msgstr "ได้รับชำระเงินอัตโนมัติ \"{}\" สำหรับ \"{}\" แล้ว ({})"
 
 msgid "Payment \"{}\" received for \"{}\" ({})."
-msgstr ""
+msgstr "ได้รับชำระเงิน \"{}\" สำหรับ \"{}\" แล้ว ({})"
 
-#, fuzzy
-#| msgid "E-mail changed from {old} to {new}."
 msgid "Merged billing \"{}\" into \"{}\"."
-msgstr "เปลี่ยนอีเมลจาก {old} เป็น {new}"
+msgstr "รวมยอดเรียกเก็บเงิน \"{}\" เข้ากับ \"{}\" แล้ว"
 
 msgid ""
 "You will stop receiving this notification once you pay the bills or the "
@@ -4993,12 +4581,10 @@ msgid "To terminate billing you have to remove all projects first."
 msgstr "หากต้องการสิ้นสุดการเรียกเก็บเงิน คุณจะต้องเอาโครงการทั้งหมดออกก่อน"
 
 msgid "Externally managed billings cannot be merged."
-msgstr ""
+msgstr "ไม่สามารถรวมการเรียกเก็บเงินที่จัดการจากภายนอกได้"
 
-#, fuzzy
-#| msgid "Cannot change this on a built-in team."
 msgid "Cannot merge such a billing."
-msgstr "ไม่สามารถเปลี่ยนค่านี้ในทีมที่มีมาให้ในระบบได้"
+msgstr "ไม่สามารถรวมการเรียกเก็บเงินดังกล่าวได้"
 
 msgid "Minor"
 msgstr ""
@@ -5064,18 +4650,14 @@ msgstr "สตริงรูปแบบต่อไปนี้เกินม
 msgid "The following errors were found:"
 msgstr "พบข้อผิดพลาดต่อไปนี้:"
 
-#, fuzzy
-#| msgid "Failed to parse JSON file: {!s}"
 msgid "Could not parse {} flag: {}"
-msgstr "ไม่สามารถแยกวิเคราะห์ไฟล์ JSON ได้: {!s}"
+msgstr "ไม่สามารถแยกวิเคราะห์ธง {} ได้: {}"
 
 msgid "Accelerator key"
-msgstr ""
+msgstr "ปุ่มลัด"
 
-#, fuzzy
-#| msgid "Source and translation do not both end with a colon."
 msgid "Source and translation contain inconsistent accelerator keys."
-msgstr "ต้นฉบับและคำแปลไม่ได้ลงท้ายด้วยทวิภาคเหมือนกัน"
+msgstr "ต้นฉบับและคำแปลมีปุ่มลัดไม่สม่ำเสมอกัน"
 
 msgid "Starting newline"
 msgstr "การขึ้นบรรทัดใหม่ที่จุดเริ่มต้น"
@@ -5096,16 +4678,15 @@ msgid "Source and translation do not both start with same number of spaces."
 msgstr "ต้นฉบับและคำแปลไม่ได้ขึ้นต้นด้วยจำนวนช่องว่างที่เท่ากัน"
 
 msgid "Non‑standard characters in Kabyle"
-msgstr "อักขระที่ไม่เป็นมาตรฐานในภาษา Kabyle"
+msgstr "อักขระที่ไม่เป็นมาตรฐานในภาษากาไบล"
 
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Use standardized Latin Kabyle characters (e.g. ɣ instead of Greek γ; ɛ "
-#| "instead of ε)."
+#, python-brace-format
 msgid ""
 "Use standardized Latin Kabyle characters (e.g. {latin_gamma} instead of "
 "Greek {greek_gamma}; {latin_epsilon} instead of {greek_epsilon})."
-msgstr "ใช้อักขระ Latin Kabyle ที่เป็นมาตรฐาน (เช่น ɣ แทนกรีก γ; ɛ แทน ε)"
+msgstr ""
+"ใช้ตัวอักษรละตินที่เป็นมาตรฐานของภาษากาไบล (เช่น {latin_gamma} แทนกรีก {greek_gamma}; "
+"{latin_epsilon} แทน {greek_epsilon})"
 
 msgid "Trailing space"
 msgstr "ช่องว่างที่จุดสิ้นสุด"
@@ -6174,6 +5755,16 @@ msgstr "คำแปลไม่มีการเปลี่ยนแปลง
 msgid "Source and translation are identical."
 msgstr "ต้นฉบับกับคำแปลเหมือนกัน"
 
+#, fuzzy
+#| msgid "Failing file"
+msgid "Saving string failed"
+msgstr "ไฟล์ที่ล้มเหลว"
+
+#, fuzzy
+#| msgid "New translation in %(translation)s"
+msgid "The string could not be written to the translation file."
+msgstr "คำแปลใหม่ใน %(translation)s"
+
 msgid "Unpluralised"
 msgstr ""
 
@@ -6377,6 +5968,11 @@ msgstr "การดูแลระบบ"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
+#, fuzzy
+#| msgid "Administration"
+msgid "XLIFF 1.1 (plain text)"
+msgstr "การดูแลระบบ"
+
 msgid "TBX"
 msgstr "TBX"
 
@@ -6419,6 +6015,11 @@ msgstr "Excel Open XML"
 #| msgid "Administration"
 msgid "Could not open the workbook archive."
 msgstr "การดูแลระบบ"
+
+#, fuzzy
+#| msgid ".NET resource file"
+msgid "The workbook header row is empty."
+msgstr "ไฟล์ทรัพยากร .NET"
 
 #, python-format
 msgid ""
@@ -6746,6 +6347,10 @@ msgid "App store metadata files"
 msgstr "ไฟล์ Metadata ของ App Store"
 
 msgid "File validation is required for directory-based formats."
+msgstr ""
+
+#, python-format
+msgid "Workbook header exceeds the maximum width of %d columns."
 msgstr ""
 
 #, python-format
@@ -8053,6 +7658,22 @@ msgctxt "Source language selection"
 msgid "Secondary language defined in project or component"
 msgstr "เพิ่มภาษาใหม่ไปยัง %(component)s แล้ว"
 
+msgid "Rephrasing"
+msgstr ""
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Rephrasing (requires Pro)"
+msgstr "สิทธิอนุญาตถูกปฏิเสธ"
+
+msgid "Rephrasing requires DeepL Pro."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation comment"
+msgid "Translation context"
+msgstr "ข้อคิดเห็นของคำแปล"
+
 #, fuzzy
 #| msgid "Update with rebase"
 msgid "Rate limit reset."
@@ -8626,7 +8247,7 @@ msgid "Weblate keys"
 msgstr "คีย์ Weblate"
 
 msgid "Commit signing"
-msgstr "การลงลายเซ็นคอมมิต"
+msgstr "การลงลายเซ็น Commit"
 
 msgid "Public key copied to clipboard."
 msgstr ""
@@ -8639,11 +8260,11 @@ msgid ""
 "All commits made with Weblate are signed with the GPG key %(gpg_key_id)s, "
 "for which the corresponding public key is found below."
 msgstr ""
-"คอมมิตทั้งหมดที่ทำด้วย Weblate จะถูกลงลายเซ็นด้วยคีย์ GPG %(gpg_key_id)s "
-"ซึ่งสามารถพบคีย์สาธารณะที่สอดคล้องกันได้ด้านล่าง"
+"Commit ทั้งหมดที่ทำด้วย Weblate จะถูกลงลายเซ็นด้วยคีย์ GPG %(gpg_key_id)s ซึ่งสามารถพบคีย์ส"
+"าธารณะที่สอดคล้องกันได้ด้านล่าง"
 
 msgid "Commit signing is not configured."
-msgstr "ไม่ได้กำหนดค่าการลงลายเซ็นคอมมิต"
+msgstr "ไม่ได้กำหนดค่าการลงลายเซ็น Commit"
 
 msgid "Statistics"
 msgstr "สถิติ"
@@ -9434,21 +9055,6 @@ msgid ""
 "The API key is also used to authenticate to automatically exported Git "
 "repositories."
 msgstr ""
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting connections"
-msgstr "การโฮสต์การแปล"
-
-msgid ""
-"Manage code-hosting accounts connected to workspaces you administer. These "
-"connections are separate from sign-in identities."
-msgstr ""
-
-#, fuzzy
-#| msgid "Resend invitation"
-msgid "Manage code-hosting connections"
-msgstr "ส่งคำเชิญซ้ำ"
 
 #, fuzzy
 #| msgid "Resend invitation"
@@ -10389,16 +9995,16 @@ msgid "Percents translated"
 msgstr "เปอร์เซ็นต์ที่แปลแล้ว"
 
 msgid "Number of translated strings"
-msgstr "จำนวนสตริงที่แปลแล้ว"
+msgstr "จำนวนข้อความที่แปลแล้ว"
 
 msgid "Translation filename"
 msgstr "ชื่อไฟล์คำแปล"
 
 msgid "Component name"
-msgstr "ชื่อคอมโพเนนต์"
+msgstr "ชื่อส่วนประกอบ"
 
 msgid "Component URL slug"
-msgstr "URL slug ของคอมโพเนนต์"
+msgstr "URL slug ของส่วนประกอบ"
 
 msgid "Project name"
 msgstr "ชื่อโครงการ"
@@ -10529,7 +10135,7 @@ msgid "The strings will be generated using following pattern:"
 msgstr "สตริงจะถูกสร้างขึ้นโดยใช้รูปแบบต่อไปนี้:"
 
 msgid "Source string"
-msgstr "สตริงต้นฉบับ"
+msgstr "ข้อความต้นฉบับ"
 
 #, python-format
 msgid ""
@@ -10778,7 +10384,7 @@ msgid "Add new workspace"
 msgstr "เพิ่มคำใหม่"
 
 msgid "Add new translation component"
-msgstr "เพิ่มคอมโพเนนต์แปลใหม่"
+msgstr "เพิ่มส่วนประกอบการแปลใหม่"
 
 msgid "Start new translation"
 msgstr "เริ่มการแปลใหม่"
@@ -10938,13 +10544,27 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+"Resolve the issues below by %(date)s to keep Libre hosting for your "
+"workspace."
 msgstr ""
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
 "warning. Project maintainers can unlock them."
 msgstr ""
+
+msgid "Add a component to keep Libre hosting"
+msgstr ""
+
+#, fuzzy
+#| msgid "Language"
+msgid "Add a project to get started"
+msgstr "ภาษา"
+
+#, fuzzy
+#| msgid "Delete"
+msgid "View affected components"
+msgstr "ลบ"
 
 #, fuzzy
 #| msgid "Custom"
@@ -11405,6 +11025,11 @@ msgid "Share in projects"
 msgstr "โครงการที่เฝ้าดู"
 
 #, fuzzy
+#| msgid "Ask for Libre hosting"
+msgid "May affect Libre hosting"
+msgstr "ขอการโฮสต์แบบเสรี"
+
+#, fuzzy
 #| msgid "Dismiss"
 msgid "dismissed"
 msgstr "เพิกเฉย"
@@ -11450,7 +11075,7 @@ msgid "Please sign in to see the alerts."
 msgstr "การดูแลระบบ"
 
 msgid "Browse all component changes"
-msgstr "เรียกดูการเปลี่ยนแปลงคอมโพเนนต์ทั้งหมด"
+msgstr "เรียกดูการเปลี่ยนแปลงส่วนประกอบทั้งหมด"
 
 msgid ""
 "The message is shown for all translations within the component, until its "
@@ -11639,7 +11264,7 @@ msgstr ""
 msgctxt "Label on engage page"
 msgid "String"
 msgid_plural "Strings"
-msgstr[0] "สตริง"
+msgstr[0] "ข้อความ"
 
 msgctxt "Label on engage page"
 msgid "Language"
@@ -12258,7 +11883,7 @@ msgid "Resolved comment"
 msgstr "ลบ"
 
 msgid "Source string comment"
-msgstr "ข้อคิดเห็นของสตริงต้นฉบับ"
+msgstr "ความคิดเห็นของข้อความต้นฉบับ"
 
 msgid "Translation comment"
 msgstr "ข้อคิดเห็นของคำแปล"
@@ -12533,7 +12158,7 @@ msgid "Translation Info"
 msgstr "ข้อมูลการแปล"
 
 msgid "Component Information"
-msgstr "ข้อมูลคอมโพเนนต์"
+msgstr "ข้อมูลส่วนประกอบ"
 
 msgid "Project Information"
 msgstr "ข้อมูลโครงการ"
@@ -12669,7 +12294,7 @@ msgid "Translation change"
 msgstr "การเปลี่ยนแปลงคำแปล"
 
 msgid "Edit this string"
-msgstr "แก้ไขสตริงนี้"
+msgstr "แก้ไขข้อความนี้"
 
 #. Translators: e-mail subject
 #, python-format
@@ -12826,7 +12451,7 @@ msgstr "ข้อคิดเห็นใหม่ใน %(component)s"
 #. Translators: e-mail subject
 #, python-format
 msgid "New translation component %(component)s"
-msgstr "คอมโพเนนต์แปลใหม่ใน %(component)s"
+msgstr "ส่วนประกอบการแปลใหม่ %(component)s"
 
 msgid "Congratulations"
 msgstr "ขอแสดงความยินดี"
@@ -12862,7 +12487,7 @@ msgid "Requested language"
 msgstr "ภาษาที่ขอ"
 
 msgid "View translation component"
-msgstr "ดูคอมโพเนนต์แปล"
+msgstr "ดูส่วนประกอบการแปล"
 
 #. Translators: e-mail subject
 #, python-format
@@ -13300,7 +12925,9 @@ msgid ""
 "projects."
 msgstr ""
 
-msgid "Your Weblate is listed on weblate.org"
+msgid ""
+"Discovery is enabled. New listings appear after weblate.org verifies this "
+"instance."
 msgstr ""
 
 msgid "Your Weblate is not listed on weblate.org"
@@ -14234,6 +13861,21 @@ msgstr "นำเข้าหน่วยความจำคำแปล"
 msgid "Delete announcement"
 msgstr "ประกาศใหม่"
 
+#, fuzzy
+#| msgid "Contributor stats"
+msgid "Contributors"
+msgstr "สถิติผู้มีส่วนร่วม"
+
+#, fuzzy
+#| msgid "Contributor agreement"
+msgid "Contributor rankings are being prepared."
+msgstr "ข้อตกลงสำหรับผู้มีส่วนร่วม"
+
+#, fuzzy
+#| msgid "No recent activity found!"
+msgid "No contributors found."
+msgstr "ไม่พบกิจกรรมล่าสุด!"
+
 msgid ""
 "The translator instructions has info on how to start translating into other "
 "languages."
@@ -14310,6 +13952,16 @@ msgstr ""
 msgid "Deny"
 msgstr ""
 
+#, fuzzy
+#| msgid "First"
+msgid "First page"
+msgstr "แรก"
+
+#, fuzzy
+#| msgid "Previous"
+msgid "Previous page"
+msgstr "ก่อนหน้า"
+
 msgid "Click to edit position"
 msgstr "คลิกเพื่อแก้ไขตำแหน่ง"
 
@@ -14327,6 +13979,16 @@ msgstr "ข้ามไปยัง"
 #, python-format
 msgid "/ %(total)s"
 msgstr "/ %(total)s"
+
+#, fuzzy
+#| msgid "Next"
+msgid "Next page"
+msgstr "ถัดไป"
+
+#, fuzzy
+#| msgid "Past due date"
+msgid "Last page"
+msgstr "วันครบกำหนด"
 
 msgid "Labels"
 msgstr "ป้ายชื่อ"
@@ -14694,9 +14356,9 @@ msgid ""
 "to a different branch, to fix inconsistent translations or to translate a "
 "new component using translation memory."
 msgstr ""
-"การแปลแบบอัตโนมัติจะนำคำแปลที่มีอยู่แล้วในโครงการนี้ไปใช้กับคอมโพเนนต์ปัจจุบัน "
-"ซึ่งสามารถใช้เพื่อผลักข้อมูลคำแปลไปยังสาขาอื่น รวมถึงซ่อมแซมคำแปลที่ไม่สม่ำเสมอ "
-"หรือแปลคอมโพเนนต์ใหม่โดยใช้หน่วยความจำการแปลได้"
+"การแปลแบบอัตโนมัติจะนำคำแปลที่มีอยู่แล้วในโครงการนี้ไปใช้กับส่วนประกอบปัจจุบัน ซึ่งสามารถใช้เพื่อผลั"
+"กข้อมูลคำแปลไปยังสาขาอื่น รวมถึงซ่อมแซมคำแปลที่ไม่สม่ำเสมอ หรือแปลส่วนประกอบใหม่โดยใช้หน่วยคว"
+"ามจำการแปลได้"
 
 #, fuzzy
 #| msgid ""
@@ -14989,7 +14651,7 @@ msgid "Project reviewers"
 msgstr "ชื่อโครงการ"
 
 msgid "Automatic component list assignment"
-msgstr "การกำหนดรายการคอมโพเนนต์อัตโนมัติ"
+msgstr "การกำหนดรายการส่วนประกอบอัตโนมัติ"
 
 msgid "Translation license"
 msgstr "สัญญาอนุญาตของคำแปล"
@@ -15076,6 +14738,11 @@ msgstr "กิจกรรมล่าสุด"
 
 msgid "Most active translators"
 msgstr "ผู้แปลที่มีความเคลื่อนไหวมากที่สุด"
+
+#, fuzzy
+#| msgid "New contributor"
+msgid "Browse contributors"
+msgstr "ผู้มีส่วนร่วมใหม่"
 
 #, fuzzy
 #| msgid "Browse all languages"
@@ -15179,11 +14846,6 @@ msgstr "กิจกรรมใน 30 วันที่ผ่านมา"
 
 msgid "Quick numbers"
 msgstr ""
-
-#, fuzzy
-#| msgid "Contributor stats"
-msgid "Contributors"
-msgstr "สถิติผู้มีส่วนร่วม"
 
 msgid "Translations"
 msgstr "การแปล"
@@ -15567,6 +15229,20 @@ msgstr "คำค้นจากตัวอย่าง"
 msgid "Refresh results"
 msgstr "รุ่น"
 
+#, fuzzy
+#| msgid "Personal info"
+msgid "Original file"
+msgstr "ข้อมูลส่วนตัว"
+
+#, fuzzy
+#| msgid "Some plural forms are translated in the same way"
+msgid "File in its original format, as stored in the repository."
+msgstr "รูปแบบพหูพจน์บางส่วนถูกแปลเป็นแบบเดียวกัน"
+
+msgid ""
+"Converted files enriched with comments; suitable for offline translation."
+msgstr ""
+
 msgid ""
 "You don't have permission to view reports for all users; contributor reports "
 "will list only your contributions."
@@ -15762,6 +15438,22 @@ msgstr ""
 msgid "IP address copied to clipboard."
 msgstr "การดำเนินการเกี่ยวกับคลังเก็บ"
 
+msgid "Strings"
+msgstr "สตริง"
+
+#, fuzzy, python-format
+#| msgid "%(count)s word"
+#| msgid_plural "%(count)s words"
+msgid "%(number)s word"
+msgid_plural "%(number)s words"
+msgstr[0] "%(count)s คำ"
+
+#, fuzzy, python-format
+#| msgid "Number of characters"
+msgid "%(number)s character"
+msgid_plural "%(number)s characters"
+msgstr[0] "จำนวนอักขระ"
+
 msgid "Suggestion added"
 msgstr "เพิ่มข้อเสนอแนะแล้ว"
 
@@ -15835,9 +15527,6 @@ msgstr "ค้นหา"
 msgid "Translation status"
 msgstr "สถานะการแปล"
 
-msgid "Strings"
-msgstr "สตริง"
-
 msgid "Words"
 msgstr "คำ"
 
@@ -15847,7 +15536,7 @@ msgid "Characters"
 msgstr "อักขระควบคุม"
 
 msgid "This translation is being used as source strings within this component."
-msgstr "คำแปลนี้กำลังถูกใช้เป็นสตริงต้นฉบับที่อยู่ภายในคอมโพเนนต์นี้"
+msgstr "คำแปลนี้กำลังถูกใช้เป็นสตริงต้นฉบับที่อยู่ภายในส่วนประกอบนี้"
 
 msgid "Strings status"
 msgstr "สถานะสตริง"
@@ -15956,7 +15645,7 @@ msgstr "เฝ้าดูโครงการ %(project)s"
 
 #, python-format
 msgid "Watch component %(component)s"
-msgstr "เฝ้าดูคอมโพเนนต์ %(component)s"
+msgstr "เฝ้าดูส่วนประกอบ %(component)s"
 
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
@@ -16016,9 +15705,6 @@ msgstr "กำหนดค่าส่วนเสริม"
 msgid "Weblate could not execute script add-on."
 msgstr "Weblate ไม่สามารถเรียกใช้ส่วนเสริมสคริปต์ได้"
 
-msgid "The following occurrences were found:"
-msgstr "มีตำแหน่งที่พบต่อไปนี้:"
-
 msgid "Command"
 msgstr "คำสั่ง"
 
@@ -16038,6 +15724,9 @@ msgid ""
 "use the code of the individual language instead."
 msgstr ""
 
+msgid "The following occurrences were found:"
+msgstr "มีตำแหน่งที่พบต่อไปนี้:"
+
 msgid "Suggested individual language codes"
 msgstr ""
 
@@ -16055,6 +15744,15 @@ msgid ""
 "The component looks like it contains regular gettext PO files, but it is "
 "configured as monolingual gettext PO."
 msgstr ""
+
+#, python-format
+msgid ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entry has an empty source string and context that looks like source text."
+msgid_plural ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entries have empty source strings and context that looks like source text."
+msgstr[0] ""
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -16156,6 +15854,9 @@ msgstr ""
 msgid ""
 "The upstream repository was not found. Please check whether it exists and is "
 "accessible to Weblate."
+msgstr ""
+
+msgid "Replace the expired SSH key in Azure DevOps"
 msgstr ""
 
 msgid ""
@@ -16403,8 +16104,10 @@ msgstr ""
 msgid "Template for new translations"
 msgstr "การดูแลระบบ"
 
-msgid "Weblate could not merge upstream changes while updating the repository."
-msgstr ""
+#, fuzzy
+#| msgid "Allow changes to the local repository"
+msgid "Weblate could not integrate upstream changes into its local repository."
+msgstr "อนุญาตการเปลี่ยนแปลงไปยังคลังเก็บภายใน"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -16448,6 +16151,17 @@ msgid ""
 "The translation component looks monolingual, but it is not set up to be."
 msgstr ""
 
+#, python-format
+msgid ""
+"In <code>%(example_filename)s</code>, none of the source strings contain "
+"spaces, while some translated strings do."
+msgstr ""
+
+msgid ""
+"In one of the translations, none of the source strings contain spaces, while "
+"some translated strings do."
+msgstr ""
+
 msgid "Please add a monolingual base language file in the component settings."
 msgstr ""
 
@@ -16480,11 +16194,15 @@ msgid ""
 "repository."
 msgstr ""
 
-#. Translators: This is shown when an alert contains too many occurrences, the count will be always at least 100
 #, python-format
-msgid "Only some of the %(count)s occurrence is shown."
-msgid_plural "Only some of the %(count)s occurrences are shown."
-msgstr[0] ""
+msgid "Showing the first %(shown)s of %(total)s occurrences."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Last occurrence"
+msgid "%(total)s occurrence found."
+msgid_plural "%(total)s occurrences found."
+msgstr[0] "ครั้งที่เกิดขึ้นล่าสุด"
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -16509,6 +16227,18 @@ msgstr ""
 msgid "Push the repository"
 msgstr "รุ่น"
 
+#, python-format
+msgid ""
+"The repository has %(count)s outgoing commit compared to the tracked "
+"upstream branch."
+msgid_plural ""
+"The repository has %(count)s outgoing commits compared to the tracked "
+"upstream branch."
+msgstr[0] ""
+
+msgid "Please merge the changes manually or set up push to automate this."
+msgstr ""
+
 msgid ""
 "The VCS repository has many changes compared to the upstream. Please merge "
 "the changes manually or set up push to automate this."
@@ -16523,6 +16253,18 @@ msgstr "การดูแลระบบ"
 #| msgid "Versions"
 msgid "Reset the repository"
 msgstr "รุ่น"
+
+#, python-format
+msgid ""
+"The local repository is missing %(count)s commit from the tracked upstream "
+"branch."
+msgid_plural ""
+"The local repository is missing %(count)s commits from the tracked upstream "
+"branch."
+msgstr[0] ""
+
+msgid "Please merge changes manually or set up hooks to automate this."
+msgstr ""
 
 msgid ""
 "The VCS repository is not up to date with the upstream one. Please merge "
@@ -16554,6 +16296,15 @@ msgid "The component has not received any translation within %(count)s day."
 msgid_plural ""
 "The component has not received any translation within %(count)s days."
 msgstr[0] "การดูแลระบบ"
+
+#, python-format
+msgid "Most recent recorded translation change was on %(date)s."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid "No translation changes have been recorded."
+msgstr "การแปลมาถึงจุดสิ้นสุดแล้ว"
 
 msgid "Please consider removing the component if it is no longer useful."
 msgstr ""
@@ -16752,40 +16503,13 @@ msgid ""
 "%(link_start)supload it%(link_end)s."
 msgstr ""
 
-msgid ""
-"Pick a repository from a connected account. The component creation form will "
-"be pre-filled with the clone URL, default branch, and matching VCS driver."
+msgid "Choose a connected repository to pre-fill the component creation form."
 msgstr ""
 
 #, fuzzy
-#| msgid "Delete"
-msgid "Add or configure account"
-msgstr "ลบ"
-
-#, fuzzy
-#| msgid "Last change"
-msgid "Visibility"
-msgstr "การเปลี่ยนแปลงล่าสุด"
-
-#, fuzzy
-#| msgid "Import"
-msgid "Import"
-msgstr "นำเข้า"
-
-msgid ""
-"No repositories available yet. Connect a code-hosting account to make "
-"repositories available here."
-msgstr ""
-
-msgid ""
-"No repositories are available from connected accounts for this project "
-"workspace."
-msgstr ""
-
-msgid ""
-"Select a project with a workspace to connect an account or import "
-"repositories from an existing connection."
-msgstr ""
+#| msgid "Administration"
+msgid "Browse connected repositories"
+msgstr "การดูแลระบบ"
 
 msgid ""
 "You will be able to edit more options in the component settings after "
@@ -16821,7 +16545,7 @@ msgid ""
 msgstr ""
 
 msgid "The following translation components will be removed:"
-msgstr "คอมโพเนนต์การแปลต่อไปนี้จะถูกลบออก:"
+msgstr "ส่วนประกอบการแปลต่อไปนี้จะถูกลบออก:"
 
 msgid "The following translation categories will be removed:"
 msgstr "หมวดหมู่การแปลต่อไปนี้จะถูกลบออก:"
@@ -16898,43 +16622,18 @@ msgid ""
 "You can configure missing translation files manually."
 msgstr ""
 
-msgid "Typical workflow for fixing merge conflicts"
-msgstr ""
-
 msgid ""
-"The exported Weblate repository can be shallow by default, so this workflow "
-"works best from an up-to-date upstream checkout. Cloning from the exported "
-"Weblate repository or using an outdated upstream checkout can fail even when "
-"Weblate and upstream are in sync. See the FAQ below for details."
+"To keep changes from both repositories, use Lock and Commit in Repository "
+"maintenance. Merge the Weblate commits into an up-to-date upstream checkout "
+"and resolve the conflicting files there. Land the merge directly or through "
+"a pull request that preserves the Weblate commits. Then use Update and "
+"Unlock in Repository maintenance."
 msgstr ""
 
-msgid ""
-"Open an existing checkout of the upstream repository or perform a fresh one."
+msgid "How to resolve merge conflicts"
 msgstr ""
 
-msgid ""
-"Commit all pending changes in Weblate and lock the translation component."
-msgstr ""
-
-msgid "Add Weblate exported repository as a remote."
-msgstr ""
-
-msgid "Merge Weblate changes and resolve any conflicts."
-msgstr ""
-
-#, fuzzy
-#| msgid "Rebase local changes onto the remote repository"
-msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
-msgstr "ปรับใช้การเปลี่ยนแปลงภายในให้กับคลังเก็บระยะไกลซ้ำ"
-
-msgid "Push changes into upstream repository."
-msgstr ""
-
-msgid ""
-"Weblate should now be able to see updated repository and you can unlock it."
-msgstr ""
-
-msgid "Check the FAQ for info on how to resolve this."
+msgid "How to avoid merge conflicts"
 msgstr ""
 
 msgid "You can use Django templates markup in the commit messages."
@@ -17056,6 +16755,16 @@ msgid ""
 "If the selected workspace's billing plan requires public content, the "
 "project and the following restricted components will be publicly accessible "
 "after import:"
+msgstr ""
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting translation files"
+msgstr "ล้างไฟล์คำแปล"
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check the "
+"destination languages and SIMPLIFY_LANGUAGES to preserve every translation."
 msgstr ""
 
 #, fuzzy
@@ -17377,6 +17086,16 @@ msgid "String information"
 msgstr "ข้อมูลสตริง"
 
 #, fuzzy
+#| msgid "Target translation"
+msgid "Last translator"
+msgstr "คำแปลเป้าหมาย"
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Last approver"
+msgstr "การดูแลระบบ"
+
+#, fuzzy
 #| msgid "This translation is currently locked."
 msgid "No explanation currently provided."
 msgstr "คำแปลนี้ถูกล็อกอยู่ในขณะนี้"
@@ -17505,10 +17224,10 @@ msgid "Customize download"
 msgstr "ปรับแต่งการดาวน์โหลด"
 
 msgid "Other components"
-msgstr "คอมโพเนนต์อื่นๆ"
+msgstr "ส่วนประกอบอื่น ๆ"
 
 msgid "Browse all components"
-msgstr "เรียกดูคอมโพเนนต์ทั้งหมด"
+msgstr "เรียกดูส่วนประกอบทั้งหมด"
 
 msgid "Browse all translation changes"
 msgstr "เรียกดูการเปลี่ยนแปลงคำแปลทั้งหมด"
@@ -17528,21 +17247,6 @@ msgid ""
 "permission. Use a generated export below for offline translation."
 msgstr ""
 
-#, fuzzy
-#| msgid "Some plural forms are translated in the same way"
-msgid "File in original format as translated in the repository"
-msgstr "รูปแบบพหูพจน์บางส่วนถูกแปลเป็นแบบเดียวกัน"
-
-msgid ""
-"All strings, converted files enriched with comments; suitable for offline "
-"translation"
-msgstr ""
-
-msgid ""
-"Unfinished strings, converted files enriched with comments; suitable for "
-"offline translation"
-msgstr ""
-
 msgid "The uploaded file will be merged with the current translation."
 msgstr ""
 
@@ -17555,80 +17259,6 @@ msgid ""
 "The message is shown on the translation page, until its given expiry, or "
 "deletion."
 msgstr ""
-
-msgid ""
-"You do not manage any workspaces. VCS accounts can be connected only to "
-"workspaces you manage."
-msgstr ""
-
-msgid ""
-"No code-hosting connections are available. A site administrator needs to "
-"register a code-hosting app first."
-msgstr ""
-
-#, python-format
-msgid ""
-"Connect code-hosting accounts to %(workspace)s. These accounts can then be "
-"used when creating components from version control."
-msgstr ""
-
-msgid ""
-"Connect code-hosting accounts to workspaces you manage. These accounts can "
-"then be used when creating components from version control."
-msgstr ""
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting app"
-msgstr "การโฮสต์การแปล"
-
-#, fuzzy
-#| msgid "Not yet signed in"
-msgid "Not registered"
-msgstr "ยังไม่ได้ลงชื่อเข้า"
-
-#, python-format
-msgid ""
-"Code-hosting app credentials are not registered for %(hostname)s. Existing "
-"connected accounts can be removed, but new accounts cannot be connected "
-"until a site administrator registers the app again."
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Connect accounts"
-msgstr "ลบบัญชี"
-
-msgid "Connect GitHub account"
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Connected accounts"
-msgstr "ลบบัญชี"
-
-#, fuzzy
-#| msgid "Provider"
-msgid "Provider ID"
-msgstr "ผู้ให้บริการ"
-
-#, fuzzy
-#| msgid "Versions"
-msgid "Repositories"
-msgstr "รุ่น"
-
-msgid "Refresh"
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "No connected accounts yet."
-msgstr "ลบบัญชี"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting integrations"
-msgstr "การโฮสต์การแปล"
 
 #, python-format
 msgid "Migrate %(workspace_name)s to the Weblate GitHub App"
@@ -17660,11 +17290,6 @@ msgstr "ลบบัญชีนี้"
 msgid "Refresh repositories"
 msgstr "รุ่น"
 
-#, fuzzy
-#| msgid "Delete"
-msgid "Migrate selected components"
-msgstr "ลบ"
-
 msgid ""
 "Connect or update the GitHub App to grant access to the remaining "
 "repositories."
@@ -17685,6 +17310,16 @@ msgstr ""
 msgid "Migration status"
 msgstr "สถานะการแปล"
 
+#, fuzzy, python-format
+#| msgid "New alert on %(component)s"
+msgid "Select %(component)s"
+msgstr "การแจ้งเตือนใหม่บน %(component)s"
+
+#, fuzzy
+#| msgid "GitHub username"
+msgid "Using GitHub App"
+msgstr "ชื่อผู้ใช้ GitHub"
+
 #, fuzzy
 #| msgid "Read-only"
 msgid "Ready"
@@ -17695,8 +17330,18 @@ msgstr "อ่านได้อย่างเดียว"
 msgid "Repository access needed"
 msgstr "รายละเอียดคลังเก็บ"
 
+#, fuzzy
+#| msgid "Delete"
+msgid "Migrate selected components"
+msgstr "ลบ"
+
 msgid "There are no GitHub components in this workspace that can be migrated."
 msgstr ""
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "Code-hosting connections"
+msgstr "การโฮสต์การแปล"
 
 #, fuzzy
 #| msgid "Donate to Weblate"
@@ -17765,11 +17410,128 @@ msgstr "ชื่อกลุ่ม"
 msgid "Continue to %(host)s"
 msgstr "คำเชิญไปยัง %(site_title)s"
 
+#, fuzzy
+#| msgid "Delete"
+msgid "Migrate eligible components"
+msgstr "ลบ"
+
+#, python-format
+msgid ""
+"More than %(batch_size)s candidate components were found. Review migration "
+"in each connected workspace."
+msgstr ""
+
+msgid ""
+"The components below will use the GitHub App. Their repository URLs will be "
+"replaced with canonical HTTPS URLs, and separate push URLs will be removed."
+msgstr ""
+
+#, python-format
+msgid ""
+"This batch contains %(batch_size)s components. Return here after migrating "
+"them to review the next batch."
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete"
+msgid "Migrate these components"
+msgstr "ลบ"
+
+#, fuzzy
+#| msgid "Component name"
+msgid "No components are ready to migrate."
+msgstr "ชื่อคอมโพเนนต์"
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Back to connections"
+msgstr "แก้ไขการตั้งค่าคอมโพเนนต์"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connected accounts"
+msgstr "ลบบัญชี"
+
+#, fuzzy
+#| msgid "Provider"
+msgid "Provider ID"
+msgstr "ผู้ให้บริการ"
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Repositories"
+msgstr "รุ่น"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "No connected accounts yet."
+msgstr "ลบบัญชี"
+
+msgid "Create a workspace before connecting a GitHub account."
+msgstr ""
+
+msgid ""
+"A site administrator needs to register a GitHub App for this host before an "
+"account can be connected."
+msgstr ""
+
+#, python-format
+msgid "Choose a workspace to connect on %(hostname)s"
+msgstr ""
+
+msgid "Connect GitHub account"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connect a GitHub account to %(workspace)s"
+msgstr "ลบบัญชีนี้"
+
+msgid ""
+"Choose an existing installation to give this workspace access to its "
+"selected repositories."
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Install on another GitHub account"
+msgstr "ลบบัญชีนี้"
+
+#, fuzzy
+#| msgid "Add new word"
+msgid "Accounts from workspaces you own"
+msgstr "เพิ่มคำใหม่"
+
+#, fuzzy
+#| msgid "Other components"
+msgid "Other accounts"
+msgstr "คอมโพเนนต์อื่นๆ"
+
 msgid ""
 "GitHub only shows accounts where your GitHub user can install or request "
 "this app. If an organization is missing, check your organization role and "
 "GitHub App installation restrictions in GitHub."
 msgstr ""
+
+msgid ""
+"GitHub rejected the authorization code. Authorize again to finish connecting "
+"this installation."
+msgstr ""
+
+#, fuzzy
+#| msgid "Authentication"
+msgid "Authorize again"
+msgstr "การยืนยันตัวตน"
+
+msgid ""
+"Choose the workspace that should have access to this installation’s "
+"repositories, then authorize Weblate on GitHub."
+msgstr ""
+
+#, fuzzy
+#| msgid "Continue"
+msgid "Authorize on GitHub"
+msgstr "ดำเนินการต่อ"
 
 #, fuzzy
 #| msgid "GitHub username"
@@ -17789,6 +17551,11 @@ msgstr "คำเชิญไปยัง %(site_title)s"
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
+
+#, fuzzy
+#| msgid "Delete"
+msgid "Add or configure account"
+msgstr "ลบ"
 
 #, python-format
 msgid ""
@@ -17812,6 +17579,16 @@ msgstr "วันครบกำหนด"
 msgid "Available Repositories"
 msgstr "รุ่น"
 
+#, fuzzy
+#| msgid "Last change"
+msgid "Visibility"
+msgstr "การเปลี่ยนแปลงล่าสุด"
+
+#, fuzzy
+#| msgid "Import"
+msgid "Import"
+msgstr "นำเข้า"
+
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
 "GitHub."
@@ -17833,6 +17610,11 @@ msgid ""
 "providers. Connect an account to each app to import repositories from that "
 "account."
 msgstr ""
+
+#, fuzzy
+#| msgid "There are no addons currently installed."
+msgid "No code-hosting app is registered yet."
+msgstr "ไม่มีส่วนเสริมที่ติดตั้งในขณะนี้"
 
 #, fuzzy
 #| msgid "Remove"
@@ -17861,10 +17643,21 @@ msgid ""
 "if you no longer need it."
 msgstr ""
 
-msgid ""
-"No connected accounts yet. Use the button above to connect an organization "
-"or user account."
-msgstr ""
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "ลบบัญชี"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "การโฮสต์การแปล"
+
+#, fuzzy
+#| msgid "View all alerts"
+msgid "View all connections"
+msgstr "ดูการแจ้งเตือนทั้งหมด"
 
 #, fuzzy
 #| msgid "Remove account"
@@ -17875,6 +17668,19 @@ msgstr "ลบบัญชี"
 #| msgid "Remove account"
 msgid "Import from connected account"
 msgstr "ลบบัญชี"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Repositories from these accounts"
+msgstr "เอาบัญชีของฉันออก"
 
 msgid ""
 "Select a repository to import. This will pre-fill the component creation "
@@ -17888,9 +17694,7 @@ msgid ""
 "Install the Weblate GitHub app to connect an organization or user account."
 msgstr ""
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Ask a workspace owner to connect a GitHub account."
 msgstr ""
 
 #, fuzzy
@@ -17902,6 +17706,94 @@ msgstr "จำนวนรายการทั้งหมด"
 #| msgid "Versions"
 msgid "Try refreshing the repository list."
 msgstr "รุ่น"
+
+#, fuzzy, python-format
+#| msgid "Administration"
+msgid "Migrate to GitHub App on %(host)s"
+msgstr "การดูแลระบบ"
+
+msgid ""
+"Connect accounts and review components as a site administrator, or leave "
+"these steps to the project administrators. Connecting an account requires "
+"workspace management rights."
+msgstr ""
+
+#, fuzzy
+#| msgid "Language"
+msgid "Find projects and workspaces"
+msgstr "ภาษา"
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "Projects moved to these workspaces:"
+msgstr "คอมโพเนนต์นี้ถูกล็อกอยู่ในขณะนี้"
+
+#, fuzzy
+#| msgid "Language"
+msgid "Projects without a workspace"
+msgstr "ภาษา"
+
+msgid "Workspace creation on this site is managed through billing."
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "You do not have permission to create workspaces."
+msgstr "การดูแลระบบ"
+
+msgid ""
+"Project administrators become owners of their own project's new workspace. "
+"If you choose a shared workspace, you can delegate ownership after creating "
+"it. Owners can manage all GitHub connections in their workspace."
+msgstr ""
+
+#, fuzzy
+#| msgid "All protected projects"
+msgid "Move selected projects"
+msgstr "โครงการที่ได้รับการป้องกันทั้งหมด"
+
+msgid "No projects without a workspace match your search."
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Workspaces without a connection"
+msgstr "การดูแลระบบ"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "No unconnected workspaces match your search."
+msgstr "ลบบัญชี"
+
+#, fuzzy
+#| msgid "Weblate keys"
+msgid "Connected workspaces"
+msgstr "คีย์ Weblate"
+
+#, fuzzy
+#| msgid "Delete"
+msgid "Review component migration"
+msgstr "ลบ"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connect another account"
+msgstr "ลบบัญชี"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "No connected workspaces match your search."
+msgstr "ลบบัญชี"
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "Migrate all eligible components across workspaces"
+msgstr "คอมโพเนนต์นี้ถูกล็อกอยู่ในขณะนี้"
+
+#, fuzzy
+#| msgid "Resend invitation"
+msgid "Choose a workspace for code-hosting connections"
+msgstr "ส่งคำเชิญซ้ำ"
 
 #, fuzzy
 #| msgid "Remove my account"
@@ -17931,6 +17823,46 @@ msgstr[0] "การดูแลระบบ"
 msgid "and %(counter)s more component"
 msgid_plural "and %(counter)s more components"
 msgstr[0] "%(count)s สตริงที่จำเป็นต้องตรวจสอบใน %(component)s"
+
+#, fuzzy
+#| msgid "Add new word"
+msgid "Find a workspace"
+msgstr "เพิ่มคำใหม่"
+
+#, fuzzy
+#| msgid "No invoices found."
+msgid "No workspaces match your search."
+msgstr "ไม่พบใบแจ้งหนี้"
+
+msgid "A site administrator needs to register a code-hosting app first."
+msgstr ""
+
+msgid ""
+"Use connected accounts to import repositories and migrate existing "
+"components."
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete"
+msgid "Migrate all eligible components"
+msgstr "ลบ"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "Code-hosting app"
+msgstr "การโฮสต์การแปล"
+
+#, fuzzy
+#| msgid "Not yet signed in"
+msgid "Not registered"
+msgstr "ยังไม่ได้ลงชื่อเข้า"
+
+#, python-format
+msgid ""
+"Code-hosting app credentials are not registered for %(hostname)s. Existing "
+"connected accounts can be removed, but new accounts cannot be connected "
+"until a site administrator registers the app again."
+msgstr ""
 
 #, fuzzy
 #| msgid "Resend invitation"
@@ -17978,8 +17910,8 @@ msgid ""
 "Besides promoting the whole translation project, you can also choose a "
 "specific language or component to promote:"
 msgstr ""
-"นอกจากคุณจะสามารถส่งเสริมโครงการแปลทั้งโครงการได้แล้ว "
-"คุณยังสามารถเลือกภาษาหรือคอมโพเนนต์ที่ระบุที่ต้องการส่งเสริมได้:"
+"นอกจากคุณจะสามารถส่งเสริมโครงการแปลทั้งโครงการได้แล้ว คุณยังสามารถเลือกภาษาหรือส่วนประกอบ"
+"ที่ระบุที่ต้องการส่งเสริมได้:"
 
 msgid "Image widgets"
 msgstr "วิดเจ็ตภาพ"
@@ -18681,11 +18613,6 @@ msgid "Weblate could not save a changed string."
 msgstr "Weblate ไม่สามารถเรียกใช้ส่วนเสริมสคริปต์ได้"
 
 #, fuzzy
-#| msgid "Failing file"
-msgid "Saving string failed"
-msgstr "ไฟล์ที่ล้มเหลว"
-
-#, fuzzy
 #| msgid "Update the internal repository"
 msgid "A new string was found while synchronizing from the repository."
 msgstr "ปรับปรุงที่เก็บภายใน"
@@ -19009,7 +18936,7 @@ msgid "Alert reopened"
 msgstr ""
 
 msgid "Commit pending changes"
-msgstr "ส่งการเปลี่ยนแปลงที่รอค้างอยู่"
+msgstr "ยืนยันการเปลี่ยนแปลงที่รอค้างอยู่"
 
 msgid "Update VCS repository"
 msgstr "ปรับปรุงคลังเก็บ VCS"
@@ -19453,6 +19380,25 @@ msgstr ""
 msgid "Could not validate screenshot: %(error)s"
 msgstr "ข้อผิดพลาดในพารามิเตอร์ %(field)s: %(error)s"
 
+#, fuzzy, python-format
+#| msgid "Add the string to the source language instead."
+msgid "Multiple files resolve to the source language %(language)s."
+msgstr "เพิ่มข้อความลงในภาษาต้นทางแทน"
+
+#, python-format
+msgid ""
+"Cannot determine which file the component will scan first for %(language)s."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) and %(code)s (%(filename)s) "
+"resolve to %(language)s. Keeping %(kept_filename)s omits %(filename)s from "
+"Weblate (units: %(units)d, comments: %(comments)d, suggestions: "
+"%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
+"%(pending)d, screenshots: %(screenshots)d)."
+msgstr ""
+
 #, fuzzy
 #| msgid "Administration"
 msgid "Referenced component does not exist."
@@ -19474,6 +19420,14 @@ msgid "Repository data does not belong to a restored component."
 msgstr "การดูแลระบบ"
 
 msgid "Repository-linked components can not contain repository data."
+msgstr ""
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check "
+"SIMPLIFY_LANGUAGES."
+msgstr ""
+
+msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
 msgstr ""
 
 #, fuzzy
@@ -19507,6 +19461,12 @@ msgstr ""
 
 #, python-format
 msgid ""
+"Authorship for %(username)s was skipped because the local account conflicts "
+"with the internal bot definition."
+msgstr ""
+
+#, python-format
+msgid ""
 "Parameter %(parameter)s in %(family)s of %(component)s was skipped because "
 "it is unknown."
 msgstr ""
@@ -19527,10 +19487,26 @@ msgstr "รุ่น"
 msgid "File format parameters"
 msgstr "รูปแบบไฟล์"
 
+#, python-format
+msgid ""
+"No compatible plural rule for language %(language)s and plural source "
+"%(source)s."
+msgstr ""
+
+msgid ""
+"Repository scan order does not match the duplicate translations in the "
+"preview."
+msgstr ""
+
 #, fuzzy
 #| msgid "The local repository is up to date."
 msgid "The project repository directory already exists."
 msgstr "คลังเก็บภายในมีการอัปเดตข้อมูลล่าสุดแล้ว"
+
+#, fuzzy
+#| msgid "Confirm deleting all translation memory entries"
+msgid "Review the duplicate translations before importing."
+msgstr "ยืนยันการลบรายการหน่วยความจำคำแปลทั้งหมด"
 
 #, fuzzy
 #| msgid "Manage users"
@@ -20379,10 +20355,21 @@ msgstr ""
 msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr ""
 
+msgid "To propose an explanation change, leave a comment."
+msgstr ""
+
 #, fuzzy
 #| msgid "Source string location"
 msgid "Source string explanation"
 msgstr "ตำแหน่งที่ตั้งของสตริงต้นฉบับ"
+
+msgid ""
+"Suggestions can only change the translation. To suggest a translation, "
+"restore the original explanation."
+msgstr ""
+
+msgid "To save the explanation directly, use Save and stay."
+msgstr ""
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr ""
@@ -20883,6 +20870,21 @@ msgstr ""
 #| msgid "No matching strings found."
 msgid "No matching workspace found."
 msgstr "ไม่พบสตริงที่ตรงกัน"
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Skip duplicate target translations"
+msgstr "การดูแลระบบ"
+
+msgid ""
+"The repository files are preserved. Weblate data listed for the skipped "
+"translations will be omitted."
+msgstr ""
+
+msgid ""
+"The conflicting translations changed. Reload this page to review the updated "
+"preview."
+msgstr ""
 
 #, fuzzy
 #| msgid "Administration"
@@ -21596,11 +21598,6 @@ msgstr "ชื่อคอมโพเนนต์"
 #| msgid "Component name"
 msgid "Component created via document upload"
 msgstr "ชื่อคอมโพเนนต์"
-
-#. Translators: condensed rendering of a change action in history
-#, python-format
-msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
-msgstr ""
 
 msgctxt "Change origin badge"
 msgid "API"
@@ -23144,7 +23141,7 @@ msgid "This translation is locked."
 msgstr "การดูแลระบบ"
 
 msgid "Updating translation component…"
-msgstr "กำลังอัพเดตคอมโพเนนต์การแปล…"
+msgstr "กำลังอัปเดตส่วนประกอบการแปล…"
 
 msgid "Some of the components within this project have diagnostics."
 msgstr ""
@@ -24104,6 +24101,12 @@ msgstr "การดูแลระบบ"
 #| msgid "You do not have permission to change project access control."
 msgid "You do not have permission to add projects to the target workspace."
 msgstr "คุณไม่มีสิทธิอนุญาตในการเปลี่ยนการควบคุมการเข้าถึงโครงการ"
+
+#, python-format
+msgid ""
+"ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
+"address or quote the display name."
+msgstr ""
 
 msgid "Borg completed with warnings without any output."
 msgstr ""
@@ -25340,6 +25343,20 @@ msgstr ""
 msgid "Repository has an interrupted Git %(operation)s operation."
 msgstr ""
 
+msgid ""
+"The Git checkout changed during the update. Check the active branch and "
+"retry."
+msgstr ""
+
+#, python-format
+msgid ""
+"The Git checkout has tracked changes. Commit or restore these paths before "
+"updating: %(paths)s"
+msgstr ""
+
+msgid "Resolve the interrupted Git update before creating a project backup."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Could not obtain the lock to perform the operation."
 msgid "Could not recover interrupted Git %(operation)s operation."
@@ -25474,6 +25491,39 @@ msgstr "ชื่อคอมโพเนนต์"
 #| msgid "Information"
 msgid "Select at least one component to migrate."
 msgstr "ข้อมูล"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "Projects to move"
+msgstr "ชื่อโครงการ"
+
+#, fuzzy
+#| msgid "Weblate keys"
+msgid "Create workspaces"
+msgstr "คีย์ Weblate"
+
+#, fuzzy
+#| msgid "Add new projects"
+msgid "One workspace per project"
+msgstr "เพิ่มโครงการใหม่"
+
+#, fuzzy
+#| msgid "Manage users"
+msgid "One shared workspace"
+msgstr "จัดการผู้ใช้"
+
+#, fuzzy
+#| msgid "Language"
+msgid "Shared workspace name"
+msgstr "ภาษา"
+
+msgid "Required when creating a shared workspace."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new word"
+msgid "Enter a name for the shared workspace."
+msgstr "เพิ่มคำใหม่"
 
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
@@ -25956,12 +26006,26 @@ msgstr ""
 msgid "Weblate GitHub app is not configured for the selected host."
 msgstr ""
 
-msgid "Connected GitHub account updated."
-msgstr ""
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "GitHub did not return a valid installation ID."
+msgstr "ลงทะเบียนไม่สำเร็จ"
 
 msgid ""
 "The Weblate GitHub app installation link is no longer valid. Start the "
 "installation again."
+msgstr ""
+
+msgid "Weblate could not verify the installation with GitHub. Try again later."
+msgstr ""
+
+msgid ""
+"Weblate could not confirm that you can administer this GitHub installation. "
+"Start the installation again with a GitHub user who owns the account or can "
+"administer the organization."
+msgstr ""
+
+msgid "Connected GitHub account updated."
 msgstr ""
 
 #, fuzzy
@@ -25969,20 +26033,9 @@ msgstr ""
 msgid "You do not have permission to connect GitHub to this workspace."
 msgstr "การดูแลระบบ"
 
-#, fuzzy
-#| msgid "Could not complete registration."
-msgid "GitHub did not return a valid installation ID."
-msgstr "ลงทะเบียนไม่สำเร็จ"
-
 msgid ""
 "Too many GitHub account connection attempts. The GitHub installation was not "
 "connected and might still be pending. Try connecting the account again later."
-msgstr ""
-
-msgid ""
-"Weblate could not confirm that you can administer this GitHub installation. "
-"Start the installation again with a GitHub user who owns the account or can "
-"administer the organization."
 msgstr ""
 
 msgid ""
@@ -26001,23 +26054,40 @@ msgstr ""
 msgid "Connected GitHub account added."
 msgstr "ลบบัญชีนี้"
 
-#, python-format
-msgid "Migrated one component to the Weblate GitHub App."
-msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
-msgstr[0] ""
+msgid "The project selection changed. Select the projects again."
+msgstr ""
 
-#, python-format
-msgid ""
-"One component was not migrated because its repository is no longer available."
-msgid_plural ""
-"%(count)d components were not migrated because their repositories are no "
-"longer available."
-msgstr[0] ""
+#, fuzzy, python-format
+#| msgid "Error in parameter %(field)s: %(error)s"
+msgid "Could not move projects to %(workspace)s: %(error)s"
+msgstr "ข้อผิดพลาดในพารามิเตอร์ %(field)s: %(error)s"
+
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "Could not lock a component for migration."
+msgstr "ลงทะเบียนไม่สำเร็จ"
 
 #, fuzzy, python-format
 #| msgid "Error in parameter %(field)s: %(error)s"
 msgid "Could not migrate %(component)s: %(error)s"
 msgstr "ข้อผิดพลาดในพารามิเตอร์ %(field)s: %(error)s"
+
+#, python-format
+msgid "Migrated one component to the Weblate GitHub App."
+msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
+msgstr[0] ""
+
+#, fuzzy, python-format
+#| msgid "Lock component, preventing translations"
+msgid "One component was no longer eligible for migration."
+msgid_plural "%(count)d components were no longer eligible for migration."
+msgstr[0] "ล็อกคอมโพเนนต์และป้องกันไม่ให้มีการแปล"
+
+msgid "The migration preview has expired. Open it again to continue."
+msgstr ""
+
+msgid "Some components in this preview are no longer eligible for migration."
+msgstr ""
 
 #, fuzzy
 #| msgid "Enter a valid e-mail address."
@@ -26328,18 +26398,13 @@ msgstr ""
 msgid "%(filename)s — %(report)s"
 msgstr "%(filename)s, สตริง %(position)s"
 
-msgid ""
-"Your identity verification has expired. Confirm your identity, then select "
-"and upload the CSV report again."
+msgid "Choose a CSV report of at most 10 MiB."
 msgstr ""
 
 #, fuzzy
 #| msgid "Could not open a ticket, please try again later."
 msgid "Could not store the encrypted upload. Try again."
 msgstr "ไม่สามารถเปิดตั๋วงานได้ โปรดลองอีกครั้งภายหลัง"
-
-msgid "Choose a CSV report of at most 10 MiB."
-msgstr ""
 
 #, fuzzy
 #| msgid "Could not open a ticket, please try again later."
@@ -26643,6 +26708,21 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 
+#, fuzzy
+#~| msgid "Rebase local changes onto the remote repository"
+#~ msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
+#~ msgstr "ปรับใช้การเปลี่ยนแปลงภายในให้กับคลังเก็บระยะไกลซ้ำ"
+
+#, fuzzy
+#~| msgid "Remove account"
+#~ msgid "Connect accounts"
+#~ msgstr "ลบบัญชี"
+
+#, fuzzy
+#~| msgid "Hosting translations"
+#~ msgid "Code-hosting integrations"
+#~ msgstr "การโฮสต์การแปล"
+
 #, fuzzy, python-format
 #~| msgid "Browse all glossary changes"
 #~ msgid "Browse glossary %(name)s"
@@ -26728,11 +26808,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 
 #~ msgid "Manage machinery"
 #~ msgstr "จัดการระบบอัตโนมัติ (Machinery)"
-
-#, fuzzy
-#~| msgid "Delete"
-#~ msgid "Preview component ID"
-#~ msgstr "ลบ"
 
 #, fuzzy
 #~| msgid "Recent changes"
@@ -26852,11 +26927,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 #~| msgid "Other components"
 #~ msgid "Skipped components:"
 #~ msgstr "คอมโพเนนต์อื่นๆ"
-
-#, fuzzy
-#~| msgid "Permission Denied"
-#~ msgid "Permission required on:"
-#~ msgstr "สิทธิอนุญาตถูกปฏิเสธ"
 
 #, fuzzy
 #~| msgid ""
@@ -27031,11 +27101,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 #~ msgstr "การกำหนดค่า Weblate"
 
 #, fuzzy
-#~| msgid "GitHub username"
-#~ msgid "GitHub App"
-#~ msgstr "ชื่อผู้ใช้ GitHub"
-
-#, fuzzy
 #~| msgid "Resend invitation"
 #~ msgid "VCS Installations"
 #~ msgstr "ส่งคำเชิญซ้ำ"
@@ -27113,9 +27178,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 
 #~ msgid "Return to the component"
 #~ msgstr "กลับไปยังคอมโพเนนต์"
-
-#~ msgid "View all alerts"
-#~ msgstr "ดูการแจ้งเตือนทั้งหมด"
 
 #~ msgid "Add team"
 #~ msgstr "เพิ่มทีม"
@@ -27687,11 +27749,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 #~ msgid "Glossary translation: %s"
 #~ msgstr "อัปโหลดคำแปล"
 
-#, python-format
-#~ msgid "%(count)s word"
-#~ msgid_plural "%(count)s words"
-#~ msgstr[0] "%(count)s คำ"
-
 #~ msgid "Choose primary e-mail from verified addresses."
 #~ msgstr "เลือกอีเมลหลักจากที่อยู่อีเมลที่ได้รับการยืนยันแล้ว."
 
@@ -27737,9 +27794,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 #~ msgctxt "Name of event in the history"
 #~ msgid "New string to translate"
 #~ msgstr "การดูแลระบบ"
-
-#~ msgid "New contributor"
-#~ msgstr "ผู้มีส่วนร่วมใหม่"
 
 #~ msgid "New announcement"
 #~ msgstr "ประกาศใหม่"
@@ -28251,9 +28305,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 
 #~ msgid "Translatable words"
 #~ msgstr "คำที่สามารถแปลได้"
-
-#~ msgid "Number of characters"
-#~ msgstr "จำนวนอักขระ"
 
 #~ msgid "Number of source strings"
 #~ msgstr "จำนวนสตริงต้นฉบับ"

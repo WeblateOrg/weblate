@@ -24,6 +24,7 @@ from django.test.utils import CaptureQueriesContext, modify_settings, override_s
 from django.urls import reverse
 from django.utils import timezone
 
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.auth.models import Group, Permission, Role, User, UserBlock
 from weblate.checks.locks import lock_check_projects
 from weblate.trans.actions import ActionEvents
@@ -1470,6 +1471,48 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             other_repo["full_name"],
         )
 
+    def test_creation_picker_preserves_selected_project(self) -> None:
+        other_project = Project.objects.create(
+            name=f"A {self.project.name}",
+            slug="another-project",
+            workspace=self.workspace,
+        )
+        repo = _repo_entry("test-org/repo1")
+        installation = GitHubInstallation.objects.create(
+            workspace=self.workspace,
+            installation_id="12345",
+            target_login="test-org",
+            repositories=[repo],
+        )
+        response = self.client.get(
+            reverse("create-component", query={"project": self.project.pk})
+        )
+        picker_url = reverse(
+            "github-app-creation-repositories", query={"project": self.project.pk}
+        )
+        self.assertContains(response, f'href="{picker_url}"')
+
+        response = self.client.get(picker_url)
+        import_url = reverse(
+            "github-app-creation-repository-import",
+            args=[installation.pk, repo["full_name"]],
+            query={"project": self.project.pk},
+        )
+        self.assertContains(response, f'href="{import_url}"')
+
+        response = self.client.get(import_url, follow=True)
+        self.assertEqual(response.status_code, 200)
+        document = BeautifulSoup(response.content, "html.parser")
+        options = document.select('select[name="project"] option')
+        self.assertEqual(
+            [option["value"] for option in options],
+            [str(other_project.pk), str(self.project.pk)],
+        )
+        self.assertEqual(
+            [option["value"] for option in options if option.has_attr("selected")],
+            [str(self.project.pk)],
+        )
+
     def test_repository_list_for_project_without_workspace(self) -> None:
         user = self.anotheruser
         self.workspace.add_owner(user)
@@ -1846,8 +1889,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             status_code=202,
         )
 
-        self.async_client.force_login(self.user)
-        response = async_to_sync(self.async_client.post)(
+        response = self.client.post(
             reverse("manage-github-account-remove", kwargs={"pk": installation.pk}),
         )
 
@@ -1862,7 +1904,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             [("DELETE", "https://api.github.com/app/installations/12345")],
         )
         response_messages = [
-            str(message) for message in get_messages(response.asgi_request)
+            str(message) for message in get_messages(response.wsgi_request)
         ]
         self.assertEqual(len(response_messages), 1)
         self.assertIn("uninstalled the Weblate GitHub App", response_messages[0])
@@ -1881,8 +1923,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             status_code=404,
         )
 
-        self.async_client.force_login(self.user)
-        response = async_to_sync(self.async_client.post)(
+        response = self.client.post(
             reverse("manage-github-account-remove", kwargs={"pk": installation.pk}),
         )
 
@@ -1907,9 +1948,8 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             status_code=500,
         )
 
-        self.async_client.force_login(self.user)
         with patch("weblate.vcs.github.report_error") as report_error:
-            response = async_to_sync(self.async_client.post)(
+            response = self.client.post(
                 reverse("manage-github-account-remove", kwargs={"pk": installation.pk}),
             )
 
@@ -1926,7 +1966,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         )
         self.assertIsInstance(report_error.call_args.kwargs["exception"], BaseException)
         response_messages = [
-            str(message) for message in get_messages(response.asgi_request)
+            str(message) for message in get_messages(response.wsgi_request)
         ]
         self.assertEqual(len(response_messages), 1)
         self.assertIn("connection was not removed", response_messages[0])
@@ -1949,8 +1989,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
                     status_code=status_code,
                 )
 
-                self.async_client.force_login(self.user)
-                response = async_to_sync(self.async_client.post)(
+                response = self.client.post(
                     reverse(
                         "manage-github-account-remove", kwargs={"pk": installation.pk}
                     ),
@@ -1968,7 +2007,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
                     GitHubInstallation.objects.filter(pk=installation.pk).exists()
                 )
                 response_messages = [
-                    str(message) for message in get_messages(response.asgi_request)
+                    str(message) for message in get_messages(response.wsgi_request)
                 ]
                 self.assertIn(
                     "no longer grants access to this installation",
@@ -1986,8 +2025,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         )
         GitHubAppCredentials.objects.all().delete()
 
-        self.async_client.force_login(self.user)
-        response = async_to_sync(self.async_client.post)(
+        response = self.client.post(
             reverse("manage-github-account-remove", kwargs={"pk": installation.pk}),
         )
 
@@ -1999,7 +2037,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assertFalse(GitHubInstallation.objects.filter(pk=installation.pk).exists())
         self.assertEqual(len(http_mock.calls), 0)
         response_messages = [
-            str(message) for message in get_messages(response.asgi_request)
+            str(message) for message in get_messages(response.wsgi_request)
         ]
         self.assertEqual(len(response_messages), 1)
         self.assertIn(
@@ -2021,8 +2059,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             workspace=Workspace.objects.create(name="Other GitHub Workspace"),
         )
 
-        self.async_client.force_login(self.user)
-        response = async_to_sync(self.async_client.post)(
+        response = self.client.post(
             reverse("manage-github-account-remove", kwargs={"pk": installation.pk}),
         )
 
@@ -2037,7 +2074,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         )
         self.assertEqual(len(http_mock.calls), 0)
         response_messages = [
-            str(message) for message in get_messages(response.asgi_request)
+            str(message) for message in get_messages(response.wsgi_request)
         ]
         self.assertEqual(len(response_messages), 1)
         self.assertIn("another workspace still uses it", response_messages[0])
@@ -3189,6 +3226,13 @@ class GitHubAppManifestViewTest(TestCase):
             password="testpassword",
         )
         self.client.login(username="admin", password="testpassword")
+        response = self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
+        self.assertRedirects(
+            response, reverse("profile"), fetch_redirect_response=False
+        )
 
     def _grant_global_permissions(self, user: User, *permissions: str) -> None:
         role, _created = Role.objects.get_or_create(name="Test GitHub App role")
@@ -3346,6 +3390,30 @@ class GitHubAppManifestViewTest(TestCase):
         self.assertEqual(response.context["name"], "Acme Translate (testserver)")
         manifest = json.loads(response.context["manifest_json"])
         self.assertEqual(manifest["name"], "Acme Translate (testserver)")
+
+    @http_mock.activate
+    def test_register_callback_requires_recent_verification(self) -> None:
+        submit = self._post_register()
+        state = parse_qs(urlparse(self._action_url(submit)).query)["state"][0]
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT]["time"] -= 601
+        session.save()
+
+        callback_url = reverse("github-app-register-callback")
+        query = {"code": "tempcode123", "state": state}
+        response = self.client.get(callback_url, query)
+        self.assertEqual(
+            urlparse(response["Location"]).path, reverse("first-factor-verify")
+        )
+        self.assertEqual(
+            parse_qs(urlparse(response["Location"]).query)["next"],
+            [reverse("github-app-register")],
+        )
+        self.client.post(response["Location"], {"password": "testpassword"})
+        response = self.client.get(callback_url, query)
+        self.assertRedirects(response, reverse("manage-github-accounts"))
+        self.assertFalse(GitHubAppCredentials.objects.exists())
+        self.assertEqual(len(http_mock.calls), 0)
 
     @http_mock.activate
     def test_register_callback_stores_credentials(self) -> None:
@@ -3515,6 +3583,11 @@ class GitHubAppManifestViewTest(TestCase):
         response = self.client.post(
             reverse("manage-github-app-remove", kwargs={"pk": credentials.pk})
         )
+        self.assertEqual(
+            urlparse(response["Location"]).path, reverse("first-factor-verify")
+        )
+        self.assertTrue(GitHubAppCredentials.objects.filter(pk=credentials.pk).exists())
+        response = self.client.post(response["Location"], {"password": "testpassword"})
 
         self.assertRedirects(response, reverse("manage-github-accounts"))
         self.assertFalse(
