@@ -16,16 +16,18 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, override_settings
 from openpyxl import Workbook
+from translate.storage.base import ParseError
 
-from weblate.formats.auto import try_load
+from weblate.formats.auto import AutodetectFormat, try_load
 from weblate.formats.external import XlsxFormat
+from weblate.formats.extraction_limits import MAX_EXTRACTED_UNITS
 from weblate.formats.helpers import NamedBytesIO
 from weblate.formats.limits import (
     TranslationLimitError,
     check_translation_file_size,
     translation_max_size,
 )
-from weblate.formats.ttkit import JSONFormat, PoFormat
+from weblate.formats.ttkit import FlatXMLFormat, JSONFormat, PoFormat
 from weblate.formats.txt import TextParser
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.models.translation import read_translation_upload
@@ -129,6 +131,55 @@ class TranslationLimitsTest(SimpleTestCase):
                 _ = storage.content_units
             with self.assertRaises(TranslationLimitError):
                 _ = storage.template_units
+
+    @override_settings(TRANSLATION_MAX_UNITS=1)
+    def test_toolkit_parsers_use_configured_unit_budget(self) -> None:
+        for format_class, filename, content in (
+            (JSONFormat, "source.json", b'{"one":"One","two":"Two"}'),
+            (
+                FlatXMLFormat,
+                "source.xml",
+                b'<root><str key="one">One</str><str key="two">Two</str></root>',
+            ),
+        ):
+            with (
+                self.subTest(format=format_class.format_id),
+                self.assertRaisesRegex(TranslationLimitError, "1 strings"),
+            ):
+                format_class(NamedBytesIO(filename, content), is_template=True)
+
+    @override_settings(TRANSLATION_MAX_UNITS=1)
+    def test_autodetected_parser_uses_configured_unit_budget(self) -> None:
+        with self.assertRaisesRegex(TranslationLimitError, "1 strings"):
+            try_load(
+                "source.json",
+                b'{"one":"One","two":"Two"}',
+                None,
+                None,
+                is_template=True,
+            )
+
+    def test_compressed_autodetection_keeps_extraction_limit_error(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory, "source.json.gz")
+            path.write_bytes(b"compressed input")
+            for configured_limit in (1, MAX_EXTRACTED_UNITS + 1):
+                with (
+                    self.subTest(configured_limit=configured_limit),
+                    override_settings(TRANSLATION_MAX_UNITS=configured_limit),
+                    patch(
+                        "weblate.formats.auto.factory.getobject",
+                        side_effect=ParseError(
+                            "translation file exceeds the unit extraction limit"
+                        ),
+                    ) as getobject,
+                    self.assertRaises(ParseError),
+                ):
+                    AutodetectFormat(path)
+                self.assertEqual(
+                    getobject.call_args.kwargs["max_units"],
+                    min(configured_limit, MAX_EXTRACTED_UNITS),
+                )
 
     def test_headers_do_not_count_as_content(self) -> None:
         content = b'msgid ""\nmsgstr ""\n\nmsgid "One"\nmsgstr "Uno"\n'

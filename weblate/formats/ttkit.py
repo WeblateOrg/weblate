@@ -87,7 +87,7 @@ from weblate.formats.helpers import (
     CSV_TARGET_PLURAL_FORM,
     format_csv_id_hash,
 )
-from weblate.formats.limits import TranslationLimitError
+from weblate.formats.limits import TranslationLimitError, toolkit_unit_limit
 from weblate.lang.data import FORMULA_WITH_ZERO, ZERO_PLURAL_TYPES
 from weblate.lang.models import Plural
 from weblate.trans.exceptions import is_expected_parse_error
@@ -831,6 +831,8 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
 class TTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     BaseTTKitFormat[S, U, T]
 ):
+    limit_parse_units: ClassVar[bool] = False
+
     @classmethod
     def validate_context(cls, context: str) -> None:
         """Validate keys using a new file when no existing store is available."""
@@ -905,7 +907,11 @@ class TTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
             content = storefile.read()
 
         # Parse the content
-        store.parse(content)
+        parse_limit = (
+            toolkit_unit_limit() if self.limit_parse_units else contextlib.nullcontext()
+        )
+        with parse_limit:
+            store.parse(content)
 
         return store
 
@@ -2831,6 +2837,7 @@ class JSONFormat[S: JsonFile, U: BaseJsonUnit, T: JSONUnit](DictStoreFormat[S, U
     # Translators: File format name
     name = gettext_lazy("JSON file")
     format_id = "json"
+    limit_parse_units = True
     loader = JsonFile  # type: ignore[assignment]
     unit_class = JSONUnit  # type: ignore[assignment]
     autoload: tuple[str, ...] = ("*.json",)
@@ -3522,6 +3529,7 @@ class FlatXMLFormat(TTKitFormat):
     # Translators: File format name
     name = gettext_lazy("Flat XML file")
     format_id = "flatxml"
+    limit_parse_units = True
     loader = ("flatxml", "FlatXMLFile")
     monolingual = True
     unit_class = FlatXMLUnit
