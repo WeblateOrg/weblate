@@ -131,6 +131,8 @@ def get_removal_notice(
         [cast("str", user.email)],
         "inactive_account",
         context={
+            "username": user.username,
+            "profile_url": user.get_absolute_url(),
             "removal_at": state.removal_at,
             "reminder": state.reminded,
             "final": final,
