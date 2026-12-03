@@ -10,7 +10,11 @@ Git exporter
 
 Provides you read-only access to the underlying Git repository using HTTP(S).
 Git fetch request bodies can use gzip compression; Weblate limits the decoded
-request body to 10 MiB before passing it to Git.
+request body to 10 MiB before passing it to Git. Weblate also limits each fetch
+negotiation to 8,192 packets and 64 shallow-exclusion requests. A Git backend
+that stops producing output for 30 seconds is terminated; large fetches can
+continue as long as the backend keeps producing output. The initial HTTP
+headers must arrive within two minutes.
 
 Installation
 ++++++++++++
