@@ -8,7 +8,7 @@ import os
 from typing import TYPE_CHECKING, ClassVar, cast, overload
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models, router, transaction
 from django.db.models import Q
 from django.utils.functional import cached_property
@@ -548,6 +548,38 @@ class Category(
             pk__in=self.get_component_ids_with_links(include_descendants=False)
         )
         return qs.filter_access(user).prefetch().order()
+
+    def clean_fields(self, exclude: Collection[str] | None = None) -> None:
+        """Validate inherited settings without changing their stored overrides."""
+        excluded = set(exclude or ())
+        inherited = {
+            name
+            for name in INHERITABLE_COMPONENT_SETTINGS
+            if name not in excluded and self.uses_parent_setting(name)
+        }
+        errors: dict[str, list[ValidationError]] = {}
+        try:
+            super().clean_fields(exclude=excluded | inherited)
+        except ValidationError as error:
+            error.update_error_dict(errors)
+
+        for name in inherited:
+            try:
+                value = self.get_effective_setting(name)
+            except ObjectDoesNotExist:
+                # Let relationship validation report missing parents.
+                continue
+            field = cast("models.Field", self._meta.get_field(name))
+            raw_value = value.pk if isinstance(value, models.Model) else value
+            if field.blank and raw_value in field.empty_values:
+                continue
+            try:
+                field.clean(raw_value, self)
+            except ValidationError as error:
+                errors[name] = error.error_list
+
+        if errors:
+            raise ValidationError(errors)
 
     def uses_parent_setting(self, field: str) -> bool:
         """Return whether a category setting is inherited from its parent."""

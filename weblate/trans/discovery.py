@@ -1443,6 +1443,19 @@ class ComponentDiscovery:
                 parent = existing
                 continue
 
+            if parent_id not in identifier_cache:
+                identifier_cache[parent_id] = self._level_identifiers(
+                    project, parent_id
+                )
+            level_slugs, level_names = identifier_cache[parent_id]
+            if slug.lower() in level_slugs or segment.lower() in level_names:
+                raise ValidationError(
+                    gettext(
+                        'Category path conflicts with a component queued for creation at segment "%(segment)s".'
+                    )
+                    % {"segment": segment}
+                )
+
             category = Category(
                 name=segment,
                 slug=slug,
@@ -1452,11 +1465,6 @@ class ComponentDiscovery:
             category.full_clean()
             category.save(created_paths=created_paths)
 
-            if parent_id not in identifier_cache:
-                identifier_cache[parent_id] = self._level_identifiers(
-                    project, parent_id
-                )
-            level_slugs, level_names = identifier_cache[parent_id]
             level_slugs.add(category.slug.lower())
             level_names.add(category.name.lower())
             identifier_cache[category.pk] = (set(), set())

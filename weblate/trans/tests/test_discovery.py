@@ -1388,6 +1388,89 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
         self.assertTrue(players.is_dir())
         self.assertTrue(partial.is_dir())
 
+    def test_required_license_uses_parent_license(self) -> None:
+        project = self.component.project
+        project.license = "MIT"
+        project.inherit_license = False
+        project.save(update_fields=["license", "inherit_license"])
+        # blank is fixed when the model is imported, so mirror a process
+        # started with LICENSE_REQUIRED enabled.
+        # ruff: ignore[private-member-access]
+        field = Category._meta.get_field("license")
+        old_blank = field.blank
+        field.blank = False
+        try:
+            with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+                created, _matched, _deleted, skipped = self._discovery().perform()
+        finally:
+            field.blank = old_blank
+
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(created), 1)
+        component = created[0][1]
+        self.assertIsNotNone(component)
+        assert component is not None
+        category = component.category
+        self.assertIsNotNone(category)
+        assert category is not None
+        self.assertEqual(category.license, "")
+        self.assertTrue(category.inherit_license)
+        self.assertEqual(category.effective_license, "MIT")
+
+    @patch("weblate.trans.discovery.create_component.delay_on_commit")
+    def test_background_category_respects_queued_component_slug(
+        self, delay_on_commit: MagicMock
+    ) -> None:
+        root = pathlib.Path(self.component.full_path)
+        for relative in (
+            "guides/install.md",
+            "translated/de/guides/install.md",
+            "guides/install/intro.md",
+            "translated/de/guides/install/intro.md",
+        ):
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("# text\n", encoding="utf-8")
+
+        discovery = ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="markdown",
+            match=(
+                r"translated/(?P<language>[^/]+)/"
+                r"(?P<category>guides/(?:.*/)*)(?P<component>[^/]+)\.md"
+            ),
+            name_template="{{ component }}",
+            base_file_template="{{ category }}{{ component }}.md",
+            language_regex="^[^.]+$",
+        )
+        discovery.repository_paths = [
+            "translated/de/guides/install.md",
+            "guides/install.md",
+            "translated/de/guides/install/intro.md",
+            "guides/install/intro.md",
+        ]
+
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created, _matched, _deleted, skipped = discovery.perform(background=True)
+
+        self.assertEqual(len(created), 1)
+        self.assertIsNone(created[0][1])
+        self.assertEqual(delay_on_commit.call_count, 1)
+        self.assertEqual(delay_on_commit.call_args.kwargs["slug"], "install")
+        self.assertEqual(len(skipped), 1)
+        self.assertIn("install", skipped[0][1])
+        self.assertTrue(
+            Category.objects.filter(
+                project=self.component.project, slug="guides"
+            ).exists()
+        )
+        self.assertFalse(
+            Category.objects.filter(
+                project=self.component.project, slug="install"
+            ).exists()
+        )
+
     @patch("weblate.trans.discovery.create_component.delay_on_commit")
     def test_background_creation_queues_after_commit(
         self, delay_on_commit: MagicMock
