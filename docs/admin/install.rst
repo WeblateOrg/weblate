@@ -738,6 +738,10 @@ event-loop shutdown can therefore delay return after the HTTP budget expires.
 The timeout is not an unconditional wall-clock limit for the entire calling
 function, its local processing, or third-party provider SDKs.
 
+Requests restricted to validated addresses try at most the first 16 addresses
+the system resolver returns for a host. All returned addresses are still
+validated, but the remaining ones are not used for connecting.
+
 Operator-run crawler-range updates, maintenance scripts, and Sentry deployment
 use separate download paths and are outside these shared-client limits.
 
