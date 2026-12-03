@@ -23,7 +23,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-11-26 19:18-0600\n"
-"PO-Revision-Date: 2026-12-03 16:43+0000\n"
+"PO-Revision-Date: 2026-12-03 18:09+0000\n"
 "Last-Translator: Daniel Nylander "
 "<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/weblate/"
@@ -1356,6 +1356,10 @@ msgid ""
 "verify an e-mail address to recover your password, then select it as your "
 "account e-mail in Account settings to receive notifications."
 msgstr ""
+"E-postadressen för ditt konto har inte längre verifierats och har tagits "
+"bort. Lägg till och verifiera en e-postadress för att återställa lösenordet "
+"och välj den sedan som kontots e-postadress under Kontoinställningar för att "
+"få aviseringar."
 
 msgid ""
 "Your e-mail address has been added. You can now select it as your account e-"
@@ -2236,9 +2240,11 @@ msgstr "Exkluderade källkataloger"
 msgid ""
 "Repository-relative directories to skip during extraction, one per line."
 msgstr ""
+"Kataloger i förhållande till arkivets rot som ska hoppas över vid "
+"extrahering, en per rad."
 
 msgid "Enter a repository-relative directory path."
-msgstr ""
+msgstr "Ange en katalogsökväg i förhållande till arkivets rot."
 
 msgid "The component has to define a gettext template for new translations."
 msgstr "Komponenten måste definiera en gettext-mall för nya översättningar."
@@ -3125,10 +3131,10 @@ msgstr ""
 "efter flera åtgärder."
 
 msgid "List changes at or after this ISO 8601 timestamp."
-msgstr ""
+msgstr "Lista ändringar från och med den här tidsstämpeln i ISO 8601-format."
 
 msgid "List changes at or before this ISO 8601 timestamp."
-msgstr ""
+msgstr "Lista ändringar till och med den här tidsstämpeln i ISO 8601-format."
 
 msgid "Filter by username."
 msgstr "%(filename)s, rad %(line)s"
@@ -3952,6 +3958,8 @@ msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
 msgstr ""
+"Ta bort komponentlistan från dess team innan du raderar den. Om du tar bort "
+"den sista tilldelade komponentlistan kan ett teams åtkomst utökas."
 
 msgid "Roles"
 msgstr "Roller"
@@ -7374,8 +7382,8 @@ msgid ""
 "is http://localhost:11434; localhost refers to the environment where Weblate "
 "runs."
 msgstr ""
-"Bas-URL för Ollama-API:t som går att nå från Weblate-servern. Standardvärdet "
-"är http://localhost:11434; localhost avser miljön där Weblate körs."
+"Bas-URL för Ollama-API:t, nåbar från Weblate-servern. Standardvärdet är "
+"http://localhost:11434; localhost avser miljön där Weblate körs."
 
 msgctxt "Automatic suggestion service configuration"
 msgid "Ollama model"
@@ -7477,13 +7485,13 @@ msgid "Secondary language defined in project or component"
 msgstr "Sekundärt språk definierat i projekt eller komponent"
 
 msgid "Rephrasing"
-msgstr ""
+msgstr "Omformulering"
 
 msgid "Rephrasing (requires Pro)"
 msgstr "Omformulering (kräver Pro)"
 
 msgid "Rephrasing requires DeepL Pro."
-msgstr ""
+msgstr "Omformulering kräver DeepL Pro."
 
 msgid "Translation context"
 msgstr "Översättningskontext"
@@ -7712,6 +7720,8 @@ msgid ""
 "When the linked file changes, Weblate can replace the screenshot with the "
 "repository image. Repository access is required to change this path."
 msgstr ""
+"När den länkade filen ändras kan Weblate ersätta skärmbilden med bilden från "
+"arkivet. Det krävs åtkomst till arkivet för att ändra den här sökvägen."
 
 msgid "Image is too big."
 msgstr "Bilden är för stor."
@@ -10167,11 +10177,15 @@ msgid ""
 "Resolve the issues below by %(date)s to keep Libre hosting for your "
 "workspace."
 msgstr ""
+"Åtgärda problemen nedan senast %(date)s för att behålla fri drift av "
+"arbetsytan."
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
 "warning. Project maintainers can unlock them."
 msgstr ""
+"Weblate låser befintliga komponenter för översättning när den här varningen "
+"visas. Projektansvariga kan låsa upp dem."
 
 msgid "Add a component to keep Libre hosting"
 msgstr "Lägg till en komponent för att behålla Libre-hosting"
@@ -12369,6 +12383,8 @@ msgid ""
 "Discovery is enabled. New listings appear after weblate.org verifies this "
 "instance."
 msgstr ""
+"Identifiering är aktiverad. Nya listningar visas när weblate.org har "
+"verifierat den här instansen."
 
 msgid "Your Weblate is not listed on weblate.org"
 msgstr "Din Weblate är inte listad på weblate.org"
@@ -14789,7 +14805,11 @@ msgid_plural ""
 "In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
 "entries have empty source strings and context that looks like source text."
 msgstr[0] ""
+"I ett urval från basfilen <code>%(sampled_template)s</code> har %(count)s "
+"post en tom källsträng och en kontext som ser ut att innehålla källtext."
 msgstr[1] ""
+"I ett urval från basfilen <code>%(sampled_template)s</code> har %(count)s "
+"poster tomma källsträngar och kontexter som ser ut att innehålla källtext."
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -14933,7 +14953,7 @@ msgstr ""
 "tillgängligt för Weblate."
 
 msgid "Replace the expired SSH key in Azure DevOps"
-msgstr ""
+msgstr "Ersätt den utgångna SSH-nyckeln i Azure DevOps."
 
 msgid ""
 "The upstream repository could not be accessed. Please check whether it is "
@@ -15289,11 +15309,15 @@ msgid ""
 "In <code>%(example_filename)s</code>, none of the source strings contain "
 "spaces, while some translated strings do."
 msgstr ""
+"I <code>%(example_filename)s</code> innehåller ingen av källsträngarna "
+"blanksteg, medan vissa översatta strängar gör det."
 
 msgid ""
 "In one of the translations, none of the source strings contain spaces, while "
 "some translated strings do."
 msgstr ""
+"I en av översättningarna innehåller ingen av källsträngarna blanksteg, medan "
+"vissa översatta strängar gör det."
 
 msgid "Please add a monolingual base language file in the component settings."
 msgstr "Lägg till en enspråkig basspråksfil i komponentinställningarna."
@@ -15336,7 +15360,7 @@ msgstr ""
 
 #, python-format
 msgid "Showing the first %(shown)s of %(total)s occurrences."
-msgstr ""
+msgstr "Visar de första %(shown)s av %(total)s förekomster."
 
 #, python-format
 msgid "%(total)s occurrence found."
@@ -15380,7 +15404,11 @@ msgid_plural ""
 "The repository has %(count)s outgoing commits compared to the tracked "
 "upstream branch."
 msgstr[0] ""
+"Arkivet har %(count)s utgående commit jämfört med den spårade "
+"uppströmsgrenen."
 msgstr[1] ""
+"Arkivet har %(count)s utgående commits jämfört med den spårade "
+"uppströmsgrenen."
 
 msgid "Please merge the changes manually or set up push to automate this."
 msgstr ""
@@ -15408,7 +15436,9 @@ msgid_plural ""
 "The local repository is missing %(count)s commits from the tracked upstream "
 "branch."
 msgstr[0] ""
+"Det lokala arkivet saknar %(count)s commit från den spårade uppströmsgrenen."
 msgstr[1] ""
+"Det lokala arkivet saknar %(count)s commits från den spårade uppströmsgrenen."
 
 msgid "Please merge changes manually or set up hooks to automate this."
 msgstr ""
@@ -15796,9 +15826,13 @@ msgid ""
 "a pull request that preserves the Weblate commits. Then use Update and "
 "Unlock in Repository maintenance."
 msgstr ""
+"Om du vill behålla ändringar från båda arkiven använder du Lås och checka in "
+"i arkivunderhållet. Sammanfoga Weblates commits med ett uppdaterat "
+"uppströmsarkiv och lös filkonflikterna där. Använd sedan Uppdatera arkiv i "
+"Weblate igen."
 
 msgid "How to resolve merge conflicts"
-msgstr ""
+msgstr "Så löser du sammanfogningskonflikter"
 
 msgid "How to avoid merge conflicts"
 msgstr "Så undviker du sammanfogningskonflikter"
@@ -15929,6 +15963,8 @@ msgid ""
 "Multiple backup languages resolve to one destination language. Check the "
 "destination languages and SIMPLIFY_LANGUAGES to preserve every translation."
 msgstr ""
+"Flera språk i säkerhetskopian motsvarar samma målspråk. Kontrollera "
+"målspråken och SIMPLIFY_LANGUAGES så att alla översättningar bevaras."
 
 msgid "Token copied to clipboard."
 msgstr "Token kopierad till urklipp."
@@ -16240,7 +16276,7 @@ msgstr "%(filename)s, rad %(line)s"
 
 #, python-format
 msgid "line %(line)s"
-msgstr ""
+msgstr "rad %(line)s"
 
 #, python-format
 msgid "%(filename)s, string %(position)s"
@@ -16513,6 +16549,8 @@ msgid ""
 "More than %(batch_size)s candidate components were found. Review migration "
 "in each connected workspace."
 msgstr ""
+"Fler än %(batch_size)s kandidatkomponenter hittades. Granska migreringen i "
+"varje ansluten arbetsyta."
 
 msgid ""
 "The components below will use the GitHub App. Their repository URLs will be "
@@ -16526,6 +16564,8 @@ msgid ""
 "This batch contains %(batch_size)s components. Return here after migrating "
 "them to review the next batch."
 msgstr ""
+"Den här batchen innehåller %(batch_size)s komponenter. Gå tillbaka hit när "
+"de har migrerats för att granska nästa batch."
 
 msgid "Migrate these components"
 msgstr "Migrera dessa komponenter"
@@ -16555,10 +16595,12 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+"En webbplatsadministratör måste registrera en GitHub-app för den här värden "
+"innan ett konto kan anslutas."
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
-msgstr ""
+msgstr "Välj en arbetsyta att ansluta på %(hostname)s."
 
 msgid "Connect GitHub account"
 msgstr "Anslut GitHub-konto"
@@ -16571,6 +16613,8 @@ msgid ""
 "Choose an existing installation to give this workspace access to its "
 "selected repositories."
 msgstr ""
+"Välj en befintlig installation som ska ge arbetsytan åtkomst till de valda "
+"arkiven."
 
 msgid "Install on another GitHub account"
 msgstr "Installera på ett annat GitHub-konto"
@@ -16604,6 +16648,8 @@ msgid ""
 "Choose the workspace that should have access to this installation’s "
 "repositories, then authorize Weblate on GitHub."
 msgstr ""
+"Välj arbetsytan som ska få åtkomst till den här installationens arkiv och "
+"godkänn sedan Weblate på GitHub."
 
 msgid "Authorize on GitHub"
 msgstr "Auktorisera på GitHub"
@@ -16779,6 +16825,9 @@ msgid ""
 "these steps to the project administrators. Connecting an account requires "
 "workspace management rights."
 msgstr ""
+"Anslut konton och granska komponenter som webbplatsadministratör, eller låt "
+"projektadministratörerna hantera dessa steg. Det krävs hanteringsbehörighet "
+"för arbetsytan för att ansluta ett konto."
 
 msgid "Find projects and workspaces"
 msgstr "Sök efter projekt och arbetsytor"
@@ -16790,7 +16839,7 @@ msgid "Projects without a workspace"
 msgstr "Projekt utan arbetsyta"
 
 msgid "Workspace creation on this site is managed through billing."
-msgstr ""
+msgstr "Skapande av arbetsytor på den här webbplatsen hanteras via fakturering."
 
 msgid "You do not have permission to create workspaces."
 msgstr "Du har inte behörighet att skapa arbetsytor."
@@ -16800,6 +16849,10 @@ msgid ""
 "If you choose a shared workspace, you can delegate ownership after creating "
 "it. Owners can manage all GitHub connections in their workspace."
 msgstr ""
+"Projektadministratörer blir ägare till arbetsytan för sitt eget projekt. Om "
+"du väljer en delad arbetsyta kan du delegera ägarskapet efter att den har "
+"skapats. Ägare kan hantera alla GitHub-konton som är anslutna till "
+"arbetsytan samt alla projekt och komponenter i den."
 
 msgid "Move selected projects"
 msgstr "Flytta valda projekt"
@@ -18020,6 +18073,8 @@ msgstr "Flera filer matchar källspråket %(language)s."
 msgid ""
 "Cannot determine which file the component will scan first for %(language)s."
 msgstr ""
+"Det går inte att avgöra vilken fil komponenten kommer att söka igenom först "
+"för %(language)s."
 
 #, python-format
 msgid ""
@@ -18029,6 +18084,11 @@ msgid ""
 "%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
 "%(pending)d, screenshots: %(screenshots)d)."
 msgstr ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) och %(code)s (%(filename)s) "
+"motsvarar %(language)s. Om %(kept_filename)s behålls utelämnas %(filename)s "
+"från Weblate (enheter: %(units)d, kommentarer: %(comments)d, förslag: %"
+"(suggestions)d, röster: %(votes)d, kontroller: %(checks)d, väntande "
+"ändringar: %(pending)d, skärmbilder: %(screenshots)d)."
 
 msgid "Referenced component does not exist."
 msgstr "Den refererade komponenten finns inte."
@@ -18049,9 +18109,11 @@ msgid ""
 "Multiple backup languages resolve to one destination language. Check "
 "SIMPLIFY_LANGUAGES."
 msgstr ""
+"Flera språk i säkerhetskopian motsvarar samma målspråk. Kontrollera "
+"SIMPLIFY_LANGUAGES."
 
 msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
-msgstr ""
+msgstr "Kontrollera målspråkens definitioner och SIMPLIFY_LANGUAGES."
 
 msgid "Imported authors"
 msgstr "Importerade författare"
@@ -18123,11 +18185,15 @@ msgid ""
 "No compatible plural rule for language %(language)s and plural source "
 "%(source)s."
 msgstr ""
+"Ingen kompatibel pluralregel för språket %(language)s och pluralformskällan %"
+"(source)s."
 
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+"Arkivets sökordning motsvarar inte de dubblerade översättningarna i "
+"förhandsgranskningen."
 
 msgid "The project repository directory already exists."
 msgstr "Katalogen för projektförrådet finns redan."
@@ -18890,7 +18956,7 @@ msgstr ""
 "strängen."
 
 msgid "To propose an explanation change, leave a comment."
-msgstr ""
+msgstr "Lämna en kommentar om du vill föreslå en ändring av förklaringen."
 
 msgid "Source string explanation"
 msgstr "Förklaring av källsträng"
@@ -18899,9 +18965,11 @@ msgid ""
 "Suggestions can only change the translation. To suggest a translation, "
 "restore the original explanation."
 msgstr ""
+"Förslag kan bara ändra översättningen. Återställ den ursprungliga "
+"förklaringen om du vill föreslå en översättning."
 
 msgid "To save the explanation directly, use Save and stay."
-msgstr ""
+msgstr "Använd Spara och stanna om du vill spara förklaringen direkt."
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr "Källsträngen har ändrats under tiden. Kontrollera dina ändringar."
@@ -19329,11 +19397,15 @@ msgid ""
 "The repository files are preserved. Weblate data listed for the skipped "
 "translations will be omitted."
 msgstr ""
+"Arkivfilerna bevaras. Weblate-data som listas för de överhoppade "
+"översättningarna utelämnas."
 
 msgid ""
 "The conflicting translations changed. Reload this page to review the updated "
 "preview."
 msgstr ""
+"De motstridiga översättningarna har ändrats. Läs in sidan igen för att "
+"granska den uppdaterade förhandsgranskningen."
 
 msgid "ZIP file containing project backup"
 msgstr "ZIP-fil som innehåller en säkerhetskopia av projektet"
@@ -22246,6 +22318,8 @@ msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
 msgstr ""
+"Post %(index)d i ADMINS är ingen giltig SMTP-mottagare. Använd en ren e-"
+"postadress eller omge visningsnamnet med citattecken."
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg slutfördes med varningar utan någon utdata."
@@ -22607,7 +22681,7 @@ msgstr "Malltexten har inte giltig UTF-8-kodning."
 
 #, python-format
 msgid "Tag \"%(name)s\""
-msgstr ""
+msgstr "Taggen ”%(name)s”"
 
 msgid "Invalid template syntax."
 msgstr "Ogiltig mallsyntax."
@@ -22628,10 +22702,12 @@ msgid "Numeric operation failed."
 msgstr "Den numeriska åtgärden misslyckades."
 
 msgid "Value or argument has an unsupported type."
-msgstr ""
+msgstr "Värdet eller argumentet har en typ som inte stöds."
 
 msgid "Value or argument is incomplete or out of range."
 msgstr ""
+"Värdet eller argumentet är ofullständigt eller ligger utanför tillåtet "
+"intervall."
 
 msgid "Value or argument has an invalid format."
 msgstr "Värdet eller argumentet har ett ogiltigt format."
@@ -22642,7 +22718,7 @@ msgstr "%(operation)s: %(message)s"
 
 #, python-format
 msgid "Line %(line)d: %(message)s"
-msgstr ""
+msgstr "Rad %(line)d: %(message)s"
 
 msgid "Template rendering exceeded its time limit."
 msgstr "Mallrenderingen överskred tidsgränsen."
@@ -22660,10 +22736,10 @@ msgid "Template value exceeds the size limit of %(limit)d bytes."
 msgstr "Mallvärdet överskrider storleksgränsen på %(limit)d byte."
 
 msgid "Template value must be a supported scalar."
-msgstr ""
+msgstr "Mallvärdet måste vara en skalär typ som stöds."
 
 msgid "Integer exceeds the numeric limit of 4096 bits."
-msgstr ""
+msgstr "Heltalet överskrider den numeriska gränsen på 4 096 bitar."
 
 msgid "Nonfinite numbers are not supported."
 msgstr "Icke-finita tal stöds inte."
@@ -22674,7 +22750,7 @@ msgstr "Filter ”%(name)s”"
 
 #, python-format
 msgid "Template exceeds the filter application limit of %(limit)d."
-msgstr ""
+msgstr "Mallen överskrider gränsen för filtertillämpningar på %(limit)d."
 
 msgid "Template rendering exceeded its loop limit."
 msgstr "Mallrenderingen överskred gränsen för loopar."
@@ -22692,7 +22768,7 @@ msgid "Invalid filter."
 msgstr "Ogiltigt filter."
 
 msgid "Identity comparisons require None, True, or False."
-msgstr ""
+msgstr "Identitetsjämförelser kräver None, True eller False."
 
 msgid "This condition operator is not supported."
 msgstr "Den här villkorsoperatorn stöds inte."
@@ -22701,13 +22777,13 @@ msgid "Template output exceeds its size limit."
 msgstr "Mallens utdata överskrider storleksgränsen."
 
 msgid "Loops require a list, string, dictionary, or dictionary view."
-msgstr ""
+msgstr "Loopar kräver en lista, sträng, ordlista eller ordlistevy."
 
 msgid "Loop unpacking requires a list, tuple, string, or dictionary."
-msgstr ""
+msgstr "Uppackning i loopar kräver en lista, tupel, sträng eller ordlista."
 
 msgid "Loop value cannot be unpacked into its variables."
-msgstr ""
+msgstr "Loopvärdet kan inte packas upp i sina variabler."
 
 msgid "This template tag is not supported."
 msgstr "Den här malltaggen stöds inte."
@@ -22716,7 +22792,7 @@ msgid "This template node is not supported."
 msgstr "Den här mallnoden stöds inte."
 
 msgid "Replacement requires string values and arguments."
-msgstr ""
+msgstr "Ersättning kräver strängvärden och argument."
 
 #, python-format
 msgid "Replacement exceeds the intermediate size limit of %(limit)d bytes."
@@ -22729,17 +22805,17 @@ msgid "Undefined variable: \"%s\""
 msgstr "Odefinierad variabel: \"%s\""
 
 msgid "This filter requires scalar values and arguments."
-msgstr ""
+msgstr "Det här filtret kräver skalära värden och argument."
 
 #, python-format
 msgid "Intermediate value would exceed the size limit of %(limit)d bytes."
 msgstr "Mellanvärdet skulle överskrida storleksgränsen på %(limit)d byte."
 
 msgid "Numeric input exceeds the conversion limit of 1240 characters."
-msgstr ""
+msgstr "Den numeriska indata överskrider konverteringsgränsen på 1 240 tecken."
 
 msgid "Decimal exceeds the numeric conversion limit."
-msgstr ""
+msgstr "Decimalvärdet överskrider den numeriska konverteringsgränsen."
 
 msgid "This filter requires strings."
 msgstr "Det här filtret kräver strängar."
@@ -22748,13 +22824,13 @@ msgid "Choices must be a string."
 msgstr "Valen måste vara en sträng."
 
 msgid "Length requires a list, string, dictionary, or dictionary view."
-msgstr ""
+msgstr "Längd kräver en lista, sträng, ordlista eller ordlistevy."
 
 msgid "This filter requires a list, tuple, or string."
-msgstr ""
+msgstr "Det här filtret kräver en lista, tupel eller sträng."
 
 msgid "Slicing requires a list, tuple, or string."
-msgstr ""
+msgstr "Uppdelning i segment kräver en lista, tupel eller sträng."
 
 msgid "Slice argument exceeds the length limit of 128 characters."
 msgstr "Snittargumentet överskrider längdgränsen på 128 tecken."
@@ -22762,6 +22838,8 @@ msgstr "Snittargumentet överskrider längdgränsen på 128 tecken."
 msgid ""
 "Joining requires an iterable and a string separator with escaping disabled."
 msgstr ""
+"Sammanfogning kräver en itererbar typ och en sträng som avgränsare, med "
+"escaping inaktiverat."
 
 msgid "Joining requires string elements."
 msgstr "Sammanfogning kräver strängelement."
@@ -22769,15 +22847,16 @@ msgstr "Sammanfogning kräver strängelement."
 #, python-format
 msgid "Joined value would exceed the size limit of %(limit)d bytes."
 msgstr ""
+"Det sammanfogade värdet skulle överskrida storleksgränsen på %(limit)d byte."
 
 msgid "Sequence escaping requires a list, tuple, or string."
-msgstr ""
+msgstr "Escaping av sekvenser kräver en lista, tupel eller sträng."
 
 msgid "Sequence escaping requires scalar elements."
-msgstr ""
+msgstr "Escaping av sekvenser kräver skalära element."
 
 msgid "Date formatting requires a date, time, string, or None."
-msgstr ""
+msgstr "Datumformatering kräver ett datum, en tid, en sträng eller None."
 
 msgid "Date format must be a string or None."
 msgstr "Datumformatet måste vara en sträng eller None."
@@ -22786,10 +22865,10 @@ msgid "Time comparison requires a date, time, string, or None."
 msgstr "Tidsjämförelsen kräver ett datum, en tid, en sträng eller None."
 
 msgid "Time comparison argument must be a date or None."
-msgstr ""
+msgstr "Argumentet för tidsjämförelse måste vara ett datum eller None."
 
 msgid "Concatenation requires sequences of the same type."
-msgstr ""
+msgstr "Sammanslagning kräver sekvenser av samma typ."
 
 msgid "Plural suffixes must be a string."
 msgstr "Pluraländelser måste vara en sträng."
@@ -22798,15 +22877,17 @@ msgid "Precision argument exceeds the length limit of 128 characters."
 msgstr "Precisionsargumentet överskrider längdgränsen på 128 tecken."
 
 msgid "Formatting precision exceeds the limit of 1000 places."
-msgstr ""
+msgstr "Formateringsprecisionen överskrider gränsen på 1 000 decimaler."
 
 msgid "Format must be a string of at most 128 characters."
-msgstr ""
+msgstr "Formatet måste vara en sträng på högst 128 tecken."
 
 msgid ""
 "Format must contain one supported conversion without mapping keys or dynamic "
 "widths."
 msgstr ""
+"Formatet måste innehålla en konvertering som stöds, utan mappningsnycklar "
+"eller dynamiska bredder."
 
 msgid "Nested template delimiters are not supported."
 msgstr "Kapslade avgränsare i mallar stöds inte."
@@ -22819,7 +22900,7 @@ msgid "Template token exceeds the size limit of %(limit)d bytes."
 msgstr "Malltokenen överskrider storleksgränsen på %(limit)d byte."
 
 msgid "Template tokens cannot span multiple lines."
-msgstr ""
+msgstr "Mallsymboler får inte sträcka sig över flera rader."
 
 #, python-format
 msgid "Template exceeds the parsing limit of %(limit)d tokens."
@@ -22831,18 +22912,18 @@ msgstr "Mallen överskrider tolkningsgränsen på %(limit)d filter."
 
 #, python-format
 msgid "Template exceeds the parsing work limit of %(limit)d units."
-msgstr ""
+msgstr "Mallen överskrider parsningens arbetsgräns på %(limit)d enheter."
 
 #, python-format
 msgid "Unclosed template tag \"%(tag)s\"."
-msgstr ""
+msgstr "Malltaggen ”%(tag)s” är inte avslutad."
 
 msgid "Template tag is empty."
 msgstr "Malltaggen är tom."
 
 #, python-format
 msgid "Condition exceeds the parsing limit of %(limit)d terms."
-msgstr ""
+msgstr "Villkoret överskrider parsningens gräns på %(limit)d termer."
 
 #, python-format
 msgid "Template exceeds the nesting limit of %(limit)d levels."
@@ -22850,11 +22931,11 @@ msgstr "Mallen överskrider nästlingsgränsen på %(limit)d nivåer."
 
 #, python-format
 msgid "Unexpected closing tag \"%(tag)s\"."
-msgstr ""
+msgstr "Oväntad avslutande tagg ”%(tag)s”."
 
 #, python-format
 msgid "Tag \"%(tag)s\" requires an enclosing \"%(parent)s\" tag."
-msgstr ""
+msgstr "Taggen ”%(tag)s” kräver en omslutande tagg ”%(parent)s”."
 
 #, python-format
 msgid "Unsupported template tag \"%(tag)s\"."
@@ -22865,7 +22946,7 @@ msgstr "Malltaggen stöds inte."
 
 #, python-format
 msgid "Serialized data exceeds the nesting limit of %(limit)d."
-msgstr ""
+msgstr "Serialiserade data överskrider nästlingsgränsen på %(limit)d."
 
 #, python-format
 msgid "Serialization exceeds the intermediate size limit of %(limit)d bytes."
@@ -23386,15 +23467,20 @@ msgid ""
 "The Git checkout changed during the update. Check the active branch and "
 "retry."
 msgstr ""
+"Git-arbetskopian ändrades under uppdateringen. Kontrollera den aktiva grenen "
+"och försök igen."
 
 #, python-format
 msgid ""
 "The Git checkout has tracked changes. Commit or restore these paths before "
 "updating: %(paths)s"
 msgstr ""
+"Git-arbetskopian har spårade ändringar. Checka in eller återställ följande "
+"sökvägar innan du uppdaterar: %(paths)s"
 
 msgid "Resolve the interrupted Git update before creating a project backup."
 msgstr ""
+"Lös den avbrutna Git-uppdateringen innan du skapar en projektsäkerhetskopia."
 
 #, python-format
 msgid "Could not recover interrupted Git %(operation)s operation."
@@ -23535,7 +23621,7 @@ msgid "Shared workspace name"
 msgstr "Namn på den gemensamma arbetsytan"
 
 msgid "Required when creating a shared workspace."
-msgstr ""
+msgstr "Krävs när en delad arbetsyta skapas."
 
 msgid "Enter a name for the shared workspace."
 msgstr "Ange ett namn på den gemensamma arbetsytan."
@@ -24037,7 +24123,7 @@ msgid "Connected GitHub account added."
 msgstr "Anslutet GitHub-konto tillagt."
 
 msgid "The project selection changed. Select the projects again."
-msgstr ""
+msgstr "Projekturvalet har ändrats. Välj projekten igen."
 
 #, python-format
 msgid "Could not move projects to %(workspace)s: %(error)s"
@@ -24069,6 +24155,7 @@ msgstr ""
 
 msgid "Some components in this preview are no longer eligible for migration."
 msgstr ""
+"Vissa komponenter i den här förhandsgranskningen kan inte längre migreras."
 
 msgid "Enter a valid GitHub App name and host."
 msgstr "Ange ett giltigt namn och en giltig värd för GitHub-programmet."
