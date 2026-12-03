@@ -8,6 +8,7 @@ Weblate 2026.12.1
 .. rubric:: Improvements
 
 * Show the last recorded activity and any :setting:`scheduled inactivity removal <INACTIVE_ACCOUNT_EXPIRY>` on user account pages for administrators.
+* Ask for confirmation before deleting a :ref:`label <labels>`.
 
 .. rubric:: Security fixes
 
@@ -27,6 +28,7 @@ Weblate 2026.12.1
 * Bounded stale Git lock detection when remote error output contains a long path.
 * Prevented deleting the last language in a :ref:`team member limit <manage-acl>` or pending invitation.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
+* Required a form submission before the :ref:`component creation <adding-projects>` wizard processes repository input.
 * Limited the JSON indentation :ref:`file format parameter <file_format_params>` to prevent excessive memory use when exporting JSON files.
 * Required :ref:`contributor identity access <confidential-collaboration>` for REST API downloads of monolingual base files and new translation templates.
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.
@@ -41,6 +43,7 @@ Weblate 2026.12.1
 * Adding a glossary term to one language now requires source-string permission to change shared flags or explanations.
 * Bounded Java and C# format matching on malformed strings, including placeholders checked in HTML attributes.
 * Stopped :ref:`Git exporter <git-exporter>` GET and HEAD requests from forwarding bodies that could block the Git backend indefinitely.
+* Bounded :ref:`Git exporter <git-exporter>` fetch negotiation work and terminated stalled backends.
 * Limited the :http:post:`translation creation API </api/components/(string:project)/(string:component)/translations/>` to 100 source component references per request.
 * Rotated the session key after :ref:`second-factor <2fa>` confirmation so copies of the previous session do not gain recent verification.
 * Hid names of removed private projects from site-wide change listings and feeds.

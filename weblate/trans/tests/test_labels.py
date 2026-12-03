@@ -126,6 +126,21 @@ class LabelTest(FixtureTestCase):
         self.assertRedirects(response, self.labels_url, fetch_redirect_response=False)
         self.assertFalse(self.project.label_set.filter(name="Test label").exists())
 
+    def test_delete_requires_confirmation(self) -> None:
+        self.test_create()
+        label = self.project.label_set.get()
+        delete_url = reverse(
+            "label_delete", kwargs={"project": self.project.slug, "pk": label.pk}
+        )
+        response = self.client.get(self.labels_url)
+        # The delete button only opens the confirmation dialog
+        self.assertContains(response, f'data-bs-target="#delete-label-{label.pk}"')
+        self.assertNotContains(response, f'data-href="{delete_url}"')
+        # The deletion is submitted from the dialog
+        self.assertContains(response, f'id="delete-label-{label.pk}"')
+        self.assertContains(response, f'<form action="{delete_url}"')
+        self.assertContains(response, "This will permanently delete the label")
+
     def test_assign(self) -> None:
         self.test_create()
         label = self.project.label_set.get()

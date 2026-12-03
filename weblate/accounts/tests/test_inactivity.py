@@ -34,6 +34,7 @@ from weblate.auth.models import Group, Invitation, User
 from weblate.gitexport.views import authenticate as authenticate_git
 from weblate.trans.models import Change
 from weblate.utils.change_origin import acting_user_context, change_origin_context
+from weblate.utils.site import get_site_url
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -108,6 +109,21 @@ class InactiveAccountTest(TestCase):
         state.refresh_from_db()
         self.assertTrue(state.reminded)
         self.assertIn("Reminder", mail.outbox[1].subject)
+
+        profile_url = get_site_url(self.user.get_absolute_url())
+        login_url = get_site_url(reverse("login"))
+        profile_label = f"View profile for {self.user.username}"
+        for notice in mail.outbox[:2]:
+            with self.subTest(subject=notice.subject):
+                self.assertIn(self.user.username, notice.subject)
+                self.assertIn(profile_label, notice.body)
+                self.assertIn(profile_url, notice.body)
+                self.assertIn(login_url, notice.body)
+                assert isinstance(notice, mail.EmailMultiAlternatives)
+                html, _ = notice.alternatives[0]
+                assert isinstance(html, str)
+                self.assertIn(f'<a href="{profile_url}">{profile_label}</a>', html)
+                self.assertIn(f'<a class="button" href="{login_url}">Sign in</a>', html)
 
         self.run_check(29)
         self.user.refresh_from_db()

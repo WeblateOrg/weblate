@@ -726,6 +726,56 @@ class CreateTest(ViewTestCase):
         self.assertContains(response, "po/*.po")
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_component_query_string_is_not_submitted(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        params: dict[str, str] = {
+            "name": "Create Component",
+            "slug": "create-component",
+            "project": str(self.project.pk),
+            "vcs": "git",
+            "repo": self.component.repo,
+            "source_language": str(get_default_lang()),
+        }
+        with patch.object(Component, "clean_repo") as clean_repo:
+            response = self.client.get(reverse("create-component-vcs"), params)
+        clean_repo.assert_not_called()
+        self.assertEqual(response.context["stage"], "init")
+        self.assertFalse(response.context["form"].is_bound)
+        self.assertEqual(response.context["form"]["repo"].value(), self.component.repo)
+
+        with patch.object(Component, "clean_repo") as clean_repo:
+            response = self.client.get(
+                reverse("create-component-vcs"), {**params, SESSION_CREATE_KEY: "1"}
+            )
+        clean_repo.assert_not_called()
+        self.assertFalse(response.context["form"].is_bound)
+
+        other_project = self.create_project(name="Other", slug="other")
+        other_category = self.create_category(other_project)
+        session = self.client.session
+        session[SESSION_CREATE_KEY] = {
+            **params,
+            "project": str(other_project.pk),
+            "category": str(other_category.pk),
+        }
+        session.save()
+        with patch.object(Component, "clean_repo") as clean_repo:
+            response = self.client.get(
+                reverse("create-component-vcs"), {SESSION_CREATE_KEY: 1}
+            )
+        clean_repo.assert_not_called()
+        self.assertEqual(response.context["stage"], "init")
+        self.assertFalse(response.context["form"].is_bound)
+        self.assertEqual(response.context["form"]["repo"].value(), params["repo"])
+        self.assertEqual(
+            int(response.context["form"]["project"].value()), other_project.pk
+        )
+        self.assertEqual(
+            int(response.context["form"]["category"].value()), other_category.pk
+        )
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     def test_create_component_wizard_shows_message_template_error(self) -> None:
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])
@@ -1409,6 +1459,15 @@ class CreateTest(ViewTestCase):
 
         self.assertContains(response, self.component.get_repo_link_url())
 
+        init_url = response.request["PATH_INFO"]
+        if query_string := response.request["QUERY_STRING"]:
+            init_url = f"{init_url}?{query_string}"
+        data = get_form_data(response.context["form"].initial)
+        data["project"] = self.project.pk
+        data["source_language"] = self.component.source_language_id
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            response = self.client.post(init_url, data, follow=True)
+
         # discovery step
         self.assertContains(response, "Choose translation files to import")
         discovery_url = response.request["PATH_INFO"]
@@ -1570,6 +1629,11 @@ class CreateTest(ViewTestCase):
         url = f"{reverse('create-component-vcs')}?{SESSION_CREATE_KEY}=1"
         with patch("weblate.trans.forms.discover", return_value=DiscoveryResults()):
             response = self.client.get(url)
+            self.assertEqual(response.context["stage"], "init")
+            data = get_form_data(response.context["form"].initial)
+            data["project"] = self.project.pk
+            data["source_language"] = self.component.source_language.pk
+            response = self.client.post(url, data)
 
         form = response.context["form"]
         self.assertEqual(form.errors, {})
@@ -1640,6 +1704,11 @@ class CreateTest(ViewTestCase):
             patch("weblate.trans.forms.discover", return_value=DiscoveryResults()),
         ):
             response = self.client.get(url)
+            self.assertEqual(response.context["stage"], "init")
+            data = get_form_data(response.context["form"].initial)
+            data["project"] = self.project.pk
+            data["source_language"] = self.component.source_language.pk
+            response = self.client.post(url, data)
 
         form = response.context["form"]
         self.assertEqual(form.errors, {})
