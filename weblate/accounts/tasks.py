@@ -225,13 +225,21 @@ class NotificationFactory:
             try:
                 yield self.instances[name]
             except KeyError:
-                result = self.instances[name] = notification_cls(self.outgoing)
+                result = self.instances[name] = notification_cls(
+                    self.outgoing, instances=self.instances
+                )
                 yield result
 
     def send_queued(self) -> None:
         if self.outgoing:
             queue_mails(self.outgoing)
             self.outgoing.clear()
+
+    def finish_change(self) -> None:
+        for notification in self.instances.values():
+            if notification.onetime_deleted:
+                notification.subscription_cache.clear()
+                notification.onetime_deleted = False
 
 
 @app.task(trail=False)
@@ -246,6 +254,7 @@ def notify_changes(change_ids: list[int]) -> None:
         change.fill_in_prefetched()
         for notification in factory.for_action(change.action):
             notification.notify_immediate(change)
+        factory.finish_change()
         factory.send_queued()
 
 

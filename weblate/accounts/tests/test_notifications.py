@@ -30,6 +30,7 @@ from weblate.accounts.notifications import (
     DIGEST_MAX_ITEMS,
     RECIPIENT_USERNAME_HEADER,
     SUBSCRIPTION_CACHE_SIZE,
+    ChangedStringNotificaton,
     LastAuthorCommentNotificaton,
     MergeFailureNotification,
     NewComponentNotificaton,
@@ -38,11 +39,13 @@ from weblate.accounts.notifications import (
     NotificationScope,
     PendingSuggestionsNotification,
     RepositoryNotification,
+    TranslatedStringNotificaton,
     TranslationActivitySummaryNotification,
     get_email_headers,
     get_notification_emails,
 )
 from weblate.accounts.tasks import (
+    NotificationFactory,
     get_digest_projects,
     notify_changes,
     notify_daily,
@@ -343,6 +346,73 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         self.assertFalse(
             Subscription.objects.filter(notification="LockNotification").exists()
         )
+
+    def test_notify_onetime_batch(self) -> None:
+        Subscription.objects.filter(notification="LockNotification").delete()
+        Subscription.objects.create(
+            user=self.user,
+            scope=NotificationScope.SCOPE_WATCHED,
+            notification="LockNotification",
+            frequency=NotificationFrequency.FREQ_INSTANT,
+            onetime=True,
+        )
+        changes = [
+            self.component.change_set.create(action=action, user=self.automation_user)
+            for action in (ActionEvents.LOCK, ActionEvents.UNLOCK)
+        ]
+        notify_changes([change.pk for change in changes])
+        self.validate_notifications(1)
+        self.assertFalse(
+            Subscription.objects.filter(notification="LockNotification").exists()
+        )
+
+    def test_onetime_subscription_invalidates_skip_cache(self) -> None:
+        Subscription.objects.filter(
+            user=self.user, notification="ApprovedStringNotificaton"
+        ).delete()
+        Subscription.objects.filter(
+            user=self.user, notification="TranslatedStringNotificaton"
+        ).update(onetime=True)
+        change = self.get_unit().change_set.create(
+            action=ActionEvents.CHANGE, user=self.anotheruser, old=""
+        )
+        factory = NotificationFactory()
+        notifications = {
+            type(notification): notification
+            for notification in factory.for_action(ActionEvents.CHANGE)
+        }
+        parent = notifications[ChangedStringNotificaton]
+        child = notifications[TranslatedStringNotificaton]
+
+        self.assertTrue(parent.should_skip(self.user, change))
+        self.assertIn(child, parent.child_notify or [])
+        child.notify_immediate(change)
+        self.assertFalse(
+            Subscription.objects.filter(
+                user=self.user, notification="TranslatedStringNotificaton"
+            ).exists()
+        )
+        self.assertTrue(parent.should_skip(self.user, change))
+        factory.finish_change()
+        self.assertFalse(parent.should_skip(self.user, change))
+
+    def test_onetime_subscription_suppresses_same_change_duplicate(self) -> None:
+        Subscription.objects.filter(
+            user=self.user, notification="ApprovedStringNotificaton"
+        ).delete()
+        Subscription.objects.filter(
+            user=self.user, notification="TranslatedStringNotificaton"
+        ).update(onetime=True)
+        changes = [
+            self.get_unit().change_set.create(
+                action=ActionEvents.CHANGE, user=self.anotheruser, old=""
+            )
+            for _ in range(2)
+        ]
+
+        notify_changes([change.pk for change in changes])
+
+        self.validate_notifications(2)
 
     def test_notify_license(self) -> None:
         self.component.license = "WTFPL"
