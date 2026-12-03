@@ -114,6 +114,11 @@ class GlossaryDoesNotExistError(MachineTranslationError):
 
 
 @dataclass
+class PlaceholderRestorationBudget:
+    remaining: int = MACHINERY_RESPONSE_SIZE
+
+
+@dataclass
 class TranslationDownloadPlan:
     output: list[list[TranslationResultDict]]
     pending: dict[str, list[tuple[int, Unit | None, str, dict[str, str]]]]
@@ -761,18 +766,48 @@ class BatchMachineTranslation(DocVersionsMixin):
 
         return "".join(parts), replacements
 
+    @staticmethod
+    def build_placeholder_lookup(
+        replacements: dict[str, str], budget: PlaceholderRestorationBudget
+    ) -> Callable[[str], str]:
+        """
+        Build a lookup limiting the total size of restored placeholders.
+
+        The service can repeat a placeholder any number of times, so the
+        restored text is not bounded by the response size limit. The limit is
+        shared by everything restored using the returned lookup.
+        """
+
+        def lookup(key: str) -> str:
+            value = replacements[key]
+            budget.remaining -= len(value)
+            if budget.remaining < 0:
+                msg = "Translation is too long after restoring placeholders."
+                raise MachineTranslationError(msg)
+            return value
+
+        return lookup
+
     def build_placeholder_restorer(
-        self, replacements: dict[str, str]
+        self,
+        replacements: dict[str, str],
+        *,
+        budget: PlaceholderRestorationBudget | None = None,
     ) -> Callable[[str], str]:
         """Build a restorer that scans each result only once."""
         if not replacements:
             return lambda text: text
 
         pattern = self.get_placeholder_pattern()
+        lookup = self.build_placeholder_lookup(
+            replacements, budget or PlaceholderRestorationBudget()
+        )
 
         def replace(match: re.Match[str]) -> str:
             key = f"{self.replacement_start}{match['id']}{self.replacement_end}"
-            return replacements.get(key, match.group(0))
+            if key not in replacements:
+                return match.group(0)
+            return lookup(key)
 
         return lambda text: pattern.sub(replace, text)
 
@@ -780,10 +815,14 @@ class BatchMachineTranslation(DocVersionsMixin):
         return self.unescape_text(self.build_placeholder_restorer(replacements)(text))
 
     def uncleanup_results(
-        self, replacements: dict[str, str], results: list[TranslationResultDict]
+        self,
+        replacements: dict[str, str],
+        results: list[TranslationResultDict],
+        *,
+        budget: PlaceholderRestorationBudget | None = None,
     ) -> None:
         """Reverts replacements done by cleanup_text."""
-        restore = self.build_placeholder_restorer(replacements)
+        restore = self.build_placeholder_restorer(replacements, budget=budget)
         for result in results:
             result["text"] = self.unescape_text(restore(result["text"]))
             result["source"] = self.unescape_text(restore(result["source"]))
@@ -1404,6 +1443,7 @@ class BatchMachineTranslation(DocVersionsMixin):
         batch_keys: list[str],
         translations: DownloadMultipleTranslations,
     ) -> None:
+        budget = PlaceholderRestorationBudget()
         for pending_key in batch_keys:
             text = plan.pending_texts[pending_key]
             result = translations[text]
@@ -1418,7 +1458,7 @@ class BatchMachineTranslation(DocVersionsMixin):
                 if cache_key := plan.cache_keys[pending_key]:
                     cache.set(cache_key, partial, self.cache_expiry)
                 if replacements or self.force_uncleanup:
-                    self.uncleanup_results(replacements, partial)
+                    self.uncleanup_results(replacements, partial, budget=budget)
                 plan.output[index] = partial
 
     def download_pending_translations(
@@ -1900,7 +1940,10 @@ class XMLMachineTranslationMixin(BatchMachineTranslation):
         raise NotImplementedError
 
     def build_placeholder_restorer(
-        self, replacements: dict[str, str]
+        self,
+        replacements: dict[str, str],
+        *,
+        budget: PlaceholderRestorationBudget | None = None,
     ) -> Callable[[str], str]:
         if not replacements:
             return lambda text: text
@@ -1911,12 +1954,15 @@ class XMLMachineTranslationMixin(BatchMachineTranslation):
             matchkind=ahocorasick_rs.MatchKind.LeftmostLongest,
             store_patterns=False,
         )
+        lookup = self.build_placeholder_lookup(
+            replacements, budget or PlaceholderRestorationBudget()
+        )
 
         def restore(text: str) -> str:
             parts: list[str] = []
             previous_end = 0
             for index, start, end in automaton.find_matches_as_indexes(text):
-                parts.extend((text[previous_end:start], replacements[keys[index]]))
+                parts.extend((text[previous_end:start], lookup(keys[index])))
                 previous_end = end
             parts.append(text[previous_end:])
             return "".join(parts)

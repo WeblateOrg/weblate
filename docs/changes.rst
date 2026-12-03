@@ -22,6 +22,7 @@ Weblate 2026.12.1
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
 * Limited outbound HTTP requests to the first 16 validated DNS addresses for a host.
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
+* Limited expansion of repeated placeholders in :ref:`machine translation <machine-translation>` results.
 * Bounded stale Git lock detection when remote error output contains a long path.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
 * Limited the JSON indentation :ref:`file format parameter <file_format_params>` to prevent excessive memory use when exporting JSON files.
