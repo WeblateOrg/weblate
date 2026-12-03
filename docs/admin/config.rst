@@ -3173,7 +3173,8 @@ Maximum number of logical content strings in a translation file before
 database synchronization or import. Set this to a positive integer. Defaults
 to 200,000.
 
-The same limit applies to data rows while parsing :ref:`CSV files <csv>`,
+The limit also applies while parsing JSON and Flat XML translation files,
+to data rows while parsing :ref:`CSV files <csv>`,
 worksheet rows while reading :ref:`XLSX files <xlsx>`, and entries in
 :doc:`translation-memory imports </admin/memory>`. File size, compressed
 format extraction, and suggestion uploads have separate limits.

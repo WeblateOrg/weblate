@@ -19,6 +19,7 @@ Weblate 2026.12.1
 * Escaped spreadsheet formulas in each source location of downloaded :ref:`CSV files <download>`.
 * Bounded schema validation errors from :ref:`translation memory <translation-memory>` JSON imports.
 * Bounded validation of invalid resource maps in :ref:`Kotlin SDK build registration <kotlin-sdk-build-api>`.
+* Applied :setting:`TRANSLATION_MAX_UNITS` while parsing JSON and Flat XML translation files.
 * Prevented :ref:`project backup <projectbackup>` restores from widening a component-limited team when its components are skipped.
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
 * Limited outbound HTTP requests to the first 16 validated DNS addresses for a host.
