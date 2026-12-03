@@ -1298,6 +1298,10 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
     def test_failed_component_creation_does_not_create_categories(self) -> None:
         discovery = self._discovery()
         category_count = Category.objects.count()
+        project_categories = Category.objects.filter(
+            project=self.component.project
+        ).count()
+        players = pathlib.Path(self.component.project.full_path) / "players"
 
         with (
             patch.object(
@@ -1312,6 +1316,77 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
         self.assertEqual(created, [])
         self.assertEqual(len(skipped), 1)
         self.assertEqual(Category.objects.count(), category_count)
+        self.assertFalse(players.exists())
+
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created, _matched, _deleted, skipped = discovery.perform()
+
+        self.assertEqual(len(created), 1)
+        self.assertEqual(skipped, [])
+        self.assertEqual(
+            Category.objects.filter(project=self.component.project).count(),
+            project_categories + 3,
+        )
+        self.assertTrue((players / "path" / "to").is_dir())
+
+    def test_failed_component_creation_keeps_existing_category_directory(
+        self,
+    ) -> None:
+        discovery = self._discovery()
+        players = pathlib.Path(self.component.project.full_path) / "players"
+        players.mkdir()
+
+        with (
+            patch.object(
+                discovery,
+                "create_component",
+                side_effect=ValidationError("Invalid component"),
+            ),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+        ):
+            created, _matched, _deleted, skipped = discovery.perform()
+
+        self.assertEqual(created, [])
+        self.assertEqual(len(skipped), 1)
+        self.assertFalse(
+            Category.objects.filter(
+                project=self.component.project, slug="players"
+            ).exists()
+        )
+        self.assertTrue(players.is_dir())
+        self.assertEqual(list(players.iterdir()), [])
+
+    def test_failed_category_path_creation_leaves_partial_directory(self) -> None:
+        discovery = self._discovery()
+        players = pathlib.Path(self.component.project.full_path) / "players"
+        players.mkdir()
+        partial = players / "path" / "incomplete"
+        original_create_path = Category.create_path
+
+        def create_path(category: Category) -> bool:
+            if category.slug == "path":
+                partial.parent.mkdir(parents=True, exist_ok=True)
+                partial.mkdir()
+                message = "category path creation failed"
+                raise OSError(message)
+            return original_create_path(category)
+
+        with (
+            patch.object(
+                Category, "create_path", autospec=True, side_effect=create_path
+            ),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.assertRaises(OSError),
+        ):
+            discovery.perform()
+
+        self.assertFalse(
+            Category.objects.filter(
+                project=self.component.project, slug="players"
+            ).exists()
+        )
+        self.assertTrue(players.is_dir())
+        self.assertTrue(partial.is_dir())
 
     @patch("weblate.trans.discovery.create_component.delay_on_commit")
     def test_background_creation_queues_after_commit(

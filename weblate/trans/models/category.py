@@ -354,7 +354,7 @@ class Category(
         super().__init__(*args, **kwargs)
         self.stats = CategoryStats(self)
 
-    def save(self, *args, **kwargs) -> None:
+    def save(self, *args, created_paths: list[str] | None = None, **kwargs) -> None:
         old = None
         project_changed = False
         old_effective_check_flags = ""
@@ -384,7 +384,10 @@ class Category(
             self.check_rename(old)
         else:
             self.validate_create_path()
-        self.create_path()
+        # Record ownership only after directory creation succeeds, so rollback
+        # leaves existing directories and partial creates untouched.
+        if self.create_path() and created_paths is not None:
+            created_paths.append(self.full_path)
         using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
         with transaction.atomic(using=using):
             super().save(*args, **kwargs)

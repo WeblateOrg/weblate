@@ -37,6 +37,7 @@ from weblate.utils.errors import report_error
 from weblate.utils.files import (
     is_managed_vcs_metadata_path,
     is_path_within_resolved_directory,
+    remove_tree,
 )
 from weblate.utils.regex import compile_regex, regex_match
 from weblate.utils.render import render_template
@@ -1423,6 +1424,7 @@ class ComponentDiscovery:
         main: Component,
         segments: tuple[str, ...],
         identifier_cache: dict[int | None, tuple[set[str], set[str]]],
+        created_paths: list[str],
     ) -> Category | None:
         cache_key = (main.category_id, segments)
         cached = self._category_chain_cache.get(cache_key)
@@ -1448,7 +1450,7 @@ class ComponentDiscovery:
                 category=parent,
             )
             category.full_clean()
-            category.save()
+            category.save(created_paths=created_paths)
 
             if parent_id not in identifier_cache:
                 identifier_cache[parent_id] = self._level_identifiers(
@@ -1571,6 +1573,7 @@ class ComponentDiscovery:
                     for category_id, (slugs, names) in identifier_cache.items()
                 }
                 chain_snapshot = dict(self._category_chain_cache)
+                created_category_paths: list[str] = []
                 try:
                     with transaction.atomic():
                         create_kwargs, level_identifiers = (
@@ -1579,6 +1582,7 @@ class ComponentDiscovery:
                                 match,
                                 preview=preview,
                                 identifier_cache=identifier_cache,
+                                created_paths=created_category_paths,
                             )
                         )
                         existing_slugs, existing_names = level_identifiers
@@ -1591,7 +1595,13 @@ class ComponentDiscovery:
                             existing_names=existing_names,
                             **create_kwargs,
                         )
-                except ValidationError as error:
+                except Exception as error:
+                    # create_path() records a directory only after it exists, so
+                    # this leaves pre-existing and partially created paths in place.
+                    for path in created_category_paths:
+                        remove_tree(path, ignore_errors=True)
+                    if not isinstance(error, ValidationError):
+                        raise
                     # Restore caches to the state from before this match so
                     # rolled-back category objects and reservations are
                     # discarded, while slug/name reservations for already
@@ -1617,12 +1627,13 @@ class ComponentDiscovery:
         *,
         preview: bool,
         identifier_cache: dict[int | None, tuple[set[str], set[str]]],
+        created_paths: list[str],
     ) -> tuple[dict[str, object], tuple[set[str], set[str]]]:
         target_category_id = main.category_id
         create_kwargs: dict[str, object] = {}
         if match["category_path"] and not preview:
             category = self._get_or_create_category_chain(
-                main, match["category_path"], identifier_cache
+                main, match["category_path"], identifier_cache, created_paths
             )
             if category is not None:
                 target_category_id = category.pk
