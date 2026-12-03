@@ -665,8 +665,11 @@ Size and rate assumptions:
   *(documented)* (source: :ref:`upload`, :setting:`RATELIMIT_UPLOAD_ATTEMPTS`)
 * Weblate relies on application and reverse-proxy upload limits for large HTTP
   requests. *(documented)* (source: :setting:`PROJECT_BACKUP_UPLOAD_MAX_SIZE`)
-* The Git exporter limits decoded fetch request bodies to 10 MiB before
-  invoking Git. Processing within that limit still consumes backend capacity.
+* The Git exporter limits decoded fetch request bodies to 10 MiB, 8,192
+  negotiation packets, and 64 shallow-exclusion requests before invoking Git.
+  A backend that stops producing output for 30 seconds is terminated, and its
+  initial HTTP headers must arrive within two minutes. Valid requests within
+  those limits still consume backend capacity.
   *(documented)* (source: :ref:`git-exporter`)
 * User-supplied search regular expressions have one database execution budget
   across a request or automation operation. This also bounds PostgreSQL regex

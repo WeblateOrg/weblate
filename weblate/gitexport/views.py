@@ -10,8 +10,10 @@ import zlib
 from base64 import b64decode
 from contextlib import suppress
 from email import message_from_string
-from functools import partial
 from selectors import EVENT_READ, DefaultSelector
+from signal import SIGKILL
+from threading import Thread
+from time import monotonic
 
 # pylint: disable-next=unused-import
 from typing import TYPE_CHECKING, BinaryIO, cast
@@ -30,6 +32,7 @@ from django.views.decorators.csrf import csrf_exempt
 from weblate.accounts.inactivity import record_account_activity
 from weblate.auth.models import User
 from weblate.gitexport.utils import find_git_http_backend
+from weblate.logger import LOGGER
 from weblate.trans.models import Component
 from weblate.trans.util import cleanup_repo_url, sanitize_backend_error_message
 from weblate.utils.errors import report_message
@@ -57,6 +60,11 @@ MAX_PRECHECK_REVISIONS = 32
 PRECHECK_MISSING_WANT = "missing_want"
 MAX_GIT_REQUEST_BODY_SIZE = 10 * 1024 * 1024
 MAX_GZIP_MEMBERS = 16
+MAX_GIT_NEGOTIATION_LINES = 8192
+MAX_GIT_DEEPEN_NOT_LINES = 64
+MAX_GIT_BACKEND_IDLE_SECONDS = 30
+MAX_GIT_BACKEND_HEADER_SECONDS = 120
+MAX_GIT_BACKEND_ERROR_BYTES = 64 * 1024
 
 
 class GitRequestBodyTooLargeError(ValueError):
@@ -65,6 +73,14 @@ class GitRequestBodyTooLargeError(ValueError):
 
 class InvalidGitRequestBodyError(ValueError):
     """The Git request body cannot be decoded safely."""
+
+
+class GitRequestWorkLimitError(ValueError):
+    """The Git negotiation requests excessive backend work."""
+
+
+class GitBackendTimeoutError(TimeoutError):
+    """The Git backend stopped making progress."""
 
 
 def decode_request_body(body: bytes, content_encoding: str) -> bytes:
@@ -231,6 +247,34 @@ def iter_pkt_lines(body: bytes) -> Iterator[bytes]:
         pos += payload_length
 
 
+def check_upload_pack_work(body: bytes) -> None:
+    """Bound the number of object lookups and costly shallow exclusions."""
+    lines = 0
+    deepen_not_lines = 0
+    position = 0
+    while position + 4 <= len(body):
+        try:
+            length = int(body[position : position + 4], 16)
+        except ValueError:
+            # The backend reports invalid protocol packets itself.
+            return
+        position += 4
+        lines += 1
+        if lines > MAX_GIT_NEGOTIATION_LINES:
+            raise GitRequestWorkLimitError
+        if length <= 4:
+            continue
+        payload_length = length - 4
+        if position + payload_length > len(body):
+            return
+        line = body[position : position + payload_length]
+        position += payload_length
+        if line.startswith(b"deepen-not "):
+            deepen_not_lines += 1
+            if deepen_not_lines > MAX_GIT_DEEPEN_NOT_LINES:
+                raise GitRequestWorkLimitError
+
+
 def get_wanted_revisions(body: bytes) -> list[str] | None:
     """Extract wanted revisions from upload-pack requests."""
     wanted_revisions: list[str] = []
@@ -341,6 +385,37 @@ def authenticate(request: HttpRequest, auth: str) -> bool:
     return False
 
 
+def prepare_upload_pack_body(
+    request: AuthenticatedHttpRequest,
+    component: Component,
+    *,
+    is_shallow: bool,
+    can_view: bool,
+) -> bytes | HttpResponse:
+    """Decode and validate Git fetch input before starting a backend."""
+    try:
+        body = decode_request_body(
+            request.body, request.headers.get("content-encoding", "")
+        )
+    except GitRequestBodyTooLargeError:
+        return response_text(gettext("Git request body is too large."), status=413)
+    except InvalidGitRequestBodyError:
+        return response_text(gettext("Invalid compressed Git request."), status=400)
+    try:
+        check_upload_pack_work(body)
+    except GitRequestWorkLimitError:
+        return response_text(gettext("Git request is too complex."), status=413)
+    if (
+        is_shallow
+        and get_precheck_failure_reason(component, body) == PRECHECK_MISSING_WANT
+    ):
+        return response_packet_error(
+            get_missing_revision_message(component, can_view=can_view),
+            service="git-upload-pack",
+        )
+    return body
+
+
 @never_cache
 @csrf_exempt
 @login_not_required
@@ -407,21 +482,12 @@ def git_export(
 
     body = None
     if request.method == "POST" and git_request == "git-upload-pack":
-        try:
-            body = decode_request_body(
-                request.body, request.headers.get("content-encoding", "")
-            )
-        except GitRequestBodyTooLargeError:
-            return response_text(gettext("Git request body is too large."), status=413)
-        except InvalidGitRequestBodyError:
-            return response_text(gettext("Invalid compressed Git request."), status=400)
-        if is_shallow:
-            precheck_reason = get_precheck_failure_reason(obj, body)
-            if precheck_reason == PRECHECK_MISSING_WANT:
-                return response_packet_error(
-                    get_missing_revision_message(obj, can_view=can_view),
-                    service="git-upload-pack",
-                )
+        prepared = prepare_upload_pack_body(
+            request, obj, is_shallow=is_shallow, can_view=can_view
+        )
+        if isinstance(prepared, HttpResponse):
+            return prepared
+        body = prepared
 
     # Invoke Git HTTP backend
     wrapper = GitHTTPBackendWrapper(obj, request, git_request, body=body)
@@ -434,9 +500,7 @@ class GitStreamingHttpResponse(StreamingHttpResponse):
         self.wrapper = streaming_content
 
     def close(self) -> None:
-        if self.wrapper.process.poll() is None:
-            self.wrapper.process.kill()
-        self.wrapper.wait()
+        self.wrapper.close()
         super().close()
 
 
@@ -456,7 +520,10 @@ class GitHTTPBackendWrapper:
         self.selector = DefaultSelector()
         self._headers: bytes | None = None
         self._stderr: list[bytes] = []
+        self._stderr_size = 0
         self._stdout: list[bytes] = []
+        self._writer: Thread | None = None
+        self._closed = False
 
         # Find Git HTTP backend
         git_http_backend = find_git_http_backend()
@@ -474,6 +541,7 @@ class GitHTTPBackendWrapper:
             stderr=subprocess.PIPE,
             close_fds=True,
             bufsize=0,
+            start_new_session=True,
         )
 
     def get_env(self) -> dict[str, str]:
@@ -499,20 +567,37 @@ class GitHTTPBackendWrapper:
         if self.request.method == "POST":
             body = self.request.body if self.body is None else self.body
 
-        with suppress(BrokenPipeError):
-            # Ignore broken pipe as that can happen when process failed with an error
-            self.process.stdin.write(body)  # type: ignore[union-attr]
-
-        self.process.stdin.close()  # type: ignore[union-attr]
+        stdin = cast("BinaryIO", self.process.stdin)
+        try:
+            remaining = memoryview(body)
+            with suppress(OSError):
+                # The backend may reject the request before reading the body.
+                while remaining:
+                    written = stdin.write(remaining)
+                    if written is None or written <= 0:
+                        break
+                    remaining = remaining[written:]
+        finally:
+            with suppress(OSError):
+                stdin.close()
 
     def fetch_headers(self) -> None:
         """Fetch initial chunk of response to parse headers."""
+        started = monotonic()
+        idle_deadline = started + MAX_GIT_BACKEND_IDLE_SECONDS
+        header_deadline = started + MAX_GIT_BACKEND_HEADER_SECONDS
         while True:
-            for key, _mask in self.selector.select(timeout=1):
+            remaining = min(idle_deadline, header_deadline) - monotonic()
+            if remaining <= 0:
+                raise GitBackendTimeoutError
+            for key, _mask in self.selector.select(timeout=min(1, remaining)):
                 if key.data:
                     chunk = self.process.stdout.read(1024)  # type: ignore[union-attr]
                     if chunk:
                         self._stdout.append(chunk)
+                        idle_deadline = monotonic() + MAX_GIT_BACKEND_IDLE_SECONDS
+                    else:
+                        self.selector.unregister(key.fileobj)
                     headers = b"".join(self._stdout)
                     if b"\r\n\r\n" in headers:
                         self._headers, body = headers.split(b"\r\n\r\n", 1)
@@ -521,16 +606,42 @@ class GitHTTPBackendWrapper:
                 else:
                     chunk = self.process.stderr.read(1024)  # type: ignore[union-attr]
                     if chunk:
-                        self._stderr.append(chunk)
+                        self.append_stderr(chunk)
+                        idle_deadline = monotonic() + MAX_GIT_BACKEND_IDLE_SECONDS
+                    else:
+                        self.selector.unregister(key.fileobj)
             if self.process.poll() is not None:
                 break
 
-    def stream(self) -> Iterator[bytes]:
+    def append_stderr(self, chunk: bytes) -> None:
+        """Retain bounded backend diagnostics while draining its pipe."""
+        if self._stderr_size < MAX_GIT_BACKEND_ERROR_BYTES:
+            retained = chunk[: MAX_GIT_BACKEND_ERROR_BYTES - self._stderr_size]
+            self._stderr.append(retained)
+            self._stderr_size += len(retained)
+
+    def stream_data(self) -> Iterator[bytes]:
         yield from self._stdout
-        yield from iter(
-            partial(self.process.stdout.read, 1024),  # type: ignore[union-attr]
-            b"",
-        )
+        while self.selector.get_map():
+            ready = self.selector.select(timeout=MAX_GIT_BACKEND_IDLE_SECONDS)
+            if not ready:
+                raise GitBackendTimeoutError
+            for key, _mask in ready:
+                chunk = os.read(key.fd, 65536)
+                if not chunk:
+                    self.selector.unregister(key.fileobj)
+                elif key.data:
+                    yield chunk
+                else:
+                    self.append_stderr(chunk)
+
+    def stream(self) -> Iterator[bytes]:
+        try:
+            yield from self.stream_data()
+        except GitBackendTimeoutError:
+            LOGGER.warning("Git export backend timed out for %s", self.obj.pk)
+        finally:
+            self.close()
 
     def get_response(self) -> HttpResponseBase:
         # Iniciate select()
@@ -539,16 +650,17 @@ class GitHTTPBackendWrapper:
         self.selector.register(stdout, EVENT_READ, True)
         self.selector.register(stderr, EVENT_READ, False)
 
-        # Send request body
-        self.send_body()
+        # A backend may write its response before reading all request bytes.
+        # Send the body concurrently so neither pipe can block the other.
+        self._writer = Thread(target=self.send_body, daemon=True)
+        self._writer.start()
 
         # Read initial chunk of response to parse headers
-        # This assumes that git-http-backend will fail here if it will fail
-        self.fetch_headers()
-
-        self.selector.unregister(stdout)
-        self.selector.unregister(stderr)
-        self.selector.close()
+        try:
+            self.fetch_headers()
+        except GitBackendTimeoutError:
+            self.close()
+            return response_text(gettext("Git export backend timed out."), status=504)
 
         retcode = self.process.poll()
 
@@ -565,6 +677,7 @@ class GitHTTPBackendWrapper:
 
         # Handle failure
         if retcode is not None and retcode != 0:
+            self.close()
             return response_text(
                 format_backend_error(
                     self.obj,
@@ -575,6 +688,7 @@ class GitHTTPBackendWrapper:
             )
 
         if self._headers is None:
+            self.close()
             return response_text(
                 format_backend_error(
                     self.obj,
@@ -588,7 +702,7 @@ class GitHTTPBackendWrapper:
 
         # Handle status in response
         if "status" in message:
-            self.wait()
+            self.close()
             return HttpResponse(status=int(message["status"].split()[0]))
 
         # Send streaming content as response
@@ -596,8 +710,20 @@ class GitHTTPBackendWrapper:
             streaming_content=self, content_type=message["content-type"]
         )
 
-    def wait(self) -> None:
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        self.selector.close()
+        # git-http-backend can run upload-pack as a child; stop the whole group
+        # when the response ends or the client disconnects.
+        with suppress(ProcessLookupError):
+            os.killpg(self.process.pid, SIGKILL)
         self.process.wait()
+        if self._writer is not None:
+            self._writer.join(timeout=1)
+        if self.process.stdin is not None:
+            self.process.stdin.close()
         if self.process.stdout is not None:
             self.process.stdout.close()
         if self.process.stderr is not None:
