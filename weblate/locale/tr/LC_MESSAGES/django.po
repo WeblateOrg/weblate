@@ -26,15 +26,15 @@
 # Rumuz AGO <rumuzago@users.noreply.hosted.weblate.org>, 2026.
 # Erenay <erenaydev@users.noreply.hosted.weblate.org>, 2026.
 # Kaya Zeren <kayazeren@users.noreply.hosted.weblate.org>, 2026.
+# Hakan YILMAZ <hakanyilmazzz93@gmail.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-11-26 19:18-0600\n"
-"PO-Revision-Date: 2026-11-27 02:46+0000\n"
-"Last-Translator: Automatic translation add-on <noreply-addon-"
-"autotranslate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-03 20:27+0000\n"
+"Last-Translator: Hakan YILMAZ <hakanyilmazzz93@gmail.com>\n"
 "Language-Team: Turkish <https://hosted.weblate.org/projects/weblate/"
 "application/tr/>\n"
 "Language: tr\n"
@@ -42,7 +42,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -1358,15 +1358,12 @@ msgstr ""
 "Bu davet yalnızca davet eden tarafından belirtilmiş e-posta adresi "
 "tarafından kabul edilebilir. Hesabınız tarafından kullanılamaz."
 
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Your e-mail no longer belongs to verified account, it has been changed to "
-#| "{0}."
+#, python-brace-format
 msgid ""
 "Your e-mail no longer belongs to a verified account, it has been changed to "
 "{0}."
 msgstr ""
-"E-posta adresiniz artık doğrulanmış hesaba ait değil, {0} olarak "
+"E-posta adresiniz artık doğrulanmış bir hesaba ait değil, {0} olarak "
 "değiştirildi."
 
 msgid ""
@@ -1374,6 +1371,9 @@ msgid ""
 "verify an e-mail address to recover your password, then select it as your "
 "account e-mail in Account settings to receive notifications."
 msgstr ""
+"Hesabınızın e-posta adresi artık doğrulanmış değil ve kaldırıldı. Parolanızı "
+"kurtarmak için bir e-posta adresi ekleyip doğrulayın, ardından bildirim "
+"almak için Hesap ayarlarından bunu hesap e-postanız olarak seçin."
 
 msgid ""
 "Your e-mail address has been added. You can now select it as your account e-"
@@ -2263,9 +2263,11 @@ msgstr "Kaynak onaylama kullanılsın"
 msgid ""
 "Repository-relative directories to skip during extraction, one per line."
 msgstr ""
+"Ayıklama sırasında atlanacak, depoya göre göreli dizinler; her satıra bir "
+"tane."
 
 msgid "Enter a repository-relative directory path."
-msgstr ""
+msgstr "Depoya göre göreli bir dizin yolu girin."
 
 msgid "The component has to define a gettext template for new translations."
 msgstr "Bileşen, yeni çeviriler için bir gettext kalıbı tanımlamalıdır."
@@ -3151,14 +3153,14 @@ msgstr ""
 
 msgid "List changes at or after this ISO 8601 timestamp."
 msgstr ""
+"Bu ISO 8601 zaman damgasında veya sonrasında yapılan değişiklikleri listele."
 
 msgid "List changes at or before this ISO 8601 timestamp."
 msgstr ""
+"Bu ISO 8601 zaman damgasında veya öncesinde yapılan değişiklikleri listele."
 
-#, fuzzy
-#| msgid "Triggered by {username}."
 msgid "Filter by username."
-msgstr "{username} tarafından tetiklendi."
+msgstr "Kullanıcı adına göre süz."
 
 msgid "Allowed number of requests to perform"
 msgstr "Gerçekleştirilmesine izin verilen istek sayısı"
@@ -3961,20 +3963,19 @@ msgid ""
 msgstr ""
 "Bileşeni başka bir projeye taşımadan önce proje takımlarından kaldırın."
 
-#, fuzzy
-#| msgid ""
-#| "Remove the component from project teams before moving it to another "
-#| "project."
 msgid ""
 "Remove the component from its teams before deleting it. Deleting the last "
 "assigned component would expand the team's access."
 msgstr ""
-"Bileşeni başka bir projeye taşımadan önce proje takımlarından kaldırın."
+"Bileşeni silmeden önce takımlarından kaldırın. Atanmış son bileşeni silmek "
+"takımın erişimini genişletir."
 
 msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
 msgstr ""
+"Bileşen listesini silmeden önce takımlarından kaldırın. Atanmış son bileşen "
+"listesini silmek bir takımın erişimini genişletebilir."
 
 msgid "Roles"
 msgstr "Roller"
@@ -4697,10 +4698,8 @@ msgstr "Faturalama"
 msgid "Billing event"
 msgstr "Fatura etkinliği"
 
-#, fuzzy
-#| msgid "Projects without components"
 msgid "Workspace has no components."
-msgstr "Bileşensiz projeler"
+msgstr "Çalışma alanında bileşen yok."
 
 msgid "monthly"
 msgstr "aylık"
@@ -5823,10 +5822,8 @@ msgstr "Kaynak ile çeviri aynı."
 msgid "Saving string failed"
 msgstr "Dizge kaydedilemedi"
 
-#, fuzzy
-#| msgid "Only approved translations are written to the translation file."
 msgid "The string could not be written to the translation file."
-msgstr "Yalnızca onaylanmış çeviriler çeviri dosyasına yazılır."
+msgstr "Dizge çeviri dosyasına yazılamadı."
 
 msgid "Unpluralised"
 msgstr "Çoğul değil"
@@ -6011,10 +6008,8 @@ msgstr "Gettext eklentileriyle XLIFF 1.1"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
-#, fuzzy
-#| msgid "XLIFF 1.2 translation file"
 msgid "XLIFF 1.1 (plain text)"
-msgstr "XLIFF 1.2 çeviri dosyası"
+msgstr "XLIFF 1.1 (düz metin)"
 
 msgid "TBX"
 msgstr "TBX"
@@ -6055,10 +6050,8 @@ msgstr "Excel Open XML"
 msgid "Could not open the workbook archive."
 msgstr "Çalışma kitabı arşivi açılamadı."
 
-#, fuzzy
-#| msgid "The report is empty."
 msgid "The workbook header row is empty."
-msgstr "Rapor boş."
+msgstr "Çalışma kitabının başlık satırı boş."
 
 #, python-format
 msgid ""
@@ -6347,10 +6340,9 @@ msgstr "Uygulama mağazası üst veri dosyaları"
 msgid "File validation is required for directory-based formats."
 msgstr "Klasör temelli biçimler için dosya doğrulaması gereklidir."
 
-#, fuzzy, python-format
-#| msgid "Workbook archive exceeds the maximum expanded size of %d bytes."
+#, python-format
 msgid "Workbook header exceeds the maximum width of %d columns."
-msgstr "Çalışma kitabı arşivi, %d bay en fazla genişletilmiş boyutu aşıyor."
+msgstr "Çalışma kitabı başlığı en fazla %d sütun genişliğini aşıyor."
 
 #, python-format
 msgid "Workbook archive exceeds the maximum expanded size of %d bytes."
@@ -7519,15 +7511,13 @@ msgid "Secondary language defined in project or component"
 msgstr "Proje veya bileşen için tanımlanmış ikincil dil"
 
 msgid "Rephrasing"
-msgstr ""
+msgstr "Yeniden ifade etme"
 
-#, fuzzy
-#| msgid "Permission Denied"
 msgid "Rephrasing (requires Pro)"
-msgstr "İzin verilmedi"
+msgstr "Yeniden ifade etme (Pro gerektirir)"
 
 msgid "Rephrasing requires DeepL Pro."
-msgstr ""
+msgstr "Yeniden ifade etme DeepL Pro gerektirir."
 
 msgid "Translation context"
 msgstr "Çeviri bağlamı"
@@ -7755,6 +7745,8 @@ msgid ""
 "When the linked file changes, Weblate can replace the screenshot with the "
 "repository image. Repository access is required to change this path."
 msgstr ""
+"Bağlantılı dosya değiştiğinde Weblate ekran görüntüsünü depodaki görselle "
+"değiştirebilir. Bu yolu değiştirmek için depo erişimi gerekir."
 
 msgid "Image is too big."
 msgstr "Görsel çok büyük."
@@ -10201,26 +10193,24 @@ msgid ""
 "Resolve the issues below by %(date)s to keep Libre hosting for your "
 "workspace."
 msgstr ""
+"Çalışma alanınızın özgür barındırmada kalması için aşağıdaki sorunları %"
+"(date)s tarihine kadar çözün."
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
 "warning. Project maintainers can unlock them."
 msgstr ""
+"Weblate bu uyarıyı verdiğinde mevcut bileşenleri çeviriye kilitler. Proje "
+"yöneticileri kilitleri açabilir."
 
-#, fuzzy
-#| msgid "Add a component message"
 msgid "Add a component to keep Libre hosting"
-msgstr "Bileşen iletisi ekle"
+msgstr "Özgür barındırmada kalmak için bir bileşen ekleyin"
 
-#, fuzzy
-#| msgid "Add projects to workspace"
 msgid "Add a project to get started"
-msgstr "Çalışma alanına projeler ekleme"
+msgstr "Başlamak için bir proje ekleyin"
 
-#, fuzzy
-#| msgid "Affected components"
 msgid "View affected components"
-msgstr "Etkilenen bileşenler"
+msgstr "Etkilenen bileşenleri görüntüle"
 
 msgid "Customer"
 msgstr "Müşteri"
@@ -10624,10 +10614,8 @@ msgstr "Bu bileşenin kopyasını oluştur"
 msgid "Share in projects"
 msgstr "Projelerde paylaşım"
 
-#, fuzzy
-#| msgid "Ask for Libre hosting"
 msgid "May affect Libre hosting"
-msgstr "Özgür barındırma için danışın"
+msgstr "Özgür barındırmayı etkileyebilir"
 
 msgid "dismissed"
 msgstr "yok sayıldı"
@@ -11801,15 +11789,12 @@ msgstr ""
 msgid "Recurring payment will be disabled for inactive projects"
 msgstr "Etkin olmayan projeler için yinelenen ödeme sonlandırılacak"
 
-#, fuzzy
-#| msgid "Does not meet Libre hosting conditions."
 msgid "Review Libre hosting conditions"
-msgstr "Özgür barındırma koşullarını karşılamıyor."
+msgstr "Özgür barındırma koşullarını gözden geçirin"
 
-#, fuzzy, python-format
-#| msgid "Number of entries for %(project)s"
+#, python-format
 msgid "Libre hosting removal warning for %(project)s"
-msgstr "%(project)s kayıt sayısı"
+msgstr "%(project)s için özgür barındırmadan kaldırma uyarısı"
 
 msgid "Translation change"
 msgstr "Çeviri değişimi"
@@ -12411,6 +12396,8 @@ msgid ""
 "Discovery is enabled. New listings appear after weblate.org verifies this "
 "instance."
 msgstr ""
+"Keşif etkin. Yeni listelemeler, weblate.org bu örneği doğruladıktan sonra "
+"görünür."
 
 msgid "Your Weblate is not listed on weblate.org"
 msgstr "Weblate kopyanız weblate.org üzerinde listelenmiyor"
@@ -13190,15 +13177,11 @@ msgstr "Duyuruyu sil"
 msgid "Contributors"
 msgstr "Katılımcılar"
 
-#, fuzzy
-#| msgid "Contributor license agreement was removed."
 msgid "Contributor rankings are being prepared."
-msgstr "Katılımcı lisans anlaşması kaldırıldı."
+msgstr "Katkıda bulunan sıralamaları hazırlanıyor."
 
-#, fuzzy
-#| msgid "No recent contributions found."
 msgid "No contributors found."
-msgstr "Yakın zamanda bir katkı kaydı bulunamadı."
+msgstr "Katkıda bulunan bulunamadı."
 
 msgid ""
 "The translator instructions has info on how to start translating into other "
@@ -13284,15 +13267,11 @@ msgstr "Yetkilendir"
 msgid "Deny"
 msgstr "Reddet"
 
-#, fuzzy
-#| msgid "First name"
 msgid "First page"
-msgstr "Ad"
+msgstr "İlk sayfa"
 
-#, fuzzy
-#| msgid "Previous"
 msgid "Previous page"
-msgstr "Önceki"
+msgstr "Önceki sayfa"
 
 msgid "Click to edit position"
 msgstr "Konumu düzenlemek için tıklayın"
@@ -13312,15 +13291,11 @@ msgstr "Şuna atla"
 msgid "/ %(total)s"
 msgstr "/ %(total)s"
 
-#, fuzzy
-#| msgid "Next"
 msgid "Next page"
-msgstr "Sonraki"
+msgstr "Sonraki sayfa"
 
-#, fuzzy
-#| msgid "Last update"
 msgid "Last page"
-msgstr "Son güncellenme"
+msgstr "Son sayfa"
 
 msgid "Labels"
 msgstr "Etiketler"
@@ -13795,10 +13770,8 @@ msgstr "Kaynak kod deposu"
 msgid "Repository URL copied to clipboard."
 msgstr "Depo adresi panoya kopyalandı."
 
-#, fuzzy
-#| msgid "Renamed component"
 msgid "Linked component"
-msgstr "Bileşen yeniden adlandırıldı"
+msgstr "Bağlantılı bileşen"
 
 msgid "Repository branch"
 msgstr "Depo dalı"
@@ -13939,10 +13912,8 @@ msgstr "Büyük/küçük harf duyarlılığı"
 msgid "Most active translators"
 msgstr "En etkin çevirmenler"
 
-#, fuzzy
-#| msgid "New contributor"
 msgid "Browse contributors"
-msgstr "Yeni katılımcı"
+msgstr "Katkıda bulunanlara göz at"
 
 msgid "Browse all users"
 msgstr "Tüm kullanıcılara göz at"
@@ -14242,10 +14213,8 @@ msgstr "Çoğul: %(source_description)s"
 msgid "Plurals"
 msgstr "Çoğul biçimler"
 
-#, fuzzy
-#| msgid "No strings found!"
 msgid "No integer examples found"
-msgstr "Herhangi bir dizge bulunamadı!"
+msgstr "Tamsayı örneği bulunamadı"
 
 msgid "First"
 msgstr "İlk"
@@ -14378,26 +14347,17 @@ msgstr "Sorgu"
 msgid "Refresh results"
 msgstr "Sonuçları yenile"
 
-#, fuzzy
-#| msgctxt "Translation memory scope"
-#| msgid "Personal file"
 msgid "Original file"
-msgstr "Kişisel dosya"
+msgstr "Özgün dosya"
 
-#, fuzzy
-#| msgid "File in original format as translated in the repository"
 msgid "File in its original format, as stored in the repository."
-msgstr "Depoda çevrildiği gibi özgün biçimdeki dosya"
+msgstr "Depoda saklandığı şekliyle özgün biçimindeki dosya."
 
-#, fuzzy
-#| msgid ""
-#| "All strings, converted files enriched with comments; suitable for offline "
-#| "translation"
 msgid ""
 "Converted files enriched with comments; suitable for offline translation."
 msgstr ""
-"Tüm dizgeler, açıklamalarla zenginleştirilmiş dönüştürülmüş dosyalar. Çevrim "
-"dışı çeviri için uygun"
+"Yorumlarla zenginleştirilmiş dönüştürülmüş dosyalar; çevrimdışı çeviri için "
+"uygundur."
 
 msgid ""
 "You don't have permission to view reports for all users; contributor reports "
@@ -14574,20 +14534,17 @@ msgstr "IP adresi panoya kopyalandı."
 msgid "Strings"
 msgstr "Dizge"
 
-#, fuzzy, python-format
-#| msgid "%(count)s word"
-#| msgid_plural "%(count)s words"
+#, python-format
 msgid "%(number)s word"
 msgid_plural "%(number)s words"
-msgstr[0] "%(count)s sözcük"
-msgstr[1] "%(count)s sözcük"
+msgstr[0] "%(number)s sözcük"
+msgstr[1] "%(number)s sözcük"
 
-#, fuzzy, python-format
-#| msgid "Number of characters"
+#, python-format
 msgid "%(number)s character"
 msgid_plural "%(number)s characters"
-msgstr[0] "Karakter sayısı"
-msgstr[1] "Karakter sayısı"
+msgstr[0] "%(number)s karakter"
+msgstr[1] "%(number)s karakter"
 
 msgid "Suggestion added"
 msgstr "Öneri eklendi"
@@ -14862,7 +14819,11 @@ msgid_plural ""
 "In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
 "entries have empty source strings and context that looks like source text."
 msgstr[0] ""
+"<code>%(sampled_template)s</code> temel dosyasından alınan bir örnekte, %"
+"(count)s girdinin kaynak dizgesi boş ve bağlamı kaynak metne benziyor."
 msgstr[1] ""
+"<code>%(sampled_template)s</code> temel dosyasından alınan bir örnekte, %"
+"(count)s girdinin kaynak dizgesi boş ve bağlamı kaynak metne benziyor."
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -15006,7 +14967,7 @@ msgstr ""
 "erişilebildiğinden emin olun."
 
 msgid "Replace the expired SSH key in Azure DevOps"
-msgstr ""
+msgstr "Azure DevOps'taki süresi dolmuş SSH anahtarını değiştirin"
 
 msgid ""
 "The upstream repository could not be accessed. Please check whether it is "
@@ -15317,12 +15278,8 @@ msgstr "Şu dosyalar artık depoda bulunmuyor:"
 msgid "Template for new translations"
 msgstr "Yeni çeviriler kalıbı"
 
-#, fuzzy
-#| msgid ""
-#| "Weblate could not merge upstream changes while updating the repository."
 msgid "Weblate could not integrate upstream changes into its local repository."
-msgstr ""
-"Weblate, depoyu güncellerken yukarı akış değişikliklerini birleştiremedi."
+msgstr "Weblate, üst kaynaktaki değişiklikleri yerel deposuna entegre edemedi."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -15369,11 +15326,15 @@ msgid ""
 "In <code>%(example_filename)s</code>, none of the source strings contain "
 "spaces, while some translated strings do."
 msgstr ""
+"<code>%(example_filename)s</code> içinde kaynak dizgelerin hiçbiri boşluk "
+"içermezken bazı çevrilmiş dizgeler içeriyor."
 
 msgid ""
 "In one of the translations, none of the source strings contain spaces, while "
 "some translated strings do."
 msgstr ""
+"Çevirilerden birinde kaynak dizgelerin hiçbiri boşluk içermezken bazı "
+"çevrilmiş dizgeler içeriyor."
 
 msgid "Please add a monolingual base language file in the component settings."
 msgstr "Lütfen bileşen ayarlarına tek dilli bir temel dil dosyası ekleyin."
@@ -15412,14 +15373,13 @@ msgstr ""
 
 #, python-format
 msgid "Showing the first %(shown)s of %(total)s occurrences."
-msgstr ""
+msgstr "%(total)s eşleşmenin ilk %(shown)s tanesi gösteriliyor."
 
-#, fuzzy, python-format
-#| msgid "Last occurrence"
+#, python-format
 msgid "%(total)s occurrence found."
 msgid_plural "%(total)s occurrences found."
-msgstr[0] "Son kullanım"
-msgstr[1] "Son kullanım"
+msgstr[0] "%(total)s eşleşme bulundu."
+msgstr[1] "%(total)s eşleşme bulundu."
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -15454,18 +15414,13 @@ msgid ""
 msgid_plural ""
 "The repository has %(count)s outgoing commits compared to the tracked "
 "upstream branch."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Deponun, izlenen üst kaynak dalına göre %(count)s giden işlemesi var."
+msgstr[1] "Deponun, izlenen üst kaynak dalına göre %(count)s giden işlemesi var."
 
-#, fuzzy
-#| msgid ""
-#| "The VCS repository has many changes compared to the upstream. Please "
-#| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
 msgstr ""
-"Sürüm denetimi sistemi deposunda, yukarı akışa göre çok sayıda değişiklik "
-"bulunuyor. Lütfen değişiklikleri el ile birleştirin ya da bunun "
-"kendiliğinden yapılması için itmeyi ayarlayın."
+"Lütfen değişiklikleri elle birleştirin veya bunu otomatikleştirmek için "
+"itmeyi ayarlayın."
 
 msgid ""
 "The VCS repository has many changes compared to the upstream. Please merge "
@@ -15488,17 +15443,12 @@ msgid ""
 msgid_plural ""
 "The local repository is missing %(count)s commits from the tracked upstream "
 "branch."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Yerel depoda, izlenen üst kaynak dalından %(count)s işleme eksik."
+msgstr[1] "Yerel depoda, izlenen üst kaynak dalından %(count)s işleme eksik."
 
-#, fuzzy
-#| msgid ""
-#| "The VCS repository is not up to date with the upstream one. Please merge "
-#| "changes manually or set up hooks to automate this."
 msgid "Please merge changes manually or set up hooks to automate this."
 msgstr ""
-"Sürüm denetimi sistemi deposu yukarı akış ile eşit değil. Lütfen "
-"değişiklikleri el ile birleştirin ya da bunun kendiliğinden yapılması için "
+"Lütfen değişiklikleri elle birleştirin veya bunu otomatikleştirmek için "
 "kancaları ayarlayın."
 
 msgid ""
@@ -15543,18 +15493,12 @@ msgid_plural ""
 msgstr[0] "Bileşen %(count)s gündür herhangi bir çeviri almadı."
 msgstr[1] "Bileşen %(count)s gündür herhangi bir çeviri almadı."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "Weblate has pending translation changes for these projects since %(date)s."
+#, python-format
 msgid "Most recent recorded translation change was on %(date)s."
-msgstr ""
-"Weblate, %(date)s tarihinden bu yana bu projelerin çeviri değişikliklerini "
-"bekliyor."
+msgstr "Kaydedilen en son çeviri değişikliği %(date)s tarihinde yapıldı."
 
-#, fuzzy
-#| msgid "The translation has been removed."
 msgid "No translation changes have been recorded."
-msgstr "Çeviri kaldırıldı."
+msgstr "Kaydedilmiş çeviri değişikliği yok."
 
 msgid "Please consider removing the component if it is no longer useful."
 msgstr "Artık kullanılmıyorsa lütfen bileşeni kaldırmayı değerlendirin."
@@ -15738,19 +15682,11 @@ msgstr ""
 "Elinizdeki tüm çeviri dosyalarının bulunduğu bir ZIP dosyası oluşturun ve "
 "%(link_start)syükleyin%(link_end)s."
 
-#, fuzzy
-#| msgid ""
-#| "Select a repository to import. This will pre-fill the component creation "
-#| "form with the repository URL and branch."
 msgid "Choose a connected repository to pre-fill the component creation form."
-msgstr ""
-"İçe aktarılacak bir depo seçin. Bu işlem, bileşen oluşturma formunu depo "
-"adresi ve dal ile önceden dolduracaktır."
+msgstr "Bileşen oluşturma formunu önceden doldurmak için bağlı bir depo seçin."
 
-#, fuzzy
-#| msgid "Show components with linked repositories"
 msgid "Browse connected repositories"
-msgstr "Bağlı depolardaki bileşenleri görüntüle"
+msgstr "Bağlı depolara göz at"
 
 msgid ""
 "You will be able to edit more options in the component settings after "
@@ -15890,6 +15826,12 @@ msgid ""
 "a pull request that preserves the Weblate commits. Then use Update and "
 "Unlock in Repository maintenance."
 msgstr ""
+"Her iki depodaki değişiklikleri korumak için Depo bakımı bölümünde Kilitle "
+"ve İşle seçeneklerini kullanın. Weblate işlemelerini güncel bir üst kaynak "
+"çalışma kopyasına birleştirin ve çakışan dosyaları orada çözün. "
+"Birleştirmeyi doğrudan veya Weblate işlemelerini koruyan bir çekme isteğiyle "
+"yerleştirin. Ardından Depo bakımı bölümünde Güncelle ve Kilidi Aç "
+"seçeneklerini kullanın."
 
 msgid "How to resolve merge conflicts"
 msgstr ""
@@ -16333,14 +16275,13 @@ msgstr "Son güncellenme"
 msgid "Source string age"
 msgstr "Kaynak dizgenin yaşı"
 
-#, fuzzy, python-format
-#| msgid "%(filename)s, string %(position)s"
+#, python-format
 msgid "%(filename)s, line %(line)s"
-msgstr "%(filename)s, dizge %(position)s"
+msgstr "%(filename)s, satır %(line)s"
 
 #, python-format
 msgid "line %(line)s"
-msgstr ""
+msgstr "satır %(line)s"
 
 #, python-format
 msgid "%(filename)s, string %(position)s"
@@ -17048,30 +16989,19 @@ msgstr "Çalışma alanı ekle"
 msgid "No workspaces match your search."
 msgstr "Aradığınızla eşleşen bir dizgi yok!"
 
-#, fuzzy
-#| msgid ""
-#| "No code-hosting connections are available. A site administrator needs to "
-#| "register a code-hosting app first."
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
-"Kod barındırma bağlantısı kullanılamıyor. Önce bir site yöneticisinin bir "
-"kod barındırma uygulaması kaydetmesi gerekir."
+"Önce bir site yöneticisinin bir kod barındırma uygulaması kaydetmesi gerekir."
 
-#, fuzzy
-#| msgid ""
-#| "Select a project with a workspace to connect an account or import "
-#| "repositories from an existing connection."
 msgid ""
 "Use connected accounts to import repositories and migrate existing "
 "components."
 msgstr ""
-"Bir hesabı bağlamak ya da var olan bir bağlantıdaki depoları içe aktarmak "
-"için çalışma alanına sahip bir proje seçin."
+"Depoları içe aktarmak ve mevcut bileşenleri taşımak için bağlı hesapları "
+"kullanın."
 
-#, fuzzy
-#| msgid "Migrate selected components"
 msgid "Migrate all eligible components"
-msgstr "Seçilmiş bileşenleri aktar"
+msgstr "Tüm uygun bileşenleri taşı"
 
 msgid "Code-hosting app"
 msgstr "Kod barındırma uygulaması"
@@ -18196,15 +18126,16 @@ msgstr "Yüklenen dosya çok büyük."
 msgid "Could not validate screenshot: %(error)s"
 msgstr "Ekran görüntüsü doğrulanamadı: %(error)s"
 
-#, fuzzy, python-format
-#| msgid "Add the string to the source language instead."
+#, python-format
 msgid "Multiple files resolve to the source language %(language)s."
-msgstr "Bunun yerine dizgeyi kaynak dile ekleyin."
+msgstr "Birden fazla dosya %(language)s kaynak diline çözümleniyor."
 
 #, python-format
 msgid ""
 "Cannot determine which file the component will scan first for %(language)s."
 msgstr ""
+"Bileşenin %(language)s için ilk olarak hangi dosyayı tarayacağı "
+"belirlenemiyor."
 
 #, python-format
 msgid ""
@@ -18214,6 +18145,12 @@ msgid ""
 "%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
 "%(pending)d, screenshots: %(screenshots)d)."
 msgstr ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) ve %(code)s (%(filename)s), "
+"%(language)s diline çözümleniyor. %(kept_filename)s dosyasını tutmak, %"
+"(filename)s dosyasını Weblate'ten çıkarır (birimler: %(units)d, yorumlar: %"
+"(comments)d, öneriler: %(suggestions)d, oylar: %(votes)d, denetimler: %"
+"(checks)d, bekleyen düzenlemeler: %(pending)d, ekran görüntüleri: %"
+"(screenshots)d)."
 
 msgid "Referenced component does not exist."
 msgstr "Başvurulan bileşen bulunamadı."
@@ -18234,9 +18171,11 @@ msgid ""
 "Multiple backup languages resolve to one destination language. Check "
 "SIMPLIFY_LANGUAGES."
 msgstr ""
+"Birden fazla yedek dil tek bir hedef dile çözümleniyor. SIMPLIFY_LANGUAGES "
+"ayarını denetleyin."
 
 msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
-msgstr ""
+msgstr "Hedef dil tanımlarını ve SIMPLIFY_LANGUAGES ayarını denetleyin."
 
 msgid "Imported authors"
 msgstr "İçe aktarılan ilgililer"
@@ -18273,16 +18212,13 @@ msgstr ""
 "%(username)s kullanıcısının daveti kabul etmesi bekleniyor. Davet kabul "
 "edilene kadar içe aktarılan ilgililik anonim kalır."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "User %(username)s was skipped because no eligible local account matches "
-#| "the backup."
+#, python-format
 msgid ""
 "Authorship for %(username)s was skipped because the local account conflicts "
 "with the internal bot definition."
 msgstr ""
-"Yedek ile eşleşen uygun bir yerel hesap olmadığından %(username)s "
-"kullanıcısı atlandı."
+"Yerel hesap iç bot tanımıyla çakıştığı için %(username)s kullanıcısının "
+"yazarlığı atlandı."
 
 #, python-format
 msgid ""
@@ -18311,19 +18247,18 @@ msgid ""
 "No compatible plural rule for language %(language)s and plural source "
 "%(source)s."
 msgstr ""
+"%(language)s dili ve %(source)s çoğul kaynağı için uyumlu çoğul kuralı yok."
 
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
-msgstr ""
+msgstr "Depo tarama sırası, önizlemedeki yinelenen çevirilerle eşleşmiyor."
 
 msgid "The project repository directory already exists."
 msgstr "Proje deposu klasörü zaten var."
 
-#, fuzzy
-#| msgid "Remove selected translation memory entries"
 msgid "Review the duplicate translations before importing."
-msgstr "Seçilmiş çeviri belleği kayıtlarını kaldır"
+msgstr "İçe aktarmadan önce yinelenen çevirileri gözden geçirin."
 
 msgid "Invalid search type."
 msgstr "Arama türü geçersiz."
@@ -18467,10 +18402,8 @@ msgstr "Bekleyen öneriler"
 msgid "Needs review"
 msgstr "Onaylanması gereken"
 
-#, fuzzy
-#| msgid "The source and target have to be different languages."
 msgid "The source and destination checkouts must be different."
-msgstr "Kaynak ve hedef farklı diller olmak zorundadır."
+msgstr "Kaynak ve hedef çalışma kopyaları farklı olmalıdır."
 
 msgid "This component does not exist or you cannot access it."
 msgstr "Bu bileşen bulunamadı veya ona erişme izniniz yok."
@@ -18497,10 +18430,9 @@ msgstr "Benim işlem yapabileceklerim"
 msgid "Discovery configuration"
 msgstr "Keşif yapılandırması"
 
-#, fuzzy, python-format
-#| msgid "Could not render template: {}"
+#, python-format
 msgid "Could not render %(setting)s template: %(error)s"
-msgstr "Kalıp görselleştirmesi oluşturulamadı: {}"
+msgstr "%(setting)s kalıbı oluşturulamadı: %(error)s"
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -19084,7 +19016,7 @@ msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr "Dizgenin anlamını veya kullanımını netleştiren ek açıklama."
 
 msgid "To propose an explanation change, leave a comment."
-msgstr ""
+msgstr "Bir açıklama değişikliği önermek için yorum bırakın."
 
 msgid "Source string explanation"
 msgstr "Kaynak dizge açıklaması"
@@ -19093,9 +19025,11 @@ msgid ""
 "Suggestions can only change the translation. To suggest a translation, "
 "restore the original explanation."
 msgstr ""
+"Öneriler yalnızca çeviriyi değiştirebilir. Bir çeviri önermek için özgün "
+"açıklamayı geri yükleyin."
 
 msgid "To save the explanation directly, use Save and stay."
-msgstr ""
+msgstr "Açıklamayı doğrudan kaydetmek için Kaydet ve kal seçeneğini kullanın."
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr "Bu arada kaynak dizge değişmiş. Lütfen değişikliklerinizi denetleyin."
@@ -19513,20 +19447,22 @@ msgstr ""
 msgid "No matching workspace found."
 msgstr "Eşleşen bir çalışma alanı bulunamadı."
 
-#, fuzzy
-#| msgid "Duplicated translation."
 msgid "Skip duplicate target translations"
-msgstr "Yinelenen çeviri."
+msgstr "Yinelenen hedef çevirileri atla"
 
 msgid ""
 "The repository files are preserved. Weblate data listed for the skipped "
 "translations will be omitted."
 msgstr ""
+"Depo dosyaları korunur. Atlanan çeviriler için listelenen Weblate verileri "
+"dahil edilmez."
 
 msgid ""
 "The conflicting translations changed. Reload this page to review the updated "
 "preview."
 msgstr ""
+"Çakışan çeviriler değişti. Güncellenmiş önizlemeyi gözden geçirmek için bu "
+"sayfayı yeniden yükleyin."
 
 msgid "ZIP file containing project backup"
 msgstr "Proje yedeğinin bulunduğu ZIP dosyası"
@@ -20596,10 +20532,8 @@ msgstr "Boş bırakılırsa projedeki ayar kullanılır."
 msgid "Use the secondary language configured in the category or project."
 msgstr "Kategoride veya projede yapılandırılmış ikincil dil kullanılır."
 
-#, fuzzy
-#| msgid "The local repository checkout is missing."
 msgid "The linked repository path is ambiguous."
-msgstr "Yerel depo çıkışı eksik."
+msgstr "Bağlantılı depo yolu belirsiz."
 
 msgid ""
 "Could not verify the SSH host key. Please add it on the SSH page in the "
@@ -20915,10 +20849,8 @@ msgstr ""
 "doğrulama bilgileri ile bir itme adresi yapılandırın veya bir SSH depo "
 "adresi kullanın."
 
-#, fuzzy
-#| msgid "This role cannot be assigned to this team."
 msgid "Version control system cannot be changed to this backend."
-msgstr "Bu rol bu takıma atanamaz."
+msgstr "Sürüm denetim sistemi bu arka uca değiştirilemez."
 
 msgid "The file mask is too complex and took too long to evaluate."
 msgstr "Dosya maskesi çok karmaşık ve değerlendirilmesi çok uzun sürüyor."
@@ -21497,10 +21429,9 @@ msgstr "Uzun tire"
 msgid "User configured character: {}"
 msgstr "Kullanıcının yapılandırdığı karakter: {}"
 
-#, fuzzy, python-format
-#| msgid "Could not push the repository."
+#, python-format
 msgid "Changes committed, but could not push the repository: %s"
-msgstr "Depo itilemedi."
+msgstr "Değişiklikler işlendi, ancak depo itilemedi: %s"
 
 msgid "Repository operation could not be completed because it remained locked."
 msgstr "Depo işlemi kilitli kaldığından tamamlanamadı."
@@ -22366,15 +22297,11 @@ msgctxt "Status widget name"
 msgid "Vertical language bar chart"
 msgstr "Dikey dil çubuğu çizelgesi"
 
-#, fuzzy
-#| msgid "Your languages"
 msgid "Sort languages by"
-msgstr "Dilinizdekiler"
+msgstr "Dilleri şuna göre sırala"
 
-#, fuzzy
-#| msgid "Translation change"
 msgid "Translation percentage"
-msgstr "Çeviri değişimi"
+msgstr "Çeviri yüzdesi"
 
 msgctxt "Status widget name"
 msgid "Horizontal language bar chart"
@@ -22427,6 +22354,8 @@ msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
 msgstr ""
+"%(index)d numaralı ADMINS girdisi geçerli bir SMTP alıcısı değil. Düz bir e-"
+"posta adresi kullanın veya görünen adı tırnak içine alın."
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg bazı çıktı olmadan uyarılar ile tamamlandı."
@@ -22772,10 +22701,8 @@ msgstr "Kalıp bağlamı boyut sınırını aşıyor."
 msgid "Template context is nested too deeply."
 msgstr "Kalıp bağlamı alt alta çok derin."
 
-#, fuzzy
-#| msgid "Unsupported template context value."
 msgid "Unsupported nonfinite template context value."
-msgstr "Kalıp bağlamı değeri desteklenmiyor."
+msgstr "Desteklenmeyen sonlu olmayan kalıp bağlamı değeri."
 
 msgid "Unsupported template context key."
 msgstr "Kalıp bağlamı anahtarı desteklenmiyor."
@@ -22786,192 +22713,148 @@ msgstr "Kalıp bağlamı değeri desteklenmiyor."
 msgid "Template value exceeds its size limit."
 msgstr "Kalıp değeri boyut sınırını aşıyor."
 
-#, fuzzy
-#| msgid "The entered token is not valid."
 msgid "Template text is not valid UTF-8."
-msgstr "Yazılan kod geçersiz."
+msgstr "Kalıp metni geçerli UTF-8 değil."
 
 #, python-format
 msgid "Tag \"%(name)s\""
-msgstr ""
+msgstr "\"%(name)s\" etiketi"
 
-#, fuzzy
-#| msgid "Invalid target state."
 msgid "Invalid template syntax."
-msgstr "Hedef durumu geçersiz."
+msgstr "Geçersiz kalıp sözdizimi."
 
-#, fuzzy
-#| msgid "Undefined variable: \"%s\""
 msgid "Undefined template variable."
-msgstr "Değişken tanımlanmamış: \"%s\""
+msgstr "Tanımlanmamış kalıp değişkeni."
 
-#, fuzzy
-#| msgid "The translation is not valid XML."
 msgid "Text is not valid UTF-8."
-msgstr "Çeviri geçerli bir XML kodu değil."
+msgstr "Metin geçerli UTF-8 değil."
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "Division by zero is not supported."
-msgstr "Seçilmiş sıralama desteklenmiyor."
+msgstr "Sıfıra bölme desteklenmiyor."
 
-#, fuzzy
-#| msgid "Select a change for this automation."
 msgid "Numeric value is too large for this operation."
-msgstr "Bu otomasyon için bir değişiklik seçin."
+msgstr "Sayısal değer bu işlem için çok büyük."
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Repository operation failed"
 msgid "Numeric operation failed."
-msgstr "Depo işlemi tamamlanamadı"
+msgstr "Sayısal işlem başarısız oldu."
 
 msgid "Value or argument has an unsupported type."
-msgstr ""
+msgstr "Değer veya bağımsız değişken desteklenmeyen bir türde."
 
 msgid "Value or argument is incomplete or out of range."
-msgstr ""
+msgstr "Değer veya bağımsız değişken eksik ya da aralık dışında."
 
-#, fuzzy
-#| msgid "Translation revision has an invalid format."
 msgid "Value or argument has an invalid format."
-msgstr "Çeviri sürümünün biçimi geçersiz."
+msgstr "Değer veya bağımsız değişken geçersiz biçimde."
 
-#, fuzzy, python-format
-#| msgid "%(path)s: %(error)s"
+#, python-format
 msgid "%(operation)s: %(message)s"
-msgstr "%(path)s: %(error)s"
+msgstr "%(operation)s: %(message)s"
 
 #, python-format
 msgid "Line %(line)d: %(message)s"
-msgstr ""
+msgstr "Satır %(line)d: %(message)s"
 
 msgid "Template rendering exceeded its time limit."
 msgstr "Kalıp oluşturma zaman sınırı aşıldı."
 
-#, fuzzy, python-format
-#| msgid "Template join exceeds its size limit."
+#, python-format
 msgid "Template exceeds the operation limit of %(limit)d."
-msgstr "Kalıp birleştirmesi boyut sınırını aşıyor."
+msgstr "Kalıp %(limit)d işlem sınırını aşıyor."
 
-#, fuzzy, python-format
-#| msgid "Translation file exceeds the maximum allowed size of %d bytes."
+#, python-format
 msgid "Template exceeds the cumulative work limit of %(limit)d bytes."
-msgstr "Çeviri dosyası izin verilen en fazla %d bayt boyutunu aşıyor."
+msgstr "Kalıp %(limit)d bayt toplam iş sınırını aşıyor."
 
-#, fuzzy, python-format
-#| msgid "Template value exceeds its size limit."
+#, python-format
 msgid "Template value exceeds the size limit of %(limit)d bytes."
-msgstr "Kalıp değeri boyut sınırını aşıyor."
+msgstr "Kalıp değeri %(limit)d bayt boyut sınırını aşıyor."
 
 msgid "Template value must be a supported scalar."
-msgstr ""
+msgstr "Kalıp değeri desteklenen bir skaler olmalıdır."
 
 msgid "Integer exceeds the numeric limit of 4096 bits."
-msgstr ""
+msgstr "Tamsayı 4096 bitlik sayısal sınırı aşıyor."
 
-#, fuzzy
-#| msgid "YAML aliases and tags are not supported."
 msgid "Nonfinite numbers are not supported."
-msgstr "YAML takma adları ve etiketleri desteklenmez."
+msgstr "Sonlu olmayan sayılar desteklenmiyor."
 
-#, fuzzy, python-format
-#| msgid "File names"
+#, python-format
 msgid "Filter \"%(name)s\""
-msgstr "Dosya adları"
+msgstr "\"%(name)s\" süzgeci"
 
 #, python-format
 msgid "Template exceeds the filter application limit of %(limit)d."
-msgstr ""
+msgstr "Kalıp %(limit)d süzgeç uygulama sınırını aşıyor."
 
 msgid "Template rendering exceeded its loop limit."
 msgstr "Kalıp oluşturma döngü sınırı aşıldı."
 
-#, fuzzy
-#| msgid "YAML aliases and tags are not supported."
 msgid "Attribute access and method calls are not supported."
-msgstr "YAML takma adları ve etiketleri desteklenmez."
+msgstr "Öznitelik erişimi ve yöntem çağrıları desteklenmiyor."
 
-#, fuzzy
-#| msgid "Username needs to have at least five characters."
 msgid "Index exceeds the length limit of 128 characters."
-msgstr "Kullanıcı adının en az altı karakter olması gerekir."
+msgstr "Dizin 128 karakterlik uzunluk sınırını aşıyor."
 
-#, fuzzy
-#| msgid "YAML aliases and tags are not supported."
 msgid "Translated template literals are not supported."
-msgstr "YAML takma adları ve etiketleri desteklenmez."
+msgstr "Çevrilmiş kalıp sabitleri desteklenmiyor."
 
-#, fuzzy
-#| msgid "Invalid unit."
 msgid "Invalid filter."
-msgstr "Birim geçersiz."
+msgstr "Geçersiz süzgeç."
 
 msgid "Identity comparisons require None, True, or False."
-msgstr ""
+msgstr "Kimlik karşılaştırmaları None, True veya False gerektirir."
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "This condition operator is not supported."
-msgstr "Seçilmiş sıralama desteklenmiyor."
+msgstr "Bu koşul işleci desteklenmiyor."
 
 msgid "Template output exceeds its size limit."
 msgstr "Kalıp çıktısı boyut sınırını aşıyor."
 
 msgid "Loops require a list, string, dictionary, or dictionary view."
-msgstr ""
+msgstr "Döngüler bir liste, dizge, sözlük veya sözlük görünümü gerektirir."
 
 msgid "Loop unpacking requires a list, tuple, string, or dictionary."
-msgstr ""
+msgstr "Döngüde açma bir liste, demet, dizge veya sözlük gerektirir."
 
 msgid "Loop value cannot be unpacked into its variables."
-msgstr ""
+msgstr "Döngü değeri değişkenlerine açılamıyor."
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "This template tag is not supported."
-msgstr "Seçilmiş sıralama desteklenmiyor."
+msgstr "Bu kalıp etiketi desteklenmiyor."
 
-#, fuzzy
-#| msgid "The detected file format is not supported."
 msgid "This template node is not supported."
-msgstr "Algılanan dosya biçimi desteklenmiyor."
+msgstr "Bu kalıp düğümü desteklenmiyor."
 
 msgid "Replacement requires string values and arguments."
-msgstr ""
+msgstr "Değiştirme işlemi dizge değerleri ve bağımsız değişkenler gerektirir."
 
-#, fuzzy, python-format
-#| msgid "Workbook archive exceeds the maximum expanded size of %d bytes."
+#, python-format
 msgid "Replacement exceeds the intermediate size limit of %(limit)d bytes."
-msgstr "Çalışma kitabı arşivi, %d bay en fazla genişletilmiş boyutu aşıyor."
+msgstr "Değiştirme işlemi %(limit)d baytlık ara boyut sınırını aşıyor."
 
 #, python-format
 msgid "Undefined variable: \"%s\""
 msgstr "Değişken tanımlanmamış: \"%s\""
 
 msgid "This filter requires scalar values and arguments."
-msgstr ""
+msgstr "Bu süzgeç skaler değerler ve bağımsız değişkenler gerektirir."
 
-#, fuzzy, python-format
-#| msgid "Template intermediate value exceeds its size limit."
+#, python-format
 msgid "Intermediate value would exceed the size limit of %(limit)d bytes."
-msgstr "Kalıp ara değeri boyut sınırını aşıyor."
+msgstr "Ara değer %(limit)d baytlık boyut sınırını aşacak."
 
 msgid "Numeric input exceeds the conversion limit of 1240 characters."
-msgstr ""
+msgstr "Sayısal girdi 1240 karakterlik dönüştürme sınırını aşıyor."
 
 msgid "Decimal exceeds the numeric conversion limit."
-msgstr ""
+msgstr "Ondalık sayı sayısal dönüştürme sınırını aşıyor."
 
-#, fuzzy
-#| msgid "This field is required."
 msgid "This filter requires strings."
-msgstr "Bu alanın doldurulması zorunludur."
+msgstr "Bu süzgeç dizgeler gerektirir."
 
-#, fuzzy
-#| msgid "Automation keys must be strings."
 msgid "Choices must be a string."
-msgstr "Otomasyon anahtarları dizgeler olmalıdır."
+msgstr "Seçenekler bir dizge olmalıdır."
 
 msgid "Length requires a list, string, dictionary, or dictionary view."
 msgstr ""
@@ -23638,15 +23521,19 @@ msgid ""
 "The Git checkout changed during the update. Check the active branch and "
 "retry."
 msgstr ""
+"Güncelleme sırasında Git çalışma kopyası değişti. Etkin dalı denetleyip "
+"yeniden deneyin."
 
 #, python-format
 msgid ""
 "The Git checkout has tracked changes. Commit or restore these paths before "
 "updating: %(paths)s"
 msgstr ""
+"Git çalışma kopyasında izlenen değişiklikler var. Güncellemeden önce bu "
+"yolları işleyin veya geri yükleyin: %(paths)s"
 
 msgid "Resolve the interrupted Git update before creating a project backup."
-msgstr ""
+msgstr "Proje yedeği oluşturmadan önce yarıda kalan Git güncellemesini çözün."
 
 #, python-format
 msgid "Could not recover interrupted Git %(operation)s operation."
@@ -23774,40 +23661,26 @@ msgstr "Birleştirilecek bileşen"
 msgid "Select at least one component to migrate."
 msgstr "Birleştirilecek en az bir bileşen seçin."
 
-#, fuzzy
-#| msgid "Project to remove"
 msgid "Projects to move"
-msgstr "Silinecek proje"
+msgstr "Taşınacak projeler"
 
-#, fuzzy
-#| msgid "Weblate workspaces"
 msgid "Create workspaces"
-msgstr "Weblate çalışma alanları"
+msgstr "Çalışma alanları oluştur"
 
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Add workspace projects"
 msgid "One workspace per project"
-msgstr "Çalışma alanı projeleri ekleme"
+msgstr "Her proje için bir çalışma alanı"
 
-#, fuzzy
-#| msgid "Manage workspaces"
 msgid "One shared workspace"
-msgstr "Çalışma alanları yönetimi"
+msgstr "Tek bir paylaşılan çalışma alanı"
 
-#, fuzzy
-#| msgid "Workspace name"
 msgid "Shared workspace name"
-msgstr "Çalışma alanı adı"
+msgstr "Paylaşılan çalışma alanı adı"
 
 msgid "Required when creating a shared workspace."
-msgstr ""
+msgstr "Paylaşılan çalışma alanı oluştururken gereklidir."
 
-#, fuzzy
-#| msgctxt "Google Cloud Translation configuration"
-#| msgid "Enter a JSON key for the service account."
 msgid "Enter a name for the shared workspace."
-msgstr "Hizmet hesabı için bir JSON anahtarı yazın."
+msgstr "Paylaşılan çalışma alanı için bir ad girin."
 
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
@@ -24260,12 +24133,8 @@ msgstr ""
 "Weblate GitHub uygulaması kurulum bağlantısı artık geçerli değil. Kurulumu "
 "yeniden başlatın."
 
-#, fuzzy
-#| msgid ""
-#| "Weblate could not parse the translation files while updating the "
-#| "translations."
 msgid "Weblate could not verify the installation with GitHub. Try again later."
-msgstr "Çeviriler güncellenirken Weblate çeviri dosyalarını işleyemedi."
+msgstr "Weblate kurulumu GitHub ile doğrulayamadı. Daha sonra tekrar deneyin."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
@@ -24310,17 +24179,14 @@ msgid "Connected GitHub account added."
 msgstr "Bağlı GitHub hesabı eklendi."
 
 msgid "The project selection changed. Select the projects again."
-msgstr ""
+msgstr "Proje seçimi değişti. Projeleri yeniden seçin."
 
-#, fuzzy, python-format
-#| msgid "Could not get GitLab project (%(status)s): %(error)s"
+#, python-format
 msgid "Could not move projects to %(workspace)s: %(error)s"
-msgstr "GitLab projesi alınamadı (%(status)s): %(error)s"
+msgstr "Projeler %(workspace)s çalışma alanına taşınamadı: %(error)s"
 
-#, fuzzy
-#| msgid "Could not complete registration."
 msgid "Could not lock a component for migration."
-msgstr "Hesap açma işlemi tamamlanamadı."
+msgstr "Taşıma için bir bileşen kilitlenemedi."
 
 #, python-format
 msgid "Could not migrate %(component)s: %(error)s"
@@ -24332,12 +24198,11 @@ msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
 msgstr[0] "Bir bileşen Weblate GitHub uygulamasına aktarıldı."
 msgstr[1] "%(count)d bileşen Weblate GitHub uygulamasına aktarıldı."
 
-#, fuzzy, python-format
-#| msgid "A component was unlocked for translation."
+#, python-format
 msgid "One component was no longer eligible for migration."
 msgid_plural "%(count)d components were no longer eligible for migration."
-msgstr[0] "Bir bileşenin çeviri kilidi açıldı."
-msgstr[1] "Bir bileşenin çeviri kilidi açıldı."
+msgstr[0] "Bir bileşen artık taşımaya uygun değildi."
+msgstr[1] "%(count)d bileşen artık taşımaya uygun değildi."
 
 #, fuzzy
 #| msgid ""
