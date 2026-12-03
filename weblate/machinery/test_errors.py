@@ -132,6 +132,43 @@ class MachineryErrorTest(TestCase):
                     "Provider failure: ValueError: Invalid credentials: [redacted]",
                 )
 
+    def test_many_values_redaction(self) -> None:
+        values = [f"value-{index:05d}" for index in range(5000)]
+        self.machine.settings.update(
+            cast(
+                "SettingsDict",
+                {
+                    "key": json.dumps(["žluťoučký", *values]),
+                    "credentials": "value-00001-longer",
+                },
+            )
+        )
+        self.machine.report_error(
+            "Provider failure",
+            ValueError(
+                f"Invalid: value-00001-longer kůň žluťoučký value-04999 {'x' * 100000}"
+            ),
+        )
+        error = MachineryError.objects.get().error
+        self.assertEqual(len(error), 2000)
+        self.assertTrue(
+            error.startswith(
+                "Provider failure: ValueError: Invalid: "
+                "[redacted] kůň [redacted] [redacted] xxx"
+            )
+        )
+
+    def test_redaction_at_message_limit(self) -> None:
+        secret = "a secret/with+symbols"  # ruff: ignore[hardcoded-password-string]
+        self.machine.settings["key"] = secret
+        prefix = "Provider failure: ValueError: "
+        padding = "x" * (1995 - len(prefix))
+        self.machine.report_error(
+            "Provider failure", ValueError(f"{padding}{secret}{'x' * 3000}")
+        )
+        # The secret crossing the limit must not be stored partially.
+        self.assertEqual(MachineryError.objects.get().error, f"{prefix}{padding}[reda")
+
     def test_http_status_and_provider_detail(self) -> None:
         request = httpx2.Request(
             "POST", "https://api.deepl.com/v2/translate?auth_key=hidden"
