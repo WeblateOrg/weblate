@@ -11,6 +11,7 @@ import os.path
 from typing import TYPE_CHECKING, Literal, Unpack
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 from django.urls import reverse
@@ -21,6 +22,7 @@ from weblate.formats.ttkit import StringsFormat
 from weblate.lang.models import Language, get_default_lang
 from weblate.trans.file_format_params import (
     GettextPoLineWrap,
+    JSONOutputIndentation,
     get_default_params_for_file_format,
     get_effective_params_for_file_format,
 )
@@ -43,6 +45,15 @@ class FileFormatParamsTest(SimpleTestCase):
         value = GettextPoLineWrap.get_value({"po_line_wrap": "-1"})
         self.assertEqual(value, -1)
         self.assertIsInstance(value, int)
+
+    def test_json_indent_limit_and_stored_value_fallback(self) -> None:
+        self.assertEqual(JSONOutputIndentation.get_value({"json_indent": 16}), 16)
+        self.assertEqual(
+            JSONOutputIndentation.get_value({"json_indent": 400_000_000}),
+            JSONOutputIndentation.default,
+        )
+        with self.assertRaises(ValidationError):
+            JSONOutputIndentation().validate_stored_value(17)
 
     def test_effective_params_normalize_flatxml_names(self) -> None:
         params = get_effective_params_for_file_format(
@@ -141,6 +152,17 @@ class ComponentFileFormatsParamsTest(BaseFileFormatsTest):
 
     def test_file_params_invalid(self) -> None:
         self.client_create_component(False, file_format_params_po_line_wrap="999999")
+        with self.assertRaises(Component.DoesNotExist):
+            self.get_new_component()
+
+    def test_file_params_json_indent_limit(self) -> None:
+        response = self.client_create_component(
+            False,
+            file_format="json",
+            file_format_params_json_indent_style="tabs",
+            file_format_params_json_indent="400000000",
+        )
+        self.assertContains(response, "Ensure this value is less than or equal to 16.")
         with self.assertRaises(Component.DoesNotExist):
             self.get_new_component()
 
