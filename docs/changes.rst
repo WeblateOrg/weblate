@@ -12,6 +12,7 @@ Weblate 2026.12.1
 .. rubric:: Security fixes
 
 * Hid inaccessible linked components from the :ref:`repository maintenance <repository-maintenance>` view.
+* Rejected oversized :ref:`OpenID Connect authorization <oidc-provider>` POST parameters before expanding them into redirect URLs.
 * Escaped spreadsheet formulas in each source location of downloaded :ref:`CSV files <download>`.
 * Bounded validation of invalid resource maps in :ref:`Kotlin SDK build registration <kotlin-sdk-build-api>`.
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
