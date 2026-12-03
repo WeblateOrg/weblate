@@ -24,6 +24,7 @@ Weblate 2026.12.1
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
 * Limited expansion of repeated placeholders in :ref:`machine translation <machine-translation>` results.
 * Bounded stale Git lock detection when remote error output contains a long path.
+* Prevented deleting the last language in a :ref:`team member limit <manage-acl>` or pending invitation.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
 * Limited the JSON indentation :ref:`file format parameter <file_format_params>` to prevent excessive memory use when exporting JSON files.
 * Bounded AsciiDoc passthrough, cross-reference, and inline-anchor scans in checks and syntax highlighting.

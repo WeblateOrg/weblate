@@ -61,6 +61,7 @@ from weblate.auth.utils import (
     migrate_permissions,
     migrate_roles,
 )
+from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.defines import EMAIL_LENGTH, FULLNAME_LENGTH, USERNAME_LENGTH
 from weblate.trans.fields import RegexField
@@ -88,7 +89,6 @@ if TYPE_CHECKING:
     from weblate.accounts.models import Subscription
     from weblate.accounts.strategy import WeblateStrategy
     from weblate.auth.results import PermissionResult
-    from weblate.lang.models import Language
     from weblate.trans.models.project import ProjectQuerySet
     from weblate.utils.stats import CategoryLanguage, ProjectLanguage
     from weblate.wladmin.models import SupportStatusDict
@@ -496,6 +496,44 @@ def prevent_component_list_team_scope_escalation(
                 "Deleting the last assigned component list could expand a team's access."
             )
         )
+
+
+@receiver(pre_delete, sender=Language)
+def prevent_language_limit_scope_escalation(
+    sender: type[Language],
+    instance: Language,
+    using: str,
+    origin: Language | models.QuerySet[Language] | None = None,
+    **kwargs: object,
+) -> None:
+    """Reject deletions that would leave a member language limit empty."""
+    if origin is not None and not _first_deleted_instance(instance, origin):
+        return
+    language_ids = {instance.pk} if origin is None else _deletion_origin_ids(origin)
+    # An empty limit means no limit, so removing its last language lifts it.
+    for model, owner in (
+        (TeamMembership, "teammembership_id"),
+        (Invitation, "invitation_id"),
+    ):
+        limits = model.limit_languages.through.objects.using(using)
+        limited = limits.filter(language_id__in=language_ids).values(owner)
+        affected = model.objects.using(using).filter(pk__in=limited)
+
+        # Concurrent deletions of different languages must check the same limit in turn.
+        locked_ids = list(
+            affected.order_by("pk")
+            .select_for_update(no_key=True)
+            .values_list("pk", flat=True)
+        )
+        remaining = limits.exclude(language_id__in=language_ids).values(owner)
+        if affected.filter(pk__in=locked_ids).exclude(pk__in=remaining).exists():
+            raise ValidationError(
+                gettext(
+                    "Remove the language from team member and invitation language "
+                    "limits before deleting it. Deleting the last language of a limit "
+                    "would expand the member's access."
+                )
+            )
 
 
 def _add_component_permissions(

@@ -26,6 +26,7 @@ from weblate.auth.models import (
     TeamMembership,
     User,
 )
+from weblate.lang.models import Language
 from weblate.trans.models import Component, ComponentList, Project
 from weblate.trans.views.acl import lock_project_member
 from weblate.utils.change_origin import acting_user_context
@@ -134,6 +135,20 @@ class GroupConcurrencyTest(TransactionTestCase):
             ComponentList.objects.filter(pk=second.pk),
         )
         self.assertCountEqual(team.componentlists.all(), [second])
+
+    def test_concurrent_language_deletions_keep_member_limited(self) -> None:
+        first = Language.objects.create(code="first_limit", name="First")
+        second = Language.objects.create(code="second_limit", name="Second")
+        member = User.objects.create_user("limited-member", "limited@example.org")
+        team = Group.objects.create(name="Concurrent language limits")
+        membership = TeamMembership.objects.create(user=member, group=team)
+        membership.limit_languages.add(first, second)
+
+        self.check_concurrent_team_scope_deletions(
+            Language.objects.filter(pk=first.pk),
+            Language.objects.filter(pk=second.pk),
+        )
+        self.assertCountEqual(membership.limit_languages.all(), [second])
 
     def check_concurrent_team_scope_deletions(
         self, first: QuerySet, second: QuerySet
