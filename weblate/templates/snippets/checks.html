@@ -13,15 +13,17 @@
       {% endif %}
     </h5>
     <p class="list-group-item-text check-description">{{ check.get_description }}</p>
-    {% with fixup=check.get_fixup_json %}
-      {% if fixup and not zen %}
-        <p class="list-group-item-text list-buttons check-fixup">
-          <a data-check-fixup="{{ fixup }}"
-             class="btn btn-primary"
-             {% if locked or not user_can_translate %}disabled="disabled"{% endif %}>{% translate "Fix string" %}</a>
-        </p>
-      {% endif %}
-    {% endwith %}
+    {% if not zen %}
+      {% with fixup=check.get_fixup_json %}
+        {% if fixup %}
+          <p class="list-group-item-text list-buttons check-fixup">
+            <a data-check-fixup="{{ fixup }}"
+               class="btn btn-primary"
+               {% if locked or not user_can_translate %}disabled="disabled"{% endif %}>{% translate "Fix string" %}</a>
+          </p>
+        {% endif %}
+      {% endwith %}
+    {% endif %}
     {% if not check.is_enforced %}
       <p class="list-group-item-text list-buttons">
         {% perm 'unit.check' check as user_can_ignore_check %}
