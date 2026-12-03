@@ -24,6 +24,7 @@ from django.template.loader import render_to_string
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import override
+from jsonschema.exceptions import ValidationError as SchemaValidationError
 from lxml import html
 from rest_framework.test import APIClient
 
@@ -38,7 +39,11 @@ from weblate.addons.tasks import run_addon_manually
 from weblate.automation import cel as automation_cel
 from weblate.automation.addon import AutomationAddon
 from weblate.automation.context import automation_origin
-from weblate.automation.definition import parse_workflow
+from weblate.automation.definition import (
+    MAX_LIST_ITEMS,
+    WorkflowValidator,
+    parse_workflow,
+)
 from weblate.automation.expressions import expressions
 from weblate.automation.forms import AutomationForm, WorkflowField, validate_operations
 from weblate.automation.operations import (
@@ -252,6 +257,45 @@ class DefinitionTest(SimpleTestCase):
                 ),
             ):
                 parse_workflow(value)
+
+    def test_list_limit_precedes_schema_validation(self) -> None:
+        for path, workflow in (
+            ("workflow.triggers", WORKFLOW | {"triggers": list(range(8000))}),
+            (
+                "workflow.triggers[0].events",
+                WORKFLOW
+                | {"triggers": [{"trigger": "change", "events": list(range(8000))}]},
+            ),
+            ("workflow.actions", WORKFLOW | {"actions": [{}] * 8000}),
+            (
+                "workflow.actions[0].sequence",
+                WORKFLOW | {"actions": [{"sequence": [{}] * 101}]},
+            ),
+        ):
+            with (
+                self.subTest(path=path),
+                patch.object(WorkflowValidator, "iter_errors") as iter_errors,
+                self.assertRaisesMessage(
+                    ValidationError,
+                    f"{path}: Lists cannot exceed {MAX_LIST_ITEMS} items.",
+                ),
+            ):
+                parse_workflow(workflow)
+            iter_errors.assert_not_called()
+
+    def test_invalid_alternatives_do_not_collect_error_tree(self) -> None:
+        workflow = WORKFLOW | {"actions": [{"sequence": [{}]}]}
+        with (
+            patch(
+                "weblate.automation.definition.SchemaValidationError",
+                wraps=SchemaValidationError,
+            ) as error,
+            self.assertRaisesMessage(
+                ValidationError, "is not valid under any of the given schemas"
+            ),
+        ):
+            parse_workflow(workflow)
+        self.assertEqual(error.call_count, 2)
 
     @patch("weblate.automation.runner.execute_operation")
     def test_runs_can_overlap_without_sharing_results(self, operation: Mock) -> None:

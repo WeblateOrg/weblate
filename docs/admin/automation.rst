@@ -297,6 +297,7 @@ Unknown fields are rejected, and action IDs must be unique across the entire
 workflow, including mutually exclusive branches. Missing required fields and
 wrong value types are errors; for example, ``state`` must be an integer, not
 ``"10"``. Nested mappings and lists also have a structural depth limit of 32.
+Lists are limited to 100 items and rejected before schema validation.
 
 Generated parameter tables show list limits, uniqueness requirements, numeric
 bounds, and string patterns from the schema. Item constraints in parentheses

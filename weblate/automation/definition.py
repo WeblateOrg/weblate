@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
+from jsonschema.exceptions import ValidationError as SchemaValidationError
 from ruamel.yaml import YAML, YAMLError
 from ruamel.yaml.tokens import AliasToken, TagToken
 
@@ -24,6 +25,35 @@ from weblate.automation.schema import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from jsonschema.protocols import Validator
+
+
+MAX_LIST_ITEMS = max(100, len(CANONICAL_CHANGE_ACTIONS))
+
+
+def one_of(
+    validator: Validator,
+    subschemas: list[dict[str, Any]],
+    instance: Any,  # ruff: ignore[any-type]
+    schema: dict[str, Any],
+) -> Iterator[SchemaValidationError]:
+    """Check alternatives without retaining error trees for every mismatch."""
+    matches = sum(
+        validator.evolve(schema=subschema).is_valid(instance)
+        for subschema in subschemas
+    )
+    if matches == 0:
+        yield SchemaValidationError(
+            f"{instance!r} is not valid under any of the given schemas"
+        )
+    elif matches > 1:
+        yield SchemaValidationError(
+            f"{instance!r} is valid under more than one of the given schemas"
+        )
+
+
+WorkflowValidator = validators.extend(Draft202012Validator, {"oneOf": one_of})
+
 
 def walk(
     value: object, path: str = "workflow", depth: int = 0
@@ -35,6 +65,11 @@ def walk(
         for key, item in value.items():
             yield from walk(item, f"{path}.{key}", depth + 1)
     elif isinstance(value, list):
+        if len(value) > MAX_LIST_ITEMS:
+            raise ValidationError(
+                gettext("%(path)s: Lists cannot exceed %(count)d items.")
+                % {"path": path, "count": MAX_LIST_ITEMS}
+            )
         for index, item in enumerate(value):
             yield from walk(item, f"{path}[{index}]", depth + 1)
 
@@ -107,9 +142,8 @@ def parse_workflow(value: object) -> dict[str, Any]:
     result = cast("dict[str, Any]", normalize_change_events(result))
     nodes = list(walk(result))
     validate_workflow_size(result)
-    errors = list(Draft202012Validator(SCHEMA).iter_errors(result))
-    if errors:
-        validation_error = errors[0]
+    validation_error = next(WorkflowValidator(SCHEMA).iter_errors(result), None)
+    if validation_error is not None:
         path = (
             ".".join(str(part) for part in validation_error.absolute_path) or "workflow"
         )
