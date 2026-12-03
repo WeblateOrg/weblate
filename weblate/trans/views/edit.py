@@ -2133,6 +2133,7 @@ def save_zen(request: AuthenticatedHttpRequest, path):
         "initial_state": unit.state if translationsum else None,
         "unit_state_class": unit_state_class(unit) if unit else "",
         "unit_state_title": unit_state_title(unit) if unit else "",
+        "checks_html": render_zen_checks(request, unit),
     }
     if translationsum and unit.suggestion_set.exists():
         _unit, suggestions_html = render_zen_suggestions(
@@ -2186,6 +2187,15 @@ def render_zen_suggestions(
     )
 
 
+def render_zen_checks(request: AuthenticatedHttpRequest, unit: Unit) -> str:
+    """Render the failing checks of a unit as listed in the Zen editor."""
+    return render_to_string(
+        "snippets/checks.html",
+        {"checks": unit.active_checks, "zen": True},
+        request=request,
+    )
+
+
 def render_zen_unit_response(
     request: AuthenticatedHttpRequest,
     unit_set: UnitQuerySet,
@@ -2211,6 +2221,7 @@ def render_zen_unit_response(
             "checksum": unit.checksum,
             "suggestions_html": suggestions_html,
             "has_suggestions": bool(unit.suggestions),
+            "checks_html": render_zen_checks(request, unit),
             "unit_state_class": unit_state_class(unit),
             "unit_state_title": unit_state_title(unit),
             "translationsum": hash_to_checksum(unit.get_target_hash()),

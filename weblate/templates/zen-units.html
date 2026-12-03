@@ -138,6 +138,19 @@
     </tr>
 
 
+    <tr class="zen-checks-row">
+      <td class="unit-state-cell"></td>
+      <td colspan="2">
+        <div class="zen-checks list-group"
+             data-unit-url="{{ item.suggestion_urls.unit_url }}"
+             data-unit-id="{{ item.unit.pk }}"
+             data-checksum="{{ item.unit.checksum }}">
+          {% include "snippets/checks.html" with checks=item.unit.active_checks zen=True %}
+        </div>
+      </td>
+    </tr>
+
+
     {% if item.unit.suggestions %}
       <tr id="row-suggestions-{{ item.unit.checksum }}" class="zen-suggestions-row">
         <td class="unit-state-cell"></td>

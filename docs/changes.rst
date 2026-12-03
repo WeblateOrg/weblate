@@ -8,6 +8,7 @@ Weblate 2026.12.1
 .. rubric:: Improvements
 
 * Show the last recorded activity and any :setting:`scheduled inactivity removal <INACTIVE_ACCOUNT_EXPIRY>` on user account pages for administrators.
+* Failing :ref:`checks <checks>` are shown in the :ref:`zen-mode` and can be dismissed in place.
 
 .. rubric:: Security fixes
 
