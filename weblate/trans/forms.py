@@ -3770,6 +3770,9 @@ class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):
 class ComponentLinkCategoryForm(forms.Form):
     """Form for updating the category of an existing component link."""
 
+    project_name: str
+    can_categorize: bool
+
     link_id = forms.IntegerField(widget=forms.HiddenInput)
     category = forms.ModelChoiceField(
         queryset=Category.objects.none(),

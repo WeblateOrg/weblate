@@ -844,11 +844,17 @@ def _get_component_links_formset(obj, user):
         return None
     forms = []
     for link in links:
+        # Categories of the target project are offered only to its managers
+        can_categorize = user.has_perm("project.edit", link.project)
         form = ComponentLinkCategoryForm(
-            initial={"link_id": link.pk, "category": link.category},
-            project=link.project,
+            initial={
+                "link_id": link.pk,
+                "category": link.category if can_categorize else None,
+            },
+            project=link.project if can_categorize else None,
         )
         form.project_name = link.project.name
+        form.can_categorize = can_categorize
         forms.append(form)
     return forms
 

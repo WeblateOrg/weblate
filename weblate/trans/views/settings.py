@@ -747,6 +747,10 @@ def component_link_categories(request: AuthenticatedHttpRequest, path):
     except (ComponentLink.DoesNotExist, ValueError, TypeError) as e:
         raise Http404 from e
 
+    # The category belongs to the target project, same as when adding the link
+    if not request.user.has_perm("project.edit", link.project):
+        raise PermissionDenied
+
     form = ComponentLinkCategoryForm(request.POST, project=link.project)
     if form.is_valid():
         link.category = form.cleaned_data["category"]

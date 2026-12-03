@@ -1526,6 +1526,10 @@ Share in projects
 You can choose additional projects where the component will be visible.
 Useful for shared libraries which you use in several projects.
 
+Sharing a component into a project, and choosing or changing its category
+there, requires permission to manage that project. Removing the share only
+requires permission to manage the component.
+
 .. note::
 
    Sharing a component doesn't change its access control. It only makes it
