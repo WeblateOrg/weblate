@@ -1472,10 +1472,16 @@ class Profile(models.Model):
 
     @cached_property
     def allowed_dashboard_component_lists(self):
-        return ComponentList.objects.filter(
-            show_dashboard=True,
-            components__project__in=self.user.allowed_projects,
-        ).distinct()
+        from weblate.trans.models import Component  # ruff: ignore[import-outside-top-level]
+
+        return (
+            ComponentList.objects.filter_access(self.user)
+            .filter(
+                show_dashboard=True,
+                components__in=Component.objects.filter_access(self.user),
+            )
+            .distinct()
+        )
 
     @cached_property
     def secondary_language_ids(self) -> set[int]:

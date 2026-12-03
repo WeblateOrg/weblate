@@ -68,12 +68,19 @@ from weblate.accounts.views import (
     log_handled_auth_failure,
     team_search,
 )
+from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import Group, Permission, Role, User, UserBlock
 from weblate.billing.defines import TRIAL_PLAN_SLUG
 from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
-from weblate.trans.models import Category, Change, SavedSearch, Translation
+from weblate.trans.models import (
+    Category,
+    Change,
+    ComponentList,
+    SavedSearch,
+    Translation,
+)
 from weblate.trans.tests.test_models import RepoTestCase
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.trans.tests.utils import (
@@ -1804,6 +1811,66 @@ class ProfileTest(FixtureTestCase):
                 self.assertContains(
                     response, "This profile link is no longer available."
                 )
+
+    def test_profile_dashboard_restricted_component_list(self) -> None:
+        restricted = self.create_po(
+            project=self.project, name="Restricted", restricted=True
+        )
+        hidden = ComponentList.objects.create(
+            name="RestrictedCL", slug="restrictedcl", show_dashboard=True
+        )
+        hidden.components.add(restricted)
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component, restricted)
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
+        response = self.client.get(reverse("profile"))
+        self.assertContains(response, "Component list: VisibleCL")
+        self.assertNotContains(response, "RestrictedCL")
+
+    def test_profile_dashboard_empty_component_list_for_manager(self) -> None:
+        ComponentList.objects.create(
+            name="EmptyCL", slug="emptycl", show_dashboard=True
+        )
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component)
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
+
+    def test_profile_dashboard_restricted_list_for_list_manager(self) -> None:
+        restricted = self.create_po(
+            project=self.project, name="Restricted", restricted=True
+        )
+        hidden = ComponentList.objects.create(
+            name="RestrictedCL", slug="restrictedcl", show_dashboard=True
+        )
+        hidden.components.add(restricted)
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component)
+        group = Group.objects.create(
+            name="Component list managers", language_selection=SELECTION_ALL
+        )
+        role = Role.objects.create(name="Component list management")
+        role.permissions.add(Permission.objects.get(codename="componentlist.edit"))
+        group.roles.add(role)
+        self.user.groups.add(group)
+        self.user.clear_permissions_cache()
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
 
     def test_profile_dashboard(self) -> None:
         # Save profile with invalid settings
