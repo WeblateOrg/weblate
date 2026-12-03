@@ -5098,6 +5098,11 @@ class BitbucketCloudRepository(GitMergeRequestBase):
     )
     REQUIRED_CONFIG: ClassVar[set[str]] = {"username", "token", "workspace"}
 
+    def format_api_host(self, host: str) -> str:
+        if host.lower() == "ssh.bitbucket.org":
+            return "bitbucket.org"
+        return host
+
     def get_credentials(self) -> GitCredentials:
         """Return credentials for Bitbucket Cloud."""
         super_credentials = super().get_credentials()

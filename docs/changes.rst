@@ -53,6 +53,7 @@ Weblate 2026.12.1
 * Clear repository divergence alerts when switching a component to :ref:`local files <vcs-local>`.
 * Reduced database work for the project-wide :ref:`inconsistent <check-inconsistent>` batch check on large projects.
 * Fixed a :ref:`Weblate upgrade <generic-upgrade-instructions>` failure caused by a missing slug constraint after upgrading from PostgreSQL 14 or earlier.
+* Fixed :ref:`Bitbucket Cloud pull request creation <code-hosting-bitbucket-cloud-pull-requests>` for repositories using ``ssh.bitbucket.org``.
 * Preserved the selected project when creating a component from a :ref:`connected GitHub repository <code-hosting-github-repositories>`.
 
 .. rubric:: Compatibility
