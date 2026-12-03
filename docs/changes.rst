@@ -33,6 +33,7 @@ Weblate 2026.12.1
 * Preserved concurrent translation edits and read-only flags when editing a source string in a :ref:`monolingual component <bimono>`.
 * Limited the length and frequency of :ref:`translation memory searches <machine-translation>` in the editor.
 * Hid inaccessible translations in duplicated file mask alerts and language removal confirmations.
+* Ignored ``configure`` directories and unreadable files when checking the :ref:`addon-weblate.gettext.configure` add-on.
 * Bounded repeated-wildcard source patterns in the :ref:`xgettext add-on <addon-weblate.gettext.xgettext>` to prevent stalled workers.
 * Validated dotted ITS locating-rule filenames that gettext can load.
 * Removed remote URL credentials from CDN add-on alerts created before diagnostic redaction was introduced.

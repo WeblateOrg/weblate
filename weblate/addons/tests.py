@@ -2130,6 +2130,37 @@ class GettextAddonTest(ReusableViewTestCase):
 
         self.assertFalse(UpdateConfigureAddon.can_install(component=self.component))
 
+    def test_update_configure_ignores_directory(self) -> None:
+        configure_path = os.path.join(self.component.full_path, "configure")
+        os.unlink(configure_path)
+        os.mkdir(configure_path)
+
+        self.assertEqual(
+            list(UpdateConfigureAddon.get_configure_paths(self.component)), []
+        )
+        self.assertFalse(UpdateConfigureAddon.can_install(component=self.component))
+
+    def test_update_configure_ignores_unreadable_file(self) -> None:
+        with patch.object(Path, "read_text", side_effect=PermissionError):
+            self.assertFalse(UpdateConfigureAddon.can_install(component=self.component))
+
+    def test_update_configure_skips_unreadable_candidate_during_sync(self) -> None:
+        configure = Path(self.component.full_path) / "configure"
+        configure.write_bytes(b"\xff")
+        configure_ac = configure.with_name("configure.ac")
+        configure_ac.write_text('ALL_LINGUAS="old"\n', encoding="utf-8")
+        self.assertTrue(UpdateConfigureAddon.can_install(component=self.component))
+        addon = UpdateConfigureAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        paths = list(addon.get_configure_paths(self.component))
+        with self.component.repository.lock:
+            self.assertTrue(addon.sync_linguas(self.component, paths))
+        self.assertEqual(paths, [str(configure_ac)])
+        self.assertIn(
+            'ALL_LINGUAS="cs de it"', configure_ac.read_text(encoding="utf-8")
+        )
+
     def test_xgettext_form(self) -> None:
         form = XgettextAddon.get_add_form(
             None,
@@ -10163,6 +10194,25 @@ class TestRemoval(ComponentTestCase):
         self.age_content()
         daily_addons()
         daily_addons(modulo=False)
+        self.assert_count()
+
+    def test_daily_configure_directory(self) -> None:
+        other = self.create_po(
+            name="Other", project=self.create_project(name="Other", slug="other")
+        )
+        configure = UpdateConfigureAddon.create(
+            acting_user=get_test_actor(self), project=other.project, run=False
+        )
+        configure_path = os.path.join(other.full_path, "configure")
+        os.unlink(configure_path)
+        os.mkdir(configure_path)
+        suggestions, comments = self.install(project=True)
+        self.add_content()
+        self.age_content()
+
+        handle_daily_addon_event(
+            [configure.instance, suggestions.instance, comments.instance]
+        )
         self.assert_count()
 
     def test_old_category_direct(self) -> None:
