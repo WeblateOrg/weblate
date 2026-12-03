@@ -21,6 +21,7 @@ Weblate 2026.12.1
 * Prevented :ref:`project backup <projectbackup>` restores from widening a component-limited team when its components are skipped.
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
 * Limited outbound HTTP requests to the first 16 validated DNS addresses for a host.
+* Applied a new :ref:`project block <block-user>` after an earlier block expired, instead of silently retaining the expired row.
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
 * Limited expansion of repeated placeholders in :ref:`machine translation <machine-translation>` results.
 * Bounded stale Git lock detection when remote error output contains a long path.
