@@ -13,6 +13,7 @@ Weblate 2026.12.1
 
 * Hid inaccessible linked components from the :ref:`repository maintenance <repository-maintenance>` view.
 * Escaped spreadsheet formulas in each source location of downloaded :ref:`CSV files <download>`.
+* Bounded validation of invalid resource maps in :ref:`Kotlin SDK build registration <kotlin-sdk-build-api>`.
 * Required recent verification before connecting a new social sign-in identity when an earlier provider proof flow has been consumed.
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
