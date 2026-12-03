@@ -28,6 +28,7 @@ Weblate 2026.12.1
 * Stopped :ref:`Git exporter <git-exporter>` GET and HEAD requests from forwarding bodies that could block the Git backend indefinitely.
 * Limited the :http:post:`translation creation API </api/components/(string:project)/(string:component)/translations/>` to 100 source component references per request.
 * Rotated the session key after :ref:`second-factor <2fa>` confirmation so copies of the previous session do not gain recent verification.
+* Hid names of removed private projects from site-wide change listings and feeds.
 * Preserved concurrent translation edits and read-only flags when editing a source string in a :ref:`monolingual component <bimono>`.
 * Hid inaccessible translations in duplicated file mask alerts and language removal confirmations.
 * Bounded repeated-wildcard source patterns in the :ref:`xgettext add-on <addon-weblate.gettext.xgettext>` to prevent stalled workers.
