@@ -109,6 +109,25 @@ class ITSValidationTest(SimpleTestCase):
                 with self.assertRaises(ValidationError):
                     resolve_data_dirs(self.root, ["po"])
 
+    def test_dot_prefixed_rule_names(self) -> None:
+        # gettext loads any name ending in .loc, even if pathlib sees no suffix
+        for name in (".loc", "..loc", "...loc", "a..loc"):
+            with self.subTest(name=name):
+                filename = self.rules / name
+                filename.write_text(
+                    '<locatingRules><locatingRule pattern="*.policy" target="../polkit.its"/></locatingRules>',
+                    encoding="utf-8",
+                )
+                with self.assertRaisesMessage(
+                    ValidationError,
+                    "ITS targets must name a rule in the same directory.",
+                ):
+                    resolve_data_dirs(self.root, ["po"])
+                filename.unlink()
+        (self.rules / ".its").write_text("<rules/>", encoding="utf-8")
+        with self.assertRaisesMessage(ValidationError, "Invalid ITS rule document"):
+            resolve_data_dirs(self.root, ["po"])
+
     def test_rule_resource_limits(self) -> None:
         filename = self.rules / "polkit.its"
         cases = (

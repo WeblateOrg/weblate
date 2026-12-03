@@ -34,6 +34,7 @@ Weblate 2026.12.1
 * Limited the length and frequency of :ref:`translation memory searches <machine-translation>` in the editor.
 * Hid inaccessible translations in duplicated file mask alerts and language removal confirmations.
 * Bounded repeated-wildcard source patterns in the :ref:`xgettext add-on <addon-weblate.gettext.xgettext>` to prevent stalled workers.
+* Validated dotted ITS locating-rule filenames that gettext can load.
 * Removed remote URL credentials from CDN add-on alerts created before diagnostic redaction was introduced.
 * Enforced :setting:`REQUIRE_LOGIN` on :doc:`user profile <user/profile>` contact and external link warning pages.
 * Hid inaccessible projects and components from Libre hosting checklists in component alerts and notifications.
