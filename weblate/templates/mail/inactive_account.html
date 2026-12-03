@@ -11,9 +11,12 @@
     <p>
       {% blocktranslate with date=removal_at|date:"DATE_FORMAT" %}Your account at {{ site_title }} has been inactive and is scheduled for removal on {{ date }}.{% endblocktranslate %}
     </p>
-    <p>{% translate "To keep your account, sign in or use your Weblate API token before that date." %}</p>
     <p>
-      <a href="{{ current_site_url }}{{ login_url }}">{% translate "Sign in" %}</a>
+      <a href="{{ profile_url }}">{% blocktranslate %}View profile for {{ username }}{% endblocktranslate %}</a>
     </p>
+    <p>{% translate "To keep your account, sign in or use your Weblate API token before that date." %}</p>
+    <div class="line buttons">
+      <a class="button" href="{{ current_site_url }}{{ login_url }}">{% translate "Sign in" %}</a>
+    </div>
   {% endif %}
 {% endblock content %}
