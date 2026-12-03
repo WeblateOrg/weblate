@@ -2027,8 +2027,9 @@ does not read ``data_dirs`` from :file:`meson.build` or inherit an administrator
 Rule directories and files must stay inside the repository and must not be
 symbolic links. A locating rule's ``target`` must name an existing ``.its`` file
 in the same directory. DTDs, entity declarations, and external rule references
-are not supported. Weblate validates project-local rules before extraction and
-reports invalid rules as add-on errors. Changes, additions, or deletions in the
+are not supported. Rules must be encoded in UTF-8 and must not declare another
+encoding. Weblate validates project-local rules before extraction and reports
+invalid rules as add-on errors. Changes, additions, or deletions in the
 configured :file:`its/` directories trigger extraction even when source files
 have not changed.
 
