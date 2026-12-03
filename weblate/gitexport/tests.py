@@ -214,6 +214,41 @@ class GitExportTest(ReusableViewTestCase):
             fetch_redirect_response=False,
         )
 
+    def test_redirect_link_requires_owner_permission(self) -> None:
+        self.enable_acl()
+        public_project = self.create_project(name="Public", slug="public")
+        linked = self.create_link_existing(project=public_project)
+        owner_url = self.get_git_url(component=self.component)
+
+        for method, path in (("GET", "info/refs"), ("POST", "git-upload-pack")):
+            with self.subTest(method=method, path=path):
+                response = self.client.generic(
+                    method, self.get_git_url(component=linked, path=path)
+                )
+                self.assertEqual(response.status_code, 401)
+                self.assertNotIn("Location", response)
+                self.assertNotIn(owner_url, response.content.decode())
+
+        self.client.force_login(self.user)
+        for method, path in (("GET", "info/refs"), ("POST", "git-upload-pack")):
+            with self.subTest(method=method, path=path):
+                response = self.client.generic(
+                    method, self.get_git_url(component=linked, path=path)
+                )
+                self.assertEqual(response.status_code, 403)
+                self.assertNotIn("Location", response)
+                self.assertNotIn(owner_url, response.content.decode())
+
+        self.project.add_user(self.user, "VCS")
+        self.user.clear_permissions_cache()
+        response = self.client.get(self.get_git_url(component=linked))
+        self.assertRedirects(
+            response,
+            owner_url,
+            status_code=301,
+            fetch_redirect_response=False,
+        )
+
     def test_reject_push(self) -> None:
         self.component.push = "https://user:secret@example.com/upstream.git"
         self.component.save(update_fields=["push"])

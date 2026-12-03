@@ -114,6 +114,18 @@ def response_authenticate():
     return response
 
 
+def check_git_access(
+    request: AuthenticatedHttpRequest, component: Component
+) -> HttpResponse | None:
+    """Return an authentication response or deny inaccessible repositories."""
+    if request.user.has_perm("vcs.access", component):
+        return None
+    if not request.user.is_authenticated:
+        return response_authenticate()
+    msg = "No VCS permissions"
+    raise PermissionDenied(msg)
+
+
 def response_text(message: str, *, status: int) -> HttpResponse:
     """Return plain text response for Git clients."""
     return HttpResponse(
@@ -366,19 +378,19 @@ def git_export(
     git_request = git_request.lstrip("/\\")
 
     # Permissions
-    if not request.user.has_perm("vcs.access", obj):
-        if not request.user.is_authenticated:
-            return response_authenticate()
-        msg = "No VCS permissions"
-        raise PermissionDenied(msg)
+    if permission_response := check_git_access(request, obj):
+        return permission_response
     if obj.vcs not in VCS_REGISTRY.git_based:
         msg = "Not a git repository"
         raise Http404(msg)
     if obj.is_repo_link:
+        linked_component = cast("Component", obj.linked_component)
+        if permission_response := check_git_access(request, linked_component):
+            return permission_response
         url = reverse(
             "git-export",
             kwargs={
-                "path": cast("Component", obj.linked_component).get_url_path(),
+                "path": linked_component.get_url_path(),
                 "git_request": git_request,
             },
         )
