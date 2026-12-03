@@ -1261,7 +1261,9 @@ BITBUCKETCLOUD_CREDENTIALS
 
 .. versionadded:: 5.8
 
-List for credentials for Bitbucket Cloud servers.
+Credentials for Bitbucket Cloud. Use ``bitbucket.org`` as the key, including
+for repositories cloned over SSH from ``ssh.bitbucket.org``. Weblate sends API
+requests to ``api.bitbucket.org``.
 
 .. code-block:: python
 
@@ -1272,10 +1274,6 @@ List for credentials for Bitbucket Cloud servers.
             "token": "your-api-token",
         },
     }
-
-The configuration dictionary consists of credentials defined for each API host.
-The API host might be different from what you use in the web browser, for
-example GitHub API is accessed as ``api.github.com``.
 
 The following configuration is available for each host:
 

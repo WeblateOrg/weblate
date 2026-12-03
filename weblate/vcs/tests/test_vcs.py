@@ -8508,6 +8508,26 @@ class VCSBitbucketCloudTest(VCSGitUpstreamTest):
             super().test_push(branch)
 
     @http_mock.activate
+    def test_push_with_ssh_host(self) -> None:
+        pull_request_url = "https://bitbucket.org/WeblateOrg/test/pull-requests/1"
+        self.mock_responses()
+        http_mock.replace(
+            "POST",
+            "https://api.bitbucket.org/2.0/repositories/WeblateOrg/test/pullrequests",
+            json={"links": {"html": {"href": pull_request_url}}},
+        )
+        self.repo.component.push = ""
+        for repo_url in (
+            "git@ssh.bitbucket.org:WeblateOrg/test.git",
+            "ssh://git@ssh.bitbucket.org/WeblateOrg/test.git",
+            "git@SSH.BITBUCKET.ORG:WeblateOrg/test.git",
+        ):
+            with self.subTest(repo_url=repo_url):
+                self.repo.component.repo = repo_url
+                with self.repo.lock, patch.object(self.repo, "push_to_fork"):
+                    self.assertEqual(self.repo.push(""), pull_request_url)
+
+    @http_mock.activate
     def test_push_with_http(self, branch: str = "") -> None:
         """Test push to bitbucket cloud with HTTP repo link."""
         self.mock_responses()
