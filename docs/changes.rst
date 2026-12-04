@@ -5,6 +5,8 @@ Weblate 2026.12.1
 
 .. rubric:: New features
 
+* :ref:`addon-weblate.discovery.discovery` supports a ``category`` named group in the match expression to create categories for newly discovered components.
+
 .. rubric:: Improvements
 
 * Show the last recorded activity and any :setting:`scheduled inactivity removal <INACTIVE_ACCOUNT_EXPIRY>` on user account pages for administrators.
@@ -104,8 +106,6 @@ Weblate 2026.12
 * Added support for storing :ref:`screenshots <screenshot-storage>` and :ref:`fonts <font-storage>` in object storage such as Amazon S3 or Google Cloud Storage. Configure the backends in Docker with :envvar:`WEBLATE_MEDIA_STORAGE_BACKEND` and :envvar:`WEBLATE_FONTS_STORAGE_BACKEND`.
 * Added :wladmin:`recovergit` to rebuild missing repository checkouts. In Docker, use :envvar:`WEBLATE_RECOVER_GIT` to run it on container startup.
 * Added staged :ref:`libre-hosting-cleanup` on Hosted Weblate with advance notice and a 30-day trial.
-* :ref:`addon-weblate.discovery.discovery` supports a ``category`` named group in the match expression to create categories for newly discovered components.
-
 * Added :ref:`background task tracking <api-background-operations>` for creating translations and deleting translations, components, and categories through the API.
 * Added :ref:`GitHub App migration tools <code-hosting-github-app-migrate>` for site administrators, project administrators, and workspace owners. Connection and repository lists are paginated, and you can select components in the migration table and return to them after migration.
 
