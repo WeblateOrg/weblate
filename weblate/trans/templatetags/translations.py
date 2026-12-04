@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any, NamedTuple
+from time import thread_time
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from django import template
 from django.contrib.auth.models import AnonymousUser
@@ -98,6 +99,7 @@ if TYPE_CHECKING:
         Change,
         ComponentList,
     )
+    from weblate.trans.models.suggestion import Suggestion
     from weblate.utils.stats import (
         GhostCategoryLanguageStats,
         GhostProjectLanguageStats,
@@ -420,6 +422,21 @@ def chars_progress(obj):
 
 unit_state_class = register.simple_tag(unit_state_class)
 unit_state_title = register.simple_tag(unit_state_title)
+
+
+SUGGESTION_CHECK_DISPLAY_CPU_SECONDS = 0.5
+
+
+@register.simple_tag(takes_context=True)
+def suggestion_display_checks(context: Context, suggestion: Suggestion):
+    """Share one CPU budget across suggestion check badges on a page."""
+    # Include nodes push their own render-context scope. The root survives all
+    # unit includes on a Zen page and is discarded after the response renders.
+    render_context = cast("dict[str, Any]", context.render_context.dicts[0])
+    key = "suggestion_check_deadline"
+    if key not in render_context:
+        render_context[key] = thread_time() + SUGGESTION_CHECK_DISPLAY_CPU_SECONDS
+    return suggestion.get_display_checks(render_context[key])
 
 
 @register.simple_tag

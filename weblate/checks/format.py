@@ -14,7 +14,13 @@ from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, gettext_lazy
 
-from weblate.checks.base import Highlight, SourceCheck, TargetCheck, merge_diagnostics
+from weblate.checks.base import (
+    Highlight,
+    SourceCheck,
+    TargetCheck,
+    check_alternatives,
+    merge_diagnostics,
+)
 from weblate.utils.html import format_html_join_comma, list_to_tuples
 from weblate.utils.java import iter_java_message_matches
 from weblate.utils.regex import builtin_regex_finditer
@@ -528,11 +534,12 @@ class BaseFormatCheck(TargetCheck):
         self, sources: list[str], targets: list[str], unit: Unit
     ) -> Iterable[Literal[False] | MissingExtraDict]:
         if unit.has_multiple_values(sources, targets):
-            for target in targets:
-                failures = [
-                    self.check_format(source, target, False, unit) for source in sources
-                ]
-                if failures and all(failures):
+            for failures in check_alternatives(
+                sources,
+                targets,
+                lambda source, target: self.check_format(source, target, False, unit),
+            ):
+                if failures:
                     yield merge_diagnostics(failure for failure in failures if failure)
                 else:
                     yield False

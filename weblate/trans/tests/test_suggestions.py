@@ -6,17 +6,67 @@
 
 from __future__ import annotations
 
+from unittest.mock import Mock, patch
+
 from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 
 from weblate.auth.results import Denied
+from weblate.checks.base import check_alternatives
+from weblate.checks.models import CHECKS, Check
 from weblate.trans.models import Suggestion, WorkflowSetting
+from weblate.trans.models.suggestion import SuggestionCheckResults
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.utils.state import STATE_READONLY
 
 
 class SuggestionsTest(ReusableViewTestCase):
+    def test_slow_check_without_alternatives_marks_display_incomplete(self) -> None:
+        self.add_suggestion_1()
+        suggestion = Suggestion.objects.get()
+        check = Mock(skip_suggestions=False)
+        check.check_target.return_value = False
+        with (
+            patch.object(CHECKS, "target", {"test": check}),
+            patch("weblate.trans.models.suggestion.thread_time", side_effect=[0, 1]),
+        ):
+            result = suggestion._collect_checks(0.5)  # ruff: ignore[private-member-access]
+
+        self.assertTrue(result.incomplete)
+
+    def test_display_description_uses_shared_deadline(self) -> None:
+        self.add_suggestion_1()
+        suggestion = Suggestion.objects.get()
+        check = Check(name="test")
+
+        def describe() -> str:
+            list(check_alternatives(["source"], ["target"], lambda _s, _t: True))
+            return "description"
+
+        with (
+            patch.object(
+                Suggestion,
+                "_collect_checks",
+                return_value=SuggestionCheckResults([check], False),
+            ),
+            patch.object(Check, "get_plain_description", side_effect=describe),
+            patch("weblate.checks.base.thread_time", return_value=float("inf")),
+        ):
+            result = suggestion.get_display_checks(float("inf"))
+        self.assertTrue(result.incomplete)
+        self.assertEqual(result.checks, [])
+
+    def test_incomplete_display_checks_are_visible(self) -> None:
+        self.add_suggestion_1()
+        translate_url = reverse("translate", kwargs=self.kw_translation)
+        with patch(
+            "weblate.trans.templatetags.translations.SUGGESTION_CHECK_DISPLAY_CPU_SECONDS",
+            0,
+        ):
+            response = self.client.get(f"{translate_url}?offset=1")
+        self.assertContains(response, "Some suggestion checks could not be completed.")
+
     def add_suggestion_1(self):
         return self.edit_unit("Hello, world!\n", "Nazdar svete!\n", suggest="yes")
 
