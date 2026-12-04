@@ -56,12 +56,39 @@ def can_expire_account(user: User, timestamp: datetime) -> bool:
     )
 
 
+def tracks_workspace_owner_activity(user: User) -> bool:
+    # Avoid a membership query on every request when account expiry is disabled.
+    from weblate.workspaces.models import (  # ruff: ignore[import-outside-top-level]
+        WORKSPACE_OWNERS_GROUP,
+    )
+
+    cache_key = f"workspace-owner-activity:{user.pk}"
+    tracked = cache.get(cache_key)
+    if tracked is None:
+        tracked = user.groups.filter(
+            name=WORKSPACE_OWNERS_GROUP, defining_workspace__isnull=False
+        ).exists()
+        cache.set(cache_key, tracked, ACTIVITY_REFRESH_SECONDS)
+    return tracked
+
+
+def invalidate_workspace_owner_activity(user_id: int) -> None:
+    cache.delete(f"workspace-owner-activity:{user_id}")
+
+
 def record_account_activity(user: User, *, record: bool = True) -> bool:
     """Record use and reject an account removed during the locked refresh."""
-    if not account_expiry_days():
-        return True
     timestamp = now()
-    if not can_expire_account(user, timestamp):
+    track_inactivity = bool(account_expiry_days()) and can_expire_account(
+        user, timestamp
+    )
+    if not track_inactivity and not (
+        record
+        and user.is_active
+        and not user.is_anonymous
+        and not user.is_bot
+        and tracks_workspace_owner_activity(user)
+    ):
         return True
     cache_key = f"account-activity:{user.pk}"
     if cache.get(cache_key):
@@ -72,7 +99,9 @@ def record_account_activity(user: User, *, record: bool = True) -> bool:
         current = User.objects.select_for_update(no_key=True).filter(pk=user.pk).first()
         if current is None or not current.is_active:
             return False
-        if not record or not can_expire_account(current, timestamp):
+        if not record or (
+            track_inactivity and not can_expire_account(current, timestamp)
+        ):
             return True
         state, _created = AccountActivity.objects.get_or_create(user=current)
         last_activity = state.last_activity

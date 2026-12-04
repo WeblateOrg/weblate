@@ -2593,6 +2593,37 @@ def remove_deleted_membership_admin(sender, instance, **kwargs) -> None:
     ).delete()
 
 
+@receiver(post_save, sender=TeamMembership)
+@receiver(post_delete, sender=TeamMembership)
+def invalidate_workspace_owner_membership(
+    sender, instance: TeamMembership, using: str, **kwargs
+) -> None:
+    from weblate.accounts.inactivity import (  # ruff: ignore[import-outside-top-level]
+        invalidate_workspace_owner_activity,
+    )
+
+    transaction.on_commit(
+        partial(invalidate_workspace_owner_activity, instance.user_id), using=using
+    )
+
+
+@receiver(m2m_changed, sender=User.groups.through)
+def invalidate_added_workspace_owner_membership(
+    sender, instance, action: str, pk_set, using: str, **kwargs
+) -> None:
+    if action != "post_add":
+        return
+    from weblate.accounts.inactivity import (  # ruff: ignore[import-outside-top-level]
+        invalidate_workspace_owner_activity,
+    )
+
+    user_ids = (pk_set or ()) if kwargs["reverse"] else (instance.pk,)
+    for user_id in user_ids:
+        transaction.on_commit(
+            partial(invalidate_workspace_owner_activity, user_id), using=using
+        )
+
+
 @receiver(post_save, sender=User)
 @disable_for_loaddata
 def auto_group_upon_save(sender, instance, created=False, **kwargs) -> None:

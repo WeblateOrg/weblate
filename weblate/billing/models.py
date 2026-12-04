@@ -19,7 +19,7 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
-from django.db.models import Min, Prefetch, Q
+from django.db.models import Exists, Min, OuterRef, Prefetch, Q
 from django.db.models.signals import (
     post_delete,
     post_save,
@@ -44,6 +44,7 @@ from weblate.trans.alerts.base import AlertSeverity
 from weblate.trans.alerts.registry import get_alert_class
 from weblate.trans.models import (
     Alert,
+    Change,
     Component,
     PendingUnitChange,
     Project,
@@ -55,6 +56,8 @@ from weblate.utils.change_origin import capture_change_origin, get_acting_user
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.html import format_html_join_comma, list_to_tuples
 from weblate.utils.stats import prefetch_stats
+
+WORKSPACE_OWNER_ACTIVITY_PERIOD = timedelta(days=90)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -1770,8 +1773,26 @@ def record_project_bill(
             # Do the owners sync only for the last project
             if billing.get_projects_queryset().exclude(pk=instance.pk).exists():
                 continue
-            # Keep workspace access when the last project in a billing is removed.
+            # Keep the ownership handoff when no owner has used Weblate in the
+            # last three months, even if another manager can manage billing.
             owners_group = billing.workspace.get_owners_group()
+            cutoff = timezone.now() - WORKSPACE_OWNER_ACTIVITY_PERIOD
+            recent_change = Change.objects.filter(
+                user_id=OuterRef("pk"), timestamp__gt=cutoff
+            )
+            if (
+                owners_group.user_set.filter(is_active=True, is_bot=False)
+                .alias(has_recent_change=Exists(recent_change))
+                .filter(
+                    Q(last_login__gt=cutoff)
+                    | Q(last_login__isnull=True, date_joined__gt=cutoff)
+                    | Q(activity_state__last_activity__gt=cutoff)
+                    | Q(has_recent_change=True)
+                )
+                .exists()
+            ):
+                continue
+            # Keep workspace access when the last project in a billing is removed.
             existing_owners = set(owners_group.user_set.values_list("id", flat=True))
             for user in users:
                 if user.id in existing_owners or not user.has_perm(

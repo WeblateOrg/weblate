@@ -361,6 +361,16 @@ and terminate the plan. Termination requires an active or trial billing plan
 and a workspace with no projects. Billing notification e-mails are sent to these
 users.
 
+When the last project is removed and no active workspace owner has recorded
+activity in the past 90 days, Weblate gives the project's administrators
+workspace ownership. Sign-ins, recorded account use, and history changes
+attributed to the owner count as activity. Newly created accounts without a
+sign-in have a 90-day grace period. Weblate records read-only use by workspace
+owners even when :setting:`INACTIVE_ACCOUNT_EXPIRY` is disabled.
+This also applies when another workspace manager or site-wide billing manager
+can manage the plan. Removing the last project does not revoke workspace
+memberships granted previously.
+
 Administrative plan overrides, trial extensions, and Libre hosting approvals
 require the site-wide :guilabel:`Manage billing` permission (``billing.manage``).
 
