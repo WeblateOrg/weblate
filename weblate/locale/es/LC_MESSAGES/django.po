@@ -42,7 +42,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-04 13:06+0000\n"
+"PO-Revision-Date: 2026-12-04 13:28+0000\n"
 "Last-Translator: fserrador <fserrador@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/weblate/"
 "application/es/>\n"
@@ -16584,10 +16584,8 @@ msgstr "Añadir traducción alternativa"
 msgid "Delete this string in this language"
 msgstr "Borra esta cadena en este idioma"
 
-#, fuzzy
-#| msgid "Translations of this string in the other languages"
 msgid "Delete this string in all languages"
-msgstr "Traducciones de esta cadena en otros idiomas"
+msgstr "Elimina esta cadena en todos los idiomas"
 
 msgid "Save and continue"
 msgstr "Guardar y continuar"
@@ -16683,10 +16681,8 @@ msgstr "Buscar en la memoria de traducción"
 msgid "No matching machine translations found."
 msgstr "No se encontró ninguna traducción automatizada que coincida."
 
-#, fuzzy
-#| msgid "Delete translation memory"
 msgid "Delete translation memory entry"
-msgstr "Borrar la memoria de traducción"
+msgstr "Elimina el apunte de la memoria de traducción"
 
 msgid "Source:"
 msgstr "Fuente:"
@@ -18584,10 +18580,8 @@ msgstr "Nombre de búsqueda guardado duplicado."
 msgid "Screenshot image is missing."
 msgstr "La imagen de captura está ausente."
 
-#, fuzzy
-#| msgid "The report exceeds the 10 MiB limit."
 msgid "The project backup JSON exceeds the memory limit."
-msgstr "El parte supera el límite de 10 MiB."
+msgstr "El respaldo en JSON del proyecto supera el límite de memoria."
 
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr "La revisión debe ser un Identificador de objeto hexadecimal completo."
@@ -18702,17 +18696,13 @@ msgstr "Marque el idioma destino de definiciones y SIMPLIFY_LANGUAGES."
 msgid "Imported authors"
 msgstr "Autores importados"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "Restricted component %(component)s was restored as public because the "
-#| "target workspace's billing plan requires public content."
+#, python-format
 msgid ""
 "Project access changed from %(original)s to %(current)s because the target "
 "workspace's billing plan requires public content."
 msgstr ""
-"El componente %(component)s restringido fue restaurado como público porque "
-"el plan de facturación del espacio de trabajo destino requiere contenido "
-"público."
+"Acceso al proyecto modificado de %(original)s a %(current)s porque el "
+"destino del plan del cargo del espacio de trabajo requiere contenido público."
 
 #, python-format
 msgid ""
@@ -18758,6 +18748,8 @@ msgstr ""
 #, python-format
 msgid "Team %(team)s was skipped because none of its components were restored."
 msgstr ""
+"El equipo %(team)s fue omitido porque ninguno de sus componentes fue "
+"restaurado."
 
 #, python-format
 msgid ""
@@ -18796,16 +18788,17 @@ msgstr ""
 "No coincide el ordenado de análisis del repositorio para traducciones "
 "duplicadas en la vista previa."
 
-#, fuzzy
-#| msgid "No Weblate GitHub app installation available."
 msgid "You cannot use GitHub App installations in this workspace."
-msgstr "No está disponible la aplicación GitHub de Weblate."
+msgstr ""
+"No puede utilizar instalaciones de GitHub App en este espacio de trabajo."
 
 msgid "The project repository directory already exists."
 msgstr "El directorio del repositorio del proyecto ya existe."
 
 msgid "The repositories in this backup changed after import was authorized."
 msgstr ""
+"Los repositorios dentro de este respaldo se cambiaron cuando la importación "
+"estaba autorizada."
 
 msgid "Review the duplicate translations before importing."
 msgstr "Revise las traducciones duplicadas antes de importarlas."
@@ -20658,10 +20651,8 @@ msgstr "¡La categoría principal debe estar en el mismo proyecto!"
 msgid "Parent category has to be different!"
 msgstr "La categoría contenedora tiene que ser diferente."
 
-#, fuzzy
-#| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this category is not valid."
-msgstr "Ya existe ruta de repositorio para esta categoría y no está vacía."
+msgstr "La ruta del repositorio de esta categoría no es válida."
 
 msgid "Repository path for this category already exists and is not empty."
 msgstr "Ya existe ruta de repositorio para esta categoría y no está vacía."
@@ -21321,10 +21312,8 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Enlace no válido a un proyecto de Weblate; no se puede enlazar consigo mismo."
 
-#, fuzzy
-#| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
-msgstr "Ya existe ruta de repositorio para esta categoría y no está vacía."
+msgstr "La ruta del repositorio para este componente no es válida."
 
 msgid "The file mask did not match any files."
 msgstr "La máscara de archivos no encontró ningún archivo."
@@ -21896,20 +21885,15 @@ msgstr "No se pudo interpretar el archivo subido como {file_format}: {error}"
 msgid "Suggestion uploads are limited to %d strings."
 msgstr "Las sugerencias de subidas están limitadas a %d cadenas."
 
-#, fuzzy, python-format
-#| msgid "Could not parse translation file: %s"
+#, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
-msgstr "No se pudieron procesar los archivos de traducción: %s"
+msgstr "No se pudo agregar la traducción a %(language)s: %(reason)s"
 
-#, fuzzy
-#| msgid "Permission Denied"
 msgid "Permission denied."
-msgstr "Permiso denegado"
+msgstr "Permiso denegado."
 
-#, fuzzy
-#| msgid "You do not have permission to edit these flags."
 msgid "You do not have permission to edit string flags."
-msgstr "No tiene permiso para editar estos modificadores."
+msgstr "No tiene permiso para editar indicadores de cadena."
 
 #, python-format
 msgid "Could not parse translation file: %s"
@@ -21963,6 +21947,8 @@ msgid ""
 "A glossary entry cannot be both untranslatable and forbidden in the same "
 "language."
 msgstr ""
+"Un apunte del glosario no puede ser intraducible y prohibido ambos en el "
+"mismo idioma."
 
 msgid "Unmark as untranslatable for all languages"
 msgstr "Desmarcar como no traducible para todos los idiomas"
