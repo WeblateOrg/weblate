@@ -34,6 +34,7 @@ from weblate.vcs.ssh import (
     extract_url_host_port,
     get_host_key_entries,
     get_host_keys,
+    is_known_hosts_name,
     remove_host_key,
     resolve_ssh_destination,
     ssh_file,
@@ -367,6 +368,33 @@ class SSHTest(TestCase):
         self.assertEqual(
             ("github.com", 1234), extract_url_host_port("git://github.com:1234/repo")
         )
+
+    @tempdir_setting("DATA_DIR")
+    def test_add_host_key_rejects_special_hostnames(self) -> None:
+        for host in (
+            "evil.example\u2028*",
+            "evil.example\u0085other.example",
+            "evil.example,other.example",
+            "evil.example*",
+            "[::1]",
+        ):
+            with (
+                self.subTest(host=host),
+                patch("weblate.vcs.ssh.subprocess.run") as run,
+            ):
+                self.assertFalse(is_known_hosts_name(host))
+                add_host_key(None, host, 22)
+                run.assert_not_called()
+                self.assertFalse(ssh_file("known_hosts").exists())
+        with patch("weblate.vcs.ssh.subprocess.run") as run:
+            add_host_key(None, "safe.example", 22, host_key_alias="safe\u2028*")
+            run.assert_not_called()
+            self.assertFalse(ssh_file("known_hosts").exists())
+
+    def test_known_hosts_literal_names(self) -> None:
+        for host in ("example.com", "münchen.example", "::1", "-f", "[::1]:2222"):
+            with self.subTest(host=host):
+                self.assertTrue(is_known_hosts_name(host))
 
     @patch("weblate.vcs.ssh.subprocess.run")
     def test_add_host_key_separates_hostname_from_options(
