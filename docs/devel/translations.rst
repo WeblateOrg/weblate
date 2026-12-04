@@ -130,7 +130,7 @@ The following table lists some usage examples:
 +===========================+===============================+===============================================+
 | Suffix identification     | ``(Short|Min)$``              | ``monthShort``, ``monthMin``, ``month``       |
 +---------------------------+-------------------------------+-----------------------------------------------+
-| Inline identification     | ``#[SML]``                    | ``dial#S.key``, ``dial#M.key``, ``dial.key``  |
+| Inline identification     | ``#(S|M|L)``                  | ``dial#S.key``, ``dial#M.key``, ``dial.key``  |
 +---------------------------+-------------------------------+-----------------------------------------------+
 
 Manual variants

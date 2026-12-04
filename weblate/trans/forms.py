@@ -110,6 +110,7 @@ from weblate.trans.validators import (
     validate_changed_text_length,
     validate_check_flags,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     PROJECT_MOVE_WORKSPACE_SELECT_LIMIT,
@@ -2971,6 +2972,12 @@ class ComponentSettingsForm(
 
     def changes_sensitive_access(self) -> bool:
         return changes_component_sensitive_access(self, self.request.user)
+
+    def clean_variant_regex(self) -> str:
+        value = self.cleaned_data["variant_regex"]
+        if value != self.instance.variant_regex:
+            validate_variant_regex(value)
+        return value
 
     def get_linked_repository_component(self) -> Component | None:
         repo = self.data.get("repo") if self.is_bound else self.instance.repo

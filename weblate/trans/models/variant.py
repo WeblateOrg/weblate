@@ -14,6 +14,7 @@ class Variant(models.Model):
         "trans.Component", on_delete=models.deletion.CASCADE, db_index=False
     )
     variant_regex = RegexField(max_length=VARIANT_REGEX_LENGTH, blank=True)
+    regex_matches_key = models.BooleanField(default=False)
     key = models.TextField()
     defining_units = models.ManyToManyField(
         "trans.Unit", related_name="defined_variants"

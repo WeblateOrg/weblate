@@ -17,6 +17,7 @@ from weblate.utils.search_budget import (
     SearchBudget,
     SearchBudgetExceededError,
     activate_search_budget,
+    regex_query_budget_session,
     search_budget_session,
 )
 
@@ -57,6 +58,18 @@ class SearchBudgetConcurrencyTest(SimpleTestCase):
 
 
 class SearchBudgetTest(TransactionTestCase):
+    def test_variant_query_reuses_active_search_budget(self) -> None:
+        with search_budget_session() as search_budget:
+            activate_search_budget()
+            search_budget.remaining_ms = 0
+            with regex_query_budget_session() as variant_budget:
+                self.assertIs(variant_budget, search_budget)
+                with (
+                    self.assertRaises(SearchBudgetExceededError),
+                    connection.cursor() as cursor,
+                ):
+                    cursor.execute("SELECT 'a' ~ 'a'")
+
     def test_budget_excludes_time_between_queries(self) -> None:
         original_cursor_setting = connection.settings_dict.get(
             "DISABLE_SERVER_SIDE_CURSORS"

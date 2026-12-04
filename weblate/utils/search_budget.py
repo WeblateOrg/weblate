@@ -158,6 +158,23 @@ def search_budget_session() -> Generator[SearchBudget, None, None]:
         _active_budget.reset(token)
 
 
+@contextmanager
+def regex_query_budget_session() -> Generator[SearchBudget, None, None]:
+    """Bound regex queries, sharing an active HTTP search's shorter budget."""
+    if (existing := _active_budget.get()) and existing.remaining_ms is not None:
+        yield existing
+        return
+    budget = SearchBudget()
+    connection = connections["default"]
+    budget.activate()
+    try:
+        with connection.execute_wrapper(budget.execute):
+            yield budget
+    finally:
+        if budget.original_settings_dict is not None:
+            connection.settings_dict = budget.original_settings_dict
+
+
 def with_search_budget[**P, R](function: Callable[P, R]) -> Callable[P, R]:
     """Keep one budget across a callable's synchronous database work."""
 

@@ -38,7 +38,7 @@ from django.core.exceptions import (
 )
 from django.core.validators import MaxValueValidator, URLValidator
 from django.db import IntegrityError, models, router, transaction
-from django.db.models import F, Q, Value
+from django.db.models import Case, F, Func, Q, Value, When
 from django.db.models.functions import MD5, Upper
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
@@ -138,12 +138,14 @@ from weblate.trans.util import (
     sanitize_backend_error_message,
 )
 from weblate.trans.validators import (
+    is_supported_variant_regex,
     validate_autoaccept,
     validate_check_flags,
     validate_enforced_checks,
     validate_file_format_parameters,
     validate_filemask,
     validate_language_code,
+    validate_variant_regex,
     validate_vcs_parameters,
 )
 from weblate.utils import messages
@@ -174,9 +176,7 @@ from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.random import get_random_identifier
 from weblate.utils.regex import (
     compile_regex,
-    regex_findall,
     regex_match,
-    regex_sub,
 )
 from weblate.utils.render import (
     render_repository_template,
@@ -185,6 +185,10 @@ from weblate.utils.render import (
     validate_render_commit,
     validate_render_component,
     validate_repoweb,
+)
+from weblate.utils.search_budget import (
+    SearchBudgetExceededError,
+    regex_query_budget_session,
 )
 from weblate.utils.site import get_site_url
 from weblate.utils.state import (
@@ -265,6 +269,43 @@ LOCKING_ALERTS = {
     "ParseError",
     "RepositoryOperationFailure",
 }
+
+
+def iter_variant_keys(
+    process_units: models.QuerySet[Unit, Unit], pattern: str, deadline: float
+) -> Generator[tuple[int, str, bool]]:
+    """Derive matching variant keys in bounded PostgreSQL result batches."""
+    key_expression = Func(
+        F("context"),
+        Value(pattern),
+        Value(""),
+        Value("g"),
+        function="REGEXP_REPLACE",
+        output_field=models.TextField(),
+    )
+    last_pk = None
+    while True:
+        if time.monotonic() >= deadline:
+            raise TimeoutError
+        batch = process_units.filter(context__regex=pattern)
+        if last_pk is not None:
+            batch = batch.filter(pk__gt=last_pk)
+        matches = list(
+            batch.annotate(variant_key=key_expression)
+            .annotate(
+                key_matches=Case(
+                    When(variant_key__regex=pattern, then=Value(True)),
+                    default=Value(False),
+                )
+            )
+            .order_by("pk")
+            .values_list("pk", "variant_key", "key_matches")[:1000]
+        )
+        if not matches:
+            return
+        yield from matches
+        last_pk = matches[-1][0]
+
 
 BITBUCKET_GIT_REPOS_REGEXP = [
     r"(?:ssh|https):\/\/(?:(?:git@|)bitbucket.org)\/([^/]*)\/([^/]*)",
@@ -1404,8 +1445,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
         path_changed = False
         moved_paths: list[tuple[str, str]] = []
 
+        if not self.id:
+            validate_variant_regex(self.variant_regex)
         if self.id:
             old = Component.objects.get(pk=self.pk)
+            changed_variant = old.variant_regex != self.variant_regex
+            if changed_variant:
+                validate_variant_regex(self.variant_regex)
             if (
                 locked_repository is not None
                 and locked_repository.lock.lock_object.is_locked
@@ -1480,7 +1526,6 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 and (update_fields is None or "is_glossary" in update_fields)
             ) or (restricted_changed and (old.is_glossary or self.is_glossary))
 
-            changed_variant = old.variant_regex != self.variant_regex
             path_changed = location_changed or (
                 old.slug != self.slug
                 and should_track_field(self, "slug", update_fields)
@@ -6901,55 +6946,72 @@ class Component(  # ruff: ignore[too-many-public-methods]
             return self.create_translations()
         return False
 
+    def _scan_regex_variant_units(
+        self, process_units: models.QuerySet[Unit, Unit]
+    ) -> dict[str, tuple[list[int], bool]] | None:
+        """Collect regex variant links before changing any existing links."""
+        if not is_supported_variant_regex(self.variant_regex):
+            self.log_warning("variant regex uses unsupported syntax")
+            return None
+        deadline = time.monotonic() + 5
+        updates: dict[str, tuple[list[int], bool]] = {}
+
+        try:
+            with regex_query_budget_session():
+                for unit_id, key, matches_key in iter_variant_keys(
+                    process_units, self.variant_regex, deadline
+                ):
+                    if key not in updates:
+                        updates[key] = ([], matches_key)
+                    updates[key][0].append(unit_id)
+        except (SearchBudgetExceededError, TimeoutError):
+            report_error("Component variant regex timed out", project=self.project)
+            self.log_warning("variant regex query timed out")
+            return None
+        return updates
+
     def update_variants(self, updated_units=None) -> None:
-        component_units = Unit.objects.filter(translation__component=self, variant=None)
+        all_units = Unit.objects.filter(translation__component=self)
+        component_units = all_units.filter(variant=None)
 
         if updated_units is None:
-            # Assume all units without a variant were updated
-            process_units = component_units
+            process_units = all_units.filter(
+                Q(variant__isnull=True) | Q(variant__variant_regex__gt="")
+            )
             updated_unit_id_hashes = set()
         else:
             process_units = updated_units
             updated_unit_id_hashes = {unit.id_hash for unit in updated_units}
 
-        # Delete stale regex variants
-        self.variant_set.exclude(variant_regex__in=("", self.variant_regex)).delete()
-
         # Handle regex based variants
         if self.variant_regex:
-            variant_re = compile_regex(self.variant_regex)
-            units = process_units.filter(context__regex=self.variant_regex)
-            variant_updates: dict[str, tuple[Variant, list[int]]] = {}
-            timeout_reported = False
-            for unit in units.iterator():
-                try:
-                    if not regex_findall(variant_re, unit.context):
-                        continue
-                    key = regex_sub(variant_re, "", unit.context)
-                except TimeoutError:
-                    if not timeout_reported:
-                        report_error(
-                            "Component variant regex timed out",
-                            project=self.project,
-                        )
-                        self.log_warning("variant regex timed out for %s", unit.context)
-                        timeout_reported = True
-                    break
-                if key not in variant_updates:
+            variant_updates = self._scan_regex_variant_units(process_units)
+            if variant_updates is not None:
+                self.variant_set.exclude(
+                    variant_regex__in=("", self.variant_regex)
+                ).delete()
+                regex_links = all_units.filter(variant__variant_regex__gt="")
+                if updated_units is not None:
+                    regex_links = regex_links.filter(pk__in=updated_units.values("pk"))
+                regex_links.update(variant=None)
+                for key, (unit_ids, matches_key) in variant_updates.items():
                     variant = Variant.objects.filter(
                         key__md5=MD5(Value(key))
                     ).get_or_create(
-                        key=key, component=self, variant_regex=self.variant_regex
+                        key=key,
+                        component=self,
+                        variant_regex=self.variant_regex,
+                        defaults={"regex_matches_key": matches_key},
                     )[0]
-                    variant_updates[key] = (variant, [])
-                variant_updates[key][1].append(unit.pk)
-
-            if variant_updates:
-                for variant, unit_ids in variant_updates.values():
+                    if variant.regex_matches_key != matches_key:
+                        variant.regex_matches_key = matches_key
+                        variant.save(update_fields=["regex_matches_key"])
                     # Update matching units
                     Unit.objects.filter(pk__in=unit_ids).update(variant=variant)
                     # Update variant links for keys
                     component_units.filter(context=variant.key).update(variant=variant)
+        else:
+            self.variant_set.exclude(variant_regex="").delete()
 
         # Update variant links
         for variant in self.variant_set.filter(variant_regex="").prefetch_related(
