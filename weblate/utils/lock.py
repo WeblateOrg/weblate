@@ -44,6 +44,8 @@ class LockScope(IntegerChoices):
     CDN_FILES = 19, "cdn-files"
     CATEGORY_TREE = 20, "category-tree"
 
+    REPOSITORY_LINK = 21, "repository-link"
+
 
 class LockInfo(Protocol):
     """Lock metadata exposed on lock errors."""
