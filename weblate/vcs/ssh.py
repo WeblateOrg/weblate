@@ -27,6 +27,7 @@ from weblate.utils.data import data_path
 from weblate.utils.files import cleanup_error_message, remove_tree
 from weblate.utils.hash import calculate_checksum
 from weblate.utils.validators import DomainOrIPValidator, resolve_repo_hostname
+from weblate.vcs.validation import remaining_validation_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,6 +41,7 @@ if TYPE_CHECKING:
 KNOWN_HOSTS = "known_hosts"
 CONFIG = "config"
 STALE_WRAPPER_SECONDS = 30 * 24 * 3600
+SSH_KEYSCAN_TIMEOUT = 30
 
 
 class KeyInfo(TypedDict):
@@ -404,6 +406,10 @@ def add_host_key(
         if not resolved_hosts:
             resolved_hosts = (host,)
         cmdline.extend(["--", *resolved_hosts])
+        timeout = remaining_validation_timeout(SSH_KEYSCAN_TIMEOUT)
+        if timeout <= 0:
+            add_host_key_error(request, gettext("SSH host key scan timed out."))
+            return
         try:
             result = subprocess.run(
                 cmdline,
@@ -411,7 +417,11 @@ def add_host_key(
                 check=True,
                 text=True,
                 capture_output=True,
+                timeout=timeout,
             )
+        except subprocess.TimeoutExpired:
+            add_host_key_error(request, gettext("SSH host key scan timed out."))
+            return
         except subprocess.CalledProcessError as exc:
             add_host_key_error(request, exc.stderr or exc.stdout)
             return
@@ -616,6 +626,12 @@ def resolve_ssh_connection(
         command.extend(("-p", str(explicit_port)))
     command.extend(("--", destination))
 
+    timeout = remaining_validation_timeout(30)
+    if timeout <= 0:
+        raise ValidationError(
+            gettext("Could not determine the effective SSH destination in time."),
+            code="ssh_destination_unresolved",
+        )
     try:
         SSH_WRAPPER.create()
         result = subprocess.run(
@@ -624,7 +640,13 @@ def resolve_ssh_connection(
             check=True,
             text=True,
             capture_output=True,
+            timeout=remaining_validation_timeout(30),
         )
+    except subprocess.TimeoutExpired as error:
+        raise ValidationError(
+            gettext("Could not determine the effective SSH destination in time."),
+            code="ssh_destination_unresolved",
+        ) from error
     except subprocess.CalledProcessError as error:
         detail = (error.stderr or error.stdout or "").strip()
         if not detail:

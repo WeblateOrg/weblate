@@ -87,6 +87,10 @@ from weblate.vcs.git import (
 )
 from weblate.vcs.mercurial import HgRepository
 from weblate.vcs.ssh import SSH_WRAPPER, add_host_key
+from weblate.vcs.validation import (
+    remaining_validation_timeout,
+    repository_validation_deadline,
+)
 from weblate.vcs.worktree import GitUpdateWorktree, Publication
 
 if TYPE_CHECKING:
@@ -548,6 +552,33 @@ class RepositoryTest(TestCase):
             GitRepository._popen(["ls-remote"], local=True, timeout=15)
         self.assertEqual(run.call_args.kwargs["timeout"], 15)
         run.assert_called_once()
+
+    def test_popen_validation_deadline_is_shared(self) -> None:
+        completed = subprocess.CompletedProcess(
+            args=["git", "ls-remote"], returncode=0, stdout="", stderr=None
+        )
+        with (
+            patch("weblate.vcs.validation.monotonic", side_effect=[0, 55, 61]),
+            patch("weblate.vcs.base.subprocess.run", return_value=completed) as run,
+            repository_validation_deadline(),
+        ):
+            with repository_validation_deadline():
+                GitRepository._popen(["ls-remote"], local=True)  # ruff: ignore[private-member-access]
+            with self.assertRaisesRegex(
+                RepositoryCommandError, "Repository validation timed out"
+            ):
+                GitRepository._popen(["clone"], local=True)  # ruff: ignore[private-member-access]
+
+        run.assert_called_once()
+        self.assertEqual(run.call_args.kwargs["timeout"], 5)
+
+    def test_component_clean_repo_starts_validation_deadline(self) -> None:
+        def verify_deadline(**_kwargs: object) -> None:
+            self.assertLess(remaining_validation_timeout(3600), 60)
+
+        component = SimpleNamespace(_clean_repo_with_deadline=verify_deadline)
+        Component.clean_repo(component)  # type: ignore[arg-type]
+        self.assertEqual(remaining_validation_timeout(3600), 3600)
 
     def test_popen_retry_does_not_duplicate_command(self) -> None:
         failed_process = subprocess.CompletedProcess(

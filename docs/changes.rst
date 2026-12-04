@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Applied a shared 60-second deadline to repository validation commands and SSH host-key scans.
 
 .. rubric:: Bug fixes
 
