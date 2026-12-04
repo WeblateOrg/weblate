@@ -695,7 +695,11 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             "component",
         ]
         countable_sort_choices: dict[str, dict[str, Any]] = {
-            "num_comments": {"order_by": "comment__count", "filter": None},
+            # Match the counts shown in the unit list
+            "num_comments": {
+                "order_by": "comment__count",
+                "filter": Q(comment__resolved=False),
+            },
             "num_failing_checks": {
                 "order_by": "check__count",
                 "filter": Q(check__dismissed=False),
