@@ -643,6 +643,13 @@ class CFormatCheckTest(CheckTestCase):
             {"missing": ["ld", "ld", "ld"], "extra": ["l", "l", "l"]},
         )
 
+    def test_lld_format(self) -> None:
+        # %lld must be read as one conversion (length ll, type d), not as %ll followed by a literal d.
+        self.assertEqual(
+            self.check.check_format("%lld bytes", "%d bytes", False, make_unit()),
+            {"missing": ["lld"], "extra": ["d"]},
+        )
+
     def test_parenthesis(self) -> None:
         self.assertFalse(
             self.check.check_format("(%.0lf%%)", "(%%%.0lf)", False, make_unit())
