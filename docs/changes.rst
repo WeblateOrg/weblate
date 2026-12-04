@@ -63,6 +63,7 @@ Weblate 2026.12.2
 * Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
 
 * Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
+* Applied a shared 60-second deadline to repository validation commands and SSH host-key scans.
 
 .. rubric:: Bug fixes
 
