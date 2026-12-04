@@ -26,7 +26,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-04 08:49+0000\n"
+"PO-Revision-Date: 2026-12-04 11:23+0000\n"
 "Last-Translator: VfBFan <vfbfan@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/weblate/"
 "application/de/>\n"
@@ -6681,10 +6681,8 @@ msgstr "Git-Anfrage ist zu komplex."
 msgid "Unsupported Git service."
 msgstr "Nicht unterstützter Git-Dienst."
 
-#, fuzzy
-#| msgid "Git export failed."
 msgid "Git export backend timed out."
-msgstr "Git-Export fehlgeschlagen."
+msgstr "Zeitüberschreitung des Git-Export-Backends."
 
 msgid "Glossaries"
 msgstr "Glossare"
@@ -7414,13 +7412,13 @@ msgstr ""
 msgid "Enter a valid Azure region name."
 msgstr "Geben Sie einen gültigen Azure-Regionsnamen ein."
 
-#, fuzzy
-#| msgid "Language-specific instructions must be a JSON object."
 msgid "Google service account credentials must be a JSON object."
-msgstr "Sprachspezifische Anweisungen müssen ein JSON-Objekt sein."
+msgstr ""
+"Die Zugangsdaten für das Google-Dienstkonto müssen als JSON-Objekt vorliegen."
 
 msgid "Google service account credentials have an invalid token URL."
 msgstr ""
+"Die Anmeldedaten des Google-Dienstkontos enthalten eine ungültige Token-URL."
 
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
@@ -8617,21 +8615,15 @@ msgstr ""
 "Bitte sehen Sie in Ihrem Spam-Ordner nach, wenn Sie die Nachricht nicht in "
 "Ihrem Posteingang finden."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "If you receive a verification link, it will expire after %(count)s hour."
-#| msgid_plural ""
-#| "If you receive a verification link, it will expire after %(count)s hours."
+#, python-format
 msgid "If you receive a verification link, it is valid for up to %(duration)s."
 msgstr ""
-"Wenn Sie einen Bestätigungslink erhalten, läuft dieser nach %(count)s Stunde "
-"ab."
+"Wenn Sie einen Bestätigungslink erhalten, ist dieser bis zu %(duration)s "
+"gültig."
 
-#, fuzzy, python-format
-#| msgid "The confirmation link will expire after %(count)s hour."
-#| msgid_plural "The confirmation link will expire after %(count)s hours."
+#, python-format
 msgid "The confirmation link is valid for up to %(duration)s."
-msgstr "Der Bestätigungslink wird nach %(count)s Stunde ablaufen."
+msgstr "Der Bestätigungslink ist bis zu %(duration)s gültig."
 
 msgid "Request a new confirmation link if it expires."
 msgstr "Fordern Sie einen neuen Bestätigungslink an, wenn er abgelaufen ist."
@@ -9514,15 +9506,13 @@ msgstr "Letzte Anmeldung am %(date)s"
 msgid "Never signed-in"
 msgstr "Nie angemeldet"
 
-#, fuzzy, python-format
-#| msgid "Last sign-in on %(date)s"
+#, python-format
 msgid "Last activity on %(date)s"
-msgstr "Letzte Anmeldung am %(date)s"
+msgstr "Letzte Aktivität am %(date)s"
 
-#, fuzzy, python-format
-#| msgid "Scheduled removal"
+#, python-format
 msgid "Scheduled for removal on %(date)s"
-msgstr "Entfernung vorgesehen"
+msgstr "Löschung ist für den %(date)s geplant"
 
 #, python-format
 msgid "Account expires on %(date)s"
@@ -12232,7 +12222,7 @@ msgstr "Ihr Übersetzungsprojekt wurde entfernt"
 
 #. Translators: e-mail subject
 msgid "Your translation project is scheduled for removal"
-msgstr "Ihr Übersetzungsprojekt ist zur Entfernung vorgesehen"
+msgstr "Ihr Übersetzungsprojekt ist zur Löschung vorgesehen"
 
 #. Translators: e-mail subject
 msgid "Your trial period is about to expire"
@@ -12393,21 +12383,21 @@ msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr ""
 "E-Mail-Adresse ist bereits mit einem Konto auf %(site_title)s verknüpft"
 
-#, fuzzy, python-format
-#| msgid "Your account has been removed."
+#, python-format
 msgid "Your account at %(site_title)s has been removed due to inactivity."
-msgstr "Ihr Konto wurde entfernt."
+msgstr "Ihr Konto unter %(site_title)s wurde aufgrund von Inaktivität gelöscht."
 
 #, python-format
 msgid ""
 "Your account at %(site_title)s has been inactive and is scheduled for "
 "removal on %(date)s."
 msgstr ""
+"Ihr Konto unter %(site_title)s ist inaktiv und wurde für den %(date)s zur "
+"Löschung vorgesehen."
 
-#, fuzzy, python-format
-#| msgid "Finding for %(username)s"
+#, python-format
 msgid "View profile for %(username)s"
-msgstr "Befund für %(username)s"
+msgstr "Profil anzeigen für %(username)s"
 
 msgid ""
 "To keep your account, sign in or use your Weblate API token before that date."
@@ -12422,11 +12412,12 @@ msgstr ""
 msgid "Reminder to keep your account %(username)s at %(site_title)s"
 msgstr "Aktivitäten auf Ihrem Konto bei %(site_title)s"
 
-#, fuzzy, python-format
-#| msgid "Your translation project is scheduled for removal"
+#, python-format
 msgid ""
 "Your inactive account %(username)s at %(site_title)s is scheduled for removal"
-msgstr "Ihr Übersetzungsprojekt ist zur Entfernung vorgesehen"
+msgstr ""
+"Ihr inaktives Konto %(username)s unter %(site_title)s ist zur Löschung "
+"vorgesehen"
 
 msgid "View invitation"
 msgstr "Einladung anzeigen"
