@@ -19,6 +19,7 @@ from weblate.fonts.limits import (
     MAX_RENDER_LINES,
     validate_render_params,
 )
+from weblate.fonts.matplotlib_config import prepare_matplotlib_environment
 from weblate.utils.files import read_file_bytes
 from weblate.utils.hash import calculate_hash
 
@@ -259,6 +260,7 @@ def get_font_name(filelike: FieldFile | File) -> tuple[str, str]:
     if content[:4] not in {b"\x00\x01\x00\x00", b"OTTO"}:
         msg = "Unsupported font file signature"
         raise OSError(msg)
+    check_font_hinting(BytesIO(content))
     # Parse fonts from in-memory bytes so Pillow does not keep the original
     # file descriptor alive after validation.
     family, style = ImageFont.truetype(BytesIO(content)).getname()
@@ -266,3 +268,24 @@ def get_font_name(filelike: FieldFile | File) -> tuple[str, str]:
         msg = "Font does not provide family and style names"
         raise OSError(msg)
     return family, style
+
+
+class UnsupportedFontError(OSError):
+    """The font cannot be rendered safely."""
+
+
+def check_font_hinting(font: BytesIO | str) -> None:
+    """Reject fonts for which FreeType ignores the no-hinting load flag."""
+    prepare_matplotlib_environment()
+    # Import FreeType only when an uploaded font is validated or rendered.
+    # ruff: ignore[import-outside-top-level]
+    from matplotlib.ft2font import FaceFlags, FT2Font
+
+    try:
+        flags = FT2Font(font).face_flags
+    except RuntimeError as error:
+        msg = "Invalid font file"
+        raise UnsupportedFontError(msg) from error
+    if flags & FaceFlags.TRICKY:
+        msg = "Font requires hinting bytecode"
+        raise UnsupportedFontError(msg)

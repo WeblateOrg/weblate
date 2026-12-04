@@ -35,12 +35,14 @@ from weblate.checks.locks import (
     lock_check_projects,
 )
 from weblate.checks.models import CHECKS, Check
+from weblate.checks.render import MaxSizeCheck
 from weblate.checks.tasks import (
     coalesce_component_check_batches,
     finalize_component_checks,
     refresh_propagated_checks,
     schedule_component_check_batch,
 )
+from weblate.fonts.limits import FontRenderError
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Component, Project, Translation, Unit
 from weblate.trans.tasks import auto_translate
@@ -912,6 +914,32 @@ class CheckModelTestCase(FixtureTestCase):
             self.assertRaisesMessage(ValueError, "renderer failed"),
         ):
             self.client.get(url)
+
+    def test_invalid_stored_font_uses_font_error_message(self) -> None:
+        cache.clear()
+        unit = self.get_unit()
+        Unit.objects.filter(pk=unit.pk).update(
+            extra_flags="max-size:200", target=join_plural(("one", "many"))
+        )
+        unit.refresh_from_db()
+        check, _ = Check.objects.get_or_create(unit=unit, name="max-size")
+        url = reverse(
+            "render-check", kwargs={"check_id": "max-size", "unit_id": unit.pk}
+        )
+        message = "The selected font cannot be rendered."
+        with patch(
+            "weblate.checks.render.check_render_size",
+            side_effect=FontRenderError(),
+        ):
+            response = self.client.get(f"{url}?pos=1")
+            self.assertContains(response, message, status_code=400)
+            self.assertIn(message, str(check.get_description()))
+        renderer = check.check_obj
+        self.assertIsInstance(renderer, MaxSizeCheck)
+        renderer = cast("MaxSizeCheck", renderer)
+        for pos, text in enumerate(unit.get_target_plurals()):
+            cache_key = renderer.get_render_cache_key(unit, pos, text)
+            self.assertEqual(cache.get(f"{cache_key}:limit"), "font")
 
     def test_render_malformed_size_flag(self) -> None:
         target = self.get_unit()
