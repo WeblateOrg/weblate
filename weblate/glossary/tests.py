@@ -13,7 +13,7 @@ from copy import deepcopy
 from io import BytesIO, StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING
-from unittest.mock import patch
+from unittest.mock import Mock, PropertyMock, patch
 
 from celery.exceptions import Retry
 from django.core.cache import cache
@@ -28,6 +28,7 @@ from weblate.auth.models import Group, Role
 from weblate.checks.glossary import GlossaryCheck
 from weblate.formats.ttkit import TBXFormat, TBXUnit
 from weblate.glossary.models import (
+    fetch_glossary_terms,
     get_glossary_terms,
     get_glossary_tsv,
     get_glossary_tuples,
@@ -816,6 +817,103 @@ class GlossaryTest(ReusableViewTestCase):
         self.assertEqual(len(matches), 1)
         self.assertEqual(set(matches[0].matched_sources or ()), {"salutation", "hello"})
         self.assertEqual(len(matches[0].glossary_positions), 2)
+
+    def test_excessive_glossary_matches_are_ignored(self) -> None:
+        with self.captureOnCommitCallbacks(execute=True):
+            self.add_term("thank", "děkujeme")
+        unit = self.get_unit("Thank you for using Weblate.")
+        unit.source = "thank " * 9
+        unit.glossary_terms = None
+
+        with patch("weblate.glossary.models.MAX_GLOSSARY_MATCHES", 8):
+            self.assertEqual(get_glossary_terms(unit), [])
+
+    def test_excessive_glossary_coverage_is_ignored(self) -> None:
+        with self.captureOnCommitCallbacks(execute=True):
+            self.add_term("thank", "děkujeme")
+        unit = self.get_unit("Thank you for using Weblate.")
+        unit.source = "thank thank"
+        unit.glossary_terms = None
+
+        with patch("weblate.glossary.models.MAX_GLOSSARY_MATCH_COVERAGE", 9):
+            self.assertEqual(get_glossary_terms(unit), [])
+
+    def test_glossary_match_budget_is_per_source(self) -> None:
+        with self.captureOnCommitCallbacks(execute=True):
+            self.add_term("thank", "děkujeme")
+        dense = self.get_unit("Thank you for using Weblate.")
+        sparse = self.get_unit("Hello, world!")
+        dense.source = "thank " * 9
+        sparse.source = "thank"
+
+        with patch("weblate.glossary.models.MAX_GLOSSARY_MATCHES", 8):
+            fetch_glossary_terms([dense, sparse])
+
+        self.assertEqual(dense.glossary_terms, [])
+        self.assertEqual(
+            unit_sources_and_positions(sparse.glossary_terms),
+            {("thank", ((0, 5),))},
+        )
+
+    def test_native_matcher_is_not_called_when_source_exceeds_budget(self) -> None:
+        with self.captureOnCommitCallbacks(execute=True):
+            self.add_term("thank", "děkujeme")
+        unit = self.get_unit("Thank you for using Weblate.")
+        unit.source = "thank " * 9
+        unit.glossary_terms = None
+
+        with (
+            patch("weblate.glossary.models.MAX_GLOSSARY_NATIVE_MATCHES", 8),
+            patch(
+                "weblate.trans.models.project.Project.glossary_automaton",
+                new_callable=PropertyMock,
+            ) as automaton,
+        ):
+            self.assertEqual(get_glossary_terms(unit), [])
+            automaton.return_value.find_matches_as_indexes.assert_not_called()
+
+    def test_distinct_lengths_bound_native_matcher(self) -> None:
+        with self.captureOnCommitCallbacks(execute=True):
+            self.add_term("thank", "děkujeme")
+            self.add_term("hello", "ahoj")
+        unit = self.get_unit("Thank you for using Weblate.")
+        unit.source = "thank"
+        unit.glossary_terms = None
+        matcher = Mock()
+        matcher.find_matches_as_indexes.side_effect = (
+            self.project.glossary_automaton.find_matches_as_indexes
+        )
+
+        with (
+            patch("weblate.glossary.models.MAX_GLOSSARY_NATIVE_MATCHES", 10),
+            patch(
+                "weblate.trans.models.project.Project.glossary_automaton",
+                new_callable=PropertyMock,
+                return_value=matcher,
+            ),
+        ):
+            self.assertEqual(
+                unit_sources_and_positions(get_glossary_terms(unit)),
+                {("thank", ((0, 5),))},
+            )
+        matcher.find_matches_as_indexes.assert_called_once_with(
+            "thank", overlapping=True
+        )
+
+    def test_shorter_partial_match_does_not_hide_whole_word(self) -> None:
+        with self.captureOnCommitCallbacks(execute=True):
+            self.add_term("web", "web")
+            self.add_term("weblate", "weblate")
+            self.add_term("foo", "foo")
+        unit = self.get_unit("Thank you for using Weblate.")
+        unit.source = "weblate"
+        unit.glossary_terms = None
+
+        with patch("weblate.glossary.models.MAX_GLOSSARY_NATIVE_MATCHES", 14):
+            self.assertEqual(
+                unit_sources_and_positions(get_glossary_terms(unit)),
+                {("weblate", ((0, 7),))},
+            )
 
     def test_get_terms(self) -> None:
         with self.captureOnCommitCallbacks(execute=True):
