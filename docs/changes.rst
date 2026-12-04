@@ -19,6 +19,7 @@ Weblate 2026.12.2
 * Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
 * Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
 * Delayed the :ref:`repository changes diagnostic <alerts>` until commits have been waiting to be pushed for at least three days.
+* Showed the previous string state in :ref:`translation history <translation-history>` when a change altered it.
 
 .. rubric:: Security fixes
 
