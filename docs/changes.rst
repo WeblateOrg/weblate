@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Shared the :ref:`template <markup>` work and time limits across source location links on a page or notification.
 
 .. rubric:: Bug fixes
 
