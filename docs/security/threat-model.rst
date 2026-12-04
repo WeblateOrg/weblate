@@ -946,8 +946,10 @@ Security properties Weblate provides
        repository trust boundary. Project repository permission diagnostics
        identify accessible repository owners where an operation requires
        permission, but do not expose inaccessible component identities or
-       blocked repository content or status. Custom add-ons list only
-       non-sensitive fields as public configuration; unlisted values are
+       blocked repository content or status. Viewer-controlled editor links do
+       not inherit hidden repository-owner or linked-component metadata.
+       Custom add-ons list only non-sensitive fields as public configuration;
+       unlisted values are
        redacted from public change history. Installing the
        :ref:`addon-weblate.cdn.kotlin` add-on explicitly publishes translations,
        application package names and version codes, and the names and submitted
