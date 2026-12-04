@@ -26,6 +26,7 @@ from weblate.trans.tests.utils import get_test_file
 from weblate.utils.apps import check_data_writable
 from weblate.utils.unittest import tempdir_setting
 from weblate.vcs.ssh import (
+    SSH_KEYSCAN_TIMEOUT,
     SSH_WRAPPER,
     STALE_WRAPPER_SECONDS,
     SSHWrapper,
@@ -41,6 +42,7 @@ from weblate.vcs.ssh import (
     ssh_file,
     ssh_wrapper_path,
 )
+from weblate.vcs.validation import repository_validation_deadline
 
 if TYPE_CHECKING:
     from unittest.mock import Mock
@@ -51,6 +53,40 @@ TEST_HOSTS = get_test_file("known_hosts")
 
 class SSHTest(TestCase):
     """Test for customized admin interface."""
+
+    def test_keyscan_timeout_does_not_store_a_key(self) -> None:
+        with (
+            patch(
+                "weblate.vcs.ssh.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["ssh-keyscan"], 30),
+            ) as run,
+            patch("weblate.vcs.ssh.store_host_key_scan_result") as store,
+            patch("weblate.vcs.ssh.messages.error") as error_message,
+        ):
+            add_host_key(None, "ssh.example", 2222)
+
+        self.assertEqual(run.call_args.kwargs["timeout"], SSH_KEYSCAN_TIMEOUT)
+        store.assert_not_called()
+        self.assertIn("timed out", error_message.call_args.args[1])
+
+    def test_keyscan_uses_remaining_validation_time(self) -> None:
+        for elapsed, expected_timeout in ((58, 2), (61, None)):
+            with (
+                self.subTest(elapsed=elapsed),
+                patch("weblate.vcs.validation.monotonic", side_effect=[0, elapsed]),
+                patch(
+                    "weblate.vcs.ssh.subprocess.run",
+                    side_effect=subprocess.TimeoutExpired(["ssh-keyscan"], 2),
+                ) as run,
+                patch("weblate.vcs.ssh.messages.error"),
+                repository_validation_deadline(),
+            ):
+                add_host_key(None, "ssh.example", 2222)
+
+            if expected_timeout is None:
+                run.assert_not_called()
+            else:
+                self.assertEqual(run.call_args.kwargs["timeout"], expected_timeout)
 
     @tempdir_setting("DATA_DIR")
     def test_parse(self) -> None:
@@ -276,6 +312,22 @@ class SSHTest(TestCase):
                 "git.example",
             ],
         )
+
+    def test_resolve_effective_destination_uses_validation_deadline(self) -> None:
+        with (
+            patch.object(SSH_WRAPPER, "create"),
+            patch("weblate.vcs.validation.monotonic", side_effect=[0, 58, 59]),
+            patch(
+                "weblate.vcs.ssh.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["ssh", "-G"], 2),
+            ) as run,
+            repository_validation_deadline(),
+            self.assertRaises(ValidationError) as raised,
+        ):
+            resolve_ssh_destination("git.example", None, None)
+
+        self.assertEqual(run.call_args.kwargs["timeout"], 1)
+        self.assertEqual(raised.exception.code, "ssh_destination_unresolved")
 
     def test_resolve_effective_destination_failure_with_detail(self) -> None:
         process_error = subprocess.CalledProcessError(
