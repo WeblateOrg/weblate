@@ -4,17 +4,20 @@
 from __future__ import annotations
 
 import csv
+import json
 import os
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import tempfile
 from io import BytesIO, StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.test import RequestFactory
 from lxml import etree
+from translate.storage.jsonl10n import JsonNestedFile
 from translate.storage.properties import stringsfile, stringsutf8file
 
 from weblate.formats.base import EmptyFormat
@@ -651,6 +654,101 @@ class JSONExporterTest(ExporterTestMixin, BaseTestCase):
 
 class JSONNestedExporterTest(JSONExporterTest):
     _class = JSONNestedExporter
+
+    def export_contexts(self, contexts: list[str]):
+        exporter = self.get_exporter()
+        translation = Translation(
+            component=Component(
+                project=Project(slug="test"),
+                file_format="json",
+                source_language=Language.objects.get(code="en"),
+            ),
+            language=exporter.language,
+            plural=exporter.plural,
+        )
+        translation.store = EmptyFormat(NamedBytesIO("", b""))
+        units = []
+        for context in contexts:
+            unit = Unit(
+                translation=translation,
+                source="source",
+                target=context,
+                context=context,
+                id_hash=-1,
+                state=STATE_TRANSLATED,
+            )
+            unit.source_unit = unit
+            unit.__dict__["unresolved_comments"] = []
+            unit.__dict__["suggestions"] = []
+            units.append(unit)
+        exporter.add_units(units)
+        return json.loads(exporter.serialize())
+
+    def test_nested_keys(self) -> None:
+        self.assertEqual(
+            self.export_contexts(["key.list[0]", "key.list[2]", "key.other"]),
+            {
+                "key": {
+                    "list": ["key.list[0]", None, "key.list[2]"],
+                    "other": "key.other",
+                }
+            },
+        )
+
+    def test_list_index_padding(self) -> None:
+        """Keys are stored as paths only while lists stay reasonably filled."""
+        limit = JSONNestedExporter.max_list_padding
+        huge = "huge[20000000]"
+        dense = [f"dense[{index}]" for index in range(limit + 10)]
+        sparse = [f"sparse{index}[{limit // 4}]" for index in range(8)]
+        result = self.export_contexts([huge, *dense, *sparse])
+        # The index is not used to allocate a list
+        self.assertEqual(result.pop(huge), huge)
+        # Long lists without gaps are not limited
+        self.assertEqual(result.pop("dense"), dense)
+        # The placeholders are limited for the whole file
+        for position, context in enumerate(sparse):
+            if position < 4:
+                self.assertEqual(
+                    result.pop(f"sparse{position}"),
+                    [None] * (limit // 4) + [context],
+                )
+            else:
+                self.assertEqual(result.pop(context), context)
+        self.assertEqual(result, {})
+
+    def test_nesting_depth(self) -> None:
+        limit = JSONNestedExporter.max_depth
+        deep = ".".join("a" * (limit + 1))
+        shallow = ".".join("b" * limit)
+        result = self.export_contexts([deep, shallow])
+        self.assertEqual(result.pop(deep), deep)
+        for _level in range(limit):
+            self.assertEqual(list(result), ["b"])
+            result = result["b"]
+        self.assertEqual(result, shallow)
+
+    def test_sparse_root_list_preserves_all_keys(self) -> None:
+        self.assertEqual(self.export_contexts(["[0]", "[1]"]), ["[0]", "[1]"])
+        self.assertEqual(
+            self.export_contexts(["[0]", "[20000000]"]),
+            {"[0]": "[0]", "[20000000]": "[20000000]"},
+        )
+
+    def test_overdepth_key_skips_nested_parser(self) -> None:
+        key = ".".join(["a"] * 1000)
+        with patch.object(
+            JsonNestedFile.UnitClass.IdClass,
+            "from_string",
+            side_effect=AssertionError("nested parser called"),
+        ):
+            self.assertEqual(self.export_contexts([key]), {key: key})
+
+    def test_overdepth_root_list_preserves_flat_keys(self) -> None:
+        deep = "[0]." + ".".join(["a"] * 40)
+        self.assertEqual(
+            self.export_contexts([deep, "[1]"]), {deep: deep, "[1]": "[1]"}
+        )
 
 
 class StringsExporterTest(ExporterTestMixin, BaseTestCase):
