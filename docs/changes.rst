@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
 
 .. rubric:: Bug fixes
 
