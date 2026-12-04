@@ -1825,6 +1825,17 @@ Projects
     match :http:post:`/api/reports/`; scope fields must be omitted.
 
 
+.. _api-translation-service-configuration:
+
+.. rubric:: Translation service configuration
+
+When creating or updating a configurable service installation at any scope,
+use ``configuration.allowed_target_languages`` to
+:ref:`restrict its target languages <machinery-allowed-target-languages>`.
+The optional key accepts an array of exact Weblate language codes, for
+example ``["zh_Hans", "fr"]``. Omit the key from the configuration object
+or provide an empty array to allow all target languages the service supports.
+
 .. http:get:: /api/projects/(string:project)/translation-services/
 
     .. versionadded:: 5.9
@@ -1852,7 +1863,8 @@ Projects
     .. versionadded:: 5.9
 
     Create a translation service installation for a project. Use
-    ``/api/translation-services/(int:id)/`` to update or remove one. The
+    :http:patch:`/api/translation-services/(int:id)/` to update one. Send
+    ``DELETE`` to the same URL to remove it. The
     ``/api/translation-service-exclusions/`` endpoint manages inherited installations
     excluded by a workspace or project. An installation's service cannot be
     changed after creation; create another installation to use a different
@@ -1863,14 +1875,18 @@ Projects
     :type project: string
     :form string engine: Service name
     :form string slug: Optional installation slug
-    :form string configuration: Service configuration in JSON
+    :form string configuration: :ref:`Service configuration <api-translation-service-configuration>` in JSON
 
-    When creating or updating a configurable service installation at any scope,
-    use ``configuration.allowed_target_languages`` to
-    :ref:`restrict its target languages <machinery-allowed-target-languages>`.
-    The optional key accepts an array of exact Weblate language codes, for
-    example ``["zh_Hans", "fr"]``. Omit the key from the configuration object
-    or provide an empty array to allow all target languages the service supports.
+.. http:patch:: /api/translation-services/(int:id)/
+
+    Update a translation service installation at its owning scope. If you
+    supply ``configuration``, send the complete
+    :ref:`service configuration <api-translation-service-configuration>` object.
+    Omit ``configuration`` to keep the saved settings.
+
+    :param id: Translation service installation ID
+    :type id: int
+    :<json object configuration: Replacement service configuration
 
 .. http:get:: /api/projects/(string:project)/machinery_settings/
 
