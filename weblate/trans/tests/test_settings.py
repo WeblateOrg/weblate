@@ -56,7 +56,7 @@ from weblate.utils.render import (
     validate_render_component,
 )
 from weblate.utils.tests.network import mock_dns
-from weblate.utils.views import get_form_data
+from weblate.utils.views import get_form_data, parse_path
 from weblate.vcs.base import RepositoryLock
 from weblate.vcs.github import GitHubInstallation
 from weblate.vcs.models import VCS_REGISTRY
@@ -1759,6 +1759,71 @@ class SettingsTest(ReusableViewTestCase):
         self.assertEqual(
             Project.objects.get(pk=self.project.pk).web, "https://example.com/test/"
         )
+
+    def test_project_keeps_concurrent_move(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.project.component_set.update(license="MIT")
+        current_workspace = Workspace.objects.create(name="Current workspace")
+        target_workspace = Workspace.objects.create(name="Target workspace")
+        concurrent_workspace = Workspace.objects.create(name="Concurrent workspace")
+        current_workspace.add_owner(self.user)
+        target_workspace.add_owner(self.user)
+        self.user.clear_permissions_cache()
+        url = reverse("settings", kwargs={"path": self.project.get_url_path()})
+        data = get_form_data(self.client.get(url).context["form"].initial)
+        data["web"] = "https://example.com/test/"
+
+        def move_after_load(*args, **kwargs):
+            obj = parse_path(*args, **kwargs)
+            # Another request moves the project after this one has loaded it
+            Project.objects.filter(pk=obj.pk).update(workspace=concurrent_workspace)
+            return obj
+
+        with patch("weblate.trans.views.settings.parse_path", move_after_load):
+            for name, request in (
+                ("settings", data),
+                ("rename", {"name": "Renamed", "slug": self.project.slug}),
+                ("move", {"workspace": str(target_workspace.pk)}),
+            ):
+                with self.subTest(view=name):
+                    Project.objects.filter(pk=self.project.pk).update(
+                        workspace=current_workspace
+                    )
+                    response = self.client.post(
+                        reverse(name, kwargs={"path": self.project.get_url_path()}),
+                        request,
+                    )
+                    self.assertEqual(response.status_code, 302)
+                    # Neither reverted nor moved without access to the workspace
+                    self.assertEqual(
+                        Project.objects.get(pk=self.project.pk).workspace,
+                        concurrent_workspace,
+                    )
+        project = Project.objects.get(pk=self.project.pk)
+        self.assertEqual(project.web, "https://example.com/test/")
+        self.assertEqual(project.name, "Renamed")
+
+    def test_category_settings_rechecks_project_after_move(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        destination = Project.objects.create(name="Destination", slug="destination")
+        category = Category.objects.create(
+            name="Category", slug="category", project=self.project
+        )
+        url = reverse("settings", kwargs={"path": category.get_url_path()})
+        data = get_form_data(self.client.get(url).context["form"].initial)
+        data["name"] = "Updated"
+
+        def move_after_load(*args, **kwargs):
+            obj = parse_path(*args, **kwargs)
+            Category.objects.filter(pk=obj.pk).update(project=destination)
+            return obj
+
+        with patch("weblate.trans.views.settings.parse_path", move_after_load):
+            response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 404)
+        category.refresh_from_db()
+        self.assertEqual(category.project, destination)
+        self.assertEqual(category.name, "Category")
 
     def test_project_language_denied(self) -> None:
         projlang = self.project.project_languages[self.translation.language]
