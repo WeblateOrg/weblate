@@ -700,8 +700,8 @@ class UnitQueryParserTest(SearchTestCase):
             "has:variant",
             Q(defined_variants__isnull=False)
             | (
-                ~Q(variant__variant_regex="")
-                & Q(context__regex=F("variant__variant_regex"))
+                Q(variant__variant_regex__gt="")
+                & (~Q(context=F("variant__key")) | Q(variant__regex_matches_key=True))
             ),
         )
         self.assert_related_query("has:label", Q(source_unit__labels__isnull=False))

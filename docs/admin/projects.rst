@@ -1422,6 +1422,14 @@ Variants regular expression
 Regular expression used to determine the variants of a string, see
 :ref:`variants`.
 
+Matching and variant-key extraction run in PostgreSQL. New and changed
+expressions accept literal text, parentheses and ``|`` for non-overlapping
+alternatives, and optional ``^`` and ``$`` anchors at the beginning and end.
+For example, ``(Min|Short)$`` matches two suffixes. Wildcards, character
+classes, quantifiers, escapes, and lookarounds are not accepted. Existing
+expressions using those features must be changed to the supported syntax
+before their variant links can be updated.
+
 .. note::
 
     Most of the fields can be edited by project owners or administrators, in the

@@ -120,6 +120,7 @@ from weblate.trans.validators import (
     SUGGESTION_REJECTION_REASON_LENGTH,
     validate_changed_text_length,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     get_project_move_billing_error,
@@ -2756,6 +2757,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
             if not isinstance(item, str) or item not in CHECKS:
                 msg = f"Unsupported enforced check: {item}"
                 raise serializers.ValidationError(msg)
+        return value
+
+    def validate_variant_regex(self, value: str) -> str:
+        if self.instance is not None and value == self.instance.variant_regex:
+            return value
+        try:
+            validate_variant_regex(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
         return value
 
     def to_representation(self, instance):
