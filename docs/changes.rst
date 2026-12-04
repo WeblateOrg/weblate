@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
 
 .. rubric:: Bug fixes
 
