@@ -7,6 +7,7 @@ Weblate 2026.12.2
 
 * Added :ref:`openSUSE sign-in through SUSEID <opensuse-auth>` using OpenID Connect, including Docker configuration.
 * Projects can :ref:`create components for new GitHub branches <project-branch_discovery_component>` reported by GitHub App webhooks.
+* Added :ref:`addon-weblate.discovery.branch` to create components when the registered GitHub App reports a matching new branch.
 
 .. rubric:: Improvements
 

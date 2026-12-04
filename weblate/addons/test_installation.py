@@ -102,6 +102,9 @@ INSTALLATION_CASES = {
             "remove": False,
         }
     ),
+    "weblate.discovery.branch": InstallationCase(
+        {"match": "release/*", "exclude": ""}, fixture="github-app"
+    ),
     "weblate.autotranslate.autotranslate": InstallationCase(
         {
             "mode": "suggest",
@@ -251,6 +254,15 @@ class AddonInstallationTest(ReusableComponentTestCase):
                 **({"edit_template": True} if fixture == "json_mono" else {}),
             )
         component = Component.objects.get(pk=self.component.pk)
+        if fixture == "github-app":
+            Component.objects.filter(pk=component.pk).update(
+                vcs="github-app",
+                repo="https://github.com/example/translations.git",
+                push="",
+                push_branch="",
+            )
+            component.refresh_from_db()
+            return component
         self.enterContext(acting_user_context(self.user))
         root = Path(component.full_path)
         if fixture in {"xgettext", "meson"}:

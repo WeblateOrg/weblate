@@ -4,22 +4,41 @@
 
 """Test for notification hooks."""
 
+from __future__ import annotations
+
 import json
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 from urllib.parse import urlencode
 
+from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import connection
 from django.http import QueryDict
 from django.test import SimpleTestCase
-from django.test.utils import override_settings
+from django.test.utils import modify_settings, override_settings
 from django.urls import reverse
 from rest_framework.exceptions import ParseError
 
+from weblate.addons.discovery import BranchDiscoveryAddon
+from weblate.addons.events import (
+    AddonActivityLogReason,
+    AddonActivityLogStatus,
+    AddonEvent,
+)
+from weblate.addons.models import branch_repository_scope
+from weblate.addons.tasks import dispatch_branch_create
+from weblate.addons.tests import NoOpAddon
+from weblate.billing.models import Billing, Plan
+from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.defines import COMPONENT_NAME_LENGTH
 from weblate.trans.hooks.repository import validate_full_name
 from weblate.trans.models import Component
 from weblate.trans.tests.test_views import ReusableViewTestCase
+from weblate.trans.tests.utils import allow_git_file_transport
 from weblate.trans.views.hooks import (
     HOOK_HANDLERS,
     HOOK_MAX_REPOSITORY_URLS,
@@ -32,8 +51,17 @@ from weblate.trans.views.hooks import (
     normalize_branch_ref,
     require_mapping,
 )
+from weblate.utils.data import data_path
+from weblate.utils.tests.network import mock_dns
+from weblate.vcs.base import RepositoryCommandError
+from weblate.vcs.git import GitMergeRequestBase, GitRepository
+from weblate.vcs.github import GitHubAppCredentials, GitHubInstallation
+from weblate.vcs.tests.utils import sign_webhook_payload
+from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
+    from django.test.client import _MonkeyPatchedWSGIResponse as ClientResponse
+
     from weblate.trans.views.hooks import (
         JSONDict,
     )
@@ -1366,6 +1394,554 @@ GITEE_PAYLOAD = """
   }
 }
 """
+
+
+@override_settings(ENABLE_HOOKS=True)
+class GitHubBranchDiscoveryTest(ReusableViewTestCase):
+    repo = "https://github.com/example/example.git"
+
+    def create_component(self) -> Component:
+        project = self.create_project()
+        return self.create_android(
+            project=project,
+            category=self.create_category(project),
+            restricted=True,
+            secondary_language=Language.objects.get(code="de"),
+        )
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.enterContext(allow_git_file_transport())
+        self.enterContext(mock_dns("github.com"))
+        self.enterContext(
+            patch.object(
+                GitHubInstallation, "get_access_token", return_value="test-token"
+            )
+        )
+        self.project.workspace = Workspace.objects.create(name="Discovery workspace")
+        self.project.save(update_fields=["workspace"])
+        self.app = GitHubAppCredentials.objects.create(
+            hostname="github.com",
+            app_id="42",
+            app_slug="discovery",
+            webhook_secret="test-secret",
+        )
+        self.installation = GitHubInstallation.objects.create(
+            workspace=self.project.workspace,
+            installation_id="12345",
+            target_type="Organization",
+            target_login="example",
+            repositories=[{"full_name": "example/example", "clone_url": self.repo}],
+        )
+        # Route the App clone URL to the local Git fixture as well.
+        GitRepository.git_config_update(
+            data_path("home") / ".gitconfig",
+            (
+                f'url "{Path(self.git_repo_path).resolve().as_uri()}/"',
+                "insteadOf",
+                self.repo,
+            ),
+        )
+        self.component = self.use_app_repository(self.component)
+
+    def use_app_repository(self, component: Component) -> Component:
+        Component.objects.filter(pk=component.pk).update(
+            vcs="github-app", repo=self.repo, push="", push_branch=""
+        )
+        component = Component.objects.get(pk=component.pk)
+        component.configure_repo(pull=False)
+        return component
+
+    def install(self, match: str = "*", exclude: str = "") -> BranchDiscoveryAddon:
+        return BranchDiscoveryAddon.create(
+            component=self.component,
+            configuration={"match": match, "exclude": exclude},
+            acting_user=self.user,
+        )
+
+    def notify_branch(
+        self, ref: str = "refs/heads/translations", **overrides: bool
+    ) -> ClientResponse:
+        payload = {
+            "installation": {"id": int(self.installation.installation_id)},
+            "repository": {
+                "name": "example",
+                "owner": {"login": "example"},
+                "url": self.component.repo,
+                "clone_url": self.component.repo,
+            },
+            "ref": ref,
+            "created": True,
+            "deleted": False,
+            **overrides,
+        }
+        body = json.dumps(payload)
+        return self.client.post(
+            reverse(
+                "integration-webhook",
+                kwargs={"integration_token": self.app.webhook_token},
+            ),
+            data=body,
+            content_type="application/json",
+            headers={
+                "x-github-event": "push",
+                "x-hub-signature-256": sign_webhook_payload(
+                    body, self.app.webhook_secret
+                ),
+            },
+        )
+
+    def test_create_and_redeliver(self) -> None:
+        addon = self.install(match="trans*")
+        self.component.do_lock(user=self.user, auto=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.notify_branch()
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.json()["status"], "success")
+        target = self.project.component_set.get(branch="translations")
+        self.assertEqual(target.category, self.component.category)
+        self.assertEqual(target.name, f"{self.component.name} (translations)")
+        self.assertEqual(target.secondary_language, self.component.secondary_language)
+        self.assertEqual(target.filemask, self.component.filemask)
+        self.assertEqual(target.vcs, "github-app")
+        self.assertEqual(target.repo, self.repo)
+        self.assertTrue(target.restricted)
+        self.assertFalse(target.locked)
+        self.assertEqual(target.auto_lock_error, self.component.auto_lock_error)
+        self.component.refresh_from_db()
+        self.assertTrue(self.component.locked)
+        self.assertFalse(
+            target.addon_set.filter(name=BranchDiscoveryAddon.name).exists()
+        )
+        change = target.change_set.get(action=ActionEvents.CREATE_COMPONENT)
+        self.assertEqual(change.user, addon.user)
+        self.assertEqual(change.details["origin"], "branch")
+
+        with (
+            patch("weblate.trans.views.hooks.perform_update.delay") as update,
+            patch("weblate.vcs.git.GitRepository.has_remote_branch") as remote,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.notify_branch()
+        self.assertEqual(response.status_code, 200)
+        update.assert_called_once()
+        remote.assert_not_called()
+        self.assertEqual(
+            self.project.component_set.filter(branch="translations").count(), 1
+        )
+
+    def test_branch_must_match_template_files(self) -> None:
+        # The translations branch has the Android files, but moves the PO files.
+        source = self.use_app_repository(
+            self.create_po(project=self.project, name="Gettext")
+        )
+        addon = BranchDiscoveryAddon.create(
+            component=source, configuration={"match": "*"}, acting_user=self.user
+        )
+        parent = Path(source.full_path).parent
+        before = set(parent.iterdir())
+        staging = set(data_path("vcs").iterdir())
+        with (
+            patch.object(
+                GitRepository, "has_remote_branch", return_value=True
+            ) as remote,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        remote.assert_called_once()
+        self.assertFalse(
+            self.project.component_set.filter(branch="translations").exists()
+        )
+        activity = addon.instance.get_addon_activity_logs().get()
+        self.assertEqual(activity.status, AddonActivityLogStatus.ERROR)
+        self.assertSetEqual(set(parent.iterdir()), before)
+        self.assertSetEqual(set(data_path("vcs").iterdir()), staging)
+
+    def test_publication_failure_rolls_back_checkout(self) -> None:
+        addon = self.install()
+        parent = Path(self.component.full_path).parent
+        before = set(parent.iterdir())
+        with (
+            patch.object(
+                Component,
+                "post_create",
+                side_effect=DjangoValidationError("Failed to record creation"),
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        self.assertSetEqual(set(parent.iterdir()), before)
+        self.assertFalse(
+            self.project.component_set.filter(branch="translations").exists()
+        )
+        self.assertEqual(
+            addon.instance.get_addon_activity_logs().get().status,
+            AddonActivityLogStatus.ERROR,
+        )
+
+    def test_pull_request_branch_collision_across_categories(self) -> None:
+        slug = f"{self.component.slug}-translations"
+        other = self.use_app_repository(self.create_po(project=self.project, name=slug))
+        self.install()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.notify_branch()
+        target = self.project.component_set.get(branch="translations")
+        self.assertNotEqual(other.category, target.category)
+        self.assertNotEqual(
+            GitMergeRequestBase.get_component_fork_branch_name(other),
+            GitMergeRequestBase.get_component_fork_branch_name(target),
+        )
+        self.assertTrue(target.slug.startswith(f"{slug}-"))
+
+    def test_pull_request_branch_collision_with_explicit_push(self) -> None:
+        slug = f"{self.component.slug}-translations"
+        branch = f"weblate-{self.project.slug}-{slug}"
+        other = self.create_po(project=self.project, name="Other")
+        Component.objects.filter(pk=other.pk).update(
+            push="git@github.com:Example/Example.git", push_branch=branch
+        )
+        self.install()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.notify_branch()
+        target = self.project.component_set.get(branch="translations")
+        self.assertNotEqual(
+            GitMergeRequestBase.get_component_fork_branch_name(target), branch
+        )
+
+    def test_slug_claimed_during_checkout_validation(self) -> None:
+        addon = self.install()
+        prefix = "release/" + "a" * COMPONENT_NAME_LENGTH
+        first, second = f"{prefix}-1", f"{prefix}-2"
+        remote = GitRepository(self.git_repo_path, local=True)
+        with remote.lock:
+            for branch in (first, second):
+                remote.execute(["branch", branch, "translations"], remote_op="none")
+        clean = Component.clean
+
+        def finish_competing_discovery(target: Component) -> None:
+            clean(target)
+            if target.branch == first:
+                addon.discover(
+                    self.component, branch_repository_scope(self.component), second
+                )
+
+        with (
+            patch.object(
+                Component,
+                "clean",
+                autospec=True,
+                side_effect=finish_competing_discovery,
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch(f"refs/heads/{first}")
+        target = self.project.component_set.get(branch=first)
+        other = self.project.component_set.get(branch=second)
+        self.assertNotEqual(target.slug, other.slug)
+        self.assertEqual(len(target.slug), COMPONENT_NAME_LENGTH)
+        self.assertTrue(Path(other.full_path, "android").is_dir())
+        self.assertTrue(Path(target.full_path, "android").is_dir())
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    def test_workspace_exceeds_billing_limits_during_validation(self) -> None:
+        billing = Billing.objects.create(
+            workspace=self.installation.workspace,
+            plan=Plan.objects.create(name="Discovery", slug="discovery"),
+        )
+        addon = self.install()
+        validate = Component.validate_new_checkout
+
+        def exceed_limit(target: Component, path: str) -> None:
+            validate(target, path)
+            Billing.objects.filter(pk=billing.pk).update(in_limits=False)
+
+        parent = Path(self.component.full_path).parent
+        before = set(parent.iterdir())
+        with (
+            patch.object(
+                Component,
+                "validate_new_checkout",
+                autospec=True,
+                side_effect=exceed_limit,
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        self.assertFalse(
+            self.project.component_set.filter(branch="translations").exists()
+        )
+        self.assertSetEqual(set(parent.iterdir()), before)
+        activity = addon.instance.get_addon_activity_logs().get()
+        self.assertEqual(activity.status, AddonActivityLogStatus.ERROR)
+        self.assertIn("billing", activity.details["result"])
+
+    def test_existing_linked_translation_on_equivalent_remote(self) -> None:
+        other_project = self.create_project(name="Other", slug="other")
+        owner = self.create_po(project=other_project)
+        link = self.create_android(project=self.project, name="Linked")
+        Component.objects.filter(pk=link.pk).update(
+            repo=owner.get_repo_link_url(),
+            linked_component=owner,
+            branch="",
+            push="",
+            push_branch="",
+        )
+        Component.objects.filter(pk=owner.pk).update(
+            repo="git@github.com:Example/Example.git", branch="release"
+        )
+        addon = self.install()
+        with patch.object(
+            GitRepository, "has_remote_branch", return_value=False
+        ) as remote:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.notify_branch("refs/heads/release")
+            remote.assert_not_called()
+            activity = addon.instance.get_addon_activity_logs().get()
+            self.assertEqual(
+                activity.details["reason"], AddonActivityLogReason.NO_RELEVANT_CHANGES
+            )
+
+            # The owner in another project and a link translating other files
+            # both leave this template eligible.
+            Component.objects.filter(pk=link.pk).update(filemask="other/*.po")
+            with self.captureOnCommitCallbacks(execute=True):
+                self.notify_branch("refs/heads/release")
+            remote.assert_called_once_with("release", timeout=15)
+
+    def test_push_branch_uses_its_destination(self) -> None:
+        fork = "https://github.com/other/fork.git"
+        branch = "release-out"
+        other = self.create_po(project=self.project, name="Other")
+        Component.objects.filter(pk=other.pk).update(
+            repo=self.repo, push=fork, push_branch=branch
+        )
+        self.install()
+        with patch.object(
+            GitRepository, "has_remote_branch", return_value=False
+        ) as remote:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.notify_branch(f"refs/heads/{branch}")
+            remote.assert_called_once_with(branch, timeout=15)
+            remote.reset_mock()
+            Component.objects.filter(pk=other.pk).update(
+                repo=fork, push=self.component.repo, push_branch=branch
+            )
+            with self.captureOnCommitCallbacks(execute=True):
+                self.notify_branch(f"refs/heads/{branch}")
+            remote.assert_not_called()
+
+    def test_enterprise_repository_identity_for_existing_translation(self) -> None:
+        self.component.repo = "https://enterprise.example.com/Org/Repo.git"
+        other = self.create_android(project=self.project, name="Other")
+        Component.objects.filter(pk=other.pk).update(
+            branch="release", repo="git@enterprise.example.com:org/REPO.git"
+        )
+        self.assertTrue(
+            BranchDiscoveryAddon.already_translated_or_outgoing(
+                self.component, "release"
+            )
+        )
+        Component.objects.filter(pk=other.pk).update(
+            repo="ssh://git@enterprise.example.com:2222/org/repo.git"
+        )
+        self.assertFalse(
+            BranchDiscoveryAddon.already_translated_or_outgoing(
+                self.component, "release"
+            )
+        )
+
+    def test_template_changed_during_validation(self) -> None:
+        addon = self.install()
+        depth = len(connection.atomic_blocks)
+        parent = Path(self.component.full_path).parent
+        before = set(parent.iterdir())
+
+        def verify(branch: str, *, timeout: float) -> bool:
+            self.assertEqual(len(connection.atomic_blocks), depth)
+            return True
+
+        def validate(target: Component, path: str) -> None:
+            self.assertEqual(len(connection.atomic_blocks), depth)
+            Path(path).mkdir()
+            Component.objects.filter(pk=self.component.pk).update(restricted=False)
+
+        with (
+            patch.object(GitRepository, "has_remote_branch", side_effect=verify),
+            patch.object(
+                Component, "validate_new_checkout", autospec=True, side_effect=validate
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        self.assertSetEqual(set(parent.iterdir()), before)
+        self.assertFalse(
+            self.project.component_set.filter(branch="translations").exists()
+        )
+        activity = addon.instance.get_addon_activity_logs().get()
+        self.assertEqual(activity.status, AddonActivityLogStatus.SKIPPED)
+
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
+    def test_transient_remote_error_retries_original_notification(self) -> None:
+        addon = self.install()
+        with (
+            patch.object(
+                GitRepository,
+                "has_remote_branch",
+                side_effect=[RepositoryCommandError(0, "Timed out"), True],
+            ) as remote,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        self.assertEqual(remote.call_count, 2)
+        self.assertTrue(
+            self.project.component_set.filter(branch="translations").exists()
+        )
+        self.assertEqual(
+            addon.instance.get_addon_activity_logs().get().status,
+            AddonActivityLogStatus.SUCCESS,
+        )
+
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
+    def test_transient_clone_and_fetch_failures_retry_with_clean_checkouts(
+        self,
+    ) -> None:
+        addon = self.install()
+        clone = GitRepository.clone_from
+        fetch = GitRepository.update_remote
+        checkouts: list[Path] = []
+        failed_fetch = False
+
+        def clone_from(repository: GitRepository, source: str) -> None:
+            path = Path(repository.path)
+            self.assertTrue(all(not checkout.exists() for checkout in checkouts))
+            checkouts.append(path)
+            if len(checkouts) == 1:
+                path.mkdir(exist_ok=True)
+                raise RepositoryCommandError(128, "Connection timed out")
+            clone(repository, source)
+
+        def update_remote(repository: GitRepository) -> None:
+            nonlocal failed_fetch
+            if not failed_fetch:
+                failed_fetch = True
+                raise RepositoryCommandError(
+                    128, "The requested URL returned error: 503"
+                )
+            fetch(repository)
+
+        with (
+            patch.object(
+                GitRepository, "clone_from", autospec=True, side_effect=clone_from
+            ),
+            patch.object(
+                GitRepository, "update_remote", autospec=True, side_effect=update_remote
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        self.assertEqual(len(checkouts), 3)
+        self.assertTrue(all(not checkout.exists() for checkout in checkouts))
+        target = self.project.component_set.get(branch="translations")
+        self.assertTrue(Path(target.full_path).is_dir())
+        self.assertEqual(
+            addon.instance.get_addon_activity_logs().get().status,
+            AddonActivityLogStatus.SUCCESS,
+        )
+
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
+    def test_remote_error_exhausts_retries(self) -> None:
+        addon = self.install()
+        with (
+            patch.object(
+                GitRepository,
+                "has_remote_branch",
+                side_effect=RepositoryCommandError(0, "Timed out"),
+            ) as remote,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        self.assertEqual(remote.call_count, 4)
+        activity = addon.instance.get_addon_activity_logs().get()
+        self.assertEqual(activity.status, AddonActivityLogStatus.ERROR)
+        self.assertIn("translations", activity.details["result"])
+        self.assertIn("4 attempts", activity.details["result"])
+        self.assertIn("Timed out", activity.details["result"])
+
+    @override_settings(
+        WEBLATE_ADDONS=(*settings.WEBLATE_ADDONS, "weblate.addons.tests.NoOpAddon")
+    )
+    def test_project_subscriber_receives_branch_event(self) -> None:
+        self.install(match="release/*")
+        with (
+            patch.object(NoOpAddon, "events", {AddonEvent.EVENT_BRANCH_CREATE}),
+            patch.object(NoOpAddon, "repo_scope", True),
+            patch.object(
+                NoOpAddon, "branch_create", return_value={"handled": True}
+            ) as handler,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            addon = NoOpAddon.create(project=self.project, acting_user=self.user)
+            self.notify_branch()
+        activity = addon.instance.get_addon_activity_logs().get()
+        handler.assert_called_once_with(
+            self.component, "translations", activity_log_id=activity.pk
+        )
+        self.assertEqual(activity.details["result"], {"handled": True})
+
+    def test_schedule_only_matching_new_branches(self) -> None:
+        with patch.object(dispatch_branch_create, "delay_on_commit") as schedule:
+            self.notify_branch()
+            addon = self.install(
+                match="release/*", exclude="release/old\nrelease/*-preview"
+            )
+            for ref, flags in (
+                ("refs/heads/release/v1", {"created": False}),
+                ("refs/heads/release/v1", {"deleted": True}),
+                ("refs/tags/release/v1", {}),
+                ("refs/heads/feature", {}),
+                ("refs/heads/release/v1-preview", {}),
+                ("refs/heads/release/old", {}),
+            ):
+                with self.subTest(ref=ref, flags=flags):
+                    self.notify_branch(ref, **flags)
+            schedule.assert_not_called()
+            self.notify_branch("refs/heads/release/v1")
+            schedule.assert_called_once_with(
+                self.component.pk,
+                branch_repository_scope(self.component),
+                "release/v1",
+                [addon.instance.pk],
+            )
+            schedule.reset_mock()
+            self.project.enable_hooks = False
+            self.project.save(update_fields=["enable_hooks"])
+            self.notify_branch("refs/heads/release/v1")
+            schedule.assert_not_called()
+
+    def test_missing_remote_branch_and_changed_repository(self) -> None:
+        addon = self.install()
+        scope = branch_repository_scope(self.component)
+        with patch(
+            "weblate.vcs.git.GitRepository.has_remote_branch", return_value=False
+        ) as remote:
+            with self.captureOnCommitCallbacks(execute=True):
+                dispatch_branch_create(
+                    self.component.pk, scope, "missing", [addon.instance.pk]
+                )
+            Component.objects.filter(pk=self.component.pk).update(
+                repo="https://example.org/other.git"
+            )
+            with self.captureOnCommitCallbacks(execute=True):
+                dispatch_branch_create(
+                    self.component.pk, scope, "missing", [addon.instance.pk]
+                )
+        remote.assert_called_once_with("missing", timeout=15)
+        self.assertFalse(self.project.component_set.filter(branch="missing").exists())
+        activity = addon.instance.get_addon_activity_logs().get()
+        self.assertEqual(activity.status, AddonActivityLogStatus.SKIPPED)
+        self.assertEqual(
+            activity.details["reason"], AddonActivityLogReason.TARGET_MISSING
+        )
 
 
 class HooksViewTest(ReusableViewTestCase):

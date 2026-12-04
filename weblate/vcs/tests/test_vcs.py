@@ -1862,6 +1862,32 @@ class GitCrashRecoveryTest(TestCase, RepoTestMixin, TempDirMixin):
 
 
 class GitBranchValidationTest(SimpleTestCase):
+    def test_exact_remote_branch(self) -> None:
+        repo = GitRepository(".", local=True)
+        ref = "refs/heads/release/v1"
+        with (
+            patch.object(repo, "get_auth_environment", return_value={}),
+            patch.object(
+                repo,
+                "execute",
+                side_effect=[f"abc\t{ref}\n", f"abc\trefs/heads/other/{ref}\n", ""],
+            ) as execute,
+        ):
+            self.assertTrue(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/*", timeout=15))
+        self.assertEqual(execute.call_count, 3)
+        execute.assert_called_with(
+            ["ls-remote", "--heads", "origin", ref],
+            remote_op="pull",
+            needs_lock=False,
+            environment={},
+            merge_err=False,
+            timeout=15,
+            log_status=False,
+        )
+
     def test_remote_branch_lookup_timeout(self) -> None:
         repo = GitRepository(".", local=True)
         with (

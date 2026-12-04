@@ -9,7 +9,6 @@ import shutil
 from typing import TYPE_CHECKING, cast
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.forms import model_to_dict
 from django.utils.text import slugify
 from django.utils.translation import gettext
 
@@ -79,20 +78,19 @@ def build_component_for_branch(
 ) -> Component:
     """Build an unsaved component for another repository branch."""
     # ruff: ignore[import-outside-top-level]
-    from weblate.trans.models import Component
+    from weblate.trans.component_creation import build_branch_component
 
-    kwargs = model_to_dict(source_component, exclude=["id", "links"])
-    kwargs["source_language"] = source_component.source_language
-    kwargs["project"] = source_component.project
-    kwargs["category"] = source_component.category
-    kwargs["branch"] = branch
-    kwargs["name"] = (
-        name or f"{source_component.name} ({branch})"[:COMPONENT_NAME_LENGTH]
+    name = name or f"{source_component.name} ({branch})"[:COMPONENT_NAME_LENGTH]
+    slug = slug or slugify(f"{source_component.slug}-{branch.replace('/', '-')}")[
+        :COMPONENT_NAME_LENGTH
+    ].strip("-")
+    return build_branch_component(
+        source_component,
+        branch=branch,
+        name=name,
+        slug=slug,
+        locked=source_component.locked,
     )
-    kwargs["slug"] = slug or slugify(
-        f"{source_component.slug}-{branch.replace('/', '-')}"
-    )[:COMPONENT_NAME_LENGTH].strip("-")
-    return Component(**kwargs)
 
 
 def should_copy_component_field(field: str, explicit_fields: Collection[str]) -> bool:

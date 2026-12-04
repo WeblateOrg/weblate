@@ -60,8 +60,8 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.backups import ProjectBackup, format_backup_error
 from weblate.trans.branch_discovery import BRANCH_DISCOVERY_VCS
 from weblate.trans.bulk import BulkReplacement
-from weblate.trans.component_copy import build_component_for_branch
 from weblate.trans.component_creation import (
+    build_branch_component,
     changes_component_sensitive_access,
     get_accessible_repository_link,
     get_component_branches,
@@ -3387,11 +3387,12 @@ class ComponentBranchForm(ComponentSelectForm):
         component = data.get("component")
         if not component or any(field not in data for field in form_fields):
             return
-        self.instance = build_component_for_branch(
+        self.instance = build_branch_component(
             component,
-            data["branch"],
+            branch=data["branch"],
             name=data["name"],
             slug=data["slug"],
+            locked=component.locked,
         )
         try:
             self.instance.full_clean()

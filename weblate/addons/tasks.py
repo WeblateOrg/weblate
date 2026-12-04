@@ -29,10 +29,14 @@ from weblate.addons.events import (
     AddonActivityLogReason,
     AddonActivityLogStatus,
     AddonEvent,
+    AddonEventOutcome,
 )
 from weblate.addons.models import (
     Addon,
     AddonActivityLog,
+    branch_repository_scope,
+    branch_subscribers,
+    execute_addon_event,
     handle_addon_event,
     handle_daily_addon_event,
     handle_scoped_addon_event,
@@ -43,12 +47,14 @@ from weblate.trans.exceptions import FileParseError
 from weblate.trans.models import Change, Component, Project
 from weblate.trans.validators import TranslationTextTooLongError
 from weblate.utils.celery import app
+from weblate.utils.change_origin import acting_user_context
 from weblate.utils.hash import calculate_checksum
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.requests import (
     fetch_restricted_asset_url,
 )
 from weblate.utils.validators import validate_filename
+from weblate.vcs.base import RepositoryError
 
 if TYPE_CHECKING:
     from celery import Celery, Task
@@ -60,6 +66,7 @@ CDN_INPUT_LIMIT = 16 * 1024 * 1024
 CDN_MACOS_INPUT_LIMIT = 256 * 1024
 CDN_DOCUMENT_TIMEOUT = 20
 CDN_TOTAL_TIMEOUT = 60
+BRANCH_DISCOVERY_RETRIES = 3
 
 
 class CDNProcessingLimitError(Exception):
@@ -68,6 +75,81 @@ class CDNProcessingLimitError(Exception):
 
 def cdn_input_limit() -> int:
     return CDN_MACOS_INPUT_LIMIT if sys.platform == "darwin" else CDN_INPUT_LIMIT
+
+
+@app.task(trail=False)
+def dispatch_branch_create(
+    component_id: int, scope: str, branch: str, addon_ids: list[int]
+) -> None:
+    component = (
+        Component.objects.select_related("project")
+        .filter(
+            pk=component_id,
+            vcs="github-app",
+            project__enable_hooks=True,
+            linked_component__isnull=True,
+        )
+        .first()
+    )
+    if component is None or branch_repository_scope(component) != scope:
+        return
+    for storage in branch_subscribers(component, branch):
+        if storage.pk in addon_ids:
+            execute_addon_event(
+                storage,
+                component,
+                component,
+                AddonEvent.EVENT_BRANCH_CREATE,
+                "branch_create",
+                args=(component, branch),
+            )
+
+
+@app.task(bind=True, trail=False, max_retries=BRANCH_DISCOVERY_RETRIES)
+def discover_branch(
+    self: Task, addon_id: int, scope: str, branch: str, activity_log_id: int | None
+) -> None:
+    from weblate.addons.discovery import BranchDiscoveryAddon  # ruff: ignore[import-outside-top-level]
+
+    outcome = AddonEventOutcome.skipped(AddonActivityLogReason.TARGET_MISSING)
+    storage = BranchDiscoveryAddon.installations().filter(pk=addon_id).first()
+    if storage is not None and storage.component is not None:
+        component = storage.component
+        addon = BranchDiscoveryAddon(storage)
+        if branch_repository_scope(component) == scope and addon.matches_branch(
+            component, branch
+        ):
+            try:
+                with acting_user_context(addon.user):
+                    outcome = addon.discover(component, scope, branch)
+            except WeblateLockTimeoutError:
+                if self.request.retries < BRANCH_DISCOVERY_RETRIES:
+                    raise self.retry(countdown=15 * 2**self.request.retries) from None
+                outcome = AddonEventOutcome.error(
+                    result="Could not acquire the project branch discovery lock."
+                )
+            except RepositoryError as error:
+                if self.request.retries < BRANCH_DISCOVERY_RETRIES:
+                    raise self.retry(countdown=15 * 2**self.request.retries) from None
+                detail = component.error_text(error, localize=False)
+                outcome = AddonEventOutcome.error(
+                    result=f"Could not load branch {branch} from the configured remote after {self.request.retries + 1} attempts. {detail}"
+                )
+            except Exception:
+                if activity_log_id is not None:
+                    update_addon_activity_log(
+                        activity_log_id,
+                        status=AddonActivityLogStatus.ERROR,
+                        reason=AddonActivityLogReason.EXECUTION_FAILED,
+                    )
+                raise
+    if activity_log_id is not None:
+        update_addon_activity_log(
+            activity_log_id,
+            result=outcome.result,
+            status=outcome.status,
+            reason=outcome.reason,
+        )
 
 
 @app.task(trail=False, autoretry_for=(WeblateLockTimeoutError,), retry_backoff=60)
