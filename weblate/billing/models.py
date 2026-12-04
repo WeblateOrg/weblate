@@ -1423,9 +1423,14 @@ class Invoice(models.Model):
         full_path = invoice_path / (self.filename or "")
         return full_path.as_posix()
 
-    @cached_property
+    @property
     def filename_valid(self) -> bool:
-        return self.full_filename and os.path.exists(self.full_filename)
+        return bool(self.full_filename)
+
+    @cached_property
+    def filename_exists(self) -> bool:
+        filename = self.full_filename
+        return bool(filename) and os.path.exists(filename)
 
     def clean(self) -> None:
         if self.end is None or self.start is None:

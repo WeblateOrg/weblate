@@ -113,7 +113,7 @@ def download_invoice(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse
     if not request.user.has_perm("meta:billing.view", invoice.billing):
         raise PermissionDenied
 
-    if not invoice.filename_valid:
+    if not invoice.filename_valid or not invoice.filename_exists:
         msg = f"File {invoice.filename} does not exist!"
         raise Http404(msg)
 
