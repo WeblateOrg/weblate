@@ -13,7 +13,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-04 11:54+0000\n"
+"PO-Revision-Date: 2026-12-04 13:06+0000\n"
 "Last-Translator: Milo Ivir <milotype@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/weblate/"
 "application/hr/>\n"
@@ -9646,11 +9646,8 @@ msgstr "Konfiguriraj dodatak"
 msgid "This add-on has no settings."
 msgstr "Ovaj dodatak nema postavke."
 
-#, fuzzy
-#| msgctxt "Per-project access-control team name"
-#| msgid "Review"
 msgid "Preview"
-msgstr "Pregled"
+msgstr "Pregledaj"
 
 #, fuzzy
 #| msgid "No invitations were created."
@@ -9669,10 +9666,8 @@ msgid ""
 "strings affected by the change."
 msgstr ""
 
-#, fuzzy
-#| msgid "Automatically recognize"
 msgid "Automation preview"
-msgstr "Prepoznaj automatski"
+msgstr "Pregled automatizacije"
 
 msgid ""
 "No operations were executed. Conditions depending on planned changes are "
@@ -9975,10 +9970,8 @@ msgstr ""
 msgid "Create a project token"
 msgstr "Stvori token projekta"
 
-#, fuzzy
-#| msgid "Review strings"
 msgid "Review before installing"
-msgstr "Pregledaj izraze"
+msgstr "Pregledaj prije instaliranja"
 
 #, python-format
 msgid ""
@@ -9990,8 +9983,17 @@ msgid_plural ""
 "    The preview below shows %(action_count)s translation files.\n"
 "  "
 msgstr[0] ""
+"\n"
+"    Pregled u nastavku prikazuje %(action_count)s prevodilačka datoteka.\n"
+"  "
 msgstr[1] ""
+"\n"
+"    Pregled u nastavku prikazuje %(action_count)s prevodilačke datoteke.\n"
+"  "
 msgstr[2] ""
+"\n"
+"    Pregled u nastavku prikazuje %(action_count)s prevodilačkih datoteka.\n"
+"  "
 
 #, python-format
 msgid ""
@@ -10003,8 +10005,17 @@ msgid_plural ""
 "    It affects %(component_count)s components.\n"
 "  "
 msgstr[0] ""
+"\n"
+"    Odnosi se na %(component_count)s komponentu.\n"
+"  "
 msgstr[1] ""
+"\n"
+"    Odnosi se na %(component_count)s komponente.\n"
+"  "
 msgstr[2] ""
+"\n"
+"    Odnosi se na %(component_count)s komponenata.\n"
+"  "
 
 #, python-format
 msgid ""
@@ -10018,8 +10029,20 @@ msgid_plural ""
 "component settings.\n"
 "    "
 msgstr[0] ""
+"\n"
+"      %(failure_count)s prikazani dodatak se ne može stvoriti s trenutačnim "
+"postavkama komponenate.\n"
+"    "
 msgstr[1] ""
+"\n"
+"      %(failure_count)s prikazana dodatka se ne mogu stvoriti s trenutačnim "
+"postavkama komponente.\n"
+"    "
 msgstr[2] ""
+"\n"
+"      %(failure_count)s prikazanih dodataka se ne mogu stvoriti s "
+"trenutačnim postavkama komponente.\n"
+"    "
 
 #, python-format
 msgid ""
@@ -10031,8 +10054,17 @@ msgid_plural ""
 "      Showing %(entries)s preview entries.\n"
 "    "
 msgstr[0] ""
+"\n"
+"      Prikazuje %(entries)s unos pregleda.\n"
+"    "
 msgstr[1] ""
+"\n"
+"      Prikazuje %(entries)s unosa pregleda.\n"
+"    "
 msgstr[2] ""
+"\n"
+"      Prikazuje %(entries)s unosa pregleda.\n"
+"    "
 
 #, python-format
 msgid ""
@@ -10044,28 +10076,35 @@ msgid_plural ""
 "      So far this includes %(component_count)s components.\n"
 "    "
 msgstr[0] ""
+"\n"
+"      Do sada ovo uključuje %(component_count)s komponentu.\n"
+"    "
 msgstr[1] ""
+"\n"
+"      Do sada ovo uključuje %(component_count)s komponente.\n"
+"    "
 msgstr[2] ""
+"\n"
+"      Do sada ovo uključuje %(component_count)s komponenata.\n"
+"    "
 
 msgid ""
 "There might be more affected components, languages, and translation files."
 msgstr ""
+"Moguće je da će biti još pogođenih još komponenata, jezika i prevodilačkih "
+"datoteka."
 
-#, fuzzy
-#| msgid "Language added"
 msgid "Languages to add"
-msgstr "Jezik dodan"
+msgstr "Jezici koji se trebaju dodati"
 
-#, fuzzy
-#| msgid "File format"
 msgid "Files to create"
-msgstr "Format datoteke"
+msgstr "Datoteke koje se trebaju dodati"
 
 msgid "Skipped additions"
 msgstr "Preskočena dodavanja"
 
 msgid "No missing language files would be created."
-msgstr ""
+msgstr "Ne bi se stvorile nedostajuće jezične datoteke."
 
 msgid "Generated strings"
 msgstr "Stvoreni izrazi"
@@ -11585,7 +11624,7 @@ msgid "Browse all repository changes"
 msgstr "Pregledaj sve promjene u repozitoriju"
 
 msgid "Nothing to preview."
-msgstr "Nema ničega za pregledati."
+msgstr "Nema ničega za preledati."
 
 msgid "Shortcut"
 msgstr "Prečac"
@@ -14710,7 +14749,7 @@ msgid "Billing #%(id)s"
 msgstr "Naplata broj %(id)s"
 
 msgid "Nothing to list here."
-msgstr "Ovdje nema ničega."
+msgstr "Ovdje nema ničega za nabrajanje."
 
 msgid "Please sign in to start new translation"
 msgstr "Prijavi se za započinjanje novog prijevoda"
@@ -15204,65 +15243,39 @@ msgstr ""
 msgid "Revert user edits"
 msgstr "Ukloni korisnička promjene"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This will revert the latest editable translations by <b>%(user)s</b> "
-#| "across all projects."
+#, python-format
 msgid ""
 "Revert the latest editable translations by <b>%(user)s</b> across all "
 "projects."
-msgstr ""
-"Ovo će vratiti najnovije prijevode korisnika <b>%(user)s</b> u svim "
-"projektim."
+msgstr "Obnovi zadnje prijevode korisnika <b>%(user)s</b> u svim projektima."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This will revert the latest editable translations by <b>%(user)s</b> in "
-#| "this project."
+#, python-format
 msgid ""
 "Revert the latest editable translations by <b>%(user)s</b> in this project."
-msgstr ""
-"Ovo će poništiti najnovije prijevode korisnika <b>%(user)s</b> u ovom "
-"projektu."
+msgstr "Obnovi zadnje prijevode korisnika <b>%(user)s</b> u ovom projektu."
 
 msgid "Reject user suggestions"
 msgstr "Odbij prijedlog korisnika"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This will revert the latest editable translations by <b>%(user)s</b> "
-#| "across all projects."
+#, python-format
 msgid ""
 "Reject all pending suggestions from <b>%(user)s</b> across all projects."
-msgstr ""
-"Ovo će vratiti najnovije prijevode korisnika <b>%(user)s</b> u svim "
-"projektim."
+msgstr "Obnovi prijedloge na čekanju od <b>%(user)s</b> u svim projektima."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This will revert the latest editable translations by <b>%(user)s</b> in "
-#| "this project."
+#, python-format
 msgid "Reject all pending suggestions from <b>%(user)s</b> in this project."
-msgstr ""
-"Ovo će poništiti najnovije prijevode korisnika <b>%(user)s</b> u ovom "
-"projektu."
+msgstr "Obnovi prijedloge na čekanju od <b>%(user)s</b> u ovom projektu."
 
 msgid "Delete user comments"
 msgstr "Izbriši komentare korisnika"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This will revert the latest editable translations by <b>%(user)s</b> "
-#| "across all projects."
+#, python-format
 msgid "Delete all comments from <b>%(user)s</b> across all projects."
-msgstr ""
-"Ovo će vratiti najnovije prijevode korisnika <b>%(user)s</b> u svim "
-"projektim."
+msgstr "Izbriši sve komentare od <b>%(user)s</b> u svim projektima."
 
-#, fuzzy, python-format
-#| msgid "This will remove <b>%(user)s</b> access to this project."
+#, python-format
 msgid "Delete all comments from <b>%(user)s</b> in this project."
-msgstr "Ovo će ukloniti <b>%(user)s</b> pristup ovom projektu."
+msgstr "Izbriši sve komentare od <b>%(user)s</b> u ovom projektu."
 
 msgid "Could not find any such user."
 msgstr "Nije bilo moguće pronaći nijednog takvog korisnika."
@@ -17580,7 +17593,7 @@ msgid "Embed Code"
 msgstr "Kod za ugradnju"
 
 msgid "Write"
-msgstr ""
+msgstr "Piši"
 
 msgid "Browse all workspace changes"
 msgstr "Pregledaj sve promjene u radnom prostoru"
@@ -19586,13 +19599,11 @@ msgid ""
 "changes."
 msgstr "Prijevod izraza je u međuvremenu promijenjen. Provjeri tvoje promjene."
 
-#, fuzzy
-#| msgid "Languages limit"
 msgid "Ignore language mismatch"
-msgstr "Maks. broj jezika"
+msgstr "Zanemari neusklađenost jezika"
 
 msgid "Allow uploading a file that declares a different translation language."
-msgstr ""
+msgstr "Dozvoli prijenos datoteke koja deklarira drugačiji jezik prijevoda."
 
 msgid "File upload mode"
 msgstr "Način prijenosa datoteka"
@@ -21822,6 +21833,9 @@ msgid ""
 "translation (%(expected)s). Enable \"Ignore language mismatch\" to upload it "
 "anyway."
 msgstr ""
+"Jezik prenesene datoteke (%(language)s) ne odgovara trenutačnom prijevodu (%"
+"(expected)s). Aktiviraj „Zanemari neusklađenost jezika” kako bi se datoteka "
+"ipak prenijela."
 
 #, python-format
 msgid "Could not parse uploaded file: %s"
