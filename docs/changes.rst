@@ -16,6 +16,8 @@ Weblate 2026.12.2
 
 * Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
 
+* Refused to add a language when its path is already occupied by a template or another file.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility

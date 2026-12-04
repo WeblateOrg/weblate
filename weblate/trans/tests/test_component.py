@@ -3366,6 +3366,25 @@ class AddNewLanguageTest(ComponentTestCase):
         self.assertIsNotNone(translation)
 
 
+class ExistingLanguageFileTest(ComponentTestCase):
+    def create_component(self) -> Component:
+        return self.create_po_new_base(new_lang="add")
+
+    def test_existing_file_is_not_registered_as_translation(self) -> None:
+        language = Language.objects.get(code="fa")
+        filename = self.component.file_format_cls.get_language_filename(
+            self.component.filemask, "fa"
+        )
+        path = pathlib.Path(self.component.full_path, filename)
+        shutil.copyfile(cast("str", self.component.get_new_base_filename()), path)
+
+        self.assertIsNone(self.component.add_new_language(language, self.get_request()))
+        self.assertTrue(path.exists())
+        self.assertFalse(
+            self.component.translation_set.filter(language=language).exists()
+        )
+
+
 class AddLanguageTemplateRaceTest(ComponentTestCase):
     def create_component(self) -> Component:
         return self._create_component(
