@@ -616,15 +616,15 @@ class ChangeManager(models.Manager["Change"]):
         if unit is not None:
             if not user.can_access_component(unit.translation.component):
                 return cast("ChangeQuerySet", self.none())
-            result = unit.change_set.all()
+            result = unit.change_set.filter_team_history(user)
         elif translation is not None:
             if not user.can_access_component(translation.component):
                 return cast("ChangeQuerySet", self.none())
-            result = translation.change_set.all()
+            result = translation.change_set.filter_team_history(user)
         elif component is not None:
             if not user.can_access_component(component):
                 return cast("ChangeQuerySet", self.none())
-            result = component.change_set.all()
+            result = component.change_set.filter_team_history(user)
         elif project is not None:
             if not user.can_access_project(project):
                 return cast("ChangeQuerySet", self.none())
@@ -655,7 +655,6 @@ class ChangeManager(models.Manager["Change"]):
         return (
             cast("ChangeQuerySet", result)
             .filter_visible_alerts(user)
-            .filter_team_history(user)
             .prefetch_for_render()
             .order()
         )

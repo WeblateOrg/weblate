@@ -7,6 +7,8 @@ Weblate 2026.12.2
 
 .. rubric:: Improvements
 
+* Reduced database work when browsing :ref:`translation history <translation-history>`.
+
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.

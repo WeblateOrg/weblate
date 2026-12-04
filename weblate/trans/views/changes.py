@@ -334,10 +334,12 @@ class ChangesView(PathViewMixin, ListView):
                 if direction == "older"
                 else keys.filter(self.cursor_filter(*older, "older")).exists()
             )
+            # Without a boundary, the first row is already the newest match.
             has_newer = (
                 has_more
                 if direction == "newer"
-                else keys.filter(self.cursor_filter(*newer, "newer")).exists()
+                else boundary is not None
+                and keys.filter(self.cursor_filter(*newer, "newer")).exists()
             )
         else:
             older = newer = boundary
