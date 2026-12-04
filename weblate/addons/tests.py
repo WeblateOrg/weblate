@@ -113,6 +113,7 @@ from weblate.trans.tests.utils import (
 from weblate.trans.validators import MAX_NEW_TEXT_LENGTH
 from weblate.utils.celery import handle_task_failure
 from weblate.utils.change_origin import acting_user_context, get_acting_user
+from weblate.utils.commands import CommandOutputLimitError
 from weblate.utils.forms import FormFieldGroup
 from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.render import render_template
@@ -6031,7 +6032,7 @@ msgstr ""
         )
 
         with patch(
-            "weblate.addons.gettext.subprocess.check_output",
+            "weblate.addons.gettext.run_bounded_process_group",
             side_effect=subprocess.TimeoutExpired(
                 ["/private/bin/xgettext"],
                 timeout=addon.PROCESS_TIMEOUT,
@@ -6047,6 +6048,27 @@ msgstr ""
         self.assertIsNone(output)
         self.assertEqual(len(addon.alerts), 1)
         self.assertIn("timed out", addon.alerts[0]["error"].lower())
+
+    def test_extract_pot_output_limit(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "language": "Python",
+                "source_patterns": ["src/*.py"],
+            },
+        )
+        with patch(
+            "weblate.addons.gettext.run_bounded_process_group",
+            side_effect=CommandOutputLimitError(1024),
+        ):
+            output = addon.run_process(self.component, ["/usr/bin/xgettext"])
+
+        self.assertIsNone(output)
+        self.assertIn("1024", addon.alerts[0]["error"])
 
     def test_extract_pot_uses_runtime_interpreter_path_for_commands(self) -> None:
         addon = XgettextAddon.create(
