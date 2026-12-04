@@ -29,6 +29,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
+from django.templatetags.static import static
 from django.test import Client
 from django.test import TestCase as DjangoTestCase
 from django.test.client import RequestFactory
@@ -1288,6 +1289,9 @@ class AdminTest(ReusableViewTestCase):
     def test_index(self) -> None:
         response = self.client.get(reverse("admin:index"))
         self.assertContains(response, "SSH")
+        self.assertContains(
+            response, f'<link rel="icon" href="{static("favicon.ico")}">', html=True
+        )
 
     @override_settings(SITE_TITLE="Test Weblate")
     def test_manage_index(self) -> None:

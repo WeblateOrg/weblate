@@ -26,7 +26,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-11-30 10:33+0000\n"
+"PO-Revision-Date: 2026-12-04 11:23+0000\n"
 "Last-Translator: VfBFan <vfbfan@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/weblate/"
 "application/de/>\n"
@@ -35,7 +35,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -720,16 +720,12 @@ msgid "Password configured."
 msgstr "Passwort konfiguriert."
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "A workspace was created."
 msgid "Site-wide API token was created."
-msgstr "Ein Arbeitsbereich wurde erstellt."
+msgstr "Plattformweites API-Token wurde erstellt."
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "String was removed."
 msgid "Site-wide API token was removed."
-msgstr "Zeichenkette wurde entfernt."
+msgstr "Plattformweites API-Token wurde entfernt."
 
 msgid ""
 "Reset your password to restore password access and review your account "
@@ -1602,7 +1598,7 @@ msgid "Password reset has been already completed."
 msgstr "Die Passwortzurücksetzung ist bereits abgeschlossen."
 
 msgid "Request the export again after verification."
-msgstr ""
+msgstr "Fordern Sie den Export nach der Verifizierung erneut an."
 
 #, python-format
 msgid " and %s more"
@@ -3024,7 +3020,7 @@ msgid "ITS rule file is too large."
 msgstr "ITS-Regeldatei ist zu groß."
 
 msgid "ITS rules must be encoded in UTF-8."
-msgstr ""
+msgstr "ITS-Regeln müssen in UTF-8 kodiert sein."
 
 msgid "ITS rule file contains too many XPath expressions."
 msgstr "ITS-Regeldatei enthält zu viele XPath-Ausdrücke."
@@ -3239,6 +3235,9 @@ msgid ""
 "Site administrators can create site-wide tokens in the management interface. "
 "These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
 msgstr ""
+"Website-Administratoren können in der Verwaltungsoberfläche plattformweite "
+"Tokens erstellen. Diese Tokens haben das Präfix `wls_` und sind bei Hosted "
+"Weblate nicht verfügbar."
 
 msgid "Successful response."
 msgstr "Antwort erfolgreich."
@@ -3517,6 +3516,8 @@ msgstr "Dieser Benutzer kann nicht bearbeitet werden."
 
 msgid "Site-wide API tokens can only be changed from the management interface."
 msgstr ""
+"Plattformweite API-Token können nur über die Verwaltungsoberfläche geändert "
+"werden."
 
 msgid "Expected an object."
 msgstr "Erwartet ein Objekt."
@@ -4144,18 +4145,14 @@ msgstr ""
 "Löschen der zuletzt zugewiesenen Komponentenliste könnte den Zugriff eines "
 "Teams erweitern."
 
-#, fuzzy
-#| msgid ""
-#| "Remove the component from its teams before deleting it. Deleting the last "
-#| "assigned component would expand the team's access."
 msgid ""
 "Remove the language from team member and invitation language limits before "
 "deleting it. Deleting the last language of a limit would expand the member's "
 "access."
 msgstr ""
-"Entfernen Sie die Komponente aus ihren Teams, bevor Sie sie löschen. Das "
-"Löschen der zuletzt zugewiesenen Komponente würde den Zugriff des Teams "
-"erweitern."
+"Entfernen Sie die Sprache aus den Sprachbeschränkungen für Team-Mitglieder "
+"und Einladungen, bevor Sie sie löschen. Das Löschen der letzten Sprache "
+"einer Beschränkung würde den Zugriff des Mitglieds erweitern."
 
 msgid "Roles"
 msgstr "Rollen"
@@ -4567,7 +4564,7 @@ msgstr "Automatisierungsverschachtelung ist zu tief."
 
 #, python-format
 msgid "%(path)s: Lists cannot exceed %(count)d items."
-msgstr ""
+msgstr "%(path)s: Listen dürfen nicht mehr als %(count)d Einträge enthalten."
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr "Automatisierungsdefinitionen dürfen 64 KiB nicht überschreiten."
@@ -5994,10 +5991,8 @@ msgstr "Die folgende reStructuredText-Auszeichnung fehlt: {}"
 msgid "The following reStructuredText markup is extra: {}"
 msgstr "Die folgende reStructuredText-Auszeichnung ist zu viel: {}"
 
-#, fuzzy
-#| msgid "The text is too long to preview."
 msgid "The reStructuredText is too long to check."
-msgstr "Der Text ist zu lang für eine Vorschau."
+msgstr "Der reStructuredText ist zu lang für eine Prüfung."
 
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText-Syntaxfehler"
@@ -6674,28 +6669,20 @@ msgstr ""
 msgid "Git export failed."
 msgstr "Git-Export fehlgeschlagen."
 
-#, fuzzy
-#| msgid "ITS rule file is too large."
 msgid "Git request body is too large."
-msgstr "ITS-Regeldatei ist zu groß."
+msgstr "Git-Anfrage ist zu groß."
 
-#, fuzzy
-#| msgid "Invalid request."
 msgid "Invalid compressed Git request."
-msgstr "Ungültige Anfrage."
+msgstr "Ungültige komprimierte Git-Anfrage."
 
-#, fuzzy
-#| msgid "Search query is too complex."
 msgid "Git request is too complex."
-msgstr "Suchanfrage ist zu komplex."
+msgstr "Git-Anfrage ist zu komplex."
 
 msgid "Unsupported Git service."
 msgstr "Nicht unterstützter Git-Dienst."
 
-#, fuzzy
-#| msgid "Git export failed."
 msgid "Git export backend timed out."
-msgstr "Git-Export fehlgeschlagen."
+msgstr "Zeitüberschreitung des Git-Export-Backends."
 
 msgid "Glossaries"
 msgstr "Glossare"
@@ -7425,13 +7412,13 @@ msgstr ""
 msgid "Enter a valid Azure region name."
 msgstr "Geben Sie einen gültigen Azure-Regionsnamen ein."
 
-#, fuzzy
-#| msgid "Language-specific instructions must be a JSON object."
 msgid "Google service account credentials must be a JSON object."
-msgstr "Sprachspezifische Anweisungen müssen ein JSON-Objekt sein."
+msgstr ""
+"Die Zugangsdaten für das Google-Dienstkonto müssen als JSON-Objekt vorliegen."
 
 msgid "Google service account credentials have an invalid token URL."
 msgstr ""
+"Die Anmeldedaten des Google-Dienstkontos enthalten eine ungültige Token-URL."
 
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
@@ -8628,21 +8615,15 @@ msgstr ""
 "Bitte sehen Sie in Ihrem Spam-Ordner nach, wenn Sie die Nachricht nicht in "
 "Ihrem Posteingang finden."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "If you receive a verification link, it will expire after %(count)s hour."
-#| msgid_plural ""
-#| "If you receive a verification link, it will expire after %(count)s hours."
+#, python-format
 msgid "If you receive a verification link, it is valid for up to %(duration)s."
 msgstr ""
-"Wenn Sie einen Bestätigungslink erhalten, läuft dieser nach %(count)s Stunde "
-"ab."
+"Wenn Sie einen Bestätigungslink erhalten, ist dieser bis zu %(duration)s "
+"gültig."
 
-#, fuzzy, python-format
-#| msgid "The confirmation link will expire after %(count)s hour."
-#| msgid_plural "The confirmation link will expire after %(count)s hours."
+#, python-format
 msgid "The confirmation link is valid for up to %(duration)s."
-msgstr "Der Bestätigungslink wird nach %(count)s Stunde ablaufen."
+msgstr "Der Bestätigungslink ist bis zu %(duration)s gültig."
 
 msgid "Request a new confirmation link if it expires."
 msgstr "Fordern Sie einen neuen Bestätigungslink an, wenn er abgelaufen ist."
@@ -9525,15 +9506,13 @@ msgstr "Letzte Anmeldung am %(date)s"
 msgid "Never signed-in"
 msgstr "Nie angemeldet"
 
-#, fuzzy, python-format
-#| msgid "Last sign-in on %(date)s"
+#, python-format
 msgid "Last activity on %(date)s"
-msgstr "Letzte Anmeldung am %(date)s"
+msgstr "Letzte Aktivität am %(date)s"
 
-#, fuzzy, python-format
-#| msgid "Scheduled removal"
+#, python-format
 msgid "Scheduled for removal on %(date)s"
-msgstr "Entfernung vorgesehen"
+msgstr "Löschung ist für den %(date)s geplant"
 
 #, python-format
 msgid "Account expires on %(date)s"
@@ -12243,7 +12222,7 @@ msgstr "Ihr Übersetzungsprojekt wurde entfernt"
 
 #. Translators: e-mail subject
 msgid "Your translation project is scheduled for removal"
-msgstr "Ihr Übersetzungsprojekt ist zur Entfernung vorgesehen"
+msgstr "Ihr Übersetzungsprojekt ist zur Löschung vorgesehen"
 
 #. Translators: e-mail subject
 msgid "Your trial period is about to expire"
@@ -12404,21 +12383,21 @@ msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr ""
 "E-Mail-Adresse ist bereits mit einem Konto auf %(site_title)s verknüpft"
 
-#, fuzzy, python-format
-#| msgid "Your account has been removed."
+#, python-format
 msgid "Your account at %(site_title)s has been removed due to inactivity."
-msgstr "Ihr Konto wurde entfernt."
+msgstr "Ihr Konto unter %(site_title)s wurde aufgrund von Inaktivität gelöscht."
 
 #, python-format
 msgid ""
 "Your account at %(site_title)s has been inactive and is scheduled for "
 "removal on %(date)s."
 msgstr ""
+"Ihr Konto unter %(site_title)s ist inaktiv und wurde für den %(date)s zur "
+"Löschung vorgesehen."
 
-#, fuzzy, python-format
-#| msgid "Finding for %(username)s"
+#, python-format
 msgid "View profile for %(username)s"
-msgstr "Befund für %(username)s"
+msgstr "Profil anzeigen für %(username)s"
 
 msgid ""
 "To keep your account, sign in or use your Weblate API token before that date."
@@ -12433,11 +12412,12 @@ msgstr ""
 msgid "Reminder to keep your account %(username)s at %(site_title)s"
 msgstr "Aktivitäten auf Ihrem Konto bei %(site_title)s"
 
-#, fuzzy, python-format
-#| msgid "Your translation project is scheduled for removal"
+#, python-format
 msgid ""
 "Your inactive account %(username)s at %(site_title)s is scheduled for removal"
-msgstr "Ihr Übersetzungsprojekt ist zur Entfernung vorgesehen"
+msgstr ""
+"Ihr inaktives Konto %(username)s unter %(site_title)s ist zur Löschung "
+"vorgesehen"
 
 msgid "View invitation"
 msgstr "Einladung anzeigen"
@@ -12781,29 +12761,23 @@ msgstr "Projekte ohne Komponenten"
 msgid "Congratulations, your setup seems to work."
 msgstr "Glückwunsch, Ihre Einrichtung scheint zu funktionieren."
 
-#, fuzzy
-#| msgctxt "Automatic suggestion service configuration"
-#| msgid "API key"
 msgid "API tokens"
-msgstr "API-Schlüssel"
+msgstr "API-Token"
 
-#, fuzzy
-#| msgid "Edit team membership for %(username)s"
 msgid "Edit team membership"
-msgstr "Teamzugehörigkeit für %(username)s bearbeiten"
+msgstr "Teamzugehörigkeit bearbeiten"
 
-#, fuzzy, python-format
-#| msgid "This will delete the group <b>%(name)s</b>."
+#, python-format
 msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
-msgstr "Dadurch wird die Gruppe <b>%(name)s</b> gelöscht."
+msgstr ""
+"Dadurch wird das plattformweite API-Token <b>%(user)s</b> dauerhaft "
+"widerrufen."
 
 msgid "No site-wide API tokens yet."
-msgstr ""
+msgstr "Noch keine plattformweiten API-Token vorhanden."
 
-#, fuzzy
-#| msgid "Manage site-wide add-ons"
 msgid "Create site-wide token"
-msgstr "Plattformweite Erweiterungen verwalten"
+msgstr "Plattformweites Token erstellen"
 
 msgid "Create"
 msgstr "Erstellen"

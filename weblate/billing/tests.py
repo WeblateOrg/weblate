@@ -879,7 +879,7 @@ class BillingTest(BaseTestCase):
         invoice_filename = self.invoice.filename
         assert invoice_filename is not None
         self.assertContains(response, invoice_filename)
-        self.assertNotContains(
+        self.assertContains(
             response, reverse("invoice-download", kwargs={"pk": self.invoice.pk})
         )
         invoice_queries = [
@@ -2493,6 +2493,7 @@ class BillingTest(BaseTestCase):
             end=timezone.now().date() + timedelta(days=2),
             amount=10,
         )
+        self.assertFalse(invoice.filename_exists)
         response = self.client.get(
             reverse("invoice-download", kwargs={"pk": invoice.pk})
         )

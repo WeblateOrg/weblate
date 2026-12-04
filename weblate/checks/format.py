@@ -122,7 +122,7 @@ C_PRINTF_MATCH = re.compile(
         [ +#'-]*                # flags
         (?:\d+)?                # width
         (?:\.\d+)?              # precision
-        (hh|h|l|ll)?         # length formatting
+        (hh|ll|h|l)?         # length formatting; longer alternatives first, so %lld is not read as %ll
         (?P<type>[a-zA-Z%])        # type (%s, %d, etc.)
         |)                      # incomplete format string
     )""",
