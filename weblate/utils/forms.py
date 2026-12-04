@@ -23,6 +23,7 @@ from weblate.trans.util import sort_unicode
 
 from .validators import (
     WeblateServiceURLValidator,
+    validate_bitmap,
     validate_email,
     validate_upload_size,
     validate_username,
@@ -217,9 +218,11 @@ class AssetFileField(forms.FileField):
 
 class AssetImageField(forms.ImageField):
     def to_python(self, data):
-        if data is not None:
-            validate_upload_size(data)
-        return super().to_python(data)
+        # ImageField opens every Pillow plugin, including ICO, which can decode
+        # an oversized embedded image before model validators see it.
+        result = forms.FileField.to_python(self, data)
+        validate_bitmap(result)
+        return result
 
 
 class SortedChoiceWidget(forms.widgets.ChoiceWidget):

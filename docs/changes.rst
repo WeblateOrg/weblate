@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Checked screenshot image formats and dimensions before image decoders process uploads.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
