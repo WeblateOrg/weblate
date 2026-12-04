@@ -9276,8 +9276,13 @@ class LanguageConsistencyTest(ComponentTestCase):
         addon_instance = Addon.objects.get(name="weblate.consistency.languages")
         new_lang = Language.objects.get(code="it")
 
-        # Remove "it" from comp_nested so we can verify it gets re-added
-        Translation.objects.filter(component=comp_nested, language=new_lang).delete()
+        # Remove both the translation and its file so language creation can
+        # legitimately re-add it. An occupied path must remain untouched.
+        nested_italian = Translation.objects.get(
+            component=comp_nested, language=new_lang
+        )
+        os.unlink(nested_italian.get_filename())
+        nested_italian.delete()
 
         outside_langs_before_post_add = set(
             Translation.objects.filter(component=outside_component).values_list(

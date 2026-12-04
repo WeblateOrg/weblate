@@ -7452,6 +7452,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 fail_message(gettext("Could not add new translation file."))
                 return None
 
+            # Never register an existing file as a new translation. It might be
+            # the monolingual template or an intermediate file at this path.
+            if os.path.lexists(fullname):
+                fail_message(gettext("Translation file already exists!"))
+                return None
+
             # Create or get translation object
             translation, created = self.translation_set.get_or_create(
                 language=language,
@@ -7467,31 +7473,25 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 Change.store_last_change(translation, None)
 
             # Create the file
-            if os.path.exists(fullname):
-                # Ignore request if file exists (possibly race condition as
-                # the processing of new language can take some time and user
-                # can submit again)
-                fail_message(gettext("Translation file already exists!"))
-            else:
-                file_format.add_language(
-                    fullname,
-                    language,
-                    base_filename,
-                    file_format_params=self.file_format_params,
+            file_format.add_language(
+                fullname,
+                language,
+                base_filename,
+                file_format_params=self.file_format_params,
+            )
+            if send_signal:
+                translation_post_add.send(
+                    sender=self.__class__, translation=translation
                 )
-                if send_signal:
-                    translation_post_add.send(
-                        sender=self.__class__, translation=translation
-                    )
-                translation.git_commit(
-                    request.user if request else None,
-                    request.user.get_author_name()
-                    if request
-                    else "Weblate <noreply@weblate.org>",
-                    template=self.effective_add_message,
-                    store_hash=False,
-                    log_author=request.user if request else None,
-                )
+            translation.git_commit(
+                request.user if request else None,
+                request.user.get_author_name()
+                if request
+                else "Weblate <noreply@weblate.org>",
+                template=self.effective_add_message,
+                store_hash=False,
+                log_author=request.user if request else None,
+            )
 
         # Trigger parsing of the newly added file
         if create_translations:

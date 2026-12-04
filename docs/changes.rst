@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Refused to add a language when its path is already occupied by a template or another file.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
