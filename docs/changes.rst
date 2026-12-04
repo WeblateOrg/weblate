@@ -35,6 +35,8 @@ Weblate 2026.12.2
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
 
+* Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
