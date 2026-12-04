@@ -1535,6 +1535,47 @@ class ChangesTest(ReusableViewTestCase):
                     "LIMIT" in sql or '"trans_change"."id" IN (' in sql, sql
                 )
 
+    def test_project_language_initial_history_queries(self) -> None:
+        language = self.translation.language
+        path = ProjectLanguage(self.project, language).get_url_path()
+        url = reverse("changes", kwargs={"path": path})
+        visible = self.project.change_set.create(
+            language=language, user=self.user, action=ActionEvents.LOCK
+        )
+        team_change = self.project.change_set.create(
+            language=language,
+            user=self.user,
+            action=ActionEvents.ADD_USER,
+            details={"username": self.user.username, "group": "Private team"},
+        )
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(visible, response.context["object_list"])
+        self.assertNotIn(team_change, response.context["object_list"])
+        self.assertIsNone(response.context["newer_cursor"])
+        history_queries = [
+            query["sql"] for query in queries if 'FROM "trans_change"' in query["sql"]
+        ]
+        self.assertEqual(len(history_queries), 2)
+        team_actions = ", ".join(
+            str(int(action))
+            for action in (
+                ActionEvents.ADD_USER,
+                ActionEvents.REMOVE_USER,
+                ActionEvents.USER_ACCESS_CHANGE,
+            )
+        )
+        for sql in history_queries:
+            self.assertEqual(
+                sql.count(f'"trans_change"."action" IN ({team_actions})'), 1, sql
+            )
+
+        self.project.add_user(self.user, "Administration")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(team_change, response.context["object_list"])
+
     def test_readable_cursor_parameters(self) -> None:
         changes = self.create_cursor_changes()
         boundary = changes[20]
