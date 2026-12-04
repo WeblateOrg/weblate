@@ -52,6 +52,7 @@ class SettingsDict(TypedDict, total=False):
     persona: str
     style: str
     language_instructions: dict[str, str]
+    allowed_target_languages: list[str]
     custom_model: str
     max_tokens: int
     bucket_name: str
