@@ -6,7 +6,7 @@ FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c4423
 # Yarn Classic matches client/yarn.lock; recent Node images omit Yarn.
 RUN npm install --global yarn@1.22.22
 
-FROM weblate/weblate:2026.12.0.0@sha256:e24de273a5d920c4d2c435208c09730f69c03631e1503a4f59fc5a14dbd997ca AS common
+FROM weblate/weblate:2026.12.1.0@sha256:ae7e6735aebfc69509e11b02637b9caf0b39642b6bca3db0722f60b8f3b248cd AS common
 
 ##########
 # WARNING!
