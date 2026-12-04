@@ -1865,11 +1865,12 @@ Projects
     :form string slug: Optional installation slug
     :form string configuration: Service configuration in JSON
 
-    For services with editable settings, the optional
-    ``configuration.allowed_target_languages`` key accepts an array of exact
-    Weblate language codes, for example ``["zh_Hans", "fr"]``. Omit the key or
-    provide an empty array for unrestricted use. The value is stored per
-    installation. Enforcement during translation requests is still pending.
+    When creating or updating a configurable service installation at any scope,
+    use ``configuration.allowed_target_languages`` to
+    :ref:`restrict its target languages <machinery-allowed-target-languages>`.
+    The optional key accepts an array of exact Weblate language codes, for
+    example ``["zh_Hans", "fr"]``. Omit the key from the configuration object
+    or provide an empty array to allow all target languages the service supports.
 
 .. http:get:: /api/projects/(string:project)/machinery_settings/
 

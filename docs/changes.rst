@@ -5,7 +5,7 @@ Weblate 2026.12.1
 
 .. rubric:: New features
 
-* Added a per-installation target language setting for :ref:`translation services <machine-translation-setup>`. Runtime enforcement is pending.
+* Added per-installation target language restrictions for suggestions and bulk automatic translation with configurable :ref:`translation services <machine-translation-setup>`.
 
 .. rubric:: Improvements
 
