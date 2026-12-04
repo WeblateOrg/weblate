@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Prevented project administrators from gaining :ref:`workspace billing <workspace-billing>` access by removing the last project while an active workspace manager exists.
 
 .. rubric:: Bug fixes
 

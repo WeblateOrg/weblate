@@ -32,9 +32,11 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy, ngettext
+from django_otp.plugins.otp_totp.models import TOTPDevice
+from django_otp_webauthn.models import WebAuthnCredential
 
 from weblate.auth.bots import InternalBot
-from weblate.auth.models import User
+from weblate.auth.models import TeamMembership, User
 from weblate.billing.defines import (
     LIBRE_CLEANUP_ALERTS,
     LIBRE_PROBLEM_PERIOD,
@@ -1769,6 +1771,36 @@ def record_project_bill(
         for billing in instance.billings:
             # Do the owners sync only for the last project
             if billing.get_projects_queryset().exclude(pk=instance.pk).exists():
+                continue
+            # Project administrators need workspace access only when nobody
+            # can manage the billing after this project is removed.
+            effective_memberships = TeamMembership.objects.filter(
+                user__is_active=True,
+                user__is_bot=False,
+                limit_languages__isnull=True,
+            ).filter(
+                Q(group__enforced_2fa=False)
+                | Q(
+                    user_id__in=TOTPDevice.objects.filter(confirmed=True).values(
+                        "user_id"
+                    )
+                )
+                | Q(user_id__in=WebAuthnCredential.objects.values("user_id"))
+            )
+            if (
+                effective_memberships.filter(
+                    group__defining_workspace=billing.workspace,
+                    group__roles__permissions__codename="workspace.edit",
+                ).exists()
+                or User.objects.filter(
+                    is_active=True, is_bot=False, is_superuser=True
+                ).exists()
+                or effective_memberships.filter(
+                    group__defining_project__isnull=True,
+                    group__defining_workspace__isnull=True,
+                    group__roles__permissions__codename="billing.manage",
+                ).exists()
+            ):
                 continue
             # Keep workspace access when the last project in a billing is removed.
             owners_group = billing.workspace.get_owners_group()
