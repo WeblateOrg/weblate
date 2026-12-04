@@ -717,8 +717,15 @@ class GitHTTPBackendWrapper:
         self.selector.close()
         # git-http-backend can run upload-pack as a child; stop the whole group
         # when the response ends or the client disconnects.
-        with suppress(ProcessLookupError):
+        try:
             os.killpg(self.process.pid, SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            # macOS can deny signaling an exited process group. If the leader
+            # is still running, stop it directly before waiting for it. This
+            # fallback cannot stop descendants when group signaling is denied.
+            if self.process.poll() is None:
+                with suppress(ProcessLookupError):
+                    self.process.kill()
         self.process.wait()
         if self._writer is not None:
             self._writer.join(timeout=1)
