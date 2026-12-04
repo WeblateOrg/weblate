@@ -35,6 +35,8 @@ Weblate 2026.12.2
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
 
+* Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
