@@ -273,6 +273,7 @@ def change_component(request: AuthenticatedHttpRequest, obj, data=None):
             # Get a fresh copy of object, otherwise it will use unsaved changes
             # from the failed form
             locked_obj.refresh_from_db()
+            locked_obj.restore_repo_configuration()
             obj = locked_obj
     else:
         form = ComponentSettingsForm(request, instance=obj)
