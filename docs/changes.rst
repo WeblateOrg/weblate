@@ -15,6 +15,7 @@ Weblate 2026.12.2
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Avoided duplicate checks when a string has many recorded changes.
 * Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.
+* Limited list gaps and nesting depth in :ref:`JSON nested structure downloads <download>` to prevent excessive memory use.
 * Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
 * Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
 * Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.

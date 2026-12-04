@@ -68,6 +68,13 @@ leave at most 10,000 empty list positions in total across new keys in one
 operation. Existing dense lists can still be appended to, regardless of their
 length.
 
+JSON nested structure file exports turn keys such as ``app.items[2]`` into
+nested objects and lists. Keys nested more than 32 levels deep, and keys whose
+list indexes would exhaust the file-wide budget of 10,000 unused list
+positions, are stored as plain top-level keys, the same way as in the JSON
+export. If the root is a list and any key is stored literally, the entire file
+is exported as flat JSON to preserve all its keys.
+
 .. hint::
 
    The content available in the converted files differs based on file format

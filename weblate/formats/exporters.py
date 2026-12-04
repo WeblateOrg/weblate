@@ -48,6 +48,7 @@ from .base import BaseExporter
 
 if TYPE_CHECKING:
     from translate.storage.base import TranslationStore
+    from translate.storage.jsonl10n import BaseJsonUnit
     from translate.storage.lisa import LISAfile
     from translate.storage.poxliff import PoXliffUnit
     from translate.storage.tbx import tbxunit
@@ -590,6 +591,78 @@ class JSONNestedExporter(JSONExporter):
     file_format = "json-nested"
     verbose = gettext_lazy("JSON nested structure file")
     storage_class = JsonNestedFile
+    # Translate Toolkit fills a list with placeholders up to any index found in
+    # a key, and every level of nesting is indented once more when serialized.
+    max_depth = 32
+    max_list_padding = 10000
+    max_context_length = 65536
+
+    def get_storage(self):
+        # A list at the document root cannot also contain literal fallback
+        # keys. In that case preserve every key by exporting the whole file as
+        # flat JSON instead of producing a broken or incomplete document.
+        if getattr(self, "_flat_fallback", False):
+            return JsonFile()
+        return super().get_storage()
+
+    def add_units(self, units: list[Unit]) -> None:
+        # Querysets can be scanned with a cheap context-only query; other
+        # iterables must be replayable for the actual export pass.
+        if not hasattr(units, "values_list"):
+            units = list(units)
+        list_sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
+        list_padding = 0
+        literal_contexts: set[str] = set()
+        root_list = False
+        contexts = (
+            units.values_list("context", flat=True).iterator(chunk_size=1000)
+            if hasattr(units, "values_list")
+            else (unit.context for unit in units)
+        )
+        for context in contexts:
+            root_list |= context.startswith("[")
+            # The toolkit parser allocates one path part per separator. Do
+            # this cheap check before parsing a flat key of unbounded length.
+            if (
+                len(context) > self.max_context_length
+                or context.count(".") + context.count("[") > self.max_depth
+            ):
+                literal_contexts.add(context)
+                continue
+            parts = JsonNestedFile.UnitClass.IdClass.from_string(context).parts
+            root_list |= bool(parts and parts[0][0] == "index")
+            if len(parts) > self.max_depth:
+                literal_contexts.add(context)
+                continue
+            sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
+            padding = list_padding
+            for position, (_element, index) in enumerate(parts):
+                if not isinstance(index, int):
+                    continue
+                path = tuple(parts[:position])
+                size = sizes.get(path, list_sizes.get(path, 0))
+                if index >= size:
+                    padding += index - size
+                    sizes[path] = index + 1
+            if padding > self.max_list_padding:
+                literal_contexts.add(context)
+                continue
+            list_padding = padding
+            list_sizes.update(sizes)
+        self._flat_fallback = root_list and bool(literal_contexts)
+        self._literal_contexts = literal_contexts
+        super().add_units(units)
+
+    def build_unit(self, unit):
+        if getattr(self, "_flat_fallback", False) or unit.context not in getattr(
+            self, "_literal_contexts", ()
+        ):
+            return super().build_unit(unit)
+        identifier = self.get_unit_id(unit)
+        output = cast("BaseJsonUnit", self.create_unit(identifier))
+        output.setid(identifier, unitid=output.IdClass.from_key(identifier))
+        self.add(output, self.handle_plurals(unit.get_target_plurals()))
+        return output
 
 
 class AndroidResourceExporter(XMLFilterMixin, MonolingualExporter):
