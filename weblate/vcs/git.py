@@ -2726,8 +2726,11 @@ class GitMergeRequestBase(GitRepository):
             push_url = ssh_url
         else:
             push_url = self.authenticate_url(http_url, credentials)
+        # The HTTP(S) push URL carries the forge token; the log must not.
+        safe_push_url = _strip_url_credentials(push_url)
         self.log(
-            f"Configuring fork remote '{remote_name}': {push_url}", level=logging.INFO
+            f"Configuring fork remote '{remote_name}': {safe_push_url}",
+            level=logging.INFO,
         )
         self.config_update(
             # Push url
