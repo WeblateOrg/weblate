@@ -669,7 +669,9 @@ Size and rate assumptions:
   negotiation packets, and 64 shallow-exclusion requests before invoking Git.
   A backend that stops producing output for 30 seconds is terminated, and its
   initial HTTP headers must arrive within two minutes. Valid requests within
-  those limits still consume backend capacity.
+  those limits still consume backend capacity. Weblate attempts to terminate
+  the backend process group; if the host denies group signaling, it can stop
+  only the backend process itself, not its descendants.
   *(documented)* (source: :ref:`git-exporter`)
 * User-supplied search regular expressions have one database execution budget
   across a request or automation operation. This also bounds PostgreSQL regex

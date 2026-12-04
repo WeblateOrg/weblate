@@ -675,6 +675,28 @@ class GitExportTest(ReusableViewTestCase):
                 self.assertEqual(len(b"".join(response)), 262144)
                 self.assertIsNotNone(wrapper.process.poll())
 
+    def test_git_backend_close_handles_group_signal_denial(self) -> None:
+        for returncode in (None, 0):
+            with (
+                self.subTest(returncode=returncode),
+                patch(
+                    "weblate.gitexport.views.find_git_http_backend", return_value="git"
+                ),
+                patch("weblate.gitexport.views.subprocess.Popen") as popen,
+                patch("weblate.gitexport.views.os.killpg", side_effect=PermissionError),
+            ):
+                popen.return_value.poll.return_value = returncode
+                wrapper = GitHTTPBackendWrapper(
+                    self.component, self.get_request(), "info/refs"
+                )
+                wrapper.close()
+                wrapper.close()
+                popen.return_value.wait.assert_called_once()
+                if returncode is None:
+                    popen.return_value.kill.assert_called_once()
+                else:
+                    popen.return_value.kill.assert_not_called()
+
     def test_git_backend_receives_body_only_for_post(self) -> None:
         for method in ("GET", "HEAD", "POST"):
             with self.subTest(method=method):
