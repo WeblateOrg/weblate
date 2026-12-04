@@ -14,7 +14,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-26 19:18-0600\n"
+"POT-Creation-Date: 2026-12-04 00:40-0600\n"
 "PO-Revision-Date: 2026-12-02 13:08+0000\n"
 "Last-Translator: Nicat <nijat@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Azerbaijani <https://hosted.weblate.org/projects/weblate/"
@@ -228,6 +228,12 @@ msgstr ""
 msgid "Your password has been changed."
 msgstr "Şifrəniz dəyişdirildi."
 
+msgid "User to add"
+msgstr ""
+
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Current password"
 msgstr "Hazırki şifrə"
 
@@ -429,6 +435,9 @@ msgid "Enter a valid object path."
 msgstr "Yanlış(invalid) təklif!"
 
 msgid "The target does not exist or you cannot access it."
+msgstr ""
+
+msgid "Expiry cannot be in the past."
 msgstr ""
 
 #, fuzzy
@@ -707,6 +716,18 @@ msgstr "{username} tərəfindən {site_title}-a dəvət olunmuşdur."
 #. Translators: Audit log entry
 msgid "Password configured."
 msgstr "Şifrə konfiqurasiya edildi."
+
+#. Translators: Audit log entry
+#, fuzzy
+#| msgid "Subproject to use"
+msgid "Site-wide API token was created."
+msgstr "İstifadə üçün alt layihə"
+
+#. Translators: Audit log entry
+#, fuzzy
+#| msgid "Suggestion added"
+msgid "Site-wide API token was removed."
+msgstr "Təklif əlavə olundu"
 
 msgid ""
 "Reset your password to restore password access and review your account "
@@ -1663,6 +1684,9 @@ msgstr "Parolu nizamla"
 msgid "Password reset has been already completed."
 msgstr "Şifrə sıfırlanması artıq başa çatdı."
 
+msgid "Request the export again after verification."
+msgstr ""
+
 #, python-format
 msgid " and %s more"
 msgstr ""
@@ -1922,6 +1946,9 @@ msgid "Publishes translation files into a content delivery network."
 msgstr ""
 "JavaScript və ya HTML lokalizasiyasında istifadə üçün məzmun çatdırma "
 "şəbəkəsinə tərcümələri dərc edir."
+
+msgid "The filename can not contain reference to a parent directory."
+msgstr ""
 
 #, fuzzy
 #| msgid "Format of translation base file could not be recognized."
@@ -3169,6 +3196,9 @@ msgstr ""
 msgid "ITS rule file is too large."
 msgstr "Tərcümə artıq sizin üçün kilidlidir."
 
+msgid "ITS rules must be encoded in UTF-8."
+msgstr ""
+
 #, fuzzy
 #| msgid "New translation"
 msgid "ITS rule file contains too many XPath expressions."
@@ -3417,6 +3447,11 @@ msgid ""
 "It is possible to create project tokens whose access to the API is limited "
 "to operations to their associated project. These tokens have the `wlp_` "
 "prefix."
+msgstr ""
+
+msgid ""
+"Site administrators can create site-wide tokens in the management interface. "
+"These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
 msgstr ""
 
 msgid "Successful response."
@@ -3729,6 +3764,11 @@ msgstr "Host açarını alma uğursuz oldu: %s"
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
+#, fuzzy
+#| msgid "Comments"
+msgid "Regular expression is too complex."
+msgstr "Şərhlər"
+
 #, fuzzy, python-format
 #| msgid "Failed to get host key: %s"
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -3750,6 +3790,9 @@ msgstr "Host açarını alma uğursuz oldu: %s"
 #| msgid "Source string age"
 msgid "This user can not be edited."
 msgstr "Qaynaq sətir yaşı"
+
+msgid "Site-wide API tokens can only be changed from the management interface."
+msgstr ""
 
 msgid "Expected an object."
 msgstr ""
@@ -4586,6 +4629,12 @@ msgid ""
 "last assigned component list could expand a team's access."
 msgstr ""
 
+msgid ""
+"Remove the language from team member and invitation language limits before "
+"deleting it. Deleting the last language of a limit would expand the member's "
+"access."
+msgstr ""
+
 msgid "Roles"
 msgstr ""
 
@@ -4752,12 +4801,6 @@ msgstr "Kilidi aç"
 
 msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
-msgstr ""
-
-msgid "User to add"
-msgstr ""
-
-msgid "Please type in an existing Weblate account name or e-mail address."
 msgstr ""
 
 msgid "Suggest username for the user. It can be changed later."
@@ -5053,6 +5096,10 @@ msgstr "Cari əlaqələnmişlər:"
 #| msgid "Automatic translation"
 msgid "Automation nesting is too deep."
 msgstr "Avtomatik tərcümə"
+
+#, python-format
+msgid "%(path)s: Lists cannot exceed %(count)d items."
+msgstr ""
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr ""
@@ -6783,6 +6830,11 @@ msgstr "Burda göstərilən düzəlişlər tərcüməyə tətbiq edildi: {}"
 msgid "The following reStructuredText markup is extra: {}"
 msgstr "Burda göstərilən düzəlişlər tərcüməyə tətbiq edildi: {}"
 
+#, fuzzy
+#| msgid "Source string age"
+msgid "The reStructuredText is too long to check."
+msgstr "Qaynaq sətir yaşı"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -7592,9 +7644,27 @@ msgid "Git export failed."
 msgstr ""
 
 #, fuzzy
+#| msgid "Translation is now locked for you."
+msgid "Git request body is too large."
+msgstr "Tərcümə artıq sizin üçün kilidlidir."
+
+#, fuzzy
+#| msgid "Invalid merge request!"
+msgid "Invalid compressed Git request."
+msgstr "Uğursuz birləşdirmə sorğusu!"
+
+#, fuzzy
+#| msgid "Comments"
+msgid "Git request is too complex."
+msgstr "Şərhlər"
+
+#, fuzzy
 #| msgid "Support Weblate at {0}"
 msgid "Unsupported Git service."
 msgstr "{0} adresində Weblate-i Dəstəklə"
+
+msgid "Git export backend timed out."
+msgstr ""
 
 msgid "Glossaries"
 msgstr "Terminoloji lüğət"
@@ -8414,6 +8484,12 @@ msgstr ""
 #| msgid "Invalid suggestion!"
 msgid "Enter a valid Azure region name."
 msgstr "Yanlış(invalid) təklif!"
+
+msgid "Google service account credentials must be a JSON object."
+msgstr ""
+
+msgid "Google service account credentials have an invalid token URL."
+msgstr ""
 
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
@@ -9794,18 +9870,12 @@ msgid "Please look into your spam folder if you cannot see it in your inbox."
 msgstr ""
 
 #, python-format
-msgid ""
-"If you receive a verification link, it will expire after %(count)s hour."
-msgid_plural ""
-"If you receive a verification link, it will expire after %(count)s hours."
-msgstr[0] ""
-msgstr[1] ""
+msgid "If you receive a verification link, it is valid for up to %(duration)s."
+msgstr ""
 
 #, python-format
-msgid "The confirmation link will expire after %(count)s hour."
-msgid_plural "The confirmation link will expire after %(count)s hours."
-msgstr[0] ""
-msgstr[1] ""
+msgid "The confirmation link is valid for up to %(duration)s."
+msgstr ""
 
 msgid "Request a new confirmation link if it expires."
 msgstr ""
@@ -10757,6 +10827,15 @@ msgstr ""
 
 msgid "Never signed-in"
 msgstr ""
+
+#, python-format
+msgid "Last activity on %(date)s"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Account removal"
+msgid "Scheduled for removal on %(date)s"
+msgstr "Hesab silmə"
 
 #, fuzzy, python-format
 #| msgid "Your registration on %(site_title)s"
@@ -13992,16 +14071,53 @@ msgstr ""
 msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr ""
 
+#, fuzzy, python-format
+#| msgid "Your account has been removed."
+msgid "Your account at %(site_title)s has been removed due to inactivity."
+msgstr "Hesabınız silindi."
+
+#, python-format
+msgid ""
+"Your account at %(site_title)s has been inactive and is scheduled for "
+"removal on %(date)s."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Manage glossary"
+msgid "View profile for %(username)s"
+msgstr "Terminoloji lüğəti idarə et"
+
+msgid ""
+"To keep your account, sign in or use your Weblate API token before that date."
+msgstr ""
+
+#, python-format
+msgid "Your inactive account %(username)s at %(site_title)s was removed"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid ""
+#| "there is a new suggestion to evaluate on %(translation)s at "
+#| "%(site_title)s."
+msgid "Reminder to keep your account %(username)s at %(site_title)s"
+msgstr ""
+"%(site_title)s saytında %(translation)s dilində dəyərləndirmə üçün yeni "
+"təklif var."
+
+#, python-format
+msgid ""
+"Your inactive account %(username)s at %(site_title)s is scheduled for removal"
+msgstr ""
+
 #, fuzzy
 #| msgid "Administration"
 msgid "View invitation"
 msgstr "Administrasiya"
 
-#, python-format
-msgid "The invitation will expire after %(count)s hour."
-msgid_plural "The invitation will expire after %(count)s hours."
-msgstr[0] ""
-msgstr[1] ""
+#, fuzzy, python-format
+#| msgid "Activation e-mail will be sent here."
+msgid "The invitation expires after %(duration)s."
+msgstr "Aktivasiya maili buraya göndəriləcək."
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -14407,6 +14523,35 @@ msgstr "Alt layihə"
 msgid "Congratulations, your setup seems to work."
 msgstr ""
 
+#, fuzzy
+#| msgid "Your personal API key:"
+msgid "API tokens"
+msgstr "Sizin şəxsi API açarınız:"
+
+msgid "Edit team membership"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "This site is built using following projects:"
+msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
+msgstr "Aşağıdakı layihələr istifadə edilərək bu sayt yaradılmışdır:"
+
+msgid "No site-wide API tokens yet."
+msgstr ""
+
+#, fuzzy
+#| msgid "Enable ACL"
+msgid "Create site-wide token"
+msgstr "ACL icazə ver"
+
+#, fuzzy
+#| msgid "Created new SSH key."
+msgid "Create"
+msgstr "Yeni SSH açarı yaradıldı."
+
+msgid "Error while loading form:"
+msgstr ""
+
 msgid "Appearance"
 msgstr ""
 
@@ -14421,6 +14566,9 @@ msgid "Reset customization"
 msgstr "Administrasiya"
 
 msgid "Backups"
+msgstr ""
+
+msgid "Backup service credentials"
 msgstr ""
 
 #, python-format
@@ -14454,9 +14602,6 @@ msgstr ""
 #| msgid "Manage your translations"
 msgid "Manage your subscription"
 msgstr "Tərcümələrinizi idarə edin"
-
-msgid "Backup service credentials"
-msgstr ""
 
 #, fuzzy
 #| msgid "Failures"
@@ -15772,6 +15917,17 @@ msgstr "Açıqlama"
 msgid "Labeled source strings"
 msgstr "Qaynaq sətir:"
 
+#, fuzzy, python-format
+#| msgid "This site is built using following projects:"
+msgid "This will permanently delete the label “%(name)s”."
+msgstr "Aşağıdakı layihələr istifadə edilərək bu sayt yaradılmışdır:"
+
+#, python-format
+msgid "The label will be removed from %(count)s string."
+msgid_plural "The label will be removed from %(count)s strings."
+msgstr[0] ""
+msgstr[1] ""
+
 #, fuzzy
 #| msgid "Used languages"
 msgid "Add label"
@@ -16000,6 +16156,11 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Image widgets"
+msgid "Image text match"
+msgstr "Rəsm vidcetləri"
+
+#, fuzzy
 #| msgid "Protected"
 msgid "Selected"
 msgstr "Qorunur"
@@ -16223,6 +16384,11 @@ msgid_plural ""
 "The translation was automatically locked due to the following alerts:"
 msgstr[0] "Bu tərcümə hal-hazırda yenilənmələr üçün kilitlidir!"
 msgstr[1] "Bu tərcümə hal-hazırda yenilənmələr üçün kilitlidir!"
+
+#, fuzzy
+#| msgid "Source string location"
+msgid "More actions"
+msgstr "Qaynaq sətirin yeri"
 
 #, fuzzy
 #| msgid "Search filter"
@@ -16725,21 +16891,36 @@ msgctxt "Change metadata tooltip"
 msgid "IP address recorded for this change."
 msgstr "Depo əməliyyatı"
 
+#, fuzzy
+#| msgid "Translation is currently not locked."
+msgid "This translation is locked."
+msgstr "Tərcümə hal-hazırda kilidlidir."
+
+#, fuzzy
+#| msgid "languages"
+msgid "View full change"
+msgstr "dillər"
+
+#, fuzzy
+#| msgid "languages"
+msgid "View change"
+msgstr "dillər"
+
+#, fuzzy
+#| msgid "Internal Server Error"
+msgid "Open related item"
+msgstr "Daxili Server Xətası"
+
 msgid "Revert"
 msgstr "Geri qaytar"
-
-msgid "Block user"
-msgstr ""
 
 #, fuzzy
 #| msgid "Action"
 msgid "View notification"
 msgstr "Fəaliyyət"
 
-#, fuzzy
-#| msgid "languages"
-msgid "View full change"
-msgstr "dillər"
+msgid "Block user"
+msgstr ""
 
 #, fuzzy
 #| msgid "No matching activity has been found."
@@ -17323,6 +17504,12 @@ msgid_plural "%(number)s characters"
 msgstr[0] "Dokumentasiya"
 msgstr[1] "Dokumentasiya"
 
+msgid "Vote for"
+msgstr ""
+
+msgid "Vote against"
+msgstr ""
+
 msgid "Suggestion added"
 msgstr "Təklif əlavə olundu"
 
@@ -17334,34 +17521,6 @@ msgid_plural "%(count)s votes"
 msgstr[0] ", %(count)s səs"
 msgstr[1] ", %(count)s səs"
 
-msgid "Vote for"
-msgstr ""
-
-msgid "Vote against"
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Strings with suggestions"
-msgid "Accept all suggestions from %(username)s in %(translation)s"
-msgstr "Təklifləri olan sətirlər"
-
-msgid "Accept"
-msgstr "Qəbul et"
-
-msgid "Accept and approve"
-msgstr ""
-
-msgid "Accept and edit"
-msgstr ""
-
-msgid "Rejection reason"
-msgstr ""
-
-#, fuzzy
-#| msgid "Invalid suggestion!"
-msgid "Reject suggestion"
-msgstr "Yanlış(invalid) təklif!"
-
 #, fuzzy
 #| msgid "Browse changes"
 msgid "Suggested change:"
@@ -17372,6 +17531,30 @@ msgstr "Dəyişikliklərə göz at"
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Uğursuz yoxlamalar"
+
+msgid "Accept"
+msgstr "Qəbul et"
+
+msgid "Accept and approve"
+msgstr ""
+
+msgid "Accept and edit"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Strings with suggestions"
+msgid "Accept all suggestions from %(username)s in %(translation)s"
+msgstr "Təklifləri olan sətirlər"
+
+#, fuzzy
+#| msgid "Translation notifications"
+msgid "Rejection reason (optional)"
+msgstr "Tərcümə Bildirişləri"
+
+#, fuzzy
+#| msgid "Invalid suggestion!"
+msgid "Reject suggestion"
+msgstr "Yanlış(invalid) təklif!"
 
 msgid "Using Weblate in your organization?"
 msgstr ""
@@ -17435,6 +17618,11 @@ msgstr ""
 #| msgid "Source string age"
 msgid "The source string cannot be edited."
 msgstr "Qaynaq sətir yaşı"
+
+#, fuzzy
+#| msgid "translated"
+msgid "Untranslatable term"
+msgstr "tərcümə edildi"
 
 msgid ""
 "Uploading translations at this level is not supported. Open an individual "
@@ -18644,19 +18832,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, fuzzy
-#| msgid "Created new SSH key."
-msgid "Create"
-msgstr "Yeni SSH açarı yaradıldı."
-
-#, fuzzy
 #| msgid "Your personal API key:"
 msgid "Personal API key"
 msgstr "Sizin şəxsi API açarınız:"
 
 msgid "This is your personal API key, do not share it with anybody else."
-msgstr ""
-
-msgid "Error while loading form:"
 msgstr ""
 
 #, fuzzy
@@ -18692,9 +18872,13 @@ msgid "Public access on import"
 msgstr ""
 
 msgid ""
+"If the selected workspace's billing plan requires public content, this "
+"project will be publicly accessible after import."
+msgstr ""
+
+msgid ""
 "If the selected workspace's billing plan requires public content, the "
-"project and the following restricted components will be publicly accessible "
-"after import:"
+"following restricted components will be publicly accessible after import:"
 msgstr ""
 
 #, fuzzy
@@ -18806,6 +18990,16 @@ msgstr "Dəyişikliklər"
 #| msgid "Add as other translation"
 msgid "Add alternative translation"
 msgstr "Digər tərcümə olaraq əlavə et"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Delete this string in this language"
+msgstr "Qaynaq sətirlərində axtar"
+
+#, fuzzy
+#| msgid "Translation is now open for translation updates."
+msgid "Delete this string in all languages"
+msgstr "Tərcümə artıq tərcümə yenilikləri üçün açıqdır."
 
 msgid "Save and continue"
 msgstr ""
@@ -18941,8 +19135,10 @@ msgstr "Bu tərcüməni istifadə et"
 msgid "No matching machine translations found."
 msgstr "Uyğun gələn sətirlər yoxdur!"
 
-msgid "Delete entry"
-msgstr "Qeydi silin"
+#, fuzzy
+#| msgid "Your translations"
+msgid "Delete translation memory entry"
+msgstr "Tərcümələriniz"
 
 #, fuzzy
 #| msgid "Source"
@@ -21383,6 +21579,9 @@ msgstr "Tərcümələriniz"
 msgid "Screenshot image is missing."
 msgstr "Ekran görüntüsü konteksti"
 
+msgid "The project backup JSON exceeds the memory limit."
+msgstr ""
+
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr ""
 
@@ -21521,6 +21720,12 @@ msgstr "Başlanğıc tarixi"
 
 #, python-format
 msgid ""
+"Project access changed from %(original)s to %(current)s because the target "
+"workspace's billing plan requires public content."
+msgstr ""
+
+#, python-format
+msgid ""
 "Component %(component)s was skipped because its linked repository is "
 "unavailable."
 msgstr ""
@@ -21547,6 +21752,10 @@ msgstr ""
 msgid ""
 "Authorship for %(username)s was skipped because the local account conflicts "
 "with the internal bot definition."
+msgstr ""
+
+#, python-format
+msgid "Team %(team)s was skipped because none of its components were restored."
 msgstr ""
 
 #, python-format
@@ -21582,10 +21791,16 @@ msgid ""
 "preview."
 msgstr ""
 
+msgid "You cannot use GitHub App installations in this workspace."
+msgstr ""
+
 #, fuzzy
 #| msgid "All repositories were updated."
 msgid "The project repository directory already exists."
 msgstr "Bütün hovuzlar yeniləndi."
+
+msgid "The repositories in this backup changed after import was authorized."
+msgstr ""
 
 #, fuzzy
 #| msgid "Your translations"
@@ -21749,6 +21964,9 @@ msgstr "Digər Komponentlər"
 #| msgid "Other components"
 msgid "Original component"
 msgstr "Digər Komponentlər"
+
+msgid "Rejection reason"
+msgstr ""
 
 #, fuzzy
 #| msgid "Your translations"
@@ -23119,11 +23337,6 @@ msgstr "Tərcümələrinizi idarə edin"
 msgid "Mark this option for translations that should not be used."
 msgstr "Layihə artıq tərcümə yenilikləri üçün açıqdır."
 
-#, fuzzy
-#| msgid "translated"
-msgid "Untranslatable term"
-msgstr "tərcümə edildi"
-
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
@@ -23350,9 +23563,6 @@ msgstr "İzlənilən layiəhlər"
 #| msgid "Translation file"
 msgid "A saved search with this name already exists."
 msgstr "Tərcümə faylı"
-
-msgid "Expiry cannot be in the past."
-msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Manage glossary"
@@ -23754,6 +23964,11 @@ msgstr ""
 
 msgid "Parent category has to be different!"
 msgstr ""
+
+#, fuzzy
+#| msgid "Chosen translation already exists in this project!"
+msgid "Repository path for this category is not valid."
+msgstr "Seçilən tərcümə bu layihədə onsuzda var!"
 
 #, fuzzy
 #| msgid "Chosen translation already exists in this project!"
@@ -24448,6 +24663,11 @@ msgstr ""
 "istifadə edin."
 
 #, fuzzy
+#| msgid "Chosen translation already exists in this project!"
+msgid "Repository path for this component is not valid."
+msgstr "Seçilən tərcümə bu layihədə onsuzda var!"
+
+#, fuzzy
 #| msgid "The mask did not match any files!"
 msgid "The file mask did not match any files."
 msgstr "Maska hər hansı bir faylla uyğun gəlmədi!"
@@ -25081,6 +25301,21 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Failed to save translation!"
+msgid "Could not add the translation to %(language)s: %(reason)s"
+msgstr "Tərcüməni yaddaşa vermə uğursuz oldu!"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "İcazə verilmədi"
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to edit string flags."
+msgstr "Təklifləri qəbul etmək üçün hüququnuz yoxdur!"
+
+#, fuzzy, python-format
+#| msgid "Failed to save translation!"
 msgid "Could not parse translation file: %s"
 msgstr "Tərcüməni yaddaşa vermə uğursuz oldu!"
 
@@ -25126,6 +25361,11 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -25179,14 +25419,24 @@ msgid "Mark as read-only for all languages"
 msgstr "Dəyişikliklərə göz at"
 
 #, fuzzy
-#| msgid "Add as other translation"
-msgid "Mark as forbidden translation"
-msgstr "Digər tərcümə olaraq əlavə et"
+#| msgid "Browse changes"
+msgid "Mark as forbidden for all languages"
+msgstr "Dəyişikliklərə göz at"
+
+#, fuzzy
+#| msgid "Translation is currently not locked."
+msgid "Mark this translation as forbidden"
+msgstr "Tərcümə hal-hazırda kilidlidir."
 
 #, fuzzy
 #| msgid "Base file for new translations"
-msgid "Unmark as forbidden translation"
+msgid "Unmark as forbidden for all languages"
 msgstr "Yeni tərcümələr üçün baza faylı"
+
+#, fuzzy
+#| msgid "Translation is currently not locked."
+msgid "Unmark this translation as forbidden"
+msgstr "Tərcümə hal-hazırda kilidlidir."
 
 #, fuzzy
 #| msgid "Browse changes"
@@ -25235,6 +25485,9 @@ msgstr "Bütün alt layihələr"
 #| msgid "Source change"
 msgid "Source languages cannot form a cycle."
 msgstr "Qaynaq fərqi"
+
+msgid "Invalid file path during repository recovery."
+msgstr ""
 
 #, fuzzy
 #| msgid "Commit pending changes"
@@ -25441,6 +25694,30 @@ msgstr ""
 msgid "Priority: Very low"
 msgstr ""
 
+#, fuzzy, python-format
+#| msgid "%(count)s hour ago"
+#| msgid_plural "%(count)s hours ago"
+msgid "%(count)s hour"
+msgid_plural "%(count)s hours"
+msgstr[0] "%(count)s saat əvvəl"
+msgstr[1] "%(count)s saat əvvəl"
+
+#, fuzzy, python-format
+#| msgid "%(count)s minute ago"
+#| msgid_plural "%(count)s minutes ago"
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "%(count)s dəqiqə əvvəl"
+msgstr[1] "%(count)s dəqiqə əvvəl"
+
+#, fuzzy, python-format
+#| msgid "%(count)s second ago"
+#| msgid_plural "%(count)s seconds ago"
+msgid "%(count)s second"
+msgid_plural "%(count)s seconds"
+msgstr[0] "%(count)s saniyə əvvəl"
+msgstr[1] "%(count)s saniyə əvvəl"
+
 #, fuzzy
 #| msgid "Translation reverted"
 msgid "Translated without any problems"
@@ -25468,11 +25745,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Translation is currently not locked."
 msgid "Fix this component to clear its diagnostics."
-msgstr "Tərcümə hal-hazırda kilidlidir."
-
-#, fuzzy
-#| msgid "Translation is currently not locked."
-msgid "This translation is locked."
 msgstr "Tərcümə hal-hazırda kilidlidir."
 
 #, fuzzy
@@ -27220,11 +27492,6 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
-#, fuzzy
-#| msgid "Comments"
-msgid "Regular expression is too complex."
-msgstr "Şərhlər"
-
 msgid "Search query is too complex."
 msgstr ""
 
@@ -27422,9 +27689,6 @@ msgid ""
 "range 0..{max}."
 msgstr ""
 
-msgid "The filename can not contain reference to a parent directory."
-msgstr ""
-
 msgid "The filename can not be an absolute path."
 msgstr ""
 
@@ -27612,6 +27876,11 @@ msgstr "Bütün hovuzlar yeniləndi."
 msgid "The local repository checkout is invalid."
 msgstr "Tərcümə artıq sizin üçün kilidlidir."
 
+msgid ""
+"The local repository directory already exists, but its Git history could not "
+"be read. Retry the operation or recover the checkout if the problem persists."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Details"
 msgid "%(detail)s"
@@ -27683,6 +27952,12 @@ msgstr ""
 #, python-format
 msgid "No Weblate GitHub app installation available for %(hostname)s"
 msgstr ""
+
+#, fuzzy
+#| msgid "there has been a merge failure on %(subproject)s at %(site_title)s."
+msgid "The Git push destination does not match the GitHub App repository."
+msgstr ""
+"%(site_title)s saytında %(subproject)s layihəsini birləşdirmək uğursuz oldu."
 
 #, fuzzy, python-format
 #| msgid "Error in parameter %(field)s: %(error)s"
@@ -28003,9 +28278,6 @@ msgstr ""
 msgid "This will push changes to the upstream Git repository."
 msgstr ""
 "%(site_title)s saytında %(subproject)s layihəsini birləşdirmək uğursuz oldu."
-
-msgid "Invalid file path during repository recovery."
-msgstr ""
 
 #, fuzzy
 #| msgid "Repository operation"
@@ -28554,6 +28826,9 @@ msgstr ""
 msgid "Some components in this preview are no longer eligible for migration."
 msgstr ""
 
+msgid "Submit the registration again after verification."
+msgstr ""
+
 #, fuzzy
 #| msgid "Enter a valid e-mail address."
 msgid "Enter a valid GitHub App name and host."
@@ -28563,6 +28838,9 @@ msgstr "Etibarlı e-mail ünvanı daxil edin."
 msgid ""
 "A Weblate GitHub App is already registered for %(hostname)s. Remove it "
 "before registering another one."
+msgstr ""
+
+msgid "Start the registration again after verification."
 msgstr ""
 
 #, fuzzy
@@ -28589,6 +28867,14 @@ msgid "Weblate GitHub App registered. You can now connect a GitHub account."
 msgstr ""
 
 msgid "Weblate GitHub App credentials updated."
+msgstr ""
+
+msgid "The built-in Users team can act on public projects."
+msgstr ""
+
+msgid ""
+"The token is removed after the expiry, the same as deleting it from the "
+"management interface."
 msgstr ""
 
 msgid "Activation token"
@@ -28707,6 +28993,12 @@ msgstr "Şifrə"
 
 msgid ""
 "Specify both column numbers, or leave both blank for automatic detection."
+msgstr ""
+
+msgid "At least one team is required for a site-wide token."
+msgstr ""
+
+msgid "Submit the form again after verification."
 msgstr ""
 
 #, fuzzy
@@ -29131,6 +29423,18 @@ msgid "Could not dismiss the configuration error!"
 msgstr "Konfiqurasiya xətaları"
 
 #, fuzzy
+#| msgid "Message you wanted to translate is no longer available!"
+msgid ""
+"The API token was revoked, but the account could not be removed. Please try "
+"again."
+msgstr "Tərcümə etmək istədiyin mesaj artıq mövcüd deyil!"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Site-wide API token has been removed."
+msgstr "Hesabınız silindi."
+
+#, fuzzy
 #| msgid "Subproject to use"
 msgid "Workspace created."
 msgstr "İstifadə üçün alt layihə"
@@ -29211,6 +29515,19 @@ msgstr ""
 #| msgid "Your account has been removed."
 msgid "The workspace has been removed."
 msgstr "Hesabınız silindi."
+
+#~ msgid "Delete entry"
+#~ msgstr "Qeydi silin"
+
+#, fuzzy
+#~| msgid "Add as other translation"
+#~ msgid "Mark as forbidden translation"
+#~ msgstr "Digər tərcümə olaraq əlavə et"
+
+#, fuzzy
+#~| msgid "Base file for new translations"
+#~ msgid "Unmark as forbidden translation"
+#~ msgstr "Yeni tərcümələr üçün baza faylı"
 
 #, fuzzy
 #~| msgid "Commit pending changes"
@@ -29946,29 +30263,11 @@ msgstr "Hesabınız silindi."
 #~ msgid "a second ago"
 #~ msgstr "bir saniyə əvvəl"
 
-#, python-format
-#~ msgid "%(count)s second ago"
-#~ msgid_plural "%(count)s seconds ago"
-#~ msgstr[0] "%(count)s saniyə əvvəl"
-#~ msgstr[1] "%(count)s saniyə əvvəl"
-
 #~ msgid "a minute ago"
 #~ msgstr "bir dəqiqə əvvəl"
 
-#, python-format
-#~ msgid "%(count)s minute ago"
-#~ msgid_plural "%(count)s minutes ago"
-#~ msgstr[0] "%(count)s dəqiqə əvvəl"
-#~ msgstr[1] "%(count)s dəqiqə əvvəl"
-
 #~ msgid "an hour ago"
 #~ msgstr "bir saat əvvəl"
-
-#, python-format
-#~ msgid "%(count)s hour ago"
-#~ msgid_plural "%(count)s hours ago"
-#~ msgstr[0] "%(count)s saat əvvəl"
-#~ msgstr[1] "%(count)s saat əvvəl"
 
 #~ msgid "a year from now"
 #~ msgstr "bundan sonra bir il"
