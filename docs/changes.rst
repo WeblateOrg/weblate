@@ -1,9 +1,7 @@
 Weblate 2026.12.1
 -----------------
 
-*Not yet released.*
-
-.. rubric:: New features
+*Released on December 4th 2026.*
 
 .. rubric:: Improvements
 
@@ -73,8 +71,6 @@ Weblate 2026.12.1
 * Fixed :ref:`Bitbucket Cloud pull request creation <code-hosting-bitbucket-cloud-pull-requests>` for repositories using ``ssh.bitbucket.org``.
 * Preserved the selected project when creating a component from a :ref:`connected GitHub repository <code-hosting-github-repositories>`.
 * Fixed the :ref:`C format check <check-c-format>` reading ``%lld`` as ``%ll`` followed by ``d``.
-
-.. rubric:: Compatibility
 
 .. rubric:: Upgrading
 
