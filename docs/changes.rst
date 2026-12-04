@@ -63,6 +63,7 @@ Weblate 2026.12.1
 * Invalidated unfinished password resets after a later password change or account lock.
 * Used the add-on identity for machine translation lookups triggered by the :ref:`automatic translation add-on <addon-weblate.autotranslate.autotranslate>`, preventing reuse of the change author's personal memory or private project translations.
 * Prevented :ref:`automation conditions <automation-workflows>` from probing server paths through time zone arguments.
+* Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
 .. rubric:: Bug fixes
 
