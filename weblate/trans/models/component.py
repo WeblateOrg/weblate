@@ -231,7 +231,7 @@ from weblate.vcs.git import (
 )
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.vcs.params import VCS_PARAMS, CreateMergeRequest
-from weblate.vcs.ssh import add_host_key
+from weblate.vcs.ssh import add_host_key, has_host_key, resolve_ssh_connection
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Generator, Iterable
@@ -3154,21 +3154,47 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 return
             if target is None or target.scheme != "ssh":
                 return
+            if target.requires_pinning:
+                hostname, port, host_key_alias = target.hostname, target.port, None
+            else:
+                try:
+                    connection = resolve_ssh_connection(
+                        target.hostname, target.ssh_username, target.ssh_explicit_port
+                    )
+                except ValidationError as error:
+                    self.log_info(
+                        "could not resolve SSH host key destination: %s",
+                        "; ".join(error.messages),
+                        sensitive=True,
+                        public_message="could not resolve SSH host key destination",
+                    )
+                    return
+                hostname, port, host_key_alias = (
+                    connection.hostname,
+                    connection.port,
+                    connection.host_key_alias,
+                )
+            if has_host_key(hostname, port, host_key_alias):
+                self.log_info(
+                    "not adding SSH host key for already known host",
+                )
+                return
             self.log_info(
                 "adding SSH host key for %s:%s",
-                target.hostname,
-                target.port,
+                hostname,
+                port,
                 sensitive=True,
                 public_message="adding SSH host key",
             )
             add_host_key(
                 None,
-                target.hostname,
-                target.port,
+                hostname,
+                port,
                 restrict_private=target.requires_pinning,
                 validated_addresses=(
                     target.addresses if target.requires_pinning else None
                 ),
+                **({"host_key_alias": host_key_alias} if host_key_alias else {}),
             )
 
         add(self.repo)

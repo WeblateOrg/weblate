@@ -4857,6 +4857,130 @@ class LinkedResetDiskStateTest(ComponentTestCase):
 
 
 class ComponentHostKeyHandlingTest(SimpleTestCase):
+    def test_non_pinned_host_uses_openssh_alias_for_key_lookup(self) -> None:
+        repository = Mock(
+            validate_remote_url=Mock(
+                return_value=SimpleNamespace(
+                    scheme="ssh",
+                    hostname="alias.example",
+                    port=22,
+                    ssh_username="git",
+                    ssh_explicit_port=None,
+                    requires_pinning=False,
+                )
+            )
+        )
+        component = SimpleNamespace(
+            repository=repository,
+            repo="git@alias.example:repo.git",
+            push="",
+            log_info=Mock(),
+        )
+        connection = SimpleNamespace(
+            hostname="real.example", port=2222, host_key_alias="host-key-alias"
+        )
+        with (
+            patch(
+                "weblate.trans.models.component.resolve_ssh_connection",
+                return_value=connection,
+            ),
+            patch(
+                "weblate.trans.models.component.has_host_key", return_value=False
+            ) as has_host_key,
+            patch("weblate.trans.models.component.add_host_key") as add_host_key,
+        ):
+            Component.add_ssh_host_key(component)  # type: ignore[arg-type]
+
+        has_host_key.assert_called_once_with("real.example", 2222, "host-key-alias")
+        add_host_key.assert_called_once_with(
+            None,
+            "real.example",
+            2222,
+            host_key_alias="host-key-alias",
+            restrict_private=False,
+            validated_addresses=None,
+        )
+
+    def test_existing_push_host_is_not_rescanned_for_new_repository_host(self) -> None:
+        repository = Mock()
+        repository.validate_remote_url.side_effect = [
+            SimpleNamespace(
+                scheme="ssh",
+                hostname="new.example",
+                port=22,
+                addresses=("192.0.2.1",),
+                requires_pinning=True,
+            ),
+            SimpleNamespace(
+                scheme="ssh",
+                hostname="pinned.example",
+                port=22,
+                addresses=("192.0.2.2",),
+                requires_pinning=True,
+            ),
+        ]
+        component = SimpleNamespace(
+            repository=repository,
+            repo="git@new.example:repo.git",
+            push="git@pinned.example:repo.git",
+            log_info=Mock(),
+        )
+        with (
+            patch(
+                "weblate.trans.models.component.has_host_key",
+                side_effect=[False, True],
+            ) as has_host_key,
+            patch("weblate.trans.models.component.add_host_key") as add_host_key,
+        ):
+            Component.add_ssh_host_key(component)  # type: ignore[arg-type]
+
+        self.assertEqual(
+            has_host_key.call_args_list,
+            [call("new.example", 22, None), call("pinned.example", 22, None)],
+        )
+        add_host_key.assert_called_once_with(
+            None,
+            "new.example",
+            22,
+            restrict_private=True,
+            validated_addresses=("192.0.2.1",),
+        )
+
+    def test_ssh_destination_error_logs_sensitive_detail(self) -> None:
+        repository = Mock(
+            validate_remote_url=Mock(
+                return_value=SimpleNamespace(
+                    scheme="ssh",
+                    hostname="alias.example",
+                    ssh_username="git",
+                    ssh_explicit_port=None,
+                    requires_pinning=False,
+                )
+            )
+        )
+        component = SimpleNamespace(
+            repository=repository,
+            repo="git@alias.example:repo.git",
+            push="",
+            log_info=Mock(),
+        )
+        with (
+            patch(
+                "weblate.trans.models.component.resolve_ssh_connection",
+                side_effect=ValidationError("Invalid SSH configuration"),
+            ),
+            patch("weblate.trans.models.component.add_host_key") as add_host_key,
+        ):
+            Component.add_ssh_host_key(component)  # type: ignore[arg-type]
+
+        component.log_info.assert_any_call(
+            "could not resolve SSH host key destination: %s",
+            "Invalid SSH configuration",
+            sensitive=True,
+            public_message="could not resolve SSH host key destination",
+        )
+        add_host_key.assert_not_called()
+
     def test_add_host_key_skips_invalid_remote(self) -> None:
         repository = Mock(
             validate_remote_url=Mock(
