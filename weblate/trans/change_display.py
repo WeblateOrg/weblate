@@ -760,9 +760,15 @@ class ShowChangeContent(BaseChangeHistoryContext):
             translation_language_badges.append(gettext("Previous translation"))
         if change.show_unit_state():
             state = change.get_state_display()
-            translation_language_badges.append(
-                gettext("State: %(state)s") % {"state": state}
-            )
+            if old_state := change.get_old_state_display():
+                translation_language_badges.append(
+                    gettext("State: %(old_state)s → %(state)s")
+                    % {"old_state": old_state, "state": state}
+                )
+            else:
+                translation_language_badges.append(
+                    gettext("State: %(state)s") % {"state": state}
+                )
 
         self.fields.append(
             self.make_field(

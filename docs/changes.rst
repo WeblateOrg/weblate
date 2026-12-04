@@ -8,6 +8,7 @@ Weblate 2026.12.2
 .. rubric:: Improvements
 
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
+* Showed the previous string state in :ref:`translation history <translation-history>` when a change altered it.
 
 .. rubric:: Security fixes
 
