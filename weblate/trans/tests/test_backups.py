@@ -3395,19 +3395,50 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         backup = ProjectBackup()
         backup.backup_project(self.project)
         language_count = Language.objects.count()
+        restore = ProjectBackup(backup.filename)
 
-        with patch.object(
-            Language.objects,
-            "auto_get_or_create",
-            wraps=Language.objects.auto_get_or_create,
-        ) as resolver:
-            ProjectBackup(backup.filename).validate()
+        with (
+            patch.object(
+                Language.objects,
+                "build_fuzzy_get_cache",
+                wraps=Language.objects.build_fuzzy_get_cache,
+            ) as build_cache,
+            patch.object(
+                Language.objects, "auto_create", wraps=Language.objects.auto_create
+            ) as create,
+        ):
+            restore.validate()
+            restore.validate()
 
-        self.assertGreater(resolver.call_count, 0)
+        self.assertEqual(build_cache.call_count, 2)
         self.assertTrue(
-            all(call.kwargs.get("create") is False for call in resolver.call_args_list)
+            all(call.kwargs.get("create") is False for call in create.call_args_list)
         )
         self.assertEqual(Language.objects.count(), language_count)
+
+    def test_validation_language_lookups_use_one_query(self) -> None:
+        backup = ProjectBackup()
+        with self.assertNumQueries(1):
+            for index in range(100):
+                self.assertEqual(
+                    backup.validate_language("en", f"teams[0].languages[{index}]").code,
+                    "en",
+                )
+                self.assertEqual(
+                    backup.validate_language(
+                        f"qq_Z{index:04}", f"teams[0].languages[{index + 100}]"
+                    ).code,
+                    f"qq_Z{index:04}",
+                )
+
+    def test_validation_language_errors_preserve_each_archive_path(self) -> None:
+        backup = ProjectBackup()
+        for path in ("teams[0].languages[0]", "teams[0].languages[1]"):
+            with self.assertRaises(ValidationError) as error:
+                backup.validate_language("bad!", path, file_code=True)
+            self.assertEqual(set(error.exception.message_dict), {path})
+        self.assertIsNotNone(backup.validation_languages_cache)
+        self.assertEqual(backup.validated_languages, {})
 
     def test_restore_file_language_alias(self) -> None:
         cases = (
@@ -3449,10 +3480,10 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
 
     def test_restore_bounds_raw_file_language_before_resolution(self) -> None:
         with (
-            patch.object(Language.objects, "auto_get_or_create") as resolve,
+            patch.object(Language.objects, "fuzzy_get") as resolve,
             self.assertRaises(ValidationError) as error,
         ):
-            ProjectBackup.validate_language(
+            ProjectBackup().validate_language(
                 "!" * 10000 + "en", "translations[0].language_code", file_code=True
             )
         resolve.assert_not_called()
