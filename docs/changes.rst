@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Avoided repeated TMX context scans when importing translation memory.
 
 .. rubric:: Bug fixes
 

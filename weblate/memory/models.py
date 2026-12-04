@@ -884,6 +884,10 @@ class MemoryManager(models.Manager["Memory"]):
                 # Skip if source language is not present
                 continue
 
+            if not translations:
+                continue
+            # The context lookup scans all properties of this TMX unit.
+            context = unit.getcontext()
             for lang, text in translations.items():
                 entries.append(
                     Memory(
@@ -894,7 +898,7 @@ class MemoryManager(models.Manager["Memory"]):
                         source=source,
                         target=text,
                         origin=origin,
-                        context=unit.getcontext(),
+                        context=context,
                         status=status,
                     )
                 )
