@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
 
 .. rubric:: Bug fixes
 

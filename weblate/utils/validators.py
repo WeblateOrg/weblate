@@ -77,6 +77,13 @@ PLURAL_FORMULA_NUMBER_RE = re.compile(r"\d+")
 # writer. In particular, urllib silently removes CR and LF while parsing,
 # which would otherwise validate a different value than the one persisted.
 UNSAFE_REPOSITORY_URL_CHARS_RE = re.compile(r"[\r\n\x00]")
+# Git treats a repository as a URL only if it starts like this, anything else
+# with a colon is scp-like syntax. It percent-decodes URLs it handles on its own
+# before looking for the host, leaving %00 as is, and reads the port number
+# using strtol().
+GIT_URL_SCHEME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+.-]*://")
+GIT_URL_ESCAPE_RE = re.compile(r"%(?!00)([0-9A-Fa-f]{2})")
+GIT_PORT_RE = re.compile(r"[\t\n\v\f\r ]*(?:\+?0*([0-9]{1,5})|-0+)")
 
 ALLOWED_IMAGES = {"image/jpeg", "image/png", "image/apng", "image/gif", "image/webp"}
 PIL_FORMATS = ["png", "jpeg", "webp", "gif"]
@@ -967,6 +974,63 @@ def _is_local_repository_path(url: str) -> bool:
     )
 
 
+def _git_host_end(remote: str) -> int:
+    """Return where Git starts looking for the end of the host, see host_end()."""
+    start = remote.find("@[") + 1
+    if remote.startswith("[", start):
+        return max(remote.find("]", start), 0)
+    return 0
+
+
+def _split_git_remote(remote: str, separator: str) -> tuple[str, str | None]:
+    """Split a remote into the host part and path the way Git does."""
+    position = remote.find(separator, _git_host_end(remote))
+    if position < 0:
+        return remote, None
+    return remote[:position], remote[position + 1 :]
+
+
+def _parse_git_port(value: str) -> int | None:
+    """Parse a port number the way Git does."""
+    match = GIT_PORT_RE.fullmatch(value)
+    if match is None:
+        return None
+    port = int(match[1] or 0)
+    return port if port < 65536 else None
+
+
+def _get_git_remote_host(url: str) -> tuple[str, int | None]:
+    """
+    Return the host and port Git and OpenSSH connect to for a repository URL.
+
+    Git does not parse the URLs it handles on its own as urllib does. It
+    percent-decodes the URL first, ends the host only at the path separator,
+    and accepts a bracketed host anywhere after a user name. This mirrors
+    parse_connect_url(), get_host_and_port() and get_port() from its connect.c.
+    """
+    if GIT_URL_SCHEME_RE.match(url):
+        url = GIT_URL_ESCAPE_RE.sub(lambda match: chr(int(match[1], 16)), url)
+        authority = _split_git_remote(url.partition("://")[2], "/")[0]
+    else:
+        authority = _split_git_remote(url, ":")[0]
+
+    host = authority
+    port = None
+    if end := _git_host_end(authority):
+        # Brackets are removed and anything between them and the port is ignored
+        start = authority.find("@[") + 1
+        host = authority[:start] + authority[start + 1 : end]
+        port = _parse_git_port(authority[end + 1 :].partition(":")[2])
+    if port is None:
+        name, colon, value = host.partition(":")
+        port = _parse_git_port(value)
+        if port is not None or (colon and not value and not end):
+            host = name
+
+    # OpenSSH takes the user name up to the last @
+    return host.rpartition("@")[2].lower(), port
+
+
 def _parse_repository_url(
     url: str, *, allow_scp_style: bool
 ) -> tuple[str, ParseResult, bool] | None:
@@ -985,7 +1049,11 @@ def _parse_repository_url(
     if not allow_scp_style:
         raise ValidationError(gettext("Could not parse URL."), code="url_parse_invalid")
 
-    normalized_url = f"ssh://{url}"
+    # Git ends the host at the colon, anything after that is a path
+    authority, path = _split_git_remote(url, ":")
+    if path is None:
+        raise ValidationError(gettext("Could not parse URL."), code="url_parse_invalid")
+    normalized_url = f"ssh://{authority}/{path}"
     try:
         return normalized_url, urlparse(normalized_url), True
     except ValueError as error:
@@ -1090,6 +1158,17 @@ def resolve_repo_url(
             code="url_parse_failed",
             params={"error": str(error)},
         ) from error
+
+    # Git hands HTTP URLs over to curl, but parses the other ones on its own.
+    # The host policy is applied to the host parsed above, so Git has to
+    # connect to the very same one.
+    if parsed.scheme not in {"http", "https"}:
+        git_host = _get_git_remote_host(url)
+        if git_host != (hostname.lower(), explicit_port):
+            raise ValidationError(
+                gettext("Could not parse URL."), code="url_parse_invalid"
+            )
+
     port = explicit_port
     if port is None:
         port = {"http": 80, "https": 443, "ssh": 22}.get(parsed.scheme)
