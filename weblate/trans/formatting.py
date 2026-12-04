@@ -853,7 +853,7 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
     elif isinstance(path_object, Project):
         workspace = path_object.workspace
         if workspace is not None:
-            yield with_url(workspace.name, workspace.get_absolute_url())
+            yield with_url(str(workspace), workspace.get_absolute_url())
         yield with_url(path_object.name)
     elif isinstance(path_object, WorkspaceLanguage):
         yield from get_breadcrumbs(
@@ -861,7 +861,7 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
         )
         yield with_url(path_object.language)
     elif isinstance(path_object, Workspace):
-        yield with_url(path_object.name)
+        yield with_url(str(path_object))
     elif isinstance(path_object, Language):
         yield with_url(gettext("Languages"), url=reverse("languages"))
         yield with_url(path_object)
