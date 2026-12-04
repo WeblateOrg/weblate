@@ -85,6 +85,7 @@ Weblate 2026.12.2
 * Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations.
 * Prevented concurrent :ref:`category <category>` moves from creating a parent cycle.
 * Rejected chained :ref:`repository links <component-links>` and blocked repository operations on existing chains.
+* Matched e-mail addresses to their account owner when adding users to projects or teams, and kept member controls bound to user names.
 
 .. rubric:: Bug fixes
 

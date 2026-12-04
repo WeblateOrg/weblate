@@ -2039,6 +2039,7 @@ class UserContributionCleanupForm(UserManageForm):
 
 
 class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
+    user_selected = forms.CharField(required=False, widget=forms.HiddenInput)
     make_admin = forms.BooleanField(
         required=False,
         initial=False,
@@ -2050,6 +2051,16 @@ class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
     def __init__(self, *args, team: Group | None = None, **kwargs) -> None:
         self.team = team
         super().__init__(*args, **kwargs)
+        # The typed add form accepts a verified e-mail. Inline administration
+        # controls post an existing member's user name, including names with @.
+        user_field = cast("UserField", self.fields["user"])
+        user_field.allow_email = (
+            self.data.get("add_user") != "1" and self.data.get("user_selected") != "1"
+        )
+        if user_field.allow_email:
+            user_field.help_text = gettext_lazy(
+                "Please type in an existing Weblate account name or e-mail address."
+            )
         limit_field = self.fields["limit_languages"]
         if team and team.defining_project_id:
             project = team.defining_project
@@ -2091,9 +2102,8 @@ class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
 class UserBlockForm(UserContributionCleanupForm):
     user = UserField(
         label=gettext_lazy("User to block"),
-        help_text=gettext_lazy(
-            "Please type in an existing Weblate account name or e-mail address."
-        ),
+        allow_email=False,
+        help_text=gettext_lazy("Please type in an existing Weblate account name."),
     )
     expiry = forms.ChoiceField(
         label=gettext_lazy("Block duration"),
@@ -5236,6 +5246,7 @@ class ChangesForm(forms.Form):
         label=gettext_lazy("Author username"),
         required=False,
         allow_email=False,
+        username_first=True,
         help_text=None,
         widget=forms.TextInput(attrs={"data-contributor-autocomplete": "1"}),
     )
@@ -5243,6 +5254,7 @@ class ChangesForm(forms.Form):
         label=gettext_lazy("Exclude author (username)"),
         required=False,
         allow_email=False,
+        username_first=True,
         help_text=None,
         widget=forms.TextInput(attrs={"data-contributor-autocomplete": "1"}),
     )
@@ -5527,8 +5539,8 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
 
 
 class ProjectFilterForm(forms.Form):
-    owned = UserField(required=False, allow_email=False)
-    watched = UserField(required=False, allow_email=False)
+    owned = UserField(required=False, allow_email=False, username_first=True)
+    watched = UserField(required=False, allow_email=False, username_first=True)
 
     def __init__(self, user: User, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
