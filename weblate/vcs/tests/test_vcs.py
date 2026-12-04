@@ -4346,7 +4346,7 @@ class VCSGiteaTest(VCSGitUpstreamTest):
 
         self.assertEqual(
             self.repo.get_fork_push_url(credentials),
-            "https://test:token@gitea.io/test/test.git",
+            "https://test:token@gitea.io/test/test.git",  # kingfisher:ignore
         )
         logged = "\n".join(captured_logs.output)
         self.assertIn("https://gitea.io/test/test.git", logged)
