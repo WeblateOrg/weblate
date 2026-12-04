@@ -260,7 +260,7 @@ from weblate.trans.views.files import (
     prepare_download_scope,
 )
 from weblate.trans.views.reports import get_report_scope_values, render_report_data
-from weblate.trans.views.settings import locked_for_rename
+from weblate.trans.views.settings import locked_category_settings, locked_for_rename
 from weblate.trans.workspace_move import get_project_move_plan_error
 from weblate.utils.celery import (
     get_task_metadata,
@@ -1290,15 +1290,21 @@ def locked_for_storage_move(
     instance = cast("Project | Category", serializer.instance)
     if not any(field in serializer.validated_data for field in fields):
         if isinstance(instance, Category):
-            with transaction.atomic():
-                serializer.instance = Category.objects.select_for_update(
-                    no_key=True
-                ).get(pk=instance.pk)
+            with locked_category_settings(instance) as locked_instance:
+                serializer.instance = locked_instance
                 yield
             return
         yield
         return
-    with locked_for_rename(instance) as locked_instance:
+    target_project = serializer.validated_data.get("project")
+    target_project_id = (
+        target_project.pk
+        if isinstance(instance, Category) and target_project is not None
+        else None
+    )
+    with locked_for_rename(
+        instance, target_project_id=target_project_id
+    ) as locked_instance:
         # The serializer instance was loaded before waiting for repository locks.
         # Save against the locked instance, which also carries lock handover state.
         instance = cast("Project | Category", locked_instance)
@@ -1309,9 +1315,9 @@ def locked_for_storage_move(
         elif "project" in serializer.validated_data:
             # The target project can also have been renamed while we waited.
             target = serializer.validated_data["project"]
-            serializer.validated_data["project"] = (
-                Project.objects.select_for_update().get(pk=target.pk)
-            )
+            serializer.validated_data["project"] = Project.objects.select_for_update(
+                no_key=True
+            ).get(pk=target.pk)
         if isinstance(instance, Category):
             parent = serializer.validated_data.get("category")
             if parent is not None:
@@ -1320,7 +1326,10 @@ def locked_for_storage_move(
                 )
             # The pre-lock validation may no longer match the current project.
             try:
-                serializer.validate(serializer.validated_data)
+                category_serializer = cast(
+                    "serializers.ModelSerializer[Category]", serializer
+                )
+                category_serializer.validate(category_serializer.validated_data)
             except DjangoValidationError as error:
                 detail = (
                     error.message_dict
@@ -6250,7 +6259,13 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
             self.permission_denied(
                 self.request, "Can not manage categories in this project"
             )
-        serializer.save()
+        try:
+            serializer.save()
+        except DjangoValidationError as error:
+            # The category tree was changed since validating the request
+            raise ValidationError(
+                error.message_dict if hasattr(error, "message_dict") else error.messages
+            ) from error
 
     def perform_update(self, serializer) -> None:
         with locked_for_storage_move(serializer, ("slug", "project", "category")):
@@ -6265,7 +6280,15 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
                 self.permission_denied(
                     self.request, "Can not manage categories in this project"
                 )
-            serializer.save()
+            try:
+                serializer.save()
+            except DjangoValidationError as error:
+                # The category tree may have changed since request validation.
+                raise ValidationError(
+                    error.message_dict
+                    if hasattr(error, "message_dict")
+                    else error.messages
+                ) from error
 
     @extend_schema(
         description="""Return statistics for a category.""",

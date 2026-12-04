@@ -672,8 +672,10 @@ class RenameTest(ViewTestCase):
         original_lock = locked_for_rename
 
         @contextmanager
-        def revoke_after_lock(obj: Project) -> Generator[Project, None, None]:
-            with original_lock(obj) as current:
+        def revoke_after_lock(
+            obj: Project, *, target_project_id: int | None = None
+        ) -> Generator[Project, None, None]:
+            with original_lock(obj, target_project_id=target_project_id) as current:
                 # Access is removed while the request waits for repository locks.
                 self.user.groups.clear()
                 yield cast("Project", current)
@@ -699,9 +701,11 @@ class RenameTest(ViewTestCase):
         original_lock = locked_for_rename
 
         @contextmanager
-        def move_before_lock(obj: Category) -> Generator[Category, None, None]:
+        def move_before_lock(
+            obj: Category, *, target_project_id: int | None = None
+        ) -> Generator[Category, None, None]:
             Category.objects.filter(pk=obj.pk).update(project=other)
-            with original_lock(obj) as current:
+            with original_lock(obj, target_project_id=target_project_id) as current:
                 yield cast("Category", current)
 
         with patch("weblate.trans.views.settings.locked_for_rename", move_before_lock):
