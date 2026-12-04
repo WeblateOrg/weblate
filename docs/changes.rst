@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
