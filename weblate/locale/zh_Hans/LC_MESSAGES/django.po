@@ -31,15 +31,15 @@
 # michael0820 <michaelshenmo@126.com>, 2026.
 # QuietCedar47 <quietcedar47@users.noreply.hosted.weblate.org>, 2026.
 # Da Liu <flynn888999@users.noreply.hosted.weblate.org>, 2026.
+# xiezhihai <xiezhihai@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-11-30 03:51+0000\n"
-"Last-Translator: Hosted Weblate user 54392 "
-"<hamburger2048@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-04 11:24+0000\n"
+"Last-Translator: xiezhihai <xiezhihai@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
 "projects/weblate/application/zh_Hans/>\n"
 "Language: zh_Hans\n"
@@ -47,7 +47,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -671,16 +671,12 @@ msgid "Password configured."
 msgstr "密码已配置。"
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "A workspace was created."
 msgid "Site-wide API token was created."
-msgstr "创建了工作区。"
+msgstr "已创建全站API令牌。"
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "String was removed."
 msgid "Site-wide API token was removed."
-msgstr "移除了字符串。"
+msgstr "站点范围的API令牌已被移除。"
 
 msgid ""
 "Reset your password to restore password access and review your account "
@@ -1464,7 +1460,7 @@ msgid "Password reset has been already completed."
 msgstr "密码重置已完成。"
 
 msgid "Request the export again after verification."
-msgstr ""
+msgstr "核实后再次请求导出。"
 
 #, python-format
 msgid " and %s more"
@@ -2704,7 +2700,7 @@ msgid "ITS rule file is too large."
 msgstr "ITS 规则文件太大。"
 
 msgid "ITS rules must be encoded in UTF-8."
-msgstr ""
+msgstr "ITS 的规则必须以 UTF-8 编码。"
 
 msgid "ITS rule file contains too many XPath expressions."
 msgstr "ITS 规则文件包含太多 XPath 表达式。"
@@ -2910,6 +2906,8 @@ msgid ""
 "Site administrators can create site-wide tokens in the management interface. "
 "These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
 msgstr ""
+"站点管理员可以在管理界面中创建全站通用的令牌。这些令牌以“wls_”为前缀，且在"
+"Hosted Weblate上不可用。"
 
 msgid "Successful response."
 msgstr "成功响应。"
@@ -3159,7 +3157,7 @@ msgid "This user can not be edited."
 msgstr "该用户无法被编辑。"
 
 msgid "Site-wide API tokens can only be changed from the management interface."
-msgstr ""
+msgstr "全站API密钥只能通过管理界面进行更改。"
 
 msgid "Expected an object."
 msgstr "期待一个对象。"
@@ -3767,15 +3765,13 @@ msgid ""
 msgstr ""
 "删除部件列表前从其团队中删除它。删除最后分配的部件列表会扩展团队的权限。"
 
-#, fuzzy
-#| msgid ""
-#| "Remove the component from its teams before deleting it. Deleting the last "
-#| "assigned component would expand the team's access."
 msgid ""
 "Remove the language from team member and invitation language limits before "
 "deleting it. Deleting the last language of a limit would expand the member's "
 "access."
-msgstr "删除部件前从其团队中删除它。删除最后一个已分配的部件会扩展团队的权限。"
+msgstr ""
+"在删除之前，请先移除团队成员和邀请语言限制中的语言。删除限制中的最后一种语言"
+"将扩大成员的访问权限。"
 
 msgid "Roles"
 msgstr "角色"
@@ -4126,7 +4122,7 @@ msgstr "自动嵌套太深了。"
 
 #, python-format
 msgid "%(path)s: Lists cannot exceed %(count)d items."
-msgstr ""
+msgstr "%(path)s：列表中的项目不能超过 %(count)d 个。"
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr "自动定义不能超过64KiB。"
@@ -5451,10 +5447,8 @@ msgstr "缺少以下 reStructuredText 标记：{}"
 msgid "The following reStructuredText markup is extra: {}"
 msgstr "多出了以下 reStructuredText 标记：{}"
 
-#, fuzzy
-#| msgid "The text is too long to preview."
 msgid "The reStructuredText is too long to check."
-msgstr "文本太长无法预览。"
+msgstr "reStructuredText过长，无法检查。"
 
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText 语法错误"
@@ -6080,28 +6074,20 @@ msgstr ""
 msgid "Git export failed."
 msgstr "Git 导出失败。"
 
-#, fuzzy
-#| msgid "ITS rule file is too large."
 msgid "Git request body is too large."
-msgstr "ITS 规则文件太大。"
+msgstr "Git 请求正文过大。"
 
-#, fuzzy
-#| msgid "Invalid request."
 msgid "Invalid compressed Git request."
-msgstr "无效请求。"
+msgstr "压缩的Git请求无效。"
 
-#, fuzzy
-#| msgid "Search query is too complex."
 msgid "Git request is too complex."
-msgstr "搜索条目太复杂。"
+msgstr "Git 请求过于复杂。"
 
 msgid "Unsupported Git service."
 msgstr "不支持的 Git 服务。"
 
-#, fuzzy
-#| msgid "Git export failed."
 msgid "Git export backend timed out."
-msgstr "Git 导出失败。"
+msgstr "Git 导出后端超时。"
 
 msgid "Glossaries"
 msgstr "术语表"
@@ -6761,13 +6747,11 @@ msgstr "指定一个自定义的系统类别 ID 进行使用，而不是使用�
 msgid "Enter a valid Azure region name."
 msgstr "输入有效的 Azure 区域名。"
 
-#, fuzzy
-#| msgid "Language-specific instructions must be a JSON object."
 msgid "Google service account credentials must be a JSON object."
-msgstr "特定语言的命令必须是 JSON 对象。"
+msgstr "谷歌服务账户凭据必须是JSON对象。"
 
 msgid "Google service account credentials have an invalid token URL."
-msgstr ""
+msgstr "谷歌服务账户凭据的令牌URL无效。"
 
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
@@ -7849,19 +7833,13 @@ msgstr "点击发送到您的电子邮件收件箱的确认链接，然后开始
 msgid "Please look into your spam folder if you cannot see it in your inbox."
 msgstr "如果您在收件箱中未找到该邮件，请检查您的垃圾邮件文件夹。"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "If you receive a verification link, it will expire after %(count)s hour."
-#| msgid_plural ""
-#| "If you receive a verification link, it will expire after %(count)s hours."
+#, python-format
 msgid "If you receive a verification link, it is valid for up to %(duration)s."
-msgstr "如果收到一个验证链接，它将在 %(count)s 小时后过期。"
+msgstr "如果你收到一个验证链接，该链接的有效期最长为 %(duration)s。"
 
-#, fuzzy, python-format
-#| msgid "The confirmation link will expire after %(count)s hour."
-#| msgid_plural "The confirmation link will expire after %(count)s hours."
+#, python-format
 msgid "The confirmation link is valid for up to %(duration)s."
-msgstr "确认链接将在 %(count)s 小时后过期。"
+msgstr "确认链接的有效期最长为 %(duration)s。"
 
 msgid "Request a new confirmation link if it expires."
 msgstr "如果确认链接过期，请求新的确认链接。"
@@ -8628,15 +8606,13 @@ msgstr "最后一次登录是在 %(date)s"
 msgid "Never signed-in"
 msgstr "从未登录"
 
-#, fuzzy, python-format
-#| msgid "Last sign-in on %(date)s"
+#, python-format
 msgid "Last activity on %(date)s"
-msgstr "最后一次登录是在 %(date)s"
+msgstr "%(date)s的最后活动"
 
-#, fuzzy, python-format
-#| msgid "Scheduled removal"
+#, python-format
 msgid "Scheduled for removal on %(date)s"
-msgstr "已计划的删除"
+msgstr "计划于%(date)s移除"
 
 #, python-format
 msgid "Account expires on %(date)s"
@@ -11189,40 +11165,36 @@ msgstr "如果你没有请求这个可以忽略这封电子邮件。你的账户
 msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr "电子邮件地址已经和 %(site_title)s 上的一个账户关联"
 
-#, fuzzy, python-format
-#| msgid "Your account has been removed."
+#, python-format
 msgid "Your account at %(site_title)s has been removed due to inactivity."
-msgstr "您的账户已删除。"
+msgstr "由于长期未使用，您在 %(site_title)s 的账户已被删除。"
 
 #, python-format
 msgid ""
 "Your account at %(site_title)s has been inactive and is scheduled for "
 "removal on %(date)s."
-msgstr ""
+msgstr "您在 %(site_title)s 的账户已处于非活跃状态，并计划于 %(date)s 删除。"
 
-#, fuzzy, python-format
-#| msgid "Finding for %(username)s"
+#, python-format
 msgid "View profile for %(username)s"
-msgstr "%(username)s 的发现"
+msgstr "查看 %(username)s 的个人资料"
 
 msgid ""
 "To keep your account, sign in or use your Weblate API token before that date."
-msgstr ""
+msgstr "若要保留您的账户，请在该日期前登录或使用您的 Weblate API 令牌。"
 
 #, python-format
 msgid "Your inactive account %(username)s at %(site_title)s was removed"
-msgstr ""
+msgstr "您在 %(site_title)s 的未活跃账户 %(username)s 已被移除"
 
-#, fuzzy, python-format
-#| msgid "Activity on your account at %(site_title)s"
+#, python-format
 msgid "Reminder to keep your account %(username)s at %(site_title)s"
-msgstr "您的账户在 %(site_title)s 上的活动"
+msgstr "提醒您在 %(site_title)s 保持账户 %(username)s"
 
-#, fuzzy, python-format
-#| msgid "Your translation project is scheduled for removal"
+#, python-format
 msgid ""
 "Your inactive account %(username)s at %(site_title)s is scheduled for removal"
-msgstr "已计划删除您的翻译项目"
+msgstr "您在%(site_title)s的账户%(username)s因长期未活跃，已被安排删除"
 
 msgid "View invitation"
 msgstr "查看邀请"
