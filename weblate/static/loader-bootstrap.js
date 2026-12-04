@@ -2962,7 +2962,8 @@ onReady(() => {
       const blank = form.querySelector(".multiFieldEmpty");
       const row = blank.cloneNode(true);
       const totalForms = document.getElementById(`id_${prefix}-TOTAL_FORMS`);
-      row.classList.remove("multiFieldEmpty", "hidden");
+      row.classList.remove("multiFieldEmpty");
+      row.hidden = false;
       row.classList.add("multiField");
       row.querySelectorAll("*").forEach((el) => {
         updateElementIndex(el, prefix, totalForms.value);

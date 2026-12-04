@@ -116,7 +116,7 @@
             {% translate "This is checked for every new user on the site, regardless of which project they use." %}
           </p>
           {{ auto_formset|crispy }}
-          <div class="multiFieldEmpty hidden">{{ auto_formset.empty_form|crispy }}</div>
+          <div class="multiFieldEmpty" hidden>{{ auto_formset.empty_form|crispy }}</div>
           <button class="btn btn-info add-multifield mb-4"
                   data-prefix="autogroup_set"
                   type="button">{% translate "Add automatic assignment" %}</button>
