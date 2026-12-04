@@ -13413,14 +13413,17 @@ class ListMachineryCommandTest(SimpleTestCase):
         )
         self.assertNotIn("````", result)
 
-
-class CommandTest(FixtureComponentTestCase):
-    """Test for management commands."""
-
     def test_list_machinery(self) -> None:
         output = StringIO()
         call_command("list_machinery", stdout=output)
-        self.assertIn("DeepL", output.getvalue())
+        documentation = output.getvalue()
+        self.assertIn("DeepL", documentation)
+        self.assertIn("``allowed_target_languages``", documentation)
+        self.assertIn("Leave empty to allow all target languages", documentation)
+
+
+class CommandTest(FixtureComponentTestCase):
+    """Test for management commands."""
 
     def test_valid_install_no_form(self) -> None:
         output = StringIO()
