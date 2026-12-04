@@ -9468,6 +9468,32 @@ class OpenAITranslationTest(BaseMachineTranslationTest):
         )
         log_error.assert_called_once()
 
+    def test_translate_batch_does_not_cache_rejected_items(self) -> None:
+        invalid_source = "Synthetic source string with @@PH44@@ placeholder."
+        valid_source = "Synthetic source string without placeholders."
+        machine = self.get_machine(use_cache=True)
+        translate = machine._translate_sources  # ruff: ignore[private-member-access]
+        responses = [
+            '["Synthetic translation without placeholder.", "Valid translation"]',
+            '["Corrected @@PH44@@ translation"]',
+        ]
+
+        with patch.object(
+            machine, "fetch_llm_translations", side_effect=responses
+        ) as fetch_translations:
+            first = translate(
+                "en", "fr", [(invalid_source, None), (valid_source, None)]
+            )
+            second = translate(
+                "en", "fr", [(invalid_source, None), (valid_source, None)]
+            )
+
+        self.assertEqual(first[0], [])
+        self.assertEqual(first[1][0]["text"], "Valid translation")
+        self.assertEqual(second[0][0]["text"], "Corrected @@PH44@@ translation")
+        self.assertEqual(second[1][0]["text"], "Valid translation")
+        self.assertEqual(fetch_translations.call_count, 2)
+
     @http_mock.activate
     def test_translate_rejects_literal_placeholder_repair_mismatch(self) -> None:
         self.mock_response('["@@PH5@@"]')

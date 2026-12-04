@@ -1437,6 +1437,11 @@ class BatchMachineTranslation(DocVersionsMixin):
         )
         raise MachineTranslationError(error_message) from exc
 
+    def should_cache_translation_result(
+        self, result: list[TranslationResultDict]
+    ) -> bool:
+        return True
+
     def _apply_downloaded_translations(
         self,
         plan: TranslationDownloadPlan,
@@ -1455,7 +1460,9 @@ class BatchMachineTranslation(DocVersionsMixin):
 
                 for item in partial:
                     item["original_source"] = original_source
-                if cache_key := plan.cache_keys[pending_key]:
+                if (
+                    cache_key := plan.cache_keys[pending_key]
+                ) and self.should_cache_translation_result(partial):
                     cache.set(cache_key, partial, self.cache_expiry)
                 if replacements or self.force_uncleanup:
                     self.uncleanup_results(replacements, partial, budget=budget)

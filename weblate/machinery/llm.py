@@ -370,6 +370,13 @@ class BaseLLMTranslation(BatchMachineTranslation):
         self._suggestion_model: str | None = None
         self.prompt_cache = True
 
+    def should_cache_translation_result(
+        self, result: list[TranslationResultDict]
+    ) -> bool:
+        # The LLM contract requires one reply per input, so an empty result is
+        # a validation failure rather than a stable negative response.
+        return bool(result)
+
     def translate(
         self,
         unit: Unit,
