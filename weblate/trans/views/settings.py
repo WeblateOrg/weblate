@@ -456,6 +456,8 @@ def _validate_removal_scope(
 @contextmanager
 def locked_for_rename(
     obj: Component | Project | Category,
+    *,
+    target_project_id: int | None = None,
 ) -> Generator[Component | Project | Category, None, None]:
     if isinstance(obj, Component):
         with obj.locked_for_update() as locked_obj:
@@ -469,6 +471,14 @@ def locked_for_rename(
             repo_components[repo_component.pk] = repo_component
 
     with ExitStack() as stack:
+        if isinstance(obj, Category):
+            # Category.save() takes the same advisory lock through commit.
+            # Lock both ends in one order before repository and category locks.
+            project_ids = {obj.project_id}
+            if target_project_id is not None:
+                project_ids.add(target_project_id)
+            for project_id in sorted(project_ids):
+                stack.enter_context(Category.category_tree_lock(project_id))
         for component in sorted(
             repo_components.values(), key=lambda item: item.pk or 0
         ):
@@ -486,6 +496,21 @@ def locked_for_rename(
                     del obj.rename_repository_locks
 
 
+def _category_rename_target_project_id(
+    request: AuthenticatedHttpRequest, submission: Submission
+) -> int | None:
+    try:
+        requested_project_id = int(str(submission.data["project"]))
+    except (KeyError, ValueError):
+        return None
+    target_project = Project.objects.filter(pk=requested_project_id).first()
+    if target_project is not None and request.user.has_perm(
+        "project.edit", target_project
+    ):
+        return target_project.pk
+    return None
+
+
 def perform_rename(
     form_cls,
     request: AuthenticatedHttpRequest,
@@ -497,7 +522,12 @@ def perform_rename(
     if not request.user.has_perm(perm, obj):
         raise PermissionDenied
 
-    with locked_for_rename(obj) as locked_obj:
+    target_project_id = (
+        _category_rename_target_project_id(request, submission)
+        if isinstance(obj, Category)
+        else None
+    )
+    with locked_for_rename(obj, target_project_id=target_project_id) as locked_obj:
         if isinstance(locked_obj, Component):
             source_project = locked_obj.project
             source_slug = locked_obj.slug
@@ -681,7 +711,13 @@ def add_category(request: AuthenticatedHttpRequest, path):
     if not form.is_valid():
         show_form_errors(request, form)
         return redirect_param(obj, "#organize")
-    form.save()
+    try:
+        form.save()
+    except ValidationError as error:
+        # The category tree was changed since validating the form
+        form.add_error(None, error.messages)
+        show_form_errors(request, form)
+        return redirect_param(obj, "#organize")
     return redirect(form.instance)
 
 
