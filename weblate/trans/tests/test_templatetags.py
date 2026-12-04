@@ -24,7 +24,7 @@ from weblate.auth.models import Group, User
 from weblate.checks.flags import Flags
 from weblate.fonts.models import Font, FontGroup
 from weblate.lang.models import Language
-from weblate.trans.formatting import format_translation
+from weblate.trans.formatting import format_translation, unit_state_icon
 from weblate.trans.models import Category, Component, Project, Translation, Unit
 from weblate.trans.templatetags.translations import (
     PRIORITY_ICONS,
@@ -40,6 +40,16 @@ from weblate.trans.tests.factories import make_language, make_unit
 from weblate.trans.tests.test_views import FixtureComponentTestCase
 from weblate.utils.files import FileUploadMethod
 from weblate.utils.formatting import render_documentation_icon
+from weblate.utils.state import (
+    STATE_APPROVED,
+    STATE_EMPTY,
+    STATE_FUZZY,
+    STATE_NEEDS_CHECKING,
+    STATE_NEEDS_REWRITING,
+    STATE_READONLY,
+    STATE_TRANSLATED,
+)
+from weblate.utils.templatetags.icons import icon
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -56,6 +66,7 @@ class ExtractedHelperRegistrationTest(SimpleTestCase):
                 "format_unit_target",
                 "get_glossary_badge",
                 "unit_state_class",
+                "unit_state_icon",
                 "unit_state_title",
             },
             register.tags.keys(),
@@ -227,6 +238,37 @@ class IndicateAlertsRestrictedTest(SimpleTestCase):
 
         self.assertNotIn('data-icon="state/shield.svg"', html)
         self.assertNotIn('title="Restricted component"', html)
+
+
+class UnitStateIconTest(SimpleTestCase):
+    def test_icon_for_each_state(self) -> None:
+        for state, name, label in (
+            (STATE_FUZZY, "state/pencil.svg", "Needs editing"),
+            (
+                STATE_NEEDS_REWRITING,
+                "state/pencil.svg",
+                "Needs editing (Needs rewriting)",
+            ),
+            (
+                STATE_NEEDS_CHECKING,
+                "state/pencil.svg",
+                "Needs editing (Needs checking)",
+            ),
+            (STATE_TRANSLATED, "state/check.svg", "Translated"),
+            (STATE_APPROVED, "state/check-all.svg", "Approved"),
+            (STATE_READONLY, "state/lock.svg", "Read-only"),
+        ):
+            with self.subTest(state=state):
+                html = unit_state_icon(make_unit(source="Hello", state=state))
+                self.assertIn(icon(name), html)
+                self.assertIn(f'aria-label="{label}"', html)
+                self.assertIn(f'title="{label}"', html)
+                self.assertIn('role="img"', html)
+
+    def test_no_icon_for_untranslated(self) -> None:
+        self.assertEqual(
+            unit_state_icon(make_unit(source="Hello", state=STATE_EMPTY)), ""
+        )
 
 
 class LocationLinksTest(TestCase):
