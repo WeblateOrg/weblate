@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Bounded the run time and output size of ``msgmerge`` when updating PO files from templates.
 
 .. rubric:: Bug fixes
 

@@ -1917,6 +1917,24 @@ class GettextAddonTest(ReusableViewTestCase):
             self.assertContains(response, "Could not update translation")
             self.assertNotContains(response, "/private/")
 
+    def test_msgmerge_deadline_stops_after_first_timeout(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        with (
+            patch("weblate.addons.gettext.monotonic", side_effect=[0, 0, 301]),
+            patch.object(
+                self.component.file_format_cls,
+                "update_bilingual",
+                side_effect=UpdateError("msgmerge", "timed out"),
+            ) as update,
+        ):
+            result = addon.update_translations(self.component, "", [])
+
+        update.assert_called_once()
+        self.assertEqual(update.call_args.kwargs["timeout"], 300)
+        self.assertEqual(result, AddonEventOutcome.error())
+
     def test_gettext_mo(self) -> None:
         translation = self.get_translation()
         self.assertTrue(GenerateMoAddon.can_install(component=translation.component))
