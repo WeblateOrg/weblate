@@ -4335,6 +4335,23 @@ class VCSGiteaTest(VCSGitUpstreamTest):
             "git@gitea.io:test/test.git",
         )
 
+    def test_configure_fork_remote_log_hides_token(self) -> None:
+        credentials = {**self.repo.get_credentials(), "push_scheme": "https"}
+        with self.assertLogs("weblate.vcs", level="INFO") as captured_logs:
+            self.repo.configure_fork_remote(
+                "git@gitea.io:test/test.git",
+                "https://gitea.io/test/test.git",
+                credentials,
+            )
+
+        self.assertEqual(
+            self.repo.get_fork_push_url(credentials),
+            "https://test:token@gitea.io/test/test.git",
+        )
+        logged = "\n".join(captured_logs.output)
+        self.assertIn("https://gitea.io/test/test.git", logged)
+        self.assertNotIn("token", logged)
+
     def test_fork_remote_marker_is_unversioned(self) -> None:
         credentials = self.repo.get_credentials()
 
