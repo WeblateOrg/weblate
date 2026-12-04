@@ -40,6 +40,8 @@ if TYPE_CHECKING:
 KNOWN_HOSTS = "known_hosts"
 CONFIG = "config"
 STALE_WRAPPER_SECONDS = 30 * 24 * 3600
+# Characters with special meaning in a known_hosts host field.
+KNOWN_HOSTS_SPECIAL_CHARS = frozenset(" ,*?!|#@[]")
 
 
 class KeyInfo(TypedDict):
@@ -109,6 +111,16 @@ def ssh_wrapper_path(*parts: str) -> Path:
     for part in parts:
         path /= part
     return path
+
+
+def is_known_hosts_name(host: str) -> bool:
+    """Accept only one literal hostname for a known_hosts entry."""
+    if host.startswith("["):
+        name, separator, port = host[1:].rpartition("]:")
+        return bool(separator and port.isdecimal() and is_known_hosts_name(name))
+    return (
+        bool(host) and host.isprintable() and KNOWN_HOSTS_SPECIAL_CHARS.isdisjoint(host)
+    )
 
 
 def is_key_line(key: str) -> bool:
@@ -381,7 +393,9 @@ def add_host_key(
     validated_addresses: tuple[str, ...] | None = None,
 ) -> None:
     """Add host key for a host."""
-    if not host:
+    if not is_known_hosts_name(host) or (
+        host_key_alias is not None and not is_known_hosts_name(host_key_alias)
+    ):
         messages.error(request, gettext("Invalid host name given!"))
     else:
         resolved_hosts: tuple[str, ...] = ()
