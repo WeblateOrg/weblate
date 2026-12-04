@@ -23,6 +23,7 @@ from django.utils.translation import gettext
 
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
+from weblate.trans.defines import BRANCH_LENGTH
 from weblate.trans.models import Alert, Category, Change, Component, Project, Unit
 from weblate.trans.signals import (
     change_bulk_create,
@@ -43,6 +44,7 @@ from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.classloader import ClassRegistry
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.errors import report_error
+from weblate.utils.hash import calculate_json_fingerprint
 from weblate.utils.render_policy import TemplateDiagnosticError
 from weblate.utils.tracing import start_span
 from weblate.vcs.base import RepositoryTemplateError
@@ -594,12 +596,66 @@ NO_LOG_EVENTS = {
 
 # Repository scoped events
 REPO_EVENTS = {
+    AddonEvent.EVENT_BRANCH_CREATE,
     AddonEvent.EVENT_PRE_UPDATE,
     AddonEvent.EVENT_POST_UPDATE,
     AddonEvent.EVENT_PRE_PUSH,
     AddonEvent.EVENT_POST_PUSH,
     AddonEvent.EVENT_COMPONENT_UPDATE,
 }
+
+
+def branch_repository_scope(component: Component) -> str:
+    """Bind queued notifications to the matched repository and destination."""
+    return calculate_json_fingerprint(
+        {
+            "component": component.pk,
+            "project": component.project_id,
+            "workspace": component.project.workspace_id,
+            "category": component.category_id,
+            "vcs": component.vcs,
+            "repo": component.repo,
+        }
+    )
+
+
+def branch_subscribers(component: Component, branch: str) -> list[Addon]:
+    return [
+        storage
+        for storage in Addon.objects.filter_event(
+            component, AddonEvent.EVENT_BRANCH_CREATE
+        )
+        if storage.repo_scope
+        and storage.is_valid
+        and storage.addon.can_process(component=component)
+        and storage.addon.matches_branch(component, branch)
+    ]
+
+
+def schedule_branch_create(repositories: QuerySet[Component], branch: str) -> None:
+    from weblate.addons.tasks import dispatch_branch_create  # ruff: ignore[import-outside-top-level]
+
+    subscribers = Addon.objects.filter(
+        event__event=AddonEvent.EVENT_BRANCH_CREATE, repo_scope=True
+    )
+    if (
+        not 0 < len(branch) <= BRANCH_LENGTH
+        or "\0" in branch
+        or not subscribers.exists()
+    ):
+        return
+    components = list(
+        repositories.filter(project__enable_hooks=True).select_related(
+            "project", "category__category__category"
+        )
+    )
+    subscribers.prefetch_for_components(components)
+    for component in components:
+        ids = [addon.pk for addon in branch_subscribers(component, branch)]
+        if ids:
+            dispatch_branch_create.delay_on_commit(
+                component.pk, branch_repository_scope(component), branch, ids
+            )
 
 
 def _project_for_error(

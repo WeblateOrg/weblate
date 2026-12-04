@@ -5,6 +5,8 @@ Weblate 2026.12.1
 
 .. rubric:: New features
 
+* Added :ref:`addon-weblate.discovery.branch` to create components when the registered GitHub App reports a matching new branch.
+
 .. rubric:: Improvements
 
 * Show the last recorded activity and any :setting:`scheduled inactivity removal <INACTIVE_ACCOUNT_EXPIRY>` on user account pages for administrators.
