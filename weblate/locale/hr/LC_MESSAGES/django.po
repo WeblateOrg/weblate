@@ -13,7 +13,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-04 13:06+0000\n"
+"PO-Revision-Date: 2026-12-04 14:06+0000\n"
 "Last-Translator: Milo Ivir <milotype@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/weblate/"
 "application/hr/>\n"
@@ -2809,7 +2809,7 @@ msgstr "Prefiks teme smije sadržavati samo ASCII znakove."
 
 #, python-format
 msgid "Topic prefix must not exceed %(limit)d characters."
-msgstr "Prefiks teme ne smije biti dulji od %(limit)d znakova."
+msgstr "Najveći broj znakova za prefiks teme je %(limit)d."
 
 msgid "The SSL certificates are not used without a SSL connection."
 msgstr "SSL certifikati se ne koriste bez SSL veze."
@@ -4504,23 +4504,17 @@ msgstr "Obavezno za radne tokove koji koriste samo okidače promjena."
 msgid "Preview without changes"
 msgstr "Pregled bez promjena"
 
-#, fuzzy
-#| msgid "All change events"
 msgid "Change events"
-msgstr "Svi događaji promjena"
+msgstr "Promijeni događaje"
 
-#, fuzzy
-#| msgid "The category does not belong to the selected project."
 msgid "The workflow runs for each of the selected events."
-msgstr "Kategorija ne pripada odabranom projektu."
+msgstr "Radni tok se pokreće za svaki odabrani događaj."
 
 msgid "CEL expression"
 msgstr "CEL izraz"
 
-#, fuzzy
-#| msgid "The translation has come to an end."
 msgid "The expression has to evaluate to a boolean."
-msgstr "Kraj prijevoda."
+msgstr "Izraz mora vratiti logičku vrijednost."
 
 msgid "Category path"
 msgstr "Staza kategorije"
@@ -6554,10 +6548,8 @@ msgstr ""
 msgid "Git export failed."
 msgstr ""
 
-#, fuzzy
-#| msgid "ITS rule file is too large."
 msgid "Git request body is too large."
-msgstr "Datoteka s pravilima ITS-a je prevelika."
+msgstr "Sadržaj Git zahtjeva je prevelik."
 
 #, fuzzy
 #| msgid "Invalid request."
@@ -8509,17 +8501,13 @@ msgid "Please look into your spam folder if you cannot see it in your inbox."
 msgstr ""
 "Pogledaj mapu neželjene pošte ako e-mail ne vidiš u sandučiću dolazne pošte."
 
-#, fuzzy, python-format
-#| msgid "The confirmation link will expire after %(count)s hour."
-#| msgid_plural "The confirmation link will expire after %(count)s hours."
+#, python-format
 msgid "If you receive a verification link, it is valid for up to %(duration)s."
-msgstr "Poveznica za potvrdu isteći će nakon %(count)s sat."
+msgstr "Ako primiš poveznicu za potvrdu, ona vrijedi do %(duration)s."
 
-#, fuzzy, python-format
-#| msgid "The confirmation link will expire after %(count)s hour."
-#| msgid_plural "The confirmation link will expire after %(count)s hours."
+#, python-format
 msgid "The confirmation link is valid for up to %(duration)s."
-msgstr "Poveznica za potvrdu isteći će nakon %(count)s sat."
+msgstr "Poveznica za potvrdu vrijedi do %(duration)s."
 
 msgid "Request a new confirmation link if it expires."
 msgstr "Zatraži novu poveznicu za potvrdu, ako istekne."
@@ -9374,10 +9362,9 @@ msgstr "Nikada prijavljen"
 msgid "Last activity on %(date)s"
 msgstr "Zadnja prijava %(date)s"
 
-#, fuzzy, python-format
-#| msgid "Scheduled removal"
+#, python-format
 msgid "Scheduled for removal on %(date)s"
-msgstr "Planirano uklanjanje"
+msgstr "Uklanjanje je planirano za %(date)s"
 
 #, python-format
 msgid "Account expires on %(date)s"
@@ -12233,10 +12220,9 @@ msgstr ""
 msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr "E-mail adresa je već povezana s računom na %(site_title)s"
 
-#, fuzzy, python-format
-#| msgid "Your account has been removed."
+#, python-format
 msgid "Your account at %(site_title)s has been removed due to inactivity."
-msgstr "Tvoj račun je uklonjen."
+msgstr "Tvoj je račun na %(site_title)s uklonjen zbog neaktivnosti."
 
 #, python-format
 msgid ""
@@ -12257,25 +12243,22 @@ msgstr ""
 msgid "Your inactive account %(username)s at %(site_title)s was removed"
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Activity on your account at %(site_title)s"
+#, python-format
 msgid "Reminder to keep your account %(username)s at %(site_title)s"
-msgstr "Aktivnost na tvom %(site_title)s računu"
+msgstr "Podsjetnik da zadržiš svoj račun %(username)s na %(site_title)s"
 
-#, fuzzy, python-format
-#| msgid "Your translation project is scheduled for removal"
+#, python-format
 msgid ""
 "Your inactive account %(username)s at %(site_title)s is scheduled for removal"
-msgstr "Tvoj prevodilački projekt je planiran za uklanjanje"
+msgstr ""
+"Tvoj neaktivni račun %(username)s na %(site_title)s je planiran za uklanjanje"
 
 msgid "View invitation"
 msgstr "Prikaži pozivnicu"
 
-#, fuzzy, python-format
-#| msgid "The invitation will expire after %(count)s hour."
-#| msgid_plural "The invitation will expire after %(count)s hours."
+#, python-format
 msgid "The invitation expires after %(duration)s."
-msgstr "Pozivnica će isteći nakon %(count)s sat."
+msgstr "Pozivnica isteče nakon %(duration)s."
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -12624,10 +12607,10 @@ msgstr "API ključ"
 msgid "Edit team membership"
 msgstr "Uredi članstvo tima za %(username)s"
 
-#, fuzzy, python-format
-#| msgid "This will delete the group <b>%(name)s</b>."
+#, python-format
 msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
-msgstr "Ovo će izbrisati grupu <b>%(name)s</b>."
+msgstr ""
+"Ovime će se trajno opozvati API token <b>%(user)s</b>za cijelu web-stranicu."
 
 msgid "No site-wide API tokens yet."
 msgstr ""
@@ -13789,18 +13772,16 @@ msgstr "Opis"
 msgid "Labeled source strings"
 msgstr "Označeni izvorni izrazi"
 
-#, fuzzy, python-format
-#| msgid "This will delete the group <b>%(name)s</b>."
+#, python-format
 msgid "This will permanently delete the label “%(name)s”."
-msgstr "Ovo će izbrisati grupu <b>%(name)s</b>."
+msgstr "Ovo će zauvijek izbrisati etiketu „%(name)s”."
 
-#, fuzzy, python-format
-#| msgid "A label was removed from a string."
+#, python-format
 msgid "The label will be removed from %(count)s string."
 msgid_plural "The label will be removed from %(count)s strings."
-msgstr[0] "Jedna etiketa je uklonjena iz jednog izraza."
-msgstr[1] "Jedna etiketa je uklonjena iz jednog izraza."
-msgstr[2] "Jedna etiketa je uklonjena iz jednog izraza."
+msgstr[0] "Etiketa će se ukloniti iz %(count)s izraza."
+msgstr[1] "Etiketa će se ukloniti iz %(count)s izraza."
+msgstr[2] "Etiketa će se ukloniti iz %(count)s izraza."
 
 msgid "Add label"
 msgstr "Dodaj etiketu"
@@ -13809,6 +13790,8 @@ msgid ""
 "Saved searches of this project are offered in the search filters to "
 "everybody translating it."
 msgstr ""
+"Spremljene pretrage ovog projekta se nude u filtrima pretrage svima koji ga "
+"prevode."
 
 #, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -13829,10 +13812,8 @@ msgstr ""
 "Preimenovanjem projekta će se također promijeniti URL-ovi za sve njegove "
 "komponente."
 
-#, fuzzy
-#| msgid "Removed project"
 msgid "Move project"
-msgstr "Uklonjeni projekt"
+msgstr "Premjesti projekt"
 
 msgid "Move"
 msgstr "Premjesti"
@@ -14394,10 +14375,8 @@ msgstr "Licenca prijevoda"
 msgid "Translation process"
 msgstr "Postupak prevođenja"
 
-#, fuzzy
-#| msgid "The translation has come to an end."
 msgid "Direct translation editing is restricted to privileged users."
-msgstr "Kraj prijevoda."
+msgstr "Izravno uređivanje prijevoda je ograničeno na privilegirane korisnike."
 
 msgid "Translation suggestions can be made."
 msgstr "Moguće je predložiti prijevode."
@@ -15820,10 +15799,8 @@ msgstr "Što prevoditelji koji pregledavaju prijevode mogu očekivati."
 msgid "How to report problems with source strings."
 msgstr "Kako prijaviti probleme s izvornim izrazima."
 
-#, fuzzy
-#| msgid "The translation has come to an end."
 msgid "Where translations can be tested or when they are released."
-msgstr "Kraj prijevoda."
+msgstr "Gdje se prijevodi mogu testirati ili kada se objavljuju."
 
 msgid ""
 "Using monolingual files as a glossary is not recommended because adding "
@@ -17064,10 +17041,8 @@ msgstr ""
 msgid "Continue to GitHub"
 msgstr "Nastavi na GitHub"
 
-#, fuzzy
-#| msgid "Live Preview"
 msgid "Manifest preview"
-msgstr "Pregled uživo"
+msgstr "Pregled manifesta"
 
 msgid ""
 "The JSON document below is the manifest that GitHub will use to pre-fill the "
@@ -17700,10 +17675,8 @@ msgstr "Definiraj upute za prevođenje koje prevodiocima služe kao smjernice."
 msgid "Suggestion accepted"
 msgstr "Prijedlog prihvaćen"
 
-#, fuzzy
-#| msgid "The translation has come to an end."
 msgid "A translation was restored to an earlier value."
-msgstr "Kraj prijevoda."
+msgstr "Prijevod je obnovljen na raniju vrijednost."
 
 msgid "Translation reverted"
 msgstr "Prijevod vraćen"
@@ -18796,10 +18769,8 @@ msgstr "Direktorij repozitorija projekta već postoji."
 msgid "The repositories in this backup changed after import was authorized."
 msgstr ""
 
-#, fuzzy
-#| msgid "Remove selected translation memory entries"
 msgid "Review the duplicate translations before importing."
-msgstr "Ukloni odabrane unose u prevodilačkoj memoriji"
+msgstr "Pregledaj duple prijevode prije uvoza."
 
 msgid "Invalid search type."
 msgstr "Neispravna vrsta pretrage."
@@ -20006,10 +19977,8 @@ msgstr ""
 msgid "No matching workspace found."
 msgstr "Nema odgovarajućeg korisnika."
 
-#, fuzzy
-#| msgid "Duplicated translation."
 msgid "Skip duplicate target translations"
-msgstr "Dupli prijevod."
+msgstr "Preskoči duple ciljne prijevode"
 
 msgid ""
 "The repository files are preserved. Weblate data listed for the skipped "
@@ -21853,15 +21822,12 @@ msgstr "Nije bilo moguće obraditi prenesenu datotku kao {file_format}: {error}"
 msgid "Suggestion uploads are limited to %d strings."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Could not parse translation file: %s"
+#, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
-msgstr "Nije bilo moguće analizirati prevodilačku datoteku: %s"
+msgstr "Nije bilo moguće dodati prijevod u %(language)s: %(reason)s"
 
-#, fuzzy
-#| msgid "Permission Denied"
 msgid "Permission denied."
-msgstr "Nije dozvoljeno"
+msgstr "Dozvola odbijena."
 
 #, fuzzy
 #| msgid "You do not have permission to edit these flags."
@@ -21952,10 +21918,8 @@ msgstr "Označi kao samo-za-čitanje za sve jezike"
 msgid "Mark as forbidden for all languages"
 msgstr "Označi kao samo-za-čitanje za sve jezike"
 
-#, fuzzy
-#| msgid "This translation is forbidden."
 msgid "Mark this translation as forbidden"
-msgstr "Ovaj je prijevod zabranjen."
+msgstr "Označi ovaj prijevod kao zabranjen"
 
 #, fuzzy
 #| msgid "Unmark as read-only for all languages"
@@ -22361,11 +22325,8 @@ msgstr "Aktualizira izvorne izraze u dvojezične prevodilačke datoteke."
 msgid "A translation upload is already in progress."
 msgstr "Aktualziranja prijevoda su u tijeku."
 
-#, fuzzy
-#| msgid ""
-#| "The authentication response has expired. Please try signing in again."
 msgid "The uploaded file has expired or was already processed."
-msgstr "Odgovor za autentifikaciju je istekao. Pokušaj se ponovo prijaviti."
+msgstr "Prenesena datoteka je istekla ili je već bila obrađena."
 
 #, fuzzy
 #| msgid "The uploaded image was invalid."
@@ -24297,11 +24258,10 @@ msgstr "Svi repozitoriji su očišćeni."
 msgid "The repository returned a permanent HTTP redirect without a target URL."
 msgstr ""
 
-#, fuzzy
-#| msgid "The category does not belong to the selected project."
 msgid ""
 "The repository HTTP redirect does not point to a Git smart HTTP endpoint."
-msgstr "Kategorija ne pripada odabranom projektu."
+msgstr ""
+"HTTP preusmjeravanje repozitorija ne upućuje na Git naprednu HTTP URL adresu."
 
 #, python-format
 msgid "Could not probe the repository HTTP redirect: %(error)s"
@@ -24952,14 +24912,12 @@ msgstr[0] "%(count)d komponenta više nije ispunjavala uvjete za migraciju."
 msgstr[1] "%(count)d komponente više nisu ispunjavale uvjete za migraciju."
 msgstr[2] "%(count)d komponenata više nisu ispunjavale uvjete za migraciju."
 
-#, fuzzy
-#| msgid ""
-#| "The authentication response has expired. Please try signing in again."
 msgid "The migration preview has expired. Open it again to continue."
-msgstr "Odgovor za autentifikaciju je istekao. Pokušaj se ponovo prijaviti."
+msgstr "Pregled migracije je istekao. Ponovo ga otvori za nastavljanje."
 
 msgid "Some components in this preview are no longer eligible for migration."
 msgstr ""
+"Neke komponente u ovom pregledu više ne ispunjavaju uvjete za migraciju."
 
 #, fuzzy
 #| msgid "Please complete the registration to accept the invitation."
@@ -25243,11 +25201,8 @@ msgstr "Nova lozinka"
 msgid "Lookalike verified e-mail address"
 msgstr "Dodaj i potvrdi e-mail adresu"
 
-#, fuzzy
-#| msgid ""
-#| "The authentication response has expired. Please try signing in again."
 msgid "The uploaded report has expired. Upload it again."
-msgstr "Odgovor za autentifikaciju je istekao. Pokušaj se ponovo prijaviti."
+msgstr "Preneseni izvještaje je istekao. Prenesi ga ponovo."
 
 msgid ""
 "Could not detect the credential columns. Configure their column numbers."
