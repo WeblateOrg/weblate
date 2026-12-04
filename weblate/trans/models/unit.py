@@ -1484,6 +1484,18 @@ class Unit(models.Model, LoggerMixin):
         return bool(self.unresolved_comments)
 
     @property
+    def failing_checks_count(self) -> int:
+        if "api_failing_checks" in self.__dict__:
+            return len(self.__dict__["api_failing_checks"])
+        return len(self.active_checks)
+
+    @property
+    def unresolved_comments_count(self) -> int:
+        if "api_comments" in self.__dict__:
+            return len(self.__dict__["api_comments"])
+        return len(self.unresolved_comments)
+
+    @property
     def has_suggestion(self) -> bool:
         if "api_suggestions" in self.__dict__:
             return bool(self.__dict__["api_suggestions"])

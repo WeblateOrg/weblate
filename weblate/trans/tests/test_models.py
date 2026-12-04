@@ -3253,6 +3253,45 @@ class UnitTest(ModelTestCase):
             )
             list(unit.labels.all())
 
+    def test_failing_checks_and_comments_count(self) -> None:
+        unit = Unit.objects.get(
+            translation__language_code="cs", source="Hello, world!\n"
+        )
+        unit.check_set.all().delete()
+        Comment.objects.filter(unit__in=(unit, unit.source_unit)).delete()
+
+        Check.objects.create(unit=unit, name="same", dismissed=False)
+        Check.objects.create(unit=unit, name="ellipsis", dismissed=False)
+        Check.objects.create(unit=unit, name="end_stop", dismissed=True)
+        Comment.objects.create(unit=unit, comment="Open")
+        Comment.objects.create(unit=unit, comment="Also open")
+        Comment.objects.create(unit=unit, comment="Done", resolved=True)
+        # Source comments are shown separately and are not counted here.
+        Comment.objects.create(unit=unit.source_unit, comment="Source")
+
+        unit = Unit.objects.get(pk=unit.pk)
+        self.assertEqual(unit.failing_checks_count, 2)
+        self.assertEqual(unit.unresolved_comments_count, 2)
+
+        for prefetch in ("prefetch_full", "prefetch_embed", "prefetch_api"):
+            with self.subTest(prefetch=prefetch):
+                prefetched = getattr(Unit.objects.filter(pk=unit.pk), prefetch)().get()
+                with self.assertNumQueries(0):
+                    self.assertEqual(prefetched.failing_checks_count, 2)
+                    self.assertEqual(prefetched.unresolved_comments_count, 2)
+
+    def test_failing_checks_and_comments_count_empty(self) -> None:
+        unit = Unit.objects.get(
+            translation__language_code="cs", source="Hello, world!\n"
+        )
+        unit.check_set.all().delete()
+        Comment.objects.filter(unit=unit).delete()
+
+        unit = Unit.objects.filter(pk=unit.pk).prefetch_full().get()
+        with self.assertNumQueries(0):
+            self.assertEqual(unit.failing_checks_count, 0)
+            self.assertEqual(unit.unresolved_comments_count, 0)
+
     def test_newlines(self) -> None:
         user = create_test_user()
         unit = Unit.objects.filter(
