@@ -137,12 +137,13 @@ def change(request: AuthenticatedHttpRequest, path):
             return redirect("settings", path=obj.get_url_path())
     if isinstance(obj, Category):
         if request.method == "POST":
-            with transaction.atomic():
-                current = Category.objects.select_for_update(no_key=True).get(pk=obj.pk)
+            with locked_category_settings(obj) as current_category:
                 request.user.clear_permissions_cache()
-                if not request.user.has_perm(current.settings_permission, current):
+                if not request.user.has_perm(
+                    current_category.settings_permission, current_category
+                ):
                     raise Http404
-                return change_category(request, current)
+                return change_category(request, current_category)
         return change_category(request, obj)
     if isinstance(obj, ProjectLanguage):
         return change_project_language(request, obj)
@@ -474,36 +475,88 @@ def _validate_removal_scope(
 
 
 @contextmanager
+def locked_category_settings(obj: Category) -> Generator[Category, None, None]:
+    """Lock the current project tree before the category row for settings edits."""
+    while True:
+        project_id = Category.objects.values_list("project_id", flat=True).get(
+            pk=obj.pk
+        )
+        with Category.category_tree_lock(project_id), transaction.atomic():
+            current = Category.objects.select_for_update(no_key=True).get(pk=obj.pk)
+            if current.project_id != project_id:
+                # The category moved while waiting for the old project lock.
+                continue
+            yield current
+            return
+
+
+@contextmanager
 def locked_for_rename(
     obj: Component | Project | Category,
+    *,
+    target_project_id: int | None = None,
 ) -> Generator[Component | Project | Category, None, None]:
     if isinstance(obj, Component):
         with obj.locked_for_update() as locked_component:
             yield locked_component
         return
 
-    repo_components: dict[int, Component] = {}
-    for component in obj.all_repo_components:
-        repo_component = component.effective_repo_component
-        if repo_component.pk is not None:
-            repo_components[repo_component.pk] = repo_component
-
-    with ExitStack() as stack:
-        for component in sorted(
-            repo_components.values(), key=lambda item: item.pk or 0
-        ):
-            stack.enter_context(component.repository.lock)
-        with transaction.atomic():
-            locked_obj = type(obj).objects.select_for_update().get(pk=obj.pk)
-            if isinstance(locked_obj, Category):
-                locked_obj.rename_repository_locks = tuple(
-                    component.repository.lock for component in repo_components.values()
-                )
-            try:
-                yield locked_obj
-            finally:
+    while True:
+        if isinstance(obj, Category):
+            obj = Category.objects.get(pk=obj.pk)
+        source_project_id = obj.project_id if isinstance(obj, Category) else None
+        with ExitStack() as stack:
+            if isinstance(obj, Category):
+                # Category.save() takes the same advisory lock through commit.
+                # Lock both ends in one order before repository and category locks.
+                project_ids = {obj.project_id}
+                if target_project_id is not None:
+                    project_ids.add(target_project_id)
+                for project_id in sorted(project_ids):
+                    stack.enter_context(Category.category_tree_lock(project_id))
+            repo_components: dict[int, Component] = {}
+            for component in obj.all_repo_components:
+                repo_component = component.effective_repo_component
+                if repo_component.pk is not None:
+                    repo_components[repo_component.pk] = repo_component
+            for component in sorted(
+                repo_components.values(), key=lambda item: item.pk or 0
+            ):
+                stack.enter_context(component.repository.lock)
+            with transaction.atomic():
+                locked_obj = type(obj).objects.select_for_update().get(pk=obj.pk)
+                if (
+                    isinstance(locked_obj, Category)
+                    and locked_obj.project_id != source_project_id
+                ):
+                    # The category moved while waiting for the old tree lock.
+                    continue
                 if isinstance(locked_obj, Category):
-                    del locked_obj.rename_repository_locks
+                    locked_obj.rename_repository_locks = tuple(
+                        component.repository.lock
+                        for component in repo_components.values()
+                    )
+                try:
+                    yield locked_obj
+                finally:
+                    if isinstance(locked_obj, Category):
+                        del locked_obj.rename_repository_locks
+                return
+
+
+def _category_rename_target_project_id(
+    request: AuthenticatedHttpRequest, submission: Submission
+) -> int | None:
+    try:
+        requested_project_id = int(str(submission.data["project"]))
+    except (KeyError, ValueError):
+        return None
+    target_project = Project.objects.filter(pk=requested_project_id).first()
+    if target_project is not None and request.user.has_perm(
+        "project.edit", target_project
+    ):
+        return target_project.pk
+    return None
 
 
 def perform_rename(
@@ -517,7 +570,12 @@ def perform_rename(
     if not request.user.has_perm(perm, obj):
         raise PermissionDenied
 
-    with locked_for_rename(obj) as locked_obj:
+    target_project_id = (
+        _category_rename_target_project_id(request, submission)
+        if isinstance(obj, Category)
+        else None
+    )
+    with locked_for_rename(obj, target_project_id=target_project_id) as locked_obj:
         request.user.clear_permissions_cache()
         if not request.user.has_perm(perm, locked_obj):
             raise PermissionDenied
@@ -708,7 +766,13 @@ def add_category(request: AuthenticatedHttpRequest, path):
     if not form.is_valid():
         show_form_errors(request, form)
         return redirect_param(obj, "#organize")
-    form.save()
+    try:
+        form.save()
+    except ValidationError as error:
+        # The category tree was changed since validating the form
+        form.add_error(None, error.messages)
+        show_form_errors(request, form)
+        return redirect_param(obj, "#organize")
     return redirect(form.instance)
 
 
