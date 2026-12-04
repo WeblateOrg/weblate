@@ -797,7 +797,7 @@ class MemoryManager(models.Manager["Memory"]):
                 gettext("Could not parse JSON file: %s") % detail
             ) from error
         entries: list[Memory] = []
-        lang_cache: dict[str, Language] = {}
+        lang_cache = Language.objects.build_fuzzy_get_cache() if data else {}
         for entry in data:
             try:
                 entries.append(
@@ -846,12 +846,12 @@ class MemoryManager(models.Manager["Memory"]):
         )
         if header is None:
             raise MemoryImportError(gettext("Header missing in the TMX file!"))
-        lang_cache: dict[str, Language] = {}
         srclang = header.get("srclang")
         if not srclang:
             raise MemoryImportError(
                 gettext("Source language not defined in the TMX file!")
             )
+        lang_cache = Language.objects.build_fuzzy_get_cache()
         try:
             source_language = Language.objects.get_by_code(srclang, lang_cache, langmap)
         except Language.DoesNotExist as error:
@@ -927,7 +927,6 @@ class MemoryManager(models.Manager["Memory"]):
         from weblate.formats.auto import try_load
 
         check_memory_file_size(fileobj)
-        lang_cache: dict[str, Language] = {}
         try:
             storage = try_load(origin, fileobj.read(), None, None)
             check_memory_unit_count(len(storage.content_units))
@@ -944,8 +943,11 @@ class MemoryManager(models.Manager["Memory"]):
                 gettext("Monolingual format not supported for memory upload")
             )
 
+        lang_cache: dict[str, Language | str] | None = None
+
         def get_language(language: Language | str | None) -> Language:
             """Get a language object based on the given code."""
+            nonlocal lang_cache
             if isinstance(language, Language):
                 return language
 
@@ -953,6 +955,8 @@ class MemoryManager(models.Manager["Memory"]):
                 raise MemoryImportError(
                     gettext("Missing source or target language in file!")
                 )
+            if lang_cache is None:
+                lang_cache = Language.objects.build_fuzzy_get_cache()
             try:
                 return Language.objects.get_by_code(language, lang_cache)
             except Language.DoesNotExist as error:
