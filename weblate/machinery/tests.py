@@ -9446,6 +9446,29 @@ class OpenAITranslationTest(BaseMachineTranslationTest):
             )
 
     @http_mock.activate
+    def test_translate_batch_keeps_valid_items_when_one_is_rejected(self) -> None:
+        invalid_source = "Synthetic source string with @@PH44@@ placeholder."
+        valid_source = "Synthetic source string without placeholders."
+        self.mock_response(
+            '["Synthetic translation without placeholder.", "Valid translation"]'
+        )
+        machine = self.get_machine()
+
+        with patch.object(machine, "log_handled_error") as log_error:
+            translations = machine.download_multiple_translations(
+                "en",
+                "fr",
+                [(invalid_source, None), (valid_source, None)],
+            )
+
+        self.assertNotIn(invalid_source, translations)
+        self.assertEqual(
+            translations[valid_source][0]["text"],
+            "Valid translation",
+        )
+        log_error.assert_called_once()
+
+    @http_mock.activate
     def test_translate_rejects_literal_placeholder_repair_mismatch(self) -> None:
         self.mock_response('["@@PH5@@"]')
 

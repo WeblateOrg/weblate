@@ -2445,12 +2445,12 @@ class BaseLLMTranslation(BatchMachineTranslation):
         translations: JSONValue,
         sources: list[tuple[str, Unit | None]],
         source_occurrences: list[int] | None = None,
-    ) -> list[str] | None:
+    ) -> list[str | None] | None:
         if not isinstance(translations, list) or len(translations) != len(sources):
             return None
 
         occurrence_counts: dict[tuple[int | None, str], int] = defaultdict(int)
-        result: list[str] = []
+        result: list[str | None] = []
         for index, (source_text, unit) in enumerate(sources):
             if source_occurrences is None:
                 occurrence_key = (id(unit) if unit is not None else None, source_text)
@@ -2459,12 +2459,11 @@ class BaseLLMTranslation(BatchMachineTranslation):
             else:
                 source_occurrence = source_occurrences[index]
 
-            normalized = cls._normalize_translation_item(
-                translations[index], source_text, unit, source_occurrence
+            result.append(
+                cls._normalize_translation_item(
+                    translations[index], source_text, unit, source_occurrence
+                )
             )
-            if normalized is None:
-                return None
-            result.append(normalized)
         return result
 
     @classmethod
@@ -2473,7 +2472,7 @@ class BaseLLMTranslation(BatchMachineTranslation):
         translations: JSONValue,
         sources: list[tuple[str, Unit | None]],
         source_occurrences: list[int] | None = None,
-    ) -> list[str]:
+    ) -> list[str | None]:
         translations = cls._normalize_translations(translations, len(sources))
         translation_list = cls._normalize_translation_items(
             translations, sources, source_occurrences
@@ -2482,26 +2481,37 @@ class BaseLLMTranslation(BatchMachineTranslation):
             msg = "Mismatching assistant reply."
             raise MachineTranslationError(msg)
 
-        normalized_translations: list[str] = []
+        invalid_count = 0
+        normalized_translations: list[str | None] = []
         for index, translation in enumerate(translation_list):
+            if translation is None:
+                invalid_count += 1
+                normalized_translations.append(None)
+                continue
             source_text = sources[index][0]
-            normalized_translation = cls._placeholderize_assistant_reply(
-                translation,
-                source_text,
-                sources[index][1],
-            )
-            if cls._extract_placeholders(
-                normalized_translation
-            ) != cls._extract_placeholders(source_text):
-                msg = "Mismatching assistant reply."
-                raise MachineTranslationError(msg)
-            if cls._extract_literal_at_suffixes(
-                normalized_translation
-            ) != cls._extract_literal_at_suffixes(source_text):
-                msg = "Mismatching assistant reply."
-                raise MachineTranslationError(msg)
+            try:
+                normalized_translation = cls._placeholderize_assistant_reply(
+                    translation,
+                    source_text,
+                    sources[index][1],
+                )
+            except MachineTranslationError:
+                normalized_translation = None
+            if (
+                normalized_translation is None
+                or cls._extract_placeholders(normalized_translation)
+                != cls._extract_placeholders(source_text)
+                or cls._extract_literal_at_suffixes(normalized_translation)
+                != cls._extract_literal_at_suffixes(source_text)
+            ):
+                invalid_count += 1
+                normalized_translations.append(None)
+                continue
             normalized_translations.append(normalized_translation)
 
+        if invalid_count and invalid_count == len(translation_list):
+            msg = "Mismatching assistant reply."
+            raise MachineTranslationError(msg)
         return normalized_translations
 
     def download_multiple_translations(
@@ -2703,8 +2713,19 @@ class BaseLLMTranslation(BatchMachineTranslation):
             self.log_handled_error(msg, extra_log=translations_string)
             raise MachineTranslationError(msg) from error
 
+        rejected_count = sum(translation is None for translation in translations)
+        if rejected_count:
+            plural = "" if rejected_count == 1 else "s"
+            self.log_handled_error(
+                f"Discarded {rejected_count} invalid assistant reply{plural}.",
+                extra_log=translations_string,
+                include_exception=False,
+            )
+
         origin = self.get_suggestion_origin()
         for index, translation in enumerate(translations):
+            if translation is None:
+                continue
             text = sources[index][0]
             item: TranslationResultDict = {
                 "text": translation,
