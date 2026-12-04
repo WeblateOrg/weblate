@@ -1256,10 +1256,10 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
 
     def test_conflict_delivery_waits_for_commit(self) -> None:
         self.client.post(reverse("social:begin", args=("email",)))
-        with self.captureOnCommitCallbacks() as callbacks:
+        with self.captureOnCommitCallbacks(execute=True):
             self.client.post(reverse("email_login"), {"email": self.owner.email})
-        self.assertEqual(len(callbacks), 1)
-        self.assertEqual(mail.outbox, [])
+            self.assertEqual(mail.outbox, [])
+        self.assertEqual([message.to for message in mail.outbox], [[self.owner.email]])
 
     @override_settings(PASSWORD_RESET_URL="https://identity.example.org/recover")
     def test_external_recovery(self) -> None:
