@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Kept rejected :ref:`component repository settings <component-repo>` from changing an existing checkout's remote.
 
 .. rubric:: Bug fixes
 

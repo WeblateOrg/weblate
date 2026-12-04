@@ -3360,6 +3360,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
             self.ensure_local_repository()
             return
 
+        if validate:
+            # Model.clean() also runs when a field validator has rejected the
+            # submitted URL. Keep that URL out of the existing checkout.
+            self.repository.validate_pull_url(self.repo)
+            if self.push:
+                self.repository.validate_push_url(self.push)
+
         with self.repository.lock:
             self.repository.configure_remote(
                 self.repo, self.push, self.branch, fast=not self.id
@@ -3367,6 +3374,21 @@ class Component(  # ruff: ignore[too-many-public-methods]
 
             if pull:
                 self.update_remote_branch(validate)
+
+    def restore_repo_configuration(self) -> None:
+        """Restore the saved remote after a rejected component update."""
+        if self.pk is None:
+            return
+        saved = Component.objects.get(pk=self.pk)
+        if saved.is_repo_link or saved.is_repo_local or not saved.repository.is_valid():
+            return
+        try:
+            saved.configure_repo(pull=False)
+            saved.configure_branch()
+        except RepositoryError:
+            report_error(
+                "Could not restore repository configuration", project=saved.project
+            )
 
     def configure_branch(self) -> None:
         """Ensure local tracking branch exists and is checked out."""

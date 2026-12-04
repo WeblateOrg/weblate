@@ -2391,6 +2391,46 @@ class SettingsTest(ReusableViewTestCase):
             "Component row should be locked before the bound settings form is created",
         )
 
+    def test_rejected_component_settings_restore_checkout_remote(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        url = reverse("settings", kwargs=self.kw_component)
+        response = self.client.get(url)
+        data = get_form_data(response.context["form"].initial)
+        data["name"] = ""
+        repository = self.component.repository
+
+        def remote_settings() -> tuple[str, str]:
+            return (
+                repository.execute(
+                    ["config", "--get", "remote.origin.url"],
+                    remote_op="none",
+                    needs_lock=False,
+                ),
+                repository.execute(
+                    ["config", "--get", "remote.origin.pushurl"],
+                    remote_op="none",
+                    needs_lock=False,
+                ),
+            )
+
+        original = remote_settings()
+
+        def mutate_remote(instance: Component) -> None:
+            instance.repository.configure_remote(
+                "https://example.com/rejected.git", "", instance.branch
+            )
+            instance.repository.execute(["branch", "rejected"], remote_op="none")
+            instance.repository.configure_branch("rejected")
+
+        with patch.object(Component, "clean", autospec=True, side_effect=mutate_remote):
+            response = self.client.post(url, data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(remote_settings(), original)
+        self.assertEqual(
+            self.component.repository.get_current_branch(), self.component.branch
+        )
+
     def test_component_post_acquires_repository_lock_before_row_lock(self) -> None:
         self.project.add_user(self.user, "Administration")
         url = reverse("settings", kwargs=self.kw_component)

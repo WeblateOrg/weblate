@@ -3748,6 +3748,11 @@ class ComponentViewSet(
             self._locked_component_instance = locked_instance
             try:
                 return super().update(request, *args, **kwargs)
+            except ValidationError:
+                # Model validation can configure a remote before rejecting a
+                # different field. Restore the persisted component's remote.
+                locked_instance.restore_repo_configuration()
+                raise
             finally:
                 self.__dict__.pop("_locked_component_instance", None)
 
