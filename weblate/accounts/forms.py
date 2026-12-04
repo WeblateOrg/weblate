@@ -948,9 +948,8 @@ class UserManageForm(forms.Form):
     user = UserField(
         label=gettext_lazy("User to add"),
         required=True,
-        help_text=gettext_lazy(
-            "Please type in an existing Weblate account name or e-mail address."
-        ),
+        allow_email=False,
+        help_text=gettext_lazy("Please type in an existing Weblate account name."),
     )
 
 

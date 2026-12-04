@@ -3095,9 +3095,23 @@ onReady(() => {
               const selection =
                 feedback.selection.value[feedback.selection.key];
               autoCompleteInput.value = selection;
+              const selected = autoCompleteInput
+                .closest(".modal, form")
+                ?.querySelector('input[name="user_selected"]');
+              if (selected) {
+                selected.value = "1";
+              }
             },
           },
         },
+      });
+      autoCompleteInput.addEventListener("input", () => {
+        const selected = autoCompleteInput
+          .closest(".modal, form")
+          ?.querySelector('input[name="user_selected"]');
+        if (selected) {
+          selected.value = "";
+        }
       });
     });
 
