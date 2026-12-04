@@ -28,6 +28,7 @@ Weblate 2026.12.1
 * Rejected invalid character references in :ref:`Fluent inner HTML checks <check-fluent-target-inner-html>` instead of letting a stored suggestion break the editor.
 * Limited expansion of repeated placeholders in :ref:`machine translation <machine-translation>` results.
 * Bounded stale Git lock detection when remote error output contains a long path.
+* Rejected translated SubRip timing lines while preserving existing :ref:`subtitle files <subtitles>` on failed saves.
 * Prevented deleting the last language in a :ref:`team member limit <manage-acl>` or pending invitation.
 * Restricted :ref:`webhook credential variants <hooks-target-matching>` to credentials in the URL authority, preventing matches against unrelated repositories.
 * Required a form submission before the :ref:`component creation <adding-projects>` wizard processes repository input.
