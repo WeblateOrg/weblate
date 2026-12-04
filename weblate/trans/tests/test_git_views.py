@@ -317,6 +317,34 @@ class RepositoryPermissionScopeTest(ViewTestCase):
             )
         self.assertEqual(rendered.strip(), "")
 
+    def test_existing_chain_hides_private_repository_information(self) -> None:
+        private_project = self.create_project(
+            name="Private chain owner",
+            slug="private-chain-owner",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        private = self.create_po(
+            project=private_project, name="Private repository component"
+        )
+        Component.objects.filter(pk=private.pk).update(
+            repo="https://private-chain.example/repository.git",
+            branch="private-chain-branch",
+            git_export="https://private-chain.example/export.git",
+        )
+        public_project = self.create_project(name="Public chain", slug="public-chain")
+        linked = self.create_link_existing(project=public_project)
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=private.get_repo_link_url(), linked_component=private
+        )
+        linked.refresh_from_db()
+        self.client.logout()
+
+        self.assert_repository_info_hidden(linked, get_anonymous())
+        response = self.client.get(linked.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Source code repository")
+        self.assertNotContains(response, "private-chain.example")
+
     def test_anonymous_linked_repository_info_requires_source_access(self) -> None:
         public_project = self.create_project(name="Public", slug="public")
         linked = self.create_link_existing(project=public_project)
