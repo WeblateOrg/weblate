@@ -26,7 +26,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "documentation/\n"
 "POT-Creation-Date: 2026-12-04 07:42+0100\n"
-"PO-Revision-Date: 2026-12-04 11:24+0000\n"
+"PO-Revision-Date: 2026-12-04 11:51+0000\n"
 "Last-Translator: Massimo Pissarello <mapi68@users.noreply.hosted.weblate.org>"
 "\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/weblate/"
@@ -187,7 +187,7 @@ msgid ""
 msgstr ""
 "Gli amministratori di istanza possono modificare i set di autorizzazioni "
 "predefiniti disponibili per gli utenti nei progetti `Pubblici`, `Protetti` e "
-"`Privati` utilizzando :ref:`custom settings <custom-acl>`."
+"`Privati` utilizzando le :ref:`impostazioni personalizzate <custom-acl>`."
 
 #, fuzzy
 #| msgid "Project access control"
@@ -208,9 +208,10 @@ msgid ""
 "allows them to assign other users in `Public`, `Protected` and `Private` "
 "(but not `Custom`) projects via adding them to teams."
 msgstr ""
-"Concedere agli utenti :guilabel:`Manage project access` "
-"(vedi :ref:`privileges`) permette loro di assegnare altri utenti in progetti "
-"`Public`, `Protected` e `Private` (ma non `Custom`) aggiungendoli ai team."
+"Concedere agli utenti :guilabel:`Manage project access` (vedi "
+":ref:`privileges`) permette loro di assegnare altri utenti nei progetti "
+"`Pubblico`, `Protetto` e `Privato` (ma non `Personalizzato`) aggiungendoli "
+"alle squadre."
 
 msgid ""
 "When enabling a project feature requires a built-in team name already used "
@@ -246,7 +247,7 @@ msgid "Approve translations in a review."
 msgstr "Può approvare le traduzioni durante la revisione."
 
 msgid "Available only if :ref:`review workflow <reviews>` is on."
-msgstr "Disponibile solo se :ref:`review workflow <reviews>` è attivo."
+msgstr "Disponibile solo se il :ref:`flusso di revisione <reviews>` è attivo."
 
 msgid "For `Protected` and `Private` projects only:"
 msgstr "Solo per i progetti `Protetto` e `Privato`:"
@@ -264,8 +265,9 @@ msgid ""
 "Edit source strings (if allowed in the :ref:`project settings <component-"
 "manage_units>`) and source-string info."
 msgstr ""
-"Può modificare le stringhe sorgente (se permesso nel :ref:`project settings "
-"<component-manage_units>`) e le informazioni delle stringhe sorgente."
+"Può modificare le stringhe sorgente (se permesso nelle :ref:`impostazioni "
+"del progetto <component-manage_units>`) e le informazioni delle stringhe "
+"sorgente."
 
 msgid "`Languages`"
 msgstr "`Lingue`"
@@ -698,9 +700,9 @@ msgid ""
 "You can set your projects to :guilabel:`Protected` or :guilabel:`Private` "
 "(see :ref:`acl`), and :ref:`manage users access <manage-acl>` per-project."
 msgstr ""
-"Puoi impostare i tuoi progetti come :guilabel:`Protected` "
-"o :guilabel:`Private` (vedi :ref:`acl`) e :ref:`manage users<manage-acl>` "
-"per singolo progetto."
+"Puoi impostare i tuoi progetti come :guilabel:`Protected` o "
+":guilabel:`Private` (vedi :ref:`acl`) e :ref:`gestire l'accesso degli utenti "
+"<manage-acl>` per singolo progetto."
 
 msgid ""
 "By default this prevents Weblate from granting access provided by `Users` "
@@ -710,12 +712,13 @@ msgid ""
 "creating additional custom settings for individual component as described "
 "in :ref:`custom-acl` below."
 msgstr ""
-"Per impostazione predefinita, Weblate non concede l'accesso agli `Users` e "
-"ai `Viewers` :ref:`default teams <default-teams>` a causa della "
-"configurazione di questi team. Questo non impedisce di concedere i permessi "
-"a tali progetti a livello di sito modificando i team predefiniti, creandone "
-"uno nuovo o creando impostazioni personalizzate aggiuntive per i singoli "
-"componenti, come descritto qui sotto in :ref:`custom-acl`."
+"Per impostazione predefinita, questo impedisce a Weblate di concedere "
+"l'accesso fornito dalle :ref:`squadre predefinite <default-teams>` `Users` e "
+"`Viewers`, a causa della configurazione di queste squadre. Questo non ti "
+"impedisce di concedere i permessi a tali progetti a livello di sito "
+"modificando le squadre predefinite, creandone una nuova o creando "
+"impostazioni personalizzate aggiuntive per i singoli componenti, come "
+"descritto qui sotto in :ref:`custom-acl`."
 
 msgid ""
 "One of the main benefits of managing permissions through the Weblate user "
@@ -840,8 +843,8 @@ msgid ""
 "`Users` (this is done by default by the :ref:`automatic team assignment "
 "<autoteam>`)."
 msgstr ""
-"`Users` (questo viene fatto in modo predefinito da :ref:`automatic team "
-"assignment <autoteam>`)."
+"`Users` (questo viene fatto in modo predefinito dall':ref:`assegnazione "
+"automatica alle squadre <autoteam>`)."
 
 msgid ""
 "`Reviewers` (if you are using :ref:`review workflow <reviews>` with "
@@ -915,9 +918,8 @@ msgid ""
 "Restricting translation to `Czech` to a selected set of translators, (while "
 "keeping translations to other languages public):"
 msgstr ""
-"Se desideri (per qualsiasi motivo) consentire la traduzione in una lingua "
-"specifica (diciamo `Ceco`) solo a un gruppo chiuso di traduttori affidabili "
-"(mantenendo pubbliche le traduzioni in altre lingue):"
+"Limitare la traduzione in `Ceco` a un gruppo selezionato di traduttori "
+"(mantenendo pubbliche le traduzioni nelle altre lingue):"
 
 #, fuzzy
 #| msgid ""
@@ -1088,12 +1090,12 @@ msgid ""
 "applied to all the projects, which effectively grants the same permissions "
 "to access all projects :ref:`unrestricted components <component-restricted>`."
 msgstr ""
-"Altrimenti, se il team specifica qualsiasi :guilabel:`Projects`, sia "
-"elencandoli direttamente sia impostando :guilabel:`Projects selection` a un "
-"valore come :guilabel:`All public projects`, tutti i permessi vengono "
-"applicati a tutti i progetti, il che concede effettivamente gli stessi "
-"permessi di accesso a tutti i progetti :ref:`unrestricted components "
-"<component-restricted>`."
+"Altrimenti, se la squadra specifica dei :guilabel:`Projects`, elencandoli "
+"direttamente oppure impostando :guilabel:`Projects selection` su un valore "
+"come :guilabel:`All public projects`, tutti quei permessi vengono applicati "
+"a tutti i progetti, il che concede effettivamente gli stessi permessi di "
+"accesso a tutti i :ref:`componenti senza restrizioni <component-restricted>` "
+"dei progetti."
 
 msgid ""
 "The restrictions imposed by a team’s :guilabel:`Languages` are applied "
@@ -1261,7 +1263,7 @@ msgid ""
 msgstr ""
 
 msgid "Automatic team assignments"
-msgstr "Assegnamento automatico dei team"
+msgstr "Assegnazione automatica alle squadre"
 
 msgid ""
 "While editing the :guilabel:`Team`, you can "
@@ -1311,7 +1313,7 @@ msgid ""
 msgstr ""
 
 msgid "Default teams and roles"
-msgstr "Team e ruoli predefiniti"
+msgstr "Squadre e ruoli predefiniti"
 
 msgid ""
 "After installation, a default set of teams is created (see :ref:`default-"
@@ -1678,7 +1680,7 @@ msgid ""
 msgstr ""
 
 msgid "Add-ons"
-msgstr "Add-on"
+msgstr "Componenti aggiuntivi"
 
 msgid ""
 "Add-ons provide ways to customize and automate the translation workflow. "
@@ -1892,7 +1894,7 @@ msgid ""
 msgstr ""
 
 msgid "Writing add-on"
-msgstr "Componente aggiuntivo di scrittura"
+msgstr "Scrivere un componente aggiuntivo"
 
 msgid ""
 "You can write your own add-ons too, create a subclass "
@@ -2067,7 +2069,8 @@ msgid "Configure :ref:`machine-translation-setup`."
 msgstr "Configura :ref:`machine-translation-setup`."
 
 msgid "Configure site-wide addons, see :ref:`addons`."
-msgstr "Configura a livello di sito gli add-on, vedi :ref:`addons`."
+msgstr ""
+"Configura i componenti aggiuntivi a livello di sito, vedi :ref:`addons`."
 
 msgid "Performance report"
 msgstr "Rapporto prestazioni"
@@ -4415,7 +4418,7 @@ msgid "Needs editing (needs checking)"
 msgstr "Da modificare (da verificare)"
 
 msgid "Translated"
-msgstr "Tradotte"
+msgstr "Tradotto"
 
 msgid "Approved"
 msgstr "Approvato"
@@ -4754,11 +4757,11 @@ msgid ""
 "Restored :ref:`automatic team assignment rules <autoteam>` invite matching "
 "new users to project teams and require acceptance before granting membership."
 msgstr ""
-"I backup includono i team con ambito di progetto e le loro appartenenze, e "
-"il progetto :ref:`saved-searches`, ma non includono la cronologia. "
-"Ripristinato :ref:`le regole di assegnazione automatica del team <autoteam>` "
-"invitano i nuovi utenti corrispondenti ai team di progetto e richiedono "
-"l'accettazione prima di concedere l'appartenenza."
+"I backup includono le squadre con ambito di progetto e le relative "
+"appartenenze e le :ref:`saved-searches` del progetto, ma non includono la "
+"cronologia. Le :ref:`regole di assegnazione automatica alla squadra "
+"<autoteam>` ripristinate invitano i nuovi utenti corrispondenti alle squadre "
+"del progetto e richiedono l'accettazione prima di concedere l'appartenenza."
 
 msgid ""
 "When restoring backups with duplicate team names, all teams are preserved. "
@@ -5085,7 +5088,7 @@ msgid ""
 "Configure the backup location in Weblate as ``user@host:/home/borg/backups`` "
 "or ``ssh://user@host:port/home/borg/backups``."
 msgstr ""
-"Configurare la posizione di backup in Weblate come ``utente@host:/home/borg/"
+"Configura la posizione di backup in Weblate come ``user@host:/home/borg/"
 "backups`` o ``ssh://user@host:port/home/borg/backups``."
 
 msgid ""
@@ -5871,16 +5874,16 @@ msgid "GitLab merge request from branch"
 msgstr ""
 
 msgid "Gitea merge request from fork"
-msgstr "Richiesta di merge da fork in Gitea"
+msgstr "Richiesta di unione di Gitea dal fork"
 
 msgid "Gitea merge request from branch"
-msgstr "Richiesta di merge da branch in Gitea"
+msgstr "Richiesta di unione di Gitea dal ramo"
 
 msgid "Pagure merge request from fork"
-msgstr "Richiesta di merge da fork in Pagure"
+msgstr "Richiesta di unione di Pagure dal fork"
 
 msgid "Pagure merge request from branch"
-msgstr "Richiesta di merge da branch in Pagure"
+msgstr "Richiesta di unione di Pagure dal ramo"
 
 msgid "Azure DevOps pull request from fork"
 msgstr "Richiesta pull di Azure DevOps dal fork"
@@ -6914,7 +6917,7 @@ msgid "**Example**"
 msgstr "**Esempio**"
 
 msgid "This is currently used in the following places:"
-msgstr "Questo è attualmente utilizzato nei seguenti luoghi:"
+msgstr "Questo è attualmente utilizzato nei seguenti punti:"
 
 msgid "Screenshot uploads, see :ref:`screenshots`"
 msgstr "Caricamenti schermate, vedere :ref:`screenshots`"
@@ -9707,7 +9710,7 @@ msgid ""
 msgstr ""
 
 msgid "Avoiding merge conflicts"
-msgstr "Prevenzione conflitti di merge"
+msgstr "Evitare i conflitti di unione"
 
 msgid ""
 "The merge conflicts from Weblate arise when same file was changed both in "
@@ -10326,11 +10329,10 @@ msgid ""
 "problematic for languages you do not know). An alternative approach is to "
 "waive this limitation for the Weblate push user."
 msgstr ""
-"Se usi Weblate su un ramo protetto, puoi configurarlo per utilizzare le pull "
-"request ed eseguire una revisione effettiva delle traduzioni (il che "
-"potrebbe essere problematico per le lingue che non conosci). Un approccio "
-"alternativo consiste nell'eliminare questa limitazione per l'utente Weblate "
-"push."
+"Se usi Weblate su un ramo protetto, puoi configurarlo per usare le richieste "
+"pull ed eseguire una revisione effettiva delle traduzioni (il che potrebbe "
+"essere problematico per le lingue che non conosci). Un approccio alternativo "
+"consiste nel derogare a questa limitazione per l'utente di push di Weblate."
 
 msgid "For example on GitHub this can be done in the repository configuration:"
 msgstr ""
@@ -10699,7 +10701,7 @@ msgid "Handling incoming HTTP requests, :ref:`static-files`."
 msgstr ""
 
 msgid "Celery workers"
-msgstr "Lavoratori celeri"
+msgstr "Assistenti Celery"
 
 msgid ":ref:`celery` are executed here."
 msgstr ""
@@ -10739,7 +10741,7 @@ msgid ""
 msgstr ""
 
 msgid "File system"
-msgstr "Sistema di file"
+msgstr "File system"
 
 msgid ""
 "File system storage for storing VCS repositories and uploaded user data. "
@@ -12178,7 +12180,7 @@ msgid "Offloading expensive operations from the WSGI process."
 msgstr ""
 
 msgid "Committing pending changes (see :ref:`lazy-commit`)."
-msgstr "Conferma delle modifiche in sospeso (vedi :ref:`lazy-commit`)."
+msgstr "Commit delle modifiche in sospeso (vedi :ref:`lazy-commit`)."
 
 msgid "A typical setup using Valkey or Redis as a backend looks like this:"
 msgstr ""
@@ -12604,7 +12606,7 @@ msgid "Please choose a tag that matches your environment and expectations:"
 msgstr ""
 
 msgid "Tag name"
-msgstr "Nome dell'etichetta"
+msgstr "Nome del tag"
 
 msgid "Description"
 msgstr "Descrizione"
@@ -13005,7 +13007,7 @@ msgid ""
 msgstr ""
 
 msgid "Passing secrets"
-msgstr "Segreti di passaggio"
+msgstr "Passaggio dei segreti"
 
 msgid ""
 "Weblate container supports passing secrets as files. To utilize that, append "
@@ -14561,13 +14563,13 @@ msgid "Translation memory Celery worker."
 msgstr ""
 
 msgid "Notifications Celery worker."
-msgstr "Notifiche assistente Celery."
+msgstr "Assistente Celery per le notifiche."
 
 msgid "Single-process Celery worker for all task queues."
 msgstr ""
 
 msgid "Automatic translation Celery worker."
-msgstr "Traduzione automatica assistente Celery."
+msgstr "Assistente Celery per la traduzione automatica."
 
 msgid "Web server."
 msgstr ""
@@ -14818,7 +14820,7 @@ msgid ""
 msgstr ""
 
 msgid "Customizing code"
-msgstr "Codice di personalizzazione"
+msgstr "Personalizzazione del codice"
 
 msgid ""
 "The internal Weblate API may vary significantly between releases and is not "
@@ -15910,7 +15912,7 @@ msgid "Looking up built-in language aliases."
 msgstr "Ricerca degli alias linguistici incorporati."
 
 msgid "Looking up by language name."
-msgstr "Ricerca per lingua."
+msgstr "Ricerca per nome della lingua."
 
 msgid ""
 "Ignoring the default country code for a given language—choosing ``cs`` "
@@ -15953,7 +15955,7 @@ msgid ""
 msgstr ""
 
 msgid "Ambiguous language codes and macrolanguages"
-msgstr "Codici linguistici ambigui e macrolinguaggi"
+msgstr "Codici linguistici ambigui e macrolingue"
 
 msgid ""
 "In many cases it is not a good idea to use macrolanguage code for a "
@@ -16002,7 +16004,7 @@ msgid "Number of speakers"
 msgstr "Persone che parlano questa lingua"
 
 msgid "Number of worldwide speakers of this language."
-msgstr "Numero di parlatori di questa lingua nel mondo."
+msgstr "Numero di parlanti di questa lingua nel mondo."
 
 msgid "Plural definitions"
 msgstr "Definizioni plurali"
@@ -16274,7 +16276,7 @@ msgid ""
 msgstr ""
 
 msgid "Source strings for the machine translation"
-msgstr "Stringhe di origine per la traduzione automatica"
+msgstr "Stringhe sorgente per la traduzione automatica"
 
 msgid ""
 "The origin of source strings for all third-party services can be configured. "
@@ -17131,7 +17133,7 @@ msgid "Make sure the translations you share have good quality."
 msgstr ""
 
 msgid "Translation memory status"
-msgstr "Stato memoria traduzione"
+msgstr "Stato della memoria di traduzione"
 
 msgid ""
 "Translation memory entries can have two different statuses: **active** and "
@@ -18931,7 +18933,9 @@ msgid "Workspace, project, component, and translation flags are merged."
 msgstr ""
 
 msgid "Commit, add, delete, merge, add-on, and merge request messages"
-msgstr "Messaggi di commit, add, delete, merge, add-on e richieste di merge"
+msgstr ""
+"Messaggi di commit per aggiunta, eliminazione, unione, componenti aggiuntivi "
+"e richieste di unione"
 
 msgid ""
 "Default commit and merge request message templates for components in this "
@@ -19703,7 +19707,7 @@ msgid ""
 msgstr ""
 
 msgid "Merge without fast-forward"
-msgstr "Merge senza avanzamento rapido"
+msgstr "Merge senza fast-forward"
 
 msgid ""
 "Upstream repository changes are merged into Weblate one with doing a merge "
@@ -20520,7 +20524,7 @@ msgid ""
 msgstr ""
 
 msgid "Contacting customer care"
-msgstr "Contattando l'assistenza clienti"
+msgstr "Contattare l'assistenza clienti"
 
 msgid ""
 "If you do not have a support package yet, please refer to the :doc:`/"
@@ -21777,7 +21781,7 @@ msgstr "Numero rimanente di richieste da eseguire"
 
 msgid "Number of seconds until the rate-limit window resets"
 msgstr ""
-"Numero di secondi prima che la finestra del limite di velocità venga "
+"Numero di secondi prima che la finestra del limite di frequenza venga "
 "reimpostata"
 
 msgid "Requests exempt from rate limiting do not include these headers."
@@ -30236,8 +30240,7 @@ msgid "Compatibility with Django 3.0."
 msgstr ""
 
 msgid "Improved data clean-up performance."
-msgstr ""
-"Miglioramento delle prestazioni negli aggiornamenti dei dati memorizzati."
+msgstr "Prestazioni migliorate della pulizia dei dati."
 
 msgid "Added support for customizable security.txt."
 msgstr ""
@@ -30433,8 +30436,8 @@ msgstr ""
 
 msgid "Added automatic translation add-on to bootstrap translations."
 msgstr ""
-"Aggiunto componente aggiuntivo di traduzione automatica alle traduzioni "
-"bootstrap."
+"Aggiunto componente aggiuntivo di traduzione automatica per avviare le "
+"traduzioni (bootstrap)."
 
 msgid "Extend automatic translation to add suggestions."
 msgstr ""
@@ -30489,8 +30492,7 @@ msgid "Log exceptions into Celery log."
 msgstr ""
 
 msgid "Improve performance of repository scoped add-ons."
-msgstr ""
-"Migliorare le prestazioni dei componenti aggiuntivi con ambito repository."
+msgstr "Prestazioni migliorate dei componenti aggiuntivi con ambito repository."
 
 msgid "Fixed password reset behavior."
 msgstr ""
@@ -30503,7 +30505,7 @@ msgstr ""
 
 msgid "Add support for cloning add-ons to discovered components."
 msgstr ""
-"Aggiungi il supporto per la clonazione dei componenti aggiuntivi sui "
+"Aggiunto il supporto per la clonazione dei componenti aggiuntivi sui "
 "componenti rilevati."
 
 msgid "Add support for replacing file content with uploaded."
@@ -30892,7 +30894,8 @@ msgid "Improved performance of loading translation files."
 msgstr ""
 
 msgid "New add-on to squash commits prior to push."
-msgstr "Nuovo componente aggiuntivo per i commit di squash prima del push."
+msgstr ""
+"Nuovo componente aggiuntivo per eseguire lo squash dei commit prima del push."
 
 msgid "Improved displaying of translation changes."
 msgstr ""
@@ -31114,7 +31117,7 @@ msgstr ""
 msgid "New add-on to mark unchanged translations as needing edit."
 msgstr ""
 "Nuovo componente aggiuntivo per contrassegnare le traduzioni non modificate "
-"come da modificare."
+"come «Richiede modifica»."
 
 msgid "Add support for jumping to specific location while translating."
 msgstr ""
@@ -31381,8 +31384,8 @@ msgstr "Aggiunto supporto per la ricerca di stringhe per posizione."
 msgid ""
 "Unchanged translation check can honor untranslatable terms from glossary."
 msgstr ""
-"Il controllo della traduzione invariata può onorare i termini intraducibili "
-"dal glossario."
+"Il controllo della traduzione invariata può rispettare i termini non "
+"traducibili del glossario."
 
 msgid "Added automatic fixup for Devanagari danda."
 msgstr ""
@@ -31695,7 +31698,7 @@ msgstr ""
 "Risolto il problema con il rendering dei flag delle espressioni regolari."
 
 msgid "Improved placeholders check behavior with plurals."
-msgstr "I segnaposto migliorati controllano il comportamento con i plurali."
+msgstr "Comportamento migliorato del controllo dei segnaposto con i plurali."
 
 msgid "Added support for translation files naming suitable for Google Play."
 msgstr ""
@@ -31800,8 +31803,7 @@ msgstr ""
 "gestione."
 
 msgid "Track comment removal/resolving in history."
-msgstr ""
-"Tieni traccia della rimozione/risoluzione dei commenti nella cronologia."
+msgstr "Tracciamento della rimozione/risoluzione dei commenti nella cronologia."
 
 msgid "Fixed restoring project backups with linked components."
 msgstr ""
@@ -31851,13 +31853,13 @@ msgid "Added notifications for string removals."
 msgstr "Aggiunte notifiche per la rimozione delle stringhe."
 
 msgid "Improved management of untranslatable terms in glossary."
-msgstr "Migliorata la gestione dei termini intraducibili nel glossario."
+msgstr "Migliorata la gestione dei termini non traducibili nel glossario."
 
 msgid "List number of team members on team management page."
 msgstr ""
 
 msgid "Add group management interface."
-msgstr "Aggiungi l'interfaccia di gestione del gruppo."
+msgstr "Aggiunta l'interfaccia di gestione dei gruppi."
 
 msgid "Always show review stats when reviews are turned on."
 msgstr ""
@@ -31890,7 +31892,7 @@ msgstr ""
 
 msgid "Track add-on changes in a history."
 msgstr ""
-"Tieni traccia delle modifiche ai componenti aggiuntivi in una cronologia."
+"Tracciamento delle modifiche ai componenti aggiuntivi in una cronologia."
 
 msgid "Fixed parsing translation from Windows RC, HTML and text files."
 msgstr ""
@@ -31966,7 +31968,7 @@ msgid "*Released on July 1st 2022.*"
 msgstr ""
 
 msgid "Fixed tracking suggestions in history."
-msgstr "Risolti i suggerimenti di tracciamento nella cronologia."
+msgstr "Corretto il tracciamento dei suggerimenti nella cronologia."
 
 msgid "Fixed parsing reverse proxy info from Cloudflare."
 msgstr ""
@@ -31974,9 +31976,7 @@ msgstr ""
 "inverso da Cloudflare."
 
 msgid "Make parse errors lock translation of a component."
-msgstr ""
-"Fai in modo che gli errori di analisi blocchino la traduzione di un "
-"componente."
+msgstr "Gli errori di analisi ora bloccano la traduzione di un componente."
 
 msgid "Fixed configuring intermediate file in the discovery add-on."
 msgstr ""
@@ -31987,7 +31987,7 @@ msgid "Fixed DeepL translations behavior with placeholders."
 msgstr ""
 
 msgid "Fixed untranslating strings via API."
-msgstr "Risolte le stringhe non tradotte tramite API."
+msgstr "Corretto l'annullamento della traduzione delle stringhe tramite l'API."
 
 msgid "Added support for removing a user from a group via API."
 msgstr "Aggiunto supporto per rimuovere un utente da un gruppo tramite API."
@@ -32149,7 +32149,7 @@ msgstr ""
 "notifica."
 
 msgid "Add support for web monetization."
-msgstr "Aggiungi il supporto per la monetizzazione web."
+msgstr "Aggiunto il supporto per la monetizzazione web."
 
 msgid "Fixed removal of stale source strings when removing translations."
 msgstr ""
@@ -32207,7 +32207,7 @@ msgid "Improved API for creating components from a file."
 msgstr "API migliorata per la creazione di componenti da un file."
 
 msgid "Add copy and clone buttons to other translations."
-msgstr "Aggiungi pulsanti copia e clona ad altre traduzioni."
+msgstr "Aggiunti i pulsanti copia e clona alle altre traduzioni."
 
 msgid "Make merge request message configurable at the component level."
 msgstr ""
@@ -32327,13 +32327,14 @@ msgstr ""
 "stringhe cambiano nel repository."
 
 msgid "Track string changes from the repository."
-msgstr "Tieni traccia delle modifiche alle stringhe dal repository."
+msgstr "Tracciamento delle modifiche alle stringhe provenienti dal repository."
 
 msgid "Sticky header on translations listing to improve navigation."
 msgstr ""
 
 msgid "Fixed untranslating strings in :ref:`javaprop`."
-msgstr "Risolte le stringhe non tradotte in :ref:`javaprop`."
+msgstr ""
+"Corretto l'annullamento della traduzione delle stringhe in :ref:`javaprop`."
 
 msgid "Fixed Git operation with non-ASCII branch names."
 msgstr ""
@@ -32479,7 +32480,8 @@ msgstr "Risolto il problema con la traduzione delle stringhe appena aggiunte."
 
 msgid "Label automatically translated strings to ease their filtering."
 msgstr ""
-"Etichetta le stringhe tradotte automaticamente per facilitarne il filtraggio."
+"Le stringhe tradotte automaticamente vengono etichettate per facilitarne il "
+"filtraggio."
 
 msgid ""
 "`All changes in detail <https://github.com/WeblateOrg/weblate/milestone/74?"
@@ -32550,7 +32552,7 @@ msgid "Provide more details for events in history."
 msgstr ""
 
 msgid "Improved rendering of history."
-msgstr "Migliorata la resa della storia."
+msgstr "Migliorata la resa della cronologia."
 
 msgid "Improved performance of the translation pages."
 msgstr "Miglioramento delle prestazioni delle pagine di traduzione."
@@ -32647,10 +32649,10 @@ msgstr ""
 
 msgid "Add limit to number of matches in consistency check."
 msgstr ""
-"Aggiungi un limite al numero di corrispondenze nel controllo di coerenza."
+"Aggiunto un limite al numero di corrispondenze nel controllo di coerenza."
 
 msgid "Improve handling of placeholders in machine translations."
-msgstr "Migliorare la gestione dei segnaposto nelle traduzioni automatiche."
+msgstr "Gestione migliorata dei segnaposto nelle traduzioni automatiche."
 
 msgid "Fixed creating add-ons using the API."
 msgstr "Risolta la creazione di componenti aggiuntivi utilizzando l'API."
@@ -32716,7 +32718,8 @@ msgstr "Aggiunto il supporto per il formato Fluent."
 
 msgid "Added support for using tabs to indent JSON formats."
 msgstr ""
-"Aggiunto supporto per l'utilizzo delle schede per rientrare i formati JSON."
+"Aggiunto supporto per l'uso delle tabulazioni per l'indentazione dei formati "
+"JSON."
 
 msgid ""
 "`All changes in detail <https://github.com/WeblateOrg/weblate/milestone/67?"
@@ -32735,7 +32738,7 @@ msgid "*Released on July 15th 2021.*"
 msgstr ""
 
 msgid "Support more language aliases to be configured on a project."
-msgstr "Supporta più alias linguistici da configurare su un progetto."
+msgstr "Supporto di più alias linguistici configurabili in un progetto."
 
 msgid "Fixed search string validation in API."
 msgstr ""
@@ -33148,7 +33151,7 @@ msgid "Indicate glossary and source language in breadcrumbs."
 msgstr ""
 
 msgid "Paginated component listing of huge projects."
-msgstr "Elenco dei componenti impaginati di grandi progetti."
+msgstr "Elenco impaginato dei componenti nei progetti di grandi dimensioni."
 
 msgid "Improved performance of translation, component or project removal."
 msgstr ""
@@ -33209,7 +33212,8 @@ msgid "Improved performance of consistency checks."
 msgstr "Prestazioni migliorate dei controlli di coerenza."
 
 msgid "Improved performance of translation memory for long strings."
-msgstr "Nessun dato restituito (Timeout durante l'invio dei dati)."
+msgstr ""
+"Prestazioni migliorate della memoria di traduzione per le stringhe lunghe."
 
 msgid "Added support for searching in explanations."
 msgstr "Aggiunto supporto per la ricerca nelle spiegazioni."
@@ -33243,8 +33247,7 @@ msgid "Added simplified interface to toggle some of the flags."
 msgstr ""
 
 msgid "Added support for non-translatable or forbidden terms in the glossary."
-msgstr ""
-"Aggiunto supporto per termini non traducibili o proibiti nel glossario."
+msgstr "Aggiunto supporto per termini non traducibili o vietati nel glossario."
 
 msgid "Added support for defining terminology in a glossary."
 msgstr ""
@@ -33624,7 +33627,7 @@ msgid "Consolidated API response status codes."
 msgstr ""
 
 msgid "Support Markdown in contributor agreement."
-msgstr "Supporta Markdown nel contratto di collaborazione."
+msgstr "Supporto di Markdown nel contratto di licenza collaboratori."
 
 msgid "Improved source strings tracking."
 msgstr "Migliorato il tracciamento delle stringhe sorgenti."
@@ -33982,7 +33985,7 @@ msgstr ""
 
 msgid "Add support for configuring default add-ons to enable."
 msgstr ""
-"Aggiungi il supporto per la configurazione dei componenti aggiuntivi "
+"Aggiunto il supporto per la configurazione dei componenti aggiuntivi "
 "predefiniti da abilitare."
 
 msgid "Fixed editor keyboard shortcut to dismiss checks."
@@ -35172,7 +35175,8 @@ msgstr ""
 
 msgid "Added Anthropic machinery integration, see :ref:`mt-anthropic`."
 msgstr ""
-"Aggiunta l'integrazione dei macchinari antropici, vedere :ref:`mt-anthropic`."
+"Aggiunta l'integrazione con la traduzione automatica Anthropic, vedere "
+":ref:`mt-anthropic`."
 
 msgid ""
 "Encoding for :ref:`formats` can now be configured "
@@ -35308,7 +35312,7 @@ msgid ""
 msgstr ""
 
 msgid "Explanation sync in :doc:`/formats/tbx`."
-msgstr "Sinc spiegazione in :doc:`/formats/tbx`."
+msgstr "Sincronizzazione della spiegazione in :doc:`/formats/tbx`."
 
 msgid "User interface fixes."
 msgstr "Correzioni dell'interfaccia utente."
@@ -35317,7 +35321,7 @@ msgid "Clarified needs editing/checking/rewriting states."
 msgstr ""
 
 msgid "Automatically translated flag with bulk approvals."
-msgstr "Cenno tradotto automaticamente con approvazioni collettive."
+msgstr "Flag «tradotto automaticamente» con approvazioni in blocco."
 
 msgid "GitHub forks no longer trigger actions."
 msgstr ""
@@ -35333,7 +35337,7 @@ msgid "Invitations accepting when :setting:`REQUIRE_LOGIN` is turned on."
 msgstr ""
 
 msgid ":ref:`mt-cyrtranslit` installation."
-msgstr "installazione di :ref:`mt-cyrtranslit`."
+msgstr "Installazione di :ref:`mt-cyrtranslit`."
 
 msgid ""
 "Screenshot images are no longer served directly by the HTTP server, please "
@@ -35716,17 +35720,18 @@ msgid ":ref:`date-search`."
 msgstr ""
 
 msgid "Last changed lookup in :ref:`search-strings`."
-msgstr "Ultima ricerca modificata in :ref:`search-strings`."
+msgstr "Ricerca per ultima modifica in :ref:`search-strings`."
 
 msgid ":doc:`/security/localization-threat` documentation."
-msgstr ":doc:`/security/localization-threat` documentazione."
+msgstr "Documentazione :doc:`/security/localization-threat`."
 
 msgid ":ref:`component-hide_glossary_matches` component setting."
 msgstr "Impostazione componente :ref:`component-hide_glossary_matches`."
 
 msgid "Screenshots now can be uploaded from a URL, see :ref:`screenshots`."
 msgstr ""
-"GLe schermate ora possono essere caricate da URL, vedere :ref:`screenshots`."
+"Gli screenshot ora possono essere caricati da un URL, vedere "
+":ref:`screenshots`."
 
 msgid ":ref:`hooks` improvements."
 msgstr ""
@@ -35744,8 +35749,8 @@ msgid ""
 "Improved activity logging for :ref:`addon-weblate.consistency.languages` add-"
 "on."
 msgstr ""
-":ref:`addon-weblate.consistency.languages` migliorata l'annotazione delle "
-"attività per il componente aggiuntivo."
+"Registrazione delle attività migliorata per il componente aggiuntivo "
+":ref:`addon-weblate.consistency.languages`."
 
 msgid ""
 ":ref:`check-rst-references` and :ref:`check-rst-syntax` now support "
@@ -35792,7 +35797,8 @@ msgid "Highlighting syntax of overlapping elements."
 msgstr ""
 
 msgid "Searching case sensitivity for short strings."
-msgstr "Ricerca distinzione tra maiuscole e minuscole per stringhe brevi."
+msgstr ""
+"Ricerca con distinzione tra maiuscole e minuscole per le stringhe brevi."
 
 msgid "Inconsistent file formatting for new translations."
 msgstr "Formattazione dei file incoerente per le nuove traduzioni."
@@ -35845,7 +35851,7 @@ msgid ""
 msgstr ""
 
 msgid "Clarified account removal view."
-msgstr "Visualizzazione chiara rimozione dell'account."
+msgstr "Visualizzazione della rimozione dell'account chiarita."
 
 msgid "Components pagination."
 msgstr "Impaginazione dei componenti."
@@ -35891,7 +35897,7 @@ msgid "Sign-in could not be completed with LDAP."
 msgstr ""
 
 msgid "Nonspacing mark changes highlighting in history."
-msgstr "I segni non spaziati modificano l'evidenziazione nella cronologia."
+msgstr "Evidenziazione delle modifiche ai segni non spaziati nella cronologia."
 
 msgid ""
 "`All changes in detail <https://github.com/WeblateOrg/weblate/milestone/151?"
@@ -35928,7 +35934,7 @@ msgid "Removed stale :ref:`addon-weblate.xml.customize`."
 msgstr ""
 
 msgid ":ref:`mt-libretranslate` compatibility with LibreTranslate 1.7.0."
-msgstr ":ref:`mt-libretranslate` compatibilità con LibreTranslate 1.7.0."
+msgstr "Compatibilità di :ref:`mt-libretranslate` con LibreTranslate 1.7.0."
 
 msgid "Username autocompletion in comments."
 msgstr "Completamento automatico del nome utente nei commenti."
@@ -36060,7 +36066,7 @@ msgstr ""
 "projects`."
 
 msgid ":ref:`mt-openai` compatibility with latest models."
-msgstr ":ref:`mt-openai` compatibilità con gli ultimi modelli."
+msgstr "Compatibilità di :ref:`mt-openai` con gli ultimi modelli."
 
 msgid ""
 ":ref:`upload` correctly tracks authorship when using :guilabel:`Replace "
@@ -36079,8 +36085,8 @@ msgstr ""
 
 msgid "Internal server error on permission denied while uploading files."
 msgstr ""
-"Errore interno del server sull'autorizzazione negata durante il caricamento "
-"dei file."
+"Errore interno del server in caso di autorizzazione negata durante il "
+"caricamento dei file."
 
 msgid ""
 "Some addons have been deprecated and replaced "
@@ -36123,8 +36129,8 @@ msgstr ""
 
 msgid ":ref:`mt-deepl` integration now supports using next-gen LLM model."
 msgstr ""
-":ref:`mt-deepl` l'integrazione ora supporta l'utilizzo della prossima "
-"generazione di modelli LLM."
+"L'integrazione :ref:`mt-deepl` ora supporta l'uso del modello LLM di nuova "
+"generazione."
 
 msgid "Restoring :ref:`projectbackup` with votes."
 msgstr "Ripristino di :ref:`projectbackup` con voti."
@@ -36185,7 +36191,7 @@ msgid ":ref:`sbom` is now being provided for Weblate."
 msgstr ""
 
 msgid ":doc:`/security/index` documentation."
-msgstr ":doc:`/security/index` documentazione."
+msgstr "Documentazione :doc:`/security/index`."
 
 msgid "Added support for :doc:`/formats/compose-multiplatform-resources`."
 msgstr ""
@@ -36331,7 +36337,8 @@ msgid "Weblate 5.11.2"
 msgstr "Weblate 5.11.2"
 
 msgid "Glossary performance in zen mode and automatic suggestions."
-msgstr "Glossario prestazioni in modalità zen e suggerimenti automatici."
+msgstr ""
+"Prestazioni del glossario in modalità zen e nei suggerimenti automatici."
 
 msgid "Extended supported formats for :ref:`addon-weblate.json.customize`."
 msgstr ""
@@ -36417,8 +36424,8 @@ msgid ""
 ":ref:`secondary-languages` can now be specified in :ref:`project` "
 "and :ref:`component`."
 msgstr ""
-":ref:`secondary-languages` ora può essere specificato in :ref:`project` "
-"e :ref:`component`."
+"Le :ref:`secondary-languages` ora possono essere specificate in "
+":ref:`project` e :ref:`component`."
 
 msgid ":ref:`mt-sources` can now be customized."
 msgstr ""
@@ -36522,7 +36529,7 @@ msgid "*Released on March 19th 2025.*"
 msgstr ""
 
 msgid "Fixed dismissing of checks."
-msgstr "Risolto il problema con l'eliminazione degli assegni."
+msgstr "Corretta la funzione per ignorare i controlli."
 
 msgid "Reduced overhead of rendering other strings while translating."
 msgstr ""
@@ -36530,7 +36537,7 @@ msgstr ""
 "traduzione."
 
 msgid "Improved performance of some :ref:`api` endpoints."
-msgstr "Prestazioni migliorate di alcuni endpoints :ref:`api`."
+msgstr "Prestazioni migliorate di alcuni endpoint :ref:`api`."
 
 msgid "Fixed :ref:`language-parsing-codes` in some corner cases."
 msgstr "Corretto :ref:`language-parsing-codes` in alcuni casi spigolosi."
@@ -36564,7 +36571,7 @@ msgid "Reduced notifications overhead."
 msgstr "Ridotto il sovraccarico delle notifiche."
 
 msgid "Improved handling of components using :ref:`internal-urls`."
-msgstr "Gestione migliorata dei componenti utilizzando :ref:`internal-urls`."
+msgstr "Gestione migliorata dei componenti che usano :ref:`internal-urls`."
 
 msgid "Fixed authenticating with some Git servers."
 msgstr "Risolta l'autenticazione con alcuni server Git."
@@ -36583,7 +36590,7 @@ msgid "*Released on February 28th 2025.*"
 msgstr ""
 
 msgid "Improved :ref:`translation-memory` matching."
-msgstr "Corrispondenza :ref:`translation-memory` migliorata."
+msgstr "Corrispondenza migliorata della :ref:`translation-memory`."
 
 msgid "Visual diff now better highlights whitespace additions."
 msgstr ""
@@ -36744,8 +36751,8 @@ msgid ""
 ":ref:`check-reused` check gracefully handles languages which are not case "
 "sensitive."
 msgstr ""
-":ref:`check-reused` check gestisce con garbo le lingue che non fanno "
-"distinzione tra maiuscole e minuscole."
+"Il controllo :ref:`check-reused` gestisce correttamente le lingue che non "
+"distinguono tra maiuscole e minuscole."
 
 msgid ""
 ":ref:`component-enforced_checks` are now applied on strings imported from "
@@ -36765,8 +36772,8 @@ msgstr ""
 
 msgid ":ref:`check-same` gracefully deals with case-insensitive languages."
 msgstr ""
-":ref:`check-same` tratta con garbo le lingue senza distinzione tra maiuscole "
-"e minuscole."
+":ref:`check-same` gestisce correttamente le lingue che non distinguono tra "
+"maiuscole e minuscole."
 
 msgid ":ref:`check-reused` wrongly triggered after fixing the error."
 msgstr ""
@@ -37014,7 +37021,7 @@ msgstr "Risolti crash occasionali in :ref:`rss`."
 
 msgid ":ref:`check-icu-message-format` gracefully handles plural strings."
 msgstr ""
-":ref:`check-icu-message-format` gestisce con grazia le stringhe plurali."
+":ref:`check-icu-message-format` gestisce correttamente le stringhe plurali."
 
 msgid ""
 ":ref:`code-hosting-bitbucket-cloud-pull-requests` correctly generates pull "
@@ -37112,7 +37119,7 @@ msgid ""
 msgstr ""
 
 msgid ":ref:`mt-azure-openai` automatic suggestion service."
-msgstr ":ref:`mt-azure-openai` servizio di suggerimento automatico."
+msgstr "Servizio di suggerimenti automatici :ref:`mt-azure-openai`."
 
 #, fuzzy
 #| msgid ":ref:`vcs-bitbucket-cloud`."
@@ -37298,7 +37305,7 @@ msgid ""
 msgstr ""
 
 msgid ":ref:`mt-cyrtranslit` automatic suggestion service."
-msgstr ":ref:`mt-cyrtranslit` servizio di suggerimenti automatici."
+msgstr "Servizio di suggerimenti automatici :ref:`mt-cyrtranslit`."
 
 msgid ":ref:`addon-weblate.properties.sort` can now do case-sensitive sorting."
 msgstr ""
@@ -37336,7 +37343,8 @@ msgstr ":ref:`check-python-brace-format` rileva le parentesi graffe extra."
 
 msgid "Screenshots now can be pasted from the clipboard in :ref:`screenshots`."
 msgstr ""
-"Gli screenshot ora possono essere incollati dagli appunti :ref:`screenshots`."
+"Gli screenshot ora possono essere incollati dagli appunti in "
+":ref:`screenshots`."
 
 msgid "Accessibility of keyboard navigation."
 msgstr ""
@@ -37496,7 +37504,8 @@ msgid "Fixed behavior of some site-wide :ref:`addons`."
 msgstr "Corretto il comportamento di alcuni :ref:`addons` a livello di sito."
 
 msgid "Saving strings needing editing to :doc:`/formats/winrc`."
-msgstr "Salvataggio delle stringhe da modificare in :doc:`/formats/winrc`."
+msgstr ""
+"Salvataggio delle stringhe «Richiede modifica» in :doc:`/formats/winrc`."
 
 msgid ":ref:`check-xml-tags` better handle XML entities."
 msgstr ""
@@ -37643,8 +37652,8 @@ msgstr ""
 
 msgid "Allow editing strings when the source is marked for editing."
 msgstr ""
-"Consenti la modifica delle stringhe quando la fonte è contrassegnata per la "
-"modifica."
+"Consenti la modifica delle stringhe quando la sorgente è contrassegnata «"
+"Richiede modifica»."
 
 msgid "Updates of the last updated timestamp of a string."
 msgstr ""
@@ -37732,20 +37741,19 @@ msgid ""
 msgstr ""
 
 msgid ":ref:`alerts` better handle non-latin source languages."
-msgstr ":ref:`alerts` gestisce meglio le lingue di origine non latine."
+msgstr "Gli :ref:`alerts` gestiscono meglio le lingue sorgente non latine."
 
 msgid ":ref:`check-max-size` sometimes ignored ``font-spacing:SPACING`` flag."
 msgstr ""
 
 msgid "Fixed per-language statistics on nested categories."
-msgstr "Risolte le statistiche per lingua sulle categorie nidificate."
+msgstr "Corrette le statistiche per lingua nelle categorie nidificate."
 
 msgid "Fixed categories listing on per-language pages."
 msgstr ""
 
 msgid "Fixed :guilabel:`Needs editing` state calculation."
-msgstr ""
-"Risolto il problema con :guilabel:`Needs editing` del calcolo dello stato."
+msgstr "Corretto il calcolo dello stato :guilabel:`Needs editing`."
 
 msgid "Fixed changing :ref:`component-push` with :ref:`code-hosting-gerrit`."
 msgstr ""
@@ -37803,7 +37811,8 @@ msgstr ""
 
 msgid "Avoid crash on pushing changes to diverged repository."
 msgstr ""
-"Evita arresti anomali durante l'invio di modifiche a repository divergenti."
+"Evitato l'arresto anomalo durante l'invio (push) di modifiche a un "
+"repository divergente."
 
 msgid "Avoid crash when installing :ref:`addon-weblate.generate.pseudolocale`."
 msgstr ""
@@ -37895,7 +37904,7 @@ msgid "Weblate is now available in Tamil."
 msgstr ""
 
 msgid "Better logging in :wladmin:`createadmin`."
-msgstr "Meglio accedere :wladmin:`createadmin`."
+msgstr "Registrazione (logging) migliorata in :wladmin:`createadmin`."
 
 msgid ":ref:`addon-weblate.discovery.discovery` now reports skipped entries."
 msgstr ""
@@ -37935,7 +37944,7 @@ msgid "Improved :ref:`workflow-customization` configuration forms."
 msgstr "Moduli di configurazione :ref:`workflow-customization` migliorati."
 
 msgid "Plural forms handling in :doc:`/formats/qt`."
-msgstr "Gestione dei moduli plurali in :doc:`/formats/qt`."
+msgstr "Gestione delle forme plurali in :doc:`/formats/qt`."
 
 msgid "Added missing documentation for :setting:`ADMINS_CONTACT`."
 msgstr ""
@@ -37989,10 +37998,10 @@ msgid "*Released on December 14th 2023.*"
 msgstr ""
 
 msgid ":ref:`mt-openai` automatic suggestion service."
-msgstr ":ref:`mt-openai` servizio di suggerimento automatico."
+msgstr "Servizio di suggerimenti automatici :ref:`mt-openai`."
 
 msgid ":ref:`mt-alibaba` automatic suggestion service."
-msgstr ":ref:`mt-alibaba` servizio di suggerimento automatico."
+msgstr "Servizio di suggerimenti automatici :ref:`mt-alibaba`."
 
 msgid ""
 "Added labels API, see :http:get:`/api/projects/(string:project)/labels/`."
@@ -38080,8 +38089,7 @@ msgstr ""
 
 msgid "Possible discarding pending translations after editing source strings."
 msgstr ""
-"Possibile scartare le traduzioni in sospeso dopo aver modificato le stringhe "
-"di origine."
+"Scarto delle traduzioni in sospeso dopo la modifica delle stringhe sorgente."
 
 msgid ""
 "`All changes in detail <https://github.com/WeblateOrg/weblate/milestone/108?"
@@ -38244,7 +38252,7 @@ msgstr ""
 msgid ""
 "Configure VCS API credentials as a Python dict from environment variables."
 msgstr ""
-"Configura le credenziali API VCS come un comando Python dalle variabili di "
+"Configura le credenziali API VCS come dizionario Python dalle variabili di "
 "ambiente."
 
 msgid "Improved accuracy of checks on plural messages."
@@ -38293,8 +38301,7 @@ msgstr ""
 "una :ref:`category`."
 
 msgid "Fixed editing :guilabel:`Administration` team."
-msgstr ""
-"Risolto il problema con la modifica team di :guilabel:`Administration` ."
+msgstr "Corretta la modifica della squadra :guilabel:`Administration`."
 
 msgid ""
 ":ref:`addon-weblate.consistency.languages` add-on could miss some languages."
@@ -38332,7 +38339,7 @@ msgid "*Released on September 14th 2023.*"
 msgstr ""
 
 msgid "Translate page performance."
-msgstr "Prestazioni traduzione della pagina."
+msgstr "Prestazioni della pagina di traduzione."
 
 msgid "Search now looks for categories as well."
 msgstr ""
@@ -38341,13 +38348,13 @@ msgid "Rendering of release notes on GitHub."
 msgstr ""
 
 msgid "Listing of categorized projects."
-msgstr "Elenco dei progetti classificati."
+msgstr "Elenco dei progetti suddivisi in categorie."
 
 msgid "Translating a language inside a category."
-msgstr "Tradurre una lingua all'interno di una categoria."
+msgstr "Traduzione di una lingua all'interno di una categoria."
 
 msgid "Categories sorting."
-msgstr "Ordinamento per categorie."
+msgstr "Ordinamento delle categorie."
 
 msgid ""
 "The database upgrade can take considerable time on larger sites due to "
@@ -38397,7 +38404,7 @@ msgstr ""
 msgid ""
 "Block :ref:`component-edit_template` on formats which do not support it."
 msgstr ""
-"Blocca :ref:`component-edit_template` sui formati che non lo supportano."
+"Bloccato :ref:`component-edit_template` sui formati che non lo supportano."
 
 msgid ":ref:`check-reused` is no longer triggered for blank strings."
 msgstr ""
@@ -38437,8 +38444,8 @@ msgstr ""
 
 msgid ":ref:`category` can now organize components within a project."
 msgstr ""
-":ref:`category` ora è possibile organizzare i componenti all'interno di un "
-"progetto."
+"Le :ref:`category` ora permettono di organizzare i componenti all'interno di "
+"un progetto."
 
 msgid ""
 ":doc:`/formats/fluent` now has better syntax checks thanks to Henry Wilkes."
@@ -39116,7 +39123,7 @@ msgid ""
 msgstr ""
 
 msgid "Warning"
-msgstr "Avvertimento"
+msgstr "Avviso"
 
 msgid "Event: A violation involving a single incident or series of incidents."
 msgstr ""
@@ -39233,7 +39240,7 @@ msgid "Weblate Contributor Communication Guidelines"
 msgstr ""
 
 msgid "GitHub Issues"
-msgstr "Problemi di GitHub"
+msgstr "Segnalazioni su GitHub"
 
 msgid ""
 "`GitHub Issues <https://github.com/WeblateOrg/weblate/issues>`_ is where "
@@ -39255,7 +39262,7 @@ msgid ""
 msgstr ""
 
 msgid "Weblate on Mastodon"
-msgstr "Problemi di GitHub"
+msgstr "Weblate su Mastodon"
 
 msgid ""
 "If you want to attract a wide community of Weblate users, fans, and "
@@ -39475,7 +39482,7 @@ msgid ""
 msgstr ""
 
 msgid "Building the documentation locally"
-msgstr "Costruire la documentazione localmente"
+msgstr "Compilare la documentazione in locale"
 
 msgid ""
 "Documentation can be also edited and built locally, the Python requirements "
@@ -39756,14 +39763,14 @@ msgid ""
 msgstr ""
 
 msgid "Building the Library"
-msgstr "Costruzione della libreria"
+msgstr "Compilazione della libreria"
 
 msgid ""
 "Build the libraries used by the project, by running the following command:"
 msgstr ""
 
 msgid "Including the Library"
-msgstr "Compresa la libreria"
+msgstr "Inclusione della libreria"
 
 msgid ""
 "Now the library is built and ready for use. To include it follow these steps:"
@@ -39878,7 +39885,7 @@ msgid ""
 msgstr ""
 
 msgid "Weblate discussions"
-msgstr "Discussioni weblate"
+msgstr "Discussioni su Weblate"
 
 msgid ""
 "If you have an idea and not sure if it’s suitable for an issue, don’t worry. "
@@ -40123,7 +40130,7 @@ msgid ""
 msgstr ""
 
 msgid "Background tasks internals"
-msgstr "Attività in background interne"
+msgstr "Funzionamento interno delle attività in background"
 
 msgid ""
 "This section describes Celery task internals. :ref:`celery` describes how to "
@@ -40381,7 +40388,7 @@ msgid ""
 msgstr ""
 
 msgid "Extending built-in language definitions"
-msgstr "Estensione delle definizioni del linguaggio integrato"
+msgstr "Estensione delle definizioni linguistiche integrate"
 
 msgid "The language definitions are in the `language-data`_ repository."
 msgstr ""
@@ -40679,7 +40686,7 @@ msgid ""
 msgstr ""
 
 msgid "Commit messages"
-msgstr "Messaggi commit"
+msgstr "Messaggi di commit"
 
 msgid ""
 "Git commits should follow `Conventional Commits <https://"
@@ -40687,7 +40694,7 @@ msgid ""
 msgstr ""
 
 msgid "Type checking"
-msgstr "Controllo del tipo"
+msgstr "Controllo dei tipi"
 
 msgid ""
 "Any new code should utilize :pep:`484` type hints. We are "
@@ -40788,7 +40795,7 @@ msgid ""
 msgstr ""
 
 msgid "Starting with the codebase"
-msgstr "A cominciare dal codice base"
+msgstr "Iniziare con il codice sorgente"
 
 msgid ""
 "Familiarize yourself with the Weblate codebase, by having a go at the bugs "
@@ -41587,7 +41594,7 @@ msgid "You can then execute the testsuite in the repository checkout:"
 msgstr ""
 
 msgid "Testing repository"
-msgstr "Testando il repository"
+msgstr "Test del repository"
 
 msgid ""
 "Many of the tests in the Weblate test suite use the test repository. The "
@@ -41608,7 +41615,7 @@ msgid ""
 msgstr ""
 
 msgid "Weblate Trademark Guidelines"
-msgstr "Linee guida sui marchi Weblate"
+msgstr "Linee guida sul marchio Weblate"
 
 msgid ""
 "Weblate is an open-source organization. Because we make privacy-respecting "
@@ -41856,7 +41863,7 @@ msgid "Duplicated languages within translations"
 msgstr ""
 
 msgid "Merge, update, or push failures in the repository"
-msgstr "Unisci, aggiorna o invia errori nel repository"
+msgstr "Errori di unione, aggiornamento o push nel repository"
 
 msgid "Parse errors in the translation files"
 msgstr ""
@@ -41884,7 +41891,7 @@ msgid "Misconfigured monolingual or bilingual translation."
 msgstr "Traduzione monolingue con configurazione errata."
 
 msgid "Broken :ref:`component`"
-msgstr "Rotto :ref:`component`"
+msgstr ":ref:`component` danneggiato"
 
 msgid "Broken URLs"
 msgstr ""
@@ -42070,7 +42077,7 @@ msgid ""
 msgstr ""
 
 msgid "Building a translators community"
-msgstr "Costruire una comunità di traduttori"
+msgstr "Creare una comunità di traduttori"
 
 msgid ""
 "Make it easy for people to start translating, ask questions, and see their "
@@ -43087,7 +43094,7 @@ msgid ""
 msgstr ""
 
 msgid "Commit translations to your Git repository"
-msgstr "Invia le traduzioni al tuo repository Git"
+msgstr "Esegui il commit delle traduzioni nel tuo repository Git"
 
 msgid ""
 "If you would rather not store translations in an external Git repository, "
@@ -43123,7 +43130,7 @@ msgid "Create a new project"
 msgstr "Crea un nuovo progetto"
 
 msgid "Navigate to your Weblate instance."
-msgstr "Passa alla tua istanza Weblate."
+msgstr "Vai alla tua istanza Weblate."
 
 msgid "Click :guilabel:`Add new translation project` in the **+** menu."
 msgstr ""
@@ -43179,7 +43186,7 @@ msgid "Available languages"
 msgstr "Lingue disponibili"
 
 msgid "Review and confirm the detected settings"
-msgstr "Esaminare e confermare le impostazioni rilevate"
+msgstr "Esamina e conferma le impostazioni rilevate"
 
 msgid ""
 "If your repository contains a Transifex :file:`.tx/config`, Weblate parses "
@@ -43330,7 +43337,7 @@ msgid ":doc:`/admin/addons` for all available add-ons"
 msgstr ""
 
 msgid "Test and verify"
-msgstr "Testare e verificare"
+msgstr "Testa e verifica"
 
 msgid "Before announcing the migration to your translators:"
 msgstr ""
@@ -43650,7 +43657,7 @@ msgstr "`Nuovo`"
 msgid ""
 "Amount of newly translated strings which didn't have a translation before."
 msgstr ""
-"Quantità di stringhe appena tradotte che non avevano una traduzione prima."
+"Quantità di stringhe appena tradotte che prima non avevano una traduzione."
 
 msgid "`Approved`"
 msgstr ""
@@ -43711,7 +43718,7 @@ msgid "Amount of characters in the translated string."
 msgstr "Quantità di caratteri nella stringa tradotta."
 
 msgid "The translator's join date is also included in the report."
-msgstr "Nel rapporto è inclusa anche la data di assunzione del traduttore."
+msgstr "Nel report è inclusa anche la data di adesione del traduttore."
 
 msgid ""
 "Use source-word metrics when comparing work across target languages, because "
@@ -43754,31 +43761,31 @@ msgid "Date joined"
 msgstr "Data di adesione"
 
 msgid "Count total"
-msgstr "Conta il totale"
+msgstr "Conteggio totale"
 
 msgid "Edits total"
 msgstr ""
 
 msgid "Source words total"
-msgstr "Totale parole di origine"
+msgstr "Parole sorgente totali"
 
 msgid "Source chars total"
-msgstr "Totale caratteri di origine"
+msgstr "Caratteri sorgente totali"
 
 msgid "Target words total"
-msgstr "Totale parole destinazione"
+msgstr "Parole di destinazione totali"
 
 msgid "Target chars total"
-msgstr "Totale caratteri di destinazione"
+msgstr "Caratteri di destinazione totali"
 
 msgid "Count new"
-msgstr "Conta di nuovo"
+msgstr "Conteggio nuove"
 
 msgid "Edits new"
 msgstr "Modifiche nuove"
 
 msgid "Source words new"
-msgstr "Parole di origine nuove"
+msgstr "Parole sorgente nuove"
 
 msgid "Source chars new"
 msgstr "Caratteri sorgente nuovi"
@@ -43790,22 +43797,22 @@ msgid "Target chars new"
 msgstr ""
 
 msgid "Count approved"
-msgstr "Conteeggio approvato"
+msgstr "Conteggio approvate"
 
 msgid "Edits approved"
 msgstr "Modifiche approvate"
 
 msgid "Source words approved"
-msgstr "Parole di origine approvate"
+msgstr "Parole sorgente approvate"
 
 msgid "Source chars approved"
 msgstr "Caratteri sorgente approvati"
 
 msgid "Target words approved"
-msgstr "Parole target approvate"
+msgstr "Parole di destinazione approvate"
 
 msgid "Target chars approved"
-msgstr "Caratteri target approvati"
+msgstr "Caratteri di destinazione approvati"
 
 msgid "Count edited"
 msgstr ""
@@ -43820,7 +43827,7 @@ msgid "Source chars edited"
 msgstr "Caratteri sorgente modificati"
 
 msgid "Target words edited"
-msgstr "Parole target modificate"
+msgstr "Parole di destinazione modificate"
 
 msgid "Target chars edited"
 msgstr ""
@@ -43919,7 +43926,7 @@ msgid ""
 msgstr ""
 
 msgid "Building the translation community"
-msgstr "Costruire la comunità dei traduttori"
+msgstr "Creare la comunità dei traduttori"
 
 msgid ""
 "Weblate provides you content to share on your website or other channels to "
@@ -44742,7 +44749,8 @@ msgstr "Blocca il componente interessato in Weblate."
 
 msgid "Commit any pending changes and merge them into the upstream repository."
 msgstr ""
-"Applica eventuali modifiche in sospeso e uniscile nel repository upstream."
+"Esegui il commit delle eventuali modifiche in sospeso e uniscile nel "
+"repository upstream."
 
 msgid ""
 "Disable receiving webhooks the :ref:`project`; this prevents Weblate from "
@@ -44912,7 +44920,7 @@ msgid "Lock the translation component in :ref:`manage-vcs`."
 msgstr "Blocca il componente di traduzione in :ref:`manage-vcs`."
 
 msgid "Commit pending changes in :ref:`manage-vcs`."
-msgstr "Applica le modifiche in sospeso in :ref:`manage-vcs`."
+msgstr "Esegui il commit delle modifiche in sospeso in :ref:`manage-vcs`."
 
 msgid "Merge Weblate changes to the upstream repository."
 msgstr "Unisci le modifiche Weblate al repository upstream."
@@ -44921,7 +44929,7 @@ msgid "Disable receiving updates via hooks using :ref:`project-enable_hooks`."
 msgstr ""
 
 msgid "Perform the renaming of the files in the repository."
-msgstr "Eseguire la ridenominazione dei file nel repository."
+msgstr "Rinomina i file nel repository."
 
 msgid "Update the component configuration to match new file names."
 msgstr ""
@@ -45302,7 +45310,7 @@ msgid ""
 msgstr ""
 
 msgid "Supporting other formats"
-msgstr "Supporta altri formati"
+msgstr "Supporto di altri formati"
 
 msgid ""
 "Most formats supported by `translate-toolkit`_ which support serializing can "
@@ -45840,7 +45848,7 @@ msgid ""
 msgstr ""
 
 msgid "Line wrapping"
-msgstr "Avvolgimento della linea"
+msgstr "A capo automatico"
 
 msgid ""
 "The line wrapping mostly matches GNU gettext behavior. Both the wrapping "
@@ -46782,7 +46790,7 @@ msgid ""
 msgstr ""
 
 msgid "Example WXL file:"
-msgstr "File esempio WXL:"
+msgstr "Esempio di file WXL:"
 
 msgid "`WixLocalization file`"
 msgstr "`WixLocalization file`"
@@ -47787,7 +47795,7 @@ msgid "Failure scenario: full host/system loss"
 msgstr ""
 
 msgid "Provision new host."
-msgstr "Fornire un nuovo host."
+msgstr "Predisporre un nuovo host."
 
 msgid "Bootstrap Weblate using provisioning software."
 msgstr ""
@@ -48347,10 +48355,10 @@ msgid "Definition"
 msgstr "Definizione"
 
 msgid "Target Acknowledge"
-msgstr "Riconoscimento del bersaglio"
+msgstr "Tempo di presa in carico previsto"
 
 msgid "Target Initial Action"
-msgstr "Obiettivo dell'azione iniziale"
+msgstr "Tempo di prima azione previsto"
 
 msgid "Critical"
 msgstr "Critico"
@@ -48983,7 +48991,7 @@ msgid ""
 msgstr ""
 
 msgid "Report"
-msgstr "Rapporto"
+msgstr "Report"
 
 msgid "Deadline"
 msgstr ""
@@ -50216,7 +50224,7 @@ msgid ""
 msgstr ""
 
 msgid "Version"
-msgstr "Controllo versione"
+msgstr "Versione"
 
 #, fuzzy
 #| msgid "Security updates"
@@ -53089,7 +53097,7 @@ msgid "ARB file"
 msgstr "File ARB"
 
 msgid "Android String Resource"
-msgstr "Stringhe risorse Android"
+msgstr "Risorsa stringhe Android"
 
 msgid "AsciiDoc file"
 msgstr "File AsciiDoc"
@@ -53101,7 +53109,7 @@ msgid "Haiku catkeys"
 msgstr "Haiku catkeys"
 
 msgid "Compose Multiplatform Resource"
-msgstr "Componi risorsa multipiattaforma"
+msgstr "Risorsa Compose Multiplatform"
 
 msgid "CSV file"
 msgstr "File CSV"
@@ -53113,7 +53121,7 @@ msgid "DTD file"
 msgstr "File DTD"
 
 msgid "Flat XML file"
-msgstr "File YAML semplice"
+msgstr "File XML flat"
 
 msgid "Fluent file"
 msgstr "File Fluent"
@@ -53173,7 +53181,7 @@ msgid "gettext PO file"
 msgstr "File PO gettext"
 
 msgid "gettext PO file (monolingual)"
-msgstr "File PO gettetx (monolingue)"
+msgstr "File PO gettext (monolingue)"
 
 msgid "XLIFF 1.2 with gettext extensions"
 msgstr "XLIFF 1.2 con estensioni gettext"
@@ -53188,7 +53196,7 @@ msgid "RESJSON file"
 msgstr "File RESJSON"
 
 msgid "ResourceDictionary file"
-msgstr "File dizionario risorse"
+msgstr "File ResourceDictionary"
 
 msgid ".NET resource file"
 msgstr "File risorse .NET"
@@ -53298,7 +53306,7 @@ msgid "A comment was added to a string."
 msgstr "È stato aggiunto un commento a una stringa."
 
 msgid "Suggestion added"
-msgstr "Aggiunto suggerimento"
+msgstr "Suggerimento aggiunto"
 
 msgid "A translation suggestion was added."
 msgstr "È stato aggiunto un suggerimento di traduzione."
@@ -53364,7 +53372,7 @@ msgid "A component was unlocked for translation."
 msgstr "Un componente è stato sbloccato per la traduzione."
 
 msgid "Changes committed"
-msgstr "Modifiche apportate"
+msgstr "Modifiche sottoposte a commit"
 
 msgid "Pending component changes were committed."
 msgstr "Le modifiche in sospeso del componente sono state sottoposte a commit."
@@ -53418,7 +53426,7 @@ msgid "A language translation was removed."
 msgstr "È stata rimossa la traduzione di una lingua."
 
 msgid "Suggestion removed"
-msgstr "Rimosso suggerimento"
+msgstr "Suggerimento rimosso"
 
 msgid "A translation suggestion was removed."
 msgstr "È stato rimosso un suggerimento di traduzione."
@@ -53583,7 +53591,7 @@ msgstr ""
 "hosting del codice."
 
 msgid "Translation replaced file by upload"
-msgstr "File sostituito dalla traduzione con upload"
+msgstr "Traduzione sostituita da file caricato"
 
 msgid "A translation file was replaced by an uploaded file."
 msgstr "Il file di traduzione è stato sostituito da un file caricato."
@@ -53621,19 +53629,19 @@ msgstr ""
 "Una stringa è stata modificata durante la sincronizzazione dal repository."
 
 msgid "Add-on installed"
-msgstr "Add-on installato"
+msgstr "Componente aggiuntivo installato"
 
 msgid "An add-on was installed."
 msgstr "Un componente aggiuntivo è stato installato."
 
 msgid "Add-on configuration changed"
-msgstr "Configurazione dell'add-on modificata"
+msgstr "Configurazione del componente aggiuntivo modificata"
 
 msgid "An add-on's configuration was changed."
 msgstr "La configurazione di un componente aggiuntivo è stata modificata."
 
 msgid "Add-on uninstalled"
-msgstr "Add-on disinstallato"
+msgstr "Componente aggiuntivo disinstallato"
 
 msgid "An add-on was uninstalled."
 msgstr "Un componente aggiuntivo è stato disinstallato."
@@ -54216,7 +54224,7 @@ msgid ""
 msgstr ""
 
 msgid "Translation files CDN"
-msgstr "File di traduzione CDN"
+msgstr "CDN dei file di traduzione"
 
 msgid "`This add-on has no configuration.`"
 msgstr "`Questo componente aggiuntivo non ha configurazione.`"
@@ -54979,7 +54987,7 @@ msgid ""
 msgstr ""
 
 msgid "Sends notifications to a Fedora Messaging compatible AMQP exchange."
-msgstr "Invia notifiche a uno scambio AMQP compatibile con Fedora Messaging."
+msgstr "Invia notifiche a un exchange AMQP compatibile con Fedora Messaging."
 
 msgid ""
 "Fedora Messaging is AMQP-based publisher for all changes happening in "
@@ -55063,7 +55071,7 @@ msgid "Verbose name of the change."
 msgstr "Nome dettagliato della modifica."
 
 msgid "ISO formatted timestamp"
-msgstr "Datazione in formato ISO"
+msgstr "Timestamp in formato ISO"
 
 msgid "New value of the change (eg. new translation of the string)"
 msgstr "Nuovo valore della modifica (es. nuova traduzione della stringa)"
@@ -55084,7 +55092,7 @@ msgid ""
 msgstr ""
 
 msgid "Acting username"
-msgstr "Nome utente in qualità di agente"
+msgstr "Nome utente dell'autore dell'azione"
 
 msgid "Translation language code"
 msgstr ""
@@ -55100,22 +55108,22 @@ msgid "Example messages"
 msgstr "Messaggi di esempio"
 
 msgid "Repository merge event:"
-msgstr "Evento merge nel repository:"
+msgstr "Evento di unione nel repository:"
 
 msgid "New source string event:"
-msgstr "Evento nuova stringa sorgente:"
+msgstr "Evento di nuova stringa sorgente:"
 
 msgid "Resource update event:"
-msgstr "Evento risorsa aggiornata:"
+msgstr "Evento di aggiornamento risorsa:"
 
 msgid "Project removal event:"
-msgstr "Evento progetto rimosso:"
+msgstr "Evento di rimozione progetto:"
 
 msgid "New contributor event:"
-msgstr "Evento nuovo collaboratore:"
+msgstr "Evento di nuovo collaboratore:"
 
 msgid "New translation event:"
-msgstr "Evento nuova traduzione:"
+msgstr "Evento di nuova traduzione:"
 
 msgid "`Configuring Fedora Messaging`_"
 msgstr ""
@@ -55130,7 +55138,7 @@ msgid "Text"
 msgstr "Testo"
 
 msgid "Search string"
-msgstr "Stringa ricerca"
+msgstr "Stringa di ricerca"
 
 msgid ""
 "Case-sensitive text or regular expression to replace in matching strings. "
@@ -55141,7 +55149,7 @@ msgstr ""
 "sostituzione."
 
 msgid "Replacement string"
-msgstr "Stringa sostituzione"
+msgstr "Stringa di sostituzione"
 
 msgid ""
 "Leave empty to remove matching text. In regular expression mode, use \\1 for "
@@ -55237,7 +55245,7 @@ msgid "Label new strings automatically"
 msgstr ""
 
 msgid "Search query"
-msgstr "Domanda di ricerca"
+msgstr "Query di ricerca"
 
 #, fuzzy
 #| msgid "Search in labels."
@@ -55517,13 +55525,13 @@ msgid "**Text expansion**"
 msgstr "**Ripudio**"
 
 msgid "Variable text multiplier"
-msgstr "Moltiplicatore di testo variabile"
+msgstr "Moltiplicatore del testo variabile"
 
 msgid ""
 "How many times to repeat the variable text depending on the length of the "
 "source string."
 msgstr ""
-"Quante volte ripetere la parte variabile a seconda della lunghezza della "
+"Quante volte ripetere il testo variabile in base alla lunghezza della "
 "stringa sorgente."
 
 msgid ""
@@ -55621,7 +55629,7 @@ msgid "Customize gettext output"
 msgstr "Personalizza l'uscita gettext"
 
 msgid "Update gettext template (Django)"
-msgstr "Aggiorna il template gettext (Django)"
+msgstr "Aggiorna il modello gettext (Django)"
 
 msgid "Update frequency"
 msgstr "Frequenza di aggiornamento"
@@ -55642,7 +55650,7 @@ msgstr ""
 "POT."
 
 msgid "Source locations"
-msgstr "Fonte di posizioni"
+msgstr "Posizioni nel sorgente"
 
 msgid ""
 "Choose how extraction writes source locations to the POT file. Use this to "
@@ -55653,10 +55661,10 @@ msgstr ""
 "file PO tradotti."
 
 msgid "Use file format settings"
-msgstr "Utilizzare le impostazioni del formato file"
+msgstr "Usa le impostazioni del formato file"
 
 msgid "Extract locations to the POT file"
-msgstr "Estrai posizioni al POT file"
+msgstr "Estrai le posizioni nel file POT"
 
 msgid "Do not extract locations"
 msgstr "Non estrarre le posizioni"
@@ -55684,8 +55692,8 @@ msgstr ""
 msgid ""
 "Updates the gettext template using Django's built-in makemessages command."
 msgstr ""
-"Aggiorna il template gettext utilizzando il comando makemessages integrato "
-"di Django."
+"Aggiorna il modello gettext usando il comando makemessages integrato di "
+"Django."
 
 #, fuzzy
 #| msgid "Recovery Procedures"
@@ -55772,13 +55780,13 @@ msgid "Extract comments with tag"
 msgstr "Estrai commenti con etichetta"
 
 msgid "Comment tag"
-msgstr "Tag di commento"
+msgstr "Tag del commento"
 
 msgid ""
 "Tag passed to xgettext for comment extraction when using tagged comment mode."
 msgstr ""
-"Il Tag passato a xgettext per il commento di estrazione quando si utilizza "
-"la modalità commenti con tag."
+"Tag passato a xgettext per l'estrazione dei commenti quando si usa la "
+"modalità commenti con tag."
 
 msgid "**Keywords**"
 msgstr ""
@@ -55792,7 +55800,7 @@ msgstr ""
 "tramite --keyword."
 
 msgid "Use keywords exclusively"
-msgstr "Utilizza esclusivamente le parole chiave"
+msgstr "Usa solo le parole chiave"
 
 msgid ""
 "When enabled, passes ``--keyword`` without a value to xgettext before the "
@@ -55804,7 +55812,7 @@ msgid "**Checks and ITS data**"
 msgstr ""
 
 msgid "xgettext checks"
-msgstr "controlli xgettext"
+msgstr "Controlli di xgettext"
 
 msgid "Additional xgettext validation checks to enable for extracted messages."
 msgstr ""
@@ -55826,7 +55834,7 @@ msgid "bullet-unicode"
 msgstr ""
 
 msgid "ITS data directories"
-msgstr "Cartelle di dati ITS"
+msgstr "Cartelle dei dati ITS"
 
 msgid ""
 "Newline-separated repository-relative directories containing an its "
@@ -55894,8 +55902,8 @@ msgid ""
 "Strings needing editing (fuzzy) are typically not ready for use as "
 "translations."
 msgstr ""
-"Le stringhe che richiedono modifiche (fuzzy) in genere non sono pronte per "
-"essere usate come traduzioni."
+"Le stringhe da modificare (fuzzy) in genere non sono pronte per essere usate "
+"come traduzioni."
 
 msgid "Automatically generates a MO file for every changed PO file."
 msgstr "Genera automaticamente un file MO per ogni file PO modificato."
@@ -55935,7 +55943,7 @@ msgid ""
 msgstr ""
 
 msgid "New translatable strings appear in all languages"
-msgstr "Nuove stringhe traducibili vengono visualizzate in tutte le lingue"
+msgstr "Le nuove stringhe traducibili compaiono in tutte le lingue"
 
 msgid "Removed strings are marked as obsolete"
 msgstr "Le stringhe rimosse sono contrassegnate come obsolete"
@@ -56009,7 +56017,7 @@ msgid "**Input files**"
 msgstr "**profile**"
 
 msgid "Input source"
-msgstr "Sorgente di ingresso"
+msgstr "Sorgente di input"
 
 msgid ""
 "Choose whether xgettext should read source files from glob patterns or from "
@@ -56019,13 +56027,13 @@ msgstr ""
 "manifesto POTFILES/POTFILES.in."
 
 msgid "Source file patterns"
-msgstr "Modelli file di origine"
+msgstr "Modelli dei file sorgente"
 
 msgid "POTFILES manifest"
-msgstr "Manifesti di POTFILES"
+msgstr "Manifesto POTFILES"
 
 msgid "xgettext language"
-msgstr "linguaggio xgettext"
+msgstr "Linguaggio di xgettext"
 
 msgid ""
 "Programming language passed to xgettext, for example Python or C. Leave "
@@ -56260,13 +56268,13 @@ msgid ":guilabel:`Avoid spaces after separators` option added."
 msgstr ""
 
 msgid "Reset repository to upstream"
-msgstr "Ripristina archivio in upstream"
+msgstr "Reimposta il repository all'upstream"
 
 msgid ":ref:`addon-event-add-on-installation`, :ref:`addon-event-daily`"
 msgstr ":ref:`addon-event-add-on-installation`, :ref:`addon-event-daily`"
 
 msgid "Discards all changes in the Weblate repository each night."
-msgstr "Elimina tutte le modifiche nel repository Weblate ogni notte."
+msgstr "Elimina tutte le modifiche nel repository di Weblate ogni notte."
 
 msgid "Format the Java properties file"
 msgstr "Formatta il file delle proprietà Java"
@@ -56350,10 +56358,10 @@ msgid ""
 msgstr ""
 
 msgid "Slack Webhooks"
-msgstr "Webhook di Slack"
+msgstr "Webhook Slack"
 
 msgid "Webhook URL"
-msgstr "URL webhook"
+msgstr "URL del webhook"
 
 msgid "Sends notification to a Slack channel based on selected events."
 msgstr "Invia notifiche a un canale Slack in base agli eventi selezionati."
@@ -56378,17 +56386,17 @@ msgid ""
 msgstr ""
 
 msgid "Webhook secret"
-msgstr "Segreto Webhook"
+msgstr "Segreto del webhook"
 
 msgid "The Standard Webhooks secret is a base64 encoded string."
-msgstr "Il segreto per i Webhook Standard è una stringa codificata in base64."
+msgstr "Il segreto di Standard Webhooks è una stringa codificata in base64."
 
 msgid ""
 "Sends notifications to external services based on selected events, following "
 "the Standard Webhooks specification."
 msgstr ""
-"Invia notifiche a servizi esterni in base a eventi selezionati, seguendo le "
-"specifiche dei webhook standard."
+"Invia notifiche a servizi esterni in base agli eventi selezionati, seguendo "
+"la specifica Standard Webhooks."
 
 msgid ""
 "The request payload complies with the :ref:`schema-messaging` schema. The "
@@ -56457,7 +56465,7 @@ msgid "Weblate basics"
 msgstr ""
 
 msgid "Project and component structure"
-msgstr "Progetto e struttura dei componenti"
+msgstr "Struttura di progetti e componenti"
 
 msgid ""
 "In Weblate translations are organized into projects and components. Each "
@@ -56482,7 +56490,7 @@ msgid ""
 msgstr ""
 
 msgid "Repository integration"
-msgstr "Integrazione del repository"
+msgstr "Integrazione con il repository"
 
 msgid ""
 "Weblate is built to integrate with upstream version control "
@@ -56494,7 +56502,7 @@ msgid ":ref:`architecture` describes how Weblate works internally."
 msgstr ""
 
 msgid "User attribution"
-msgstr "Attribuzione dell'utente"
+msgstr "Attribuzione all'utente"
 
 msgid ""
 "Weblate keeps the translations properly authored by translators in the "
@@ -56568,7 +56576,7 @@ msgid ""
 "Define flags for customizing the behavior of the :ref:`check-icu-message-"
 "format` quality check."
 msgstr ""
-"Definire i cenni per personalizzare il comportamento del controllo di "
+"Definisci i flag per personalizzare il comportamento del controllo di "
 "qualità :ref:`check-icu-message-format`."
 
 msgid ""
@@ -56721,7 +56729,7 @@ msgid "Enables the :ref:`check-python-brace-format` quality check."
 msgstr "Abilita il controllo di qualità :ref:`check-python-brace-format`."
 
 msgid "Enables the :ref:`check-python-format` quality check."
-msgstr "Abilita il controllo qualità :ref:`check-python-format`."
+msgstr "Abilita il controllo di qualità :ref:`check-python-format`."
 
 msgid "Enables the :ref:`check-qt-format` quality check."
 msgstr "Abilita il controllo di qualità :ref:`check-qt-format`."
@@ -56787,7 +56795,7 @@ msgid ""
 "The string should consist of only a URL. Enables the :ref:`check-url` "
 "quality check."
 msgstr ""
-"La stringa dovrebbe essere composta solo da URL. Abilita il controllo di "
+"La stringa deve essere composta solo da un URL. Abilita il controllo di "
 "qualità :ref:`check-url`."
 
 msgid "Enables the :ref:`check-fluent-source-inner-html` quality check."
@@ -57107,7 +57115,7 @@ msgid ""
 msgstr ""
 
 msgid "Accelerator key"
-msgstr "Tasto di accelerazione"
+msgstr "Tasto acceleratore"
 
 msgid "Summary"
 msgstr "Riepilogo"
@@ -57119,13 +57127,13 @@ msgid "translated strings"
 msgstr "stringhe tradotte"
 
 msgid "Check class"
-msgstr "Controlla la classe"
+msgstr "Classe del controllo"
 
 msgid "Check identifier"
-msgstr "Controlla l'identificatore"
+msgstr "Identificatore del controllo"
 
 msgid "Trigger"
-msgstr "Grilletto"
+msgstr "Condizione di attivazione"
 
 msgid "This check needs to be enabled using a flag."
 msgstr ""
@@ -57190,7 +57198,8 @@ msgid "AI: Style"
 msgstr "IA: Stile"
 
 msgid "The evaluation detected a style or instruction mismatch."
-msgstr "La valutazione ha rilevato una discrepanza di stile o di istruzioni."
+msgstr ""
+"La valutazione ha rilevato una discrepanza rispetto a stile o istruzioni."
 
 msgid "AI: Terminology"
 msgstr "IA: Terminologia"
@@ -57236,7 +57245,7 @@ msgid ""
 msgstr ""
 
 msgid "BBCode in translation does not match source."
-msgstr "BBCode nella traduzione non corrisponde al sorgente."
+msgstr "Il BBCode nella traduzione non corrisponde al sorgente."
 
 msgid ""
 "BBCode represents simple markup, like for example highlighting important "
@@ -57431,8 +57440,7 @@ msgstr "Traduzione Fluent HTML interno"
 
 msgid "Fluent target should be valid inner HTML that matches."
 msgstr ""
-"Il target Fluent dovrebbe essere un codice HTML interno valido che "
-"corrisponda."
+"La destinazione Fluent deve essere un HTML interno valido e corrispondente."
 
 msgid ""
 "This check will verify that the translated value of a Message or Term "
@@ -57555,7 +57563,7 @@ msgid "AngularJS interpolation strings do not match source."
 msgstr "Le stringhe interpolazione AngularJS non corrispondono al sorgente."
 
 msgid "Named format string example"
-msgstr "Esempio di stringa di formato nominale"
+msgstr "Esempio di stringa di formato con nome"
 
 msgid ""
 "`AngularJS text interpolation <https://angular.io/guide/interpolation>`_"
@@ -57565,7 +57573,7 @@ msgid "Automattic components formatting"
 msgstr "Formattazione dei componenti Automattic"
 
 msgid "The Automattic components' placeholders do not match the source."
-msgstr "I segnaposti percentuale non corrispondono al sorgente."
+msgstr "I segnaposto dei componenti Automattic non corrispondono al sorgente."
 
 msgid "Simple format string example"
 msgstr "Esempio di stringa di formato semplice"
@@ -57610,8 +57618,7 @@ msgid "ECMAScript template literals"
 msgstr "Letterali modello ECMAScript"
 
 msgid "ECMAScript template literals do not match source."
-msgstr ""
-"I valori letterali del modello ECMAScript non corrispondono al sorgente."
+msgstr "I template literal ECMAScript non corrispondono al sorgente."
 
 msgid "Interpolation example"
 msgstr ""
@@ -57679,7 +57686,8 @@ msgstr ""
 
 msgid "Skip checking that placeholder types match the source."
 msgstr ""
-"Evita di verificare che i tipi di segnaposto corrispondano all'origine."
+"Evita di verificare che i tipi di segnaposto corrispondano a quelli del "
+"sorgente."
 
 msgid ""
 "Skip checking that no placeholders are present that were not present in the "
@@ -57736,7 +57744,7 @@ msgid "Java MessageFormat"
 msgstr "Formato messaggio Java"
 
 msgid "Java MessageFormat string does not match source."
-msgstr "La stringa formato messaggio Java non corrisponde al sorgente."
+msgstr "La stringa in formato MessageFormat Java non corrisponde al sorgente."
 
 #, fuzzy
 #| msgid "Component name"
@@ -57803,7 +57811,7 @@ msgid "Lua format"
 msgstr "Formato Lua"
 
 msgid "Lua format string does not match source."
-msgstr "La stringa Lua non corrisponde al sorgente."
+msgstr "La stringa in formato Lua non corrisponde al sorgente."
 
 msgid ""
 "`Lua formatting strings <https://www.gnu.org/software/gettext/manual/"
@@ -57854,7 +57862,7 @@ msgstr "Formato parentesi graffa Perl"
 
 msgid "Perl brace format string does not match source."
 msgstr ""
-"La stringa in formato parentesi graffa Perl non corrisponde al sorgente."
+"La stringa in formato Perl con parentesi graffe non corrisponde al sorgente."
 
 msgid ""
 "`Perl Format Strings <https://www.gnu.org/software/gettext/manual/html_node/"
@@ -57891,7 +57899,8 @@ msgstr "Formato parentesi graffa Python"
 
 msgid "Python brace format string does not match source."
 msgstr ""
-"Il formato stringa Python con parentesi graffe non corrisponde al sorgente."
+"La stringa in formato Python con parentesi graffe non corrisponde al "
+"sorgente."
 
 msgid "Simple format string"
 msgstr ""
@@ -57926,7 +57935,7 @@ msgid "Qt plural format"
 msgstr "Formato Qt plurale"
 
 msgid "Qt plural format string does not match source."
-msgstr "La stringa in formato Qt plurale non corrisponde al sorgente."
+msgstr "La stringa in formato plurale Qt non corrisponde al sorgente."
 
 msgid "Plural format string example"
 msgstr "Esempio di stringa di formato plurale"
@@ -57974,13 +57983,13 @@ msgid "The Vue I18n formatting does not match source."
 msgstr "La formattazione Vue I18n non corrisponde al sorgente."
 
 msgid "Named formatting"
-msgstr "Formattazione denominata"
+msgstr "Formattazione con nome"
 
 msgid "Rails i18n formatting"
 msgstr "Formattazione Rails i18n"
 
 msgid "Linked locale messages"
-msgstr "Messaggi locali collegati"
+msgstr "Messaggi di localizzazione collegati"
 
 msgid ""
 "`Vue I18n Formatting <https://kazupon.github.io/vue-i18n/guide/"
@@ -58061,11 +58070,11 @@ msgid ""
 "reStructuredText term references or other markup do not match source, the "
 "typical causes for these errors are:"
 msgstr ""
-"I riferimenti ai termini reStructuredText o altri markup non corrispondono "
-"all'origine, le cause tipiche di questi errori sono:"
+"I riferimenti ai termini di reStructuredText o altri markup non "
+"corrispondono al sorgente. Le cause tipiche di questi errori sono:"
 
 msgid "Mismatched or missing backticks."
-msgstr "Apici inversi non corrispondenti o mancanti."
+msgstr "Backtick non corrispondenti o mancanti."
 
 msgid ""
 "Missing spaces or interpunction around the reference. The reStructuredText "
@@ -58091,7 +58100,7 @@ msgid "Kashida letter used"
 msgstr "Usato lettera Kashida"
 
 msgid "The decorative kashida letters should not be used."
-msgstr "Non dovrebbero essere usate le lettere decorative kashida."
+msgstr "Non si dovrebbero usare le lettere decorative kashida."
 
 msgid ""
 "The decorative Kashida letters should not be used in translation. These are "
@@ -58105,7 +58114,7 @@ msgid "Markdown links"
 msgstr "Collegamenti markdown"
 
 msgid "Markdown links do not match source."
-msgstr "I collegamenti markdown non corrispondono al sorgente."
+msgstr "I link Markdown non corrispondono al sorgente."
 
 #, fuzzy
 #| msgid ":ref:`arb`, :ref:`formatjs`"
@@ -58126,13 +58135,13 @@ msgid "Markdown references"
 msgstr "Riferimenti markdown"
 
 msgid "Markdown link references do not match source."
-msgstr "I riferimenti ai collegamenti markdown non corrispondono al sorgente."
+msgstr "I riferimenti ai link Markdown non corrispondono al sorgente."
 
 msgid "Markdown syntax"
 msgstr "Sintassi markdown"
 
 msgid "Markdown syntax does not match source."
-msgstr "La sintassi markdown non corrisponde al sorgente."
+msgstr "La sintassi Markdown non corrisponde al sorgente."
 
 msgid "Markdown syntax does not match source"
 msgstr "La sintassi markdown non corrisponde al sorgente"
@@ -58211,7 +58220,7 @@ msgid "Maximum size of translation"
 msgstr "Dimensione massima della traduzione"
 
 msgid "Rendered text should not exceed given size."
-msgstr "Il testo renderizzato non dovrebbe superare le dimensioni indicate."
+msgstr "Il testo renderizzato non deve superare la dimensione indicata."
 
 #, fuzzy
 #| msgid "Untranslated strings"
@@ -58262,7 +58271,7 @@ msgid "Mismatched colon"
 msgstr "Due punti non corrispondenti"
 
 msgid "Source and translation do not both end with a colon."
-msgstr "Sorgente e traduzione non terminano entrambe con i due punti."
+msgstr "Sorgente e traduzione non terminano entrambi con i due punti."
 
 msgid ""
 "Checks that colons are replicated between both source and translation. The "
@@ -58279,7 +58288,7 @@ msgstr "Puntini di sospensione non corrispondenti"
 
 msgid "Source and translation do not both end with an ellipsis."
 msgstr ""
-"Sorgente e traduzione non finiscono entrambe con i puntini di sospensione."
+"Sorgente e traduzione non terminano entrambi con i puntini di sospensione."
 
 msgid ""
 "Checks that trailing ellipses are replicated between both source and "
@@ -58299,7 +58308,7 @@ msgid "Mismatched exclamation mark"
 msgstr "Punto esclamativo non corrispondente"
 
 msgid "Source and translation do not both end with an exclamation mark."
-msgstr "Sorgente e traduzione non terminano entrambe con un punto esclamativo."
+msgstr "Sorgente e traduzione non terminano entrambi con un punto esclamativo."
 
 msgid ""
 "Checks that exclamations are replicated between both source and translation. "
@@ -58317,7 +58326,7 @@ msgid "Mismatched full stop"
 msgstr "Punto a capo non corrispondente"
 
 msgid "Source and translation do not both end with a full stop."
-msgstr "Sorgente e traduzione non terminano entrambe con un punto."
+msgstr "Sorgente e traduzione non terminano entrambi con un punto fermo."
 
 msgid ""
 "Checks that full stops are replicated between both source and translation. "
@@ -58333,7 +58342,7 @@ msgstr "Interrobang non corrispondente"
 
 msgid "Source and translation do not both end with an interrobang expression."
 msgstr ""
-"Sorgente e traduzione non finiscono entrambe con un'espressione interrobang."
+"Sorgente e traduzione non terminano entrambi con un'espressione interrobang."
 
 msgid ""
 "Checks that interrobang marks are replicated between both source and "
@@ -58349,7 +58358,7 @@ msgstr "Punto interrogativo non corrispondente"
 
 msgid "Source and translation do not both end with a question mark."
 msgstr ""
-"Sorgente e traduzione non terminano entrambe con un punto interrogativo."
+"Sorgente e traduzione non terminano entrambi con un punto interrogativo."
 
 msgid ""
 "Checks that question marks are replicated between both source and "
@@ -58366,7 +58375,7 @@ msgid "Mismatched semicolon"
 msgstr "Punto e virgola non corrispondente"
 
 msgid "Source and translation do not both end with a semicolon."
-msgstr "Sorgente e traduzione non finiscono entrambe con punto e virgola."
+msgstr "Sorgente e traduzione non terminano entrambi con un punto e virgola."
 
 msgid ""
 "Checks that semicolons at the end of sentences are replicated between both "
@@ -58381,7 +58390,7 @@ msgstr "Mancata corrispondenza ritorni a capo"
 
 msgid "Number of new lines in translation does not match source."
 msgstr ""
-"Il numero di linee nella traduzione non corrisponde a quelle nel sorgente."
+"Il numero di righe nella traduzione non corrisponde a quello del sorgente."
 
 msgid ""
 "Usually newlines are important for formatting program output. Check fails if "
@@ -58406,7 +58415,7 @@ msgid ""
 msgstr ""
 
 msgid "Multiple capitals"
-msgstr "La stringa contiene più lettere maiuscole"
+msgstr "Più lettere maiuscole"
 
 msgid "Translation contains words with multiple misplaced capital letters."
 msgstr "La traduzione contiene parole con più lettere maiuscole fuori posto."
@@ -58492,7 +58501,7 @@ msgstr ""
 
 msgid "Missing non breakable space before double punctuation sign."
 msgstr ""
-"Spazio non interrompibile mancante prima del doppio segno di punteggiatura."
+"Manca uno spazio non separabile prima del segno di punteggiatura doppio."
 
 msgid ""
 "Checks that there is non breakable space before double punctuation sign "
@@ -58533,15 +58542,14 @@ msgid "`regex documentation <https://github.com/mrabarnett/mrab-regex>`_"
 msgstr ""
 
 msgid "reStructuredText syntax error"
-msgstr "Errore di sintassi reStructuredText"
+msgstr "Errore di sintassi di reStructuredText"
 
 msgid "reStructuredText syntax error in the translation."
-msgstr "Errore di sintassi reStructuredText nella traduzione."
+msgstr "Errore di sintassi di reStructuredText nella traduzione."
 
 msgid "reStructuredText syntax error in the translation. Issues to look for:"
 msgstr ""
-"Errore di sintassi di reStructuredText nella traduzione. Problemi da "
-"ricercare:"
+"Errore di sintassi di reStructuredText nella traduzione. Problemi da cercare:"
 
 msgid "Mismatched closing/opening tags."
 msgstr "Tag di chiusura/apertura non corrispondenti."
@@ -58567,8 +58575,7 @@ msgid "Same plurals"
 msgstr "Uguale singolare/plurale"
 
 msgid "Some plural forms are translated in the same way."
-msgstr ""
-"Alcune forme plurali sono state tradotte nello stesso modo del singolare."
+msgstr "Alcune forme plurali sono tradotte allo stesso modo."
 
 msgid ""
 "Check that fails if some plural forms are duplicated in the translation. In "
@@ -58582,7 +58589,7 @@ msgid "Starting newline"
 msgstr "Nuova riga iniziale"
 
 msgid "Source and translation do not both start with a newline."
-msgstr "Sorgente e traduzione non iniziano entrambe con una riga vuota."
+msgstr "Sorgente e traduzione non iniziano entrambi con un a capo."
 
 msgid ""
 "Newlines usually appear in source strings for good reason, omissions or "
@@ -58595,7 +58602,7 @@ msgstr "Spazi iniziali"
 
 msgid "Source and translation do not both start with same number of spaces."
 msgstr ""
-"Sorgente e traduzione non iniziano entrambe con lo stesso numero di spazi."
+"Sorgente e traduzione non iniziano entrambi con lo stesso numero di spazi."
 
 msgid ""
 "A space in the beginning of a string is usually used for indentation in the "
@@ -58606,13 +58613,13 @@ msgid "Trailing newline"
 msgstr "Righe vuote"
 
 msgid "Source and translation do not both end with a newline."
-msgstr "Sorgente e traduzione non finiscono entrambe con una riga vuota."
+msgstr "Sorgente e traduzione non terminano entrambi con un a capo."
 
 msgid "Trailing space"
 msgstr "Spazio finale"
 
 msgid "Source and translation do not both end with a space."
-msgstr "Sorgente e traduzione non finiscono entrambe con uno spazio."
+msgstr "Sorgente e traduzione non terminano entrambi con uno spazio."
 
 msgid ""
 "Checks that trailing spaces are replicated between both source and "
@@ -58657,7 +58664,7 @@ msgid "Unsafe HTML"
 msgstr "HTML non sicuro"
 
 msgid "The translation uses unsafe HTML markup."
-msgstr "La traduzione usa una marcatore HTML non sicuro."
+msgstr "La traduzione usa un markup HTML non sicuro."
 
 #, fuzzy
 #| msgid ":ref:`html`, :ref:`markdown`, :ref:`asciidoc`"
@@ -58735,7 +58742,7 @@ msgid "XML syntax"
 msgstr "Sintassi XML"
 
 msgid "The translation is not valid XML."
-msgstr "Traduzione con errori nel codice XML."
+msgstr "La traduzione non è un XML valido."
 
 msgid "The XML markup is not valid."
 msgstr ""
@@ -58799,7 +58806,7 @@ msgid "Fluent source inner HTML"
 msgstr "HTML interno sorgente Fluent"
 
 msgid "Fluent source should be valid inner HTML."
-msgstr "La sorgente Fluent dovrebbe essere un HTML interno valido."
+msgstr "Il sorgente Fluent deve essere un HTML interno valido."
 
 msgid ""
 "Fluent is often used in contexts where the value for a Message (or Term) is "
@@ -58843,7 +58850,7 @@ msgid ""
 msgstr ""
 
 msgid "Fluent inner HTML examples"
-msgstr "Esempi HTML interni fluenti"
+msgstr "Esempi di HTML interno Fluent"
 
 msgid "Warns?"
 msgstr ""
@@ -58879,7 +58886,7 @@ msgid "``br`` is an HTML void element."
 msgstr ""
 
 msgid "The attribute value is not quoted."
-msgstr "Il valore dell'attributo non è citato."
+msgstr "Il valore dell'attributo non è racchiuso tra virgolette."
 
 msgid "Non-ASCII tag name."
 msgstr ""
@@ -58951,7 +58958,7 @@ msgid "Multiple failing checks"
 msgstr "Stringhe con errori"
 
 msgid "The translations in several languages have failing checks."
-msgstr "La traduzione in diverse lingue contiene alcuni errori."
+msgstr "Le traduzioni in diverse lingue presentano controlli falliti."
 
 msgid ""
 "Numerous translations of this string have failing quality checks. This is "
@@ -58972,15 +58979,15 @@ msgid ""
 "There are multiple unnamed variables in the string, making it impossible for "
 "translators to reorder them."
 msgstr ""
-"Nella stringa ci sono più variabili senza nome, rendendo impossibile per i "
-"traduttori riordinarle."
+"Nella stringa ci sono più variabili senza nome, il che impedisce ai "
+"traduttori di riordinarle."
 
 msgid ""
 "Consider using named variables instead to allow translators to reorder them."
 msgstr ""
 
 msgid "Source string length"
-msgstr "Lunghezza stringa sorgente"
+msgstr "Lunghezza della stringa sorgente"
 
 msgid ""
 "Source string is close to or exceeds the configured maximum length for "
@@ -59013,7 +59020,7 @@ msgid "Unpluralised"
 msgstr "Non al plurale"
 
 msgid "The string is used as plural, but not using plural forms."
-msgstr "La stringa è usata come plurale, ma non usa forme plurali."
+msgstr "La stringa è usata al plurale, ma non usa le forme plurali."
 
 msgid ""
 "The string is used as a plural, but does not use plural forms. In case your "
@@ -59025,7 +59032,7 @@ msgid "For example with Gettext in Python it could be:"
 msgstr ""
 
 msgid "Placeables in automatic suggestion"
-msgstr "Posizionabili nel suggerimento automatico"
+msgstr "Placeable nel suggerimento automatico"
 
 msgid ""
 "Checks for placeables expose information on current placeables and this can "
@@ -59089,7 +59096,7 @@ msgid "Label"
 msgstr "Etichetta"
 
 msgid "Help text"
-msgstr "Testo di aiuto"
+msgstr "Testo della guida"
 
 msgid "csv_encoding"
 msgstr "csv_encoding"
@@ -59134,7 +59141,7 @@ msgid "All file formats"
 msgstr "Formati file"
 
 msgid "DOS line endings"
-msgstr "Fine riga DOS"
+msgstr "Terminatori di riga DOS"
 
 msgid ""
 "Use DOS line endings (\\r\\n) instead of UNIX line endings (\\n) in strings."
@@ -59146,19 +59153,19 @@ msgid "flatxml_key_name"
 msgstr ""
 
 msgid "FlatXML key name"
-msgstr "Nome chiave FlatXML"
+msgstr "Nome della chiave FlatXML"
 
 msgid "flatxml_root_name"
 msgstr ""
 
 msgid "FlatXML Root name"
-msgstr "Nome radice FlatXML"
+msgstr "Nome della radice FlatXML"
 
 msgid "flatxml_value_name"
 msgstr "flatxml_value_name"
 
 msgid "FlatXML value name"
-msgstr "Nome valore FlatXML"
+msgstr "Nome del valore FlatXML"
 
 msgid "gwt_encoding"
 msgstr "gwt_encoding"
@@ -59265,14 +59272,14 @@ msgstr "Disabilita segnaposto"
 msgid ""
 "Disables detection and processing of placeholders in Markdown and MDX files."
 msgstr ""
-"Disabilita il rilevamento e l'elaborazione dei segnaposto nei file Markdown "
-"e MDX."
+"Disattiva il rilevamento e l'elaborazione dei segnaposto nei file Markdown e "
+"MDX."
 
 msgid "merge_duplicates"
 msgstr ""
 
 msgid "Deduplicate identical strings"
-msgstr "Deduplica stringhe identiche"
+msgstr "Deduplica le stringhe identiche"
 
 msgid ""
 "Consolidates identical source strings into a single translation unit. "
@@ -59347,7 +59354,7 @@ msgid "po_no_location"
 msgstr "po_no_location"
 
 msgid "Do not include location information in the file"
-msgstr "Non includere informazioni sulla posizione nel file"
+msgstr "Non includere le informazioni sulla posizione nel file"
 
 msgid "po_remove_obsolete"
 msgstr ""
@@ -59488,8 +59495,8 @@ msgstr "A capo finale XML"
 msgid ""
 "Controls the newline at the end of the file, using the format's line endings."
 msgstr ""
-"Controlla il carattere di a capo alla fine del file, usando i terminatori di "
-"riga del formato."
+"Controlla l'a capo alla fine del file, usando i terminatori di riga del "
+"formato."
 
 msgid "Always include"
 msgstr "Includi sempre"
@@ -59517,7 +59524,7 @@ msgid "xml_whitespace_handling"
 msgstr ""
 
 msgid "Whitespace handling"
-msgstr "Gestione degli spazi"
+msgstr "Gestione degli spazi bianchi"
 
 msgid ""
 "Controls how XLIFF whitespace is handled. Follow xml:space honors attributes "
@@ -59563,16 +59570,16 @@ msgid "yaml_line_wrap"
 msgstr ""
 
 msgid "Wrap lines at 80 chars"
-msgstr "A capo automatico dopo 80 caratteri"
+msgstr "A capo automatico a 80 caratteri"
 
 msgid "Wrap lines at 100 chars"
-msgstr "A capo automatico dopo 100 caratteri"
+msgstr "A capo automatico a 100 caratteri"
 
 msgid "Wrap lines at 120 chars"
-msgstr "A capo automatico dopo 120 caratteri"
+msgstr "A capo automatico a 120 caratteri"
 
 msgid "Wrap lines at 180 chars"
-msgstr "A capo automatico dopo 180 caratteri"
+msgstr "A capo automatico a 180 caratteri"
 
 msgid ""
 "Unlike most other formats, the changes in the translation files will not be "
@@ -59790,19 +59797,19 @@ msgid ""
 msgstr ""
 
 msgid "Service ID"
-msgstr "ID servizio"
+msgstr "ID del servizio"
 
 msgid "Maximum score"
 msgstr ""
 
 msgid "Source language selection"
-msgstr "Selezione lingua sorgente"
+msgstr "Selezione della lingua sorgente"
 
 msgid "``auto`` -- Automatic selection"
 msgstr "``auto`` -- Selezione automatica"
 
 msgid "``source`` -- Component source language"
-msgstr "``source`` -- Linguaggio di origine del componente"
+msgstr "``source`` -- Lingua sorgente del componente"
 
 msgid "``secondary`` -- Secondary language defined in project or component"
 msgstr ""
@@ -59882,7 +59889,7 @@ msgstr ""
 "informale.”"
 
 msgid "Language-specific instructions"
-msgstr "Istruzioni specifiche per lingua"
+msgstr "Istruzioni specifiche per la lingua"
 
 msgid ""
 "Enter a JSON object mapping target language codes recognized by Weblate to "
@@ -60011,7 +60018,7 @@ msgid "LLM model"
 msgstr "Modello LLM"
 
 msgid "Azure OpenAI endpoint URL"
-msgstr "URL endpoint Azure OpenAI"
+msgstr "URL dell'endpoint di Azure OpenAI"
 
 msgid ""
 "Endpoint URL of the instance, e.g: https://my-instance.openai.azure.com."
@@ -60023,10 +60030,10 @@ msgid "Azure OpenAI deployment"
 msgstr "Distribuzione di Azure OpenAI"
 
 msgid "The model's unique deployment name."
-msgstr "Nome di distribuzione univoco del modello."
+msgstr "Nome univoco della distribuzione del modello."
 
 msgid "Performs translation using `OpenAI`_ hosted on Azure."
-msgstr "Esegue la traduzione utilizzando `OpenAI`_ ospitato su Azure."
+msgstr "Esegue la traduzione usando `OpenAI`_ ospitato su Azure."
 
 msgid "Client ID"
 msgstr "ID client"
@@ -60046,7 +60053,7 @@ msgid "`Baidu Translate API <https://fanyi-api.baidu.com/product/11>`_"
 msgstr ""
 
 msgid "Machine translation service using the Cyrtranslit library."
-msgstr "Servizio di traduzione automatica con la libreria Cyrtranslit."
+msgstr "Servizio di traduzione automatica che usa la libreria Cyrtranslit."
 
 msgid ""
 "This service converts text between Cyrillic and Latin scripts for languages "
@@ -60068,9 +60075,7 @@ msgstr "Contesto di traduzione"
 msgid ""
 "Describe the context of the translation to improve the accuracy of the "
 "translation."
-msgstr ""
-"Descrivi il contesto della traduzione per migliorare la precisione della "
-"traduzione."
+msgstr "Descrivi il contesto della traduzione per migliorarne la precisione."
 
 msgid "Use next-gen model"
 msgstr "Usa il modello di nuova generazione"
@@ -60188,12 +60193,12 @@ msgid "``_OTHER`` -- Other domain code"
 msgstr ""
 
 msgid "Other domain code"
-msgstr "Codice di altro dominio"
+msgstr "Codice di un altro dominio"
 
 msgid "Enter a domain code from eTranslation when selecting Other domain code."
 msgstr ""
-"Inserisci un codice dominio di eTranslation quando selezioni Codice di altro "
-"dominio."
+"Inserisci un codice di dominio di eTranslation quando selezioni Codice di un "
+"altro dominio."
 
 msgid "Component language domains"
 msgstr "Domini linguistici del componente"
@@ -60275,7 +60280,7 @@ msgid "`Glosbe website <https://glosbe.com/>`_"
 msgstr ""
 
 msgid "Machine translation service provided by the Google Cloud services."
-msgstr "Traduzione automatica fornito dai servizi Google Cloud."
+msgstr "Servizio di traduzione automatica fornito dai servizi Google Cloud."
 
 msgid ""
 "This service uses the Google Translation API v2, and you need to obtain an "
@@ -60310,7 +60315,7 @@ msgstr ""
 "Cloud o la regione più vicina a te."
 
 msgid "Google Storage Bucket name"
-msgstr "Nome bucket di Google Storage"
+msgstr "Nome del bucket di Google Storage"
 
 msgid ""
 "Enter the name of the Google Cloud Storage bucket that is used to store the "
@@ -60371,7 +60376,7 @@ msgid ""
 msgstr ""
 
 msgid "IBM Watson Language Translator"
-msgstr "Traduttore linguistico IBM Watson"
+msgstr "IBM Watson Language Translator"
 
 msgid "This service was withdrawn by vendor as of 10 December 2024."
 msgstr ""
@@ -60564,8 +60569,8 @@ msgstr "Vettore di contesto"
 
 msgid "Comma-separated list of memory IDs:weight. e.g: 1234:0.123,4567:0.456"
 msgstr ""
-"Elenco, separato da virgole, di identificativi di memoria seguiti dal loro "
-"peso (ID:peso). Esempio 1234:0.123,4567:0.456"
+"Elenco, separato da virgole, di ID memoria e peso (ID:peso), ad esempio "
+"1234:0.123,4567:0.456"
 
 msgid "`ModernMT API <https://www.modernmt.com/api/#translation>`_"
 msgstr ""
@@ -60586,7 +60591,7 @@ msgid "`MyMemory website <https://mymemory.translated.net/>`_"
 msgstr ""
 
 msgid "Machine translation service provided by NetEase."
-msgstr "Traduzione automatica fornita da NetEase."
+msgstr "Servizio di traduzione automatica fornito da NetEase."
 
 msgid ""
 "This service uses an API, and you need to obtain key and secret from NetEase."
@@ -60695,7 +60700,7 @@ msgid "``gpt-3.5-turbo`` -- GPT-3.5 Turbo"
 msgstr ""
 
 msgid "Performs translation using `OpenAI`_."
-msgstr "Esegue la traduzione utilizzando `OpenAI`_."
+msgstr "Esegue la traduzione usando `OpenAI`_."
 
 msgid ""
 "The OpenAI API is powered by a diverse set of models with different "
@@ -60779,7 +60784,7 @@ msgid ""
 msgstr ""
 
 msgid "Machine translation service provided by Systran."
-msgstr "Traduzione automatica fornita da Systran."
+msgstr "Servizio di traduzione automatica fornito da Systran."
 
 msgid ""
 "This service uses an API, and you need to obtain API key at <https://"
@@ -61048,16 +61053,16 @@ msgid ":guilabel:`Power user`"
 msgstr ":guilabel:`Power user`"
 
 msgid ":guilabel:`Translation coordinator`"
-msgstr ":guilabel:`Coordinatore traduzione`"
+msgstr ":guilabel:`Coordinatore della traduzione`"
 
 msgid ":guilabel:`Review strings`"
-msgstr ":guilabel:`Revisiona stringhe`"
+msgstr ":guilabel:`Revisiona le stringhe`"
 
 msgid ":guilabel:`Translate`"
 msgstr ":guilabel:`Traduci`"
 
 msgid ":guilabel:`Manage languages`"
-msgstr ":guilabel:`Gestisci lingue`"
+msgstr ":guilabel:`Gestisci le lingue`"
 
 msgid "Download changes"
 msgstr "Scarica le modifiche"
@@ -61087,7 +61092,7 @@ msgid "Add glossary entry"
 msgstr "Aggiungi voce di glossario"
 
 msgid ":guilabel:`Manage glossary`"
-msgstr ":guilabel:`Gestione glossario`"
+msgstr ":guilabel:`Gestisci glossario`"
 
 msgid "Add glossary terminology"
 msgstr "Aggiungi terminologia al glossario"
@@ -61105,13 +61110,13 @@ msgid "Use automatic suggestions"
 msgstr "Usa suggerimenti automatici"
 
 msgid "Translation memory"
-msgstr "Memoria traduzione"
+msgstr "Memoria di traduzione"
 
 msgid "Edit translation memory"
 msgstr "Modifica memoria traduzione"
 
 msgid ":guilabel:`Manage translation memory`"
-msgstr ":guilabel:`Gestisci memoria traduzione`"
+msgstr ":guilabel:`Gestisci memoria di traduzione`"
 
 msgid "Delete translation memory"
 msgstr "Elimina memoria traduzione"
@@ -61134,7 +61139,7 @@ msgid "Add screenshot"
 msgstr "Aggiungi screenshot"
 
 msgid ":guilabel:`Manage screenshots`"
-msgstr ":guilabel:`Gestione screenshot`"
+msgstr ":guilabel:`Gestisci schermate`"
 
 msgid "Edit screenshot"
 msgstr "Modifica screenshot"
@@ -61195,7 +61200,7 @@ msgid "Perform automatic translation"
 msgstr "Esegui traduzione automatica"
 
 msgid ":guilabel:`Automatic translation`"
-msgstr ":guilabel:`Suggerimenti automatici`"
+msgstr ":guilabel:`Traduzione automatica`"
 
 msgid "Delete existing translation"
 msgstr "Elimina traduzione esistente"
@@ -61228,7 +61233,7 @@ msgid "Commit changes to the internal repository"
 msgstr "Invia modifiche al repository interno"
 
 msgid "Push change from the internal repository"
-msgstr "Invia la modifica dal repository interno"
+msgstr "Invia le modifiche dal repository interno"
 
 msgid "Reset changes in the internal repository"
 msgstr "Reimposta modifiche nel repository interno"
@@ -61271,7 +61276,7 @@ msgid ":guilabel:`Discover users`"
 msgstr ":guilabel:`Power user`"
 
 msgid "Search resource contributors"
-msgstr "Cerca collaboratori della risorsa"
+msgstr "Cerca i collaboratori della risorsa"
 
 msgid "View user profiles"
 msgstr "Visualizza i profili utente"
@@ -61282,7 +61287,7 @@ msgid ":guilabel:`View user profiles`"
 msgstr ":guilabel:`Revisiona stringhe`"
 
 msgid "Use management interface"
-msgstr "Usa interfaccia di gestione"
+msgstr "Usa l'interfaccia di gestione"
 
 msgid "Manage site configuration"
 msgstr "Gestisci la configurazione del sito"
@@ -61297,46 +61302,46 @@ msgid "Add new workspaces"
 msgstr "Aggiungi nuovi spazi di lavoro"
 
 msgid "Add language definitions"
-msgstr "Aggiungi definizioni lingua"
+msgstr "Aggiungi definizioni di lingua"
 
 msgid "Manage language definitions"
-msgstr "Gestisci definizioni lingua"
+msgstr "Gestisci definizioni di lingua"
 
 msgid "Manage teams"
-msgstr "Gestione team"
+msgstr "Gestisci le squadre"
 
 msgid "View team info"
 msgstr "Visualizza informazioni sulla squadra"
 
 msgid "Manage users"
-msgstr "Gestione degli utenti"
+msgstr "Gestisci gli utenti"
 
 msgid "View user info"
-msgstr "Visualizza info utente"
+msgstr "Visualizza informazioni sull'utente"
 
 msgid "Manage roles"
-msgstr "Gestione ruoli"
+msgstr "Gestisci i ruoli"
 
 msgid "View role info"
-msgstr "Visualizza info ruolo"
+msgstr "Visualizza informazioni sul ruolo"
 
 msgid "Manage announcements"
-msgstr "Gestione annunci"
+msgstr "Gestisci gli annunci"
 
 msgid "Manage translation memory"
-msgstr "Gestione memoria traduzione"
+msgstr "Gestisci la memoria di traduzione"
 
 msgid "Manage translation services"
 msgstr "Gestisci i servizi di traduzione"
 
 msgid "Manage component lists"
-msgstr "Gestione elenchi componenti"
+msgstr "Gestisci gli elenchi di componenti"
 
 msgid "Manage billing"
 msgstr "Gestisci fatturazione"
 
 msgid "Manage site-wide add-ons"
-msgstr "Gestisci gli add-on a livello di sito"
+msgstr "Gestisci i componenti aggiuntivi a livello di sito"
 
 msgid "List of built-in roles"
 msgstr "Elenco dei ruoli integrati"
@@ -61370,7 +61375,7 @@ msgid ":guilabel:`Delete announcements`"
 msgstr ":guilabel:`Elimina annunci`"
 
 msgid ":guilabel:`Download changes`"
-msgstr ":guilabel:`Scarica modifiche`"
+msgstr ":guilabel:`Scarica le modifiche`"
 
 #, fuzzy
 msgid ":guilabel:`Post comment`"
@@ -61383,10 +61388,10 @@ msgid ":guilabel:`Resolve comment`"
 msgstr ":guilabel:`Risolvi commento`"
 
 msgid ":guilabel:`Edit component settings`"
-msgstr ":guilabel:`Modifica impostazioni del componente`"
+msgstr ":guilabel:`Modifica le impostazioni del componente`"
 
 msgid ":guilabel:`Lock component, preventing translations`"
-msgstr ":guilabel:`Blocca componente, impedendo le traduzioni`"
+msgstr ":guilabel:`Blocca il componente, impedendo le traduzioni`"
 
 #, fuzzy
 #| msgid ":guilabel:`Edit component settings`"
@@ -61394,7 +61399,7 @@ msgid ":guilabel:`View contributor identities`"
 msgstr ":guilabel:`Modifica impostazioni del componente`"
 
 msgid ":guilabel:`Add glossary entry`"
-msgstr ":guilabel:`Aggiungi voce di glossario`"
+msgstr ":guilabel:`Aggiungi voce al glossario`"
 
 msgid ":guilabel:`Delete glossary entry`"
 msgstr ":guilabel:`Elimina voce del glossario`"
@@ -61406,16 +61411,16 @@ msgid ":guilabel:`Add glossary terminology`"
 msgstr ":guilabel:`Aggiungi terminologia al glossario`"
 
 msgid ":guilabel:`Upload glossary entries`"
-msgstr ":guilabel:`Carica voci di glossario`"
+msgstr ":guilabel:`Carica voci nel glossario`"
 
 msgid ":guilabel:`Use automatic suggestions`"
-msgstr ":guilabel:`Utilizza suggerimenti automatici`"
+msgstr ":guilabel:`Usa suggerimenti automatici`"
 
 msgid ":guilabel:`Delete translation memory`"
 msgstr ":guilabel:`Elimina la memoria di traduzione`"
 
 msgid ":guilabel:`Edit translation memory`"
-msgstr ":guilabel:`Modifica memoria di traduzione`"
+msgstr ":guilabel:`Modifica la memoria di traduzione`"
 
 msgid ":guilabel:`Edit project settings`"
 msgstr ":guilabel:`Modifica le impostazioni del progetto`"
@@ -61454,7 +61459,7 @@ msgid ":guilabel:`Add language for translation`"
 msgstr ":guilabel:`Aggiungi lingua per la traduzione`"
 
 msgid ":guilabel:`Add several languages for translation`"
-msgstr ":guilabel:`Aggiungi diverse lingue per la traduzione`"
+msgstr ":guilabel:`Aggiungi più lingue per la traduzione`"
 
 msgid ":guilabel:`Perform automatic translation`"
 msgstr ":guilabel:`Esegui la traduzione automatica`"
@@ -61466,24 +61471,23 @@ msgid ":guilabel:`Download translation file`"
 msgstr ":guilabel:`Scarica il file di traduzione`"
 
 msgid ":guilabel:`Add new string`"
-msgstr ":guilabel:`Aggiungi una nuova stringa`"
+msgstr ":guilabel:`Aggiungi nuova stringa`"
 
 #, fuzzy
 msgid ":guilabel:`Bulk edit strings`"
 msgstr ":guilabel:`Modifica in blocco delle stringhe`"
 
 msgid ":guilabel:`Dismiss failing check`"
-msgstr ":guilabel:`Ignora controllo fallito`"
+msgstr ":guilabel:`Ignora il controllo fallito`"
 
 msgid ":guilabel:`Remove a string`"
 msgstr ":guilabel:`Rimuovi una stringa`"
 
 msgid ":guilabel:`Edit strings`"
-msgstr ":guilabel:`Modifica delle stringhe`"
+msgstr ":guilabel:`Modifica stringhe`"
 
 msgid ":guilabel:`Edit string when suggestions are enforced`"
-msgstr ""
-":guilabel:`Modifica la stringa quando vengono applicati i suggerimenti`"
+msgstr ":guilabel:`Modifica la stringa quando i suggerimenti sono obbligatori`"
 
 msgid ":guilabel:`Edit source strings`"
 msgstr ":guilabel:`Modifica stringhe sorgente`"
@@ -61504,10 +61508,10 @@ msgid ":guilabel:`Commit changes to the internal repository`"
 msgstr ":guilabel:`Applica le modifiche al repository interno`"
 
 msgid ":guilabel:`Push change from the internal repository`"
-msgstr ":guilabel:`Invia modifiche dal repository interno`"
+msgstr ":guilabel:`Invia le modifiche dal repository interno`"
 
 msgid ":guilabel:`Reset changes in the internal repository`"
-msgstr ":guilabel:`Reimposta modifiche nel repository interno`"
+msgstr ":guilabel:`Reimposta le modifiche nel repository interno`"
 
 msgid ":guilabel:`Update the internal repository`"
 msgstr ":guilabel:`Aggiorna il repository interno`"
@@ -61525,13 +61529,13 @@ msgid "`Access repository`"
 msgstr "`Accedi al repository`"
 
 msgid "`Manage glossary`"
-msgstr "`Gestione glossario`"
+msgstr "`Gestisci glossario`"
 
 msgid "`Power user`"
 msgstr "`Utente esperto`"
 
 msgid "`Translation coordinator`"
-msgstr "`Commento traduzione`"
+msgstr "`Coordinatore della traduzione`"
 
 msgid "`Review strings`"
 msgstr "`Revisiona stringhe`"
@@ -61540,10 +61544,10 @@ msgid "`Manage languages`"
 msgstr "`Gestisci lingue`"
 
 msgid "`Bulk editing`"
-msgstr "`Modifica collettiva`"
+msgstr "`Modifica in blocco`"
 
 msgid "`Manage translation memory`"
-msgstr "`Gestione memoria traduzione`"
+msgstr "`Gestisci memoria di traduzione`"
 
 msgid "`Manage screenshots`"
 msgstr ""
@@ -61687,7 +61691,7 @@ msgid "merge_request_merge_method"
 msgstr ""
 
 msgid "Merge method"
-msgstr "Metodo unione"
+msgstr "Metodo di unione"
 
 msgid ""
 "Method used when merging pull requests automatically. The repository has to "
@@ -61912,7 +61916,7 @@ msgid ""
 msgstr ""
 
 msgid "Trailing ellipsis replacer"
-msgstr "Sostitutivo dei puntini di sospensione finali"
+msgstr "Sostituzione dei puntini di sospensione finali"
 
 msgid "Class name"
 msgstr "Nome della classe"
@@ -61931,7 +61935,7 @@ msgid ""
 msgstr ""
 
 msgid "Control characters removal"
-msgstr "Rimozione caratteri di controllo"
+msgstr "Rimozione dei caratteri di controllo"
 
 msgid "Removes control characters if the source does not contain any."
 msgstr ""
@@ -61953,13 +61957,13 @@ msgid ""
 msgstr ""
 
 msgid "Unsafe HTML cleanup"
-msgstr "Pulizia HTML non sicura"
+msgstr "Pulizia dell'HTML non sicuro"
 
 msgid "Removes unsafe HTML markup from strings flagged as ``safe-html``."
 msgstr ""
 
 msgid "Trailing and leading whitespace fixer"
-msgstr "Riparatore spazi bianchi iniziali e finali"
+msgstr "Correzione degli spazi bianchi iniziali e finali"
 
 msgid ""
 "Makes leading and trailing whitespace consistent with the source string. The "
@@ -62084,20 +62088,20 @@ msgid "Excel Open XML (``xlsx``)"
 msgstr "Excel Open XML (``xlsx``)"
 
 msgid "JSON (only available for monolingual translations) (``json``)"
-msgstr "JSON (disponibile solo per traduzioni monolingua) (``json``)"
+msgstr "JSON (disponibile solo per traduzioni monolingue) (``json``)"
 
 msgid ""
 "JSON nested structure file (only available for monolingual translations) "
 "(``json-nested``)"
 msgstr ""
-"File di struttura nidificata JSON (disponibile solo per traduzioni "
+"File JSON a struttura nidificata (disponibile solo per traduzioni "
 "monolingue) (``json-nested``)"
 
 msgid ""
 "Android String Resource (only available for monolingual translations) "
 "(``aresource``)"
 msgstr ""
-"Android String Resource (disponibile solo per traduzioni monolingua) "
+"Android String Resource (disponibile solo per traduzioni monolingue) "
 "(``aresource``)"
 
 msgid "iOS strings (only available for monolingual translations) (``strings``)"
@@ -62345,8 +62349,8 @@ msgstr ""
 msgid ""
 "Only source, translation and key (context) are used from the uploaded file."
 msgstr ""
-"Dal file caricato vengono utilizzati solo la sorgente, la traduzione e la "
-"chiave (contesto)."
+"Dal file caricato vengono usati solo il sorgente, la traduzione e la chiave "
+"(contesto)."
 
 msgid ""
 "This option is available only with :ref:`component-manage_units` turned on "
@@ -62381,7 +62385,7 @@ msgstr ""
 "approvate."
 
 msgid "Change translated and approved strings (``replace-approved``)"
-msgstr "Modificare le stringhe tradotte e approvate (``replace-approved``)"
+msgstr "Cambia le stringhe tradotte e approvate (``replace-approved``)"
 
 msgid ""
 "Replace existing translations with uploaded ones, including approved ones."
@@ -62615,7 +62619,7 @@ msgid ""
 msgstr ""
 
 msgid "Forbidden translations"
-msgstr "Traduzioni proibite"
+msgstr "Traduzioni vietate"
 
 msgid ""
 "Flagging certain glossary term translations as ``forbidden`` by bulk-"
@@ -62924,7 +62928,7 @@ msgid ""
 msgstr ""
 
 msgid "Interface language"
-msgstr "Lingua interfaccia"
+msgstr "Lingua dell'interfaccia"
 
 msgid "Choose the language you want to display the UI in."
 msgstr "Scegli la lingua in cui desideri visualizzare l'interfaccia utente."
@@ -63425,7 +63429,7 @@ msgid "Changed 2 weeks ago from the current date and time."
 msgstr ""
 
 msgid "Changed starting yesterday."
-msgstr "Cambiato a partire da ieri."
+msgstr "Modificato a partire da ieri."
 
 msgid "Changed in the year 2019."
 msgstr "Modificato nell'anno 2019."
@@ -63476,7 +63480,7 @@ msgid ""
 msgstr ""
 
 msgid "Searching for strings"
-msgstr "Alla ricerca di stringhe"
+msgstr "Ricerca di stringhe"
 
 msgid "String search supports the shared query syntax above."
 msgstr ""
@@ -63522,7 +63526,7 @@ msgstr ""
 
 msgid "Source string case-insensitive search."
 msgstr ""
-"Ricerca senza distinzione tra maiuscole e minuscole nella stringa di origine."
+"Ricerca nella stringa sorgente senza distinzione tra maiuscole e minuscole."
 
 msgid "Target string case-insensitive search."
 msgstr ""
@@ -63535,8 +63539,8 @@ msgstr ""
 
 msgid "Source string description case-insensitive search."
 msgstr ""
-"Ricerca senza distinzione tra maiuscole e minuscole per la descrizione della "
-"stringa di origine."
+"Ricerca nella descrizione della stringa sorgente senza distinzione tra "
+"maiuscole e minuscole."
 
 msgid "Location string case-insensitive search."
 msgstr ""
@@ -63585,13 +63589,13 @@ msgid "Filters string on a condition:"
 msgstr ""
 
 msgid "``read-only`` or ``readonly``"
-msgstr "``sola-lettura`` o ``sola lettura``"
+msgstr "``read-only`` o ``readonly``"
 
 msgid "Read-only strings, same as ``state:read-only``."
 msgstr ""
 
 msgid "Approved strings, same as ``state:approved``."
-msgstr "Stringhe approvate, uguali a ``state:approved``."
+msgstr "Stringhe approvate, come ``state:approved``."
 
 msgid "``needs-editing`` or ``fuzzy``"
 msgstr ""
@@ -63602,14 +63606,14 @@ msgid ""
 msgstr ""
 
 msgid "Translated strings, same as ``state:>translated``."
-msgstr "Stringhe tradotte, uguali a ``state:>translated``."
+msgstr "Stringhe tradotte, come ``state:>translated``."
 
 msgid "Untranslated strings, same as ``state:<translated``."
-msgstr "Stringhe non tradotte, uguali a ``state:<translated``."
+msgstr "Stringhe non tradotte, come ``state:<translated``."
 
 msgid "Pending strings not yet committed to the file (see :ref:`lazy-commit`)."
 msgstr ""
-"Stringhe in sospeso non ancora inserite nel file (vedi :ref:`lazy-commit`)."
+"Stringhe in sospeso non ancora salvate nel file (vedi :ref:`lazy-commit`)."
 
 msgid ""
 "Strings that were translated automatically (see :ref:`auto-translation`)."
@@ -63736,7 +63740,7 @@ msgid "Filter by count of labels"
 msgstr ""
 
 msgid "Searching for changes"
-msgstr "Alla ricerca di cambiamenti"
+msgstr "Ricerca di modifiche"
 
 msgid ""
 "Searching for history events can be done using ``change_action`` and "
@@ -63780,8 +63784,8 @@ msgid ""
 "Offered only to you, in every search. Manage them in the :guilabel:`Saved "
 "searches` tab of your :ref:`user-profile`."
 msgstr ""
-"Offerti solo a te, in ogni ricerca. Gestiscili nella "
-"scheda :guilabel:`Ricerche salvate` del tuo :ref:`user-profile`."
+"Offerte solo a te, in ogni ricerca. Gestiscile nella scheda "
+":guilabel:`Ricerche salvate` del tuo :ref:`user-profile`."
 
 msgid "Project searches"
 msgstr "Ricerche del progetto"
@@ -63961,7 +63965,7 @@ msgid ""
 msgstr ""
 
 msgid "Searching for users"
-msgstr "Ricerca utenti"
+msgstr "Ricerca di utenti"
 
 msgid "The user browsing has similar search abilities:"
 msgstr ""
@@ -63970,7 +63974,7 @@ msgid "Search in usernames."
 msgstr "Cerca nei nomi utente."
 
 msgid "Search in full names."
-msgstr "Cerca con nomi completi."
+msgstr "Cerca nei nomi completi."
 
 msgid ""
 "User configured translation language (see :ref:`profile-translated-"
@@ -64013,7 +64017,7 @@ msgstr ""
 "di gestione."
 
 msgid "Search for bots (used for project scoped tokens)."
-msgstr "Cerca bot (utilizzati per token con ambito progetto)."
+msgstr "Cerca bot (usati per i token con ambito di progetto)."
 
 msgid "Search for active users."
 msgstr "Cerca utenti attivi."
@@ -64168,17 +64172,16 @@ msgid ""
 msgstr ""
 
 msgid "Following labels are used by Weblate:"
-msgstr "Weblate utilizza le seguenti etichette:"
+msgstr "Weblate usa le seguenti etichette:"
 
 msgid "String translated using :ref:`auto-translation`."
-msgstr "Stringa tradotta utilizzando :ref:`auto-translation`."
+msgstr "Stringa tradotta con :ref:`auto-translation`."
 
 msgid "Source needs review"
 msgstr "La stringa sorgente necessita di revisione"
 
 msgid "String marked for review using :ref:`source-reviews`."
-msgstr ""
-"Stringa contrassegnata per la revisione utilizzando :ref:`source-reviews`."
+msgstr "Stringa contrassegnata per la revisione con :ref:`source-reviews`."
 
 msgid ""
 "On the translation page, the source string and an editing area for its "
@@ -64453,7 +64456,7 @@ msgid ":kbd:`Cmd+↓`"
 msgstr ""
 
 msgid "Navigate to the next translation in the current search."
-msgstr "Vai alla successiva traduzione nella ricerca attuale."
+msgstr "Vai alla traduzione successiva nella ricerca attuale."
 
 msgid ":kbd:`Ctrl+Enter` or"
 msgstr ""
@@ -64473,7 +64476,7 @@ msgid ":kbd:`Cmd+Shift+Enter`"
 msgstr ""
 
 msgid "Unmark translation as Needing edit and submit it."
-msgstr "Rimuovi il contrassegno \"Traduzione da modificare\" e inviala."
+msgstr "Rimuovi il contrassegno \"Da modificare\" dalla traduzione e inviala."
 
 msgid ":kbd:`Ctrl+Alt+Enter` or"
 msgstr ""
@@ -64532,7 +64535,7 @@ msgid ":kbd:`Cmd+1` to :kbd:`Cmd+9`"
 msgstr ""
 
 msgid "Copies placeable of a given number from source string."
-msgstr "Copia i posizionabili di un dato numero dalla stringa sorgente."
+msgstr "Copia il placeable con il numero indicato dalla stringa sorgente."
 
 msgid ":kbd:`Ctrl+M` followed by :kbd:`1` to :kbd:`9` or"
 msgstr ""
@@ -64542,7 +64545,8 @@ msgstr ""
 
 msgid "Copy the machine translation of a given number to current translation."
 msgstr ""
-"Copia la traduzione automatica di un dato numero nella traduzione attuale."
+"Copia la traduzione automatica con il numero indicato nella traduzione "
+"attuale."
 
 msgid ":kbd:`Ctrl+I` followed by :kbd:`1` to :kbd:`9` or"
 msgstr ""
@@ -64682,7 +64686,7 @@ msgid ""
 msgstr ""
 
 msgid "Other occurrences"
-msgstr "Altre ricorrenze"
+msgstr "Altre occorrenze"
 
 msgid ""
 "In case a message appears in multiple places (e.g. multiple components), "
@@ -64953,8 +64957,8 @@ msgid ""
 "The automatically translated strings are labelled :guilabel:`Automatically "
 "translated`."
 msgstr ""
-"Le stringhe tradotte automaticamente vengono "
-"etichettate :guilabel:`Automatically translated`."
+"Le stringhe tradotte automaticamente sono etichettate "
+":guilabel:`Automatically translated`."
 
 msgid ""
 "To avoid abuse of the interface, rate limiting is applied to several "
@@ -64986,8 +64990,8 @@ msgstr ""
 
 msgid "Change string state (for example to approve all unreviewed strings)."
 msgstr ""
-"Modificare lo stato della stringa (ad esempio per approvare tutte le "
-"stringhe non revisionate)."
+"Cambia lo stato della stringa (ad esempio per approvare tutte le stringhe "
+"non revisionate)."
 
 msgid "Clear translations by setting the state to :guilabel:`Empty`."
 msgstr ""
@@ -65896,7 +65900,7 @@ msgid "You can then invoke commands on the default server:"
 msgstr ""
 
 msgid "Legacy configuration"
-msgstr "Configurazione legacy"
+msgstr "Configurazione precedente"
 
 msgid "The legacy configuration using unscoped ``key`` is no longer supported."
 msgstr ""
@@ -65907,7 +65911,7 @@ msgid ""
 msgstr ""
 
 msgid "Migrate legacy configuration:"
-msgstr "Migrazione della configurazione legacy:"
+msgstr "Migrazione della configurazione precedente:"
 
 msgid "To a configuration with key scoped to an API URL:"
 msgstr ""
@@ -66900,13 +66904,13 @@ msgid ""
 msgstr ""
 
 msgid "Needs rewriting"
-msgstr "Richiede riscrittura"
+msgstr "Da riscrivere"
 
 msgid "Translation needs to be rewritten because of a source string change."
 msgstr ""
 
 msgid "Needs checking"
-msgstr "Richiede controllo"
+msgstr "Da verificare"
 
 msgid ""
 "State used for source/template strings that need developer review. It is "
@@ -66957,8 +66961,8 @@ msgid ""
 "The :ref:`project-commit_policy` determines which translation states are "
 "stored in the file."
 msgstr ""
-"Il :ref:`project-commit_policy` determina quali stati di traduzione sono "
-"archiviati nel file."
+"La :ref:`project-commit_policy` determina quali stati di traduzione vengono "
+"salvati nel file."
 
 msgid "Direct translation"
 msgstr ""
@@ -67354,7 +67358,7 @@ msgid ""
 msgstr ""
 
 msgid "String consolidation using secondary language"
-msgstr "Consolidamento delle stringhe utilizzando la lingua secondaria"
+msgstr "Consolidamento delle stringhe usando la lingua secondaria"
 
 msgid ""
 "When :ref:`component-intermediate` cannot be used to consolidate the "
