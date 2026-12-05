@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Rejected newline-containing source paths in the Django gettext add-on before extraction.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
