@@ -25,6 +25,7 @@ from django.urls import reverse
 from django.utils import timezone
 from jsonschema import validate
 from jsonschema.exceptions import ValidationError as JSONSchemaValidationError
+from translate.storage.tmx import tmxunit
 from weblate_schemas import load_schema
 
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
@@ -1806,6 +1807,38 @@ class MemoryModelTest(FixtureTestCase):
                 from_file=True,
             )
         self.assertFalse(Memory.objects.filter(origin="invalid-language.tmx").exists())
+
+    def test_tmx_context_is_read_once_per_unit(self) -> None:
+        content = (
+            b'<tmx version="1.4"><header srclang="en"/><body><tu>'
+            b'<prop type="x-context">example</prop>'
+            b'<tuv xml:lang="en"><seg>Hello</seg></tuv>'
+            b'<tuv xml:lang="cs"><seg>Ahoj</seg></tuv>'
+            b'<tuv xml:lang="de"><seg>Hallo</seg></tuv>'
+            b'<tuv xml:lang="fr"><seg>Bonjour</seg></tuv>'
+            b"</tu></body></tmx>"
+        )
+        original_getcontext = tmxunit.getcontext
+        with (
+            patch.object(
+                tmxunit,
+                "getcontext",
+                autospec=True,
+                side_effect=original_getcontext,
+            ) as getcontext,
+            patch.object(Memory.objects, "import_entries", return_value=3) as write,
+        ):
+            Memory.objects.import_tmx(
+                request=None,
+                fileobj=BytesIO(content),
+                origin="context.tmx",
+                user=self.user,
+            )
+
+        getcontext.assert_called_once()
+        entries = write.call_args.args[0]
+        self.assertEqual(len(entries), 3)
+        self.assertEqual({entry.context for entry in entries}, {"example"})
 
     @override_settings(TRANSLATION_MAX_SIZE=1)
     def test_import_command_enforces_size_limit(self) -> None:
