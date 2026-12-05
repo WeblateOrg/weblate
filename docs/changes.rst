@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Disabled hinting for :ref:`font checks <fonts>` and rejected fonts that require hinting when uploaded or rendered.
 
 .. rubric:: Bug fixes
 
