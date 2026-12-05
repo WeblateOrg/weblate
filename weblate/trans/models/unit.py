@@ -74,6 +74,8 @@ from weblate.trans.util import (
     split_plural,
 )
 from weblate.trans.validators import (
+    TranslationTextTooLongError,
+    is_autofixed_text_too_long,
     is_translation_text_change_too_long,
     validate_check_flags,
     validate_translation_text_change,
@@ -2428,8 +2430,10 @@ class Unit(models.Model, LoggerMixin):
         current = unit.get_target_plurals()
         if not is_translation_text_change_too_long(unit, target_plurals, current):
             return True
-        if submitted_target is not None and not is_translation_text_change_too_long(
-            unit, submitted_target, current
+        if (
+            submitted_target is not None
+            and not is_translation_text_change_too_long(unit, submitted_target, current)
+            and not is_autofixed_text_too_long(unit, target_plurals, submitted_target)
         ):
             return True
         component = unit.translation.component
@@ -3360,6 +3364,23 @@ class Unit(models.Model, LoggerMixin):
             self.details = deepcopy(old_unit.details)
             self.__dict__.pop("content_hash", None)
 
+    def fix_target_with_length_limit(
+        self,
+        target: list[str],
+        submitted_target: list[str],
+        validate_length: bool,
+    ) -> list[str]:
+        """Apply fixups without storing excessive expansion."""
+        if self.translation.is_template:
+            return target
+        fixed, self.fixups = fix_target(target, self)
+        if is_autofixed_text_too_long(self, fixed, submitted_target):
+            if validate_length:
+                raise TranslationTextTooLongError
+            self.fixups = []
+            return submitted_target
+        return fixed
+
     @transaction.atomic
     @source_operation_method
     # ruff: ignore[too-many-arguments]
@@ -3425,8 +3446,9 @@ class Unit(models.Model, LoggerMixin):
         submitted_target = list(new_target_list)
 
         # Apply autofixes
-        if not self.translation.is_template:
-            new_target_list, self.fixups = fix_target(new_target_list, self)
+        new_target_list = self.fix_target_with_length_limit(
+            new_target_list, submitted_target, validate_length
+        )
 
         # Files containing these characters would fail validation on reload.
         new_target_list = [
