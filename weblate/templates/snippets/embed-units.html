@@ -69,6 +69,7 @@
       {% if show_screenshots %}
         <th>{% translate "Assigned screenshots" %}</th>
       {% endif %}
+      <th class="unit-indicators-cell"><span class="visually-hidden">{% translate "String status" %}</span></th>
       {% if actions_template %}
         <th>{% translate "Actions" %}</th>
       {% endif %}
@@ -133,6 +134,23 @@
         {% if show_screenshots %}
           <td>{{ unit.screenshots__count }}</td>
         {% endif %}
+        <td class="unit-indicators-cell">
+          {% unit_state_icon unit %}
+          {% if unit.unresolved_comments_count %}
+            {% blocktranslate count count=unit.unresolved_comments_count asvar comments_label %}{{ count }} unresolved comment{% plural %}{{ count }} unresolved comments{% endblocktranslate %}
+            <span class="unit-indicator"
+                  role="img"
+                  aria-label="{{ comments_label }}"
+                  title="{{ comments_label }}">{% icon "comment.svg" %}{{ unit.unresolved_comments_count }}</span>
+          {% endif %}
+          {% if unit.failing_checks_count %}
+            {% blocktranslate count count=unit.failing_checks_count asvar checks_label %}{{ count }} failing check{% plural %}{{ count }} failing checks{% endblocktranslate %}
+            <span class="unit-indicator"
+                  role="img"
+                  aria-label="{{ checks_label }}"
+                  title="{{ checks_label }}"><span class="red">{% icon "alert.svg" %}</span>{{ unit.failing_checks_count }}</span>
+          {% endif %}
+        </td>
         {% if actions_template %}
           <td>{% include actions_template %}</td>
         {% endif %}
