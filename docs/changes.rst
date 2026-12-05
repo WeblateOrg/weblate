@@ -5,6 +5,8 @@ Weblate 2026.12.2
 
 .. rubric:: New features
 
+* Added :ref:`addon-weblate.discovery.branch` to create components when the registered GitHub App reports a matching new branch.
+
 .. rubric:: Improvements
 
 * Reduced database work when browsing :ref:`translation history <translation-history>`.

@@ -934,6 +934,26 @@ class LanguageConsistencyPreviewForm(
         return {}
 
 
+class BranchDiscoveryForm(BaseAddonForm):
+    public_configuration_fields = frozenset({"match", "exclude"})
+
+    match = forms.CharField(
+        label=gettext_lazy("Branches to include"),
+        help_text=gettext_lazy(
+            "Enter a wildcard pattern to match the full branch name."
+        ),
+        initial="*",
+        max_length=200,
+    )
+    exclude = forms.CharField(
+        label=gettext_lazy("Branches to exclude"),
+        help_text=gettext_lazy("Enter one wildcard pattern per line."),
+        widget=forms.Textarea(attrs={"rows": 3}),
+        max_length=2000,
+        required=False,
+    )
+
+
 class DiscoveryForm(BaseAddonForm):
     public_configuration_fields = frozenset(
         {
