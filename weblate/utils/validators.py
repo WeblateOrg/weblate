@@ -66,8 +66,9 @@ USERNAME_MATCHER = re.compile(r"^[\w@+-][\w.@+-]*$")
 # Reject some suspicious e-mail addresses, based on checks enforced by Exim MTA
 EMAIL_BLACKLIST = re.compile(r"^([./|]|.*([@%!`#&?]|/\.\./))")
 
-# Matches Git condition on "name consists only of disallowed characters"
-CRUD_RE = re.compile(r"^[.,;:<>\"'\\]+$")
+# Matches Git condition on "name consists only of disallowed characters",
+# including whitespace and control characters.
+CRUD_RE = re.compile(r"^[\x00-\x20.,;:<>\"'\\]+$")
 # Block certain characters from full name
 FULL_NAME_RESTRICT = re.compile(r'[<>"]')
 PLURAL_FORMULA_NUMBER_RE = re.compile(r"\d+")
