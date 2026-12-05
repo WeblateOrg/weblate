@@ -151,6 +151,11 @@ When searching a translation, a project language, or a category language, select
 sorting. Project-language and category-language searches let you review matching
 strings across components.
 
+Each row in the list shows the string state, the number of unresolved
+:ref:`comments <user-comments>`, and the number of failing :ref:`checks`, so you
+can spot strings that need attention without opening them. Dismissed checks and
+resolved comments are not counted.
+
 When no field is defined, the lookup happens on source, target, and context strings.
 
 Select :guilabel:`All strings` at the top of the :guilabel:`Filters` menu to
