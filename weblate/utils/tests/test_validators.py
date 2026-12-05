@@ -1206,6 +1206,69 @@ class RepoURLValidationTestCase(SimpleTestCase):
             with self.assertRaises(ValidationError):
                 validate_repo_url("user@gitlab.com/weblate.git")
 
+    def test_ssh_allow_git_host(self) -> None:
+        """The host policy applies to the host Git connects to."""
+        with override_settings(
+            VCS_ALLOW_SCHEMES={"https", "ssh"}, VCS_ALLOW_HOSTS={"example.com"}
+        ):
+            for url in (
+                # Git percent-decodes the URL before looking for the host
+                "ssh://internal.example%2f@example.com/repo.git",
+                "ssh://internal.example:2222%2f@example.com/repo.git",
+                "ssh://internal.example%3a2222%2F@example.com/repo.git",
+                "ssh://internal.example%2F%40example.com/repo.git",
+                "ssh://git@%5binternal.example:2222%5d@example.com/repo.git",
+                "ssh://example.com%3a2222/repo.git",
+                # Git ends the host at the path only
+                "ssh://example.com?@internal.example/repo.git",
+                "ssh://example.com#@internal.example:2222/repo.git",
+                "example.com?@internal.example:repo.git",
+                # Git accepts a bracketed host after any user name
+                "ssh://example.com/user@[internal.example]:2222/repo.git",
+                "ssh://example.com/repo.git?user@[internal.example]/repo.git",
+                "git@example.com:path/user@[internal.example]:repo.git",
+                # Git ends the host at the first colon
+                "git@internal.example:user@example.com/repo.git",
+                # Git does not read a port after a password
+                "ssh://user:password@example.com:2222/repo.git",
+                # Git does not ignore whitespace
+                "ssh://exam\tple.com/repo.git",
+                "ssh:/\t/example.com/repo.git",
+                "ss\th://example.com/repo.git",
+            ):
+                with self.subTest(url=url), self.assertRaises(ValidationError):
+                    validate_repo_url(url)
+
+    def test_ssh_git_host(self) -> None:
+        with override_settings(
+            VCS_ALLOW_SCHEMES={"https", "ssh"}, VCS_ALLOW_HOSTS={"example.com"}
+        ):
+            for url, port in (
+                ("ssh://user%40corp@Example.com:2222/repo.git", 2222),
+                ("ssh://user:password@example.com/user@internal.example", 22),
+                ("ssh://example.com:/repo.git?ref=main#fragment", 22),
+                ("git@example.com:user@internal.example/repo.git", 22),
+                ("git@example.com:2222/repo.git", 22),
+            ):
+                with self.subTest(url=url):
+                    target = resolve_repo_url(url)
+                    assert target is not None
+                    self.assertEqual(target.hostname, "example.com")
+                    self.assertEqual(target.port, port)
+        with override_settings(
+            VCS_ALLOW_SCHEMES={"https", "ssh"}, VCS_ALLOW_HOSTS={"2001:db8::1"}
+        ):
+            for url, port in (
+                ("ssh://git@[2001:db8::1]:2222/repo.git", 2222),
+                ("git@[2001:db8::1]:repo.git", 22),
+                ("[2001:db8::1]:repo.git", 22),
+            ):
+                with self.subTest(url=url):
+                    target = resolve_repo_url(url)
+                    assert target is not None
+                    self.assertEqual(target.hostname, "2001:db8::1")
+                    self.assertEqual(target.port, port)
+
     def test_private(self) -> None:
         with (
             override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"}),
