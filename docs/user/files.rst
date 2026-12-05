@@ -63,6 +63,13 @@ keys that are not valid Android resource names are replaced with identifiers
 based on the string checksum, with numeric suffixes added to avoid collisions.
 This changes only the exported identifiers, not the keys stored in Weblate.
 
+JSON nested structure file exports turn keys such as ``app.items[2]`` into
+nested objects and lists. Keys nested more than 32 levels deep, and keys whose
+list indexes would exhaust the file-wide budget of 10,000 unused list
+positions, are stored as plain top-level keys, the same way as in the JSON
+export. If the root is a list and any key is stored literally, the entire file
+is exported as flat JSON to preserve all its keys.
+
 .. hint::
 
    The content available in the converted files differs based on file format
