@@ -561,6 +561,36 @@ class SearchViewTest(ReusableViewTestCase):
                 with self.assertNumQueries(0):
                     self.assertEqual(render(units), [(1, 2)] * len(unit_ids))
 
+    def test_unit_listing_shows_indicators(self) -> None:
+        # Translate a string so it gets a state icon.
+        unit = self.change_unit("Nazdar svete!\n")
+
+        # Clear existing checks and comments so the counts below are exact.
+        unit_ids = Unit.objects.filter(translation=self.translation).values_list(
+            "pk", flat=True
+        )
+        Check.objects.filter(unit_id__in=unit_ids).delete()
+        Comment.objects.filter(unit_id__in=unit_ids).delete()
+
+        # Add these after translating, which reruns checks and would remove them.
+        # 1 failing check, 2 open comments, and 1 resolved comment that is not counted.
+        Check.objects.create(unit=unit, name="same", dismissed=False)
+        Comment.objects.create(unit=unit, user=self.user, comment="Open Comment 1")
+        Comment.objects.create(unit=unit, user=self.user, comment="Open Comment 2")
+        Comment.objects.create(
+            unit=unit, user=self.user, comment="Resolved Comment", resolved=True
+        )
+        search_url = reverse("search", kwargs={"path": self.translation.get_url_path()})
+
+        response = self.client.get(search_url, {"q": "hello"})
+        self.assertContains(response, 'aria-label="Translated"')
+        self.assertContains(response, 'aria-label="2 unresolved comments"', count=1)
+        self.assertContains(response, 'aria-label="1 failing check"', count=1)
+
+        # A string without comments or checks shows no counts.
+        response = self.client.get(search_url, {"q": "thank"})
+        self.assertNotContains(response, 'class="unit-indicator"')
+
     def test_project_search(self) -> None:
         """Searching within project."""
         self.do_search_url(
