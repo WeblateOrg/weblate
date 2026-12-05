@@ -805,6 +805,9 @@ Security properties Weblate provides
        separate permissions for translation, review, and download actions.
        Component restrictions protect other users' direct access and are not an
        isolation boundary against these documented administrative capabilities.
+       Removing the last billed project grants its administrators workspace
+       ownership only if no active workspace manager or site-wide billing
+       manager can terminate the plan.
        Users with management rights for a workspace are trusted to connect and
        remove its GitHub App installations; removing the final workspace
        connection can uninstall the App from GitHub. GitHub App component

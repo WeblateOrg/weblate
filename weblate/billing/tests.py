@@ -27,6 +27,7 @@ from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
+from django_otp.plugins.otp_totp.models import TOTPDevice
 from lxml import html
 from rest_framework.authtoken.models import Token
 
@@ -2708,7 +2709,24 @@ class BillingTest(BaseTestCase):
                     "username", flat=True
                 )
             ),
-            {self.user.username, second_user.username},
+            {self.user.username},
+        )
+
+    def test_remove_project_without_workspace_owner(self) -> None:
+        second_user = create_another_user()
+        project = self.add_project()
+        project.add_user(second_user, "Administration")
+        self.billing.workspace.get_owners_group().user_set.remove(self.user)
+
+        project.delete()
+
+        self.assertEqual(
+            set(
+                self.billing.workspace.get_owners_group().user_set.values_list(
+                    "pk", flat=True
+                )
+            ),
+            {second_user.pk},
         )
 
     def test_project_workspace_change_updates_previous_billing(self) -> None:
@@ -3454,6 +3472,7 @@ class BillingRemovalTest(RepoTestCase):
         self.assert_no_workspace_access()
 
     def test_remove_last_project_keeps_billing_access(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
         self.project.delete()
         self.assertFalse(self.billing.get_projects_queryset().exists())
         self.assertTrue(
@@ -3465,13 +3484,151 @@ class BillingRemovalTest(RepoTestCase):
             self.client.get(self.billing.get_absolute_url()).status_code, 200
         )
 
+    def test_project_creator_does_not_gain_workspace_access(self) -> None:
+        creator = create_another_user(suffix="-creator")
+        creator.add_team(
+            None,
+            self.billing.workspace.setup_groups()[WORKSPACE_PROJECT_CREATORS_GROUP],
+        )
+        self.assertTrue(
+            creator.has_perm("workspace.add_project", self.billing.workspace)
+        )
+        # Project.post_create gives project creators the Administration role.
+        self.project.add_user(creator, "Administration")
+        creator.clear_permissions_cache()
+        self.assertTrue(creator.has_perm("project.edit", self.project))
+        self.assertFalse(creator.has_perm("workspace.edit", self.billing.workspace))
+
+        self.project.delete()
+
+        self.assertEqual(
+            set(
+                self.billing.workspace.get_owners_group().user_set.values_list(
+                    "pk", flat=True
+                )
+            ),
+            {self.owner.pk},
+        )
+        self.client.force_login(creator)
+        self.assertEqual(
+            self.client.get(self.billing.get_absolute_url()).status_code, 403
+        )
+
+    def test_inactive_workspace_owner_allows_fallback(self) -> None:
+        self.owner.is_active = False
+        self.owner.save(update_fields=["is_active"])
+
+        self.project.delete()
+
+        self.assertTrue(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_workspace_owner_without_required_2fa_allows_fallback(self) -> None:
+        owners_group = self.billing.workspace.get_owners_group()
+        owners_group.enforced_2fa = True
+        owners_group.save(update_fields=["enforced_2fa"])
+        self.assertFalse(self.owner.has_perm("workspace.edit", self.billing.workspace))
+
+        self.project.delete()
+
+        self.assertTrue(owners_group.user_set.filter(pk=self.admin.pk).exists())
+
+    def test_language_limited_global_manager_allows_fallback(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
+        manager = create_another_user(suffix="-global-manager")
+        role = Role.objects.create(name="Limited billing manager")
+        role.permissions.add(Permission.objects.get(codename="billing.manage"))
+        group = Group.objects.create(name="Limited global billing managers")
+        group.roles.add(role)
+        manager.add_team(None, group)
+        TeamMembership.objects.get(user=manager, group=group).limit_languages.add(
+            Language.objects.get(code="cs")
+        )
+        manager.clear_permissions_cache()
+        self.assertFalse(manager.has_perm("billing.manage"))
+
+        self.project.delete()
+
+        self.assertTrue(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_global_manager_without_required_2fa_allows_fallback(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
+        manager = create_another_user(suffix="-global-manager")
+        role = Role.objects.create(name="Two-factor billing manager")
+        role.permissions.add(Permission.objects.get(codename="billing.manage"))
+        group = Group.objects.create(name="Two-factor global billing managers")
+        group.roles.add(role)
+        group.enforced_2fa = True
+        group.save(update_fields=["enforced_2fa"])
+        manager.add_team(None, group)
+        manager.clear_permissions_cache()
+        self.assertFalse(manager.has_perm("billing.manage"))
+
+        self.project.delete()
+
+        self.assertTrue(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_global_manager_with_required_2fa_prevents_fallback(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
+        manager = create_another_user(suffix="-global-manager")
+        role = Role.objects.create(name="Two-factor billing manager")
+        role.permissions.add(Permission.objects.get(codename="billing.manage"))
+        group = Group.objects.create(name="Two-factor global billing managers")
+        group.roles.add(role)
+        group.enforced_2fa = True
+        group.save(update_fields=["enforced_2fa"])
+        manager.add_team(None, group)
+        TOTPDevice.objects.create(user=manager, confirmed=True)
+        manager.clear_permissions_cache()
+        self.assertTrue(manager.has_perm("billing.manage"))
+
+        self.project.delete()
+
+        self.assertFalse(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_active_superuser_prevents_fallback(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
+        superuser = User.objects.create_user(
+            username="billing-superuser", is_superuser=True
+        )
+
+        self.project.delete()
+
+        self.assertTrue(superuser.is_active)
+        self.assertFalse(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
     def test_remove_last_project_does_not_promote_blocked_admin(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
         UserBlock.objects.create(user=self.admin, project=self.project)
         self.assertFalse(self.admin.has_perm("project.edit", self.project))
         self.project.delete()
-        self.assert_no_workspace_access()
+        self.assertFalse(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
 
     def test_remove_last_project_does_not_promote_bot(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
         bot = User.objects.create_user(
             username="custom-billing-bot", is_bot=True, full_name="Billing bot"
         )
@@ -3493,6 +3650,7 @@ class BillingRemovalTest(RepoTestCase):
         )
 
     def test_token_deleting_last_project_is_revoked(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
         form = ProjectTokenCreateForm(
             self.project, {"full_name": "Billing token", "date_expires": ""}
         )
@@ -3527,7 +3685,7 @@ class BillingRemovalTest(RepoTestCase):
                     "pk", flat=True
                 )
             ),
-            {self.owner.pk, self.admin.pk},
+            {self.admin.pk},
         )
         audit = bot.auditlog_set.get(activity="token-removed")
         self.assertEqual(audit.params["username"], original_username)
