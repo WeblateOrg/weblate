@@ -93,6 +93,13 @@ snippets:
 In case you don't want to modify existing code, you can also use ``*`` as a
 selector to process all elements.
 
+Each HTML file is limited to 16 MiB of processing input and 20 seconds of
+parsing and selector evaluation. A run across multiple files is limited to
+60 seconds of processing. Files that exceed these limits produce an add-on
+alert.
+On macOS, where the worker's memory limit cannot be enforced reliably,
+processing input is limited to 256 KiB.
+
 .. note::
 
    Right now, only text of the elements is extracted. This add-on doesn't support localization
