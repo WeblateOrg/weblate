@@ -209,11 +209,14 @@ def get_paginator(
     object_list,
     *,
     page_limit: int | None = None,
+    max_page_limit: int | None = None,
     stats: bool = False,
     sort_by: str | None = None,
 ):
     """Return paginator and current page."""
     page, limit = get_page_limit(request, page_limit or settings.DEFAULT_PAGE_LIMIT)
+    if max_page_limit is not None:
+        limit = min(limit, max_page_limit)
     stats_fetched = False
     if sort_by:
         # All but ordering by name needs stats
