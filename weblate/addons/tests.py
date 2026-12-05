@@ -13171,6 +13171,27 @@ class WebhookDeliveryTest(SimpleTestCase):
         super().setUp()
         self.enterContext(mock_dns("example.com"))
 
+    @http_mock.activate
+    def test_response_charset(self) -> None:
+        storage = MagicMock()
+        storage.configuration = {"webhook_url": "https://example.com/webhooks"}
+        for content_type, body, expected in (
+            ("text/plain; charset=punycode", b"9" * 1024, "9" * 1024),
+            ("text/plain; charset=iso-8859-2", "čaj".encode("iso-8859-2"), "čaj"),
+        ):
+            with self.subTest(content_type=content_type):
+                http_mock.reset()
+                http_mock.register(
+                    "POST",
+                    storage.configuration["webhook_url"],
+                    content=body,
+                    headers={"Content-Type": content_type},
+                )
+                result = WebhookAddon(storage).send_message(
+                    MagicMock(spec=Change), {}, {}
+                )
+                self.assertEqual(result["content"], expected)
+
     def test_transport_errors(self) -> None:
         storage = MagicMock()
         storage.configuration = {"webhook_url": "https://example.com/webhooks"}
