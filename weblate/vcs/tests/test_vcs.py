@@ -2468,6 +2468,14 @@ class RepositoryRemotePinningTest(SimpleTestCase):
                 "http.followRedirects": "false",
             },
         )
+        environment = popen.call_args.kwargs["environment"]
+        self.assertIn(
+            "*:443:93.184.216.34,[2001:4860:4860::8888]",
+            [
+                environment[f"GIT_CONFIG_VALUE_{index}"]
+                for index in range(int(environment["GIT_CONFIG_COUNT"]))
+            ],
+        )
 
     @override_settings(
         VCS_ALLOW_HOSTS=set(),
