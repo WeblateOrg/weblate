@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
 
 .. rubric:: Bug fixes
 
