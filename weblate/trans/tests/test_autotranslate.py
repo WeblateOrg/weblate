@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, patch
 
@@ -28,6 +30,7 @@ from weblate.lang.models import Language, Plural
 from weblate.machinery.base import MachineTranslationError
 from weblate.machinery.dummy import DummyTranslation
 from weblate.machinery.models import MachineryInstallation
+from weblate.machinery.openai import OpenAITranslation
 from weblate.trans.actions import ActionEvents
 from weblate.trans.autotranslate import (
     AutoTranslate,
@@ -2057,6 +2060,73 @@ class AutoTranslationMtTest(ReusableViewTestCase):
         )
         unit = translation.unit_set.get(source="Hello, world!\n")
         self.assertEqual(unit.state, STATE_TRANSLATED)
+
+    def test_incomplete_plural_llm_match_is_not_written(self) -> None:
+        translation = self.component3.translation_set.get(language_code="cs")
+        plural_unit = translation.unit_set.get(
+            source__startswith="Orangutan has %d banana.\n"
+        )
+        simple_unit = translation.unit_set.get(source="Thank you for using Weblate.")
+        existing_target = join_plural(
+            ["Existing singular", "Existing few", "Existing many"]
+        )
+        Unit.objects.filter(pk=plural_unit.pk).update(
+            target=existing_target, state=STATE_NEEDS_REWRITING
+        )
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        auto = AutoTranslate(
+            translation=translation,
+            user=self.user,
+            q=f"id:{plural_unit.pk} OR id:{simple_unit.pk}",
+            mode="approved",
+        )
+        rejected_plural = False
+
+        def fetch_translations(
+            _service: OpenAITranslation,
+            _prompt: str,
+            content: str,
+            _previous_content: str,
+            _previous_response: str,
+        ) -> str:
+            nonlocal rejected_plural
+            replies = []
+            for index, item in enumerate(json.loads(content)["strings"]):
+                source = item["source"]
+                placeholders = "".join(re.findall(r"@@PH\d+@@", source))
+                if not rejected_plural and "Orangutan" in source:
+                    replies.append("Orangutan translation without a placeholder")
+                    rejected_plural = True
+                else:
+                    replies.append(f"Machine translation {index} {placeholders}")
+            return json.dumps(replies)
+
+        with (
+            patch(
+                "weblate.trans.autotranslate.MACHINERY", {"weblate": OpenAITranslation}
+            ),
+            patch.object(
+                OpenAITranslation,
+                "fetch_llm_translations",
+                autospec=True,
+                side_effect=fetch_translations,
+            ),
+        ):
+            auto.perform(
+                auto_source="mt",
+                engines=["weblate"],
+                threshold=80,
+                source_component_ids=None,
+            )
+
+        self.assertTrue(rejected_plural)
+        plural_unit.refresh_from_db()
+        simple_unit.refresh_from_db()
+        self.assertEqual(plural_unit.target, existing_target)
+        self.assertEqual(plural_unit.state, STATE_NEEDS_REWRITING)
+        self.assertEqual(simple_unit.state, STATE_APPROVED)
+        self.assertEqual(auto.updated, 1)
 
     def test_fetch_matches_continues_after_failed_engine(self) -> None:
         translation = self.component3.translation_set.get(language_code="cs")

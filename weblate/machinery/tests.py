@@ -50,7 +50,7 @@ from weblate.checks import flags as check_flags
 from weblate.checks import models as check_models
 from weblate.checks.utils import highlight_string
 from weblate.glossary.models import render_glossary_units_tsv
-from weblate.lang.models import Language
+from weblate.lang.models import Language, PluralMapper
 from weblate.machinery.alibaba import AlibabaTranslation
 from weblate.machinery.anthropic import AnthropicTranslation
 from weblate.machinery.apertium import ApertiumAPYTranslation
@@ -824,6 +824,56 @@ class MachineTranslationTest(BaseMachineTranslationTest):
         machine.batch_translate(units)
         self.assertEqual(units[0].machinery["translation"], ["Nazdar %s!"])
         self.assertEqual(units[1].machinery["translation"], ["Nazdar %d!"])
+
+    def test_unmapped_pass_preserves_incomplete_plural_marker(self) -> None:
+        unit = make_unit(code="cs", source=["One", "Other"])
+        first = self.get_machine()
+        second = self.get_machine()
+        plural_maps = [["One", "Other"], []]
+
+        def map_units(_mapper: PluralMapper, units: list[Unit], _other_units) -> None:
+            plural_map = plural_maps.pop(0)
+            for item in units:
+                item.plural_map = list(plural_map)
+
+        def translate_sources(
+            _machine: DummyTranslation,
+            _source_language: str,
+            _target_language: str,
+            sources: list[tuple[str, Unit | None]],
+            *_args,
+        ) -> list[list[dict[str, object]]]:
+            if not sources:
+                return []
+            self.assertEqual(len(sources), 2)
+            return [
+                [],
+                [
+                    {
+                        "text": "Translated other",
+                        "quality": 100,
+                        "service": "Dummy",
+                        "source": "Other",
+                    }
+                ],
+            ]
+
+        with (
+            patch.object(
+                PluralMapper, "map_units", autospec=True, side_effect=map_units
+            ),
+            patch.object(
+                DummyTranslation,
+                "_translate_sources",
+                autospec=True,
+                side_effect=translate_sources,
+            ),
+        ):
+            first.batch_translate([unit])
+            self.assertTrue(unit.machinery["incomplete"])
+            second.batch_translate([unit])
+
+        self.assertTrue(unit.machinery["incomplete"])
 
     def test_translate_skips_pending_cache_key_without_cache(self) -> None:
         machine_translation = self.get_machine()
@@ -9444,6 +9494,55 @@ class OpenAITranslationTest(BaseMachineTranslationTest):
                 "fr",
                 [("Synthetic source string with @@PH44@@ placeholder.", None)],
             )
+
+    @http_mock.activate
+    def test_translate_batch_keeps_valid_items_when_one_is_rejected(self) -> None:
+        invalid_source = "Synthetic source string with @@PH44@@ placeholder."
+        valid_source = "Synthetic source string without placeholders."
+        self.mock_response(
+            '["Synthetic translation without placeholder.", "Valid translation"]'
+        )
+        machine = self.get_machine()
+
+        with patch.object(machine, "log_handled_error") as log_error:
+            translations = machine.download_multiple_translations(
+                "en",
+                "fr",
+                [(invalid_source, None), (valid_source, None)],
+            )
+
+        self.assertNotIn(invalid_source, translations)
+        self.assertEqual(
+            translations[valid_source][0]["text"],
+            "Valid translation",
+        )
+        log_error.assert_called_once()
+
+    def test_translate_batch_does_not_cache_rejected_items(self) -> None:
+        invalid_source = "Synthetic source string with @@PH44@@ placeholder."
+        valid_source = "Synthetic source string without placeholders."
+        machine = self.get_machine(use_cache=True)
+        translate = machine._translate_sources  # ruff: ignore[private-member-access]
+        responses = [
+            '["Synthetic translation without placeholder.", "Valid translation"]',
+            '["Corrected @@PH44@@ translation"]',
+        ]
+
+        with patch.object(
+            machine, "fetch_llm_translations", side_effect=responses
+        ) as fetch_translations:
+            first = translate(
+                "en", "fr", [(invalid_source, None), (valid_source, None)]
+            )
+            second = translate(
+                "en", "fr", [(invalid_source, None), (valid_source, None)]
+            )
+
+        self.assertEqual(first[0], [])
+        self.assertEqual(first[1][0]["text"], "Valid translation")
+        self.assertEqual(second[0][0]["text"], "Corrected @@PH44@@ translation")
+        self.assertEqual(second[1][0]["text"], "Valid translation")
+        self.assertEqual(fetch_translations.call_count, 2)
 
     @http_mock.activate
     def test_translate_rejects_literal_placeholder_repair_mismatch(self) -> None:
