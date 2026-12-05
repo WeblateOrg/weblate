@@ -567,9 +567,17 @@ class UserForm(forms.ModelForm):
             )
         )
 
+    def save(self, commit: bool = True) -> User:
+        user = super().save(commit=False)
+        if commit and self.changed_data:
+            user.save(update_fields=set(self.changed_data) & set(self.Meta.fields))
+        return user
+
     def audit(self, request: AuthenticatedHttpRequest) -> None:
         orig = User.objects.get(pk=self.instance.pk)
         for attr in ("username", "full_name", "email"):
+            if attr not in self.changed_data:
+                continue
             orig_attr = getattr(orig, attr)
             new_attr = getattr(self.instance, attr)
             if orig_attr != new_attr:

@@ -96,6 +96,7 @@ from weblate.api.serializers import (
     MonolingualUnitSerializer,
     ProjectSerializer,
     RepoOperations,
+    SelfUserSerializer,
 )
 from weblate.api.tasks import create_translation, remove_translation
 from weblate.api.views import (
@@ -105,6 +106,7 @@ from weblate.api.views import (
     ProjectViewSet,
     TasksViewSet,
     UnitViewSet,
+    UserViewSet,
     locked_for_storage_move,
 )
 from weblate.auth.data import (
@@ -654,6 +656,51 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
 
 
 class UserAPITest(APIBaseTest):
+    def test_self_update_does_not_restore_or_audit_concurrent_changes(self) -> None:
+        self.user.full_name = "Original name"
+        self.user.save(update_fields=["full_name"])
+        self.authenticate()
+        original_name = self.user.full_name
+        previous_audits = AuditLog.objects.filter(user=self.user).count()
+        perform_update = UserViewSet.perform_update
+
+        def concurrent_update(view, serializer):
+            User.objects.filter(pk=self.user.pk).update(
+                full_name="Concurrent change", is_active=False
+            )
+            perform_update(view, serializer)
+
+        with patch.object(UserViewSet, "perform_update", concurrent_update):
+            response = self.client.patch(
+                reverse("api:user-detail", kwargs={"username": self.user.username}),
+                {"full_name": original_name},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.full_name, "Concurrent change")
+        self.assertFalse(self.user.is_active)
+        self.assertEqual(
+            AuditLog.objects.filter(user=self.user).count(), previous_audits
+        )
+
+    def test_self_update_preserves_concurrent_account_lock(self) -> None:
+        serializer = SelfUserSerializer(
+            self.user, data={"full_name": "Updated self"}, partial=True
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        User.objects.filter(pk=self.user.pk).update(is_active=False, password="locked")
+
+        updated = serializer.save()
+
+        self.assertFalse(updated.is_active)
+        self.assertEqual(updated.password, "locked")
+        self.assertEqual(updated.full_name, "Updated self")
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertEqual(self.user.password, "locked")
+
     def test_user_detail_options_permissions(self) -> None:
         target = User.objects.create_user("another-user", "another@example.org")
         url = reverse("api:user-detail", kwargs={"username": target.username})
