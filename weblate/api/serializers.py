@@ -2958,7 +2958,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         project = attrs.get("project") or self.context.get("project")
 
         for field in self.duplicated_component_fields:
-            if field in attrs:
+            # Form input validates omitted booleans to False.
+            if field in attrs and field in self.initial_data:
                 continue
             if not should_copy_component_field(field, self.initial_data):
                 continue
