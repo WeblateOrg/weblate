@@ -272,7 +272,10 @@
                     data-bs-dismiss="modal"
                     aria-label="{% translate "Close"|force_escape %}"></button>
           </div>
-          <div class="modal-body">{{ add_user_form|crispy }}</div>
+          <div class="modal-body">
+            {{ add_user_form|crispy }}
+            <input type="hidden" name="user_selected" value="" />
+          </div>
           <div class="modal-footer">
             <input type="submit"
                    class="btn btn-primary"

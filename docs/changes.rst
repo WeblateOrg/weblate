@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Matched e-mail addresses to their account owner when adding users to projects or teams, and kept member controls bound to user names.
 
 .. rubric:: Bug fixes
 
