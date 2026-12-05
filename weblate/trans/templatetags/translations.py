@@ -46,6 +46,7 @@ from weblate.trans.formatting import (
     get_source_changes,
     try_linkify_filename,
     unit_state_class,
+    unit_state_icon,
     unit_state_title,
 )
 from weblate.trans.models import (
@@ -419,6 +420,7 @@ def chars_progress(obj):
 
 
 unit_state_class = register.simple_tag(unit_state_class)
+unit_state_icon = register.simple_tag(unit_state_icon)
 unit_state_title = register.simple_tag(unit_state_title)
 
 

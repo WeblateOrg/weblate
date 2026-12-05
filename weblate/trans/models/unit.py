@@ -695,7 +695,11 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             "component",
         ]
         countable_sort_choices: dict[str, dict[str, Any]] = {
-            "num_comments": {"order_by": "comment__count", "filter": None},
+            # Match the counts shown in the unit list
+            "num_comments": {
+                "order_by": "comment__count",
+                "filter": Q(comment__resolved=False),
+            },
             "num_failing_checks": {
                 "order_by": "check__count",
                 "filter": Q(check__dismissed=False),
@@ -1482,6 +1486,18 @@ class Unit(models.Model, LoggerMixin):
         # Use bool here as unresolved_comments might be list
         # or a queryset (from prefetch)
         return bool(self.unresolved_comments)
+
+    @property
+    def failing_checks_count(self) -> int:
+        if "api_failing_checks" in self.__dict__:
+            return len(self.__dict__["api_failing_checks"])
+        return len(self.active_checks)
+
+    @property
+    def unresolved_comments_count(self) -> int:
+        if "api_comments" in self.__dict__:
+            return len(self.__dict__["api_comments"])
+        return len(self.unresolved_comments)
 
     @property
     def has_suggestion(self) -> bool:
