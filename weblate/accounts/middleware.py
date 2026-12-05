@@ -43,6 +43,10 @@ def get_user(request: AuthenticatedHttpRequest):
             user = auth.get_user(request)
         if isinstance(user, AnonymousUser):
             user = get_anonymous()
+        elif not user.is_active:
+            # Some backends return inactive users from existing sessions.
+            auth.logout(request)
+            user = get_anonymous()
 
         request.weblate_cached_user = user
     return request.weblate_cached_user

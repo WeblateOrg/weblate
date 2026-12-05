@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 from altcha import Payload, create_challenge, verify_solution
 from django.conf import settings
 from django.contrib import auth
+from django.contrib.auth.models import AnonymousUser
 from django.core import signing
 from django.core.cache import caches
 from django.core.cache.backends.memcached import BaseMemcachedCache
@@ -674,8 +675,11 @@ class BotProtectionMiddleware(MiddlewareMixin):
         if settings.SESSION_COOKIE_NAME in request.COOKIES:
             user = auth.get_user(request)
             request.__dict__["pow_authenticated_user"] = user
-            if user.is_authenticated:
+            if user.is_authenticated and user.is_active:
                 return None
+            if user.is_authenticated:
+                auth.logout(request)
+                request.__dict__["pow_authenticated_user"] = AnonymousUser()
         decision = self.classify(request)
         if decision == "allow":
             return None

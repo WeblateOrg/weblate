@@ -810,13 +810,15 @@ class ProofTest(SimpleTestCase):
         request.COOKIES.update(
             {"sessionid": "expired", "techaro.lol-anubis-auth": "untrusted"}
         )
-        with patch(
-            "weblate.utils.bot_protection.auth.get_user",
-            return_value=Mock(is_authenticated=False),
+        for user in (
+            Mock(is_authenticated=False),
+            # Some backends return inactive users from existing sessions.
+            Mock(is_authenticated=True, is_active=False),
         ):
-            self.assertEqual(
-                self.middleware_response(middleware, request).status_code, 403
-            )
+            with patch("weblate.utils.bot_protection.auth.get_user", return_value=user):
+                self.assertEqual(
+                    self.middleware_response(middleware, request).status_code, 403
+                )
         request.COOKIES.clear()
         self.assertEqual(self.middleware_response(middleware, request).status_code, 403)
 

@@ -89,6 +89,27 @@ class MiddlewareTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Sign in")
 
+    @override_settings(
+        AUTHENTICATION_BACKENDS=[
+            "django.contrib.auth.backends.AllowAllUsersModelBackend",
+            "weblate.accounts.auth.WeblateUserBackend",
+        ],
+    )
+    def test_inactive_session_from_permissive_backend(self) -> None:
+        """An inactive account loses its session even if the backend returns it."""
+        user = User.objects.create_user(username="testuser", password="testpass")
+        self.client.force_login(
+            user, backend="django.contrib.auth.backends.AllowAllUsersModelBackend"
+        )
+        self.assertTrue(self.client.get("/healthz/").wsgi_request.user.is_authenticated)
+
+        User.objects.filter(pk=user.pk).update(is_active=False)
+        response = self.client.get("/projects/")
+        request = cast("AuthenticatedHttpRequest", response.wsgi_request)
+        self.assertEqual(request.user, get_anonymous())
+        self.assertFalse(request.user.is_authenticated)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
     def test_no_login_required(self) -> None:
         """Test that views are accessible without authentication when REQUIRE_LOGIN is False."""
         # Test that anonymous users can access public endpoints
