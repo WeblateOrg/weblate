@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
