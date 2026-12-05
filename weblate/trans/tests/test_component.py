@@ -5264,6 +5264,96 @@ class ComponentJSONKeyFilterTest(ComponentKeyFilterTest):
 
 
 class ComponentRepoWebTestCase(FixtureTestCase):
+    def test_linked_children_hidden_in_file_links(self) -> None:
+        visible = self.create_github_repo_link()
+        hidden = self.create_link_existing(
+            name="Hidden linked component", slug="hidden-linked-component"
+        )
+        Component.objects.filter(pk=hidden.pk).update(restricted=True)
+        hidden.refresh_from_db()
+        visible.refresh_from_db()
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.can_access_component(hidden))
+        self.assertTrue(self.user.can_access_component(visible))
+        template = (
+            "https://editor.example/?"
+            "{% for child in component_linked_children %}"
+            "{{ child.full_name }}{% endfor %}"
+        )
+        Component.objects.filter(pk=self.component.pk).update(repoweb=template)
+        self.assertEqual(
+            visible.get_repoweb_link("test.py", "42", user=self.user),
+            "https://editor.example/?",
+        )
+        self.assertEqual(
+            visible.get_repoweb_link(
+                "test.py", "42", template, user=self.user, editor_template=True
+            ),
+            "https://editor.example/?",
+        )
+
+    def test_editor_link_omits_inaccessible_repository_owner(self) -> None:
+        visible = self.create_github_repo_link()
+        Component.objects.filter(pk=self.component.pk).update(restricted=True)
+        self.component.refresh_from_db()
+        visible.refresh_from_db()
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.can_access_component(self.component))
+        self.assertTrue(self.user.can_access_component(visible))
+        self.assertFalse(self.user.has_perm("meta:vcs.view", visible))
+
+        benign = "https://editor.example/{{ filename }}#{{ line }}/{{ branch }}"
+        self.assertEqual(
+            visible.get_repoweb_link(
+                "test.py", "42", benign, user=self.user, editor_template=True
+            ),
+            "https://editor.example/test.py#42/",
+        )
+        self.assertIsNone(
+            visible.get_repoweb_link(
+                "test.py",
+                "42",
+                "https://editor.example/{{ project_slug }}/{{ component_slug }}/{{ branch }}",
+                user=self.user,
+                editor_template=True,
+            )
+        )
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        self.user.clear_permissions_cache()
+        self.assertEqual(
+            visible.get_repoweb_link(
+                "test.py", "42", benign, user=self.user, editor_template=True
+            ),
+            "https://editor.example/test.py#42/main",
+        )
+
+    def test_editor_link_checks_every_linked_repository_owner(self) -> None:
+        self.component.repo = "https://github.com/example/private-repo.git"
+        Component.objects.filter(pk=self.component.pk).update(repo=self.component.repo)
+        middle = self.create_link_existing(name="Middle link", slug="middle-link")
+        visible = self.create_link_existing(
+            name="Visible link", slug="visible-link", repo=middle.get_repo_link_url()
+        )
+        Component.objects.filter(pk=self.component.pk).update(restricted=True)
+        self.component.refresh_from_db()
+        middle.refresh_from_db()
+        visible.refresh_from_db()
+        self.user.clear_permissions_cache()
+        self.assertTrue(self.user.can_access_component(visible))
+        self.assertTrue(self.user.can_access_component(middle))
+        self.assertFalse(self.user.can_access_component(self.component))
+        self.assertTrue(self.user.has_perm("meta:vcs.view", visible))
+
+        template = "https://editor.example/{{ filename }}#{{ line }}/{{ branch }}"
+        self.assertEqual(
+            visible.get_repoweb_link(
+                "test.py", "42", template, user=self.user, editor_template=True
+            ),
+            "https://editor.example/test.py#42/",
+        )
+
     def test_invalid_template_omits_link(self) -> None:
         for template in ("{% invalid %}", "{{ filename|invalid }}"):
             with self.subTest(template=template):
