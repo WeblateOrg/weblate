@@ -1441,6 +1441,10 @@ text multiplied by the multiplier. For example ``Hello world`` with variable
 text ``_`` and variable multiplier of 1 becomes ``Hello world___________`` -
 the text is repeated once for each character in the source string.
 
+The multiplier can be at most 10, and each variable text at most 100
+characters. Generated strings exceeding the translation length limit are
+skipped before they are built.
+
 The strings will be generated using following pattern:
 
 :guilabel:`Prepended static text`
