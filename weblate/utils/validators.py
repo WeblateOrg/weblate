@@ -439,11 +439,14 @@ def validate_language_aliases(value) -> None:
     )
 
     code_field = Language._meta.get_field("code")  # ruff: ignore[private-member-access]
+    language_cache = None
     for part in value.split(","):
         if part.count(":") != 1:
             raise ValidationError(gettext("Syntax error in language aliases."))
+        if language_cache is None:
+            language_cache = Language.objects.build_fuzzy_get_cache()
         _source, target = part.split(":")
-        language = Language.objects.fuzzy_get(target)
+        language = Language.objects.fuzzy_get(target, cache=language_cache)
         code = language.code if isinstance(language, Language) else language
         code_field.clean(code, None)
 
