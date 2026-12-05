@@ -38,8 +38,9 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-04 11:24+0000\n"
-"Last-Translator: xiezhihai <xiezhihai@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-05 05:14+0000\n"
+"Last-Translator: Hosted Weblate user 54392 "
+"<hamburger2048@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
 "projects/weblate/application/zh_Hans/>\n"
 "Language: zh_Hans\n"
@@ -47,7 +48,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.1.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -11199,11 +11200,9 @@ msgstr "您在%(site_title)s的账户%(username)s因长期未活跃，已被安�
 msgid "View invitation"
 msgstr "查看邀请"
 
-#, fuzzy, python-format
-#| msgid "The invitation will expire after %(count)s hour."
-#| msgid_plural "The invitation will expire after %(count)s hours."
+#, python-format
 msgid "The invitation expires after %(duration)s."
-msgstr "邀请将在 %(count)s 小时后过期。"
+msgstr "邀请在 %(duration)s 后过期。"
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -11512,29 +11511,21 @@ msgstr "没有部件的项目"
 msgid "Congratulations, your setup seems to work."
 msgstr "恭喜！您的设置似乎可以正常工作。"
 
-#, fuzzy
-#| msgctxt "Automatic suggestion service configuration"
-#| msgid "API key"
 msgid "API tokens"
-msgstr "API 密钥"
+msgstr "API 令牌"
 
-#, fuzzy
-#| msgid "Edit team membership for %(username)s"
 msgid "Edit team membership"
-msgstr "编辑 %(username)s 的团队成员身份"
+msgstr "编辑团队成员身份"
 
-#, fuzzy, python-format
-#| msgid "This will delete the group <b>%(name)s</b>."
+#, python-format
 msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
-msgstr "这将删除 <b>%(name)s</b> 群组。"
+msgstr "这会永久性撤销全站 API 令牌 <b>%(user)s</b>。"
 
 msgid "No site-wide API tokens yet."
 msgstr ""
 
-#, fuzzy
-#| msgid "Manage site-wide add-ons"
 msgid "Create site-wide token"
-msgstr "管理站点级附加组件"
+msgstr "创建全站令牌"
 
 msgid "Create"
 msgstr "创建"
@@ -12560,16 +12551,14 @@ msgstr "说明"
 msgid "Labeled source strings"
 msgstr "有标签的源字符串"
 
-#, fuzzy, python-format
-#| msgid "This will delete the group <b>%(name)s</b>."
+#, python-format
 msgid "This will permanently delete the label “%(name)s”."
-msgstr "这将删除 <b>%(name)s</b> 群组。"
+msgstr "这会永久行删除 “%(name)s” 标签。"
 
-#, fuzzy, python-format
-#| msgid "A label was removed from a string."
+#, python-format
 msgid "The label will be removed from %(count)s string."
 msgid_plural "The label will be removed from %(count)s strings."
-msgstr[0] "从一条字符串中删除了一个标签。"
+msgstr[0] "将从 %(count)s 条字符串中删除该标签。"
 
 msgid "Add label"
 msgstr "添加标签"
@@ -12734,10 +12723,8 @@ msgstr ""
 "该字符串的每种翻译都会显示源语言屏幕截图。其他语言的屏幕截图仅显示在对应语言"
 "中。"
 
-#, fuzzy
-#| msgid "Image text"
 msgid "Image text match"
-msgstr "图像文本"
+msgstr "图像文本匹配"
 
 msgid "Selected"
 msgstr "已选择"
@@ -12908,10 +12895,8 @@ msgid_plural ""
 "The translation was automatically locked due to the following alerts:"
 msgstr[0] "由于以下警报，该翻译被自动锁定："
 
-#, fuzzy
-#| msgid "Source locations"
 msgid "More actions"
-msgstr "原文位置"
+msgstr "更多操作"
 
 msgid "Clear filters"
 msgstr "清除筛选器"
@@ -13293,15 +13278,11 @@ msgstr "此翻译已锁定。"
 msgid "View full change"
 msgstr "查看完整更改"
 
-#, fuzzy
-#| msgid "View full change"
 msgid "View change"
-msgstr "查看完整更改"
+msgstr "查看更改"
 
-#, fuzzy
-#| msgid "Internal Weblate team"
 msgid "Open related item"
-msgstr "内部 Weblate 团队"
+msgstr "打开相关项目"
 
 msgid "Revert"
 msgstr "还原"
@@ -13773,10 +13754,8 @@ msgstr "接受并编辑"
 msgid "Accept all suggestions from %(username)s in %(translation)s"
 msgstr "接受 %(translation)s 中来自 %(username)s 的全部建议"
 
-#, fuzzy
-#| msgid "Rejection reason"
 msgid "Rejection reason (optional)"
-msgstr "拒绝原因"
+msgstr "拒绝原因（可选）"
 
 msgid "Reject suggestion"
 msgstr "拒绝建议"
@@ -14967,29 +14946,17 @@ msgstr "由 Weblate %(version)s 创建于 %(server)s（%(domain)s）"
 msgid "Public access on import"
 msgstr "导入时的公开访问"
 
-#, fuzzy
-#| msgid ""
-#| "If the selected workspace's billing plan requires public content, the "
-#| "project and the following restricted components will be publicly "
-#| "accessible after import:"
 msgid ""
 "If the selected workspace's billing plan requires public content, this "
 "project will be publicly accessible after import."
-msgstr ""
-"如果所选工作区的付费套餐要求公开的内容，那么该项目和下列受限部件在导入后将可"
-"公开访问："
+msgstr "如果所选工作区的付费套餐要求公开的内容，那么这个项目在导入后将可公开访问。"
 
-#, fuzzy
-#| msgid ""
-#| "If the selected workspace's billing plan requires public content, the "
-#| "project and the following restricted components will be publicly "
-#| "accessible after import:"
 msgid ""
 "If the selected workspace's billing plan requires public content, the "
 "following restricted components will be publicly accessible after import:"
 msgstr ""
-"如果所选工作区的付费套餐要求公开的内容，那么该项目和下列受限部件在导入后将可"
-"公开访问："
+"如果所选工作区的付费套餐要求公开的内容，那么下列受限部件在导入后将可公开访问"
+"："
 
 msgid "Conflicting translation files"
 msgstr "有冲突的翻译文件"
@@ -15077,15 +15044,11 @@ msgstr "添加这条字符串的变体"
 msgid "Add alternative translation"
 msgstr "添加替代翻译"
 
-#, fuzzy
-#| msgid "Select all strings on this page"
 msgid "Delete this string in this language"
-msgstr "全选本页的字符串"
+msgstr "在这个语言中删除这条字符串"
 
-#, fuzzy
-#| msgid "Translations of this string in the other languages"
 msgid "Delete this string in all languages"
-msgstr "此字符串的其他语言翻译"
+msgstr "在所有语言中删除这条字符串"
 
 msgid "Save and continue"
 msgstr "保存并继续"
@@ -15175,10 +15138,8 @@ msgstr "搜索翻译记忆库"
 msgid "No matching machine translations found."
 msgstr "未找到匹配的机器翻译。"
 
-#, fuzzy
-#| msgid "Delete translation memory"
 msgid "Delete translation memory entry"
-msgstr "删除翻译记忆库"
+msgstr "删除翻译记忆库条目"
 
 msgid "Source:"
 msgstr "原文："
@@ -16091,8 +16052,8 @@ msgid ""
 "A translation was added or changed by a translation file upload. This is "
 "emitted instead of Translation added or Translation changed."
 msgstr ""
-"翻译文件上传添加或更改了一则译文。这个事件将被省略，而非显示为添加了翻译或更"
-"改了翻译。"
+"翻译文件上传添加或更改了一则译文。系统发出这个事件，而不是“翻译已添加”或“翻译"
+"已更改”事件。"
 
 msgid "Translation uploaded"
 msgstr "上传了译文"
@@ -16926,10 +16887,8 @@ msgstr "重复的已保存的搜索名。"
 msgid "Screenshot image is missing."
 msgstr "缺少屏幕截图。"
 
-#, fuzzy
-#| msgid "The report exceeds the 10 MiB limit."
 msgid "The project backup JSON exceeds the memory limit."
-msgstr "该报告超出了 10 MiB 限制。"
+msgstr "项目备份 JSON 超出了内存限制。"
 
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr "修改必须是一个完整的十六进制对象 ID。"
@@ -17036,15 +16995,12 @@ msgstr "勾选目标语言定义和 SIMPLIFY_LANGUAGES。"
 msgid "Imported authors"
 msgstr "导入了作者"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "Restricted component %(component)s was restored as public because the "
-#| "target workspace's billing plan requires public content."
+#, python-format
 msgid ""
 "Project access changed from %(original)s to %(current)s because the target "
 "workspace's billing plan requires public content."
 msgstr ""
-"已将受限部件 %(component)s 访问属性恢复为公开，因为目标工作区的付费套餐要求公"
+"项目访问已从 %(original)s 更改为 %(current)s，因为目标工作区的付费套餐要求公"
 "开的内容。"
 
 #, python-format
@@ -17079,12 +17035,9 @@ msgid ""
 "with the internal bot definition."
 msgstr "%(username)s 的作者身份被跳过，因本地账户和内部 bot 定义冲突。"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "A repository was skipped because one or more of its components are not "
-#| "accessible."
+#, python-format
 msgid "Team %(team)s was skipped because none of its components were restored."
-msgstr "由于一个或多个组件无法访问，一个存储库已被跳过。"
+msgstr "跳过了 %(team)s 团队，因其部件中没有一个被恢复。"
 
 #, python-format
 msgid ""
