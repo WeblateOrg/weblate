@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import codecs
 import os
+import shutil
 import tempfile
 from contextlib import contextmanager, nullcontext, suppress
 from copy import deepcopy
@@ -13,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC
 from itertools import batched, chain
 from pathlib import Path
+from time import monotonic
 from typing import (
     TYPE_CHECKING,
     BinaryIO,
@@ -48,6 +50,7 @@ from weblate.formats.base import (
     MAX_DECLARED_LANGUAGES,
     TranslationFormat,
     UnitNotFoundError,
+    UpdateError,
 )
 from weblate.formats.helpers import CONTROLCHARS, NamedBytesIO
 from weblate.formats.limits import translation_max_size
@@ -115,7 +118,9 @@ from weblate.utils.change_origin import (
     get_acting_user,
 )
 from weblate.utils.errors import log_handled_exception, report_error, report_message
+from weblate.utils.files import get_repo_temp_dir
 from weblate.utils.html import format_html_join_comma
+from weblate.utils.limited_command import MSGMERGE_TIMEOUT
 from weblate.utils.regex import regex_match
 from weblate.utils.render import render_repository_template
 from weblate.utils.site import get_site_url
@@ -2774,26 +2779,54 @@ class Translation(
             ) as temp:
                 temp.write(filecopy)
 
+            updated = False
+            staged: list[tuple[str, str, list[str]]] = []
             try:
                 # Prepare msgmerge args based on add-ons (if configured)
                 args = self.component.file_format_cls.get_msgmerge_args(component)
                 repo_temp_dir = component.repository.get_repo_temp_dir()
+                deadline = monotonic() + MSGMERGE_TIMEOUT
                 # Update translation files
                 for translation in component.translation_set.exclude(
                     language=component.source_language
                 ):
+                    remaining = deadline - monotonic()
+                    if remaining <= 0:
+                        msg = "msgmerge"
+                        raise UpdateError(
+                            msg, f"timed out after {MSGMERGE_TIMEOUT} seconds"
+                        )
                     filename = translation.get_filename()
+                    if filename is None:
+                        msg_0 = "msgmerge"
+                        raise UpdateError(msg_0, "Translation file is missing")
+                    with tempfile.NamedTemporaryFile(
+                        prefix=f"{os.path.basename(filename)}-",
+                        dir=get_repo_temp_dir(filename, temp_dir=repo_temp_dir),
+                        delete=False,
+                    ) as staged_output:
+                        staged.append(
+                            (staged_output.name, filename, list(translation.filenames))
+                        )
+                    shutil.copy2(filename, staged_output.name)
                     component.file_format_cls.update_bilingual(
-                        filename,
+                        staged_output.name,
                         temp.name,
                         args=args,
                         file_format_params=component.file_format_params,
                         repo_temp_dir=repo_temp_dir,
+                        timeout=remaining,
                     )
-                    filenames.extend(translation.filenames)
+                for staged_path, filename, translation_filenames in staged:
+                    os.replace(staged_path, filename)
+                    filenames.extend(translation_filenames)
+                updated = True
             finally:
+                for staged_path, _filename, _translation_filenames in staged:
+                    if os.path.exists(staged_path):
+                        os.unlink(staged_path)
                 if os.path.exists(temp.name):
-                    filename = component.get_new_base_filename()
+                    filename = component.get_new_base_filename() if updated else None
                     if filename is not None:
                         os.replace(temp.name, filename)
                         filenames.append(filename)
