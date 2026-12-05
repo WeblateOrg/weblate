@@ -52,6 +52,7 @@ from weblate.utils.files import (
 from weblate.utils.lock import LockScope, WeblateLock
 from weblate.utils.outbound import get_environment_proxy
 from weblate.vcs.ssh import SSH_WRAPPER, add_host_key, resolve_ssh_connection
+from weblate.vcs.validation import remaining_validation_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Iterator
@@ -1182,6 +1183,9 @@ class Repository:
         """Execute the command using popen."""
         if args is None:
             raise RepositoryError(0, "Not supported functionality")
+        timeout = remaining_validation_timeout(timeout)
+        if timeout <= 0:
+            raise RepositoryCommandError(0, "Repository validation timed out")
         cmd = args if fullcmd else [cls._cmd, *cls._cmd_options, *args]
         text_cmd = " ".join(cmd)
         # These are mutually exclusive, gevent actually checks

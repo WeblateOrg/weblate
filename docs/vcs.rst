@@ -52,6 +52,11 @@ automatically accept a permanent HTTP redirect only when it stays on the same
 host and the target is successfully validated. Redirects to another host or
 protocol have to be configured manually.
 
+When a component is created or its repository settings change, VCS commands
+used for validation share a 60-second deadline. This includes Git clone and
+fetch commands and SSH host-key scans. Later background updates use their
+usual timeouts.
+
 .. _hosted-push:
 
 Accessing repositories from Hosted Weblate

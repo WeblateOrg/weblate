@@ -232,6 +232,7 @@ from weblate.vcs.git import (
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.vcs.params import VCS_PARAMS, CreateMergeRequest
 from weblate.vcs.ssh import add_host_key
+from weblate.vcs.validation import repository_validation_deadline
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Generator, Iterable
@@ -6221,6 +6222,18 @@ class Component(  # ruff: ignore[too-many-public-methods]
         *,
         validate_worktree: bool = True,
         redirect_retry: bool = True,
+    ) -> None:
+        with repository_validation_deadline():
+            self._clean_repo_with_deadline(
+                validate_worktree=validate_worktree,
+                redirect_retry=redirect_retry,
+            )
+
+    def _clean_repo_with_deadline(
+        self,
+        *,
+        validate_worktree: bool,
+        redirect_retry: bool,
     ) -> None:
         self.clean_repo_link()
         if self.is_repo_link:
