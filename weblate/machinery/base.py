@@ -1628,6 +1628,14 @@ class BatchMachineTranslation(DocVersionsMixin):
                     quality[plural] = item["quality"]
                     result_translations[plural] = item["text"]
                     origin[plural] = self
+            incomplete = any(
+                bool(source_text) and (plural >= len(quality) or not quality[plural])
+                for plural, source_text in enumerate(unit.plural_map)
+            )
+            if incomplete:
+                result["incomplete"] = True
+            else:
+                result.pop("incomplete", None)
 
     @cached_property
     def user(self):
