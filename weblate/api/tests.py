@@ -12258,6 +12258,31 @@ class ComponentAPITest(APIBaseTest):
             self.assertEqual(self.component.repo, original_repo)
             self.assertEqual(self.component.push, original_push)
 
+    def test_patch_rejection_restores_checkout_remote(self) -> None:
+        config = Path(self.component.full_path, ".git", "config")
+        original = config.read_text(encoding="utf-8")
+
+        def mutate_remote_then_reject(instance: Component) -> None:
+            instance.repository.configure_remote(
+                "https://example.com/rejected.git", "", instance.branch
+            )
+            raise DjangoValidationError({"filemask": "Rejected"})
+
+        with patch.object(
+            Component, "clean", autospec=True, side_effect=mutate_remote_then_reject
+        ):
+            self.do_request(
+                "api:component-detail",
+                self.component_kwargs,
+                method="patch",
+                superuser=True,
+                code=400,
+                format="json",
+                request={"name": "New Name"},
+            )
+
+        self.assertEqual(config.read_text(encoding="utf-8"), original)
+
     def test_patch_rejects_inaccessible_repository_link(self) -> None:
         private_component = self.create_acl()
         original_repo = self.component.repo
