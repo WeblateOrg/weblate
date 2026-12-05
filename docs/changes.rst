@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
