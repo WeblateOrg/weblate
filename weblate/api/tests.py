@@ -169,6 +169,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.models.alert import Alert
 from weblate.trans.models.component import ComponentQuerySet
+from weblate.trans.models.project import ProjectQuerySet
 from weblate.trans.repository import (
     QueuedRepositoryOperation,
     RepositoryOperationConflictError,
@@ -8117,6 +8118,39 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(project.web, "https://example.com/")
         self.assertEqual(project.slug, "test")
 
+    def test_patch_slug_locks_repository_before_project_row(self) -> None:
+        lock_error = WeblateLockTimeoutError(
+            "repository locked", lock=self.component.repository.lock.lock_object
+        )
+        with (
+            patch.object(RepositoryLock, "__enter__", side_effect=lock_error),
+            patch.object(
+                ProjectQuerySet,
+                "select_for_update",
+                side_effect=AssertionError("project row locked before repository"),
+            ),
+        ):
+            self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                superuser=True,
+                code=423,
+                format="json",
+                request={"slug": "new-slug"},
+            )
+
+    def test_patch_scalar_json_returns_validation_error(self) -> None:
+        self.do_request(
+            "api:project-detail",
+            self.project_kwargs,
+            method="patch",
+            superuser=True,
+            code=400,
+            format="json",
+            request=7,
+        )
+
     def test_storage_move_refreshes_path_after_lock(self) -> None:
         project = Project.objects.get(pk=self.project.pk)
         original_path = project.full_path
@@ -8126,10 +8160,43 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         try:
             with locked_for_storage_move(serializer, ("slug",)):
-                self.assertEqual(project.slug, "moved-while-waiting")
-                self.assertNotEqual(project.full_path, original_path)
+                self.assertEqual(serializer.instance.slug, "moved-while-waiting")
+                self.assertNotEqual(serializer.instance.full_path, original_path)
         finally:
             Project.objects.filter(pk=project.pk).update(slug="test")
+
+    def test_patch_keeps_concurrent_workspace_move(self) -> None:
+        current_workspace = Workspace.objects.create(name="Current workspace")
+        target_workspace = Workspace.objects.create(name="Target workspace")
+        Project.objects.filter(pk=self.project.pk).update(workspace=current_workspace)
+        self.grant_perm_to_user("project.edit", project=self.project)
+        self.user.clear_permissions_cache()
+        select_for_update = ProjectQuerySet.select_for_update
+
+        def move_while_waiting(queryset, *args, **kwargs):
+            Project.objects.filter(pk=self.project.pk).update(
+                workspace=target_workspace
+            )
+            return select_for_update(queryset, *args, **kwargs)
+
+        with patch.object(
+            ProjectQuerySet,
+            "select_for_update",
+            autospec=True,
+            side_effect=move_while_waiting,
+        ):
+            response = self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                code=200,
+                format="json",
+                request={"instructions": "Updated instructions"},
+            )
+        self.assertEqual(str(response.data["workspace"]), str(target_workspace.pk))
+        project = Project.objects.get(pk=self.project.pk)
+        self.assertEqual(project.instructions, "Updated instructions")
+        self.assertEqual(project.workspace, target_workspace)
 
     def test_patch_translation_memory_settings(self) -> None:
         response = self.do_request(
@@ -8991,8 +9058,9 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
             )
         self.project.refresh_from_db()
         self.assertEqual(self.project.workspace_id, current_workspace.pk)
-        self.assertEqual(
-            Project.objects.filter(workspace_id=billing.workspace_id).count(), 1
+        # The competing project was created within the refused update here
+        self.assertFalse(
+            Project.objects.filter(workspace_id=billing.workspace_id).exists()
         )
 
     def test_patch_restricted_web(self) -> None:
@@ -25602,6 +25670,31 @@ class AddonAPITest(APIBaseTest):
 
 
 class CategoryAPITest(APIBaseTest):
+    def test_patch_settings_reloads_category_after_move(self) -> None:
+        category = Category.objects.create(
+            name="Category", slug="category", project=self.project
+        )
+        destination = Project.objects.create(name="Destination", slug="destination")
+        select_for_update = Category.objects.select_for_update
+
+        def move_before_lock(*args, **kwargs):
+            Category.objects.filter(pk=category.pk).update(project=destination)
+            return select_for_update(*args, **kwargs)
+
+        with patch.object(Category.objects, "select_for_update", move_before_lock):
+            self.do_request(
+                "api:category-detail",
+                {"pk": category.pk},
+                method="patch",
+                superuser=True,
+                code=200,
+                format="json",
+                request={"name": "Updated"},
+            )
+        category.refresh_from_db()
+        self.assertEqual(category.name, "Updated")
+        self.assertEqual(category.project, destination)
+
     def test_move_category_requires_recent_browser_verification(self) -> None:
         category = Category.objects.create(
             name="Move category", slug="move-category", project=self.project
@@ -25936,6 +26029,16 @@ class CategoryAPITest(APIBaseTest):
             self.assertEqual(
                 serializer.validated_data["project"].slug, "renamed-destination"
             )
+
+    def test_storage_move_keeps_category_repository_locks(self) -> None:
+        category = Category.objects.get(pk=self.api_create_category().data["id"])
+        Component.objects.filter(pk=self.component.pk).update(category=category)
+        serializer = CategorySerializer(instance=category)
+        serializer._validated_data = {"slug": "renamed"}  # ruff: ignore[private-member-access]
+
+        with locked_for_storage_move(serializer, ("slug", "project", "category")):
+            self.assertIsNot(serializer.instance, category)
+            self.assertEqual(len(serializer.instance.rename_repository_locks), 1)
 
     def test_storage_move_revalidates_parent_after_lock(self) -> None:
         category = Category.objects.get(pk=self.api_create_category().data["id"])

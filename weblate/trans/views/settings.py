@@ -136,12 +136,31 @@ def change(request: AuthenticatedHttpRequest, path):
             _show_repository_lock_timeout(request)
             return redirect("settings", path=obj.get_url_path())
     if isinstance(obj, Category):
+        if request.method == "POST":
+            with transaction.atomic():
+                current = Category.objects.select_for_update(no_key=True).get(pk=obj.pk)
+                request.user.clear_permissions_cache()
+                if not request.user.has_perm(current.settings_permission, current):
+                    raise Http404
+                return change_category(request, current)
         return change_category(request, obj)
     if isinstance(obj, ProjectLanguage):
         return change_project_language(request, obj)
+    if request.method == "POST":
+        with transaction.atomic():
+            current = lock_project(obj)
+            request.user.clear_permissions_cache()
+            if not request.user.has_perm(current.settings_permission, current):
+                raise Http404
+            return change_project(request, current, request.POST)
     return change_project(
         request, obj, request.POST if request.method == "POST" else None
     )
+
+
+def lock_project(obj: Project) -> Project:
+    """Lock and reload a project before validating a settings or move form."""
+    return Project.objects.select_for_update(no_key=True).get(pk=obj.pk)
 
 
 def change_workspace(request: AuthenticatedHttpRequest, obj: Workspace):
@@ -458,8 +477,8 @@ def locked_for_rename(
     obj: Component | Project | Category,
 ) -> Generator[Component | Project | Category, None, None]:
     if isinstance(obj, Component):
-        with obj.locked_for_update() as locked_obj:
-            yield locked_obj
+        with obj.locked_for_update() as locked_component:
+            yield locked_component
         return
 
     repo_components: dict[int, Component] = {}
@@ -474,16 +493,16 @@ def locked_for_rename(
         ):
             stack.enter_context(component.repository.lock)
         with transaction.atomic():
-            type(obj).objects.select_for_update().get(pk=obj.pk)
-            if isinstance(obj, Category):
-                obj.rename_repository_locks = tuple(
+            locked_obj = type(obj).objects.select_for_update().get(pk=obj.pk)
+            if isinstance(locked_obj, Category):
+                locked_obj.rename_repository_locks = tuple(
                     component.repository.lock for component in repo_components.values()
                 )
             try:
-                yield obj
+                yield locked_obj
             finally:
-                if isinstance(obj, Category):
-                    del obj.rename_repository_locks
+                if isinstance(locked_obj, Category):
+                    del locked_obj.rename_repository_locks
 
 
 def perform_rename(
@@ -498,6 +517,9 @@ def perform_rename(
         raise PermissionDenied
 
     with locked_for_rename(obj) as locked_obj:
+        request.user.clear_permissions_cache()
+        if not request.user.has_perm(perm, locked_obj):
+            raise PermissionDenied
         if isinstance(locked_obj, Component):
             source_project = locked_obj.project
             source_slug = locked_obj.slug
@@ -618,6 +640,10 @@ def submit_rename(
 @transaction.atomic
 def move(request: AuthenticatedHttpRequest, path: list[str]) -> HttpResponseRedirect:
     obj = parse_path(request, path, (Project,))
+    if not request.user.has_perm("project.edit", obj):
+        raise PermissionDenied
+    obj = lock_project(obj)
+    request.user.clear_permissions_cache()
     if not request.user.has_perm("project.edit", obj):
         raise PermissionDenied
 
