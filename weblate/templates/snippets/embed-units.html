@@ -137,18 +137,22 @@
         <td class="unit-indicators-cell">
           {% unit_state_icon unit %}
           {% if unit.unresolved_comments_count %}
-            {% blocktranslate count count=unit.unresolved_comments_count asvar comments_label %}{{ count }} unresolved comment{% plural %}{{ count }} unresolved comments{% endblocktranslate %}
+            {% autoescape off %}
+              {% blocktranslate count count=unit.unresolved_comments_count asvar comments_label %}{{ count }} unresolved comment{% plural %}{{ count }} unresolved comments{% endblocktranslate %}
+            {% endautoescape %}
             <span class="unit-indicator"
                   role="img"
-                  aria-label="{{ comments_label }}"
-                  title="{{ comments_label }}">{% icon "comment.svg" %}{{ unit.unresolved_comments_count }}</span>
+                  aria-label="{{ comments_label|force_escape }}"
+                  title="{{ comments_label|force_escape }}">{% icon "comment.svg" %}{{ unit.unresolved_comments_count }}</span>
           {% endif %}
           {% if unit.failing_checks_count %}
-            {% blocktranslate count count=unit.failing_checks_count asvar checks_label %}{{ count }} failing check{% plural %}{{ count }} failing checks{% endblocktranslate %}
+            {% autoescape off %}
+              {% blocktranslate count count=unit.failing_checks_count asvar checks_label %}{{ count }} failing check{% plural %}{{ count }} failing checks{% endblocktranslate %}
+            {% endautoescape %}
             <span class="unit-indicator"
                   role="img"
-                  aria-label="{{ checks_label }}"
-                  title="{{ checks_label }}"><span class="red">{% icon "alert.svg" %}</span>{{ unit.failing_checks_count }}</span>
+                  aria-label="{{ checks_label|force_escape }}"
+                  title="{{ checks_label|force_escape }}"><span class="red">{% icon "alert.svg" %}</span>{{ unit.failing_checks_count }}</span>
           {% endif %}
         </td>
         {% if actions_template %}
