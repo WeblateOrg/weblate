@@ -76,6 +76,7 @@ from weblate.formats.base import UpdateError
 from weblate.formats.helpers import NamedBytesIO
 from weblate.lang.models import Language
 from weblate.memory.models import Memory, MemoryScope
+from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ACTIONS_CONTENT, ActionEvents
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.defaults import DEFAULT_ADDON_MESSAGE
@@ -10229,6 +10230,63 @@ class TestRemoval(ComponentTestCase):
 
 
 class AutoTranslateAddonTest(ComponentTestCase):
+    def test_screenshot_change_event_scopes_strings(self) -> None:
+        addon = AutoTranslateAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "component": None,
+                "q": "state:<translated",
+                "auto_source": "others",
+                "engines": [],
+                "threshold": 80,
+                "mode": "translate",
+            },
+        )
+        first, second = self.component.source_translation.unit_set.order_by("pk")[:2]
+        screenshot = Screenshot.objects.create(
+            name="Example", translation=self.component.source_translation
+        )
+        screenshot.units.add(first, second)
+
+        for action in (ActionEvents.SCREENSHOT_ADDED, ActionEvents.SCREENSHOT_REMOVED):
+            with (
+                self.subTest(action=action),
+                patch.object(addon, "trigger_autotranslate") as trigger,
+            ):
+                addon.change_event(
+                    Change(
+                        action=action,
+                        screenshot=screenshot,
+                        unit=first,
+                        user=self.user,
+                    )
+                )
+                unit_ids = {
+                    unit_id
+                    for call in trigger.call_args_list
+                    for unit_id in call.kwargs["unit_ids"]
+                }
+                self.assertIn(first.pk, unit_ids)
+                self.assertNotIn(second.pk, unit_ids)
+
+        with patch.object(addon, "trigger_autotranslate") as trigger:
+            addon.change_event(
+                Change(
+                    action=ActionEvents.SCREENSHOT_UPLOADED,
+                    screenshot=screenshot,
+                    user=self.user,
+                )
+            )
+        unit_ids = {
+            unit_id
+            for call in trigger.call_args_list
+            for unit_id in call.kwargs["unit_ids"]
+        }
+        self.assertIn(first.pk, unit_ids)
+        self.assertIn(second.pk, unit_ids)
+
     def test_change_history_redacts_source_component(self) -> None:
         source = self.create_link_existing(
             name="Restricted automatic translation source",
