@@ -42,6 +42,17 @@ The listing shows support for translation, AI quality evaluation, rephrasing,
 glossaries, and translation context. Some features depend on the service plan
 or language pair. For example, DeepL rephrasing requires DeepL Pro.
 
+.. _machinery-allowed-target-languages:
+
+Administrators can use :guilabel:`Allowed target languages` to restrict each
+installation of a service with editable settings. The restriction applies to
+:ref:`translation suggestions <machine-translation>` and
+:ref:`bulk automatic translation <auto-translation>`. Weblate matches exact
+Weblate language codes, such as ``zh_Hans`` and ``zh_Hant``, before mapping
+them to provider codes.
+Leave the field empty to use all target languages the service supports. The
+service must still support the requested language pair.
+
 The listing summarizes basic configuration such as the model, source-language
 selection, and region, together with the installation ID and slug. Credentials,
 API URLs, and free-form prompts are excluded from these summaries.

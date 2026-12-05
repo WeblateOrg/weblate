@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from django.forms.models import ModelChoiceIterator
+
 from weblate.machinery.models import MACHINERY
 from weblate.utils.management.base import DocGeneratorCommand
 from weblate.utils.rst import format_table
@@ -18,7 +20,8 @@ class Command(DocGeneratorCommand):
         if field.help_text:
             result.append(str(field.help_text))
         choices = getattr(field, "choices", None)
-        if choices:
+        # Database-backed choices depend on the installation's data.
+        if not isinstance(choices, ModelChoiceIterator) and choices:
             if result:
                 result.append("")
             result.append("Available choices:")
