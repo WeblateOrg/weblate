@@ -30,6 +30,7 @@ from django.utils import timezone, translation
 from lxml import html
 from rest_framework.authtoken.models import Token
 
+from weblate.accounts.models import TeamAuditLog
 from weblate.auth.bots import InternalBot
 from weblate.auth.models import Group, Permission, Role, TeamMembership, User, UserBlock
 from weblate.billing.admin import BillingAdmin
@@ -66,6 +67,7 @@ from weblate.trans.alerts.community import (
 from weblate.trans.backups import PROJECTBACKUP_PREFIX
 from weblate.trans.forms import ProjectTokenCreateForm
 from weblate.trans.models import (
+    Change,
     Component,
     PendingUnitChange,
     Project,
@@ -804,7 +806,7 @@ class BillingTest(BaseTestCase):
         )
 
         self.assertContains(response, self.billing.workspace.get_absolute_url())
-        self.assertContains(response, self.billing.workspace.name)
+        self.assertContains(response, str(self.billing.workspace))
         self.assertNotContains(
             response,
             f'<a href="{reverse("profile")}">Your profile</a>',
@@ -1899,12 +1901,130 @@ class BillingTest(BaseTestCase):
         self.assertIsInstance(billing.workspace_id, UUID)
         self.assertTrue(billing.workspace.name_managed)
 
-    def test_default_workspace_name_is_not_localized(self) -> None:
+    def test_customerless_workspace_hides_private_project_name(self) -> None:
+        private = Project.objects.create(
+            name="Private merger",
+            slug="private-merger",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        public = Project.objects.create(
+            name="Public app", slug="public-app", access_control=Project.ACCESS_PUBLIC
+        )
+        self.billing.add_project(private)
+        public.workspace = self.billing.workspace
+        self.enterContext(acting_user_context(self.user))
+        public.save(update_fields=["workspace"])
+
+        self.billing.workspace.refresh_from_db()
+        self.assertEqual(self.billing.workspace.name, "")
+        self.assertIn(str(self.billing.workspace.pk), str(self.billing))
+        self.assertNotIn(private.name, str(self.billing))
+        response = self.client.get(public.get_absolute_url())
+        self.assertContains(response, str(self.billing.workspace.pk))
+        self.assertNotContains(response, private.name)
+        move = public.change_set.filter(action=ActionEvents.MOVE_PROJECT).latest("pk")
+        self.assertEqual(move.details["workspace_name"], str(self.billing.workspace.pk))
+
+    def test_customerless_name_migration_scrubs_move_history(self) -> None:
+        migration = importlib.import_module(
+            "weblate.billing.migrations.0018_clear_customerless_workspace_names"
+        )
+        workspace = self.billing.workspace
+        Workspace.objects.filter(pk=workspace.pk).update(name="Private merger")
+        workspace_id = str(workspace.pk)
+        change = Change.objects.create(
+            action=ActionEvents.MOVE_PROJECT,
+            user=self.user,
+            details={
+                "workspace": workspace_id,
+                "workspace_name": "Private merger",
+                "old_workspace": workspace_id,
+                "old_workspace_name": "Previous private name",
+                "unrelated": "keep this",
+            },
+        )
+        audit = TeamAuditLog.objects.create(
+            team_name="Private team",
+            scope="workspace",
+            scope_label="Private merger",
+            workspace=workspace,
+            actor=self.user,
+            event="created",
+            details={
+                "current": {
+                    "workspace_id": workspace_id,
+                    "workspace_name": "Private merger",
+                }
+            },
+        )
+        named = Billing.objects.create(plan=self.plan, customer_name="Named customer")
+        named_change = Change.objects.create(
+            action=ActionEvents.MOVE_PROJECT,
+            user=self.user,
+            details={
+                "workspace": str(named.workspace_id),
+                "workspace_name": "Former private project name",
+                "old_workspace": str(named.workspace_id),
+                "old_workspace_name": "Earlier private project name",
+            },
+        )
+        manual_billing = Billing.objects.create(plan=self.plan)
+        Workspace.objects.filter(pk=manual_billing.workspace_id).update(
+            name="Customer chosen name", name_managed=False
+        )
+        manual_change = Change.objects.create(
+            action=ActionEvents.MOVE_PROJECT,
+            user=self.user,
+            details={
+                "workspace": str(manual_billing.workspace_id),
+                "workspace_name": "Former private project name",
+            },
+        )
+        manual = Workspace.objects.create(name="Manual workspace")
+        unrelated = Change.objects.create(
+            action=ActionEvents.MOVE_PROJECT,
+            user=self.user,
+            details={
+                "workspace": str(manual.pk),
+                "workspace_name": manual.name,
+            },
+        )
+
+        migration.clear_customerless_workspace_names(apps, None)
+
+        workspace.refresh_from_db()
+        change.refresh_from_db()
+        audit.refresh_from_db()
+        named_change.refresh_from_db()
+        manual_change.refresh_from_db()
+        unrelated.refresh_from_db()
+        self.assertEqual(workspace.name, "")
+        self.assertEqual(change.details["workspace_name"], workspace_id)
+        self.assertEqual(change.details["old_workspace_name"], workspace_id)
+        self.assertEqual(change.details["unrelated"], "keep this")
+        self.assertEqual(audit.scope_label, workspace_id)
+        self.assertEqual(audit.details["current"]["workspace_name"], workspace_id)
+        named.workspace.refresh_from_db()
+        self.assertEqual(named.workspace.name, "Named customer")
+        self.assertEqual(
+            named_change.details["workspace_name"], str(named.workspace_id)
+        )
+        self.assertEqual(
+            named_change.details["old_workspace_name"], str(named.workspace_id)
+        )
+        manual_billing.workspace.refresh_from_db()
+        self.assertEqual(manual_billing.workspace.name, "Customer chosen name")
+        self.assertEqual(
+            manual_change.details["workspace_name"], str(manual_billing.workspace_id)
+        )
+        self.assertEqual(unrelated.details["workspace_name"], manual.name)
+
+    def test_default_workspace_name_uses_uuid_without_customer(self) -> None:
         with translation.override("de"):
-            self.assertEqual(translation.gettext("Billing"), "Abrechnung")
             billing = Billing.objects.create(plan=self.plan)
 
-        self.assertEqual(billing.workspace.name, "Billing")
+        self.assertEqual(billing.workspace.name, "")
+        self.assertEqual(str(billing.workspace), str(billing.workspace.pk))
         self.assertTrue(billing.workspace.name_managed)
 
     def test_customer_name_used_for_workspace(self) -> None:
@@ -1925,7 +2045,7 @@ class BillingTest(BaseTestCase):
         self.billing.add_project(project)
 
         self.billing.workspace.refresh_from_db()
-        self.assertEqual(self.billing.workspace.name, "Hosted app")
+        self.assertEqual(self.billing.workspace.name, "")
         self.assertTrue(self.billing.workspace.name_managed)
 
     def test_second_project_keeps_managed_workspace_name(self) -> None:
@@ -1944,7 +2064,7 @@ class BillingTest(BaseTestCase):
         self.billing.add_project(second)
 
         self.billing.workspace.refresh_from_db()
-        self.assertEqual(self.billing.workspace.name, "Hosted app")
+        self.assertEqual(self.billing.workspace.name, "")
 
     def test_first_project_preserves_customer_workspace_name(self) -> None:
         billing = Billing.objects.create(
@@ -1965,7 +2085,7 @@ class BillingTest(BaseTestCase):
         billing.save(update_fields=["customer_name"])
 
         billing.workspace.refresh_from_db()
-        self.assertEqual(billing.workspace.name, project.name)
+        self.assertEqual(billing.workspace.name, "")
 
     def test_first_project_preserves_manual_workspace_name(self) -> None:
         self.billing.workspace.name = "Manual workspace name"
@@ -2036,7 +2156,7 @@ class BillingTest(BaseTestCase):
         self.assertEqual(manual.workspace.name, "Manual workspace name")
         self.assertEqual(customer.workspace.name, "Acme Billing LLC")
         self.assertEqual(multiple.workspace.name, "Billing")
-        self.assertEqual(empty.workspace.name, "Billing")
+        self.assertEqual(empty.workspace.name, "")
 
     def test_customer_name_updates_workspace_after_plan_change(self) -> None:
         paid_plan = Plan.objects.create(
@@ -2729,7 +2849,7 @@ class BillingTest(BaseTestCase):
         self.assertEqual(other.count_projects, 1)
         self.assertTrue(other.in_limits)
         other.workspace.refresh_from_db()
-        self.assertEqual(other.workspace.name, project.name)
+        self.assertEqual(other.workspace.name, "")
 
     def test_project_workspace_change_can_retry_after_rollback(self) -> None:
         self.check_project_workspace_retry_after_rollback(deferred=False)
@@ -2793,7 +2913,7 @@ class BillingTest(BaseTestCase):
         self.billing.workspace.refresh_from_db()
         other.workspace.refresh_from_db()
         self.assertEqual(self.billing.workspace.name, previous_name)
-        self.assertEqual(other.workspace.name, project.name)
+        self.assertEqual(other.workspace.name, "")
         self.assertEqual(self.billing.get_projects_queryset().get(), remaining)
 
     def test_project_billing_workspace_recording_ignores_unrelated_updates(
@@ -3199,7 +3319,7 @@ class BillingTest(BaseTestCase):
         project.refresh_from_db()
         other.workspace.refresh_from_db()
         self.assertEqual(project.workspace_id, other.workspace_id)
-        self.assertEqual(other.workspace.name, project.name)
+        self.assertEqual(other.workspace.name, "")
 
     def test_plan_change_requires_billing_manage(self) -> None:
         plan = Plan.objects.create(

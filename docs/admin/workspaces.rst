@@ -355,6 +355,10 @@ Billing
 When :ref:`billing` is enabled, a billing plan is assigned to a workspace.
 Projects in that workspace count against the workspace billing plan.
 
+A billing-managed workspace without a customer name displays its UUID. Weblate
+uses the customer name as the workspace name once it is set. An explicitly
+named workspace keeps its chosen name.
+
 Users with the :guilabel:`Edit workspace settings` permission (``workspace.edit``)
 for the workspace can view and pay its billing plan, disable recurring payments,
 and terminate the plan. Termination requires an active or trial billing plan

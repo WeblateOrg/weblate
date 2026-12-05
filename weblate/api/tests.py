@@ -8794,7 +8794,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.project.refresh_from_db()
         billing.workspace.refresh_from_db()
         self.assertEqual(self.project.workspace_id, billing.workspace_id)
-        self.assertEqual(billing.workspace.name, self.project.name)
+        self.assertEqual(billing.workspace.name, "")
 
     def test_patch_workspace_requires_source_and_target_edit(self) -> None:
         current_workspace = Workspace.objects.create(name="Current workspace")
