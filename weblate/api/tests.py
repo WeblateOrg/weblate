@@ -25756,6 +25756,32 @@ class CategoryAPITest(APIBaseTest):
         category = Category.objects.get(pk=child_response.data["id"])
         self.assertIsNone(category.category_id)
 
+    def test_patch_concurrent_cycle(self) -> None:
+        first = self.api_create_category()
+        second = self.api_create_category(
+            name="Second Category", slug="second-category"
+        )
+        self.do_request(
+            first.data["url"],
+            method="patch",
+            superuser=True,
+            request={"category": second.data["url"]},
+        )
+
+        # The request was validated before the other move was stored
+        with patch.object(Category, "clean"):
+            response = self.do_request(
+                second.data["url"],
+                method="patch",
+                superuser=True,
+                request={"category": first.data["url"]},
+                code=400,
+            )
+
+        self.assertEqual(response.data["errors"][0]["attr"], "category")
+        category = Category.objects.get(pk=second.data["id"])
+        self.assertIsNone(category.category_id)
+
     def test_create_nested(self) -> None:
         self.api_create_category()
         self.api_create_category(
