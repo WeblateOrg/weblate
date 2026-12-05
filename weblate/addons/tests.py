@@ -11480,6 +11480,37 @@ class BulkEditAddonTest(ViewTestCase):
         self.assertTrue(unit.readonly)
         self.assertEqual(unit.source_unit.extra_flags, "")
 
+    def test_flags_history(self) -> None:
+        unit = self.get_unit()
+        addon = BulkEditAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "q": f"id:{unit.pk}",
+                "state": -1,
+                "add_labels": [],
+                "remove_labels": [],
+                "add_flags": "read-only",
+                "remove_flags": "",
+            },
+        )
+        addon.component_update(self.component)
+        unit.refresh_from_db()
+        self.assertTrue(unit.readonly)
+        change = unit.change_set.get(action=ActionEvents.EXTRA_FLAGS)
+        self.assertEqual(
+            (change.user, change.author, change.old, change.target),
+            (addon.user, addon.user, "", "read-only"),
+        )
+        self.assertEqual(
+            list(
+                unit.translation.unit_set.search(
+                    "change_action:extra-flags-updated", user=self.user
+                )
+            ),
+            [unit],
+        )
+
     def test_create(self) -> None:
         self.user.is_superuser = True
         self.user.save()
