@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility

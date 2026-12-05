@@ -1398,6 +1398,37 @@ class ViewTest(LanguageScopedScreenshotMixin, FixtureTestCase):
         self.assertContains(response, "Assigned login")
         self.assertNotContains(response, "Unassigned help")
 
+    def test_assigned_search_counts_all_units_without_duplicate_join(self) -> None:
+        self.make_manager()
+        source = self.component.source_translation.unit_set.search("hello").get()
+        other = (
+            self.component.source_translation.unit_set.exclude(pk=source.pk)
+            .order_by("pk")
+            .first()
+        )
+        assert other is not None
+        self.do_upload(name="Assigned", source=source.pk)
+        screenshot = Screenshot.objects.get(name="Assigned")
+        screenshot.units.add(other)
+
+        response = self.client.get(
+            reverse("screenshots", kwargs=self.kw_component), {"q": "has:string"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["object_list"][0].strings_count, 2)
+        query = str(response.context["paginator"].object_list.query)
+        self.assertEqual(query.count('JOIN "screenshots_screenshot_units"'), 1)
+
+        response = self.client.get(
+            reverse("screenshots", kwargs=self.kw_component),
+            {"q": "has:string AND strings:2"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["object_list"][0].pk, screenshot.pk)
+        query = str(response.context["paginator"].object_list.query)
+        self.assertEqual(query.count('JOIN "screenshots_screenshot_units"'), 1)
+
     def test_list_search_invalid(self) -> None:
         self.make_manager()
         response = self.client.get(

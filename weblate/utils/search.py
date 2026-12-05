@@ -1357,6 +1357,21 @@ class SuperuserUserTermExpr(UserTermExpr):
         return super().is_field(text, context)
 
 
+def screenshot_unit_count() -> Expression:
+    """Count assigned units without multiplying the screenshot search join."""
+    # ruff: ignore[import-outside-top-level]
+    from weblate.screenshots.models import Screenshot
+
+    assigned_units = (
+        Screenshot.units.through.objects.filter(screenshot_id=OuterRef("pk"))  # type: ignore[misc]  # The aggregate alias is dynamic.
+        .order_by()
+        .values("screenshot_id")
+        .annotate(count=Count("pk"))
+        .values("count")
+    )
+    return Coalesce(Subquery(assigned_units), 0)
+
+
 class ScreenshotTermExpr(BaseTermExpr):
     PLAIN_FIELDS: ClassVar[set[str]] = {"name"}
     NONTEXT_FIELDS: ClassVar[dict[str, str]] = {
@@ -1456,7 +1471,7 @@ class ScreenshotTermExpr(BaseTermExpr):
 
     def get_annotations(self, context: dict) -> dict[str, Expression]:
         if self.field == "strings":
-            return {"strings": Count("units", distinct=True)}
+            return {"strings": screenshot_unit_count()}
         return super().get_annotations(context)
 
 
