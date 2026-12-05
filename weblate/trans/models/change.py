@@ -1127,6 +1127,13 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
             return ""
         return StringState(state).label
 
+    def get_old_state_display(self) -> StrOrPromise:
+        """Return the previous state label if the change altered the state."""
+        old_state = self.parse_revert_state(self.details)
+        if old_state is None or old_state == self.details.get("state"):
+            return ""
+        return old_state.label
+
     def get_origin_display(self) -> StrOrPromise:
         origin = self.details.get("change_origin")
         if not isinstance(origin, dict):

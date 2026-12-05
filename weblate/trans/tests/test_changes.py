@@ -44,7 +44,12 @@ from weblate.trans.tests.test_views import (
 from weblate.trans.tests.utils import clear_users_cache, get_test_actor
 from weblate.trans.views.changes import ChangesView
 from weblate.utils.change_origin import acting_user_context, change_origin_context
-from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
+from weblate.utils.state import (
+    STATE_EMPTY,
+    STATE_FUZZY,
+    STATE_READONLY,
+    STATE_TRANSLATED,
+)
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.utils.xml import parse_xml
 
@@ -116,6 +121,21 @@ class ChangeDistanceTest(SimpleTestCase):
                     change = Change(old=old, target=target)
                     self.assertEqual(change.get_distance(), expected)
                     self.assertEqual(change.get_distance(), expected)
+
+
+class ChangeStateDisplayTest(SimpleTestCase):
+    def test_old_state_display(self) -> None:
+        for details, expected in (
+            ({}, ""),
+            ({"state": STATE_TRANSLATED}, ""),
+            ({"state": STATE_TRANSLATED, "old_state": STATE_TRANSLATED}, ""),
+            ({"state": STATE_TRANSLATED, "old_state": -1}, ""),
+            ({"state": STATE_TRANSLATED, "old_state": STATE_FUZZY}, "Needs editing"),
+        ):
+            with self.subTest(details=details):
+                self.assertEqual(
+                    str(Change(details=details).get_old_state_display()), expected
+                )
 
 
 class ChangeOriginTest(FixtureTestCase):
@@ -1100,6 +1120,31 @@ class ChangesTest(ReusableViewTestCase):
         self.user.save()
         response = self.client.get(reverse("changes-csv"))
         self.assertContains(response, "timestamp,")
+
+    def render_history(self, change: Change) -> str:
+        rendered = render_to_string(
+            "snippets/last-changes-content.html",
+            format_last_changes_content([change], self.user),
+        )
+        return html.fromstring(rendered).text_content()
+
+    def test_history_shows_state_change(self) -> None:
+        unit = self.get_unit()
+        unit.translate(self.user, "Nazdar svete!\n", STATE_FUZZY)
+        unit.translate(self.user, "Nazdar svete!\n", STATE_TRANSLATED)
+        change = Change.objects.filter(unit=unit).order_by("-timestamp", "-pk")[0]
+        self.assertEqual(change.old, change.target)
+        rendered = self.render_history(change)
+        self.assertIn("State: Needs editing → Translated", rendered)
+
+    def test_history_without_state_change(self) -> None:
+        unit = self.get_unit()
+        unit.translate(self.user, "Nazdar svete!\n", STATE_TRANSLATED)
+        unit.translate(self.user, "Ahoj svete!\n", STATE_TRANSLATED)
+        change = Change.objects.filter(unit=unit).order_by("-timestamp", "-pk")[0]
+        rendered = self.render_history(change)
+        self.assertIn("State: Translated", rendered)
+        self.assertNotIn("→", rendered)
 
     def test_large_history_distance(self) -> None:
         self.user.is_superuser = True
