@@ -365,7 +365,13 @@ def create_anonymous(model, group_model, update=True) -> None:
         user.set_unusable_password()
         user.save()
         user.groups.set(
-            group_model.objects.filter(name__in=("Guests", "Viewers")), clear=True
+            group_model.objects.filter(
+                name__in=("Guests", "Viewers"),
+                internal=True,
+                defining_project=None,
+                defining_workspace=None,
+            ),
+            clear=True,
         )
 
 

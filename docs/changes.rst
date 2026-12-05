@@ -13,6 +13,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 
+* Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
