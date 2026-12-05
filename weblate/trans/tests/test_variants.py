@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import Mock, patch
 
 from django.urls import reverse
 
@@ -49,6 +50,67 @@ class VariantTest(ViewTestCase):
 
     def test_edit_component_suffix(self) -> None:
         self.test_edit_component("Max")
+
+    def test_variant_regex_only_runs_in_bounded_engine(self) -> None:
+        self.add_variants()
+        # PostgreSQL does not accept Python named groups. Saving this regex
+        # must not send it to the database for matching.
+        self.component.variant_regex = r"(?P<variant>Min|Short)$"
+        self.component.save()
+        self.assertEqual(Variant.objects.count(), 1)
+        self.assertEqual(Variant.objects.get().unit_set.count(), 6)
+
+    def test_zero_width_variant_match(self) -> None:
+        self.add_variants()
+        self.component.variant_regex = r"(?=barMin)"
+        self.component.save()
+        variant = Variant.objects.get()
+        self.assertEqual(variant.key, "barMin")
+        self.assertEqual(variant.unit_set.count(), 2)
+
+    def test_variant_link_cleared_after_context_change(self) -> None:
+        self.add_variants()
+        self.component.variant_regex = "Min$"
+        self.component.save()
+        translation = self.component.source_translation
+        unit = translation.unit_set.get(context="barMin")
+        self.assertIsNotNone(unit.variant_id)
+        unit.trigger_update_variants = False
+        unit.context = "other"
+        unit.save(run_checks=False, sync_terminology=False)
+        unit.refresh_from_db()
+        self.assertIsNone(unit.variant_id)
+
+    def test_variant_link_cleared_after_bulk_context_change(self) -> None:
+        self.add_variants()
+        self.component.variant_regex = "Min$"
+        self.component.save()
+        unit = self.component.source_translation.unit_set.get(context="barMin")
+        self.assertIsNotNone(unit.variant_id)
+
+        # A repository update can change contexts without calling Unit.save().
+        type(unit).objects.filter(pk=unit.pk).update(context="other")
+        self.component.update_variants()
+
+        unit.refresh_from_db()
+        self.assertIsNone(unit.variant_id)
+
+    def test_variant_scan_timeout_keeps_existing_links(self) -> None:
+        self.add_variants()
+        self.component.variant_regex = "Min$"
+        self.component.save()
+        variant = Variant.objects.get()
+        linked_ids = set(variant.unit_set.values_list("pk", flat=True))
+        matcher = Mock()
+        matcher.search.side_effect = TimeoutError
+
+        with (
+            patch("weblate.trans.models.component.compile_regex", return_value=matcher),
+            patch("weblate.trans.models.component.report_error"),
+        ):
+            self.component.update_variants()
+
+        self.assertEqual(set(variant.unit_set.values_list("pk", flat=True)), linked_ids)
 
     def test_add_units_suffix(self) -> None:
         self.test_add_units("Max")

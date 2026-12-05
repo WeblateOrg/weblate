@@ -20,7 +20,7 @@ from dateutil.parser import ParserError
 from dateutil.parser import parse as dateutil_parse
 from django.core.exceptions import FieldDoesNotExist
 from django.db import transaction
-from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Value
+from django.db.models import Count, Exists, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.db.utils import DataError
 from django.http import Http404
@@ -956,10 +956,7 @@ class UnitTermExpr(BaseTermExpr):
         if text == "translation":
             return Q(state__gte=STATE_TRANSLATED)
         if text in {"variant", "shaping"}:
-            return Q(defined_variants__isnull=False) | (
-                ~Q(variant__variant_regex="")
-                & Q(context__regex=F("variant__variant_regex"))
-            )
+            return Q(defined_variants__isnull=False) | Q(variant__variant_regex__gt="")
         if text == "label":
             return Q(source_unit__labels__isnull=False)
         if text == "context":

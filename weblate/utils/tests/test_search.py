@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 from unittest.mock import patch
 
 from django.db import connection
-from django.db.models import Count, Exists, F, OuterRef, Q, Sum
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils.timezone import get_current_timezone
@@ -693,11 +693,7 @@ class UnitQueryParserTest(SearchTestCase):
         self.assert_query("has:translation", Q(state__gte=STATE_TRANSLATED))
         self.assert_related_query(
             "has:variant",
-            Q(defined_variants__isnull=False)
-            | (
-                ~Q(variant__variant_regex="")
-                & Q(context__regex=F("variant__variant_regex"))
-            ),
+            Q(defined_variants__isnull=False) | Q(variant__variant_regex__gt=""),
         )
         self.assert_related_query("has:label", Q(source_unit__labels__isnull=False))
         self.assert_query("has:context", ~Q(context=""))
