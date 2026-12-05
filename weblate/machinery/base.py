@@ -1526,6 +1526,19 @@ class BatchMachineTranslation(DocVersionsMixin):
 
         return salt, digest
 
+    @staticmethod
+    def _update_incomplete_marker(
+        result: UnitMemoryResultDict, plural_map: list[str], quality: list[int]
+    ) -> None:
+        incomplete = any(
+            bool(source_text) and (plural >= len(quality) or not quality[plural])
+            for plural, source_text in enumerate(plural_map)
+        )
+        if incomplete:
+            result["incomplete"] = True
+        elif plural_map:
+            result.pop("incomplete", None)
+
     def batch_translate(
         self,
         units: list[Unit] | UnitQuerySet,
@@ -1628,14 +1641,7 @@ class BatchMachineTranslation(DocVersionsMixin):
                     quality[plural] = item["quality"]
                     result_translations[plural] = item["text"]
                     origin[plural] = self
-            incomplete = any(
-                bool(source_text) and (plural >= len(quality) or not quality[plural])
-                for plural, source_text in enumerate(unit.plural_map)
-            )
-            if incomplete:
-                result["incomplete"] = True
-            else:
-                result.pop("incomplete", None)
+            self._update_incomplete_marker(result, unit.plural_map, quality)
 
     @cached_property
     def user(self):

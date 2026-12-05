@@ -50,7 +50,7 @@ from weblate.checks import flags as check_flags
 from weblate.checks import models as check_models
 from weblate.checks.utils import highlight_string
 from weblate.glossary.models import render_glossary_units_tsv
-from weblate.lang.models import Language
+from weblate.lang.models import Language, PluralMapper
 from weblate.machinery.alibaba import AlibabaTranslation
 from weblate.machinery.anthropic import AnthropicTranslation
 from weblate.machinery.apertium import ApertiumAPYTranslation
@@ -824,6 +824,56 @@ class MachineTranslationTest(BaseMachineTranslationTest):
         machine.batch_translate(units)
         self.assertEqual(units[0].machinery["translation"], ["Nazdar %s!"])
         self.assertEqual(units[1].machinery["translation"], ["Nazdar %d!"])
+
+    def test_unmapped_pass_preserves_incomplete_plural_marker(self) -> None:
+        unit = make_unit(code="cs", source=["One", "Other"])
+        first = self.get_machine()
+        second = self.get_machine()
+        plural_maps = [["One", "Other"], []]
+
+        def map_units(_mapper: PluralMapper, units: list[Unit], _other_units) -> None:
+            plural_map = plural_maps.pop(0)
+            for item in units:
+                item.plural_map = list(plural_map)
+
+        def translate_sources(
+            _machine: DummyTranslation,
+            _source_language: str,
+            _target_language: str,
+            sources: list[tuple[str, Unit | None]],
+            *_args,
+        ) -> list[list[dict[str, object]]]:
+            if not sources:
+                return []
+            self.assertEqual(len(sources), 2)
+            return [
+                [],
+                [
+                    {
+                        "text": "Translated other",
+                        "quality": 100,
+                        "service": "Dummy",
+                        "source": "Other",
+                    }
+                ],
+            ]
+
+        with (
+            patch.object(
+                PluralMapper, "map_units", autospec=True, side_effect=map_units
+            ),
+            patch.object(
+                DummyTranslation,
+                "_translate_sources",
+                autospec=True,
+                side_effect=translate_sources,
+            ),
+        ):
+            first.batch_translate([unit])
+            self.assertTrue(unit.machinery["incomplete"])
+            second.batch_translate([unit])
+
+        self.assertTrue(unit.machinery["incomplete"])
 
     def test_translate_skips_pending_cache_key_without_cache(self) -> None:
         machine_translation = self.get_machine()
