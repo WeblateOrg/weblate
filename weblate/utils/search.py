@@ -1000,6 +1000,9 @@ class UnitTermExpr(BaseTermExpr):
     def glossary_terms_query(self, terms: set[str], context: dict) -> Q:
         if not terms:
             return Q(source__isnull=True)
+        # Glossary terms become a PostgreSQL regex just like user-supplied
+        # regex searches. Charge that query to the same database budget.
+        activate_search_budget()
         template = r"[[:<:]]({})[[:>:]]"
         pattern = template.format("|".join(re_escape(term) for term in terms))
         return self.effective_source_query(

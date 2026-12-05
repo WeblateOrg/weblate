@@ -45,6 +45,10 @@ from weblate.utils.search import (
     parse_string,
     parser_to_query,
 )
+from weblate.utils.search_budget import (
+    SearchBudgetExceededError,
+    search_budget_session,
+)
 from weblate.utils.state import (
     FUZZY_STATES,
     STATE_APPROVED,
@@ -1517,6 +1521,17 @@ class SearchTest(ViewTestCase, SearchTestCase):
             exists=True,
             project=self.project,
         )
+
+    def test_glossary_search_uses_database_budget(self) -> None:
+        glossary = self.project.glossaries[0].translation_set.get(language_code="cs")
+        glossary.add_unit(None, "", "hello", "ahoj", author=self.user)
+
+        with search_budget_session() as budget:
+            query, _ = parse_query("has:glossary", project=self.project)
+            self.assertIsNotNone(budget.remaining_ms)
+            budget.remaining_ms = 0
+            with self.assertRaises(SearchBudgetExceededError):
+                Unit.objects.filter(query).exists()
 
 
 class SearchHighlightTest(SimpleTestCase):
