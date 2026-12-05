@@ -570,23 +570,23 @@ class LanguageQuerySet(models.QuerySet["Language", "Language"]):
     def get_by_code(
         self,
         code: str,
-        cache: dict[str, Language],
+        cache: dict[str, Language | str],
         langmap: dict[str, str] | None = None,
     ) -> Language:
         """
         Get language by code.
 
         Cached and aliases aware getter.
+
+        The cache comes from build_fuzzy_get_cache(), so that neither known
+        nor unknown codes query the database.
         """
-        if code in cache:
-            return cache[code]
         if langmap and code in langmap:
-            language = self.fuzzy_get_strict(code=langmap[code])
+            language = self.fuzzy_get_strict(code=langmap[code], cache=cache)
         else:
-            language = self.fuzzy_get_strict(code=code)
+            language = self.fuzzy_get_strict(code=code, cache=cache)
         if language is None:
             raise Language.DoesNotExist(code)
-        cache[code] = language
         return language
 
     def as_choices(self, use_code: bool = True, user: User | None = None):
