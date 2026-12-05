@@ -7417,6 +7417,25 @@ class VCSHgTest(VCSGitTest):
         status = self.repo.status()
         self.assertEqual(status, "")
 
+    def test_tracked_ignore_file_is_not_read(self) -> None:
+        ignore = Path(self.tempdir, ".hgignore")
+        with tempfile.TemporaryDirectory() as outside:
+            included = Path(outside, "included")
+            included.write_text("PRIVATE(\n", encoding="utf-8")
+            for directive in ("include", "subinclude"):
+                with self.subTest(directive=directive):
+                    ignore.write_text(f"{directive}:{included}\n", encoding="utf-8")
+                    self.assertEqual(self.repo.status(), "? .hgignore\n")
+                    self.assertTrue(self.repo.needs_commit())
+            ignore.unlink()
+            ignore.symlink_to(included)
+            self.assertEqual(self.repo.status(), "? .hgignore\n")
+
+        ignore.unlink()
+        ignore.write_text("syntax: glob\n*.orig\n", encoding="utf-8")
+        Path(self.tempdir, "README.md.orig").write_text("BACKUP\n", encoding="utf-8")
+        self.assertEqual(self.repo.status(), "? .hgignore\n? README.md.orig\n")
+
     def test_requirements_do_not_load_extensions(self) -> None:
         for filename in ("requires", "store/requires"):
             requires = Path(self.tempdir, ".hg", filename)
