@@ -2456,6 +2456,16 @@ a[rel~="ugc"]:not(.btn):focus {
 .unit-indicator {
   margin-inline-start: 0.25rem;
 }
+/* Sized like .zen-suggestions-indicator svg so icons line up with the count */
+.unit-indicator svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+/* Same as .list-group-item.check h5 > svg; the alert icon is colored by .red */
+.unit-indicator > svg {
+  fill: var(--wl-color-icon);
+}
 @media (min-width: 768px) {
   .unit-context-cell {
     min-width: 12rem;

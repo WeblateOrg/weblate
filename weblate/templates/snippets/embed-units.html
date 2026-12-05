@@ -143,7 +143,7 @@
             <span class="unit-indicator"
                   role="img"
                   aria-label="{{ comments_label|force_escape }}"
-                  title="{{ comments_label|force_escape }}">{% icon "comment.svg" %}{{ unit.unresolved_comments_count }}</span>
+                  title="{{ comments_label|force_escape }}">{% icon "comment.svg" %} {{ unit.unresolved_comments_count }}</span>
           {% endif %}
           {% if unit.failing_checks_count %}
             {% autoescape off %}
@@ -152,7 +152,7 @@
             <span class="unit-indicator"
                   role="img"
                   aria-label="{{ checks_label|force_escape }}"
-                  title="{{ checks_label|force_escape }}"><span class="red">{% icon "alert.svg" %}</span>{{ unit.failing_checks_count }}</span>
+                  title="{{ checks_label|force_escape }}"><span class="red">{% icon "alert.svg" %}</span> {{ unit.failing_checks_count }}</span>
           {% endif %}
         </td>
         {% if actions_template %}
