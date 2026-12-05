@@ -675,6 +675,21 @@ class ViewTest(LanguageScopedScreenshotMixin, FixtureTestCase):
         self.assertEqual(added_changes.count(), 1)
         self.assertEqual(added_changes[0].user, self.user)
 
+    def test_upload_source_requires_edit_permission(self) -> None:
+        self.make_language_scoped_user("en", "screenshot.add")
+        source = self.component.source_translation.unit_set.all()[0]
+
+        response = self.do_upload(source=source.pk)
+
+        self.assertContains(response, "Obrazek")
+        screenshot = Screenshot.objects.get()
+        self.assertEqual(screenshot.units.count(), 0)
+        self.assertFalse(
+            Change.objects.filter(
+                action=ActionEvents.SCREENSHOT_ADDED, screenshot=screenshot
+            ).exists()
+        )
+
     def test_upload_source_invalid(self) -> None:
         self.make_manager()
         response = self.do_upload(source="wrong")
