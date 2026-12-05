@@ -1385,6 +1385,32 @@ Tradução [Translation]">Translation</span> comment
             """,
         )
 
+    @patch("weblate.trans.formatting.MAX_GLOSSARY_HIGHLIGHT_COVERAGE", 16)
+    def test_overlapping_glossary_matches_do_not_expand_output(self) -> None:
+        value = "x" * 20
+        content = format_translation(
+            [value],
+            make_language("en"),
+            glossary=[
+                self.GlossaryTerm("x" * 10, "target", [(i, i + 10) for i in range(11)])
+            ],
+            whitespace=False,
+        )["items"][0]["content"]
+        self.assertNotIn("glossary-term", content)
+        self.assertEqual(content, value)
+
+    @patch("weblate.trans.formatting.MAX_GLOSSARY_TOOLTIP_SIZE", 100)
+    def test_repeated_long_glossary_tooltips_do_not_expand_output(self) -> None:
+        value = "x x"
+        content = format_translation(
+            [value],
+            make_language("en"),
+            glossary=[self.GlossaryTerm("x", "target" * 20, [(0, 1), (2, 3)])],
+            whitespace=False,
+        )["items"][0]["content"]
+        self.assertNotIn("glossary-term", content)
+        self.assertEqual(content, value)
+
     def test_search_inserted_diff_nesting(self) -> None:
         content = format_translation(
             ["Hello  world"],
