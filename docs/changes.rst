@@ -28,7 +28,7 @@ Weblate 2026.12.2
 * Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
 * Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
 * Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.
-
+* Bounded styled Android string extraction during Kotlin SDK publication.
 * Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
 
 * Refused to add a language when its path is already occupied by a template or another file.
