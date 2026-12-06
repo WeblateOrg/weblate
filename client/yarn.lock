@@ -2,46 +2,46 @@
 # yarn lockfile v1
 
 
-"@argos-ci/api-client@0.38.0":
-  version "0.38.0"
-  resolved "https://registry.yarnpkg.com/@argos-ci/api-client/-/api-client-0.38.0.tgz#c9b924675e15aa814d1598b677c6e55e6bddd381"
-  integrity sha512-7bRT3SpCQFMbcPSMxquOPj+tVvMGLoPcFAd2ZO/EEHY3FvJ2OIswvyhW+lRm1kzCoqNgDtPvL1M+uXAL9U+sgw==
+"@argos-ci/api-client@0.39.1":
+  version "0.39.1"
+  resolved "https://registry.yarnpkg.com/@argos-ci/api-client/-/api-client-0.39.1.tgz#04456bd0de25381407daecf8ccc088a3ee69fd43"
+  integrity sha512-BwWZdzllLAS0ssUpsDlRurMYUMShmz6Qx/eyru2XJDxad9hnMXX5BcospPACAfeGJAUc1v1pah70bc88A3vVhw==
   dependencies:
     debug "^4.4.3"
     openapi-fetch "^0.17.0"
-    p-retry "^8.0.1"
+    p-retry "^9.0.0"
 
-"@argos-ci/cli@6.16.2":
-  version "6.16.2"
-  resolved "https://registry.yarnpkg.com/@argos-ci/cli/-/cli-6.16.2.tgz#04802fa2d6026fc3250d13fd4e301e0dd1f898f0"
-  integrity sha512-8dYVpCErkNeUdd8EILDo61dh0/eq9ULAL9Y7qHR7rZYYVJ0AL9/kJYv20dSIiuDctLBwPoSOd6oDk/htHPQ+7A==
+"@argos-ci/cli@7.1.0":
+  version "7.1.0"
+  resolved "https://registry.yarnpkg.com/@argos-ci/cli/-/cli-7.1.0.tgz#983bf3caaba587ac3ffb798167be6e2315e9fe44"
+  integrity sha512-prFqaUszP2pbiqk6qPUH2uioNW/JKg2anDDNC8mWFlsvplibNtvKlMAuyozuMaT/+TLKueEo4jc8HmQ+JWBfUg==
   dependencies:
-    "@argos-ci/api-client" "0.38.0"
-    "@argos-ci/core" "6.11.0"
+    "@argos-ci/api-client" "0.39.1"
+    "@argos-ci/core" "7.1.0"
     "@vercel/detect-agent" "^1.2.7"
     commander "^15.1.0"
     open "^11.0.4"
-    ora "^9.4.1"
+    ora "^10.0.0"
 
-"@argos-ci/core@6.11.0":
-  version "6.11.0"
-  resolved "https://registry.yarnpkg.com/@argos-ci/core/-/core-6.11.0.tgz#04d0f4b0e81d55cd9f5e7a3c2193ec294c15cc45"
-  integrity sha512-lGcIzxmksjWZvCSYtiwCQblvNL85j/ujT4jVC8CAtVagMwFzkzI+50IJC6LhfuzBsEHapHL4+CTKLW3w5BExuA==
+"@argos-ci/core@7.1.0":
+  version "7.1.0"
+  resolved "https://registry.yarnpkg.com/@argos-ci/core/-/core-7.1.0.tgz#b5b8c03274be916ab7b6a435237c3cd14f5f8460"
+  integrity sha512-TPaahF1Ejf6HPJ4PrMQv0eUPerd5wUDWKYzJ4zudHw+XjVYewV7XmYCpcM46wCnUiWiUDyCr6ZISUfkitXTQDw==
   dependencies:
-    "@argos-ci/api-client" "0.38.0"
-    "@argos-ci/util" "4.4.0"
+    "@argos-ci/api-client" "0.39.1"
+    "@argos-ci/util" "5.0.0"
     convict "^6.2.5"
     debug "^4.4.3"
     fast-glob "^3.3.3"
     mime-types "^3.0.2"
-    p-retry "^8.0.1"
-    sharp "^0.35.5"
+    p-retry "^9.0.0"
+    sharp "^0.35.6"
     tmp "^0.2.7"
 
-"@argos-ci/util@4.4.0":
-  version "4.4.0"
-  resolved "https://registry.yarnpkg.com/@argos-ci/util/-/util-4.4.0.tgz#029efa9c97ceceb599bd2d1dd83df8b588d5c8e2"
-  integrity sha512-hRmaotRT3WOsQKzheSJXuRTxPhq+77EfXdqyNhw0mzqOU9YtWNcGqgfp55y97Gd7sMOTxHZI9my2IIMS9KLypA==
+"@argos-ci/util@5.0.0":
+  version "5.0.0"
+  resolved "https://registry.yarnpkg.com/@argos-ci/util/-/util-5.0.0.tgz#8633d6fb62680a03cf200f20a20ea622547e9e11"
+  integrity sha512-AuXRAd+26MQeSGbIrBaKXdgiV/LlSoVTeqk0OsWzPyWeo80X91oFAWXjdc2Nt9vniwkxfE5kbbSE4o6BhWYuuw==
 
 "@discoveryjs/json-ext@^1.1.0":
   version "1.1.0"
@@ -598,10 +598,15 @@ caniuse-lite@^1.0.30001826:
   resolved "https://registry.yarnpkg.com/caniuse-lite/-/caniuse-lite-1.0.30001829.tgz#27657d53df825b26b71196e8fca5a00dbccd09aa"
   integrity sha512-FeVvlaVr3r+cdHIYXyZhtVkqroSYjYaoNxItxQNjusurUE+IqODawDsbzk02HJgi2RdKiaGGFm+EKbXku+yITg==
 
-chalk@^5.3.0, chalk@^5.6.2:
+chalk@^5.3.0:
   version "5.6.2"
   resolved "https://registry.yarnpkg.com/chalk/-/chalk-5.6.2.tgz#b1238b6e23ea337af71c7f8a295db5af0c158aea"
   integrity sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA==
+
+chalk@^6.0.1:
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/chalk/-/chalk-6.0.1.tgz#077d4667ad6e608c9687782caed3d534d7f9abc3"
+  integrity sha512-/Ce6KNm3vIbWdMlNna6RVIZ/ICQxnJxCicet5LBKK9ZffBkqzDw0xh9EiKSljdRtiIQ1S1z4YgcscUUGzNCWrA==
 
 chrome-trace-event@^1.0.2:
   version "1.0.4"
@@ -615,7 +620,7 @@ cli-cursor@^5.0.0:
   dependencies:
     restore-cursor "^5.0.0"
 
-cli-spinners@^3.2.0:
+cli-spinners@^3.4.0:
   version "3.4.0"
   resolved "https://registry.yarnpkg.com/cli-spinners/-/cli-spinners-3.4.0.tgz#1f11f6d48c4e5bc6849fcb4efa0dc98f9e7299ea"
   integrity sha512-bXfOC4QcT1tKXGorxL3wbJm6XJPDqEnij2gQ2m7ESQuE+/z9YFIWnl/5RpTiKWbMq3EVKR4fRLJGn6DVfu0mpw==
@@ -847,7 +852,7 @@ is-interactive@^2.0.0:
   resolved "https://registry.yarnpkg.com/is-interactive/-/is-interactive-2.0.0.tgz#40c57614593826da1100ade6059778d597f16e90"
   integrity sha512-qP1vozQRI+BMOPcjFzrjXuQvdak2pHNUMZoeG2eRbiSqyvbEf/wQtEOTOX1guk6E3t36RkaqiSt8A/6YElNxLQ==
 
-is-network-error@^1.3.0:
+is-network-error@^1.3.2:
   version "1.3.2"
   resolved "https://registry.yarnpkg.com/is-network-error/-/is-network-error-1.3.2.tgz#9460bc30f8419a4bca77114f4de88a3ee5e0c519"
   integrity sha512-PhBY86zaxNZUuWP6h13Vu5oFe0XY6/UlKzQnYFELzGVHygP3MxmvTfYSG7GN3aIab/iWudSMgjSnG9Dq+nHrgA==
@@ -1031,26 +1036,26 @@ openapi-typescript-helpers@^0.1.0:
   resolved "https://registry.yarnpkg.com/openapi-typescript-helpers/-/openapi-typescript-helpers-0.1.0.tgz#2102a2ea1c473cb1cfe19f87c662ff053fbb1d70"
   integrity sha512-OKTGPthhivLw/fHz6c3OPtg72vi86qaMlqbJuVJ23qOvQ+53uw1n7HdmkJFibloF7QEjDrDkzJiOJuockM/ljw==
 
-ora@^9.4.1:
-  version "9.4.1"
-  resolved "https://registry.yarnpkg.com/ora/-/ora-9.4.1.tgz#ba7644f3c7c92a8f830fbc48ca770b9eaf4bc55c"
-  integrity sha512-6VlU9MLXbjVQD04AZCMX28hVtA5bUoadvUqO76MUCVA0ilwJbMiHsITRPfyVm6p/BC0Av/BXMujx39WCe1LEqw==
+ora@^10.0.0:
+  version "10.0.0"
+  resolved "https://registry.yarnpkg.com/ora/-/ora-10.0.0.tgz#eb3d13e363b4855972f1dd9e95bb553dbce5260e"
+  integrity sha512-jlxvSlLi1aKgPUnRf8NMjwyor1CM4K+faxuycHYTvygjjtkM596tQBXGEp/PQAVqzftrCBMRJlw6+RAJS5nOtQ==
   dependencies:
-    chalk "^5.6.2"
+    chalk "^6.0.1"
     cli-cursor "^5.0.0"
-    cli-spinners "^3.2.0"
+    cli-spinners "^3.4.0"
     is-interactive "^2.0.0"
     is-unicode-supported "^2.1.0"
     log-symbols "^7.0.1"
     stdin-discarder "^0.3.2"
-    string-width "^8.1.0"
+    string-width "^8.3.0"
 
-p-retry@^8.0.1:
-  version "8.0.1"
-  resolved "https://registry.yarnpkg.com/p-retry/-/p-retry-8.0.1.tgz#57c6d66995b0a9e9fe3aab9b574411717c56a242"
-  integrity sha512-NAigyu8hfvJe7MsS18mnc4is0MZtau3QMdBklaJKK23oBQb6occO3UPM3vHmTckW8KhfyjMZaUOqdTFEYliHgg==
+p-retry@^9.0.0:
+  version "9.0.0"
+  resolved "https://registry.yarnpkg.com/p-retry/-/p-retry-9.0.0.tgz#6b83e234cb777764a0190c489e0e23a45a8dfde7"
+  integrity sha512-HuEats8gYn/UUYa5uyveyQGv75mQmwdFtuMgnZlS12dj/7bdnJSO6keaTjgcZUhvkANTj5EO3lACUmV3xmgj0Q==
   dependencies:
-    is-network-error "^1.3.0"
+    is-network-error "^1.3.2"
 
 picocolors@^1.1.1:
   version "1.1.1"
@@ -1193,7 +1198,7 @@ shallow-clone@^3.0.0:
   dependencies:
     kind-of "^6.0.2"
 
-sharp@^0.35.5:
+sharp@^0.35.6:
   version "0.35.6"
   resolved "https://registry.yarnpkg.com/sharp/-/sharp-0.35.6.tgz#0080571eb0629b57928b41bc7c15b16c26694d0e"
   integrity sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA==
@@ -1286,7 +1291,7 @@ stdin-discarder@^0.3.2:
   resolved "https://registry.yarnpkg.com/stdin-discarder/-/stdin-discarder-0.3.2.tgz#998ab3b9a988661e6036a9bfdc96f43649e8e83e"
   integrity sha512-eCPu1qRxPVkl5605OTWF8Wz40b4Mf45NY5LQmVPQ599knfs5QhASUm9GbJ5BDMDOXgrnh0wyEdvzmL//YMlw0A==
 
-string-width@^8.1.0:
+string-width@^8.3.0:
   version "8.3.0"
   resolved "https://registry.yarnpkg.com/string-width/-/string-width-8.3.0.tgz#f1e85ca6d276ed9226c979c3651fb7abf548fbbe"
   integrity sha512-ZbmZM0JCihQN91dWnxoipT2KOEyHqEyfRXUyjuRhW8b/xnqPDoq4gWEVApTVa9db2wN8mmoikgFBbjh71+cGeQ==
