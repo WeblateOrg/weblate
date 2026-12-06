@@ -128,7 +128,7 @@ from weblate.trans.workspace_move import (
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.files import remove_tree
-from weblate.utils.forms import QueryField
+from weblate.utils.forms import AssetImageField, QueryField
 from weblate.utils.pii import mask_email
 from weblate.utils.search import MAX_SEARCH_QUERY_LENGTH
 from weblate.utils.site import get_site_url
@@ -4837,13 +4837,16 @@ class ScreenshotCreateSerializer(ScreenshotSerializer):
             "image",
         )
         extra_kwargs: ClassVar[dict[str, Any]] = {
-            "url": {"view_name": "api:screenshot-detail"}
+            "url": {"view_name": "api:screenshot-detail"},
+            "image": {"_DjangoImageField": AssetImageField},
         }
 
 
 @extend_schema_field(OpenApiTypes.BINARY)
 class ScreenshotImageUploadField(serializers.ImageField):
-    pass
+    def __init__(self, *args, **kwargs) -> None:
+        kwargs.setdefault("_DjangoImageField", AssetImageField)
+        super().__init__(*args, **kwargs)
 
 
 class ScreenshotFileSerializer(serializers.ModelSerializer[Screenshot]):
