@@ -635,6 +635,16 @@ def ensure_valid(
     # binding. This also covers non-partial registration and account workflows.
     current_user = user.pk if user and user.is_authenticated else None
 
+    if (
+        new_association
+        and registering_user is not None
+        and weblate_action == "activation"
+    ):
+        # A resumed pipeline restores its saved user, who may differ from the
+        # person opening the confirmation link.
+        request_user = strategy.request.user
+        current_user = request_user.pk if request_user.is_authenticated else None
+
     if current_user != registering_user:
         if registering_user is None:
             messages.warning(

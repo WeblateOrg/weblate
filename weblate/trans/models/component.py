@@ -231,7 +231,7 @@ from weblate.vcs.git import (
 )
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.vcs.params import VCS_PARAMS, CreateMergeRequest
-from weblate.vcs.ssh import add_host_key
+from weblate.vcs.ssh import add_host_key, has_host_key, resolve_ssh_connection
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Generator, Iterable
@@ -3186,21 +3186,47 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 return
             if target is None or target.scheme != "ssh":
                 return
+            if target.requires_pinning:
+                hostname, port, host_key_alias = target.hostname, target.port, None
+            else:
+                try:
+                    connection = resolve_ssh_connection(
+                        target.hostname, target.ssh_username, target.ssh_explicit_port
+                    )
+                except ValidationError as error:
+                    self.log_info(
+                        "could not resolve SSH host key destination: %s",
+                        "; ".join(error.messages),
+                        sensitive=True,
+                        public_message="could not resolve SSH host key destination",
+                    )
+                    return
+                hostname, port, host_key_alias = (
+                    connection.hostname,
+                    connection.port,
+                    connection.host_key_alias,
+                )
+            if has_host_key(hostname, port, host_key_alias):
+                self.log_info(
+                    "not adding SSH host key for already known host",
+                )
+                return
             self.log_info(
                 "adding SSH host key for %s:%s",
-                target.hostname,
-                target.port,
+                hostname,
+                port,
                 sensitive=True,
                 public_message="adding SSH host key",
             )
             add_host_key(
                 None,
-                target.hostname,
-                target.port,
+                hostname,
+                port,
                 restrict_private=target.requires_pinning,
                 validated_addresses=(
                     target.addresses if target.requires_pinning else None
                 ),
+                **({"host_key_alias": host_key_alias} if host_key_alias else {}),
             )
 
         add(self.repo)
@@ -7484,6 +7510,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 fail_message(gettext("Could not add new translation file."))
                 return None
 
+            # Never register an existing file as a new translation. It might be
+            # the monolingual template or an intermediate file at this path.
+            if os.path.lexists(fullname):
+                fail_message(gettext("Translation file already exists!"))
+                return None
+
             # Create or get translation object
             translation, created = self.translation_set.get_or_create(
                 language=language,
@@ -7499,31 +7531,25 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 Change.store_last_change(translation, None)
 
             # Create the file
-            if os.path.exists(fullname):
-                # Ignore request if file exists (possibly race condition as
-                # the processing of new language can take some time and user
-                # can submit again)
-                fail_message(gettext("Translation file already exists!"))
-            else:
-                file_format.add_language(
-                    fullname,
-                    language,
-                    base_filename,
-                    file_format_params=self.file_format_params,
+            file_format.add_language(
+                fullname,
+                language,
+                base_filename,
+                file_format_params=self.file_format_params,
+            )
+            if send_signal:
+                translation_post_add.send(
+                    sender=self.__class__, translation=translation
                 )
-                if send_signal:
-                    translation_post_add.send(
-                        sender=self.__class__, translation=translation
-                    )
-                translation.git_commit(
-                    request.user if request else None,
-                    request.user.get_author_name()
-                    if request
-                    else "Weblate <noreply@weblate.org>",
-                    template=self.effective_add_message,
-                    store_hash=False,
-                    log_author=request.user if request else None,
-                )
+            translation.git_commit(
+                request.user if request else None,
+                request.user.get_author_name()
+                if request
+                else "Weblate <noreply@weblate.org>",
+                template=self.effective_add_message,
+                store_hash=False,
+                log_author=request.user if request else None,
+            )
 
         # Trigger parsing of the newly added file
         if create_translations:

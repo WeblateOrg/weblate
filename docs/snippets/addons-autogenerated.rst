@@ -1554,6 +1554,7 @@ The template for new translations must use the ``django`` or ``djangojs``
 domain. Supported template names are :file:`django.pot`, :file:`djangojs.pot`,
 :file:`django.po`, and :file:`djangojs.po`. Weblate infers the source directory
 from the template path and skips repository locale directories while extracting.
+Newline characters in source paths are rejected before extraction.
 
 Use :guilabel:`Excluded source directories` to split translations across
 components. For example, exclude ``apps/crm`` from a component with the

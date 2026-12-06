@@ -411,6 +411,7 @@ class InitializeBackupTest(SimpleTestCase):
 
     def test_initialize_accepts_single_label_ssh_hostname(self) -> None:
         with (
+            patch("weblate.utils.backup.has_host_key", return_value=False),
             patch("weblate.utils.backup.add_host_key") as add_host_key,
             patch(
                 "weblate.utils.backup.run_borg", return_value=BorgResult(output="")
@@ -423,6 +424,16 @@ class InitializeBackupTest(SimpleTestCase):
             ["init", "--encryption", "repokey-blake2", "ssh://backup/path"],
             {"BORG_NEW_PASSPHRASE": "key"},
         )
+
+    def test_initialize_preserves_existing_host_key(self) -> None:
+        with (
+            patch("weblate.utils.backup.has_host_key", return_value=True),
+            patch("weblate.utils.backup.add_host_key") as add_host_key,
+            patch("weblate.utils.backup.run_borg", return_value=BorgResult(output="")),
+        ):
+            initialize("ssh://backup/path", "key")
+
+        add_host_key.assert_not_called()
 
 
 class BackupCommandTest(SimpleTestCase):

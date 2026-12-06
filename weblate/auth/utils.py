@@ -50,6 +50,7 @@ if TYPE_CHECKING:
 
 
 PROJECT_ADMIN_PERMISSIONS = frozenset({"project.edit", "project.permissions"})
+DISPLAY_NAME_STRIP = str.maketrans("", "", "<>\r\n")
 
 
 def active_user_blocks(user: User) -> QuerySet[UserBlock]:
@@ -365,17 +366,23 @@ def create_anonymous(model, group_model, update=True) -> None:
         user.set_unusable_password()
         user.save()
         user.groups.set(
-            group_model.objects.filter(name__in=("Guests", "Viewers")), clear=True
+            group_model.objects.filter(
+                name__in=("Guests", "Viewers"),
+                internal=True,
+                defining_project=None,
+                defining_workspace=None,
+            ),
+            clear=True,
         )
 
 
 def format_address(display_name: str, email: str) -> str:
     """Format e-mail address with display name."""
     # While Address does quote the name following RFC 5322,
-    # git still doesn't like <> being used in the string
+    # Git rejects angle brackets and line breaks in the author name.
     try:
         address = Address(
-            display_name=display_name.replace("<", "").replace(">", ""),
+            display_name=display_name.translate(DISPLAY_NAME_STRIP),
             addr_spec=email,
         )
     except HeaderDefect as error:
