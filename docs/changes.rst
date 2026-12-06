@@ -21,6 +21,8 @@ Weblate 2026.12.2
 
 * Checked screenshot image formats and dimensions before image decoders process uploads.
 
+* Rejected newline-containing source paths in the Django gettext add-on before extraction.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
