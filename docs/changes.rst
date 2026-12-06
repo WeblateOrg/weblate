@@ -48,6 +48,8 @@ Weblate 2026.12.2
 
 * Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
 
+* Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
+
 .. rubric:: Bug fixes
 
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
