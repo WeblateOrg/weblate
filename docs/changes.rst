@@ -13,6 +13,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Limited repeated updates of the same string during translation-file uploads.
 * Applied the search database time limit to :guilabel:`has:glossary` queries.
 * Avoided duplicate checks when a string has many recorded changes.
 * Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.

@@ -82,7 +82,7 @@ from weblate.trans.models.source import (
     source_project_gate,
 )
 from weblate.trans.models.suggestion import Suggestion, SuggestionAddResult
-from weblate.trans.models.unit import UNIT_METADATA_UPDATE_FIELDS, Unit
+from weblate.trans.models.unit import UNIT_METADATA_UPDATE_FIELDS, Unit, UnitQuerySet
 from weblate.trans.propagation import (
     propagation_filter,
     propagation_uses_custom_sources,
@@ -202,6 +202,35 @@ def read_stored_content(pounit: TranslationUnit) -> tuple[object, ...]:
     """Read stored content of a unit which might have been modified."""
     pounit.invalidate_all_caches()
     return pounit.get_stored_content()
+
+
+def _select_uploaded_merge_units(
+    unit_set: UnitQuerySet,
+    edits: list[tuple[int, tuple[bool, TranslationUnit]]],
+    *,
+    overwrite: bool,
+) -> tuple[list[Unit | None], dict[int, int]]:
+    """Choose one uploaded entry per stored string, favoring exact matches."""
+    matches: list[Unit | None] = []
+    selected: dict[int, tuple[int, bool]] = {}
+    for index, (_, uploaded) in edits:
+        try:
+            matched = unit_set.get_unit(uploaded)
+        except Unit.DoesNotExist:
+            matches.append(None)
+            continue
+        matches.append(matched)
+        exact = (
+            matched.source == uploaded.source and matched.context == uploaded.context
+        ) or getattr(uploaded, "import_id_hash", None) == matched.id_hash
+        previous = selected.get(matched.pk)
+        if (
+            previous is None
+            or (exact and not previous[1])
+            or (exact == previous[1] and overwrite)
+        ):
+            selected[matched.pk] = (index, exact)
+    return matches, {pk: index for pk, (index, _) in selected.items()}
 
 
 def normalize_translation_check_flags(check_flags: str, *, needs_readonly: bool) -> str:
@@ -2492,16 +2521,22 @@ class Translation(
             self.unit_set.prefetch_all_checks().prefetch_source().select_for_update()
         )
 
-        edits = enumerate(store2.iterate_merge(fuzzy))
+        edits = list(enumerate(store2.iterate_merge(fuzzy)))
+        matches, selected = _select_uploaded_merge_units(
+            unit_set, edits, overwrite=bool(conflicts)
+        )
+
         for batch in batched(edits, PROPAGATED_CHECK_REFRESH_BATCH_SIZE):
             with coalesce_pending_propagated_check_refreshes():
                 for index, (set_fuzzy, unit2) in batch:
                     if progress is not None and index % 100 == 0:
                         progress(index, total)
-                    try:
-                        unit = unit_set.get_unit(unit2)
-                    except Unit.DoesNotExist:
+                    unit = matches[index]
+                    if unit is None:
                         self.log_upload_not_found(not_found_log, unit2)
+                        continue
+                    if selected[unit.pk] != index:
+                        skipped += 1
                         continue
 
                     state = STATE_TRANSLATED
