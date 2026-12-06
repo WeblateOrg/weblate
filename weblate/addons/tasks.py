@@ -5,8 +5,13 @@
 from __future__ import annotations
 
 import contextlib
+import json
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import sys
+import time
 from datetime import timedelta
 from pathlib import Path
+from tempfile import TemporaryFile
 from typing import TYPE_CHECKING, cast
 
 import httpx2
@@ -18,8 +23,8 @@ from django.db.models import F, Q
 from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.timezone import now
-from lxml import html
 
+from weblate.addons.cdn_worker import OUTPUT_LIMIT
 from weblate.addons.events import (
     AddonActivityLogReason,
     AddonActivityLogStatus,
@@ -51,7 +56,18 @@ if TYPE_CHECKING:
     from weblate.addons.ai import AIEvaluationConfiguration
     from weblate.addons.consistency import LanguageConsistencyAddon
 
-IGNORED_TAGS = {"script", "style"}
+CDN_INPUT_LIMIT = 16 * 1024 * 1024
+CDN_MACOS_INPUT_LIMIT = 256 * 1024
+CDN_DOCUMENT_TIMEOUT = 20
+CDN_TOTAL_TIMEOUT = 60
+
+
+class CDNProcessingLimitError(Exception):
+    """CDN HTML processing exceeded a resource limit."""
+
+
+def cdn_input_limit() -> int:
+    return CDN_MACOS_INPUT_LIMIT if sys.platform == "darwin" else CDN_INPUT_LIMIT
 
 
 @app.task(trail=False, autoretry_for=(WeblateLockTimeoutError,), retry_backoff=60)
@@ -106,7 +122,11 @@ def read_component_file(component: Component, filename: str) -> str:
     repository = component.repository
     with repository.lock.read():
         resolved = repository.resolve_symlinks(filename)
-        return Path(repository.path, resolved).read_text(encoding="utf-8")
+        path = Path(repository.path, resolved)
+        if path.stat().st_size > cdn_input_limit():
+            msg = "HTML input exceeds the CDN processing limit"
+            raise CDNProcessingLimitError(msg)
+        return path.read_text(encoding="utf-8")
 
 
 def read_cdn_file(component: Component, filename: str) -> str:
@@ -116,9 +136,46 @@ def read_cdn_file(component: Component, filename: str) -> str:
     return fetch_restricted_asset_url(
         "get",
         filename,
+        max_response_size=min(settings.ALLOWED_ASSET_SIZE, cdn_input_limit()),
         allow_private_targets=not settings.ASSET_RESTRICT_PRIVATE,
         private_allowlist=settings.ASSET_PRIVATE_ALLOWLIST,
     ).text
+
+
+def extract_cdn_strings(content: str, css_selector: str, timeout: float) -> list[str]:
+    """Evaluate a selector outside the Celery worker with bounded resources."""
+    command = [sys.executable, "-I", str(Path(__file__).with_name("cdn_worker.py"))]
+    input_limit = cdn_input_limit()
+    if len(content) + len(css_selector) + 64 > input_limit:
+        msg = "HTML input exceeds the CDN processing limit"
+        raise CDNProcessingLimitError(msg)
+    payload = json.dumps(
+        {"content": content, "css_selector": css_selector}, ensure_ascii=False
+    ).encode()
+    if len(payload) > input_limit:
+        msg = "HTML input exceeds the CDN processing limit"
+        raise CDNProcessingLimitError(msg)
+    if timeout <= 0:
+        raise subprocess.TimeoutExpired(command, timeout)
+    with TemporaryFile() as output:
+        subprocess.run(
+            command,
+            input=payload,
+            stdout=output,
+            stderr=subprocess.DEVNULL,
+            env={"PYTHONUTF8": "1"},
+            check=True,
+            timeout=min(CDN_DOCUMENT_TIMEOUT, timeout),
+        )
+        output.seek(0)
+        result = output.read(OUTPUT_LIMIT + 1)
+    if len(result) > OUTPUT_LIMIT:
+        msg = "HTML extraction output exceeds the CDN processing limit"
+        raise CDNProcessingLimitError(msg)
+    response = json.loads(result)
+    if "error" in response:
+        raise CDNProcessingLimitError(response["error"])
+    return response["strings"]
 
 
 def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
@@ -127,6 +184,7 @@ def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
     # Text mapped to the file it was found in
     units: dict[str, str] = {}
     errors: list[dict[str, str]] = []
+    waited = 0.0
 
     for line, filename in enumerate(addon.configuration["files"].splitlines(), start=1):
         filename = filename.strip()
@@ -134,7 +192,13 @@ def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
         source_label = f"Remote source (line {line})" if remote else filename
         try:
             content = read_cdn_file(component, filename)
-        except (OSError, httpx2.HTTPError, ValidationError, ValueError) as error:
+        except (
+            OSError,
+            httpx2.HTTPError,
+            ValidationError,
+            ValueError,
+            CDNProcessingLimitError,
+        ) as error:
             errors.append(
                 {
                     "filename": source_label,
@@ -143,18 +207,31 @@ def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
             )
             continue
 
-        document = html.fromstring(content)
+        started = time.monotonic()
+        try:
+            strings = extract_cdn_strings(
+                content,
+                addon.configuration["css_selector"],
+                CDN_TOTAL_TIMEOUT - waited,
+            )
+        except (
+            OSError,
+            subprocess.SubprocessError,
+            CDNProcessingLimitError,
+            json.JSONDecodeError,
+        ):
+            errors.append(
+                {
+                    "filename": source_label,
+                    "error": "HTML processing failed or exceeded its resource limit",
+                }
+            )
+            continue
+        finally:
+            waited += time.monotonic() - started
 
-        for element in document.cssselect(addon.configuration["css_selector"]):
-            text = element.text
-            if (
-                len(element)  # has children
-                or element.tag in IGNORED_TAGS
-                or not text
-                or not text.strip()
-                or text in source_units
-                or text in units
-            ):
+        for text in strings:
+            if text in source_units or text in units:
                 continue
             units[text] = source_label
 

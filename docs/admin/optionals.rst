@@ -543,7 +543,8 @@ The following operations are subject to rate limiting:
 +------------------------------------+------------------------+------------------+------------------+----------------+
 
 Within each scope, the rate limiting is based on sessions when user is signed in
-and on IP address if not.
+and on IP address if not. The ``LOGIN`` scope is always based on IP address,
+because attempts can target any account.
 
 Strict enforcement across concurrent workers requires a cache backend with
 atomic increment and decrement operations. The standard :ref:`production-cache`
