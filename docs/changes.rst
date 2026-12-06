@@ -50,6 +50,8 @@ Weblate 2026.12.2
 
 * Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
 
+* Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
+
 .. rubric:: Bug fixes
 
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.

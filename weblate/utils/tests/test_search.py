@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 from unittest.mock import patch
 
 from django.db import connection
-from django.db.models import Count, Exists, F, OuterRef, Q, Sum
+from django.db.models import Exists, F, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils.timezone import get_current_timezone
@@ -1017,11 +1018,21 @@ class ScreenshotQueryParserTest(SearchTestCase):
         self.assert_query("has:path", ~Q(repository_filename=""))
 
     def test_strings_count(self) -> None:
-        annotation = {"strings": Count("units", distinct=True)}
-        self.assert_query("strings:2", Q(strings=2), expected_annotations=annotation)
-        self.assert_query(
-            "strings:>2", Q(strings__gt=2), expected_annotations=annotation
-        )
+        for text, expected in (
+            ("strings:2", Q(strings=2)),
+            ("strings:>2", Q(strings__gt=2)),
+        ):
+            filters, annotations = parse_query(text, parser=self.parser)
+            self.assertEqual(filters, expected)
+            self.assertEqual(set(annotations), {"strings"})
+            annotation = annotations["strings"]
+            self.assertIsInstance(annotation, Coalesce)
+            self.assertIsInstance(annotation.get_source_expressions()[0], Subquery)
+            self.assertFalse(
+                self.object_class.objects.annotate(**annotations)
+                .filter(filters)
+                .exists()
+            )
 
     def test_timestamp(self) -> None:
         self.assert_query(
