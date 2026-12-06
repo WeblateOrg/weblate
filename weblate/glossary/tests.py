@@ -41,6 +41,7 @@ from weblate.glossary.tasks import (
 )
 from weblate.lang.models import Language
 from weblate.machinery.llm import BaseLLMTranslation
+from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.base import AlertSeverity
 from weblate.trans.alerts.config import (
     GlossaryStringManagementDisabled,
@@ -1236,6 +1237,24 @@ class GlossaryTest(ReusableViewTestCase):
             source.unit_set.get(translation__language__code="it").explanation,
             "Italian explanation",
         )
+
+    def test_add_existing_tracks_shared_flags(self) -> None:
+        """Test extending flags of an existing source string is stored in history."""
+        self.do_add_unit(language="de")
+        source = self.glossary_component.source_translation.unit_set.get(
+            source="source"
+        )
+        german = source.unit_set.get(translation__language__code="de")
+        self.make_manager()
+        self.do_add_unit(language="it", read_only=1)
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "read-only")
+        for unit in (source, german):
+            change = unit.change_set.get(action=ActionEvents.EXTRA_FLAGS)
+            self.assertEqual(
+                (change.user, change.author, change.old, change.target),
+                (self.user, self.user, "", "read-only"),
+            )
 
     def test_add_terminology(self) -> None:
         start = Unit.objects.count()

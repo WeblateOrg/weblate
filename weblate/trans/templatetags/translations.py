@@ -71,6 +71,7 @@ from weblate.utils.hash import hash_to_checksum
 from weblate.utils.markdown import render_markdown
 from weblate.utils.messages import get_message_kind as get_message_kind_impl
 from weblate.utils.random import get_random_identifier
+from weblate.utils.render_engine import RenderSeries, render_series
 from weblate.utils.stats import (
     BaseStats,
     ProjectLanguage,
@@ -422,8 +423,7 @@ unit_state_class = register.simple_tag(unit_state_class)
 unit_state_title = register.simple_tag(unit_state_title)
 
 
-@register.simple_tag
-def get_location_links(user: User | None, unit):
+def get_location_links(user: User | None, unit, series: RenderSeries | None = None):
     """Generate links to source files where translation was used."""
     # Fallback to source unit if it has more information
     if not unit.location and unit.source_unit.location:
@@ -437,15 +437,37 @@ def get_location_links(user: User | None, unit):
     if unit.location.isdigit():
         return gettext("string ID %s") % unit.location
 
-    # Go through all locations separated by comma
-    return format_html_join(
-        mark_safe('\n<span class="divisor">•</span>\n'),
-        "{}",
-        (
-            (try_linkify_filename(location, filename, line, unit, user, "wrap-text"),)
-            for location, filename, line in unit.get_locations()
-        ),
-    )
+    # Go through all locations separated by comma. The link template is user
+    # configurable, so all renders share one budget and the remaining locations
+    # are not linked once it is used up.
+    with render_series(series) as shared:
+        return format_html_join(
+            mark_safe('\n<span class="divisor">•</span>\n'),
+            "{}",
+            (
+                (
+                    try_linkify_filename(
+                        location,
+                        filename,
+                        line,
+                        unit,
+                        None if shared.exhausted else user,
+                        "wrap-text",
+                    ),
+                )
+                for location, filename, line in unit.get_locations()
+            ),
+        )
+
+
+@register.simple_tag(takes_context=True, name="get_location_links")
+def get_template_location_links(context: Context, user: User | None, unit):
+    """Generate location links sharing a render budget within the template."""
+    # Pages such as Zen list many strings, bound them together.
+    render_context = context.render_context
+    if "location_links" not in render_context:
+        render_context["location_links"] = RenderSeries()
+    return get_location_links(user, unit, render_context["location_links"])
 
 
 @register.simple_tag(takes_context=True)

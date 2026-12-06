@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser
-from django.template import Context, Engine
+from django.template import Context, Engine, engines
 from django.template.loader import render_to_string
 from django.template.loader_tags import BlockNode
 from django.test import SimpleTestCase, TestCase
@@ -447,6 +447,34 @@ class LocationLinksTest(TestCase):
             </a>
             """,
         )
+
+    def test_locations_share_render_budget(self) -> None:
+        self.user.profile.editor_link = "editor://open/?file={{filename}}&line={{line}}"
+        self.unit.location = ",".join(f"foo.bar:{line}" for line in range(50))
+        template = engines["django"].from_string(
+            "{% load translations %}"
+            "{% get_location_links user unit %}|{% get_location_links user unit %}"
+        )
+        context = {"user": self.user, "unit": self.unit}
+
+        for content in template.render(context).split("|"):
+            self.assertEqual(content.count("<a "), 50)
+
+        with (
+            patch("weblate.utils.render_policy.WORK_LIMIT", 200),
+            patch("weblate.trans.models.component.log_handled_exception") as log,
+        ):
+            first, second = template.render(context).split("|")
+            # The budget is not carried over to another template
+            other = template.render(context)
+        # Links are rendered until the budget shared by the template is used up
+        self.assertIn('href="editor://open/?file=foo.bar&amp;line=0"', first)
+        self.assertLess(first.count("<a "), 50)
+        self.assertEqual(second.count("<a "), 0)
+        for content in (first, second):
+            self.assertEqual(content.count("foo.bar:"), 50)
+        self.assertEqual(other.split("|"), [first, second])
+        self.assertEqual(log.call_count, 2)
 
 
 class FormatTranslationTemplateTest(SimpleTestCase):
