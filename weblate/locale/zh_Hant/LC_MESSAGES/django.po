@@ -35,7 +35,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-11-29 03:06+0000\n"
+"PO-Revision-Date: 2026-12-04 17:39+0000\n"
 "Last-Translator: Lee Vincent <leevincent@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/"
 "projects/weblate/application/zh_Hant/>\n"
@@ -44,7 +44,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -668,16 +668,12 @@ msgid "Password configured."
 msgstr "密碼已設定。"
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "A workspace was created."
 msgid "Site-wide API token was created."
-msgstr "已建立工作空間。"
+msgstr "已建立全站 API 權杖。"
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "String was removed."
 msgid "Site-wide API token was removed."
-msgstr "移除了字串。"
+msgstr "已移除全站 API 權杖。"
 
 msgid ""
 "Reset your password to restore password access and review your account "
@@ -1461,7 +1457,7 @@ msgid "Password reset has been already completed."
 msgstr "密碼重設已經完成。"
 
 msgid "Request the export again after verification."
-msgstr ""
+msgstr "完成驗證後，請重新要求匯出。"
 
 #, python-format
 msgid " and %s more"
@@ -2710,7 +2706,7 @@ msgid "ITS rule file is too large."
 msgstr "ITS 規則檔案過大。"
 
 msgid "ITS rules must be encoded in UTF-8."
-msgstr ""
+msgstr "ITS 規則必須使用 UTF-8 編碼。"
 
 msgid "ITS rule file contains too many XPath expressions."
 msgstr "ITS 規則檔案包含太多 XPath 運算式。"
@@ -2916,6 +2912,8 @@ msgid ""
 "Site administrators can create site-wide tokens in the management interface. "
 "These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
 msgstr ""
+"網站管理員可以在管理介面建立全站權杖。這些權杖以 `wls_` 開頭，無法在 Hosted "
+"Weblate 上使用。"
 
 msgid "Successful response."
 msgstr "回應成功。"
@@ -3165,7 +3163,7 @@ msgid "This user can not be edited."
 msgstr "無法編輯此使用者。"
 
 msgid "Site-wide API tokens can only be changed from the management interface."
-msgstr ""
+msgstr "全站 API 權杖只能透過管理介面變更。"
 
 msgid "Expected an object."
 msgstr "預期為物件。"
@@ -3775,17 +3773,13 @@ msgstr ""
 "刪除這份組件清單前，請先從各團隊的指派項目中移除它。刪除某個團隊最後一份指派"
 "的組件清單，可能會擴大該團隊的存取範圍。"
 
-#, fuzzy
-#| msgid ""
-#| "Remove the component from its teams before deleting it. Deleting the last "
-#| "assigned component would expand the team's access."
 msgid ""
 "Remove the language from team member and invitation language limits before "
 "deleting it. Deleting the last language of a limit would expand the member's "
 "access."
 msgstr ""
-"刪除這個組件前，請先從各團隊的指派項目中移除它。刪除某個團隊最後一個指派的組"
-"件，會擴大該團隊的存取範圍。"
+"刪除這個語言前，請先從團隊成員與邀請的語言限制中移除它。若刪除限制中的最後一"
+"個語言，成員的存取範圍就會擴大。"
 
 msgid "Roles"
 msgstr "角色"
@@ -4137,7 +4131,7 @@ msgstr "自動化的巢狀層級過深。"
 
 #, python-format
 msgid "%(path)s: Lists cannot exceed %(count)d items."
-msgstr ""
+msgstr "%(path)s：清單不得超過 %(count)d 個項目。"
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr "自動化定義不可超過 64 KiB。"
@@ -5464,10 +5458,8 @@ msgstr "缺少下列 reStructuredText 標記：{}"
 msgid "The following reStructuredText markup is extra: {}"
 msgstr "多出下列 reStructuredText 標記：{}"
 
-#, fuzzy
-#| msgid "The text is too long to preview."
 msgid "The reStructuredText is too long to check."
-msgstr "文字太長，無法預覽。"
+msgstr "reStructuredText 內容太長，無法檢查。"
 
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText 語法錯誤"
@@ -6094,28 +6086,20 @@ msgstr ""
 msgid "Git export failed."
 msgstr "Git 匯出失敗。"
 
-#, fuzzy
-#| msgid "ITS rule file is too large."
 msgid "Git request body is too large."
-msgstr "ITS 規則檔案過大。"
+msgstr "Git 要求主體太大。"
 
-#, fuzzy
-#| msgid "Invalid request."
 msgid "Invalid compressed Git request."
-msgstr "無效請求。"
+msgstr "壓縮的 Git 要求無效。"
 
-#, fuzzy
-#| msgid "Search query is too complex."
 msgid "Git request is too complex."
-msgstr "搜尋查詢太複雜了。"
+msgstr "Git 要求過於複雜。"
 
 msgid "Unsupported Git service."
 msgstr "不支援的 Git 服務。"
 
-#, fuzzy
-#| msgid "Git export failed."
 msgid "Git export backend timed out."
-msgstr "Git 匯出失敗。"
+msgstr "Git 匯出後端逾時。"
 
 msgid "Glossaries"
 msgstr "詞彙表"
@@ -6784,13 +6768,11 @@ msgstr "指定自訂的系統類別 ID（而非通用 ID）來使用。"
 msgid "Enter a valid Azure region name."
 msgstr "請輸入有效的 Azure 區域名稱。"
 
-#, fuzzy
-#| msgid "Language-specific instructions must be a JSON object."
 msgid "Google service account credentials must be a JSON object."
-msgstr "特定語言指示必須是 JSON 物件。"
+msgstr "Google 服務帳號的憑證必須是 JSON 物件。"
 
 msgid "Google service account credentials have an invalid token URL."
-msgstr ""
+msgstr "Google 服務帳號憑證中的權杖網址無效。"
 
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
@@ -7876,19 +7858,13 @@ msgstr "請點選寄到您信箱的確認連結，開始使用帳號。"
 msgid "Please look into your spam folder if you cannot see it in your inbox."
 msgstr "若在收件匣找不到信件，請查看垃圾郵件資料夾。"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "If you receive a verification link, it will expire after %(count)s hour."
-#| msgid_plural ""
-#| "If you receive a verification link, it will expire after %(count)s hours."
+#, python-format
 msgid "If you receive a verification link, it is valid for up to %(duration)s."
-msgstr "若收到驗證連結，該連結會在 %(count)s 小時後失效。"
+msgstr "如果您收到驗證連結，連結最長可使用 %(duration)s。"
 
-#, fuzzy, python-format
-#| msgid "The confirmation link will expire after %(count)s hour."
-#| msgid_plural "The confirmation link will expire after %(count)s hours."
+#, python-format
 msgid "The confirmation link is valid for up to %(duration)s."
-msgstr "確認連結將在 %(count)s 小時後失效。"
+msgstr "確認連結最長可使用 %(duration)s。"
 
 msgid "Request a new confirmation link if it expires."
 msgstr "若確認連結已過期，請申請新的連結。"
@@ -8661,15 +8637,13 @@ msgstr "上次登入時間：%(date)s"
 msgid "Never signed-in"
 msgstr "從未登入"
 
-#, fuzzy, python-format
-#| msgid "Last sign-in on %(date)s"
+#, python-format
 msgid "Last activity on %(date)s"
-msgstr "上次登入時間：%(date)s"
+msgstr "上次活動：%(date)s"
 
-#, fuzzy, python-format
-#| msgid "Scheduled removal"
+#, python-format
 msgid "Scheduled for removal on %(date)s"
-msgstr "已安排移除"
+msgstr "預計於 %(date)s 移除"
 
 #, python-format
 msgid "Account expires on %(date)s"
@@ -11233,49 +11207,43 @@ msgstr "如果您未提出這項要求，可以忽略這封電子郵件。您的
 msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr "此電子郵件地址已連結至 %(site_title)s 的帳號"
 
-#, fuzzy, python-format
-#| msgid "Your account has been removed."
+#, python-format
 msgid "Your account at %(site_title)s has been removed due to inactivity."
-msgstr "您的帳號已被移除。"
+msgstr "您在 %(site_title)s 的帳號因長期未使用而遭移除。"
 
 #, python-format
 msgid ""
 "Your account at %(site_title)s has been inactive and is scheduled for "
 "removal on %(date)s."
-msgstr ""
+msgstr "您在 %(site_title)s 的帳號已一段時間未使用，預計於 %(date)s 移除。"
 
-#, fuzzy, python-format
-#| msgid "Finding for %(username)s"
+#, python-format
 msgid "View profile for %(username)s"
-msgstr "%(username)s 的安全問題"
+msgstr "檢視 %(username)s 的個人檔案"
 
 msgid ""
 "To keep your account, sign in or use your Weblate API token before that date."
-msgstr ""
+msgstr "若要保留帳號，請在該日期前登入或使用您的 Weblate API 權杖。"
 
 #, python-format
 msgid "Your inactive account %(username)s at %(site_title)s was removed"
-msgstr ""
+msgstr "您在 %(site_title)s 長期未使用的帳號 %(username)s 已移除"
 
-#, fuzzy, python-format
-#| msgid "Activity on your account at %(site_title)s"
+#, python-format
 msgid "Reminder to keep your account %(username)s at %(site_title)s"
-msgstr "您的 %(site_title)s 帳號活動"
+msgstr "提醒：請採取行動以保留您在 %(site_title)s 的帳號 %(username)s"
 
-#, fuzzy, python-format
-#| msgid "Your translation project is scheduled for removal"
+#, python-format
 msgid ""
 "Your inactive account %(username)s at %(site_title)s is scheduled for removal"
-msgstr "您的翻譯專案已安排移除"
+msgstr "您在 %(site_title)s 長期未使用的帳號 %(username)s 即將移除"
 
 msgid "View invitation"
 msgstr "查看邀請函"
 
-#, fuzzy, python-format
-#| msgid "The invitation will expire after %(count)s hour."
-#| msgid_plural "The invitation will expire after %(count)s hours."
+#, python-format
 msgid "The invitation expires after %(duration)s."
-msgstr "邀請函會在 %(count)s 小時後失效。"
+msgstr "邀請將在 %(duration)s 後到期。"
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -11583,29 +11551,21 @@ msgstr "沒有組件的專案"
 msgid "Congratulations, your setup seems to work."
 msgstr "恭喜，您的設定似乎可以運作。"
 
-#, fuzzy
-#| msgctxt "Automatic suggestion service configuration"
-#| msgid "API key"
 msgid "API tokens"
-msgstr "API 金鑰"
+msgstr "API 權杖"
 
-#, fuzzy
-#| msgid "Edit team membership for %(username)s"
 msgid "Edit team membership"
-msgstr "編輯 %(username)s 的團隊成員身分"
+msgstr "編輯所屬團隊"
 
-#, fuzzy, python-format
-#| msgid "This will delete the group <b>%(name)s</b>."
+#, python-format
 msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
-msgstr "這會刪除 <b>%(name)s</b> 群組。"
+msgstr "這會永久撤銷全站 API 權杖 <b>%(user)s</b>。"
 
 msgid "No site-wide API tokens yet."
-msgstr ""
+msgstr "目前還沒有全站 API 權杖。"
 
-#, fuzzy
-#| msgid "Manage site-wide add-ons"
 msgid "Create site-wide token"
-msgstr "管理網站端的附加元件"
+msgstr "建立全站權杖"
 
 msgid "Create"
 msgstr "建立"
@@ -12636,16 +12596,14 @@ msgstr "描述"
 msgid "Labeled source strings"
 msgstr "有標籤的來源字串"
 
-#, fuzzy, python-format
-#| msgid "This will delete the group <b>%(name)s</b>."
+#, python-format
 msgid "This will permanently delete the label “%(name)s”."
-msgstr "這會刪除 <b>%(name)s</b> 群組。"
+msgstr "這會永久刪除「%(name)s」標籤。"
 
-#, fuzzy, python-format
-#| msgid "A label was removed from a string."
+#, python-format
 msgid "The label will be removed from %(count)s string."
 msgid_plural "The label will be removed from %(count)s strings."
-msgstr[0] "已從字串移除標籤。"
+msgstr[0] "將從 %(count)s 個字串移除這個標籤。"
 
 msgid "Add label"
 msgstr "加入標籤"
@@ -12811,10 +12769,8 @@ msgstr ""
 "來源語言的螢幕擷圖會顯示在這則字串的所有翻譯中。其他螢幕擷圖只會顯示在對應的"
 "語言中。"
 
-#, fuzzy
-#| msgid "Image text"
 msgid "Image text match"
-msgstr "圖片文字"
+msgstr "圖片文字相符"
 
 msgid "Selected"
 msgstr "已選取"
@@ -12983,10 +12939,8 @@ msgid_plural ""
 "The translation was automatically locked due to the following alerts:"
 msgstr[0] "翻譯因為以下警告而自動鎖定："
 
-#, fuzzy
-#| msgid "Source locations"
 msgid "More actions"
-msgstr "來源位置"
+msgstr "更多操作"
 
 msgid "Clear filters"
 msgstr "清除篩選器"
@@ -13367,15 +13321,11 @@ msgstr "此翻譯已鎖定。"
 msgid "View full change"
 msgstr "查看完整變更"
 
-#, fuzzy
-#| msgid "View full change"
 msgid "View change"
-msgstr "查看完整變更"
+msgstr "查看變更"
 
-#, fuzzy
-#| msgid "Internal Weblate team"
 msgid "Open related item"
-msgstr "內部 Weblate 團隊"
+msgstr "開啟相關項目"
 
 msgid "Revert"
 msgstr "還原"
@@ -13850,10 +13800,8 @@ msgstr "接受並編輯"
 msgid "Accept all suggestions from %(username)s in %(translation)s"
 msgstr "接受 %(translation)s 中 %(username)s 提出的所有建議"
 
-#, fuzzy
-#| msgid "Rejection reason"
 msgid "Rejection reason (optional)"
-msgstr "拒絕原因"
+msgstr "拒絕原因 (選填)"
 
 msgid "Reject suggestion"
 msgstr "拒絕建議"
@@ -15049,29 +14997,17 @@ msgstr "由 Weblate %(version)s 在 %(server)s (%(domain)s) 上建立"
 msgid "Public access on import"
 msgstr "匯入後的公開存取"
 
-#, fuzzy
-#| msgid ""
-#| "If the selected workspace's billing plan requires public content, the "
-#| "project and the following restricted components will be publicly "
-#| "accessible after import:"
 msgid ""
 "If the selected workspace's billing plan requires public content, this "
 "project will be publicly accessible after import."
-msgstr ""
-"若所選工作空間的計費方案要求內容公開，匯入後，任何人都能存取這個專案及下列受"
-"限組件："
+msgstr "如果所選工作空間的計費方案要求內容公開，匯入後任何人都能存取這個專案。"
 
-#, fuzzy
-#| msgid ""
-#| "If the selected workspace's billing plan requires public content, the "
-#| "project and the following restricted components will be publicly "
-#| "accessible after import:"
 msgid ""
 "If the selected workspace's billing plan requires public content, the "
 "following restricted components will be publicly accessible after import:"
 msgstr ""
-"若所選工作空間的計費方案要求內容公開，匯入後，任何人都能存取這個專案及下列受"
-"限組件："
+"如果所選工作空間的計費方案要求內容公開，下列存取受限的組件在匯入後將開放所有"
+"人存取："
 
 msgid "Conflicting translation files"
 msgstr "發生衝突的翻譯檔案"
@@ -15161,15 +15097,11 @@ msgstr "加入這個字串的變體"
 msgid "Add alternative translation"
 msgstr "加入替用翻譯"
 
-#, fuzzy
-#| msgid "Select all strings on this page"
 msgid "Delete this string in this language"
-msgstr "選取此頁所有字串"
+msgstr "刪除這個語言中的此字串"
 
-#, fuzzy
-#| msgid "Translations of this string in the other languages"
 msgid "Delete this string in all languages"
-msgstr "此字串的其他語言翻譯"
+msgstr "從所有語言刪除此字串"
 
 msgid "Save and continue"
 msgstr "儲存並繼續"
@@ -15259,10 +15191,8 @@ msgstr "搜尋翻譯記憶"
 msgid "No matching machine translations found."
 msgstr "找不到相符的機器翻譯。"
 
-#, fuzzy
-#| msgid "Delete translation memory"
 msgid "Delete translation memory entry"
-msgstr "刪除翻譯記憶"
+msgstr "刪除翻譯記憶條目"
 
 msgid "Source:"
 msgstr "來源："
@@ -17019,10 +16949,8 @@ msgstr "已儲存的搜尋名稱重複。"
 msgid "Screenshot image is missing."
 msgstr "缺少螢幕擷圖。"
 
-#, fuzzy
-#| msgid "The report exceeds the 10 MiB limit."
 msgid "The project backup JSON exceeds the memory limit."
-msgstr "報告超過 10 MiB 的大小限制。"
+msgstr "專案備份的 JSON 超過記憶體上限。"
 
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr "修訂版本必須是完整的十六進位物件 ID。"
@@ -17129,16 +17057,13 @@ msgstr "請檢查目的端的語言定義和 SIMPLIFY_LANGUAGES 設定。"
 msgid "Imported authors"
 msgstr "匯入的作者"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "Restricted component %(component)s was restored as public because the "
-#| "target workspace's billing plan requires public content."
+#, python-format
 msgid ""
 "Project access changed from %(original)s to %(current)s because the target "
 "workspace's billing plan requires public content."
 msgstr ""
-"目標工作空間的計費方案要求內容公開，因此受限組件 %(component)s 已還原為公開組"
-"件。"
+"目標工作空間的計費方案要求內容公開，因此已將專案的存取設定從 %(original)s 改"
+"為 %(current)s。"
 
 #, python-format
 msgid ""
@@ -17174,12 +17099,9 @@ msgid ""
 "with the internal bot definition."
 msgstr "本機帳號與內建機器人的定義衝突，已略過 %(username)s 的作者署名。"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "A repository was skipped because one or more of its components are not "
-#| "accessible."
+#, python-format
 msgid "Team %(team)s was skipped because none of its components were restored."
-msgstr "由於儲存庫的一或多個組件無法存取，因此已略過該儲存庫。"
+msgstr "由於團隊 %(team)s 的組件全都沒有還原，因此已略過這個團隊。"
 
 #, python-format
 msgid ""
@@ -17211,16 +17133,14 @@ msgid ""
 "preview."
 msgstr "儲存庫的掃描順序和預覽中顯示的重複翻譯不一致。"
 
-#, fuzzy
-#| msgid "No Weblate GitHub app installation available."
 msgid "You cannot use GitHub App installations in this workspace."
-msgstr "沒有可用的 Weblate GitHub App 安裝項目。"
+msgstr "這個工作空間無法使用已安裝的 GitHub App。"
 
 msgid "The project repository directory already exists."
 msgstr "專案儲存庫目錄已存在。"
 
 msgid "The repositories in this backup changed after import was authorized."
-msgstr ""
+msgstr "這份備份中的儲存庫在匯入獲准後發生了變更。"
 
 msgid "Review the duplicate translations before importing."
 msgstr "匯入前請先檢閱重複的翻譯。"
@@ -18880,10 +18800,8 @@ msgstr "上層類別必須在同個專案中！"
 msgid "Parent category has to be different!"
 msgstr "上層類別必須不同！"
 
-#, fuzzy
-#| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this category is not valid."
-msgstr "此類別的儲存庫路徑已存在且不是空的。"
+msgstr "這個類別的儲存庫路徑無效。"
 
 msgid "Repository path for this category already exists and is not empty."
 msgstr "此類別的儲存庫路徑已存在且不是空的。"
@@ -19422,10 +19340,8 @@ msgstr "無效的 Weblate 專案連結，無法連到連結的儲存庫！"
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr "無效的 Weblate 專案連結，無法連到自身連結！"
 
-#, fuzzy
-#| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
-msgstr "此類別的儲存庫路徑已存在且不是空的。"
+msgstr "這個組件的儲存庫路徑無效。"
 
 msgid "The file mask did not match any files."
 msgstr "此檔案遮罩不符合任何檔案。"
@@ -19904,20 +19820,15 @@ msgstr "無法將上傳的檔案解析為 {file_format}：{error}"
 msgid "Suggestion uploads are limited to %d strings."
 msgstr "每次上傳的建議最多可包含 %d 個字串。"
 
-#, fuzzy, python-format
-#| msgid "Could not parse translation file: %s"
+#, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
-msgstr "無法解析翻譯檔案：%s"
+msgstr "無法新增 %(language)s 翻譯：%(reason)s"
 
-#, fuzzy
-#| msgid "Permission Denied"
 msgid "Permission denied."
-msgstr "取用遭拒"
+msgstr "權限不足。"
 
-#, fuzzy
-#| msgid "You do not have permission to edit these flags."
 msgid "You do not have permission to edit string flags."
-msgstr "您沒有編輯這些旗標的權限。"
+msgstr "您沒有編輯字串旗標的權限。"
 
 #, python-format
 msgid "Could not parse translation file: %s"
@@ -19966,7 +19877,7 @@ msgstr ""
 msgid ""
 "A glossary entry cannot be both untranslatable and forbidden in the same "
 "language."
-msgstr ""
+msgstr "在同一個語言中，詞彙表條目不能同時標為不可翻譯和禁用。"
 
 msgid "Unmark as untranslatable for all languages"
 msgstr "取消所有語言的不可翻譯標記"
@@ -19998,25 +19909,17 @@ msgstr "將所有語言標記為不可翻譯"
 msgid "Mark as read-only for all languages"
 msgstr "將所有語言標記為唯讀"
 
-#, fuzzy
-#| msgid "Mark as read-only for all languages"
 msgid "Mark as forbidden for all languages"
-msgstr "將所有語言標記為唯讀"
+msgstr "在所有語言中標為禁用"
 
-#, fuzzy
-#| msgid "This translation is forbidden."
 msgid "Mark this translation as forbidden"
-msgstr "此翻譯被禁止。"
+msgstr "將這個譯文標為禁用"
 
-#, fuzzy
-#| msgid "Unmark as read-only for all languages"
 msgid "Unmark as forbidden for all languages"
-msgstr "取消所有語言的唯讀標記"
+msgstr "在所有語言中取消禁用標記"
 
-#, fuzzy
-#| msgid "Unmark this translation as read-only"
 msgid "Unmark this translation as forbidden"
-msgstr "取消此翻譯的唯讀標記"
+msgstr "取消這個譯文的禁用標記"
 
 msgid "Mark as terminology for all languages"
 msgstr "將所有語言標記為術語"
@@ -20215,26 +20118,20 @@ msgstr "優先度: 低"
 msgid "Priority: Very low"
 msgstr "優先度: 非常低"
 
-#, fuzzy, python-format
-#| msgid "%(count)s hour ago"
-#| msgid_plural "%(count)s hours ago"
+#, python-format
 msgid "%(count)s hour"
 msgid_plural "%(count)s hours"
-msgstr[0] "%(count)s 小時前"
+msgstr[0] "%(count)s 小時"
 
-#, fuzzy, python-format
-#| msgid "%(count)s minute ago"
-#| msgid_plural "%(count)s minutes ago"
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
-msgstr[0] "%(count)s 分鐘前"
+msgstr[0] "%(count)s 分鐘"
 
-#, fuzzy, python-format
-#| msgid "%(count)s second ago"
-#| msgid_plural "%(count)s seconds ago"
+#, python-format
 msgid "%(count)s second"
 msgid_plural "%(count)s seconds"
-msgstr[0] "%(count)s 秒前"
+msgstr[0] "%(count)s 秒"
 
 msgid "Translated without any problems"
 msgstr "已翻譯，無問題"
@@ -21889,6 +21786,8 @@ msgid ""
 "The local repository directory already exists, but its Git history could not "
 "be read. Retry the operation or recover the checkout if the problem persists."
 msgstr ""
+"本機的儲存庫目錄已存在，但無法讀取 Git 歷程記錄。請重試；若問題持續，請復原儲"
+"存庫工作副本。"
 
 #, python-format
 msgid "%(detail)s"
@@ -21959,10 +21858,8 @@ msgstr "沒有可用的 Weblate GitHub App 安裝項目。"
 msgid "No Weblate GitHub app installation available for %(hostname)s"
 msgstr "在 %(hostname)s 找不到可用的 Weblate GitHub App 安裝項目"
 
-#, fuzzy
-#| msgid "This will push changes to the upstream Git repository."
 msgid "The Git push destination does not match the GitHub App repository."
-msgstr "這將把變更推送到上游 Git 儲存庫。"
+msgstr "Git 推送目的地與 GitHub App 的儲存庫不符。"
 
 #, python-format
 msgid "Could not obtain GitHub App access token: %(error)s"
@@ -22684,10 +22581,8 @@ msgstr "移轉預覽已過期。請重新開啟預覽再繼續。"
 msgid "Some components in this preview are no longer eligible for migration."
 msgstr "此預覽中的部分組件已不符合移轉資格。"
 
-#, fuzzy
-#| msgid "Please complete the registration to accept the invitation."
 msgid "Submit the registration again after verification."
-msgstr "要接受邀請，請先完成註冊。"
+msgstr "完成驗證後，請重新送出註冊資料。"
 
 msgid "Enter a valid GitHub App name and host."
 msgstr "請輸入有效的 GitHub App 名稱與主機名稱。"
@@ -22698,10 +22593,8 @@ msgid ""
 "before registering another one."
 msgstr "%(hostname)s 已註冊 Weblate GitHub App。請先移除，再註冊其他 App。"
 
-#, fuzzy
-#| msgid "Please complete the registration to accept the invitation."
 msgid "Start the registration again after verification."
-msgstr "要接受邀請，請先完成註冊。"
+msgstr "完成驗證後，請重新開始註冊。"
 
 msgid "GitHub did not return a valid registration code."
 msgstr "GitHub 未傳回有效的註冊碼。"
@@ -22724,12 +22617,12 @@ msgid "Weblate GitHub App credentials updated."
 msgstr "已更新 Weblate GitHub App 憑證。"
 
 msgid "The built-in Users team can act on public projects."
-msgstr ""
+msgstr "內建的 Users 團隊可在公開專案中執行操作。"
 
 msgid ""
 "The token is removed after the expiry, the same as deleting it from the "
 "management interface."
-msgstr ""
+msgstr "權杖到期後會移除，效果與從管理介面刪除相同。"
 
 msgid "Activation token"
 msgstr "啟用權杖"
@@ -22819,13 +22712,11 @@ msgid ""
 "Specify both column numbers, or leave both blank for automatic detection."
 msgstr "請填寫這兩個欄位的欄號，或將兩者都留白以自動偵測。"
 
-#, fuzzy
-#| msgid "At least one team is required for a project token."
 msgid "At least one team is required for a site-wide token."
-msgstr "專案權杖至少需要一個團隊。"
+msgstr "全站權杖必須至少隸屬一個團隊。"
 
 msgid "Submit the form again after verification."
-msgstr ""
+msgstr "完成驗證後，請重新送出表單。"
 
 msgid "Configuring"
 msgstr "設定中"
@@ -23149,19 +23040,13 @@ msgstr "已觸發備份程式"
 msgid "Could not dismiss the configuration error!"
 msgstr "無法關閉設定錯誤！"
 
-#, fuzzy
-#| msgid ""
-#| "The string you wanted to translate could not be identified. Please reopen "
-#| "it and try again."
 msgid ""
 "The API token was revoked, but the account could not be removed. Please try "
 "again."
-msgstr "無法識別您想要翻譯的字串。請重新開啟後再試一次。"
+msgstr "已撤銷 API 權杖，但無法移除帳號。請再試一次。"
 
-#, fuzzy
-#| msgid "Source has been removed."
 msgid "Site-wide API token has been removed."
-msgstr "來源已移除。"
+msgstr "已移除全站 API 權杖。"
 
 msgid "Workspace created."
 msgstr "工作空間已建立。"
