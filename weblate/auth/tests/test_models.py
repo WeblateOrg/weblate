@@ -1379,6 +1379,16 @@ class ModelTest(FixtureComponentTestCase):
         self.assertEqual(user.username, "test2")
         self.assertTrue(user.is_superuser)
 
+    def test_visible_name_crud(self) -> None:
+        for full_name in ("", ".", ", ,", " \t"):
+            self.assertEqual(
+                User(username="test", full_name=full_name).get_visible_name(), "test"
+            )
+        self.assertEqual(
+            User(username="test", full_name="Last, First").get_visible_name(),
+            "Last, First",
+        )
+
     def test_projects(self) -> None:
         public_project = Project.objects.create(
             slug="public", name="Public", access_control=Project.ACCESS_PUBLIC

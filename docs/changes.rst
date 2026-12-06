@@ -13,6 +13,24 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
+* Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
+* Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
+* Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
+* Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.
+
+* Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
+
+* Refused to add a language when its path is already occupied by a template or another file.
+
+* Checked screenshot image formats and dimensions before image decoders process uploads.
+
+* Rejected newline-containing source paths in the Django gettext add-on before extraction.
+
+* Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects.
+
+* Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
+
+* Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
 
 .. rubric:: Bug fixes
 

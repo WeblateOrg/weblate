@@ -59,6 +59,9 @@ from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 from weblate_schemas import validate_schema
 
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
+from weblate.addons.extractors.django.command import (
+    Command as WeblateDjangoMakemessagesCommand,
+)
 from weblate.addons.fedora_messaging import (
     FedoraMessagingConfigurationError,
     WeblateMessage,
@@ -1163,6 +1166,29 @@ class DjangoExtractPotFormTest(SimpleTestCase):
                 )
                 self.assertFalse(form.is_valid())
                 self.assertIn("excluded_source_directories", form.errors)
+
+    @override_settings(LOCALE_FILTER_FILES=False)
+    def test_rejects_newline_source_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "ordinary.py").write_text("", encoding="utf-8")
+            (source / "crafted\npath.py").write_text("", encoding="utf-8")
+            for exclusions in ([], [str(source / "excluded")]):
+                with self.subTest(exclusions=exclusions):
+                    command = WeblateDjangoMakemessagesCommand()
+                    command.source_prefix = "."
+                    command.excluded_directories = exclusions
+                    command.symlinks = False
+                    command.ignore_patterns = []
+                    command.extensions = {".py"}
+                    command.settings_available = False
+                    command.locale_paths = [directory]
+                    command.default_locale_path = directory
+                    command.verbosity = 0
+                    with self.assertRaisesRegex(
+                        CommandError, "Unsupported newline in source file path"
+                    ):
+                        command.find_files(directory)
 
 
 class XgettextExtractPotFormTest(SimpleTestCase):
@@ -9276,8 +9302,13 @@ class LanguageConsistencyTest(ComponentTestCase):
         addon_instance = Addon.objects.get(name="weblate.consistency.languages")
         new_lang = Language.objects.get(code="it")
 
-        # Remove "it" from comp_nested so we can verify it gets re-added
-        Translation.objects.filter(component=comp_nested, language=new_lang).delete()
+        # Remove both the translation and its file so language creation can
+        # legitimately re-add it. An occupied path must remain untouched.
+        nested_italian = Translation.objects.get(
+            component=comp_nested, language=new_lang
+        )
+        os.unlink(nested_italian.get_filename())
+        nested_italian.delete()
 
         outside_langs_before_post_add = set(
             Translation.objects.filter(component=outside_component).values_list(
