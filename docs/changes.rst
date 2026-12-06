@@ -48,6 +48,8 @@ Weblate 2026.12.2
 
 * Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
 
+* Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
+
 .. rubric:: Bug fixes
 
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
