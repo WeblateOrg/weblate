@@ -1437,6 +1437,11 @@ class BatchMachineTranslation(DocVersionsMixin):
         )
         raise MachineTranslationError(error_message) from exc
 
+    def should_cache_translation_result(
+        self, result: list[TranslationResultDict]
+    ) -> bool:
+        return True
+
     def _apply_downloaded_translations(
         self,
         plan: TranslationDownloadPlan,
@@ -1455,7 +1460,9 @@ class BatchMachineTranslation(DocVersionsMixin):
 
                 for item in partial:
                     item["original_source"] = original_source
-                if cache_key := plan.cache_keys[pending_key]:
+                if (
+                    cache_key := plan.cache_keys[pending_key]
+                ) and self.should_cache_translation_result(partial):
                     cache.set(cache_key, partial, self.cache_expiry)
                 if replacements or self.force_uncleanup:
                     self.uncleanup_results(replacements, partial, budget=budget)
@@ -1518,6 +1525,19 @@ class BatchMachineTranslation(DocVersionsMixin):
         digest = md5(payload.encode(), usedforsecurity=False).hexdigest()
 
         return salt, digest
+
+    @staticmethod
+    def _update_incomplete_marker(
+        result: UnitMemoryResultDict, plural_map: list[str], quality: list[int]
+    ) -> None:
+        incomplete = any(
+            bool(source_text) and (plural >= len(quality) or not quality[plural])
+            for plural, source_text in enumerate(plural_map)
+        )
+        if incomplete:
+            result["incomplete"] = True
+        elif plural_map:
+            result.pop("incomplete", None)
 
     def batch_translate(
         self,
@@ -1621,6 +1641,7 @@ class BatchMachineTranslation(DocVersionsMixin):
                     quality[plural] = item["quality"]
                     result_translations[plural] = item["text"]
                     origin[plural] = self
+            self._update_incomplete_marker(result, unit.plural_map, quality)
 
     @cached_property
     def user(self):
