@@ -23,6 +23,8 @@ Weblate 2026.12.2
 
 * Rejected newline-containing source paths in the Django gettext add-on before extraction.
 
+* Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
