@@ -51,7 +51,12 @@ from weblate.utils.files import (
 )
 from weblate.utils.lock import LockScope, WeblateLock
 from weblate.utils.outbound import get_environment_proxy
-from weblate.vcs.ssh import SSH_WRAPPER, add_host_key, resolve_ssh_connection
+from weblate.vcs.ssh import (
+    SSH_WRAPPER,
+    add_host_key,
+    has_host_key,
+    resolve_ssh_connection,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Iterator
@@ -895,6 +900,8 @@ def try_add_ssh_host_key(
     ):
         return False
     if target.requires_pinning:
+        if has_host_key(target.hostname, target.port):
+            return False
         add_host_key(
             None,
             target.hostname,
@@ -908,6 +915,10 @@ def try_add_ssh_host_key(
                 target.hostname, target.ssh_username, target.ssh_explicit_port
             )
         except ValidationError:
+            return False
+        if has_host_key(
+            connection.hostname, connection.port, connection.host_key_alias
+        ):
             return False
         add_host_key(
             None,

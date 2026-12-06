@@ -59,6 +59,9 @@ from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 from weblate_schemas import validate_schema
 
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
+from weblate.addons.extractors.django.command import (
+    Command as WeblateDjangoMakemessagesCommand,
+)
 from weblate.addons.fedora_messaging import (
     FedoraMessagingConfigurationError,
     WeblateMessage,
@@ -1163,6 +1166,29 @@ class DjangoExtractPotFormTest(SimpleTestCase):
                 )
                 self.assertFalse(form.is_valid())
                 self.assertIn("excluded_source_directories", form.errors)
+
+    @override_settings(LOCALE_FILTER_FILES=False)
+    def test_rejects_newline_source_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "ordinary.py").write_text("", encoding="utf-8")
+            (source / "crafted\npath.py").write_text("", encoding="utf-8")
+            for exclusions in ([], [str(source / "excluded")]):
+                with self.subTest(exclusions=exclusions):
+                    command = WeblateDjangoMakemessagesCommand()
+                    command.source_prefix = "."
+                    command.excluded_directories = exclusions
+                    command.symlinks = False
+                    command.ignore_patterns = []
+                    command.extensions = {".py"}
+                    command.settings_available = False
+                    command.locale_paths = [directory]
+                    command.default_locale_path = directory
+                    command.verbosity = 0
+                    with self.assertRaisesRegex(
+                        CommandError, "Unsupported newline in source file path"
+                    ):
+                        command.find_files(directory)
 
 
 class XgettextExtractPotFormTest(SimpleTestCase):
@@ -9276,8 +9302,13 @@ class LanguageConsistencyTest(ComponentTestCase):
         addon_instance = Addon.objects.get(name="weblate.consistency.languages")
         new_lang = Language.objects.get(code="it")
 
-        # Remove "it" from comp_nested so we can verify it gets re-added
-        Translation.objects.filter(component=comp_nested, language=new_lang).delete()
+        # Remove both the translation and its file so language creation can
+        # legitimately re-add it. An occupied path must remain untouched.
+        nested_italian = Translation.objects.get(
+            component=comp_nested, language=new_lang
+        )
+        os.unlink(nested_italian.get_filename())
+        nested_italian.delete()
 
         outside_langs_before_post_add = set(
             Translation.objects.filter(component=outside_component).values_list(
@@ -9683,6 +9714,29 @@ class GitSquashAddonTest(ViewTestCase):
 
     def test_multiple_authors_on_same_file(self) -> None:
         self.test_squash("author", 3, repeated=True)
+
+    def test_author_revert(self, *, partial: bool = False) -> None:
+        self.create("author")
+        repository = self.component.repository
+        self.change_unit("Nazdar svete!\n")
+        self.component.commit_pending("test", self.user)
+        self.change_unit("Ahoj svete!\n", user=self.anotheruser)
+        self.component.commit_pending("test", self.anotheruser)
+        # Restore the translation changed by anotheruser
+        self.change_unit("Nazdar svete!\n")
+        if partial:
+            self.change_unit("Diky za pouziti Weblate.", "Thank you for using Weblate.")
+        self.component.commit_pending("test", self.user)
+        # The restoring commit can not be squashed with the first one
+        self.assertEqual(repository.count_outgoing(), 3)
+        content = repository.get_file("po/cs.po", repository.last_revision)
+        self.assertIn("Nazdar svete!", content)
+        self.assertNotIn("Ahoj svete!", content)
+        if partial:
+            self.assertIn("Diky za pouziti Weblate.", content)
+
+    def test_author_partial_revert(self) -> None:
+        self.test_author_revert(partial=True)
 
     def test_commit_message(self) -> None:
         commit_message = "Squashed commit message"
@@ -13170,6 +13224,27 @@ class WebhookDeliveryTest(SimpleTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.enterContext(mock_dns("example.com"))
+
+    @http_mock.activate
+    def test_response_charset(self) -> None:
+        storage = MagicMock()
+        storage.configuration = {"webhook_url": "https://example.com/webhooks"}
+        for content_type, body, expected in (
+            ("text/plain; charset=punycode", b"9" * 1024, "9" * 1024),
+            ("text/plain; charset=iso-8859-2", "čaj".encode("iso-8859-2"), "čaj"),
+        ):
+            with self.subTest(content_type=content_type):
+                http_mock.reset()
+                http_mock.register(
+                    "POST",
+                    storage.configuration["webhook_url"],
+                    content=body,
+                    headers={"Content-Type": content_type},
+                )
+                result = WebhookAddon(storage).send_message(
+                    MagicMock(spec=Change), {}, {}
+                )
+                self.assertEqual(result["content"], expected)
 
     def test_transport_errors(self) -> None:
         storage = MagicMock()
