@@ -48,6 +48,7 @@ Weblate 2026.12.2
 
 .. rubric:: Bug fixes
 
+* Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
 
 .. rubric:: Compatibility
