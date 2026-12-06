@@ -395,6 +395,7 @@ linkcheck_ignore = [
     "https://docs.oasis-open.org/",
     "https://digital-strategy.ec.europa.eu/",
     "https://wiki.apertium.org/",
+    "https://www.pylint.org/",
     # Responds with HTTP 418 I'm a teapot
     "https://www.freedesktop.org/",
 ]

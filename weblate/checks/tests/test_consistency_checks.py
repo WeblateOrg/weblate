@@ -140,6 +140,19 @@ class TranslatedCheckTest(FixtureTestCase):
         self.edit_unit("Hello, world!\n", "")
         self.assertTrue(self.run_check())
 
+    def test_check_component_reports_unit_once(self) -> None:
+        self.edit_unit("Hello, world!\n", "One\n")
+        self.edit_unit("Hello, world!\n", "Two\n")
+        self.edit_unit("Hello, world!\n", "")
+        unit = self.get_unit()
+
+        matching = [
+            checked.pk
+            for checked in self.check.check_component(self.component)
+            if checked.pk == unit.pk
+        ]
+        self.assertEqual(matching, [unit.pk])
+
     def test_source_change(self) -> None:
         self.edit_unit("Hello, world!\n", "Nazdar svete!\n")
         self.edit_unit("Hello, world!\n", "")
