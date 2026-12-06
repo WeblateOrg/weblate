@@ -64,6 +64,12 @@ class FormatAddressTestCase(SimpleTestCase):
             format_address("<a>", "noreply@example.com"), "a <noreply@example.com>"
         )
 
+    def test_line_break(self) -> None:
+        self.assertEqual(
+            format_address("a\r\nb", "noreply@example.com"),
+            "ab <noreply@example.com>",
+        )
+
     def test_value_error(self) -> None:
         with self.assertRaises(ValueError):
             format_address("x", ".@example.com")

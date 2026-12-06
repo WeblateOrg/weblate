@@ -133,14 +133,12 @@ def parse_workflow(value: object) -> dict[str, Any]:
             raise ValidationError(gettext("YAML aliases and tags are not supported."))
         result = yaml.load(text)
         # Enforce JSON types, reject timestamps, recursive input and non-string keys.
-        nodes = list(walk(result))
-        if any(not isinstance(key, str) for _, node in nodes for key in node):
+        if any(not isinstance(key, str) for _, node in walk(result) for key in node):
             raise ValidationError(gettext("Automation keys must be strings."))
         validate_workflow_size(result)
     except (YAMLError, ValueError, TypeError, RecursionError) as error:
         raise ValidationError(gettext("Invalid automation YAML or JSON.")) from error
     result = cast("dict[str, Any]", normalize_change_events(result))
-    nodes = list(walk(result))
     validate_workflow_size(result)
     validation_error = next(WorkflowValidator(SCHEMA).iter_errors(result), None)
     if validation_error is not None:
@@ -151,6 +149,8 @@ def parse_workflow(value: object) -> dict[str, Any]:
             gettext("%(path)s: %(error)s")
             % {"path": path, "error": validation_error.message[:1024]}
         )
+    # Schema validation rejects unknown keys before paths containing them are retained.
+    nodes = list(walk(result))
     count = sum(
         "condition" in node
         or any(key in node for key in ("action", "choose", "sequence"))

@@ -16,7 +16,12 @@ from django.urls import reverse
 
 from weblate.addons.generate import PrefillAddon, PseudolocaleAddon
 from weblate.automation.operations import get_operation, validate_result
-from weblate.trans.bulk import BulkUnitEdit, bulk_perform
+from weblate.trans.bulk import (
+    BulkReplacement,
+    BulkUnitEdit,
+    bulk_perform,
+    get_bulk_target,
+)
 from weblate.trans.models import Change, Component, Suggestion, Unit
 from weblate.trans.source_edit import edit_source
 from weblate.trans.tests.test_views import ViewTestCase
@@ -294,6 +299,60 @@ class TranslateTextLengthTest(ViewTestCase):
         # Autofixes add the trailing newline of the source strings
         self.assertEqual(short.target, "zz\n")
         self.assertEqual(long.target, f"{replacement}\n")
+
+    def test_bulk_literal_skips_oversized_stored_alternative(self) -> None:
+        unit = self.get_unit(LINKED_SOURCE)
+        oversized = "B" * (get_translation_text_max_length(unit) + 1)
+        Unit.objects.filter(pk=unit.pk).update(
+            target=join_plural(["z", oversized]), state=STATE_TRANSLATED
+        )
+        too_long: set[int] = set()
+        with patch.object(Component, "is_multivalue", True):
+            updated = self.bulk_replace([unit], oversized, too_long)
+
+        self.assertEqual(updated, 0)
+        self.assertEqual(too_long, {unit.pk})
+        unit.refresh_from_db()
+        with patch.object(Component, "is_multivalue", True):
+            self.assertEqual(unit.get_target_plurals(), ["z", oversized])
+
+    def test_bulk_literal_rejects_aggregate_before_replacement(self) -> None:
+        unit = self.get_unit(LINKED_SOURCE)
+        Unit.objects.filter(pk=unit.pk).update(
+            target=join_plural(["a" * 9000] * 6), state=STATE_TRANSLATED
+        )
+        unit.refresh_from_db()
+        replacement = BulkReplacement("a", "aa")
+        with (
+            patch.object(Component, "is_multivalue", True),
+            patch.object(
+                BulkReplacement,
+                "replace",
+                side_effect=AssertionError(
+                    "replacement allocated before aggregate guard"
+                ),
+            ),
+        ):
+            target, state, too_long = get_bulk_target(unit, -1, replacement)
+        self.assertTrue(too_long)
+        self.assertEqual(target, ["a" * 9000] * 6)
+        self.assertEqual(state, unit.state)
+
+    def test_bulk_literal_can_remove_excess_stored_alternatives(self) -> None:
+        unit = self.get_unit(LINKED_SOURCE)
+        stored = ["delete"] * (MAX_TRANSLATION_ALTERNATIVES + 1) + ["keep"]
+        Unit.objects.filter(pk=unit.pk).update(
+            target=join_plural(stored), state=STATE_TRANSLATED
+        )
+        unit.refresh_from_db()
+
+        with patch.object(Component, "is_multivalue", True):
+            target, _state, too_long = get_bulk_target(
+                unit, -1, BulkReplacement("delete", "")
+            )
+
+        self.assertFalse(too_long)
+        self.assertEqual(target, ["keep"])
 
     def test_bulk_clear_oversized_alternatives(self) -> None:
         unit = self.get_unit(SOURCE)

@@ -464,6 +464,14 @@ AUDIT_WARNING = {
     "superuser-revoked",
     "twofactor-failed",
 }
+# Credential checks record the presenting client's address even when the
+# session belongs to another account.
+AUDIT_AUTHENTICATION_ACTIVITY = {
+    "failed-auth",
+    "login",
+    "twofactor-failed",
+    "twofactor-login",
+}
 # Authenticated requests can also target another account during authentication
 # collisions. Only infer the actor for administrative account changes.
 AUDIT_ACTOR_ACTIVITY = {
@@ -616,9 +624,10 @@ class AuditLogManager(models.Manager):
             params.setdefault("username", actor.username)
         address: str | None = None
         user_agent: str = ""
-        # Log only address for own actions (unauthenticated or when the request user matches audit user)
+        # Record the client address for own actions and authentication attempts.
         if request and (
-            not hasattr(request, "user")
+            activity in AUDIT_AUTHENTICATION_ACTIVITY
+            or not hasattr(request, "user")
             or not request.user
             or not request.user.is_authenticated
             or request.user == user
