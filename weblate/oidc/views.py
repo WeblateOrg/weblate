@@ -13,7 +13,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponseRedirect, QueryDict
+from django.http import HttpResponseRedirect, JsonResponse, QueryDict
 from django.utils.decorators import method_decorator
 from django.utils.http import MAX_URL_REDIRECT_LENGTH
 from django.views.decorators.cache import never_cache
@@ -23,6 +23,7 @@ from oauth2_provider.settings import oauth2_settings
 from oauth2_provider.views import (
     AuthorizationView,
     ConnectDiscoveryInfoView,
+    TokenView,
 )
 from oauthlib.openid.connect.core.exceptions import LoginRequired
 
@@ -45,6 +46,23 @@ if TYPE_CHECKING:
     from oauth2_provider.models import Application
 
     from weblate.auth.models import AuthenticatedHttpRequest
+
+
+class WeblateTokenView(TokenView):
+    """Reject unsupported grants before oauthlib can inspect user credentials."""
+
+    def post(
+        self, request: HttpRequest, *args: object, **kwargs: object
+    ) -> HttpResponse:
+        grant_type = request.POST.get("grant_type")
+        if not grant_type:
+            return JsonResponse({"error": "invalid_request"}, status=400)
+        if grant_type not in {
+            "authorization_code",
+            "refresh_token",
+        }:
+            return JsonResponse({"error": "unsupported_grant_type"}, status=400)
+        return super().post(request, *args, **kwargs)
 
 
 @method_decorator(never_cache, name="dispatch")

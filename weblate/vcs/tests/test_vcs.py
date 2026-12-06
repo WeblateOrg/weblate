@@ -67,6 +67,7 @@ from weblate.vcs.base import (
     is_ssh_host_key_verification_error,
     parse_commit_date,
     should_auto_add_ssh_host_key,
+    try_add_ssh_host_key,
 )
 from weblate.vcs.git import (
     GIT_UPLOAD_PACK_MEDIA_TYPE,
@@ -1991,6 +1992,22 @@ class GitBranchValidationTest(SimpleTestCase):
 
 
 class RepositoryHostKeyErrorTest(SimpleTestCase):
+    def test_forged_unknown_host_error_does_not_rescan_pinned_host(self) -> None:
+        target = SimpleNamespace(
+            scheme="ssh",
+            hostname="pinned.example",
+            port=22,
+            requires_pinning=True,
+            addresses=("192.0.2.1",),
+        )
+        error = RepositoryError(1, "Host key verification failed.")
+        with (
+            patch("weblate.vcs.base.has_host_key", return_value=True),
+            patch("weblate.vcs.base.add_host_key") as scan_host_key,
+        ):
+            self.assertFalse(try_add_ssh_host_key(target, error))  # type: ignore[arg-type]
+        scan_host_key.assert_not_called()
+
     def test_changed_host_key_is_not_tofu_retry(self) -> None:
         errormessage = (
             "WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\n"

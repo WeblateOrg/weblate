@@ -49,6 +49,7 @@ from django.test.utils import CaptureQueriesContext, modify_settings, override_s
 from django.urls import Resolver404, resolve, reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from drf_spectacular.validation import validate_schema
+from PIL import Image
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.request import Request
 from rest_framework.test import APIClient, APIRequestFactory, APITestCase
@@ -22667,6 +22668,41 @@ class ScreenshotAPITest(APIBaseTest):
 
     def test_upload_invalid(self) -> None:
         self.test_upload(True, 400, TEST_PO)
+
+    def test_unsupported_image_plugin_is_not_opened(self) -> None:
+        self.authenticate(True)
+        ico = BytesIO()
+        Image.new("RGBA", (16, 16)).save(ico, format="ICO")
+        image_bytes = ico.getvalue()
+        screenshot = Screenshot.objects.get()
+        original_image = screenshot.image.name
+        requests = (
+            (
+                reverse("api:screenshot-file", kwargs={"pk": screenshot.pk}),
+                {"image": SimpleUploadedFile("screenshot.png", image_bytes)},
+            ),
+            (
+                reverse("api:screenshot-list"),
+                {
+                    "name": "Unsupported image",
+                    "project_slug": self.project.slug,
+                    "component_slug": self.component.slug,
+                    "language_code": "en",
+                    "image": SimpleUploadedFile("screenshot.png", image_bytes),
+                },
+            ),
+        )
+        for url, data in requests:
+            with (
+                self.subTest(url=url),
+                patch("PIL.IcoImagePlugin.IcoImageFile._open") as open_ico,
+            ):
+                response = self.client.post(url, data)
+                self.assertEqual(response.status_code, 400)
+                open_ico.assert_not_called()
+        screenshot.refresh_from_db()
+        self.assertEqual(screenshot.image.name, original_image)
+        self.assertEqual(Screenshot.objects.count(), 1)
 
     def test_upload_invalid_extension(self) -> None:
         self.authenticate(True)
