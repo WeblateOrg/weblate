@@ -23,7 +23,6 @@ from django.core import signing
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db.models import Count, Q
-from django.forms import model_to_dict
 from django.forms.utils import from_current_timezone
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -60,6 +59,7 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.backups import ProjectBackup, format_backup_error
 from weblate.trans.bulk import BulkReplacement
 from weblate.trans.component_creation import (
+    build_branch_component,
     changes_component_sensitive_access,
     get_accessible_repository_link,
     get_component_branches,
@@ -3329,14 +3329,13 @@ class ComponentBranchForm(ComponentSelectForm):
         component = data.get("component")
         if not component or any(field not in data for field in form_fields):
             return
-        kwargs = model_to_dict(component, exclude=["id", "links"])
-        # We need an object, not integer here
-        kwargs["source_language"] = component.source_language
-        kwargs["project"] = component.project
-        kwargs["category"] = component.category
-        for field in form_fields:
-            kwargs[field] = data[field]
-        self.instance = Component(**kwargs)
+        self.instance = build_branch_component(
+            component,
+            branch=data["branch"],
+            name=data["name"],
+            slug=data["slug"],
+            locked=component.locked,
+        )
         try:
             self.instance.full_clean()
         except ValidationError as error:
