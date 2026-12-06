@@ -4895,13 +4895,13 @@ class ComponentHostKeyHandlingTest(SimpleTestCase):
             push="",
             log_info=Mock(),
         )
-        connection = SimpleNamespace(
+        connection_mock = SimpleNamespace(
             hostname="real.example", port=2222, host_key_alias="host-key-alias"
         )
         with (
             patch(
                 "weblate.trans.models.component.resolve_ssh_connection",
-                return_value=connection,
+                return_value=connection_mock,
             ),
             patch(
                 "weblate.trans.models.component.has_host_key", return_value=False
