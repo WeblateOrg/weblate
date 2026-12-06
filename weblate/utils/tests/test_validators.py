@@ -1022,6 +1022,27 @@ class RepoURLValidationTestCase(SimpleTestCase):
         self.assertEqual(target.addresses, ("93.184.216.34", "2001:4860:4860::8888"))
         self.assertTrue(target.requires_pinning)
 
+    @override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"})
+    def test_repo_url_rejects_host_changed_by_python_lowercase(self) -> None:
+        with patch("weblate.utils.outbound.socket.getaddrinfo") as getaddrinfo:
+            for url in (
+                "https://ΟΣ-x.example/repo.git",
+                "https://user:pass@ΟΣ-x.example:8443/repo.git",
+                "git@ΟΣ-x.example:repo.git",
+            ):
+                with self.subTest(url=url), self.assertRaises(ValidationError) as error:
+                    resolve_repo_url(url)
+                self.assertEqual(error.exception.code, "url_parse_invalid")
+            getaddrinfo.assert_not_called()
+
+    @override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"}, VCS_RESTRICT_PRIVATE=False)
+    def test_repo_url_accepts_ascii_case_with_underscore(self) -> None:
+        target = resolve_repo_url("git@Build_Server:repo.git")
+
+        self.assertIsNotNone(target)
+        assert target is not None
+        self.assertEqual(target.hostname, "build_server")
+
     def test_file_rejected(self) -> None:
         with (
             override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"}),
