@@ -250,6 +250,8 @@ class GitSquashAddon(
         tmp: str,
         gpg_sign: list[str],
     ) -> None:
+        # Remember original revision to verify content after squashing
+        original = repository.get_last_revision()
         # Create local branch for upstream
         repository.execute(["branch", tmp, remote], remote_op="none")
         # Checkout upstream branch
@@ -276,8 +278,11 @@ class GitSquashAddon(
                 if other[2] != group_key:
                     continue
                 try:
+                    # Empty commits are not dropped here, a commit which becomes
+                    # empty when picked ahead of other commits is undoing them
+                    # and has to be picked later.
                     repository.execute(
-                        ["cherry-pick", "--empty=drop", other[0], *gpg_sign],
+                        ["cherry-pick", other[0], *gpg_sign],
                         remote_op="none",
                         environment={"WEBLATE_MERGE_SKIP": "1"},
                     )
@@ -293,6 +298,25 @@ class GitSquashAddon(
                 del commits[i]
             # Squash all current commits from one author, keeping the author metadata.
             self.squash_repo(component, repository, base, author)
+
+        # Reordering commits must not change content of the committed files,
+        # a commit partially undoing a skipped one is picked without a conflict.
+        committed = repository.execute(
+            [
+                "log",
+                "--no-merges",
+                "--no-renames",
+                "--format=",
+                "--name-only",
+                f"{remote}..{original}",
+                "--",
+            ],
+            remote_op="none",
+        ).splitlines()
+        changed = repository.list_changed_files(f"{original}..{tmp}")
+        if not set(committed).isdisjoint(changed):
+            msg = "Squashing changed content of the committed files"
+            raise RepositoryError(0, msg)
 
         # Update working copy with squashed commits
         repository.execute(["checkout", repository.branch], remote_op="none")
@@ -346,12 +370,14 @@ class GitSquashAddon(
             # Revert to original branch without any changes
             repository.execute(["reset", "--hard"], remote_op="none")
             repository.execute(["checkout", repository.branch], remote_op="none")
+            repository.clean_revision_cache()
             repository.delete_branch(tmp)
         except Exception:
             report_error("Failed squash", project=component.project)
             # Revert to original branch without any changes
             repository.execute(["reset", "--hard"], remote_op="none")
             repository.execute(["checkout", repository.branch], remote_op="none")
+            repository.clean_revision_cache()
             repository.delete_branch(tmp)
 
     def post_commit(

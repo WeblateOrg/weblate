@@ -124,7 +124,7 @@ def list_projects(request: AuthenticatedHttpRequest):
     """List all projects."""
     query_params = QueryDict(mutable=True)
     projects = request.user.allowed_projects
-    form = ProjectFilterForm(request.GET)
+    form = ProjectFilterForm(request.user, request.GET)
     if request.user.has_perm("user.view") or request.user.has_perm("user.edit"):
         cast("UserField", form.fields["owned"]).allow_email = True
         cast("UserField", form.fields["watched"]).allow_email = True
