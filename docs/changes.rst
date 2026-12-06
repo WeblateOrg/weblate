@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
 * Limited outbound HTTP and webhook response text decoding to common web charsets.
 * Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
 * Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
