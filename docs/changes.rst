@@ -19,6 +19,8 @@ Weblate 2026.12.2
 
 * Refused to add a language when its path is already occupied by a template or another file.
 
+* Checked screenshot image formats and dimensions before image decoders process uploads.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
