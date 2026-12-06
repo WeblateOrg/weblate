@@ -102,6 +102,9 @@ class FullNameCleanTest(SimpleTestCase):
     def test_crud(self) -> None:
         with self.assertRaises(ValidationError):
             validate_fullname(".")
+        with self.assertRaises(ValidationError):
+            validate_fullname(", ,")
+        validate_fullname("Last, First")
 
     def test_html(self) -> None:
         with self.assertRaises(ValidationError):

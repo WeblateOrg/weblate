@@ -25,6 +25,8 @@ Weblate 2026.12.2
 
 * Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects.
 
+* Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility
