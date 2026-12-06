@@ -26,7 +26,7 @@ from weblate.utils.data import data_dir, data_path
 from weblate.utils.errors import add_breadcrumb, report_error, report_message
 from weblate.utils.files import cleanup_error_message
 from weblate.utils.lock import AdvisoryLock
-from weblate.vcs.ssh import SSH_WRAPPER, add_host_key
+from weblate.vcs.ssh import SSH_WRAPPER, add_host_key, has_host_key
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -151,7 +151,8 @@ def initialize(location: str, passphrase: str) -> BorgResult:
         if parsed.hostname.startswith("-"):
             msg = gettext("Invalid host name given!")
             raise BackupError(msg)
-        add_host_key(None, parsed.hostname, parsed.port)
+        if not has_host_key(parsed.hostname, parsed.port):
+            add_host_key(None, parsed.hostname, parsed.port)
     return run_borg(
         ["init", "--encryption", "repokey-blake2", location],
         {"BORG_NEW_PASSPHRASE": passphrase},

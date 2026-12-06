@@ -3658,6 +3658,7 @@ class Translation(
                         unit.extra_flags != new_flags
                         or unit.explanation != source_explanation
                     ):
+                        old_flags = unit.extra_flags
                         unit.extra_flags = new_flags
                         unit.explanation = source_explanation
                         unit.save(
@@ -3665,6 +3666,23 @@ class Translation(
                             same_content=True,
                             sync_terminology=False,
                         )
+                        if old_flags != new_flags:
+                            # Record shared flags in history like other flag edits
+                            changes.extend(
+                                flags_unit.generate_change(
+                                    user=user,
+                                    author=user,
+                                    change_action=ActionEvents.EXTRA_FLAGS,
+                                    check_new=False,
+                                    save=False,
+                                    old=old_flags,
+                                    target=new_flags,
+                                )
+                                for flags_unit in (
+                                    *unit.unit_set.exclude(pk=unit.pk).prefetch(),
+                                    unit,
+                                )
+                            )
             if unit is None:
                 if (
                     state == STATE_READONLY

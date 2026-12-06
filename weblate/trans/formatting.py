@@ -787,6 +787,7 @@ def try_linkify_filename(
             user.profile.editor_link,
             user=user,
             is_translation=is_translation,
+            editor_template=True,
         )
     if link:
         return format_html(SOURCE_LINK, link, text, link_class)
