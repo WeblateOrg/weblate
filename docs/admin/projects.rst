@@ -1653,7 +1653,10 @@ to help you find the error. Runtime diagnostics omit raw template fragments
 and context values.
 
 If a saved repository browser or editor link template fails to render, Weblate
-displays the filename without a link. Failed commit, merge, and pull request
+displays the filename without a link. The links to all source string locations
+displayed on a page or in a notification share the work budget and deadline of
+a single render; the remaining locations are displayed without a link once it
+is exhausted. Failed commit, merge, and pull request
 message templates stop the operation with an error. A failure in the
 :ref:`delete message <component-delete_message>` template stops translation
 deletion. Correct the template before retrying the operation.
