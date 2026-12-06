@@ -41,6 +41,8 @@ Weblate 2026.12.2
 
 * Preserved concurrent account deactivation and password changes during self-service profile updates.
 
+* Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
+
 .. rubric:: Bug fixes
 
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
