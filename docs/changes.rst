@@ -34,6 +34,7 @@ Weblate 2026.12.2
 * Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
+* Applied a shared 60-second deadline to repository validation commands and SSH host-key scans.
 
 .. rubric:: Bug fixes
 
