@@ -128,7 +128,7 @@ from weblate.trans.workspace_move import (
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.files import remove_tree
-from weblate.utils.forms import QueryField
+from weblate.utils.forms import AssetImageField, QueryField
 from weblate.utils.pii import mask_email
 from weblate.utils.search import MAX_SEARCH_QUERY_LENGTH
 from weblate.utils.site import get_site_url
@@ -1133,7 +1133,15 @@ class ProfileSerializer(serializers.ModelSerializer[Profile]):
             raise serializers.ValidationError(errors)
 
     def update(self, instance, validated_data):
-        instance = super().update(instance, validated_data)
+        changed_data = {
+            field: value
+            for field, value in validated_data.items()
+            if getattr(instance, field) != value
+        }
+        for field, value in changed_data.items():
+            setattr(instance, field, value)
+        if changed_data:
+            instance.save(update_fields=changed_data)
         if isinstance(self.initial_data, dict):
             for field, (model, lookup) in PROFILE_M2M_FIELDS.items():
                 if field not in self.initial_data:
@@ -1193,9 +1201,21 @@ class ProfileUpdateMixin:
 
     def update(self, instance, validated_data):
         with transaction.atomic():
-            instance = super().update(instance, validated_data)
+            changed_data = {
+                field: value
+                for field, value in validated_data.items()
+                if getattr(instance, field) != value
+            }
+            for field, value in changed_data.items():
+                setattr(instance, field, value)
+            if changed_data:
+                update_fields = set(changed_data)
+                if "is_active" in update_fields and not instance.is_active:
+                    update_fields.add("date_expires")
+                instance.save(update_fields=update_fields)
             if self._profile_serializer is not None:
                 self._profile_serializer.save()
+            instance.refresh_from_db()
         return instance
 
 
@@ -2958,7 +2978,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         project = attrs.get("project") or self.context.get("project")
 
         for field in self.duplicated_component_fields:
-            if field in attrs:
+            # Form input validates omitted booleans to False.
+            if field in attrs and field in self.initial_data:
                 continue
             if not should_copy_component_field(field, self.initial_data):
                 continue
@@ -4837,13 +4858,16 @@ class ScreenshotCreateSerializer(ScreenshotSerializer):
             "image",
         )
         extra_kwargs: ClassVar[dict[str, Any]] = {
-            "url": {"view_name": "api:screenshot-detail"}
+            "url": {"view_name": "api:screenshot-detail"},
+            "image": {"_DjangoImageField": AssetImageField},
         }
 
 
 @extend_schema_field(OpenApiTypes.BINARY)
 class ScreenshotImageUploadField(serializers.ImageField):
-    pass
+    def __init__(self, *args, **kwargs) -> None:
+        kwargs.setdefault("_DjangoImageField", AssetImageField)
+        super().__init__(*args, **kwargs)
 
 
 class ScreenshotFileSerializer(serializers.ModelSerializer[Screenshot]):

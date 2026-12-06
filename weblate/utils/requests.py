@@ -7,7 +7,9 @@
 from __future__ import annotations
 
 import asyncio
+import codecs
 import json
+import re
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from hashlib import sha256
@@ -62,6 +64,11 @@ DEFAULT_RESPONSE_SIZE = 2 * 1024 * 1024
 MACHINERY_RESPONSE_SIZE = 1024 * 1024
 VCS_RESPONSE_SIZE = 16 * 1024 * 1024
 TESSERACT_RESPONSE_SIZE = 64 * 1024 * 1024
+# Exclude Python codecs that are not HTTP text charsets, including slow decoders.
+WEB_CHARSET_RE = re.compile(
+    r"ascii|utf-(8|16|32)(-\w+)?|iso8859-\d+|cp\d+|koi8-[ru]|tis-620|mac-\w+"
+    r"|gb\w+|big5\w*|euc_\w+|iso2022_\w+|shift_jis\w*"
+)
 URI_CHECK_RETRY_INTERVAL = 3600
 URI_CHECK_SERVER_ERROR_GRACE_PERIOD = 3 * 24 * 3600
 # Component alerts are checked daily. Allow for variation in the schedule.
@@ -86,6 +93,22 @@ async def async_read_response_content(response: httpx2.Response, maximum: int) -
     return bytes(content)
 
 
+def restrict_response_charset(response: httpx2.Response) -> None:
+    """Use UTF-8 when a server names a Python codec outside web charsets."""
+    charset = response.charset_encoding
+    if charset is None:
+        return
+    try:
+        codec = codecs.lookup(charset).name
+    except LookupError:
+        # HTTPX already falls back to UTF-8 for unrecognized charsets.
+        return
+    except ValueError:
+        codec = ""
+    if not WEB_CHARSET_RE.fullmatch(codec):
+        response.encoding = "utf-8"
+
+
 def buffered_response(response: httpx2.Response, content: bytes) -> httpx2.Response:
     """Build a buffered response using public HTTPX APIs without decoding twice."""
     try:
@@ -93,6 +116,7 @@ def buffered_response(response: httpx2.Response, content: bytes) -> httpx2.Respo
     except httpx2.ResponseNotRead:
         pass
     else:
+        restrict_response_charset(response)
         return response
     headers = response.headers.copy()
     headers.pop("Content-Encoding", None)
@@ -111,6 +135,7 @@ def buffered_response(response: httpx2.Response, content: bytes) -> httpx2.Respo
     # Manually constructed responses need not have elapsed timing.
     with suppress(RuntimeError):
         buffered.elapsed = response.elapsed
+    restrict_response_charset(buffered)
     return buffered
 
 

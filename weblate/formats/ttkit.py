@@ -2862,6 +2862,81 @@ class JSONNestedFormat(JSONFormat):
     loader = JsonNestedFile
     autoload: tuple[str, ...] = ()
     has_hierarchical_contexts = True
+    max_context_length = 65536
+    max_depth = 32
+    max_list_padding = 10000
+
+    @classmethod
+    def bounded_context_parts(cls, context: str) -> list[tuple[str, str | int]]:
+        """Parse a key only after a cheap bound on path allocation."""
+        if (
+            len(context) > cls.max_context_length
+            or context.count(".") + context.count("[") >= cls.max_depth
+        ):
+            raise ValidationError(gettext("The JSON key is too deeply nested."))
+        parts = cls.parse_new_context_id(context).parts
+        if len(parts) > cls.max_depth:
+            raise ValidationError(gettext("The JSON key is too deeply nested."))
+        return parts
+
+    @classmethod
+    def validate_context(cls, context: str) -> None:
+        """Check keys when there is no existing list to append to."""
+        parts = cls.bounded_context_parts(context)
+        cls.check_list_padding(parts, {}, cls.max_list_padding)
+
+    @classmethod
+    def check_list_padding(
+        cls,
+        parts: list[tuple[str, str | int]],
+        sizes: dict[tuple[tuple[str, str | int], ...], int],
+        remaining: int,
+    ) -> int:
+        for position, (_element, index) in enumerate(parts):
+            if not isinstance(index, int):
+                continue
+            path = tuple(parts[:position])
+            size = sizes.get(path, 0)
+            gap = max(index - size, 0)
+            if gap > remaining:
+                raise ValidationError(
+                    gettext("The JSON key leaves too many empty list entries.")
+                )
+            remaining -= gap
+            if index >= size:
+                sizes[path] = index + 1
+        return remaining
+
+    def validate_new_context(
+        self,
+        context: str,
+        pending_contexts: Iterable[str] | None = None,
+        *,
+        unit: TranslateToolkitUnit | None = None,
+    ) -> None:
+        """Allow dense appends while rejecting sparse or deeply nested keys."""
+        parts = self.bounded_context_parts(context)
+        pending = list(pending_contexts or ())
+        # The superclass parses pending paths, so reject oversized ones first.
+        for pending_context in pending:
+            self.bounded_context_parts(pending_context)
+        super().validate_new_context(context, pending_contexts=pending, unit=unit)
+        sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
+        for existing in self.all_store_units:
+            if existing is unit:
+                # setid() removes this unit from its old list position.
+                continue
+            existing_parts = existing.get_unitid().parts[: self.max_depth]
+            for position, (_element, index) in enumerate(existing_parts):
+                if isinstance(index, int):
+                    path = tuple(existing_parts[:position])
+                    sizes[path] = max(sizes.get(path, 0), index + 1)
+        remaining = self.max_list_padding
+        for pending_context in pending:
+            remaining = self.check_list_padding(
+                self.bounded_context_parts(pending_context), sizes, remaining
+            )
+        self.check_list_padding(parts, sizes, remaining)
 
 
 class WebExtensionJSONFormat(JSONFormat):

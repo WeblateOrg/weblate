@@ -1807,6 +1807,75 @@ class MemoryModelTest(FixtureTestCase):
             )
         self.assertFalse(Memory.objects.filter(origin="invalid-language.tmx").exists())
 
+    def test_json_language_lookups_do_not_scale_queries(self) -> None:
+        def count_queries(languages: list[str], expected: int) -> int:
+            content = json.dumps(
+                [
+                    {
+                        "source_language": "en",
+                        "target_language": language,
+                        "source": "Hello",
+                        "target": "Ahoj",
+                        "origin": "test",
+                        "category": CATEGORY_FILE,
+                    }
+                    for language in languages
+                ]
+            )
+            with CaptureQueriesContext(connection) as queries:
+                processed = Memory.objects.import_json(
+                    request=None,
+                    fileobj=BytesIO(content.encode()),
+                    origin="languages.json",
+                    user=self.user,
+                )
+            self.assertEqual(processed, expected)
+            return len(queries)
+
+        # Repeated and distinct unknown codes, including alias expansion
+        self.assertEqual(
+            count_queries(["unknown-language"], 0),
+            count_queries(
+                ["unknown-language"] * 10
+                + ["eng_x-r_r+z"] * 10
+                + [f"unknown-{i}" for i in range(10)],
+                0,
+            ),
+        )
+        # Distinct spellings of a known code
+        count_queries(["cs"], 1)
+        self.assertEqual(
+            count_queries(["cs."], 1),
+            count_queries(["cs" + "." * i for i in range(1, 20)], 19),
+        )
+
+    def test_tmx_language_lookups_do_not_scale_queries(self) -> None:
+        def count_queries(languages: list[str]) -> int:
+            content = (
+                '<tmx version="1.4"><header srclang="en"/><body><tu>'
+                '<tuv xml:lang="en"><seg>Hello</seg></tuv>'
+                + "".join(
+                    f'<tuv xml:lang="{language}"><seg>Ahoj</seg></tuv>'
+                    for language in languages
+                )
+                + "</tu></body></tmx>"
+            )
+            with CaptureQueriesContext(connection) as queries:
+                processed = Memory.objects.import_tmx(
+                    request=None,
+                    fileobj=BytesIO(content.encode()),
+                    origin="languages.tmx",
+                    user=self.user,
+                )
+            self.assertEqual(processed, 1)
+            return len(queries)
+
+        count_queries(["cs"])
+        self.assertEqual(
+            count_queries(["cs."]),
+            count_queries(["cs" + "." * i for i in range(1, 20)]),
+        )
+
     @override_settings(TRANSLATION_MAX_SIZE=1)
     def test_import_command_enforces_size_limit(self) -> None:
         with self.assertRaisesMessage(CommandError, "maximum allowed size"):

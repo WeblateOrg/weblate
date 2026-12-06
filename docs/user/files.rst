@@ -63,6 +63,11 @@ keys that are not valid Android resource names are replaced with identifiers
 based on the string checksum, with numeric suffixes added to avoid collisions.
 This changes only the exported identifiers, not the keys stored in Weblate.
 
+New keys in JSON nested structure files can have up to 32 path levels and
+leave at most 10,000 empty list positions in total across new keys in one
+operation. Existing dense lists can still be appended to, regardless of their
+length.
+
 .. hint::
 
    The content available in the converted files differs based on file format
