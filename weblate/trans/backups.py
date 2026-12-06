@@ -365,6 +365,8 @@ class ProjectBackup:
         self.project_schema = load_schema("weblate-backup.schema.json")
         self.component_schema = load_schema("weblate-component.schema.json")
         self.languages_cache: dict[str, Language] = {}
+        self.validation_languages_cache: dict[str, Language | str] | None = None
+        self.validated_languages: dict[tuple[str, bool], Language] = {}
         self.labels_map: dict[str, Label] = {}
         self.user_cache: dict[str, User] = {}
         self.restore_actor: User | None = None
@@ -499,17 +501,30 @@ class ProjectBackup:
                 {path: [gettext("The checksum is invalid.")]}
             ) from error
 
-    @staticmethod
-    def validate_language(code: str, path: str, *, file_code: bool = False) -> Language:
+    def resolve_validation_language(self, code: str) -> Language:
+        """Resolve archive language codes from one read-only database snapshot."""
+        if self.validation_languages_cache is None:
+            self.validation_languages_cache = Language.objects.build_fuzzy_get_cache()
+        cache = self.validation_languages_cache
+        language = Language.objects.fuzzy_get(code, cache=cache)
+        if isinstance(language, Language):
+            return language
+        return Language.objects.auto_create(language, create=False, cache=cache)
+
+    def validate_language(
+        self, code: str, path: str, *, file_code: bool = False
+    ) -> Language:
         """Resolve a language as restore would, without creating database rows."""
         # ruff: ignore[private-member-access]
         code_field = Language._meta.get_field("code")
+        if (code, file_code) in self.validated_languages:
+            return self.validated_languages[code, file_code]
         try:
             # Keep the raw length bound even when allowing file aliases.
             MaxLengthValidator(cast("int", code_field.max_length))(code)
             if not file_code:
                 code_field.clean(code, None)
-            language = Language.objects.auto_get_or_create(code, create=False)
+            language = self.resolve_validation_language(code)
             # File codes can use aliases such as Android's b+zh+Hant+HK.
             # Validate the resolved code before restore can create it.
             code_field.clean(language.code, None)
@@ -519,6 +534,7 @@ class ProjectBackup:
             else:
                 messages = [str(error)]
             raise ValidationError({path: messages}) from error
+        self.validated_languages[code, file_code] = language
         return language
 
     def validate_categories(
@@ -2294,6 +2310,8 @@ class ProjectBackup:
         self.name_siblings = set()
         self.label_names = set()
         self.validation_project = None
+        self.validation_languages_cache = None
+        self.validated_languages.clear()
         self.validate_zip_members(zipfile)
         self.load_data(zipfile)
         self.validate_project_objects(
