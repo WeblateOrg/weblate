@@ -34,6 +34,7 @@ Weblate 2026.12.2
 * Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
+* Ended sessions for inactive accounts, including those signed in through :doc:`LDAP <admin/auth>`.
 
 .. rubric:: Bug fixes
 
