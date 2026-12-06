@@ -173,10 +173,9 @@ from weblate.utils.licenses import (
 from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.random import get_random_identifier
 from weblate.utils.regex import (
+    REGEX_TIMEOUT,
     compile_regex,
-    regex_findall,
     regex_match,
-    regex_sub,
 )
 from weblate.utils.render import (
     render_repository_template,
@@ -6902,11 +6901,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
         return False
 
     def update_variants(self, updated_units=None) -> None:
-        component_units = Unit.objects.filter(translation__component=self, variant=None)
+        all_units = Unit.objects.filter(translation__component=self)
+        component_units = all_units.filter(variant=None)
 
         if updated_units is None:
-            # Assume all units without a variant were updated
-            process_units = component_units
+            process_units = all_units.filter(
+                Q(variant__isnull=True) | Q(variant__variant_regex__gt="")
+            )
             updated_unit_id_hashes = set()
         else:
             process_units = updated_units
@@ -6918,34 +6919,57 @@ class Component(  # ruff: ignore[too-many-public-methods]
         # Handle regex based variants
         if self.variant_regex:
             variant_re = compile_regex(self.variant_regex)
-            units = process_units.filter(context__regex=self.variant_regex)
-            variant_updates: dict[str, tuple[Variant, list[int]]] = {}
+            units = process_units.values_list("pk", "context")
+            variant_updates: dict[str, tuple[list[int], bool]] = {}
             timeout_reported = False
-            for unit in units.iterator():
+            scan_complete = True
+            deadline = time.monotonic() + 5
+
+            def remaining_timeout() -> float:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError
+                return min(REGEX_TIMEOUT, remaining)
+
+            for unit_id, context in units.iterator(chunk_size=1000):
                 try:
-                    if not regex_findall(variant_re, unit.context):
+                    if not variant_re.search(context, timeout=remaining_timeout()):
                         continue
-                    key = regex_sub(variant_re, "", unit.context)
+                    key = variant_re.sub("", context, timeout=remaining_timeout())
+                    if key not in variant_updates:
+                        variant_updates[key] = (
+                            [],
+                            bool(variant_re.search(key, timeout=remaining_timeout())),
+                        )
                 except TimeoutError:
                     if not timeout_reported:
                         report_error(
                             "Component variant regex timed out",
                             project=self.project,
                         )
-                        self.log_warning("variant regex timed out for %s", unit.context)
+                        self.log_warning("variant regex timed out for %s", context)
                         timeout_reported = True
+                    scan_complete = False
                     break
-                if key not in variant_updates:
+                variant_updates[key][0].append(unit_id)
+
+            if scan_complete:
+                regex_links = all_units.filter(variant__variant_regex__gt="")
+                if updated_units is not None:
+                    regex_links = regex_links.filter(pk__in=updated_units.values("pk"))
+                regex_links.update(variant=None)
+                for key, (unit_ids, matches_key) in variant_updates.items():
                     variant = Variant.objects.filter(
                         key__md5=MD5(Value(key))
                     ).get_or_create(
-                        key=key, component=self, variant_regex=self.variant_regex
+                        key=key,
+                        component=self,
+                        variant_regex=self.variant_regex,
+                        defaults={"regex_matches_key": matches_key},
                     )[0]
-                    variant_updates[key] = (variant, [])
-                variant_updates[key][1].append(unit.pk)
-
-            if variant_updates:
-                for variant, unit_ids in variant_updates.values():
+                    if variant.regex_matches_key != matches_key:
+                        variant.regex_matches_key = matches_key
+                        variant.save(update_fields=["regex_matches_key"])
                     # Update matching units
                     Unit.objects.filter(pk__in=unit_ids).update(variant=variant)
                     # Update variant links for keys
