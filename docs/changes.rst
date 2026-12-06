@@ -13,6 +13,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
 * Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
 * Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.
 * Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.

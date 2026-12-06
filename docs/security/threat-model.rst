@@ -450,6 +450,8 @@ Build-time and configuration variants
        without connection binding require an explicit trusted-host exemption.
        Mercurial subrepositories are disabled, so tracked subrepository sources
        cannot introduce unchecked filesystem or network destinations.
+       The tracked :file:`.hgignore` is not evaluated, so its include directives
+       cannot make Mercurial read files outside the checkout.
        *(maintainer)*
      - Allowlist settings and privileged configuration can intentionally expand
        reachability. A non-empty :setting:`VCS_ALLOW_HOSTS` also restricts all
