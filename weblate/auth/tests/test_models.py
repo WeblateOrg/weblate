@@ -726,6 +726,26 @@ class ModelTest(FixtureComponentTestCase):
                 self.assertTrue(self.user.has_perm(permission, self.translation))
         self.assertTrue(self.user.has_perm("meta:vcs.status", linked))
 
+    def test_repository_permission_denies_existing_link_chain(self) -> None:
+        linked = self.create_link_existing(
+            name="Repository chain child", slug="repository-chain-child"
+        )
+        upstream = self.create_po(name="Repository chain upstream")
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=upstream.get_repo_link_url(), linked_component=upstream
+        )
+        role = Role.objects.create(name="Repository chain permission")
+        role.permissions.add(Permission.objects.get(codename="vcs.reset"))
+        group = Group.objects.create(
+            name="Repository chain owner", language_selection=SELECTION_ALL
+        )
+        group.components.add(self.component)
+        group.roles.add(role)
+        self.user.groups.add(group)
+        self.user.clear_permissions_cache()
+
+        self.assertFalse(self.user.has_perm("vcs.reset", linked))
+
     def test_repository_permission_scope_query_is_cached(self) -> None:
         linked_components = [
             self.create_link_existing(

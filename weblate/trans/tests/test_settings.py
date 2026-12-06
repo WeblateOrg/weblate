@@ -2485,7 +2485,7 @@ class SettingsTest(ReusableViewTestCase):
             ["try_advisory_lock", "advisory_unlock"],
         )
 
-    def test_linked_component_reuses_repository_lock_during_setup_commit(self) -> None:
+    def test_linked_component_locks_repositories_during_setup_commit(self) -> None:
         linked_component = self.create_link_existing(
             name="Settings linked lock", slug="settings-linked-lock"
         )
@@ -2535,7 +2535,12 @@ class SettingsTest(ReusableViewTestCase):
                 for call in acquire.call_args_list
                 if call.args[0].scope == "repository"
             ],
-            ["try_advisory_lock", "advisory_unlock"],
+            [
+                "try_advisory_lock",
+                "try_advisory_lock",
+                "advisory_unlock",
+                "advisory_unlock",
+            ],
         )
 
     def test_linked_component_repository_settings_show_effective_values(self) -> None:

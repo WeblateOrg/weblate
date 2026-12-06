@@ -42,6 +42,7 @@ class LockScope(IntegerChoices):
     CONTRIBUTOR_METRICS = 17, "contributor-metrics"
     SENSITIVE_SUBMISSION = 18, "sensitive-submission"
     CDN_FILES = 19, "cdn-files"
+    REPOSITORY_LINK = 20, "repository-link"
 
 
 class LockInfo(Protocol):
