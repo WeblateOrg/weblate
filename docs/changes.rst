@@ -39,6 +39,8 @@ Weblate 2026.12.2
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
 
+* Preserved concurrent account deactivation and password changes during self-service profile updates.
+
 .. rubric:: Bug fixes
 
 .. rubric:: Compatibility

@@ -1133,7 +1133,15 @@ class ProfileSerializer(serializers.ModelSerializer[Profile]):
             raise serializers.ValidationError(errors)
 
     def update(self, instance, validated_data):
-        instance = super().update(instance, validated_data)
+        changed_data = {
+            field: value
+            for field, value in validated_data.items()
+            if getattr(instance, field) != value
+        }
+        for field, value in changed_data.items():
+            setattr(instance, field, value)
+        if changed_data:
+            instance.save(update_fields=changed_data)
         if isinstance(self.initial_data, dict):
             for field, (model, lookup) in PROFILE_M2M_FIELDS.items():
                 if field not in self.initial_data:
@@ -1193,9 +1201,21 @@ class ProfileUpdateMixin:
 
     def update(self, instance, validated_data):
         with transaction.atomic():
-            instance = super().update(instance, validated_data)
+            changed_data = {
+                field: value
+                for field, value in validated_data.items()
+                if getattr(instance, field) != value
+            }
+            for field, value in changed_data.items():
+                setattr(instance, field, value)
+            if changed_data:
+                update_fields = set(changed_data)
+                if "is_active" in update_fields and not instance.is_active:
+                    update_fields.add("date_expires")
+                instance.save(update_fields=update_fields)
             if self._profile_serializer is not None:
                 self._profile_serializer.save()
+            instance.refresh_from_db()
         return instance
 
 

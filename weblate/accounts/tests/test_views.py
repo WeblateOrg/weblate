@@ -49,6 +49,7 @@ from weblate.accounts.forms import (
     CommitForm,
     GroupAddForm,
     ProfileForm,
+    UserForm,
     UserSettingsForm,
 )
 from weblate.accounts.models import (
@@ -1417,6 +1418,52 @@ class ViewTest(RepoTestCase):
 
 
 class ProfileTest(FixtureTestCase):
+    def test_account_form_preserves_concurrent_deactivation(self) -> None:
+        user = self.user
+        form = UserForm(
+            {
+                "username": user.username,
+                "full_name": "Updated name",
+                "email": user.email,
+            },
+            instance=user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        User.objects.filter(pk=user.pk).update(is_active=False, password="locked")
+
+        form.save()
+
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertEqual(user.password, "locked")
+        self.assertEqual(user.full_name, "Updated name")
+
+    def test_unchanged_account_form_preserves_concurrent_removal(self) -> None:
+        user = self.user
+        form = UserForm(
+            {
+                "username": user.username,
+                "full_name": user.full_name,
+                "email": user.email,
+            },
+            instance=user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        User.objects.filter(pk=user.pk).update(
+            is_active=False,
+            username="deleted-account",
+            full_name="Deleted User",
+            email=None,
+        )
+
+        form.save()
+
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertEqual(user.username, "deleted-account")
+        self.assertEqual(user.full_name, "Deleted User")
+        self.assertIsNone(user.email)
+
     @staticmethod
     def get_muted_subscription_count() -> int:
         return sum(
