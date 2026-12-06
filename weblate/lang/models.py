@@ -507,7 +507,12 @@ class LanguageQuerySet(models.QuerySet["Language", "Language"]):
             languages_cache[code] = language
         return language
 
-    def auto_create(self, code: str, create: bool = True) -> Language:
+    def auto_create(
+        self,
+        code: str,
+        create: bool = True,
+        cache: dict[str, Language | str] | None = None,
+    ) -> Language:
         """
         Automatically create new language.
 
@@ -527,12 +532,12 @@ class LanguageQuerySet(models.QuerySet["Language", "Language"]):
         # Check for different variant
         if baselang is None and "@" in code:
             parts = code.split("@")
-            baselang = self.fuzzy_get_strict(code=parts[0])
+            baselang = self.fuzzy_get_strict(code=parts[0], cache=cache)
 
         # Check for different country
         if baselang is None and ("_" in code or "-" in code):
             parts = code.replace("-", "_").split("_")
-            baselang = self.fuzzy_get_strict(code=parts[0])
+            baselang = self.fuzzy_get_strict(code=parts[0], cache=cache)
 
         if baselang is not None:
             lang.name = baselang.name

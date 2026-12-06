@@ -245,7 +245,11 @@ from weblate.utils.validators import (
 )
 from weblate.utils.version import USER_AGENT
 from weblate.utils.views import aparse_path, get_paginator
-from weblate.utils.zammad import ZammadError, submit_zammad_ticket
+from weblate.utils.zammad import (
+    ZammadError,
+    ZammadInvalidEmailError,
+    submit_zammad_ticket,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -357,6 +361,7 @@ def mail_admins_contact(
     name: str,
     email: str,
     to: list[str],
+    raise_invalid_email: bool = False,
 ) -> None:
     """Send a message to the admins, as defined by the ADMINS setting."""
     LOGGER.info("contact form from %s", email)
@@ -384,6 +389,8 @@ def mail_admins_contact(
                 email=email,
             )
         except ZammadError as error:
+            if raise_invalid_email and isinstance(error, ZammadInvalidEmailError):
+                raise
             messages.error(request, str(error))
         else:
             messages.success(
@@ -773,16 +780,28 @@ def contact(request: AuthenticatedHttpRequest):
                 request, gettext("Too many messages sent, please try again later.")
             )
         elif form.is_valid():
-            mail_admins_contact(
-                request,
-                subject=form.cleaned_data["subject"],
-                message=CONTACT_TEMPLATE,
-                context=form.cleaned_data,
-                name=form.cleaned_data["name"],
-                email=form.cleaned_data["email"],
-                to=settings.ADMINS_CONTACT,
-            )
-            return redirect("home")
+            try:
+                mail_admins_contact(
+                    request,
+                    subject=form.cleaned_data["subject"],
+                    message=CONTACT_TEMPLATE,
+                    context=form.cleaned_data,
+                    name=form.cleaned_data["name"],
+                    email=form.cleaned_data["email"],
+                    to=settings.ADMINS_CONTACT,
+                    raise_invalid_email=True,
+                )
+            except ZammadInvalidEmailError as error:
+                form.add_error("email", str(error))
+                # Successful validation consumed the submitted CAPTCHA challenges.
+                if form.fields["captcha"].required:
+                    form.data = form.data.copy()
+                    form.data.pop("captcha", None)
+                    form.generate_captcha()
+                if form.fields["altcha"].required:
+                    form.store_challenge()
+            else:
+                return redirect("home")
     else:
         initial = get_initial_contact(request)
         if request.GET.get("t") in CONTACT_SUBJECTS:

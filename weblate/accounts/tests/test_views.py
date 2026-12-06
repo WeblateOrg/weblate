@@ -44,6 +44,7 @@ from social_core.exceptions import (
 )
 from weblate_schemas import load_schema
 
+from weblate.accounts.captcha import solve_altcha
 from weblate.accounts.forms import (
     CommitForm,
     GroupAddForm,
@@ -52,6 +53,7 @@ from weblate.accounts.forms import (
 )
 from weblate.accounts.models import (
     AccountActivity,
+    AuditLog,
     Profile,
     Subscription,
     VerifiedEmail,
@@ -94,7 +96,7 @@ from weblate.utils.docs import get_doc_url
 from weblate.utils.errors import ERROR_LOGGER
 from weblate.utils.ratelimit import reset_rate_limit
 from weblate.utils.state import STATE_TRANSLATED
-from weblate.utils.zammad import ZammadError
+from weblate.utils.tests import http_mock
 from weblate.wladmin.models import SupportStatus
 from weblate.workspaces.models import Workspace
 
@@ -207,17 +209,85 @@ class ViewTest(RepoTestCase):
         ADMINS_CONTACT=["noreply@weblate.org"],
         ZAMMAD_URL="https://support.example.com",
     )
+    @http_mock.activate
     def test_contact_handles_zammad_error(self) -> None:
-        with mock.patch(
-            "weblate.accounts.views.submit_zammad_ticket",
-            side_effect=ZammadError("Customer care is currently unavailable."),
-        ):
+        submit_url = f"{settings.ZAMMAD_URL}/api/v1/form_submit"
+        http_mock.register(
+            "POST",
+            f"{settings.ZAMMAD_URL}/api/v1/form_config",
+            json={"enabled": True, "endpoint": submit_url, "token": "token"},
+        )
+        http_mock.register(
+            "POST", submit_url, json={"errors": {"email": "Verification failed"}}
+        )
+        with mock.patch("weblate.utils.zammad.report_message") as report_message:
             response = self.client.post(reverse("contact"), CONTACT_DATA, follow=True)
 
-        self.assertContains(
-            response,
-            "Customer care is currently unavailable.",
+        self.assertContains(response, "Customer care is currently unavailable.")
+        self.assertNotContains(response, "Verification failed")
+        report_message.assert_called_once_with(
+            "Zammad ticket submission API error",
+            extra_log="Zammad errors: {'email': 'Verification failed'}",
         )
+
+    @override_settings(
+        REGISTRATION_CAPTCHA=True,
+        ENABLE_HTTPS=True,
+        ALTCHA_COST=1,
+        ALTCHA_MEMORY_COST=8,
+        ALTCHA_PARALLELISM=1,
+        ADMINS=("Weblate test <noreply@weblate.org>",),
+        ADMINS_CONTACT=["noreply@weblate.org"],
+        ZAMMAD_URL="https://support.example.com",
+    )
+    @http_mock.activate
+    def test_contact_can_retry_zammad_email_rejection(self) -> None:
+        config_url = f"{settings.ZAMMAD_URL}/api/v1/form_config"
+        submit_url = f"{settings.ZAMMAD_URL}/api/v1/form_submit"
+        http_mock.register(
+            "POST",
+            config_url,
+            json={"enabled": True, "endpoint": submit_url, "token": "token"},
+        )
+        http_mock.register("POST", submit_url, json={"errors": {"email": "invalid"}})
+        contact_url = reverse("contact")
+        response = self.client.get(contact_url, {"topic": "server"}, secure=True)
+        form = response.context["form"]
+        original_challenge = form.challenge
+        data = {
+            **CONTACT_DATA,
+            "captcha": form.mathcaptcha.result,
+            "altcha": solve_altcha(original_challenge),
+        }
+
+        with (
+            mock.patch("weblate.utils.zammad.report_message") as report_message,
+            mock.patch("weblate.utils.zammad.report_error") as report_error,
+        ):
+            response = self.client.post(contact_url, data, secure=True)
+
+        self.assertContains(response, "Customer care rejected this e-mail address.")
+        form = response.context["form"]
+        self.assertEqual(list(form.errors), ["email"])
+        for field, value in CONTACT_DATA.items():
+            self.assertEqual(form[field].value(), value)
+        self.assertIsNone(form["captcha"].value())
+        self.assertNotEqual(form.challenge.signature, original_challenge.signature)
+        report_message.assert_not_called()
+        report_error.assert_not_called()
+        http_mock.assert_call_count(submit_url, 1)
+
+        http_mock.replace(
+            "POST", submit_url, json={"ticket": {"id": 123, "number": 4123}}
+        )
+        data.update(
+            email="corrected@example.com",
+            captcha=form.mathcaptcha.result,
+            altcha=solve_altcha(form.challenge),
+        )
+        response = self.client.post(contact_url, data, secure=True)
+        self.assertRedirects(response, reverse("home"))
+        http_mock.assert_call_count(submit_url, 2)
 
     @override_settings(
         REGISTRATION_CAPTCHA=False, ADMINS_CONTACT=["noreply@example.com"]
@@ -233,13 +303,19 @@ class ViewTest(RepoTestCase):
         self.assertEqual(mail.outbox[0].subject, "[Weblate] Message from dark side")
         self.assertEqual(mail.outbox[0].to, ["noreply@example.com"])
 
-    @override_settings(REGISTRATION_CAPTCHA=False)
+    @override_settings(
+        REGISTRATION_CAPTCHA=False,
+        ADMINS_CONTACT=["noreply@weblate.org"],
+        ZAMMAD_URL="https://support.example.com",
+    )
     def test_contact_invalid(self) -> None:
         """Test for contact form."""
         # Sending message
         data = CONTACT_DATA.copy()
         data["email"] = "rejected&mail@example.com"
-        response = self.client.post(reverse("contact"), data)
+        with mock.patch("weblate.accounts.views.submit_zammad_ticket") as submit:
+            response = self.client.post(reverse("contact"), data)
+        submit.assert_not_called()
         self.assertContains(response, "Enter a valid e-mail address.")
 
     @override_settings(RATELIMIT_MESSAGE_ATTEMPTS=0)
@@ -1185,6 +1261,32 @@ class ViewTest(RepoTestCase):
     @override_settings(RATELIMIT_ATTEMPTS=10, AUTH_LOCK_ATTEMPTS=5)
     def test_login_ratelimit_login(self) -> None:
         self.test_login_ratelimit(True)
+
+    @override_settings(RATELIMIT_ATTEMPTS=5, AUTH_LOCK_ATTEMPTS=10)
+    def test_admin_login_ratelimit_signed_in(self) -> None:
+        user = self.get_user()
+        for username in ("ownuser", "otheruser"):
+            User.objects.create_user(username=username, password="ownpassword")
+        admin_url = reverse("admin:login")
+        data = {"username": "testuser", "password": "invalid"}
+        for _index in range(4):
+            response = self.client.post(admin_url, data)
+            self.assertContains(response, "Please enter the correct username")
+
+        self.assertTrue(self.client.login(username="ownuser", password="ownpassword"))
+        response = self.client.post(admin_url, data)
+        self.assertContains(response, "Please enter the correct username")
+        audit = AuditLog.objects.filter(user=user, activity="failed-auth").latest("pk")
+        self.assertEqual(audit.address, "127.0.0.1")
+        response = self.client.post(admin_url, data)
+        self.assertContains(response, "Too many authentication attempts")
+
+        self.assertTrue(self.client.login(username="otheruser", password="ownpassword"))
+        response = self.client.post(
+            admin_url, {"username": "testuser", "password": "testpassword"}
+        )
+        self.assertContains(response, "Too many authentication attempts")
+        self.assertFalse(AuditLog.objects.filter(user=user, activity="login").exists())
 
     @override_settings(RATELIMIT_ATTEMPTS=5, AUTH_LOCK_ATTEMPTS=10)
     def test_successful_login_does_not_clear_other_failures(self) -> None:
