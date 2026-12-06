@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import math
 from itertools import batched
 from typing import TYPE_CHECKING, ClassVar, NotRequired, TypedDict, cast
 
@@ -21,7 +22,12 @@ from weblate.addons.forms import GenerateForm, PseudolocaleAddonForm
 from weblate.checks.flags import Flags
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Translation
-from weblate.trans.validators import TranslationTextTooLongError
+from weblate.trans.validators import (
+    MAX_TRANSLATION_ALTERNATIVES,
+    MAX_TRANSLATION_TOTAL_LENGTH,
+    TranslationTextTooLongError,
+    get_translation_text_max_length,
+)
 from weblate.utils.errors import report_error
 from weblate.utils.render import render_template
 from weblate.utils.site import get_site_url
@@ -219,7 +225,9 @@ class LocaleGenerateAddonBase(BaseAddon):
         return {cast("int", unit.source_unit_id): unit for unit in units}
 
     def fetch_strings(self, translation: Translation, query: Q) -> dict[int, Unit]:
-        return self.map_strings(translation.unit_set.filter(query))
+        return self.map_strings(
+            translation.unit_set.filter(query).select_related("source_unit")
+        )
 
     def generate_translation(
         self,
@@ -263,12 +271,46 @@ class LocaleGenerateAddonBase(BaseAddon):
                             last_string = source_string
                         else:
                             source_strings[i] = last_string
-                    new_strings = []
-                    for source in source_strings:
-                        multi = int(var_multiplier * len(source))
-                        new_strings.append(
-                            f"{prefix}{var_prefix * multi}{source}{var_suffix * multi}{suffix}"
+                    multiplier = min(max(var_multiplier, 0), 10)
+                    if math.isnan(multiplier):
+                        multiplier = 0
+                    multipliers = [
+                        int(multiplier * len(source)) for source in source_strings
+                    ]
+                    max_length = get_translation_text_max_length(unit)
+                    generated = bool(
+                        prefix
+                        or suffix
+                        or (any(multipliers) and (var_prefix or var_suffix))
+                    )
+                    lengths = [
+                        len(source)
+                        + len(prefix)
+                        + len(suffix)
+                        + multi * (len(var_prefix) + len(var_suffix))
+                        for source, multi in zip(
+                            source_strings, multipliers, strict=True
                         )
+                    ]
+                    if generated and (
+                        any(length > max_length for length in lengths)
+                        or (
+                            unit.translation.component.is_multivalue
+                            and (
+                                len(lengths) > MAX_TRANSLATION_ALTERNATIVES
+                                or sum(lengths) > MAX_TRANSLATION_TOTAL_LENGTH
+                            )
+                        )
+                    ):
+                        if too_long_unit_ids is not None:
+                            too_long_unit_ids.add(unit.pk)
+                        continue
+                    new_strings = [
+                        f"{prefix}{var_prefix * multi}{source}{var_suffix * multi}{suffix}"
+                        for source, multi in zip(
+                            source_strings, multipliers, strict=True
+                        )
+                    ]
                     target_strings = unit.get_target_plurals()
                     if new_strings != target_strings or unit.state < STATE_TRANSLATED:
                         try:

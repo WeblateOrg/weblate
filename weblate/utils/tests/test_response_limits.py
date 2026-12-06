@@ -27,6 +27,7 @@ from weblate.utils.requests import (
     ResponseTooLarge,
     async_fetch_url,
     async_fetch_validated_url,
+    buffered_response,
     fetch_url,
     fetch_validated_url,
 )
@@ -63,6 +64,21 @@ class ChunkStream(httpx2.SyncByteStream, httpx2.AsyncByteStream):
 
 class ResponseLimitsTest(SimpleTestCase):
     url = "https://example.com/data"
+
+    def test_buffered_response_rejects_non_web_codecs(self) -> None:
+        request = httpx2.Request("GET", self.url)
+        for content_type, body, expected in (
+            ("text/plain; charset=punycode", b"9" * 1024, "9" * 1024),
+            ("text/plain; charset=iso-8859-2", "čaj".encode("iso-8859-2"), "čaj"),
+        ):
+            with self.subTest(content_type=content_type):
+                response = httpx2.Response(
+                    200,
+                    stream=ChunkStream([body]),
+                    headers={"Content-Type": content_type},
+                    request=request,
+                )
+                self.assertEqual(buffered_response(response, body).text, expected)
 
     @staticmethod
     def make_transport(

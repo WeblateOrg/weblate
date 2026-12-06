@@ -17,7 +17,7 @@ from unittest.mock import patch
 from django.test import TestCase, override_settings
 
 from weblate.vcs.base import RepositoryError, RepositoryInternalError
-from weblate.vcs.mercurial import HgRepository
+from weblate.vcs.mercurial import NO_IGNORE_EXTENSION, HgRepository
 
 
 class MercurialSubrepositoryTest(TestCase):
@@ -44,6 +44,10 @@ class MercurialSubrepositoryTest(TestCase):
                             "extensions.largefiles=!",
                             "--config",
                             "extensions.lfs=!",
+                            "--config",
+                            f"extensions.weblate_no_ignore={NO_IGNORE_EXTENSION}",
+                            "--config",
+                            "extensions.weblate_no_ignore:required=yes",
                             command,
                         ],
                     )
