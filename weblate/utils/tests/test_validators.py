@@ -12,8 +12,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.test import SimpleTestCase
-from django.test.utils import override_settings
+from django.db import connection
+from django.test import SimpleTestCase, TestCase
+from django.test.utils import CaptureQueriesContext, override_settings
 
 from weblate.utils.outbound import (
     async_resolve_runtime_hostname,
@@ -35,6 +36,7 @@ from weblate.utils.validators import (
     validate_fedora_messaging_url,
     validate_filename,
     validate_fullname,
+    validate_language_aliases,
     validate_machinery_hostname,
     validate_machinery_url,
     validate_profile_url,
@@ -50,6 +52,23 @@ from weblate.utils.validators import (
 if TYPE_CHECKING:
     from collections.abc import Callable
     from unittest.mock import Mock
+
+
+class LanguageAliasValidationTest(TestCase):
+    def test_language_lookups_do_not_scale_queries(self) -> None:
+        with CaptureQueriesContext(connection) as queries:
+            validate_language_aliases(
+                ",".join(["a:en"] * 50 + [f"a:q{i:04d}" for i in range(50)])
+            )
+        self.assertEqual(len(queries), 1)
+
+    def test_invalid_syntax_skips_language_query(self) -> None:
+        with (
+            CaptureQueriesContext(connection) as queries,
+            self.assertRaises(ValidationError),
+        ):
+            validate_language_aliases("invalid")
+        self.assertEqual(len(queries), 0)
 
 
 class EditorValidatorTest(SimpleTestCase):
