@@ -8,6 +8,8 @@ Weblate 2026.12.2
 .. rubric:: Improvements
 
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
+* Showed the string state, unresolved comment count, and failing check count for each string in :ref:`search results <search-strings>`.
+* Showed the string state as an icon in the :ref:`translation editor <translating>`.
 
 .. rubric:: Security fixes
 
@@ -31,6 +33,8 @@ Weblate 2026.12.2
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
 
 .. rubric:: Bug fixes
+
+* Ignored resolved comments when sorting :ref:`search results <search-strings>` by number of comments.
 
 .. rubric:: Compatibility
 

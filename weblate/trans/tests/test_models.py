@@ -3253,6 +3253,45 @@ class UnitTest(ModelTestCase):
             )
             list(unit.labels.all())
 
+    def test_failing_checks_and_comments_count(self) -> None:
+        unit = Unit.objects.get(
+            translation__language_code="cs", source="Hello, world!\n"
+        )
+        unit.check_set.all().delete()
+        Comment.objects.filter(unit__in=(unit, unit.source_unit)).delete()
+
+        Check.objects.create(unit=unit, name="same", dismissed=False)
+        Check.objects.create(unit=unit, name="ellipsis", dismissed=False)
+        Check.objects.create(unit=unit, name="end_stop", dismissed=True)
+        Comment.objects.create(unit=unit, comment="Open")
+        Comment.objects.create(unit=unit, comment="Also open")
+        Comment.objects.create(unit=unit, comment="Done", resolved=True)
+        # Source comments are shown separately and are not counted here.
+        Comment.objects.create(unit=unit.source_unit, comment="Source")
+
+        unit = Unit.objects.get(pk=unit.pk)
+        self.assertEqual(unit.failing_checks_count, 2)
+        self.assertEqual(unit.unresolved_comments_count, 2)
+
+        for prefetch in ("prefetch_full", "prefetch_embed", "prefetch_api"):
+            with self.subTest(prefetch=prefetch):
+                prefetched = getattr(Unit.objects.filter(pk=unit.pk), prefetch)().get()
+                with self.assertNumQueries(0):
+                    self.assertEqual(prefetched.failing_checks_count, 2)
+                    self.assertEqual(prefetched.unresolved_comments_count, 2)
+
+    def test_failing_checks_and_comments_count_empty(self) -> None:
+        unit = Unit.objects.get(
+            translation__language_code="cs", source="Hello, world!\n"
+        )
+        unit.check_set.all().delete()
+        Comment.objects.filter(unit=unit).delete()
+
+        unit = Unit.objects.filter(pk=unit.pk).prefetch_full().get()
+        with self.assertNumQueries(0):
+            self.assertEqual(unit.failing_checks_count, 0)
+            self.assertEqual(unit.unresolved_comments_count, 0)
+
     def test_newlines(self) -> None:
         user = create_test_user()
         unit = Unit.objects.filter(
@@ -3358,6 +3397,36 @@ class UnitTest(ModelTestCase):
             translation__language_code="cs"
         ).order_by_request({"sort_by": "position,timestamp"}, None)
         self.assertEqual(multiple_ordered_unit.count(), 4)
+
+    def test_order_by_count_matches_displayed_count(self) -> None:
+        units = Unit.objects.filter(translation__language_code="cs")
+        first, second, third = units.order_by("position")[:3]
+        Comment.objects.filter(unit__in=units).delete()
+        Check.objects.filter(unit__in=units).delete()
+
+        # Resolved comments and dismissed checks are not shown in the list,
+        # so a string that only has those must not sort above others.
+        Comment.objects.bulk_create(
+            [Comment(unit=first, comment="Done", resolved=True) for _ in range(3)]
+        )
+        Comment.objects.create(unit=second, comment="Open")
+        Comment.objects.create(unit=third, comment="Open")
+        Comment.objects.create(unit=third, comment="Also open")
+        Check.objects.create(unit=first, name="same", dismissed=True)
+        Check.objects.create(unit=first, name="ellipsis", dismissed=True)
+        Check.objects.create(unit=second, name="same", dismissed=False)
+
+        for sort_by, count, expected in (
+            ("-num_comments", "unresolved_comments_count", [third, second]),
+            ("-num_failing_checks", "failing_checks_count", [second]),
+        ):
+            with self.subTest(sort_by=sort_by):
+                ordered = list(
+                    units.order_by_request({"sort_by": sort_by}, None).prefetch_full()
+                )
+                self.assertEqual(ordered[: len(expected)], expected)
+                counts = [getattr(unit, count) for unit in ordered]
+                self.assertEqual(counts, sorted(counts, reverse=True))
 
     def test_order_by_request_language_scope_orders_by_component(self) -> None:
         category = Category.objects.create(
