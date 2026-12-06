@@ -726,8 +726,11 @@ changed strings, with checkboxes to choose which displayed strings to apply.
 Edit the parameters and choose :guilabel:`Update preview` to review a different
 operation. Select :guilabel:`Apply all matching strings` to process all current
 matches, including those not displayed. The query and permissions are checked
-again when applying changes. Source flag and label changes affect every language
-of the corresponding source, even when only one translation is selected.
+again when applying changes. When applying text or state changes to the selected
+displayed strings, strings whose source, translation, or state changed after the
+preview are skipped, and the result reports how many were left unchanged. Source
+flag and label changes affect every language of the corresponding source, even
+when only one translation is selected.
 Uncheck :guilabel:`Preview changes` to apply directly.
 
 Each bulk edit is limited to 20,000 matching strings. Narrow the search query

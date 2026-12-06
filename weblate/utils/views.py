@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import tempfile
 import time
 from contextlib import contextmanager, suppress
@@ -45,8 +46,8 @@ from weblate.utils import messages
 from weblate.utils.errors import report_error
 from weblate.utils.files import (
     is_managed_vcs_metadata_path,
-    is_path_within_resolved_directory,
     is_unsafe_path,
+    resolve_path,
 )
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.stats import (
@@ -828,16 +829,48 @@ def _is_download_path(
     _absolute_root, resolved_root = containing_root
 
     try:
-        resolved_filename = Path(filename).resolve(strict=False)
+        resolved_filename = resolve_path(filename)
     except OSError:
         return False
     resolved_relative_filename = os.path.relpath(resolved_filename, resolved_root)
 
     return (
-        is_path_within_resolved_directory(filename, resolved_root)
+        resolved_filename.is_relative_to(resolved_root)
         and not is_unsafe_path(resolved_relative_filename)
         and not is_managed_vcs_metadata_path(resolved_relative_filename)
     )
+
+
+def _is_download_name(name: str) -> bool:
+    return not is_unsafe_path(name) and not is_managed_vcs_metadata_path(name)
+
+
+def _iter_directory_files(
+    directory: str,
+    root: str,
+    allowed_roots: list[tuple[Path, Path]],
+    symlink_budget: list[int],
+) -> Generator[str]:
+    # os.walk does not descend into directory symlinks. Resolve only a bounded
+    # number of file symlinks so ordinary in-root links remain downloadable
+    # without repeating deep path resolution for every file in the tree.
+    for current_root, dirs, files in os.walk(directory):
+        dirs[:] = [name for name in dirs if _is_download_name(name)]
+        for name in files:
+            if not _is_download_name(name):
+                continue
+            fullname = os.path.join(current_root, name)
+            try:
+                is_symlink = stat.S_ISLNK(os.lstat(fullname).st_mode)
+            except OSError:
+                continue
+            if is_symlink:
+                if symlink_budget[0] <= 0:
+                    continue
+                symlink_budget[0] -= 1
+                if not _is_download_path(fullname, root, allowed_roots):
+                    continue
+            yield fullname
 
 
 def iter_files(
@@ -848,26 +881,15 @@ def iter_files(
     prepared_allowed_roots = _get_allowed_roots(root, allowed_roots)
     if not prepared_allowed_roots:
         return
+    symlink_budget = [32]
 
     for filename in filenames:
         if not _is_download_path(filename, root, prepared_allowed_roots):
             continue
         if os.path.isdir(filename):
-            for current_root, dirs, files in os.walk(filename):
-                dirs[:] = [
-                    name
-                    for name in dirs
-                    if _is_download_path(
-                        os.path.join(current_root, name), root, prepared_allowed_roots
-                    )
-                ]
-                if not _is_download_path(current_root, root, prepared_allowed_roots):
-                    continue
-                for name in files:
-                    fullname = os.path.join(current_root, name)
-                    if not _is_download_path(fullname, root, prepared_allowed_roots):
-                        continue
-                    yield fullname
+            yield from _iter_directory_files(
+                filename, root, prepared_allowed_roots, symlink_budget
+            )
         else:
             yield filename
 

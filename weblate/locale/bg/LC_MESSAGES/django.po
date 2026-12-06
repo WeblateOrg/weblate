@@ -16,7 +16,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-04 20:36+0000\n"
+"PO-Revision-Date: 2026-12-05 19:44+0000\n"
 "Last-Translator: Любомир Василев <lyubomirv@users.noreply.hosted.weblate.org>"
 "\n"
 "Language-Team: Bulgarian <https://hosted.weblate.org/projects/weblate/"
@@ -21715,20 +21715,15 @@ msgstr "Каченият файл не може да бъде анализира
 msgid "Suggestion uploads are limited to %d strings."
 msgstr "Качването на предложения е ограничено до най-много %d низа."
 
-#, fuzzy, python-format
-#| msgid "Could not parse translation file: %s"
+#, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
-msgstr "Неуспешен анализ на файла за превод: %s"
+msgstr "Преводът не може да бъде добавен към %(language)s: %(reason)s"
 
-#, fuzzy
-#| msgid "Permission Denied"
 msgid "Permission denied."
-msgstr "Достъпът е отказан"
+msgstr "Правомощието е отказано."
 
-#, fuzzy
-#| msgid "You do not have permission to edit these flags."
 msgid "You do not have permission to edit string flags."
-msgstr "Нямате право да редактирате тези флагове."
+msgstr "Нямате право да редактирате флагове на низове."
 
 #, python-format
 msgid "Could not parse translation file: %s"
@@ -21781,6 +21776,8 @@ msgid ""
 "A glossary entry cannot be both untranslatable and forbidden in the same "
 "language."
 msgstr ""
+"Запис в речника не може да бъде едновременно непреводим и забранен в един и "
+"същ език."
 
 msgid "Unmark as untranslatable for all languages"
 msgstr "Премахване на отбелязването като „непреводимо“ за всички езици"
@@ -21814,27 +21811,17 @@ msgstr "Отбелязване като „непреводимо“ за вси
 msgid "Mark as read-only for all languages"
 msgstr "Отбелязване като „само за четене“ за всички езици"
 
-#, fuzzy
-#| msgid "Mark as read-only for all languages"
 msgid "Mark as forbidden for all languages"
-msgstr "Отбелязване като „само за четене“ за всички езици"
+msgstr "Отбелязване като непреводим за всички езици"
 
-#, fuzzy
-#| msgid "This translation is forbidden."
 msgid "Mark this translation as forbidden"
-msgstr "Този превод е забранен."
+msgstr "Отбелязване на този превод като забранен"
 
-#, fuzzy
-#| msgid "Unmark as read-only for all languages"
 msgid "Unmark as forbidden for all languages"
-msgstr "Премахване на отбелязването като „само за четене“ за всички езици"
+msgstr "Премахване на отбелязването като забранен за всички езици"
 
-#, fuzzy
-#| msgid "Unmark this translation as read-only"
 msgid "Unmark this translation as forbidden"
-msgstr ""
-"Премахване на отбелязването като „само за четене“ за всички езици за този "
-"превод"
+msgstr "Премахване на отбелязването като непреводим от този превод"
 
 msgid "Mark as terminology for all languages"
 msgstr "Отбелязване като „терминология“ за всички езици"
@@ -22052,29 +22039,23 @@ msgstr "Приоритет: Нисък"
 msgid "Priority: Very low"
 msgstr "Приоритет: Много нисък"
 
-#, fuzzy, python-format
-#| msgid "%(count)s hour ago"
-#| msgid_plural "%(count)s hours ago"
+#, python-format
 msgid "%(count)s hour"
 msgid_plural "%(count)s hours"
-msgstr[0] "преди %(count)s час"
-msgstr[1] "преди %(count)s часа"
+msgstr[0] "%(count)s час"
+msgstr[1] "%(count)s часа"
 
-#, fuzzy, python-format
-#| msgid "%(count)s minute ago"
-#| msgid_plural "%(count)s minutes ago"
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
-msgstr[0] "преди %(count)s минута"
-msgstr[1] "преди %(count)s минути"
+msgstr[0] "%(count)s минута"
+msgstr[1] "%(count)s минути"
 
-#, fuzzy, python-format
-#| msgid "%(count)s second ago"
-#| msgid_plural "%(count)s seconds ago"
+#, python-format
 msgid "%(count)s second"
 msgid_plural "%(count)s seconds"
-msgstr[0] "преди %(count)s секунда"
-msgstr[1] "преди %(count)s секунди"
+msgstr[0] "%(count)s секунда"
+msgstr[1] "%(count)s секунди"
 
 msgid "Translated without any problems"
 msgstr "Преведено без проблеми"
@@ -22911,6 +22892,8 @@ msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
 msgstr ""
+"Записът ADMINS %(index)d не е правилен получател за SMTP. Използвайте "
+"обикновен адрес на е-поща или екранното име поставено в кавички."
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg завърши с предупредителни съобщения и без никакъв изход."
@@ -23899,6 +23882,9 @@ msgid ""
 "The local repository directory already exists, but its Git history could not "
 "be read. Retry the operation or recover the checkout if the problem persists."
 msgstr ""
+"Папката присъства в локалното копие на хранилището, но историята ѝ в Git не "
+"може да бъде прочетена. Повторете операцията или възстановете локалното "
+"копие, ако този проблем се повтори."
 
 #, python-format
 msgid "%(detail)s"
@@ -23983,10 +23969,10 @@ msgid "No Weblate GitHub app installation available for %(hostname)s"
 msgstr ""
 "Няма налична инсталация на приложение на Weblate в Github за %(hostname)s"
 
-#, fuzzy
-#| msgid "This will push changes to the upstream Git repository."
 msgid "The Git push destination does not match the GitHub App repository."
-msgstr "Това ще изпрати промените към отдалеченото хранилище на Git."
+msgstr ""
+"Целта за изпращане към Git не съответства на хранилището за приложението в "
+"GitHub."
 
 #, python-format
 msgid "Could not obtain GitHub App access token: %(error)s"

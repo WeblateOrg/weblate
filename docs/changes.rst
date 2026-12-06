@@ -8,13 +8,49 @@ Weblate 2026.12.2
 .. rubric:: Improvements
 
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
+* Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
 
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Bounded styled Android string extraction during Kotlin SDK publication.
+* Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.
+* Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
+* Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
+* Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.
+* Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.
+* Resolved language codes in :doc:`translation-memory imports <admin/memory>` without a database query for every entry.
+* Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
+* Limited outbound HTTP and webhook response text decoding to common web charsets.
+* Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
+* Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
+* Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
+* Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
+* Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
+* Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.
+
+* Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
+
+* Refused to add a language when its path is already occupied by a template or another file.
+
+* Checked screenshot image formats and dimensions before image decoders process uploads.
+
+* Rejected newline-containing source paths in the Django gettext add-on before extraction.
+
+* Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects.
+
+* Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
+
+* Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
+
+* Preserved concurrent account deactivation and password changes during self-service profile updates.
+
+* Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
 
 .. rubric:: Bug fixes
+
+* Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
+* Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
 
 .. rubric:: Compatibility
 
