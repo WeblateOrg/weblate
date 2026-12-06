@@ -27,6 +27,7 @@ Weblate 2026.12.2
 * Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
 * Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
 * Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
+* Prevented project administrators from gaining :ref:`workspace billing <workspace-billing>` access by removing the last project while a workspace owner has recent recorded activity.
 * Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
 * Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.
 
