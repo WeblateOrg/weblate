@@ -155,6 +155,8 @@ async def add_sources_async(
 
 
 def try_add_source(request: AuthenticatedHttpRequest, obj) -> bool:
+    if not request.user.has_perm("screenshot.edit", obj.translation):
+        return False
     return bool(add_sources(request, obj)["status"])
 
 
