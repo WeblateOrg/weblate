@@ -12,6 +12,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
 * Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
 * Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
 * Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
