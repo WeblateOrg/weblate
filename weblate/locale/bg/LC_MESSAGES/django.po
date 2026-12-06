@@ -16,7 +16,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-05 19:44+0000\n"
+"PO-Revision-Date: 2026-12-06 11:36+0000\n"
 "Last-Translator: Любомир Василев <lyubomirv@users.noreply.hosted.weblate.org>"
 "\n"
 "Language-Team: Bulgarian <https://hosted.weblate.org/projects/weblate/"
@@ -24079,15 +24079,21 @@ msgid ""
 "The Git checkout changed during the update. Check the active branch and "
 "retry."
 msgstr ""
+"Локалното копие на Git беше променено по време на обновяването. Проверете "
+"активния клон и опитайте отново."
 
 #, python-format
 msgid ""
 "The Git checkout has tracked changes. Commit or restore these paths before "
 "updating: %(paths)s"
 msgstr ""
+"Локалното копие на Git има следени промени. Подайте или възстановете тези "
+"пътища преди обновяването: %(paths)s"
 
 msgid "Resolve the interrupted Git update before creating a project backup."
 msgstr ""
+"Завършете напълно прекъснатото обновяване на Git преди да създавате резервно "
+"копие на проекта."
 
 #, python-format
 msgid "Could not recover interrupted Git %(operation)s operation."
@@ -24223,40 +24229,26 @@ msgstr "Компоненти за мигриране"
 msgid "Select at least one component to migrate."
 msgstr "Изберете поне един компонент за мигриране."
 
-#, fuzzy
-#| msgid "Project to remove"
 msgid "Projects to move"
-msgstr "Проект за премахване"
+msgstr "Проекти за преместване"
 
-#, fuzzy
-#| msgid "Weblate workspaces"
 msgid "Create workspaces"
-msgstr "Работни пространства на Weblate"
+msgstr "Създаване на работни пространства"
 
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Add workspace projects"
 msgid "One workspace per project"
-msgstr "Добавяне на проекти в работното пространство"
+msgstr "По едно работно пространство за всеки проект"
 
-#, fuzzy
-#| msgid "Manage workspaces"
 msgid "One shared workspace"
-msgstr "Управление на работните пространства"
+msgstr "Едно споделено работно пространство"
 
-#, fuzzy
-#| msgid "Workspace name"
 msgid "Shared workspace name"
-msgstr "Име на работното пространство"
+msgstr "Име на споделеното работно пространство"
 
 msgid "Required when creating a shared workspace."
-msgstr ""
+msgstr "Задължително при създаване на работно пространство."
 
-#, fuzzy
-#| msgctxt "Google Cloud Translation configuration"
-#| msgid "Enter a JSON key for the service account."
 msgid "Enter a name for the shared workspace."
-msgstr "Въведете ключ JSON на регистрацията за услугата."
+msgstr "Въведете име за работното пространство."
 
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
@@ -24712,14 +24704,9 @@ msgstr ""
 "Връзката за инсталиране на приложението на Weblate в GitHub вече не може да "
 "се използва. Започнете инсталацията наново."
 
-#, fuzzy
-#| msgid ""
-#| "Weblate could not parse the translation files while updating the "
-#| "translations."
 msgid "Weblate could not verify the installation with GitHub. Try again later."
 msgstr ""
-"Weblate не може да анализира файловете за превод, докато преводите се "
-"обновяват."
+"Weblate не може да провери инсталацията в GitHub. Опитайте отново по-късно."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
@@ -24764,17 +24751,14 @@ msgid "Connected GitHub account added."
 msgstr "Свързаният акаунт за GitHub е добавен."
 
 msgid "The project selection changed. Select the projects again."
-msgstr ""
+msgstr "Изборът на проекти беше променен. Изберете проектите отново."
 
-#, fuzzy, python-format
-#| msgid "Could not get GitLab project (%(status)s): %(error)s"
+#, python-format
 msgid "Could not move projects to %(workspace)s: %(error)s"
-msgstr "Проектът от GitLab не може да бъде получен (%(status)s): %(error)s"
+msgstr "Проектите не могат да бъдат преместени в %(workspace)s: %(error)s"
 
-#, fuzzy
-#| msgid "Could not complete registration."
 msgid "Could not lock a component for migration."
-msgstr "Регистрацията не може да бъде завършена."
+msgstr "Компонентът не може да бъде заключен за миграция."
 
 #, python-format
 msgid "Could not migrate %(component)s: %(error)s"
@@ -24787,28 +24771,24 @@ msgstr[0] "Един компонент е мигриран към приложе
 msgstr[1] ""
 "%(count)d компонента са мигрирани към приложението на Weblate за GitHub."
 
-#, fuzzy, python-format
-#| msgid "A component was unlocked for translation."
+#, python-format
 msgid "One component was no longer eligible for migration."
 msgid_plural "%(count)d components were no longer eligible for migration."
-msgstr[0] "Компонент беше отключен за преводи."
-msgstr[1] "Компонент беше отключен за преводи."
+msgstr[0] "Един компонент вече не беше подходящ за мигриране."
+msgstr[1] "%(count)d компонента вече не бяха подходящи за мигриране."
 
-#, fuzzy
-#| msgid ""
-#| "The authentication response has expired. Please try signing in again."
 msgid "The migration preview has expired. Open it again to continue."
 msgstr ""
-"Отговорът на удостоверяването е с изтекла давност. Моля, опитайте да се "
-"впишете отново."
+"Предварителният преглед на миграцията е с изтекла давност. Отворете го "
+"отново, за да продължите."
 
 msgid "Some components in this preview are no longer eligible for migration."
 msgstr ""
+"Някои компоненти в този предварителен преглед вече не са подходящи за "
+"мигриране."
 
-#, fuzzy
-#| msgid "Please complete the registration to accept the invitation."
 msgid "Submit the registration again after verification."
-msgstr "Завършете регистрацията, за да приемете поканата."
+msgstr "Изпратете заявката за регистрация отново след проверката."
 
 msgid "Enter a valid GitHub App name and host."
 msgstr "Въведете правилно име на приложение в GitHub и сървър."
@@ -24821,10 +24801,8 @@ msgstr ""
 "Вече има регистрирано приложение на Weblate в GitHub за %(hostname)s. "
 "Премахнете го, ако искате да регистрирате друго."
 
-#, fuzzy
-#| msgid "Please complete the registration to accept the invitation."
 msgid "Start the registration again after verification."
-msgstr "Завършете регистрацията, за да приемете поканата."
+msgstr "Започнете регистрацията отново след проверката."
 
 msgid "GitHub did not return a valid registration code."
 msgstr "GitHub не върна правилен код за регистрация."
@@ -24852,12 +24830,14 @@ msgstr ""
 "Удостоверителните данни за приложението на Weblate в GitHub са обновени."
 
 msgid "The built-in Users team can act on public projects."
-msgstr ""
+msgstr "Вграденият екип с потребители може да работи с публични проекти."
 
 msgid ""
 "The token is removed after the expiry, the same as deleting it from the "
 "management interface."
 msgstr ""
+"Идентификаторът се премахва след като времето му изтече, което е същото като "
+"изтриването му от интерфейса за управление."
 
 msgid "Activation token"
 msgstr "Идентификатор за активация"
@@ -24957,13 +24937,11 @@ msgstr ""
 "Посочете номерата и на двете колони, или оставете празно за автоматично "
 "разпознаване."
 
-#, fuzzy
-#| msgid "At least one team is required for a project token."
 msgid "At least one team is required for a site-wide token."
-msgstr "За създаването на проектен идентификатор е нужен поне един екип."
+msgstr "За идентификатор за целия уеб сайт е нужен поне един екип."
 
 msgid "Submit the form again after verification."
-msgstr ""
+msgstr "Изпратете формуляра отново след проверката."
 
 msgid "Configuring"
 msgstr "Настройва се"
@@ -25314,21 +25292,15 @@ msgstr "Стартиран е процес за създаване на резе
 msgid "Could not dismiss the configuration error!"
 msgstr "Грешката в конфигурацията не може да бъде отхвърлена!"
 
-#, fuzzy
-#| msgid ""
-#| "The string you wanted to translate could not be identified. Please reopen "
-#| "it and try again."
 msgid ""
 "The API token was revoked, but the account could not be removed. Please try "
 "again."
 msgstr ""
-"Низът, който искахте да преведете, не може да бъде установен. Моля, отворете "
-"го отново и опитайте пак."
+"Идентификаторът за ППИ е зачистен, но акаунтът не може да бъде премахнат. "
+"Моля, опитайте пак."
 
-#, fuzzy
-#| msgid "Source has been removed."
 msgid "Site-wide API token has been removed."
-msgstr "Изходният низ е премахнат."
+msgstr "Идентификаторът за ППИ за целия уеб сайт е премахнат."
 
 msgid "Workspace created."
 msgstr "Работното пространство е създадено."
