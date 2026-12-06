@@ -1134,8 +1134,12 @@ class TranslatedCheck(TargetCheck, BatchCheckMixin):
 
         units = (
             Unit.objects.filter(
+                Exists(
+                    Change.objects.filter(
+                        unit=OuterRef("pk"), action__in=self.TRACK_ACTIONS
+                    )
+                ),
                 translation__component=component,
-                change__action__in=self.TRACK_ACTIONS,
                 state__lt=STATE_TRANSLATED,
             )
             .prefetch_related(
@@ -1159,3 +1163,4 @@ class TranslatedCheck(TargetCheck, BatchCheckMixin):
                     continue
                 if change.target:
                     yield unit
+                    break

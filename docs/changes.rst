@@ -13,7 +13,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
-* Bounded styled Android string extraction during Kotlin SDK publication.
+* Avoided duplicate checks when a string has many recorded changes.
 * Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.
 * Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
 * Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
@@ -28,7 +28,7 @@ Weblate 2026.12.2
 * Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
 * Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
 * Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.
-
+* Bounded styled Android string extraction during Kotlin SDK publication.
 * Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
 
 * Refused to add a language when its path is already occupied by a template or another file.
