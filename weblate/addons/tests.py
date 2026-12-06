@@ -9715,6 +9715,29 @@ class GitSquashAddonTest(ViewTestCase):
     def test_multiple_authors_on_same_file(self) -> None:
         self.test_squash("author", 3, repeated=True)
 
+    def test_author_revert(self, *, partial: bool = False) -> None:
+        self.create("author")
+        repository = self.component.repository
+        self.change_unit("Nazdar svete!\n")
+        self.component.commit_pending("test", self.user)
+        self.change_unit("Ahoj svete!\n", user=self.anotheruser)
+        self.component.commit_pending("test", self.anotheruser)
+        # Restore the translation changed by anotheruser
+        self.change_unit("Nazdar svete!\n")
+        if partial:
+            self.change_unit("Diky za pouziti Weblate.", "Thank you for using Weblate.")
+        self.component.commit_pending("test", self.user)
+        # The restoring commit can not be squashed with the first one
+        self.assertEqual(repository.count_outgoing(), 3)
+        content = repository.get_file("po/cs.po", repository.last_revision)
+        self.assertIn("Nazdar svete!", content)
+        self.assertNotIn("Ahoj svete!", content)
+        if partial:
+            self.assertIn("Diky za pouziti Weblate.", content)
+
+    def test_author_partial_revert(self) -> None:
+        self.test_author_revert(partial=True)
+
     def test_commit_message(self) -> None:
         commit_message = "Squashed commit message"
         GitSquashAddon.create(
