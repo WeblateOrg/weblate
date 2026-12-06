@@ -13,6 +13,11 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
+* Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.
+
+* Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
+
+* Refused to add a language when its path is already occupied by a template or another file.
 
 .. rubric:: Bug fixes
 
