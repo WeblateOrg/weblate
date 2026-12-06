@@ -788,6 +788,31 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
             VerifiedEmail.objects.filter(email="unused@example.net").exists()
         )
 
+    def test_signed_out_browser_cannot_confirm_passwordless_addition(self) -> None:
+        self.user.set_unusable_password()
+        self.user.save(update_fields=["password"])
+        self.client.force_login(
+            self.user, backend="social_core.backends.email.EmailAuth"
+        )
+        url = self.start_addition()
+
+        other_client = Client()
+        response = self.confirm_registration_url(url, other_client)
+        self.assertRedirects(response, reverse("login"))
+        self.assertNotIn(SESSION_KEY, other_client.session)
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.confirm_registration_url(url)
+        self.assertRedirects(response, f"{reverse('profile')}#account")
+        self.assertTrue(
+            VerifiedEmail.objects.filter(
+                social__user=self.user, email="unused@example.net"
+            ).exists()
+        )
+
     def test_password_confirmation_cannot_authorize_other_association(self) -> None:
         backend = EmailAuth(WeblateStrategy(DjangoStorage))
         session = {

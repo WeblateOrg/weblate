@@ -14,6 +14,7 @@ from threading import Barrier
 from time import time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
+from unittest import skipUnless
 from unittest.mock import MagicMock, patch
 
 from django.conf import settings
@@ -34,6 +35,7 @@ from weblate.vcs.ssh import (
     extract_url_host_port,
     get_host_key_entries,
     get_host_keys,
+    has_host_key,
     remove_host_key,
     resolve_ssh_destination,
     ssh_file,
@@ -56,6 +58,31 @@ class SSHTest(TestCase):
         shutil.copy(TEST_HOSTS, os.path.join(settings.DATA_DIR, "ssh"))
         hosts = get_host_keys()
         self.assertEqual(len(hosts), 50)
+
+    @skipUnless(shutil.which("ssh-keygen"), "ssh-keygen is required")
+    @tempdir_setting("DATA_DIR")
+    def test_existing_host_key_is_found_by_openssh(self) -> None:
+        known_hosts = ssh_file("known_hosts")
+        known_hosts.parent.mkdir(parents=True, exist_ok=True)
+        line = Path(TEST_HOSTS).read_text(encoding="utf-8").splitlines()[0]
+        known_hosts.write_text(
+            line.replace("malo.debian.org", "[malo.debian.org]:2222", 1) + "\n"
+        )
+
+        self.assertTrue(has_host_key("malo.debian.org", 2222))
+        self.assertFalse(has_host_key("malo.debian.org", 22))
+        self.assertFalse(has_host_key("unknown.example", 2222))
+
+    @tempdir_setting("DATA_DIR")
+    def test_host_key_lookup_error_fails_closed(self) -> None:
+        known_hosts = ssh_file("known_hosts")
+        known_hosts.parent.mkdir(parents=True, exist_ok=True)
+        known_hosts.write_text("invalid\n")
+        with (
+            patch("weblate.vcs.ssh.find_command", return_value="ssh-keygen"),
+            patch("weblate.vcs.ssh.subprocess.run", side_effect=OSError("missing")),
+        ):
+            self.assertTrue(has_host_key("example.org", None))
 
     @tempdir_setting("DATA_DIR")
     def test_remove_host_key(self) -> None:

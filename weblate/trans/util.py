@@ -88,7 +88,11 @@ PRIORITY_CHOICES = (
 CJK_PATTERN = re.compile(
     r"([\u1100-\u11ff\u2e80-\u2fdf\u2ff0-\u9fff\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef\U0001aff0-\U0001b16f\U0001f200-\U0001f2ff\U00020000-\U0003FFFF]+)"
 )
-BACKEND_URL_RE = re.compile(r"(?P<url>[a-z][a-z0-9+.-]*://[^\s\"'<>]+)", re.IGNORECASE)
+# Match only at the start of a scheme-like run. Retrying from each character
+# of a long word without a URL makes failed matches quadratic.
+BACKEND_URL_RE = re.compile(
+    r"(?<![a-z0-9+.-])(?P<url>[a-z0-9+.-]+://[^\s\"'<>]+)", re.IGNORECASE
+)
 BACKEND_HOST_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(Could not resolve host:\s*)(\S+)", re.IGNORECASE), r"\1..."),
     (
