@@ -70,6 +70,7 @@ Weblate 2026.12.2
 * Limited CPU spent displaying :ref:`suggestion <suggestions>` quality checks across a page with many independent alternatives.
 
 * Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
+* Applied a shared 60-second deadline to repository validation commands and SSH host-key scans.
 * Ended sessions for inactive accounts, including those signed in through :doc:`LDAP <admin/auth>`.
 
 * Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
