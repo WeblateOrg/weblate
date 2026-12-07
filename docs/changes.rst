@@ -31,6 +31,7 @@ Weblate 2026.12.2
 * Bounded the run time and output size of ``msgmerge`` when updating PO files from templates.
 * Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.
 * Resolved language codes in :doc:`translation-memory imports <admin/memory>` without a database query for every entry.
+* Avoided repeated TMX context scans when importing translation memory.
 * Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
 * Limited outbound HTTP and webhook response text decoding to common web charsets.
 * Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
