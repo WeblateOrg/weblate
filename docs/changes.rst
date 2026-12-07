@@ -14,6 +14,8 @@ Weblate 2026.12.2
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Pinned Git HTTPS connections to validated addresses even when URL host normalization differs between Python and libcurl.
+* Bounded automatic team assignment rule matching during account creation.
+* Bounded glossary match highlighting and tooltip output in the translation editor.
 * Shared the :ref:`template <markup>` work and time limits across source location links on a page or notification.
 * Bounded :ref:`pseudolocale add-on <addon-weblate.generate.pseudolocale>` text expansion before allocating generated strings.
 * Limited repeated updates of the same string during translation-file uploads.
@@ -47,6 +49,7 @@ Weblate 2026.12.2
 * Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
+* Rejected repository hostnames that could inject entries into shared SSH host-key trust.
 * Disabled hinting for :ref:`font checks <fonts>` and rejected fonts that require hinting when uploaded or rendered.
 
 * Preserved concurrent account deactivation and password changes during self-service profile updates.
@@ -54,6 +57,8 @@ Weblate 2026.12.2
 * Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
 
 * Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
+
+* Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
 
 .. rubric:: Bug fixes
 

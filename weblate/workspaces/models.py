@@ -59,7 +59,7 @@ WORKSPACE_GROUPS = {
 
 class WorkspaceQuerySet(models.QuerySet["Workspace", "Workspace"]):
     def order(self) -> Self:
-        return self.order_by("name")
+        return self.order_by("name", "pk")
 
     def relevant_to(self, user: User) -> Self:
         """Workspaces with explicit permissions or watched projects worth grouping."""
@@ -298,7 +298,7 @@ class Workspace(models.Model, CacheKeyMixin):
         self.stats = WorkspaceStats(self)
 
     def __str__(self) -> str:
-        return self.name
+        return self.name or str(self.pk)
 
     def save(self, *args, **kwargs) -> None:
         # ruff: ignore[import-outside-top-level]
