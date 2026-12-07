@@ -7,6 +7,7 @@ Weblate 2026.12.2
 
 .. rubric:: Improvements
 
+* Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
 * Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
 

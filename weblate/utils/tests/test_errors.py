@@ -676,21 +676,21 @@ class SentryBeforeSendTest(SimpleTestCase):
 class SentryTraceSamplingTest(SimpleTestCase):
     def test_wsgi_request_rates(self) -> None:
         for path, multiplier in (
-            ("/-/pow/verify/", 0.1),
-            ("/js/i18n/", 0.1),
-            ("/js/flags/", 0.1),
-            ("/avatar/32/user.png", 0.1),
-            ("/widget/project/category/component/en/badge-white.svg", 0.1),
-            ("/widgets/project/-/widget-white.svg", 0.1),
-            ("/widgets/project/en/component/widget-white.png", 0.1),
-            ("/widgets/project/component/", 1),
-            ("/widgets/project/en/widget-white.jpg", 1),
+            ("/-/pow/verify/", 0.02),
+            ("/js/i18n/", 0.02),
+            ("/js/flags/", 0.02),
+            ("/avatar/32/user.png", 0.02),
+            ("/widget/project/category/component/en/badge-white.svg", 0.02),
+            ("/widgets/project/-/widget-white.svg", 0.02),
+            ("/widgets/project/en/component/widget-white.png", 0.02),
+            ("/widgets/project/component/", 0.2),
+            ("/widgets/project/en/widget-white.jpg", 0.2),
             ("/translate/project/component/en/", 1),
             ("/zen/project/component/en/", 1),
-            ("/projects/project/", 1),
-            ("/api/units/42/", 1),
+            ("/projects/project/", 0.2),
+            ("/api/units/42/", 0.2),
             ("/js/translate/service/42/", 1),
-            ("/-/pow/check/", 1),
+            ("/-/pow/check/", 0.2),
         ):
             with self.subTest(path=path):
                 self.assertAlmostEqual(
@@ -717,34 +717,11 @@ class SentryTraceSamplingTest(SimpleTestCase):
             {"asgi_scope": {"type": "http", "path": "/weblate/js/flags/"}},
         ):
             with self.subTest(context=context):
-                self.assertAlmostEqual(errors.sample_sentry_traces(context), 0.02)
-        self.assertEqual(
+                self.assertAlmostEqual(errors.sample_sentry_traces(context), 0.004)
+        self.assertAlmostEqual(
             errors.sample_sentry_traces({"wsgi_environ": {"PATH_INFO": "/js/flags/"}}),
-            0.2,
+            0.04,
         )
-
-    def test_celery_task_rates(self) -> None:
-        self.assertEqual(
-            errors.sample_sentry_traces(
-                {
-                    "celery_job": {
-                        "task": "weblate.utils.tasks.update_translation_stats_parents"
-                    }
-                }
-            ),
-            0.05,
-        )
-        self.assertEqual(
-            errors.sample_sentry_traces(
-                {
-                    "celery_job": {
-                        "task": "weblate.checks.tasks.refresh_propagated_checks"
-                    }
-                }
-            ),
-            0.2,
-        )
-        self.assertEqual(errors.sample_sentry_traces({}), 0.2)
 
     def test_inherited_sampling_decisions(self) -> None:
         for parent_sampled in (True, False):
@@ -758,6 +735,86 @@ class SentryTraceSamplingTest(SimpleTestCase):
                     ),
                     parent_sampled,
                 )
+
+    @override_settings(URL_PREFIX="/weblate/")
+    def test_prefixed_request_rates(self) -> None:
+        for path, multiplier in (
+            ("/translate/project/component/en/", 1),
+            ("/zen/project/component/en/", 1),
+            ("/js/translate/service/42/", 1),
+            ("/js/zen/project/component/en/", 1),
+            ("/js/save-zen/project/component/en/", 1),
+            ("/js/zen-suggestion/project/component/en/", 1),
+            ("/js/zen-unit/project/component/en/", 1),
+            ("/js/zen-example/project/component/en/", 0.2),
+            ("/api/metrics/", 0.05),
+            ("/exports/rss/project/", 0.05),
+            ("/js/flags/", 0.02),
+            ("/projects/project/", 0.2),
+            ("/translate-example/", 0.2),
+        ):
+            with self.subTest(path=path):
+                for context in (
+                    {"wsgi_environ": {"PATH_INFO": f"/weblate{path}"}},
+                    {
+                        "asgi_scope": {
+                            "type": "http",
+                            "path": f"/app/weblate{path}",
+                            "root_path": "/app",
+                        }
+                    },
+                ):
+                    self.assertAlmostEqual(
+                        errors.sample_sentry_traces(context), 0.2 * multiplier
+                    )
+
+    def test_celery_task_rates(self) -> None:
+        for task, multiplier in (
+            ("weblate.trans.tasks.update_checks", 0.25),
+            ("weblate.trans.tasks.perform_push", 0.25),
+            ("weblate.trans.tasks.cleanup_suggestions", 0.05),
+            ("weblate.utils.tasks.update_translation_stats_parents", 0.0125),
+            ("weblate.utils.tasks.update_language_stats_parents", 0.05),
+            ("weblate.checks.tasks.refresh_propagated_checks", 0.2),
+        ):
+            with self.subTest(task=task):
+                context = {"celery_job": {"task": task}}
+                self.assertAlmostEqual(
+                    errors.sample_sentry_traces(context), 0.2 * multiplier
+                )
+                for decision in (True, False):
+                    self.assertIs(
+                        errors.sample_sentry_traces(
+                            {
+                                **context,
+                                "parent_sampled": decision,
+                                "transaction_context": {"trace_id": f"{3:032x}"},
+                            }
+                        ),
+                        decision,
+                    )
+        self.assertAlmostEqual(errors.sample_sentry_traces({}), 0.04)
+
+    def test_inherited_component_task_sampling(self) -> None:
+        for task, limited in (
+            ("weblate.addons.tasks.language_consistency", True),
+            ("weblate.checks.tasks.finalize_component_checks", True),
+            ("weblate.trans.tasks.auto_translate_component", True),
+            ("weblate.trans.tasks.perform_load", True),
+            ("weblate.trans.tasks.perform_push", True),
+            ("weblate.trans.tasks.perform_update", True),
+            ("weblate.trans.tasks.update_checks", False),
+        ):
+            for trace_id, keep_trace in ((f"{1:032x}", False), (f"{3:032x}", True)):
+                with self.subTest(task=task, trace_id=trace_id):
+                    context = {
+                        "celery_job": {"task": task},
+                        "parent_sampled": True,
+                        "transaction_context": {"trace_id": trace_id},
+                    }
+                    self.assertIs(
+                        errors.sample_sentry_traces(context), keep_trace or not limited
+                    )
 
     @override_settings(SENTRY_TRACES_SAMPLE_RATE=0)
     def test_zero_rate_for_standalone_requests(self) -> None:
@@ -790,17 +847,24 @@ class SentryTraceSamplingTest(SimpleTestCase):
                 self.assertNotIn("traces_sampler", options)
                 self.assertEqual(options["traces_sample_rate"], rate)
 
-    def test_init_sentry_preserves_configured_sampler(self) -> None:
+    def test_init_sentry_preserves_configured_sampler_and_span_filters(self) -> None:
         sampler = MagicMock()
+        ignore_spans = ["custom span"]
         with (
-            override_settings(SENTRY_EXTRA_ARGS={"traces_sampler": sampler}),
+            override_settings(
+                SENTRY_EXTRA_ARGS={
+                    "traces_sampler": sampler,
+                    "ignore_spans": ignore_spans,
+                }
+            ),
             patch("weblate.utils.errors.get_sentry_sdk") as get_sentry_sdk,
         ):
             errors.init_sentry()
-        self.assertIs(
-            get_sentry_sdk.return_value.init.call_args.kwargs["traces_sampler"],
-            sampler,
-        )
+        options = get_sentry_sdk.return_value.init.call_args.kwargs
+        self.assertIs(options["traces_sampler"], sampler)
+        self.assertEqual(options["ignore_spans"][0], "custom span")
+        self.assertEqual(len(options["ignore_spans"]), 4)
+        self.assertEqual(ignore_spans, ["custom span"])
 
 
 class SentryScrubberTest(SimpleTestCase):
