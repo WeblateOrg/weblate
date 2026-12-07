@@ -2725,15 +2725,15 @@ wheels = [
 
 [[package]]
 name = "jwcrypto"
-version = "1.6.2"
+version = "1.6.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/56/94/039f7ec559e6028a4136c9b11505495baf2d3b627c06e8af7f0e23b8bb12/jwcrypto-1.6.2.tar.gz", hash = "sha256:47f3a880a0321ceefaab3e24c7b79e8c661beeaa47bdedc2ce686e9d9e440d8f", size = 120335, upload-time = "2026-11-23T19:29:55.063Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fd/fa/92e27bc1b178bd367c304ea0eb3be4228e1c2f2651ded39ae5d7a2d07957/jwcrypto-1.6.3.tar.gz", hash = "sha256:a1e7c6bfffc40c57e2994271834eed1ba87184b1c211a1c817a28ecc88b0f569", size = 121372, upload-time = "2026-12-02T14:29:57.143Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/81/b3/b03056a0a5904380547a1abf7447c159c77ef9c3935d55436a1738127ae9/jwcrypto-1.6.2-py3-none-any.whl", hash = "sha256:3fb14515fd2ee51cb35842154d358cc15138219c1e829e97ab510066e74dc464", size = 125108, upload-time = "2026-11-23T19:29:53.992Z" },
+    { url = "https://files.pythonhosted.org/packages/da/45/01e38f13323111fd99b52a21b995ea55bfbf14740111ec2ea22ea44cb915/jwcrypto-1.6.3-py3-none-any.whl", hash = "sha256:36c4e1a187a034b7f14172c88970d8c6e0cdbc411eef1adcd6bf289ec2ae7598", size = 126122, upload-time = "2026-12-02T14:29:56.049Z" },
 ]
 
 [[package]]
@@ -6306,6 +6306,7 @@ dependencies = [
     { name = "matplotlib" },
     { name = "msgpack" },
     { name = "nh3" },
+    { name = "oauthlib" },
     { name = "openpyxl" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-instrumentation-celery" },
@@ -6398,6 +6399,7 @@ mercurial = [
 ]
 oidc = [
     { name = "django-oauth-toolkit" },
+    { name = "jwcrypto" },
 ]
 postgres = [
     { name = "psycopg", extra = ["binary"] },
@@ -6612,6 +6614,7 @@ requires-dist = [
     { name = "idna", specifier = "==3.21" },
     { name = "iniparse", specifier = "==0.5.3" },
     { name = "jsonschema", specifier = "==4.26.0" },
+    { name = "jwcrypto", marker = "extra == 'oidc'", specifier = "==1.6.3" },
     { name = "kombu", extras = ["redis"], specifier = "==5.7.0" },
     { name = "linkify-it-py", specifier = "==2.2.0" },
     { name = "logging-gelf", marker = "extra == 'gelf'", specifier = "==0.0.32" },
@@ -6621,6 +6624,7 @@ requires-dist = [
     { name = "mercurial", marker = "extra == 'mercurial'", specifier = "==7.2.6" },
     { name = "msgpack", specifier = "==1.2.1" },
     { name = "nh3", specifier = "==0.3.8" },
+    { name = "oauthlib", specifier = "==4.0.1" },
     { name = "openpyxl", specifier = "==3.1.5" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = "==1.46.1" },
     { name = "opentelemetry-instrumentation-celery", specifier = "==0.67b1" },
