@@ -1100,7 +1100,7 @@ def resolve_repo_hostname(
     )
 
 
-def resolve_repo_url(
+def resolve_repo_url(  # ruff: ignore[complex-structure]
     url: str,
     *,
     allow_scp_style: bool = True,
