@@ -213,13 +213,17 @@ from .removal import RemoveComments, RemoveSuggestions
 from .resx import ResxUpdateAddon
 from .scripts import BaseScriptAddon
 from .tasks import (
+    CDNProcessingLimitError,
     addon_change,
+    cdn_input_limit,
     cdn_parse_html,
     cleanup_addon_activity_log,
     daily_addons,
+    extract_cdn_strings,
     language_consistency,
     parse_cdn_html,
     publish_cdn_files,
+    read_cdn_file,
     read_component_file,
     run_addon_manually,
     update_addon_activity_log,
@@ -11480,6 +11484,37 @@ class BulkEditAddonTest(ViewTestCase):
         self.assertTrue(unit.readonly)
         self.assertEqual(unit.source_unit.extra_flags, "")
 
+    def test_flags_history(self) -> None:
+        unit = self.get_unit()
+        addon = BulkEditAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "q": f"id:{unit.pk}",
+                "state": -1,
+                "add_labels": [],
+                "remove_labels": [],
+                "add_flags": "read-only",
+                "remove_flags": "",
+            },
+        )
+        addon.component_update(self.component)
+        unit.refresh_from_db()
+        self.assertTrue(unit.readonly)
+        change = unit.change_set.get(action=ActionEvents.EXTRA_FLAGS)
+        self.assertEqual(
+            (change.user, change.author, change.old, change.target),
+            (addon.user, addon.user, "", "read-only"),
+        )
+        self.assertEqual(
+            list(
+                unit.translation.unit_set.search(
+                    "change_action:extra-flags-updated", user=self.user
+                )
+            ),
+            [unit],
+        )
+
     def test_create(self) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -11510,6 +11545,83 @@ class BulkEditAddonTest(ViewTestCase):
 class CDNJSAddonTest(ViewTestCase):
     def create_component(self):
         return self.create_json_mono()
+
+    def test_selector_is_bounded_in_worker(self) -> None:
+        self.assertEqual(
+            extract_cdn_strings("<p class='l10n'>Hello</p>", ".l10n", 5),
+            ["Hello"],
+        )
+        with (
+            patch(
+                "weblate.addons.tasks.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["cdn_worker"], 5),
+            ) as run,
+            self.assertRaises(subprocess.TimeoutExpired),
+        ):
+            extract_cdn_strings("<p>Hello</p>", "p ~ p", 5)
+        self.assertEqual(run.call_args.kwargs["timeout"], 5)
+        self.assertEqual(run.call_args.kwargs["env"], {"PYTHONUTF8": "1"})
+
+    def test_macos_worker_rejects_large_input_before_parsing(self) -> None:
+        with (
+            patch("weblate.addons.tasks.cdn_input_limit", return_value=256 * 1024),
+            patch("weblate.addons.tasks.subprocess.run") as run,
+            patch("weblate.addons.tasks.json.dumps") as dumps,
+            self.assertRaises(CDNProcessingLimitError),
+        ):
+            extract_cdn_strings("x" * (256 * 1024), ".l10n", 5)
+        run.assert_not_called()
+        dumps.assert_not_called()
+
+    def test_macos_worker_uses_smaller_input_limit(self) -> None:
+        with patch("weblate.addons.tasks.sys.platform", "darwin"):
+            self.assertEqual(cdn_input_limit(), 256 * 1024)
+
+    def test_large_local_html_is_rejected_before_reading(self) -> None:
+        with (
+            patch("weblate.addons.tasks.cdn_input_limit", return_value=1),
+            patch.object(Path, "read_text") as read,
+            self.assertRaises(CDNProcessingLimitError),
+        ):
+            read_component_file(self.component, "html/en.html")
+        read.assert_not_called()
+
+    @override_settings(ALLOWED_ASSET_SIZE=17)
+    def test_remote_html_respects_asset_size_limit(self) -> None:
+        with patch(
+            "weblate.addons.tasks.fetch_restricted_asset_url",
+            return_value=SimpleNamespace(text="<p>Hello</p>"),
+        ) as fetch:
+            self.assertEqual(
+                read_cdn_file(self.component, "https://example.com/index.html"),
+                "<p>Hello</p>",
+            )
+        self.assertEqual(fetch.call_args.kwargs["max_response_size"], 17)
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_selector_timeout_records_alert(self) -> None:
+        addon = self.create_addon(
+            component=self.component,
+            configuration={
+                "threshold": 0,
+                "files": "page.html",
+                "cookie_name": "django_languages",
+                "css_selector": ".l10n",
+            },
+            run=False,
+        )
+        with (
+            patch("weblate.addons.tasks.read_cdn_file", return_value="<p>Hello</p>"),
+            patch(
+                "weblate.addons.tasks.extract_cdn_strings",
+                side_effect=subprocess.TimeoutExpired(["cdn_worker"], 20),
+            ),
+        ):
+            errors = parse_cdn_html(addon.instance, self.component)
+
+        self.assertEqual(len(errors), 1)
+        self.assertIn("resource limit", errors[0]["error"])
 
     def test_sanitize_legacy_remote_alerts(self) -> None:
         migration = importlib.import_module(
@@ -11662,11 +11774,10 @@ class CDNJSAddonTest(ViewTestCase):
                 throw=False,
             )
 
-        self.assertTrue(task_result.failed())
-        self.assertIn("Document is empty", str(task_result.result))
+        self.assertTrue(task_result.successful())
         activity.refresh_from_db()
         self.assertEqual(activity.status, AddonActivityLog.Status.ERROR)
-        self.assertIn("Document is empty", activity.details["result"])
+        self.assertIn("HTML processing failed", str(activity.details["result"]))
 
     @override_settings(
         ALLOWED_ASSET_DOMAINS=["*"],

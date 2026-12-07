@@ -97,6 +97,7 @@ from weblate.api.serializers import (
     MonolingualUnitSerializer,
     ProjectSerializer,
     RepoOperations,
+    SelfUserSerializer,
 )
 from weblate.api.tasks import create_translation, remove_translation
 from weblate.api.views import (
@@ -106,6 +107,7 @@ from weblate.api.views import (
     ProjectViewSet,
     TasksViewSet,
     UnitViewSet,
+    UserViewSet,
     locked_for_storage_move,
 )
 from weblate.auth.data import (
@@ -655,6 +657,51 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
 
 
 class UserAPITest(APIBaseTest):
+    def test_self_update_does_not_restore_or_audit_concurrent_changes(self) -> None:
+        self.user.full_name = "Original name"
+        self.user.save(update_fields=["full_name"])
+        self.authenticate()
+        original_name = self.user.full_name
+        previous_audits = AuditLog.objects.filter(user=self.user).count()
+        perform_update = UserViewSet.perform_update
+
+        def concurrent_update(view, serializer):
+            User.objects.filter(pk=self.user.pk).update(
+                full_name="Concurrent change", is_active=False
+            )
+            perform_update(view, serializer)
+
+        with patch.object(UserViewSet, "perform_update", concurrent_update):
+            response = self.client.patch(
+                reverse("api:user-detail", kwargs={"username": self.user.username}),
+                {"full_name": original_name},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.full_name, "Concurrent change")
+        self.assertFalse(self.user.is_active)
+        self.assertEqual(
+            AuditLog.objects.filter(user=self.user).count(), previous_audits
+        )
+
+    def test_self_update_preserves_concurrent_account_lock(self) -> None:
+        serializer = SelfUserSerializer(
+            self.user, data={"full_name": "Updated self"}, partial=True
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        User.objects.filter(pk=self.user.pk).update(is_active=False, password="locked")
+
+        updated = serializer.save()
+
+        self.assertFalse(updated.is_active)
+        self.assertEqual(updated.password, "locked")
+        self.assertEqual(updated.full_name, "Updated self")
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertEqual(self.user.password, "locked")
+
     def test_user_detail_options_permissions(self) -> None:
         target = User.objects.create_user("another-user", "another@example.org")
         url = reverse("api:user-detail", kwargs={"username": target.username})
@@ -13400,6 +13447,40 @@ class ComponentAPITest(APIBaseTest):
         self.assertFalse(duplicate.inherit_license)
         self.assertEqual(duplicate.license, "MIT")
         self.assertEqual(duplicate.effective_license, "MIT")
+
+    def test_create_component_from_component_form_keeps_source_booleans(
+        self,
+    ) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            restricted=True,
+            hide_glossary_matches=True,
+            allow_translation_propagation=True,
+            inherit_license=True,
+        )
+        self.component.refresh_from_db()
+
+        response = self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=201,
+            superuser=True,
+            request={
+                "name": "API copy form",
+                "slug": "api-copy-form",
+                "from_component": self.component.full_slug,
+                "allow_translation_propagation": "false",
+            },
+        )
+        self.assertTrue(response.data["restricted"])
+
+        duplicate = Component.objects.get(slug="api-copy-form", project__slug="test")
+        self.assertTrue(duplicate.restricted)
+        self.assertTrue(duplicate.hide_glossary_matches)
+        self.assertTrue(duplicate.inherit_license)
+        self.assertEqual(duplicate.edit_template, self.component.edit_template)
+        self.assertEqual(duplicate.manage_units, self.component.manage_units)
+        self.assertFalse(duplicate.allow_translation_propagation)
 
     def test_create_component_from_component_path(self) -> None:
         category = self.component.project.category_set.create(
