@@ -87,7 +87,8 @@ Unsafe HTML cleanup
 
 :Class name: ``weblate.trans.autofixes.html.BleachHTML``
 
-Removes unsafe HTML markup from strings flagged as ``safe-html``.
+Removes unsafe HTML markup from strings flagged as ``safe-html``. Markup with
+too many unclosed formatting elements is escaped instead of parsed.
 
 .. seealso::
 
