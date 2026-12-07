@@ -29,7 +29,12 @@ from weblate.auth.utils import validate_team_assignable_user
 from weblate.lang.forms import LimitLanguagesField, get_language_code_choices
 from weblate.utils import messages
 from weblate.utils.email import email_key, email_key_expression
-from weblate.utils.forms import EmailField, UserField, WeblateDateInput
+from weblate.utils.forms import (
+    EmailField,
+    SortedSelectMultiple,
+    UserField,
+    WeblateDateInput,
+)
 
 if TYPE_CHECKING:
     from weblate.auth.models import (
@@ -472,7 +477,8 @@ class BaseTeamForm(forms.ModelForm):
 
     class Meta:
         model = Group
-        fields = (
+        widgets = {"languages": SortedSelectMultiple}  # ruff: ignore[mutable-class-default]
+        fields: tuple[str, ...] = (
             "name",
             "roles",
             "all_languages",
@@ -596,8 +602,7 @@ class WorkspaceTeamForm(BaseTeamForm):
 
 
 class SitewideTeamForm(BaseTeamForm):
-    class Meta:
-        model = Group
+    class Meta(BaseTeamForm.Meta):
         fields = (
             "name",
             "roles",
