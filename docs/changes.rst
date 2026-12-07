@@ -72,6 +72,8 @@ Weblate 2026.12.2
 
 * Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
 
+* Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations.
+
 .. rubric:: Bug fixes
 
 * Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
