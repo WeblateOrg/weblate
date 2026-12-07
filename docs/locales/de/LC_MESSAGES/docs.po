@@ -26,9 +26,8 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "documentation/\n"
 "POT-Creation-Date: 2026-12-04 07:42+0100\n"
-"PO-Revision-Date: 2026-12-04 07:31+0000\n"
-"Last-Translator: Automatic translation add-on <noreply-addon-"
-"autotranslate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-05 20:05+0000\n"
+"Last-Translator: VfBFan <vfbfan@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/weblate/"
 "documentation/de/>\n"
 "Language: de\n"
@@ -36,7 +35,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.1.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 "Generated-By: Babel 2.8.0\n"
 
 msgid "Access control"
@@ -928,10 +927,8 @@ msgid ""
 "bot accounts to workspace owners."
 msgstr ""
 
-#, fuzzy
-#| msgid "Project-scoped API tokens"
 msgid "Site-wide API tokens"
-msgstr "Projektbezogene API-Token"
+msgstr "Plattformweite API-Token"
 
 msgid "This feature is unavailable on Hosted Weblate."
 msgstr "Diese Funktion ist auf Hosted Weblate nicht verfügbar."
@@ -1806,7 +1803,7 @@ msgid "Workspace-only attribution"
 msgstr "Benutzerzuordnung"
 
 msgid "``workspace.edit`` or ``workspace.edit_members``"
-msgstr ""
+msgstr "``workspace.edit`` oder ``workspace.edit_members``"
 
 #, fuzzy
 #| msgid "User attribution"
@@ -7593,10 +7590,8 @@ msgid ""
 "host filter."
 msgstr ""
 
-#, fuzzy
-#| msgid "Hosted Weblate GitHub App"
 msgid "Permissions requested by the GitHub App"
-msgstr "Hosted-Weblate-GitHub-App"
+msgstr "Von der GitHub-App angeforderte Berechtigungen"
 
 msgid "Permission"
 msgstr "Berechtigung"
@@ -7604,40 +7599,30 @@ msgstr "Berechtigung"
 msgid "Access"
 msgstr "Zugang"
 
-#, fuzzy
-#| msgid "What Weblate does to its host:"
 msgid "Why Weblate requests it"
-msgstr "Was Weblate mit seinem Host macht:"
+msgstr "Warum Weblate diese anfordert"
 
-#, fuzzy
-#| msgid "Content"
 msgid "Contents"
-msgstr "Inhalt"
+msgstr "Inhalte"
 
-#, fuzzy
-#| msgid "Rewrite"
 msgid "Read and write"
-msgstr "Umschreiben"
+msgstr "Lesen und schreiben"
 
 #, fuzzy
 #| msgid "Create a repository with your translation files."
 msgid "Clone repositories and push translation commits."
 msgstr "Ein Repository mit Ihren Übersetzungsdateien erstellen."
 
-#, fuzzy
-#| msgid "Test data"
 msgid "Metadata"
-msgstr "Testdaten"
+msgstr "Metadaten"
 
 msgid ""
 "List repositories available to the installation and read their names and "
 "URLs."
 msgstr ""
 
-#, fuzzy
-#| msgid "Pull request labels"
 msgid "Pull requests"
-msgstr "Pull-Request-Labels"
+msgstr "Pull Requests"
 
 #, fuzzy
 #| msgid "Adding translation projects and components"
@@ -8999,12 +8984,12 @@ msgid ""
 "<authentication-storage-cleanup>` expires first."
 msgstr ""
 
-#, fuzzy
-#| msgid "In Docker, use :envvar:`WEBLATE_USER_PROFILE_VISIBILITY`."
 msgid ""
 "In Docker, "
 "use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`."
-msgstr "In Docker, verwenden Sie :envvar:`WEBLATE_USER_PROFILE_VISIBILITY`."
+msgstr ""
+"In Docker, verwenden Sie "
+":envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`."
 
 msgid ""
 "How many days Weblate rejects reusing a previously used password for a user."
@@ -10438,16 +10423,12 @@ msgid ""
 "be increased for unusually large projects."
 msgstr ""
 
-#, fuzzy
-#| msgid ""
-#| "In Docker, configure this using the "
-#| "``WEBLATE_PROJECT_BACKUP_IMPORT_MIN_RATIO_SIZE`` environment variable."
 msgid ""
 "In Docker, configure this using the "
 "``WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`` environment variable."
 msgstr ""
 "In Docker konfigurieren Sie dies mit der Umgebungsvariable "
-"``WEBLATE_PROJECT_BACKUP_IMPORT_MIN_RATIO_SIZE``."
+"``WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE``."
 
 msgid ""
 "Defines the maximum total uncompressed size, in bytes, for ZIP entries in an "
@@ -11091,10 +11072,8 @@ msgstr ""
 msgid "Disable Celery Beat check-ins."
 msgstr "Nicht benötigte Qualitätsprüfungen deaktivieren"
 
-#, fuzzy
-#| msgid "`rebase` - default"
 msgid "``heartbeat`` (default)"
-msgstr "`rebase` – Standard"
+msgstr "``heartbeat`` – (Standard)"
 
 msgid ""
 "Monitor the two-minute Celery heartbeat. Hosted Weblate also monitors "
@@ -11349,14 +11328,9 @@ msgstr ""
 msgid "Translation files must also satisfy :setting:`TRANSLATION_MAX_UNITS`."
 msgstr "Konfiguriert :setting:`TRANSLATION_UPLOAD_MAX_SIZE`."
 
-#, fuzzy
-#| msgid ""
-#| "In Docker, configure this using the "
-#| "``WEBLATE_TRANSLATION_UPLOAD_MAX_SIZE`` environment variable."
 msgid "In Docker, configure this using :envvar:`WEBLATE_TRANSLATION_MAX_SIZE`."
 msgstr ""
-"In Docker konfigurieren Sie dies mit der Umgebungsvariable "
-"``WEBLATE_TRANSLATION_UPLOAD_MAX_SIZE``."
+"In Docker konfigurieren Sie dies mit :envvar:`WEBLATE_TRANSLATION_MAX_SIZE`."
 
 msgid ""
 "Maximum number of logical content strings in a translation file before "
@@ -11371,15 +11345,10 @@ msgid ""
 "format extraction, and suggestion uploads have separate limits."
 msgstr ""
 
-#, fuzzy
-#| msgid ""
-#| "In Docker, configure this using the "
-#| "``WEBLATE_TRANSLATION_UPLOAD_MAX_SIZE`` environment variable."
 msgid ""
 "In Docker, configure this using :envvar:`WEBLATE_TRANSLATION_MAX_UNITS`."
 msgstr ""
-"In Docker konfigurieren Sie dies mit der Umgebungsvariable "
-"``WEBLATE_TRANSLATION_UPLOAD_MAX_SIZE``."
+"In Docker konfigurieren Sie dies mit :envvar:`WEBLATE_TRANSLATION_MAX_UNITS`."
 
 msgid ""
 "Configures the maximum size, in bytes, for uploaded translation files. "
@@ -14359,7 +14328,7 @@ msgid "Translation services using the shared HTTP client"
 msgstr "Übersetzungsdiensteinstellungen"
 
 msgid "1 MiB"
-msgstr ""
+msgstr "1 MiB"
 
 msgid "Screenshot URL uploads and remote CDN add-on HTML"
 msgstr ""

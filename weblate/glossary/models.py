@@ -39,6 +39,9 @@ PROHIBITED_INITIAL_CHARS_RE = re.compile(
 )
 CONTROLCHARS_TRANS = str.maketrans(dict.fromkeys(CONTROLCHARS))
 GLOSSARY_AUTOMATON_CACHE_SIZE = 16
+MAX_GLOSSARY_NATIVE_MATCHES = 200_000
+MAX_GLOSSARY_MATCHES = 4096
+MAX_GLOSSARY_MATCH_COVERAGE = 200_000
 GLOSSARY_AUTOMATON_CACHE: OrderedDict[tuple[int, int], ahocorasick_rs.AhoCorasick] = (
     OrderedDict()
 )
@@ -206,7 +209,7 @@ def get_glossary_terms(
     return cast("list[Unit]", unit.glossary_terms)
 
 
-def fetch_glossary_terms(  # ruff: ignore[complex-structure]
+def fetch_glossary_terms(  # ruff: ignore[complex-structure, too-many-locals]
     units: list[Unit], *, full: bool = False, include_variants: bool = True
 ) -> None:
     """Fetch glossary terms for list of units."""
@@ -260,24 +263,50 @@ def fetch_glossary_terms(  # ruff: ignore[complex-structure]
                 boundaries[i].add(len(source))
 
         automaton = project.glossary_automaton
+        # The native matcher returns all overlaps as a Python list, so its
+        # worst-case result must be bounded before calling it.
+        pattern_lengths = {
+            len(term)
+            for glossary in project.glossaries
+            for term in glossary.glossary_sources
+            if term
+        }
         positions: list[dict[str, list[tuple[int, int]]]] = [
             defaultdict(list) for i in range(len(sources))
         ]
-        terms: set[str] = set()
         # Extract terms present in the source
         with start_span(op="glossary.match", name=project.slug):
             for i, source in enumerate(sources):
-                for _termno, start, end in automaton.find_matches_as_indexes(
-                    source, overlapping=True
+                # At any end offset, at most one pattern of each length can
+                # match. Reject inputs whose native result could exceed the cap.
+                if (
+                    len(source) > MAX_GLOSSARY_NATIVE_MATCHES
+                    or len(source)
+                    * sum(length <= len(source) for length in pattern_lengths)
+                    > MAX_GLOSSARY_NATIVE_MATCHES
                 ):
+                    continue
+                match_coverage = 0
+                for match_count, (_termno, start, end) in enumerate(
+                    automaton.find_matches_as_indexes(source, overlapping=True), 1
+                ):
+                    match_coverage += end - start
+                    if (
+                        match_count > MAX_GLOSSARY_MATCHES
+                        or match_coverage > MAX_GLOSSARY_MATCH_COVERAGE
+                    ):
+                        positions[i].clear()
+                        break
                     if not uses_whitespace or (
                         (start - 1 in boundaries[i]) and (end in boundaries[i])
                     ):
                         term = source[start:end].lower()
-                        terms.add(term)
                         positions[i][term].append((start, end))
 
             # Skip processing when there are no matches
+            terms = {
+                term for source_positions in positions for term in source_positions
+            }
             if not terms:
                 continue
 

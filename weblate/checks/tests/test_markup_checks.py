@@ -807,6 +807,11 @@ class URLCheckTest(CheckTestCase):
 
 
 class SafeHTMLCheckTest(CheckTestCase):
+    def test_unclosed_formatting_is_unsafe(self) -> None:
+        target = "".join(f"<b {number}><p>" for number in range(1000))
+        self.do_test(True, ("<b>text</b>", target, "safe-html"))
+        self.do_test(False, (target, "text", "auto-safe-html"))
+
     check = SafeHTMLCheck()
 
     def setUp(self) -> None:

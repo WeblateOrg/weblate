@@ -94,9 +94,11 @@ def compile_regex(pattern: str, flags: int = 0) -> regex.Pattern:
     return regex.compile(pattern, flags)
 
 
-def regex_match(pattern: str | regex.Pattern, value: str) -> regex.Match | None:
+def regex_match(
+    pattern: str | regex.Pattern, value: str, *, timeout: float = REGEX_TIMEOUT
+) -> regex.Match | None:
     compiled = compile_regex(pattern) if isinstance(pattern, str) else pattern
-    return compiled.match(value, timeout=REGEX_TIMEOUT)
+    return compiled.match(value, timeout=timeout)
 
 
 def regex_findall(pattern: str | regex.Pattern, value: str) -> list[object]:

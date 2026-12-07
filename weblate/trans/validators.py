@@ -25,6 +25,7 @@ SUGGESTION_REJECTION_REASON_LENGTH = 200
 DEFAULT_TRANSLATION_MAX_LENGTH = 10000
 MAX_TRANSLATION_ALTERNATIVES = 100
 MAX_TRANSLATION_TOTAL_LENGTH = 100000
+MAX_AUTOFIX_TEXT_GROWTH = 2
 # Applied to text that cannot be matched to an existing unit and its limits.
 MAX_NEW_TEXT_LENGTH = 10 * (DEFAULT_TRANSLATION_MAX_LENGTH + 100)
 
@@ -133,6 +134,26 @@ def is_translation_text_change_too_long(
     except TranslationTextTooLongError:
         return True
     return False
+
+
+def is_autofixed_text_too_long(
+    unit: Unit, fixed: list[str], submitted: list[str]
+) -> bool:
+    """Reject autofix output that greatly exceeds an accepted input."""
+    if len(fixed) != len(submitted):
+        return True
+    max_length = get_translation_text_max_length(unit)
+    if any(
+        len(result) > max_length
+        and len(result) > MAX_AUTOFIX_TEXT_GROWTH * len(original)
+        for result, original in zip(fixed, submitted, strict=True)
+    ):
+        return True
+    return (
+        unit.translation.component.is_multivalue
+        and sum(map(len, fixed)) > MAX_TRANSLATION_TOTAL_LENGTH
+        and sum(map(len, fixed)) > MAX_AUTOFIX_TEXT_GROWTH * sum(map(len, submitted))
+    )
 
 
 def iter_nested_strings(value: object) -> Iterator[str]:
