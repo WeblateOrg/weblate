@@ -28,13 +28,13 @@ class MercurialSubrepositoryTest(TestCase):
                 with (
                     self.subTest(command=command),
                     patch(
-                        "weblate.vcs.base.subprocess.run",
+                        "weblate.vcs.base.run_bounded_process_group",
                         return_value=subprocess.CompletedProcess([], 0, "", ""),
                     ) as run,
                 ):
                     repository.execute([command], remote_op="none", needs_lock=False)
                     self.assertEqual(
-                        run.call_args.kwargs["args"][1:],
+                        run.call_args.args[0][1:],
                         [
                             "--config",
                             "subrepos.allowed=false",

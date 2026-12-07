@@ -50,6 +50,7 @@ Weblate 2026.12.2
 * Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
+* Bounded VCS and extraction command output and terminated their child processes on timeouts.
 * Rejected repository hostnames that could inject entries into shared SSH host-key trust.
 * Disabled hinting for :ref:`font checks <fonts>` and rejected fonts that require hinting when uploaded or rendered.
 

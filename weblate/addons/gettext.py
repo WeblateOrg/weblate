@@ -49,7 +49,12 @@ from weblate.trans.file_format_params import (
     GettextSetLanguageTeamHeader,
 )
 from weblate.utils.change_origin import get_acting_user
-from weblate.utils.commands import find_runtime_command, get_clean_env
+from weblate.utils.commands import (
+    CommandOutputLimitError,
+    find_runtime_command,
+    get_clean_env,
+    run_bounded_process_group,
+)
 from weblate.utils.errors import report_error
 from weblate.utils.files import match_path_pattern
 from weblate.utils.site import get_site_url
@@ -811,16 +816,20 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
     ) -> str | None:
         component.log_debug("%s add-on exec: %s", self.name, " ".join(cmd))
         try:
-            output = subprocess.check_output(
+            result = run_bounded_process_group(
                 cmd,
                 env=get_clean_env(env, extra_path),
                 cwd=component.full_path if cwd is None else cwd,
-                stderr=subprocess.STDOUT,
                 text=True,
                 timeout=self.PROCESS_TIMEOUT,
+                output_limit=50 * 1024 * 1024,
             )
+            result.check_returncode()
+            output = cast("str", result.stdout)
         except subprocess.TimeoutExpired as err:
             output = getattr(err, "output", "") or ""
+            if isinstance(output, bytes):
+                output = output.decode(errors="replace")
             component.log_error(
                 "timed out exec %s after %s seconds", repr(cmd), self.PROCESS_TIMEOUT
             )
@@ -834,6 +843,19 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
                 }
             )
             report_error("Add-on script timeout", project=component.project)
+            return None
+        except CommandOutputLimitError as err:
+            component.log_error(
+                "output from %s exceeded %s bytes", repr(cmd), err.limit
+            )
+            self.alerts.append(
+                {
+                    "addon": self.name,
+                    "command": Path(cmd[0]).name,
+                    "error": str(err),
+                }
+            )
+            report_error("Add-on script output limit", project=component.project)
             return None
         except (OSError, subprocess.CalledProcessError) as err:
             output = getattr(err, "output", "")
