@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
     from django.db.models import Model
     from django.shortcuts import SupportsGetAbsoluteUrl
+    from django_stubs_ext import StrOrPromise
     from translate.storage.placeables import StringElem
 
     from weblate.auth.models import User
@@ -356,7 +357,7 @@ def sort_objects(objects: list[Model]) -> list[Model]:
 
 
 def redirect_next(
-    next_url: str | None, fallback: str | SupportsGetAbsoluteUrl
+    next_url: str | None, fallback: StrOrPromise | SupportsGetAbsoluteUrl
 ) -> HttpResponseRedirect:
     """Redirect to next URL from request after validating it."""
     if (

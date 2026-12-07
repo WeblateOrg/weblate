@@ -121,7 +121,7 @@ class AuthenticationMiddleware(OTPMiddleware):
 
         # Based on django.middleware.locale.LocaleMiddleware
         activate(language)
-        request.LANGUAGE_CODE = get_language()
+        request.LANGUAGE_CODE = get_language() or language
 
         return user
 

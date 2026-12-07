@@ -243,6 +243,7 @@ if TYPE_CHECKING:
     from unittest.mock import Mock
 
     from weblate.trans.discovery import DetectedDiscoveryPreset
+    from weblate.trans.file_format_params import FileFormatParams
 
 
 def get_webhook_request_data(
@@ -5294,9 +5295,10 @@ msgstr ""
             (-1, f'msgid "{escaped_source}"'),
         ):
             with self.subTest(width=width):
-                self.component.file_format_params = (
+                params: FileFormatParams = (
                     {} if width == 77 else {"po_line_wrap": width}
                 )
+                self.component.file_format_params = params
                 template.write_text(
                     f"#: {source_dir / 'index.rst'}:1\n"
                     f'msgid "{escaped_source}"\n'
@@ -5312,7 +5314,7 @@ msgstr ""
                 self.assertIn(expected, content)
                 self.assertIn("#: index.rst:1", content)
                 parsed = self.component.file_format_cls(
-                    template, file_format_params=self.component.file_format_params
+                    template, file_format_params=params
                 )
                 self.assertEqual(parsed.content_units[0].source, source)
 

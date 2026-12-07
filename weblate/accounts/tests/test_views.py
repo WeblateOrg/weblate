@@ -1527,6 +1527,20 @@ class ProfileTest(FixtureTestCase):
             self.user.profile.listing_columns, ["total", "untranslated", "checks"]
         )
 
+    def test_profile_with_blank_language_and_no_active_translation(self) -> None:
+        profile = self.user.profile
+        profile.language = ""
+        profile.dashboard_view = Profile.DASHBOARD_COMPONENT_LIST
+        profile.save(update_fields=["language", "dashboard_view"])
+
+        with mock.patch("weblate.accounts.models.get_language", return_value=None):
+            response = self.client.get(reverse("profile"))
+
+        self.assertEqual(response.status_code, 200)
+        profile.refresh_from_db()
+        self.assertEqual(profile.language, "")
+        self.assertEqual(profile.dashboard_view, Profile.DASHBOARD_WATCHED)
+
     def test_profile_tab_navigation_and_identity_selects(self) -> None:
         response = self.client.get(reverse("profile"))
         content = response.content.decode()
