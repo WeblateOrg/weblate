@@ -113,7 +113,7 @@ class CreateTest(ViewTestCase):
         self.client_create_project(False, workspace=0)
         self.client_create_project(True, workspace=billing.workspace_id)
         billing.workspace.refresh_from_db()
-        self.assertEqual(billing.workspace.name, "Create Project")
+        self.assertEqual(billing.workspace.name, "")
 
         # No more billings left
         self.client_create_project(

@@ -57,6 +57,8 @@ Weblate 2026.12.2
 
 * Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
 
+* Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
+
 .. rubric:: Bug fixes
 
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
