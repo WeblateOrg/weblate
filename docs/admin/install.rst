@@ -1970,14 +1970,29 @@ Sentry can be also used to monitor performance of Weblate by collecting traces
 and profiles for defined percentage of operations. This can be configured using
 :setting:`SENTRY_TRACES_SAMPLE_RATE` and :setting:`SENTRY_PROFILES_SAMPLE_RATE`.
 
-Weblate's default sampler uses one-tenth of :setting:`SENTRY_TRACES_SAMPLE_RATE`
-for widget images and their redirects, avatars, JavaScript localization
-catalogs, flags, and proof-of-work verification. It uses one-quarter of the
-rate for standalone translation statistics parent updates. Other operations
-use the configured rate, and distributed traces inherit the parent's sampling
-decision. Exception reporting uses its own sampling settings. An existing
-``traces_sampler`` in ``SENTRY_EXTRA_ARGS`` takes precedence over Weblate's
-default sampler.
+Distributed traces inherit their parent's sampling decision. For repository
+load, update, and push, component auto-translation, check finalization, and
+language consistency tasks, Weblate records the worker spans in one quarter
+of sampled parent traces. A sampled HTTP request retains its request and
+queue-publish spans even when Weblate skips the worker spans.
+
+For new traces, Weblate's default sampler uses a share of
+:setting:`SENTRY_TRACES_SAMPLE_RATE` depending on the operation:
+
+* 100% for the translation editor, including Zen and machine translation requests from the editor.
+* 25% for repository load, update, and push, component auto-translation,
+  translation check updates and finalization, and language consistency tasks.
+* 5% for suggestion cleanup, language statistics parent updates, server metrics requests, and RSS feeds.
+* 2% for widget images and their redirects, avatars, JavaScript localization
+  catalogs, flags, and proof-of-work verification.
+* 1.25% for translation statistics parent updates.
+* 20% for all other operations.
+
+An existing ``traces_sampler`` in ``SENTRY_EXTRA_ARGS`` takes precedence over
+Weblate's default sampler. Weblate adds span filters for the Celery Beat
+scheduler poll and two Django database housekeeping signals to any
+``ignore_spans`` rules in ``SENTRY_EXTRA_ARGS``. Exception reporting and
+Celery Beat check-ins use their own settings.
 
 Weblate redacts known credential fields, authentication headers, sensitive URL
 query parameters, and tokens in invitation and callback URLs. Redaction covers
