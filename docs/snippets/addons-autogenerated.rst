@@ -395,6 +395,8 @@ limits are configurable. Limit manifest caching as described below.
 
 Compilation stages one locale at a time on disk. A per-locale conservative
 encoded text and styling estimate exceeding 64 MiB fails publication.
+Styled string markup is also limited to :setting:`TRANSLATION_MAX_SIZE` during
+extraction to prevent repeated XML namespace declarations from expanding it.
 
 Preparation additionally requires up to 5 GiB of temporary disk space per
 publication job, separate from the published artifact allowance. Temporary
