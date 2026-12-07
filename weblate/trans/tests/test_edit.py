@@ -568,20 +568,6 @@ class ReviewStateTest(ReusableViewTestCase):
             "save-stay": "1",
         }
 
-    def test_translate_view_shows_state_icon(self) -> None:
-        for state, label in (
-            (STATE_NEEDS_REWRITING, "Needs editing (Needs rewriting)"),
-            (STATE_TRANSLATED, "Translated"),
-        ):
-            with self.subTest(state=state):
-                self.change_unit("Nazdar svete!\n", state=state)
-                response = self.client.get(self.url, {"checksum": self.unit.checksum})
-                self.assertContains(
-                    response,
-                    'class="state-icon unit-state-icon" role="img" '
-                    f'aria-label="{label}"',
-                )
-
     def test_state_conflict_preserves_draft(self) -> None:
         """Another user changed the state: the stale form is rejected."""
         self.change_unit("Nazdar svete!\n", state=STATE_NEEDS_REWRITING)

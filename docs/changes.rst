@@ -9,7 +9,6 @@ Weblate 2026.12.2
 
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
 * Showed the string state, unresolved comment count, and failing check count for each string in :ref:`search results <search-strings>`.
-* Showed the string state as an icon in the :ref:`translation editor <translating>`.
 
 .. rubric:: Security fixes
 
