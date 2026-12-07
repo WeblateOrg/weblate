@@ -26,6 +26,7 @@ from weblate_language_data.population import POPULATION
 
 from weblate.auth.models import Group, Invitation
 from weblate.lang import data
+from weblate.lang.forms import get_language_code_choices
 from weblate.lang.models import (
     PLURAL_COUNT_MAX,
     Language,
@@ -342,6 +343,22 @@ class LanguageCodeValidationTest(SimpleTestCase):
                 Language(code=code, name="Test", direction="ltr").full_clean(
                     validate_unique=False
                 )
+
+
+class LanguageChoicesTest(SimpleTestCase):
+    def test_language_codes_are_ordered_by_displayed_name(self) -> None:
+        languages = [
+            Language(code="cs", name="Czech"),
+            Language(code="de", name="German"),
+        ]
+        translated_names = {"Czech": "Zulu label", "German": "Alpha label"}
+        with patch(
+            "weblate.lang.models.gettext", side_effect=translated_names.__getitem__
+        ):
+            self.assertEqual(
+                get_language_code_choices(languages),
+                [("de", "Alpha label (de)"), ("cs", "Zulu label (cs)")],
+            )
 
 
 class LanguagesTest(BaseTestCase, metaclass=LanguageTestSequenceMeta):

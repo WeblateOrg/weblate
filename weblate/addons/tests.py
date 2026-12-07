@@ -1949,6 +1949,24 @@ class GettextAddonTest(ReusableViewTestCase):
             self.assertContains(response, "Could not update translation")
             self.assertNotContains(response, "/private/")
 
+    def test_msgmerge_deadline_stops_after_first_timeout(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        with (
+            patch("weblate.addons.gettext.monotonic", side_effect=[0, 0, 301]),
+            patch.object(
+                self.component.file_format_cls,
+                "update_bilingual",
+                side_effect=UpdateError("msgmerge", "timed out"),
+            ) as update,
+        ):
+            result = addon.update_translations(self.component, "", [])
+
+        update.assert_called_once()
+        self.assertEqual(update.call_args.kwargs["timeout"], 300)
+        self.assertEqual(result, AddonEventOutcome.error())
+
     def test_gettext_mo(self) -> None:
         translation = self.get_translation()
         self.assertTrue(GenerateMoAddon.can_install(component=translation.component))
@@ -6995,6 +7013,30 @@ class ViewTests(ViewTestCase):
         )
         self.assertContains(response, "Skipped")
         self.assertContains(response, "The add-on does not apply to this event.")
+
+    def test_addon_logs_cap_requested_page_size(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        ).instance
+        AddonActivityLog.objects.bulk_create(
+            [
+                AddonActivityLog(
+                    addon=addon,
+                    component=self.component,
+                    event=AddonEvent.EVENT_PRE_COMMIT,
+                )
+                for _ in range(30)
+            ]
+        )
+
+        response = self.client.get(
+            reverse("addon-logs", kwargs={"pk": addon.pk}), {"limit": "2000"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        logs = response.context["addon_activity_log"]
+        self.assertEqual(len(logs), 25)
+        self.assertTrue(logs.has_next())
 
     def test_manual_run_button(self) -> None:
         addon = XgettextAddon.create(
@@ -13364,6 +13406,24 @@ class WebhookActivityLogTest(SimpleTestCase):
                     self.assertIn("&lt;content&gt;", rendered)
                     if headers:
                         self.assertIn("<b>X-Header</b>: &lt;unsafe&gt;", rendered)
+
+    def test_long_response_is_truncated_before_escaping(self) -> None:
+        rendered = self.render_result(
+            WebhookAddon,
+            {
+                "result": {
+                    "request": {"headers": {}, "payload": {}},
+                    "response": {
+                        "status_code": 200,
+                        "headers": {},
+                        "content": "<" * 100_000,
+                    },
+                }
+            },
+        )
+
+        self.assertLess(len(rendered), 10_000)
+        self.assertIn("Response content was truncated for display.", rendered)
 
     def test_pending_and_errors(self) -> None:
         for addon_class in (WebhookAddon, SlackWebhookAddon):

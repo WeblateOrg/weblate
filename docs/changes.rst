@@ -13,6 +13,8 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Rechecked project settings permissions and workspace moves after concurrent changes.
+* Bounded :ref:`add-on activity log <addon-activity-logging>` page size and webhook response display work.
 * Limited automatic translation triggered by screenshot assignments to the changed string.
 * Bounded HTML parsing in the :ref:`unsafe HTML check <check-safe-html>` and :ref:`its autofixer <autofix-html>`.
 * Pinned Git HTTPS connections to validated addresses even when URL host normalization differs between Python and libcurl.
@@ -24,11 +26,14 @@ Weblate 2026.12.2
 * Applied the search database time limit to :guilabel:`has:glossary` queries.
 * Avoided duplicate checks when a string has many recorded changes.
 * Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.
+* Limited list gaps and nesting depth in :ref:`JSON nested structure downloads <download>` to prevent excessive memory use.
 * Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
 * Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
 * Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.
+* Bounded the run time and output size of ``msgmerge`` when updating PO files from templates.
 * Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.
 * Resolved language codes in :doc:`translation-memory imports <admin/memory>` without a database query for every entry.
+* Avoided repeated TMX context scans when importing translation memory.
 * Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
 * Limited outbound HTTP and webhook response text decoding to common web charsets.
 * Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
@@ -61,12 +66,19 @@ Weblate 2026.12.2
 * Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
 
 * Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
+* Limited CPU spent displaying :ref:`suggestion <suggestions>` quality checks across a page with many independent alternatives.
 
 * Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
 * Applied a shared 60-second deadline to repository validation commands and SSH host-key scans.
+* Ended sessions for inactive accounts, including those signed in through :doc:`LDAP <admin/auth>`.
+
+* Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
+
+* Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations.
 
 .. rubric:: Bug fixes
 
+* Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
 

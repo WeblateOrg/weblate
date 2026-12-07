@@ -247,10 +247,6 @@ Django REST Framework
        - | :pypi:`django-oauth-toolkit`
        - :ref:`oidc-provider`
 
-     * - ``postgres``
-       - | :pypi:`psycopg`
-       - PostgreSQL, see :ref:`database-setup`
-
      * - ``rollbar``
        - | :pypi:`rollbar`
        - :ref:`collecting-errors`

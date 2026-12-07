@@ -363,9 +363,24 @@ class HtmlTestCase(SimpleTestCase):
         self.assertTrue(is_auto_safe_html_source("Just text", Flags()))
 
     def test_auto_safe_html_many_segments(self) -> None:
-        started = process_time()
-        self.assertTrue(is_auto_safe_html_source("<br>" * 20_000, Flags()))
-        self.assertLess(process_time() - started, 2)
+        small_source = "<br>" * 2_500
+        large_source = "<br>" * 20_000
+        flags = Flags()
+
+        def measure(source: str) -> float:
+            started = process_time()
+            accepted = is_auto_safe_html_source(source, flags)
+            elapsed = process_time() - started
+            self.assertTrue(accepted)
+            return elapsed
+
+        small_samples = []
+        large_samples = []
+        for _ in range(3):
+            small_samples.append(measure(small_source))
+            large_samples.append(measure(large_source))
+        # Eight times the input takes about 8x linear work or 64x quadratic work.
+        self.assertLess(min(large_samples), min(small_samples) * 24)
 
     def test_auto_safe_html_html(self) -> None:
         self.assertTrue(

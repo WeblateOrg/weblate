@@ -13,9 +13,10 @@ import importlib
 import inspect
 import os
 import re
+import signal
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import tempfile
-from codecs import BOM_UTF16_LE, BOM_UTF32_LE, lookup
+from codecs import BOM_UTF16_LE, BOM_UTF32_LE, escape_decode, lookup
 from copy import copy, deepcopy
 from io import BytesIO, StringIO
 from pathlib import Path
@@ -87,9 +88,13 @@ from weblate.formats.helpers import (
     CSV_TARGET_PLURAL_FORM,
     format_csv_id_hash,
 )
-from weblate.formats.limits import TranslationLimitError, toolkit_unit_limit
+from weblate.formats.limits import (
+    TranslationLimitError,
+    toolkit_unit_limit,
+    translation_max_size,
+)
 from weblate.lang.data import FORMULA_WITH_ZERO, ZERO_PLURAL_TYPES
-from weblate.lang.models import Plural
+from weblate.lang.models import PLURAL_COUNT_MAX, Plural
 from weblate.trans.exceptions import is_expected_parse_error
 from weblate.trans.file_format_params import (
     CSVFormulaEscaping,
@@ -112,10 +117,15 @@ from weblate.trans.util import (
 )
 from weblate.utils.commands import get_clean_env
 from weblate.utils.csv import csv_starts_with_formula
-from weblate.utils.errors import report_error
+from weblate.utils.errors import report_error, report_message
 from weblate.utils.files import cleanup_error_message
 from weblate.utils.fluent import fluent_ast_is_too_complex
 from weblate.utils.hash import checksum_to_hash
+from weblate.utils.limited_command import (
+    COMMAND_NOT_FOUND,
+    MSGMERGE_TIMEOUT,
+    limited_command,
+)
 from weblate.utils.state import (
     FUZZY_STATES,
     STATE_APPROVED,
@@ -2146,6 +2156,92 @@ class BasePoFormat[S: pofile, U: pounit, T: BasePoUnit](
         super().save_content(handle)
 
 
+def _check_msgmerge_plural_header(chunks: list[bytes]) -> None:
+    """Check decoded plural count in one bounded PO header."""
+    command = "msgmerge"
+    try:
+        header, _ = escape_decode(b"".join(chunks))
+    except ValueError as error:
+        raise UpdateError(command, "Could not parse PO header escapes") from error
+    for line in header.splitlines():
+        line = line.lstrip()
+        if not line.lower().startswith(b"plural-forms:"):
+            continue
+        for match in re.finditer(
+            rb"\bnplurals[ \t]*=[ \t]*(\d+)", line, flags=re.IGNORECASE
+        ):
+            count = match.group(1).lstrip(b"0") or b"0"
+            if len(count) > 2 or int(count) > PLURAL_COUNT_MAX:
+                msg = f"PO plural count exceeds {PLURAL_COUNT_MAX}"
+                raise UpdateError(command, msg)
+
+
+def _msgmerge_header_size(size: int, line: bytes) -> int:
+    size += len(line)
+    if size > 65536:
+        command = "msgmerge"
+        raise UpdateError(command, "PO header is too large")
+    return size
+
+
+def check_msgmerge_plural_count(filename: str) -> None:
+    """Reject PO headers that would make msgmerge allocate huge plural arrays."""
+    command = "msgmerge"
+
+    state = "outside"
+    chunks: list[bytes] = []
+    header_size = 0
+    has_context = False
+    with open(filename, "rb") as stream:
+        for line in stream:
+            stripped = line.strip()
+            if state == "header":
+                if not stripped or (
+                    stripped.startswith(b'"') and stripped.endswith(b'"')
+                ):
+                    header_size = _msgmerge_header_size(header_size, line)
+                    if stripped:
+                        chunks.append(stripped[1:-1])
+                    continue
+                _check_msgmerge_plural_header(chunks)
+                state = "outside"
+            if state == "msgid":
+                if (
+                    stripped.startswith(b'"')
+                    and stripped.endswith(b'"')
+                    and stripped != b'""'
+                ):
+                    # A wrapped nonempty msgid is an ordinary entry.
+                    state = "outside"
+                    continue
+                header_size = _msgmerge_header_size(header_size, line)
+                if not stripped or stripped.startswith(b"#") or stripped == b'""':
+                    continue
+                if not stripped.startswith(b"msgstr"):
+                    raise UpdateError(command, "Could not parse PO header")
+                value = stripped[6:].strip()
+                if not value:
+                    chunks = []
+                    state = "header"
+                    continue
+                if not (value.startswith(b'"') and value.endswith(b'"')):
+                    raise UpdateError(command, "Could not parse PO header")
+                chunks = [value[1:-1]]
+                state = "header"
+                continue
+            if stripped.startswith(b"msgctxt") and stripped[7:8] in {b" ", b"\t"}:
+                has_context = True
+            elif stripped.startswith(b"msgid"):
+                if stripped[5:].strip() in {b"", b'""'} and not has_context:
+                    state = "msgid"
+                    header_size = _msgmerge_header_size(0, line)
+                has_context = False
+        if state == "msgid":
+            raise UpdateError(command, "Could not parse PO header")
+        if state == "header":
+            _check_msgmerge_plural_header(chunks)
+
+
 class PoFormat(BasePoFormat, BilingualUpdateMixin):
     # Translators: File format name
     name = gettext_lazy("gettext PO file")
@@ -2172,9 +2268,12 @@ class PoFormat(BasePoFormat, BilingualUpdateMixin):
         file_format_params = kwargs.pop("file_format_params", None)
         language_team = kwargs.pop("language_team", None)
         args = kwargs.pop("args", ["--previous"])
+        timeout = kwargs.pop("timeout", MSGMERGE_TIMEOUT)
         if kwargs:
             msg = f"Unsupported arguments: {kwargs!r}"
             raise ValueError(msg)
+
+        check_msgmerge_plural_count(in_file)
 
         with contextlib.ExitStack() as stack:
             if language_team is not None:
@@ -2193,25 +2292,46 @@ class PoFormat(BasePoFormat, BilingualUpdateMixin):
                     original.save_atomic(
                         in_file, original.store.serialize, repo_temp_dir=directory
                     )
-            cls._run_msgmerge(in_file, out_file, template, args)
+            cls._run_msgmerge(in_file, out_file, template, args, timeout)
 
         if GettextRemoveObsolete.get_value(file_format_params):
             cls(out_file, file_format_params=file_format_params).save()
 
     @staticmethod
     def _run_msgmerge(
-        in_file: str, out_file: str, template: str, args: list[str]
+        in_file: str,
+        out_file: str,
+        template: str,
+        args: list[str],
+        timeout: float = MSGMERGE_TIMEOUT,
     ) -> None:
         cmd = ["msgmerge", *args, "--output-file", out_file, in_file, template]
-        try:
-            result = subprocess.run(
-                cmd,
-                env=get_clean_env(),
-                cwd=os.path.dirname(out_file),
-                capture_output=True,
-                check=True,
-                text=True,
-            )
+        env = get_clean_env()
+        env["OMP_NUM_THREADS"] = "1"
+        error_bytes = b""
+        error_output = ""
+        errors: list[str] = []
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            with tempfile.TemporaryFile() as stderr:
+                result = subprocess.run(
+                    limited_command(cmd, translation_max_size()),
+                    env=env,
+                    cwd=os.path.dirname(out_file),
+                    stdout=subprocess.DEVNULL,
+                    stderr=stderr,
+                    check=False,
+                    timeout=timeout,
+                )
+                stderr.seek(0)
+                if result.returncode:
+                    error_bytes = stderr.read(65537)
+                    error_output = error_bytes.decode(errors="replace")
+                else:
+                    errors = PoFormat._read_msgmerge_warnings(stderr, cmd)
+        except subprocess.TimeoutExpired as error:
+            report_error("Failed msgmerge")
+            msg = f"msgmerge timed out after {error.timeout} seconds"
+            raise UpdateError(" ".join(cmd), msg) from error
         except FileNotFoundError as error:
             report_error("Failed msgmerge")
             msg = "msgmerge not found, please install gettext"
@@ -2219,23 +2339,41 @@ class PoFormat(BasePoFormat, BilingualUpdateMixin):
         except OSError as error:
             report_error("Failed msgmerge")
             raise UpdateError(" ".join(cmd), error) from error
-        except subprocess.CalledProcessError as error:
-            error_output = error.output + error.stderr
-            raise UpdateError(
-                " ".join(cmd), cleanup_error_message(error_output)
-            ) from error
+        if result.returncode and len(error_bytes) > 65536:
+            msg = "msgmerge produced too much diagnostic output"
+            raise UpdateError(" ".join(cmd), msg)
+        if result.returncode == COMMAND_NOT_FOUND:
+            report_message("Failed msgmerge: command not found")
+            msg = "msgmerge not found, please install gettext"
+            raise UpdateError(msg, error_output)
+        if result.returncode == -signal.SIGXFSZ:
+            msg = "msgmerge output exceeds the maximum allowed translation size"
+            raise UpdateError(" ".join(cmd), msg)
+        if result.returncode:
+            raise UpdateError(" ".join(cmd), cleanup_error_message(error_output))
         # The warnings can cause corruption (for example in case
         # PO file header is missing ASCII encoding is assumed)
-        errors = []
-        for line in result.stderr.splitlines():
+        if errors:
+            raise UpdateError(" ".join(cmd), "\n".join(errors))
+
+    @staticmethod
+    def _read_msgmerge_warnings(stderr: IO[bytes], cmd: list[str]) -> list[str]:
+        """Discard harmless warnings while bounding actionable diagnostics."""
+        errors: list[str] = []
+        error_size = 0
+        for raw_line in stderr:
+            line = raw_line.decode(errors="replace").rstrip("\r\n")
             if (
                 "warning: internationalized messages should not contain the" in line
                 or ". done." in line
             ):
                 continue
+            error_size += len(raw_line)
+            if error_size > 65536:
+                msg = "msgmerge produced too much diagnostic output"
+                raise UpdateError(" ".join(cmd), msg)
             errors.append(line)
-        if errors:
-            raise UpdateError(" ".join(cmd), "\n".join(errors))
+        return errors
 
 
 class PoMonoFormat(BasePoFormat):

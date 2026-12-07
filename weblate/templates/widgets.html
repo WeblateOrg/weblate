@@ -43,7 +43,7 @@
         <label for="translation-language" class="form-label mt-2">{% translate "Language" %}</label>
         <select id="translation-language" class="select-tab form-control">
           {% for language in form.lang.field.choices %}
-            <option value="{{ language.0 }}">{% translate language.1 %}</option>
+            <option value="{{ language.0 }}">{{ language.1 }}</option>
           {% endfor %}
         </select>
         <label for="component" class="form-label mt-2">{% translate "Component" %}</label>

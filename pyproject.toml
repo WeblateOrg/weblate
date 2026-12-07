@@ -161,7 +161,7 @@ dependencies = [
   "fluent.syntax==0.19.0",
   "GitPython==3.2.1",
   "hiredis==3.5.0",
-  "httpx2[brotli,socks,zstd]==2.17.2",
+  "httpx2[brotli,socks,zstd]==2.18.0",
   "idna==3.21",
   # Pin for translate-toolkit extra
   "iniparse==0.5.3",
@@ -175,6 +175,8 @@ dependencies = [
   # Transitional dependency for borg
   "msgpack==1.2.1",
   "nh3==0.3.8",
+  # social-auth-core / django-oauth-toolkit
+  "oauthlib==4.0.1",
   "openpyxl==3.1.5",
   "opentelemetry-exporter-otlp-proto-http==1.46.1",
   "opentelemetry-instrumentation-celery==0.67b1",
@@ -187,6 +189,7 @@ dependencies = [
   # Pin for translate-toolkit extra
   "phply==1.2.6",
   "Pillow==13.0.0",
+  "psycopg[binary]==3.3.9",
   "pyaskalono==0.2.0",
   "pyasn1==0.6.5",
   "Pygments==2.21.0",
@@ -238,7 +241,7 @@ version = "2026.12.2.dev0"
 
 [project.optional-dependencies]
 all = [
-  "weblate[amazon,gelf,gerrit,google,google-errors,ldap,mercurial,postgres,rollbar,sphinx,storage,zxcvbn]"
+  "weblate[amazon,gelf,gerrit,google,google-errors,ldap,mercurial,rollbar,sphinx,storage,zxcvbn]"
 ]
 amazon = [
   "boto3==1.44.19",
@@ -268,10 +271,9 @@ mercurial = [
   "mercurial==7.2.6"
 ]
 oidc = [
-  "django-oauth-toolkit==3.4.2"
-]
-postgres = [
-  "psycopg[binary]==3.3.9"
+  "django-oauth-toolkit==3.4.2",
+  # via django-oauth-toolkit
+  "jwcrypto==1.6.3"
 ]
 rollbar = [
   "rollbar==1.5.0"
