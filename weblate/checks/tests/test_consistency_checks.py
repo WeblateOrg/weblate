@@ -829,6 +829,36 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.assertEqual(len(parent_keys), len(set(parent_keys)))
         self.assertIn(self.component.project.stats.cache_key, parent_keys)
 
+    def test_propagated_refresh_rebuilds_stats_after_a_later_group_fails(self) -> None:
+        unit = self.add_unit(self.translation_1, "first", "Source", "Translated")
+        with (
+            patch("weblate.checks.tasks.refresh_propagated_checks.delay") as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            schedule_propagated_checks(unit, {"reused"})
+        project_id, groups, _unit_ids = delay.call_args.args
+        self.assertEqual(len(groups), 1)
+        first_group = groups[0]
+        second_group = {**first_group, "target": "Different"}
+
+        with (
+            patch.object(
+                CHECKS["reused"],
+                "evaluate_propagated",
+                side_effect=[[(unit, True)], ValueError("Check failed")],
+            ),
+            patch.object(
+                TranslationStats, "rebuild_under_lock", autospec=True
+            ) as rebuild,
+            self.captureOnCommitCallbacks(execute=True),
+            self.assertRaisesMessage(ValueError, "Check failed"),
+        ):
+            refresh_propagated_checks(project_id, [first_group, second_group])
+
+        self.assertTrue(Check.objects.filter(unit=unit, name="reused").exists())
+        rebuild.assert_called_once()
+        self.assertEqual(rebuild.call_args.args[0].obj.pk, unit.translation_id)
+
     def test_repeated_refresh_repairs_source_checks(self) -> None:
         first = self.add_unit(self.translation_1, "one", "One", "Shared")
         second = self.add_unit(self.translation_1, "two", "Two", "Shared")
@@ -1892,11 +1922,14 @@ class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase)
             patch.object(Unit, "run_checks"),
             patch.object(Translation, "invalidate_cache") as invalidate,
             patch.object(update_translation_stats, "delay_on_commit") as update_parents,
+            self.captureOnCommitCallbacks(execute=True),
         ):
             refresh_propagated_checks(self.project.pk, [], [first.pk, second.pk])
         self.assertEqual(invalidate.call_count, 2)
         for call in invalidate.call_args_list:
-            self.assertEqual(call.kwargs, {"update_stats_parents": False})
+            self.assertEqual(
+                call.kwargs, {"update_stats_parents": False, "serialize_stats": True}
+            )
         update_parents.assert_called_once_with(
             sorted([first.translation_id, second.translation_id]),
             update_translations=False,

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from html import unescape
@@ -20,6 +20,7 @@ from django.utils.translation import gettext
 from lxml import etree
 from siphashc import siphash
 
+from weblate.checks.stats import defer_check_stats, schedule_component_check_stats
 from weblate.utils.classloader import ClassLoaderProtocol
 from weblate.utils.docs import DocVersionsMixin, get_doc_url
 from weblate.utils.html import format_html_join_comma
@@ -522,27 +523,18 @@ class BatchCheckMixin(BaseCheck):
             check_component_session_read_lock,
         )
 
-        if self.check_id in {"inconsistent", "reused"}:
-            with check_component_session_read_lock(component):
-                boundary_lock = (
+        propagated = self.check_id in {"inconsistent", "reused"}
+        with defer_check_stats(), ExitStack() as stack:
+            if propagated:
+                stack.enter_context(check_component_session_read_lock(component))
+            if (propagated or self.batch_project_wide) and (
+                component.allow_translation_propagation
+            ):
+                stack.enter_context(
                     check_boundary_lock(component.project, component.name)
-                    if component.allow_translation_propagation
-                    else nullcontext()
                 )
-                with (
-                    boundary_lock,
-                    start_span(op="check.perform_batch", name=self.check_id),
-                ):
-                    self._perform_batch(component)
-            return
-
-        lock = (
-            check_boundary_lock(component.project, component.name)
-            if self.batch_project_wide and component.allow_translation_propagation
-            else nullcontext()
-        )
-        with lock, start_span(op="check.perform_batch", name=self.check_id):
-            self._perform_batch(component)
+            with start_span(op="check.perform_batch", name=self.check_id):
+                self._perform_batch(component)
 
     def _perform_batch(self, component: Component) -> None:
         # ruff: ignore[import-outside-top-level]
@@ -615,7 +607,7 @@ class BatchCheckMixin(BaseCheck):
                 for check in CHECKS.source.values():
                     if isinstance(check, BatchCheckMixin):
                         check._perform_batch(current)  # ruff: ignore[private-member-access]
-            current.invalidate_cache()
+            schedule_component_check_stats(current)
 
 
 class TargetCheck(BaseCheck):
