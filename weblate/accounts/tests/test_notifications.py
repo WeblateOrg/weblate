@@ -347,6 +347,44 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             Subscription.objects.filter(notification="LockNotification").exists()
         )
 
+    def test_onetime_subscription_survives_render_error(self) -> None:
+        Subscription.objects.filter(notification="LockNotification").delete()
+        subscription = Subscription.objects.create(
+            user=self.user,
+            scope=NotificationScope.SCOPE_WATCHED,
+            notification="LockNotification",
+            frequency=NotificationFrequency.FREQ_INSTANT,
+            onetime=True,
+        )
+        render_template = Notification.render_template
+
+        def failing_render_template(
+            notification: Notification,
+            suffix: str,
+            context: dict,
+            digest: bool = False,
+        ) -> str:
+            if suffix == ".html":
+                msg = "Render failure"
+                raise ValueError(msg)
+            return render_template(notification, suffix, context, digest)
+
+        with (
+            patch.object(Notification, "render_template", failing_render_template),
+            patch("weblate.accounts.notifications.report_error"),
+        ):
+            self.create_with_callbacks(
+                self.component.change_set, action=ActionEvents.UNLOCK
+            )
+
+        self.validate_notifications(0)
+        self.assertTrue(Subscription.objects.filter(pk=subscription.pk).exists())
+        self.create_with_callbacks(
+            self.component.change_set, action=ActionEvents.UNLOCK
+        )
+        self.validate_notifications(1, "[Weblate] Component Test/Test was unlocked")
+        self.assertFalse(Subscription.objects.filter(pk=subscription.pk).exists())
+
     def test_notify_onetime_batch(self) -> None:
         Subscription.objects.filter(notification="LockNotification").delete()
         Subscription.objects.create(
@@ -807,6 +845,30 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         self.test_notify_new_comment(
             2, f"Hello @{self.anotheruser.username} and @invalid"
         )
+
+    def test_notify_new_comment_render_error(self) -> None:
+        render_template = Notification.render_template
+
+        def failing_render_template(
+            notification: Notification,
+            suffix: str,
+            context: dict,
+            digest: bool = False,
+        ) -> str:
+            if suffix == ".html" and context["subscription_user"] == self.user:
+                msg = "Render failure"
+                raise ValueError(msg)
+            return render_template(notification, suffix, context, digest)
+
+        with (
+            patch.object(Notification, "render_template", failing_render_template),
+            patch("weblate.accounts.notifications.report_error") as report_error,
+        ):
+            self.add_comment(comment=f"Hello @{self.anotheruser.username}")
+
+        report_error.assert_called_once()
+        self.validate_notifications(1, "[Weblate] New comment in Test/Test")
+        self.assertEqual(mail.outbox[0].to, [self.anotheruser.email])
 
     def test_notify_new_comment_author(self) -> None:
         self.edit_unit("Hello, world!\n", "Ahoj svete!\n")

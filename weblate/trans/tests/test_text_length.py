@@ -8,15 +8,22 @@ from __future__ import annotations
 
 import copy
 import pickle  # ruff: ignore[suspicious-pickle-import]
-from typing import Any
-from unittest.mock import patch
+from collections import UserString
+from typing import Any, Self
+from unittest.mock import PropertyMock, patch
 
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
+from weblate.addons.forms import PseudolocaleAddonForm
 from weblate.addons.generate import PrefillAddon, PseudolocaleAddon
 from weblate.automation.operations import get_operation, validate_result
-from weblate.trans.bulk import BulkUnitEdit, bulk_perform
+from weblate.trans.bulk import (
+    BulkReplacement,
+    BulkUnitEdit,
+    bulk_perform,
+    get_bulk_target,
+)
 from weblate.trans.models import Change, Component, Suggestion, Unit
 from weblate.trans.source_edit import edit_source
 from weblate.trans.tests.test_views import ViewTestCase
@@ -295,6 +302,60 @@ class TranslateTextLengthTest(ViewTestCase):
         self.assertEqual(short.target, "zz\n")
         self.assertEqual(long.target, f"{replacement}\n")
 
+    def test_bulk_literal_skips_oversized_stored_alternative(self) -> None:
+        unit = self.get_unit(LINKED_SOURCE)
+        oversized = "B" * (get_translation_text_max_length(unit) + 1)
+        Unit.objects.filter(pk=unit.pk).update(
+            target=join_plural(["z", oversized]), state=STATE_TRANSLATED
+        )
+        too_long: set[int] = set()
+        with patch.object(Component, "is_multivalue", True):
+            updated = self.bulk_replace([unit], oversized, too_long)
+
+        self.assertEqual(updated, 0)
+        self.assertEqual(too_long, {unit.pk})
+        unit.refresh_from_db()
+        with patch.object(Component, "is_multivalue", True):
+            self.assertEqual(unit.get_target_plurals(), ["z", oversized])
+
+    def test_bulk_literal_rejects_aggregate_before_replacement(self) -> None:
+        unit = self.get_unit(LINKED_SOURCE)
+        Unit.objects.filter(pk=unit.pk).update(
+            target=join_plural(["a" * 9000] * 6), state=STATE_TRANSLATED
+        )
+        unit.refresh_from_db()
+        replacement = BulkReplacement("a", "aa")
+        with (
+            patch.object(Component, "is_multivalue", True),
+            patch.object(
+                BulkReplacement,
+                "replace",
+                side_effect=AssertionError(
+                    "replacement allocated before aggregate guard"
+                ),
+            ),
+        ):
+            target, state, too_long = get_bulk_target(unit, -1, replacement)
+        self.assertTrue(too_long)
+        self.assertEqual(target, ["a" * 9000] * 6)
+        self.assertEqual(state, unit.state)
+
+    def test_bulk_literal_can_remove_excess_stored_alternatives(self) -> None:
+        unit = self.get_unit(LINKED_SOURCE)
+        stored = ["delete"] * (MAX_TRANSLATION_ALTERNATIVES + 1) + ["keep"]
+        Unit.objects.filter(pk=unit.pk).update(
+            target=join_plural(stored), state=STATE_TRANSLATED
+        )
+        unit.refresh_from_db()
+
+        with patch.object(Component, "is_multivalue", True):
+            target, _state, too_long = get_bulk_target(
+                unit, -1, BulkReplacement("delete", "")
+            )
+
+        self.assertFalse(too_long)
+        self.assertEqual(target, ["keep"])
+
     def test_bulk_clear_oversized_alternatives(self) -> None:
         unit = self.get_unit(SOURCE)
         stored = join_plural(["stored"] * (MAX_TRANSLATION_ALTERNATIVES + 1))
@@ -543,6 +604,96 @@ class TranslateTextLengthTest(ViewTestCase):
         self.assertGreater(skipped, 0)
         self.assertEqual(result, {"skipped_too_long": skipped})
         self.assertFalse(translation.unit_set.filter(target__startswith="@@@").exists())
+
+    def test_pseudolocale_skips_before_repeating_variable_text(self) -> None:
+        class GuardedText(UserString):
+            def __mul__(self, count: int) -> Self:
+                if count > 100:
+                    msg = "oversized text was allocated"
+                    raise AssertionError(msg)
+                return type(self)(self.data * count)
+
+        translation = self.get_translation()
+        addon = PseudolocaleAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "source": self.component.source_translation.pk,
+                "target": translation.pk,
+                "var_prefix": "_",
+                "var_multiplier": 10,
+            },
+            run=False,
+        )
+        addon.instance.configuration["var_prefix"] = GuardedText("_")
+        with patch(
+            "weblate.addons.generate.get_translation_text_max_length",
+            return_value=5,
+        ):
+            result = addon.daily_component(self.component)
+
+        self.assertIsNotNone(result)
+        self.assertFalse(translation.unit_set.filter(target__startswith="_").exists())
+
+    def test_pseudolocale_skips_aggregate_before_allocating(self) -> None:
+        class GuardedText(UserString):
+            def __mul__(self, count: int) -> Self:
+                msg = "generated text was allocated before aggregate validation"
+                raise AssertionError(msg)
+
+        translation = self.get_translation()
+        addon = PseudolocaleAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "source": self.component.source_translation.pk,
+                "target": translation.pk,
+                "var_prefix": "_",
+                "var_multiplier": 1,
+            },
+            run=False,
+        )
+        addon.instance.configuration["var_prefix"] = GuardedText("_")
+        with (
+            patch.object(
+                Component, "is_multivalue", new_callable=PropertyMock, return_value=True
+            ),
+            patch("weblate.addons.generate.MAX_TRANSLATION_TOTAL_LENGTH", 1),
+            patch(
+                "weblate.addons.generate.get_translation_text_max_length",
+                return_value=100000,
+            ),
+        ):
+            result = addon.daily_component(self.component)
+        self.assertIsNotNone(result)
+
+    def test_pseudolocale_legacy_multiplier_remains_editable(self) -> None:
+        translation = self.get_translation()
+        addon = PseudolocaleAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "source": self.component.source_translation.pk,
+                "target": translation.pk,
+            },
+            run=False,
+        )
+        addon.instance.configuration.update(
+            {"var_prefix": "_" * 101, "var_multiplier": 1e308}
+        )
+        form = PseudolocaleAddonForm(
+            self.user,
+            addon,
+            data={
+                "source": self.component.source_translation.pk,
+                "target": translation.pk,
+                "prefix": "changed",
+                "var_prefix": "_" * 101,
+                "var_multiplier": 1e308,
+            },
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIsNotNone(addon.daily_component(self.component))
 
     def test_bulk_edit_automation_result_reports_skipped(self) -> None:
         validate_result(

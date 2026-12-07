@@ -403,6 +403,30 @@ class RateLimitHttpBehaviorTest(SimpleTestCase):
         self.assertTrue(check_rate_limit(scope, request))
         self.assertFalse(check_rate_limit(scope, request))
 
+    @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=60)
+    def test_login_scope_uses_address_for_signed_in_users(self) -> None:
+        request = self.get_request()
+        request.META["REMOTE_ADDR"] = "5.6.7.11"
+        request.user = User(pk=101, username="first")
+        self.assertTrue(check_rate_limit("login", request))
+        request.user = User(pk=102, username="second")
+        with patch.object(AuditLog.objects, "create"):
+            self.assertFalse(check_rate_limit("login", request))
+        reset_rate_limit("login", request)
+
+    @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=60)
+    def test_superuser_revert_does_not_add_credit(self) -> None:
+        request = self.get_request()
+        request.META["REMOTE_ADDR"] = "5.6.7.12"
+        request.user = User(pk=103, username="admin", is_superuser=True)
+        self.assertTrue(check_rate_limit("login", request))
+        revert_rate_limit("login", request)
+        request.user = User(pk=104, username="member")
+        self.assertTrue(check_rate_limit("login", request))
+        with patch.object(AuditLog.objects, "create"):
+            self.assertFalse(check_rate_limit("login", request))
+        reset_rate_limit("login", request)
+
     @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=2)
     def test_superuser_bypass(self) -> None:
         scope = "superuser-bypass"

@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 
 VERSION_RE = re.compile(r".*\(version ([^)]*)\).*")
 UNSAFE_CONFIG_CHARS_RE = re.compile(r"[\r\n\x00]")
+NO_IGNORE_EXTENSION = Path(__file__).with_name("hgext_no_ignore.py")
 
 
 class HgRepository(Repository):
@@ -68,6 +69,11 @@ class HgRepository(Repository):
         "extensions.largefiles=!",
         "--config",
         "extensions.lfs=!",
+        # A tracked .hgignore can include files outside the checkout.
+        "--config",
+        f"extensions.weblate_no_ignore={NO_IGNORE_EXTENSION}",
+        "--config",
+        "extensions.weblate_no_ignore:required=yes",
     )
     _cmd_last_revision: ClassVar[list[str]] = [
         "log",
