@@ -1441,6 +1441,10 @@ text multiplied by the multiplier. For example ``Hello world`` with variable
 text ``_`` and variable multiplier of 1 becomes ``Hello world___________`` -
 the text is repeated once for each character in the source string.
 
+The multiplier can be at most 10, and each variable text at most 100
+characters. Generated strings exceeding the translation length limit are
+skipped before they are built.
+
 The strings will be generated using following pattern:
 
 :guilabel:`Prepended static text`
@@ -1554,6 +1558,7 @@ The template for new translations must use the ``django`` or ``djangojs``
 domain. Supported template names are :file:`django.pot`, :file:`djangojs.pot`,
 :file:`django.po`, and :file:`djangojs.po`. Weblate infers the source directory
 from the template path and skips repository locale directories while extracting.
+Newline characters in source paths are rejected before extraction.
 
 Use :guilabel:`Excluded source directories` to split translations across
 components. For example, exclude ``apps/crm`` from a component with the

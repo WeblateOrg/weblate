@@ -490,23 +490,30 @@ class Notification:
         change: Change,
         extracontext: dict | None = None,
         subscription: Subscription | None = None,
-    ) -> None:
+    ) -> bool:
         with override("en" if language is None else language):
             context = self.get_context(change, subscription, extracontext)
             subject = self.render_template("_subject.txt", context)
             context["subject"] = subject
+            try:
+                body = self.render_template(".html", context)
+            except Exception:
+                report_error("Could not render notification", level="critical")
+                LOGGER.exception(
+                    "sending notification %s on %s to %s failed",
+                    self.get_name(),
+                    context["component"],
+                    email,
+                )
+                return False
             LOGGER.info(
                 "sending notification %s on %s to %s",
                 self.get_name(),
                 context["component"],
                 email,
             )
-            self.send(
-                email,
-                subject,
-                self.render_template(".html", context),
-                self.get_headers(context),
-            )
+            self.send(email, subject, body, self.get_headers(context))
+            return True
 
     def _convert_change_skip(self, change: Change) -> Change:
         return change
@@ -542,7 +549,7 @@ class Notification:
     def notify_immediate(self, change: Change) -> None:
         for user in self.get_users(NotificationFrequency.FREQ_INSTANT, change):
             if change.project is None or user.can_access_project(change.project):
-                self.send_immediate(
+                delivered = self.send_immediate(
                     user.profile.language,
                     user.email,
                     change,
@@ -550,7 +557,7 @@ class Notification:
                 )
                 # Delete onetime subscription
                 current_subscription = cast("Subscription", user.current_subscription)
-                if current_subscription.onetime:
+                if delivered and current_subscription.onetime:
                     current_subscription.delete()
                     # Keep same-change skip decisions until all handlers finish.
                     if self.instances is None:

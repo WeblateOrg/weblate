@@ -49,7 +49,7 @@ class WorkspaceDeleteForm(forms.Form):
 
     def clean_confirm(self) -> str:
         confirm = self.cleaned_data["confirm"]
-        if confirm != self.workspace.name:
+        if confirm != str(self.workspace):
             raise ValidationError(
                 gettext("The workspace name does not match the one marked for removal!")
             )
@@ -106,6 +106,8 @@ class WorkspaceSettingsForm(FieldDocsMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        if self.instance.name_managed and not self.instance.name:
+            self.fields["name"].required = False
         setup_message_setting_site_defaults(self.fields)
         self._missing_fields: set[str] = set()
         if self.is_bound and self.instance.pk:
