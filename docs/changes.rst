@@ -70,6 +70,8 @@ Weblate 2026.12.2
 * Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
 * Ended sessions for inactive accounts, including those signed in through :doc:`LDAP <admin/auth>`.
 
+* Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
+
 .. rubric:: Bug fixes
 
 * Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.

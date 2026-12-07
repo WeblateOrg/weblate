@@ -734,7 +734,8 @@ the following rules:
   when inviting new users to a project team. When a per-member language limit is
   set, the membership grants only permissions that can be evaluated for one of
   those languages. Project-wide, component-wide and global permissions from that
-  team are not granted for that member.
+  team are not granted for that member. The limit stays in place and remains
+  selectable when the project no longer contains that language.
 
   Weblate blocks deleting a language that is the last language of a per-member
   or invitation language limit, because an empty limit applies no additional

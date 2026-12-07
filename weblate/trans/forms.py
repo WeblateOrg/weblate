@@ -39,7 +39,7 @@ from translation_finder import DiscoveryResult, discover
 from weblate.accounts.forms import BaseTokenCreateForm, UserManageForm
 from weblate.accounts.models import AuditLog
 from weblate.accounts.visibility import can_view_profile
-from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, User
+from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, TeamMembership, User
 from weblate.auth.utils import (
     validate_admin_team_assignment,
     validate_team_assignable_user,
@@ -1996,6 +1996,23 @@ class TeamAssignableUserMixin:
         return user
 
 
+def get_limit_languages_queryset(
+    project: Project, group_id: int | None = None, user_id: int | None = None
+) -> LanguageQuerySet:
+    """Keep only this membership's removed language limits selectable."""
+    if group_id is None or user_id is None:
+        return Language.objects.filter(pk__in=project.languages).order()
+    return Language.objects.filter(
+        Q(pk__in=project.languages)
+        | Q(
+            pk__in=TeamMembership.limit_languages.through.objects.filter(
+                teammembership__group_id=group_id,
+                teammembership__user_id=user_id,
+            ).values("language_id")
+        )
+    ).order()
+
+
 class UserContributionCleanupForm(UserManageForm):
     revert_edits = forms.BooleanField(
         required=False,
@@ -2038,7 +2055,16 @@ class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
             if project is None:
                 msg = "Defining project ID exists without a project"
                 raise RuntimeError(msg)
-            languages = project.languages
+            user_value = (
+                self.data.get(self.add_prefix("user")) if self.is_bound else None
+            )
+            try:
+                selected_user = cast("UserField", self.fields["user"]).clean(user_value)
+            except ValidationError:
+                selected_user = None
+            languages = get_limit_languages_queryset(
+                project, team.pk, selected_user.pk if selected_user else None
+            )
         else:
             languages = Language.objects.order()
         limit_field.queryset = languages
@@ -5390,7 +5416,6 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
         project,
         *args,
         group_queryset: QuerySet[Group] | None = None,
-        limit_language_choices: list[tuple[str, str]] | None = None,
         **kwargs,
     ) -> None:
         super().__init__(project, *args, **kwargs)
@@ -5403,15 +5428,24 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
         groups = list(groups_queryset)
         self.fields["groups"].queryset = groups_queryset
         selected_group_ids = self.get_selected_group_ids()
-        limit_language_queryset = project.languages
-        if limit_language_choices is None:
-            limit_language_choices = get_language_code_choices(limit_language_queryset)
+        user_value = (
+            self.data.get(self.add_prefix("user"))
+            if self.is_bound
+            else self.initial.get("user")
+        )
+        try:
+            selected_user = cast("UserField", self.fields["user"]).clean(user_value)
+        except ValidationError:
+            selected_user = None
         for group in groups:
+            limit_language_queryset = get_limit_languages_queryset(
+                project, group.pk, selected_user.pk if selected_user else None
+            )
             self.fields[self.get_limit_languages_field(group)] = LimitLanguagesField(
                 limit_language_queryset,
                 help_text=None,
                 hide_placeholder=True,
-                language_choices=limit_language_choices,
+                language_choices=get_language_code_choices(limit_language_queryset),
             )
             limit_field = self.fields[self.get_limit_languages_field(group)]
             limit_field.disabled = str(group.pk) not in selected_group_ids
