@@ -338,4 +338,7 @@ inputs but found nothing to change.
 For scope-wide add-ons that process components independently, the activity log
 contains a separate entry for each component.
 
+The log page shows at most 25 entries at a time. Long webhook response content
+is shortened for display; the complete accepted response remains in the stored log entry.
+
 The logs can be pruned after a certain time interval by configuring the :setting:`ADDON_ACTIVITY_LOG_EXPIRY`.
