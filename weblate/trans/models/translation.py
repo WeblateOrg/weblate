@@ -3699,6 +3699,11 @@ class Translation(
                         raise ValidationError(
                             gettext("You do not have permission to edit string flags.")
                         )
+                    # The merged flags apply to every language of the entry
+                    if update_source and (
+                        error := unit.get_glossary_flags_error(new_flags)
+                    ):
+                        raise ValidationError(error)
                     if update_source and (
                         unit.extra_flags != new_flags
                         or unit.explanation != source_explanation
