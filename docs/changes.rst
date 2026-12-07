@@ -13,6 +13,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Bounded automatic team assignment rule matching during account creation.
 * Bounded glossary match highlighting and tooltip output in the translation editor.
 * Shared the :ref:`template <markup>` work and time limits across source location links on a page or notification.
 * Bounded :ref:`pseudolocale add-on <addon-weblate.generate.pseudolocale>` text expansion before allocating generated strings.
