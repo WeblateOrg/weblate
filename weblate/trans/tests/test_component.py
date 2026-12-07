@@ -2408,6 +2408,27 @@ class ComponentValidationTest(RepoTestCase):
             self.component.full_clean()
         self.assertIn("internal or non-public address", str(error.exception))
 
+    def test_rejected_repository_url_keeps_checkout_remote(self) -> None:
+        """Field validation must stop before model cleanup changes Git config."""
+        config = pathlib.Path(self.component.full_path, ".git", "config")
+        original = config.read_text(encoding="utf-8")
+
+        for field in ("repo", "push"):
+            with self.subTest(field=field):
+                component = Component.objects.get(pk=self.component.pk)
+                setattr(component, field, "https://private.example/repo.git")
+                component.filemask = "po-mono/*.po"
+                with (
+                    patch(
+                        "weblate.utils.outbound.socket.getaddrinfo",
+                        return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
+                    ),
+                    self.assertRaises(ValidationError) as error,
+                ):
+                    component.full_clean()
+                self.assertIn("internal or non-public address", str(error.exception))
+                self.assertEqual(config.read_text(encoding="utf-8"), original)
+
     def test_private_push_rejected(self) -> None:
         self.component.push = "https://private.example/repo.git"
         with (
