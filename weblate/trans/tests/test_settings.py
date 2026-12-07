@@ -2162,7 +2162,7 @@ class SettingsTest(ReusableViewTestCase):
         self.project.refresh_from_db()
         billing.workspace.refresh_from_db()
         self.assertEqual(self.project.workspace_id, billing.workspace_id)
-        self.assertEqual(billing.workspace.name, self.project.name)
+        self.assertEqual(billing.workspace.name, "")
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_project_move_rechecks_billing_after_form_validation(self) -> None:

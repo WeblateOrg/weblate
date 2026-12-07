@@ -90,7 +90,7 @@ def team_state(team: Group) -> dict[str, Any] | None:
         "name": current.name,
         "project_id": current.defining_project_id,
         "project_slug": project.slug if project is not None else "",
-        "workspace_name": workspace.name if workspace is not None else "",
+        "workspace_name": str(workspace) if workspace is not None else "",
         "workspace_id": str(current.defining_workspace_id)
         if current.defining_workspace_id
         else None,
@@ -126,7 +126,7 @@ def record_team_event(
             "name": team.name,
             "project_id": team.defining_project_id,
             "project_slug": project.slug if project is not None else "",
-            "workspace_name": workspace.name if workspace is not None else "",
+            "workspace_name": str(workspace) if workspace is not None else "",
             "workspace_id": team.defining_workspace_id,
         }
     else:

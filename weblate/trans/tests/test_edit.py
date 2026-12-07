@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import time
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
@@ -2956,11 +2957,13 @@ class EditComplexTest(ReusableViewTestCase):
         target = "Nazdar svete!\n"
         target_2 = "Hei maailma!\n"
         self.edit_unit(source, target)
-        # Ensure other edit gets different timestamp
-        time.sleep(1)
         self.edit_unit(source, target_2)
         unit = self.get_unit()
         changes = Change.objects.content().filter(unit=unit).order()
+        newer = changes.get(target=target_2)
+        changes.filter(target=target).update(
+            timestamp=newer.timestamp - timedelta(seconds=1)
+        )
         self.assertEqual(changes[1].target, target)
         self.assertEqual(changes[0].target, target_2)
         self.assert_backend(1)
@@ -3675,11 +3678,13 @@ class EditComplexTest(ReusableViewTestCase):
             "Orangutan má %d banánů.\n",
         ]
         self.edit_unit(source, target[0], target_1=target[1], target_2=target[2])
-        # Ensure other edit gets different timestamp
-        time.sleep(1)
         self.edit_unit(source, target_2[0], target_1=target_2[1], target_2=target_2[2])
         unit = self.get_unit(source)
         changes = Change.objects.content().filter(unit=unit).order()
+        newer = changes.get(target=join_plural(target_2))
+        changes.filter(target=join_plural(target)).update(
+            timestamp=newer.timestamp - timedelta(seconds=1)
+        )
         self.assertEqual(changes[1].target, join_plural(target))
         self.assertEqual(changes[0].target, join_plural(target_2))
         self.assert_backend(1)

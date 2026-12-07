@@ -7,11 +7,12 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser
-from django.template import Context, Engine
+from django.template import Context, Engine, engines
 from django.template.loader import render_to_string
 from django.template.loader_tags import BlockNode
 from django.test import SimpleTestCase, TestCase
@@ -64,6 +65,44 @@ class ExtractedHelperRegistrationTest(SimpleTestCase):
             {"format_json", "number_format"},
             register.filters.keys(),
         )
+
+
+class SuggestionDisplayChecksTest(SimpleTestCase):
+    def test_deadline_shared_across_includes(self) -> None:
+        deadlines: list[float] = []
+
+        def display_checks(deadline: float) -> str:
+            deadlines.append(deadline)
+            return "checked"
+
+        engine = Engine(
+            libraries={"translations": "weblate.trans.templatetags.translations"},
+            loaders=[
+                (
+                    "django.template.loaders.locmem.Loader",
+                    {
+                        "outer": (
+                            "{% for suggestion in suggestions %}"
+                            "{% include 'inner' %}{% endfor %}"
+                        ),
+                        "inner": (
+                            "{% load translations %}"
+                            "{% suggestion_display_checks suggestion as result %}"
+                            "{{ result }}"
+                        ),
+                    },
+                )
+            ],
+        )
+        suggestion = SimpleNamespace(get_display_checks=display_checks)
+
+        result = engine.get_template("outer").render(
+            Context({"suggestions": [suggestion, suggestion]})
+        )
+
+        self.assertEqual(result, "checkedchecked")
+        self.assertEqual(len(deadlines), 2)
+        self.assertEqual(deadlines[0], deadlines[1])
 
 
 class NaturalTimeTest(SimpleTestCase):
@@ -447,6 +486,34 @@ class LocationLinksTest(TestCase):
             </a>
             """,
         )
+
+    def test_locations_share_render_budget(self) -> None:
+        self.user.profile.editor_link = "editor://open/?file={{filename}}&line={{line}}"
+        self.unit.location = ",".join(f"foo.bar:{line}" for line in range(50))
+        template = engines["django"].from_string(
+            "{% load translations %}"
+            "{% get_location_links user unit %}|{% get_location_links user unit %}"
+        )
+        context = {"user": self.user, "unit": self.unit}
+
+        for content in template.render(context).split("|"):
+            self.assertEqual(content.count("<a "), 50)
+
+        with (
+            patch("weblate.utils.render_policy.WORK_LIMIT", 200),
+            patch("weblate.trans.models.component.log_handled_exception") as log,
+        ):
+            first, second = template.render(context).split("|")
+            # The budget is not carried over to another template
+            other = template.render(context)
+        # Links are rendered until the budget shared by the template is used up
+        self.assertIn('href="editor://open/?file=foo.bar&amp;line=0"', first)
+        self.assertLess(first.count("<a "), 50)
+        self.assertEqual(second.count("<a "), 0)
+        for content in (first, second):
+            self.assertEqual(content.count("foo.bar:"), 50)
+        self.assertEqual(other.split("|"), [first, second])
+        self.assertEqual(log.call_count, 2)
 
 
 class FormatTranslationTemplateTest(SimpleTestCase):
@@ -1384,6 +1451,32 @@ Tradução [Translation]">Translation</span> comment
             </span>
             """,
         )
+
+    @patch("weblate.trans.formatting.MAX_GLOSSARY_HIGHLIGHT_COVERAGE", 16)
+    def test_overlapping_glossary_matches_do_not_expand_output(self) -> None:
+        value = "x" * 20
+        content = format_translation(
+            [value],
+            make_language("en"),
+            glossary=[
+                self.GlossaryTerm("x" * 10, "target", [(i, i + 10) for i in range(11)])
+            ],
+            whitespace=False,
+        )["items"][0]["content"]
+        self.assertNotIn("glossary-term", content)
+        self.assertEqual(content, value)
+
+    @patch("weblate.trans.formatting.MAX_GLOSSARY_TOOLTIP_SIZE", 100)
+    def test_repeated_long_glossary_tooltips_do_not_expand_output(self) -> None:
+        value = "x x"
+        content = format_translation(
+            [value],
+            make_language("en"),
+            glossary=[self.GlossaryTerm("x", "target" * 20, [(0, 1), (2, 3)])],
+            whitespace=False,
+        )["items"][0]["content"]
+        self.assertNotIn("glossary-term", content)
+        self.assertEqual(content, value)
 
     def test_search_inserted_diff_nesting(self) -> None:
         content = format_translation(

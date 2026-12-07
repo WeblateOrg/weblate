@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any, NamedTuple
+from time import thread_time
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from django import template
 from django.contrib.auth.models import AnonymousUser
@@ -71,6 +72,7 @@ from weblate.utils.hash import hash_to_checksum
 from weblate.utils.markdown import render_markdown
 from weblate.utils.messages import get_message_kind as get_message_kind_impl
 from weblate.utils.random import get_random_identifier
+from weblate.utils.render_engine import RenderSeries, render_series
 from weblate.utils.stats import (
     BaseStats,
     ProjectLanguage,
@@ -98,6 +100,7 @@ if TYPE_CHECKING:
         Change,
         ComponentList,
     )
+    from weblate.trans.models.suggestion import Suggestion
     from weblate.utils.stats import (
         GhostCategoryLanguageStats,
         GhostProjectLanguageStats,
@@ -422,8 +425,22 @@ unit_state_class = register.simple_tag(unit_state_class)
 unit_state_title = register.simple_tag(unit_state_title)
 
 
-@register.simple_tag
-def get_location_links(user: User | None, unit):
+SUGGESTION_CHECK_DISPLAY_CPU_SECONDS = 0.5
+
+
+@register.simple_tag(takes_context=True)
+def suggestion_display_checks(context: Context, suggestion: Suggestion):
+    """Share one CPU budget across suggestion check badges on a page."""
+    # Include nodes push their own render-context scope. The root survives all
+    # unit includes on a Zen page and is discarded after the response renders.
+    render_context = cast("dict[str, Any]", context.render_context.dicts[0])
+    key = "suggestion_check_deadline"
+    if key not in render_context:
+        render_context[key] = thread_time() + SUGGESTION_CHECK_DISPLAY_CPU_SECONDS
+    return suggestion.get_display_checks(render_context[key])
+
+
+def get_location_links(user: User | None, unit, series: RenderSeries | None = None):
     """Generate links to source files where translation was used."""
     # Fallback to source unit if it has more information
     if not unit.location and unit.source_unit.location:
@@ -437,15 +454,37 @@ def get_location_links(user: User | None, unit):
     if unit.location.isdigit():
         return gettext("string ID %s") % unit.location
 
-    # Go through all locations separated by comma
-    return format_html_join(
-        mark_safe('\n<span class="divisor">•</span>\n'),
-        "{}",
-        (
-            (try_linkify_filename(location, filename, line, unit, user, "wrap-text"),)
-            for location, filename, line in unit.get_locations()
-        ),
-    )
+    # Go through all locations separated by comma. The link template is user
+    # configurable, so all renders share one budget and the remaining locations
+    # are not linked once it is used up.
+    with render_series(series) as shared:
+        return format_html_join(
+            mark_safe('\n<span class="divisor">•</span>\n'),
+            "{}",
+            (
+                (
+                    try_linkify_filename(
+                        location,
+                        filename,
+                        line,
+                        unit,
+                        None if shared.exhausted else user,
+                        "wrap-text",
+                    ),
+                )
+                for location, filename, line in unit.get_locations()
+            ),
+        )
+
+
+@register.simple_tag(takes_context=True, name="get_location_links")
+def get_template_location_links(context: Context, user: User | None, unit):
+    """Generate location links sharing a render budget within the template."""
+    # Pages such as Zen list many strings, bound them together.
+    render_context = context.render_context
+    if "location_links" not in render_context:
+        render_context["location_links"] = RenderSeries()
+    return get_location_links(user, unit, render_context["location_links"])
 
 
 @register.simple_tag(takes_context=True)

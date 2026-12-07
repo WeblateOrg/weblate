@@ -31,6 +31,8 @@ Automatic fixups
 In addition to :ref:`checks`, Weblate can fix some common
 errors in translated strings automatically. Use it with caution to not have
 it add errors.
+Output that exceeds the translation length limit and more than doubles the
+submitted text is rejected.
 
 .. seealso::
 
@@ -87,7 +89,8 @@ Unsafe HTML cleanup
 
 :Class name: ``weblate.trans.autofixes.html.BleachHTML``
 
-Removes unsafe HTML markup from strings flagged as ``safe-html``.
+Removes unsafe HTML markup from strings flagged as ``safe-html``. Markup with
+too many unclosed formatting elements is escaped instead of parsed.
 
 .. seealso::
 

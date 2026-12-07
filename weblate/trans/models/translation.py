@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import codecs
 import os
+import shutil
 import tempfile
 from contextlib import contextmanager, nullcontext, suppress
 from copy import deepcopy
@@ -13,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC
 from itertools import batched, chain
 from pathlib import Path
+from time import monotonic
 from typing import (
     TYPE_CHECKING,
     BinaryIO,
@@ -48,6 +50,7 @@ from weblate.formats.base import (
     MAX_DECLARED_LANGUAGES,
     TranslationFormat,
     UnitNotFoundError,
+    UpdateError,
 )
 from weblate.formats.helpers import CONTROLCHARS, NamedBytesIO
 from weblate.formats.limits import translation_max_size
@@ -82,7 +85,7 @@ from weblate.trans.models.source import (
     source_project_gate,
 )
 from weblate.trans.models.suggestion import Suggestion, SuggestionAddResult
-from weblate.trans.models.unit import UNIT_METADATA_UPDATE_FIELDS, Unit
+from weblate.trans.models.unit import UNIT_METADATA_UPDATE_FIELDS, Unit, UnitQuerySet
 from weblate.trans.propagation import (
     propagation_filter,
     propagation_uses_custom_sources,
@@ -115,7 +118,9 @@ from weblate.utils.change_origin import (
     get_acting_user,
 )
 from weblate.utils.errors import log_handled_exception, report_error, report_message
+from weblate.utils.files import get_repo_temp_dir
 from weblate.utils.html import format_html_join_comma
+from weblate.utils.limited_command import MSGMERGE_TIMEOUT
 from weblate.utils.regex import regex_match
 from weblate.utils.render import render_repository_template
 from weblate.utils.site import get_site_url
@@ -202,6 +207,35 @@ def read_stored_content(pounit: TranslationUnit) -> tuple[object, ...]:
     """Read stored content of a unit which might have been modified."""
     pounit.invalidate_all_caches()
     return pounit.get_stored_content()
+
+
+def _select_uploaded_merge_units(
+    unit_set: UnitQuerySet,
+    edits: list[tuple[int, tuple[bool, TranslationUnit]]],
+    *,
+    overwrite: bool,
+) -> tuple[list[Unit | None], dict[int, int]]:
+    """Choose one uploaded entry per stored string, favoring exact matches."""
+    matches: list[Unit | None] = []
+    selected: dict[int, tuple[int, bool]] = {}
+    for index, (_, uploaded) in edits:
+        try:
+            matched = unit_set.get_unit(uploaded)
+        except Unit.DoesNotExist:
+            matches.append(None)
+            continue
+        matches.append(matched)
+        exact = (
+            matched.source == uploaded.source and matched.context == uploaded.context
+        ) or getattr(uploaded, "import_id_hash", None) == matched.id_hash
+        previous = selected.get(matched.pk)
+        if (
+            previous is None
+            or (exact and not previous[1])
+            or (exact == previous[1] and overwrite)
+        ):
+            selected[matched.pk] = (index, exact)
+    return matches, {pk: index for pk, (index, _) in selected.items()}
 
 
 def normalize_translation_check_flags(check_flags: str, *, needs_readonly: bool) -> str:
@@ -2492,16 +2526,22 @@ class Translation(
             self.unit_set.prefetch_all_checks().prefetch_source().select_for_update()
         )
 
-        edits = enumerate(store2.iterate_merge(fuzzy))
+        edits = list(enumerate(store2.iterate_merge(fuzzy)))
+        matches, selected = _select_uploaded_merge_units(
+            unit_set, edits, overwrite=bool(conflicts)
+        )
+
         for batch in batched(edits, PROPAGATED_CHECK_REFRESH_BATCH_SIZE):
             with coalesce_pending_propagated_check_refreshes():
                 for index, (set_fuzzy, unit2) in batch:
                     if progress is not None and index % 100 == 0:
                         progress(index, total)
-                    try:
-                        unit = unit_set.get_unit(unit2)
-                    except Unit.DoesNotExist:
+                    unit = matches[index]
+                    if unit is None:
                         self.log_upload_not_found(not_found_log, unit2)
+                        continue
+                    if selected[unit.pk] != index:
+                        skipped += 1
                         continue
 
                     state = STATE_TRANSLATED
@@ -2774,26 +2814,54 @@ class Translation(
             ) as temp:
                 temp.write(filecopy)
 
+            updated = False
+            staged: list[tuple[str, str, list[str]]] = []
             try:
                 # Prepare msgmerge args based on add-ons (if configured)
                 args = self.component.file_format_cls.get_msgmerge_args(component)
                 repo_temp_dir = component.repository.get_repo_temp_dir()
+                deadline = monotonic() + MSGMERGE_TIMEOUT
                 # Update translation files
                 for translation in component.translation_set.exclude(
                     language=component.source_language
                 ):
+                    remaining = deadline - monotonic()
+                    if remaining <= 0:
+                        msg = "msgmerge"
+                        raise UpdateError(
+                            msg, f"timed out after {MSGMERGE_TIMEOUT} seconds"
+                        )
                     filename = translation.get_filename()
+                    if filename is None:
+                        msg_0 = "msgmerge"
+                        raise UpdateError(msg_0, "Translation file is missing")
+                    with tempfile.NamedTemporaryFile(
+                        prefix=f"{os.path.basename(filename)}-",
+                        dir=get_repo_temp_dir(filename, temp_dir=repo_temp_dir),
+                        delete=False,
+                    ) as staged_output:
+                        staged.append(
+                            (staged_output.name, filename, list(translation.filenames))
+                        )
+                    shutil.copy2(filename, staged_output.name)
                     component.file_format_cls.update_bilingual(
-                        filename,
+                        staged_output.name,
                         temp.name,
                         args=args,
                         file_format_params=component.file_format_params,
                         repo_temp_dir=repo_temp_dir,
+                        timeout=remaining,
                     )
-                    filenames.extend(translation.filenames)
+                for staged_path, filename, translation_filenames in staged:
+                    os.replace(staged_path, filename)
+                    filenames.extend(translation_filenames)
+                updated = True
             finally:
+                for staged_path, _filename, _translation_filenames in staged:
+                    if os.path.exists(staged_path):
+                        os.unlink(staged_path)
                 if os.path.exists(temp.name):
-                    filename = component.get_new_base_filename()
+                    filename = component.get_new_base_filename() if updated else None
                     if filename is not None:
                         os.replace(temp.name, filename)
                         filenames.append(filename)
@@ -3623,6 +3691,7 @@ class Translation(
                         unit.extra_flags != new_flags
                         or unit.explanation != source_explanation
                     ):
+                        old_flags = unit.extra_flags
                         unit.extra_flags = new_flags
                         unit.explanation = source_explanation
                         unit.save(
@@ -3630,6 +3699,23 @@ class Translation(
                             same_content=True,
                             sync_terminology=False,
                         )
+                        if old_flags != new_flags:
+                            # Record shared flags in history like other flag edits
+                            changes.extend(
+                                flags_unit.generate_change(
+                                    user=user,
+                                    author=user,
+                                    change_action=ActionEvents.EXTRA_FLAGS,
+                                    check_new=False,
+                                    save=False,
+                                    old=old_flags,
+                                    target=new_flags,
+                                )
+                                for flags_unit in (
+                                    *unit.unit_set.exclude(pk=unit.pk).prefetch(),
+                                    unit,
+                                )
+                            )
             if unit is None:
                 if (
                     state == STATE_READONLY

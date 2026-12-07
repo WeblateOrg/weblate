@@ -8,13 +8,71 @@ Weblate 2026.12.2
 .. rubric:: Improvements
 
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
+* Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
 
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Rechecked project settings permissions and workspace moves after concurrent changes.
+* Bounded :ref:`add-on activity log <addon-activity-logging>` page size and webhook response display work.
+* Limited automatic translation triggered by screenshot assignments to the changed string.
+* Bounded HTML parsing in the :ref:`unsafe HTML check <check-safe-html>` and :ref:`its autofixer <autofix-html>`.
+* Pinned Git HTTPS connections to validated addresses even when URL host normalization differs between Python and libcurl.
+* Bounded automatic team assignment rule matching during account creation.
+* Bounded glossary match highlighting and tooltip output in the translation editor.
+* Shared the :ref:`template <markup>` work and time limits across source location links on a page or notification.
+* Bounded :ref:`pseudolocale add-on <addon-weblate.generate.pseudolocale>` text expansion before allocating generated strings.
+* Limited repeated updates of the same string during translation-file uploads.
+* Applied the search database time limit to :guilabel:`has:glossary` queries.
+* Avoided duplicate checks when a string has many recorded changes.
+* Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.
+* Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
+* Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
+* Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.
+* Bounded the run time and output size of ``msgmerge`` when updating PO files from templates.
+* Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.
+* Resolved language codes in :doc:`translation-memory imports <admin/memory>` without a database query for every entry.
+* Avoided repeated TMX context scans when importing translation memory.
+* Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
+* Limited outbound HTTP and webhook response text decoding to common web charsets.
+* Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
+* Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
+* Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
+* Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
+* Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
+* Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.
+* Bounded styled Android string extraction during Kotlin SDK publication.
+* Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
+
+* Refused to add a language when its path is already occupied by a template or another file.
+
+* Checked screenshot image formats and dimensions before image decoders process uploads.
+
+* Rejected newline-containing source paths in the Django gettext add-on before extraction.
+
+* Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects.
+
+* Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
+
+* Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
+* Bounded translation growth caused by automatic fixups.
+* Bounded VCS and extraction command output and terminated their child processes on timeouts.
+* Rejected repository hostnames that could inject entries into shared SSH host-key trust.
+* Disabled hinting for :ref:`font checks <fonts>` and rejected fonts that require hinting when uploaded or rendered.
+
+* Preserved concurrent account deactivation and password changes during self-service profile updates.
+
+* Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
+
+* Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
+* Limited CPU spent displaying :ref:`suggestion <suggestions>` quality checks across a page with many independent alternatives.
+
+* Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
 
 .. rubric:: Bug fixes
+
+* Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
+* Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
 
 .. rubric:: Compatibility
 

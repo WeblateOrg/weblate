@@ -1653,11 +1653,20 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
             return super().update(request, *args, **kwargs)
 
     def perform_update(self, serializer) -> None:
-        serializer.instance.store_audit_state()
-        super().perform_update(serializer)
-        serializer.instance.log_audit_state(
-            cast("AuthenticatedHttpRequest", self.request)
-        )
+        # Determine the request's changes against the instance used for validation.
+        # An unchanged submitted field must not restore a concurrent account edit.
+        for name, value in tuple(serializer.validated_data.items()):
+            if getattr(serializer.instance, name) == value:
+                del serializer.validated_data[name]
+        with transaction.atomic():
+            serializer.instance = User.objects.select_for_update().get(
+                pk=serializer.instance.pk
+            )
+            serializer.instance.store_audit_state()
+            super().perform_update(serializer)
+            serializer.instance.log_audit_state(
+                cast("AuthenticatedHttpRequest", self.request)
+            )
 
     @extend_schema(
         description=(

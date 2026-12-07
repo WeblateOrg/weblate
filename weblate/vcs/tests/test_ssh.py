@@ -14,6 +14,7 @@ from threading import Barrier
 from time import time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
+from unittest import skipUnless
 from unittest.mock import MagicMock, patch
 
 from django.conf import settings
@@ -34,6 +35,8 @@ from weblate.vcs.ssh import (
     extract_url_host_port,
     get_host_key_entries,
     get_host_keys,
+    has_host_key,
+    is_known_hosts_name,
     remove_host_key,
     resolve_ssh_destination,
     ssh_file,
@@ -56,6 +59,31 @@ class SSHTest(TestCase):
         shutil.copy(TEST_HOSTS, os.path.join(settings.DATA_DIR, "ssh"))
         hosts = get_host_keys()
         self.assertEqual(len(hosts), 50)
+
+    @skipUnless(shutil.which("ssh-keygen"), "ssh-keygen is required")
+    @tempdir_setting("DATA_DIR")
+    def test_existing_host_key_is_found_by_openssh(self) -> None:
+        known_hosts = ssh_file("known_hosts")
+        known_hosts.parent.mkdir(parents=True, exist_ok=True)
+        line = Path(TEST_HOSTS).read_text(encoding="utf-8").splitlines()[0]
+        known_hosts.write_text(
+            line.replace("malo.debian.org", "[malo.debian.org]:2222", 1) + "\n"
+        )
+
+        self.assertTrue(has_host_key("malo.debian.org", 2222))
+        self.assertFalse(has_host_key("malo.debian.org", 22))
+        self.assertFalse(has_host_key("unknown.example", 2222))
+
+    @tempdir_setting("DATA_DIR")
+    def test_host_key_lookup_error_fails_closed(self) -> None:
+        known_hosts = ssh_file("known_hosts")
+        known_hosts.parent.mkdir(parents=True, exist_ok=True)
+        known_hosts.write_text("invalid\n")
+        with (
+            patch("weblate.vcs.ssh.find_command", return_value="ssh-keygen"),
+            patch("weblate.vcs.ssh.subprocess.run", side_effect=OSError("missing")),
+        ):
+            self.assertTrue(has_host_key("example.org", None))
 
     @tempdir_setting("DATA_DIR")
     def test_remove_host_key(self) -> None:
@@ -367,6 +395,33 @@ class SSHTest(TestCase):
         self.assertEqual(
             ("github.com", 1234), extract_url_host_port("git://github.com:1234/repo")
         )
+
+    @tempdir_setting("DATA_DIR")
+    def test_add_host_key_rejects_special_hostnames(self) -> None:
+        for host in (
+            "evil.example\u2028*",
+            "evil.example\u0085other.example",
+            "evil.example,other.example",
+            "evil.example*",
+            "[::1]",
+        ):
+            with (
+                self.subTest(host=host),
+                patch("weblate.vcs.ssh.subprocess.run") as run,
+            ):
+                self.assertFalse(is_known_hosts_name(host))
+                add_host_key(None, host, 22)
+                run.assert_not_called()
+                self.assertFalse(ssh_file("known_hosts").exists())
+        with patch("weblate.vcs.ssh.subprocess.run") as run:
+            add_host_key(None, "safe.example", 22, host_key_alias="safe\u2028*")
+            run.assert_not_called()
+            self.assertFalse(ssh_file("known_hosts").exists())
+
+    def test_known_hosts_literal_names(self) -> None:
+        for host in ("example.com", "münchen.example", "::1", "-f", "[::1]:2222"):
+            with self.subTest(host=host):
+                self.assertTrue(is_known_hosts_name(host))
 
     @patch("weblate.vcs.ssh.subprocess.run")
     def test_add_host_key_separates_hostname_from_options(

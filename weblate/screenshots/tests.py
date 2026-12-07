@@ -63,6 +63,7 @@ from weblate.trans.tests.utils import create_test_user, get_test_file
 from weblate.utils.celery import delete_task_metadata, get_task_metadata
 from weblate.utils.db import adjust_similarity_threshold
 from weblate.utils.docs import get_doc_url
+from weblate.utils.forms import AssetImageField
 from weblate.utils.hash import calculate_hash
 from weblate.utils.tests import http_mock
 
@@ -74,6 +75,18 @@ PRIVATE_GETADDRINFO = [(0, 0, 0, "", (PRIVATE_TEST_ADDRESS, 443))]
 
 
 class ScreenshotImageValidationTest(SimpleTestCase):
+    def test_unsupported_image_plugin_is_not_opened(self) -> None:
+        ico = BytesIO()
+        Image.new("RGBA", (16, 16)).save(ico, format="ICO")
+        image = SimpleUploadedFile("screenshot.png", ico.getvalue())
+
+        with (
+            patch("PIL.IcoImagePlugin.IcoImageFile._open") as open_ico,
+            self.assertRaises(ValidationError),
+        ):
+            AssetImageField().clean(image)
+        open_ico.assert_not_called()
+
     def test_normalize_filename(self) -> None:
         for image_format, names in (
             ("PNG", ("test.pngrawtrue", "test.html", "test", "test.jpg")),
@@ -1397,6 +1410,37 @@ class ViewTest(LanguageScopedScreenshotMixin, FixtureTestCase):
         response = self.client.get(url, {"q": "strings:1"})
         self.assertContains(response, "Assigned login")
         self.assertNotContains(response, "Unassigned help")
+
+    def test_assigned_search_counts_all_units_without_duplicate_join(self) -> None:
+        self.make_manager()
+        source = self.component.source_translation.unit_set.search("hello").get()
+        other = (
+            self.component.source_translation.unit_set.exclude(pk=source.pk)
+            .order_by("pk")
+            .first()
+        )
+        assert other is not None
+        self.do_upload(name="Assigned", source=source.pk)
+        screenshot = Screenshot.objects.get(name="Assigned")
+        screenshot.units.add(other)
+
+        response = self.client.get(
+            reverse("screenshots", kwargs=self.kw_component), {"q": "has:string"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["object_list"][0].strings_count, 2)
+        query = str(response.context["paginator"].object_list.query)
+        self.assertEqual(query.count('JOIN "screenshots_screenshot_units"'), 1)
+
+        response = self.client.get(
+            reverse("screenshots", kwargs=self.kw_component),
+            {"q": "has:string AND strings:2"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["object_list"][0].pk, screenshot.pk)
+        query = str(response.context["paginator"].object_list.query)
+        self.assertEqual(query.count('JOIN "screenshots_screenshot_units"'), 1)
 
     def test_list_search_invalid(self) -> None:
         self.make_manager()

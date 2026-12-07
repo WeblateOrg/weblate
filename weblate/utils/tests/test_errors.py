@@ -846,7 +846,7 @@ class SentryScrubberTest(SimpleTestCase):
         with (
             sentry_sdk.isolation_scope() as scope,
             patch(
-                "weblate.vcs.base.subprocess.run",
+                "weblate.vcs.base.run_bounded_process_group",
                 side_effect=OSError("synthetic subprocess failure"),
             ),
         ):
