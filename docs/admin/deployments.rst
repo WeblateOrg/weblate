@@ -49,14 +49,6 @@ It also is possible to use the command-line interface:
 
     yunohost app install weblate
 
-Weblate on Weeny Cloud
-----------------------
-
-`Deploy Weblate on Weeny Cloud <https://weeny.cloud/deploy/weblate>`_ to set up
-Weblate, PostgreSQL, and Valkey on a server you control. Use a server with at
-least 4 GB of RAM. The installer sets up a private HTTPS address and keeps the
-database and translation repositories on the server.
-
 Weblate with MASH
 -----------------
 
@@ -66,3 +58,14 @@ PostgreSQL, Valkey, and Traefik services it depends on. See the
 `Weblate page in the MASH documentation
 <https://github.com/mother-of-all-self-hosting/mash-playbook/blob/main/components/weblate/README.md>`_
 for the configuration to add to your inventory.
+
+Weblate on Weeny Cloud
+----------------------
+
+`Weeny Cloud <https://weeny.cloud/>`_ offers a template for running Weblate,
+PostgreSQL, and Valkey on your own server. Use a server with at least 4 GB of
+RAM. The template is maintained by Weeny Cloud.
+
+.. image:: /images/install-with-weeny-cloud.svg
+   :alt: Install Weblate with Weeny Cloud
+   :target: https://weeny.cloud/deploy/weblate
