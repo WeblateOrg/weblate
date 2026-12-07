@@ -857,6 +857,10 @@ used to automatically assign newly created users to a team based on their
 e-mail addresses. Rules are evaluated only upon account creation, for every
 new user on the instance.
 
+Project and workspace rules share a short matching-time budget for each project
+or workspace and for the whole instance. Rules skipped after a budget is used up
+are logged. Site-wide rules are evaluated independently.
+
 For project and workspace teams, matching rules create invitations. Users
 receive an e-mail identifying automatic team assignment as the source and must
 accept the invitation before joining. Pending invitations are also available

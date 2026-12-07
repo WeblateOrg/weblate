@@ -395,6 +395,8 @@ limits are configurable. Limit manifest caching as described below.
 
 Compilation stages one locale at a time on disk. A per-locale conservative
 encoded text and styling estimate exceeding 64 MiB fails publication.
+Styled string markup is also limited to :setting:`TRANSLATION_MAX_SIZE` during
+extraction to prevent repeated XML namespace declarations from expanding it.
 
 Preparation additionally requires up to 5 GiB of temporary disk space per
 publication job, separate from the published artifact allowance. Temporary
@@ -1440,6 +1442,10 @@ on the source string length. The variable texts are repeated by length of the
 text multiplied by the multiplier. For example ``Hello world`` with variable
 text ``_`` and variable multiplier of 1 becomes ``Hello world___________`` -
 the text is repeated once for each character in the source string.
+
+The multiplier can be at most 10, and each variable text at most 100
+characters. Generated strings exceeding the translation length limit are
+skipped before they are built.
 
 The strings will be generated using following pattern:
 

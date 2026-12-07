@@ -312,6 +312,28 @@ class AlertTest(ReusableViewTestCase):
         self.assertIs(result, False)
         mocked_uri_error.assert_not_called()
 
+    @patch("weblate.trans.alerts.config._get_validated_uri_error")
+    def test_browser_url_locations_share_render_budget(
+        self, mocked_uri_error: Mock
+    ) -> None:
+        self.component.repoweb = "https://source.example.com/{{filename}}"
+        self.component.repoweb_translations = (
+            "https://translations.example.com/{{filename}}"
+        )
+        Unit.objects.filter(translation__component=self.component).update(
+            location="first.c:1, second.c:2, third.c:3"
+        )
+
+        with (
+            patch("weblate.utils.render_policy.WORK_LIMIT", 1),
+            patch("weblate.trans.models.component.log_handled_exception") as log,
+        ):
+            result = BrokenBrowserURL.check_component(self.component)
+
+        self.assertIs(result, False)
+        log.assert_called_once()
+        mocked_uri_error.assert_not_called()
+
     def test_alert_class_metadata_does_not_initialize_alert_object(self) -> None:
         details = {"occurrences": [{"language_code": "cs"}]}
         self.component.add_alert("UnusedGlossaryLanguage", **details)

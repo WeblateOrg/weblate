@@ -2907,6 +2907,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         template: str | None = None,
         user: User | None = None,
         is_translation: bool = False,
+        editor_template: bool = False,
     ):
         """
         Generate link to source code browser for given file and line.
@@ -2914,6 +2915,36 @@ class Component(  # ruff: ignore[too-many-public-methods]
         For linked repositories, it is possible to override the linked repository path
         here.
         """
+        if editor_template and template:
+            # This template comes from the viewer's profile. Repository-owner
+            # details and linked children might be hidden from that viewer.
+            branch = ""
+            source = self
+            visited: set[int | None] = set()
+            while (
+                user
+                and source.pk not in visited
+                and user.can_access_component(source)
+                and user.has_perm("vcs.view", source)
+            ):
+                visited.add(source.pk)
+                if source.linked_component is None:
+                    branch = source.branch
+                    break
+                source = source.linked_component
+            try:
+                return render_template(
+                    template,
+                    filename=urlquote(filename),
+                    line=urlquote(line),
+                    branch=urlquote(branch),
+                )
+            except TemplateSyntaxError:
+                log_handled_exception(
+                    "Could not render repository browser or editor link",
+                    extra_log=self.full_slug,
+                )
+                return None
         if not template:
             if is_translation and self.repoweb_translations:
                 template = self.repoweb_translations
@@ -2945,6 +2976,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 line=urlquote(line),
                 branch=urlquote(self.branch),
                 component=self,
+                component_linked_children=[],
             )
         except TemplateSyntaxError:
             log_handled_exception(
