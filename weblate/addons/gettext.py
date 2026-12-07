@@ -13,6 +13,7 @@ import tempfile
 from datetime import date, timedelta
 from functools import partial
 from pathlib import Path, PurePosixPath
+from time import monotonic
 from typing import TYPE_CHECKING, ClassVar, cast
 
 from django.core.exceptions import ValidationError
@@ -57,6 +58,7 @@ from weblate.utils.commands import (
 )
 from weblate.utils.errors import report_error
 from weblate.utils.files import match_path_pattern
+from weblate.utils.limited_command import MSGMERGE_TIMEOUT
 from weblate.utils.site import get_site_url
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
 from weblate.vcs.base import RepositoryError
@@ -480,6 +482,7 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
         update_language_team = GettextSetLanguageTeamHeader.get_value(
             component.file_format_params
         )
+        deadline = monotonic() + MSGMERGE_TIMEOUT
         for translation in component.translation_set.select_related(
             "language"
         ).iterator():
@@ -490,6 +493,17 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
                 or not os.path.exists(filename)
             ):
                 continue
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                self.alerts.append(
+                    {
+                        "addon": self.name,
+                        "command": "msgmerge",
+                        "output": translation.filename,
+                        "error": "Could not update translation within the time limit",
+                    }
+                )
+                break
             try:
                 file_format_cls.update_bilingual(
                     filename,
@@ -502,6 +516,7 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
                         else None
                     ),
                     repo_temp_dir=repo_temp_dir,
+                    timeout=remaining,
                 )
             except UpdateError as error:
                 self.alerts.append(
@@ -513,6 +528,8 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
                     }
                 )
                 component.log_info("%s addon failed: %s", self.name, error)
+                if monotonic() >= deadline:
+                    break
         failed = bool(self.alerts)
         self.trigger_alerts(component)
         if failed:

@@ -27,6 +27,7 @@ Weblate 2026.12.2
 * Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
 * Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
 * Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.
+* Bounded the run time and output size of ``msgmerge`` when updating PO files from templates.
 * Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.
 * Resolved language codes in :doc:`translation-memory imports <admin/memory>` without a database query for every entry.
 * Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
