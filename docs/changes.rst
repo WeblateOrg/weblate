@@ -63,6 +63,7 @@ Weblate 2026.12.2
 * Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
 
 * Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
+* Limited CPU spent displaying :ref:`suggestion <suggestions>` quality checks across a page with many independent alternatives.
 
 * Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
 

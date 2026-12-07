@@ -12,7 +12,7 @@ from django.utils.html import escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy
 
-from weblate.checks.base import Highlight, TargetCheckParametrized
+from weblate.checks.base import Highlight, TargetCheckParametrized, check_alternatives
 from weblate.checks.parser import multi_value_flag, single_value_flag
 from weblate.checks.utils import merge_highlight_spans, pair_markup_highlights
 from weblate.utils.errors import report_error
@@ -121,16 +121,17 @@ class PlaceholderCheck(TargetCheckParametrized):
         if unit.has_multiple_values(sources, targets):
             missing: set[str] = set()
             extra: set[str] = set()
-            for target in targets:
-                failures = [
-                    self.check_target_params([source], [target], unit, value)
-                    for source in sources
-                ]
-                if failures and all(failures):
-                    for failure in failures:
-                        if failure:
-                            missing.update(failure["missing"])
-                            extra.update(failure["extra"])
+            for failures in check_alternatives(
+                sources,
+                targets,
+                lambda source, target: self.check_target_params(
+                    [source], [target], unit, value
+                ),
+            ):
+                for failure in failures:
+                    if failure:
+                        missing.update(failure["missing"])
+                        extra.update(failure["extra"])
             return {"missing": missing, "extra": extra} if missing or extra else False
 
         expected = self.get_match_set(value, sources[0], unit)

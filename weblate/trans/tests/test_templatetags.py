@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -64,6 +65,44 @@ class ExtractedHelperRegistrationTest(SimpleTestCase):
             {"format_json", "number_format"},
             register.filters.keys(),
         )
+
+
+class SuggestionDisplayChecksTest(SimpleTestCase):
+    def test_deadline_shared_across_includes(self) -> None:
+        deadlines: list[float] = []
+
+        def display_checks(deadline: float) -> str:
+            deadlines.append(deadline)
+            return "checked"
+
+        engine = Engine(
+            libraries={"translations": "weblate.trans.templatetags.translations"},
+            loaders=[
+                (
+                    "django.template.loaders.locmem.Loader",
+                    {
+                        "outer": (
+                            "{% for suggestion in suggestions %}"
+                            "{% include 'inner' %}{% endfor %}"
+                        ),
+                        "inner": (
+                            "{% load translations %}"
+                            "{% suggestion_display_checks suggestion as result %}"
+                            "{{ result }}"
+                        ),
+                    },
+                )
+            ],
+        )
+        suggestion = SimpleNamespace(get_display_checks=display_checks)
+
+        result = engine.get_template("outer").render(
+            Context({"suggestions": [suggestion, suggestion]})
+        )
+
+        self.assertEqual(result, "checkedchecked")
+        self.assertEqual(len(deadlines), 2)
+        self.assertEqual(deadlines[0], deadlines[1])
 
 
 class NaturalTimeTest(SimpleTestCase):

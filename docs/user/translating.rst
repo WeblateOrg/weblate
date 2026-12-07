@@ -61,6 +61,10 @@ as the basis for a new suggestion or translation.
 All suggestions are scanned on a daily basis to remove duplicates and
 those matching current translations.
 
+Quality check badges shown beside suggestions share a CPU budget for the page.
+If the budget runs out, Weblate marks the remaining checks as incomplete.
+Accepting suggestions still runs the full checks.
+
 If you have the :guilabel:`Accept suggestions` permission, you can bulk accept
 all suggestions from a specific user by clicking the account check icon next
 to their suggestion. This is useful for quickly processing suggestions from
