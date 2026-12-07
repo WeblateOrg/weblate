@@ -13,9 +13,9 @@
   {% for workspace in workspace_page %}
     <li>
       {% if for_integrations %}
-        <a href="{% url 'workspace-integrations' workspace.pk %}">{{ workspace.name }}</a>
+        <a href="{% url 'workspace-integrations' workspace.pk %}">{{ workspace }}</a>
       {% else %}
-        <a href="{% querystring workspace=workspace.pk q=None page=None %}">{{ workspace.name }}</a>
+        <a href="{% querystring workspace=workspace.pk q=None page=None %}">{{ workspace }}</a>
       {% endif %}
     </li>
   {% empty %}

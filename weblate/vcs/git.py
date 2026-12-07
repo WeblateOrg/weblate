@@ -802,10 +802,13 @@ class GitRepository(Repository):
                         f"[{address}]" if ":" in address else address
                         for address in target.addresses
                     )
-                    config.append(
+                    config.extend(
                         (
-                            "http.curloptResolve",
-                            f"{resolve_hostname}:{target.port}:{addresses}",
+                            ("http.curloptResolve", f"*:{target.port}:{addresses}"),
+                            (
+                                "http.curloptResolve",
+                                f"{resolve_hostname}:{target.port}:{addresses}",
+                            ),
                         )
                     )
             return args, with_git_config(environment, *config)

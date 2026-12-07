@@ -126,6 +126,20 @@ if [ "$editable_roles_migrate" -eq 0 ]; then
     check
 fi
 
+# Seed customerless billing workspace names and move history before cleanup.
+semver_compare "2026.11" "<=" "$1" && semver_compare "$1" "<" "2026.12.2"
+customerless_workspace_names_migrate=$?
+if [ "$customerless_workspace_names_migrate" -eq 0 ]; then
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-customerless-workspace-names.py"
+    check
+fi
+semver_compare "2026.11.2" "<=" "$1" && semver_compare "$1" "<" "2026.12.2"
+customerless_workspace_audit_migrate=$?
+if [ "$customerless_workspace_audit_migrate" -eq 0 ]; then
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-customerless-workspace-audit.py"
+    check
+fi
+
 # Add a pending unit
 semver_compare "$1" "<" "5.12"
 pending_migration_test=$?
@@ -342,6 +356,14 @@ run_coverage ./manage.py migrate
 check
 if [ "$change_projects_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-change-projects.py"
+    check
+fi
+if [ "$customerless_workspace_names_migrate" -eq 0 ]; then
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-customerless-workspace-names.py"
+    check
+fi
+if [ "$customerless_workspace_audit_migrate" -eq 0 ]; then
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-customerless-workspace-audit.py"
     check
 fi
 if [ "$case_insensitive_slugs_migrate" -eq 0 ]; then

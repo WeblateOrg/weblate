@@ -14,7 +14,7 @@ from functools import partial
 from io import BytesIO, StringIO
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 from unittest.mock import ANY, Mock, patch
 from zipfile import ZipFile
 
@@ -34,6 +34,7 @@ from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
 from weblate.auth.models import Group, Permission, Role, TeamMembership
 from weblate.auth.results import Denied
 from weblate.checks.flags import Flags
+from weblate.formats.base import UpdateError
 from weblate.formats.helpers import NamedBytesIO, format_csv_id_hash
 from weblate.formats.ttkit import CSVFormat, PoFormat, XliffFormat
 from weblate.lang.models import Language, Plural
@@ -74,13 +75,20 @@ from weblate.trans.views.files import (
 from weblate.utils.change_origin import change_origin_context, get_change_origin
 from weblate.utils.data import data_dir
 from weblate.utils.lock import WeblateLockTimeoutError
-from weblate.utils.state import STATE_APPROVED, STATE_READONLY, STATE_TRANSLATED
+from weblate.utils.state import (
+    STATE_APPROVED,
+    STATE_EMPTY,
+    STATE_FUZZY,
+    STATE_READONLY,
+    STATE_TRANSLATED,
+)
 from weblate.utils.views import download_translation_file, write_zip_files
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from contextlib import AbstractContextManager
-    from typing import ClassVar, Literal
+    from typing import ClassVar
 
     from django.http import FileResponse
     from django.test.client import _MonkeyPatchedWSGIResponse as ClientResponse
@@ -384,6 +392,71 @@ class MergePropagatedChecksTest(ImportBaseTest):
             self.assertEqual(
                 unit.target, "Shared\n" if unit.source.endswith("\n") else "Shared"
             )
+
+
+class UploadRepeatedEntriesTest(ImportBaseTest):
+    def upload_entries(
+        self,
+        entries: Sequence[tuple[str | None, str]],
+        *,
+        method: Literal["translate", "fuzzy"] = "translate",
+        conflicts: Literal["", "replace-translated"] = "",
+    ) -> tuple[int, int, int, int]:
+        content = (
+            'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+        )
+        for context, target in entries:
+            if context is not None:
+                content += f'msgctxt "{context}"\n'
+            content += f'msgid "Hello, world!\\n"\nmsgstr "{target}\\n"\n\n'
+        return self.get_translation().handle_upload(
+            self.get_request(),
+            NamedBytesIO("repeated.po", content.encode()),
+            conflicts,
+            method=method,
+        )
+
+    def test_repeated_fallback_updates_once_with_overwrite(self) -> None:
+        unit = self.change_unit("Initial\n")
+        entries = [(f"invented{i}", f"Value {i}") for i in range(10)]
+
+        self.assertEqual(
+            self.upload_entries(entries, conflicts="replace-translated"),
+            (0, 9, 1, 10),
+        )
+
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Value 9\n")
+        self.assertEqual(unit.change_set.filter(action=ActionEvents.UPLOAD).count(), 1)
+
+    def test_repeated_fallback_updates_once_when_fuzzy(self) -> None:
+        unit = self.get_unit()
+        Unit.objects.filter(pk=unit.pk).update(target="", state=STATE_EMPTY)
+        entries = [(f"invented{i}", f"Value {i}") for i in range(10)]
+
+        self.assertEqual(self.upload_entries(entries, method="fuzzy"), (0, 9, 1, 10))
+
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Value 0\n")
+        self.assertEqual(unit.state, STATE_FUZZY)
+        self.assertEqual(unit.change_set.filter(action=ActionEvents.UPLOAD).count(), 1)
+
+    def test_exact_context_wins_over_fallback(self) -> None:
+        unit = self.get_unit()
+        Unit.objects.filter(pk=unit.pk).update(target="", state=STATE_EMPTY)
+        for entries in (
+            [(None, "Exact"), ("invented", "Fallback")],
+            [("invented", "Fallback"), (None, "Exact")],
+        ):
+            for conflicts in ("", "replace-translated"):
+                with self.subTest(entries=entries, conflicts=conflicts):
+                    Unit.objects.filter(pk=unit.pk).update(target="", state=STATE_EMPTY)
+                    self.assertEqual(
+                        self.upload_entries(entries, conflicts=conflicts),
+                        (0, 1, 1, 2),
+                    )
+                    unit.refresh_from_db()
+                    self.assertEqual(unit.target, "Exact\n")
 
 
 class ImportTest(ImportBaseTest):
@@ -2285,6 +2358,83 @@ class ImportSourceTest(ImportBaseTest):
 
 class ImportSourceCountTest(ImportBaseTest):
     test_file = TEST_POT_CHARSET
+
+    def test_source_upload_updates_translation_after_merge(self) -> None:
+        translation = self.component.translation_set.get(language_code="cs")
+        filename = translation.get_filename()
+        assert filename is not None
+        translation_file = Path(filename)
+        before = translation_file.read_bytes()
+        with open(self.test_file, "rb") as handle:
+            self.component.source_translation.handle_source(
+                self.get_request(), self.user, handle
+            )
+        self.assertNotEqual(translation_file.read_bytes(), before)
+
+    def test_failed_msgmerge_keeps_source_template(self) -> None:
+        self.component.new_base = "po/hello.pot"
+        self.component.save(update_fields=["new_base"])
+        filename = self.component.get_new_base_filename()
+        assert filename is not None
+        before = Path(filename).read_bytes()
+
+        with (
+            patch.object(
+                PoFormat,
+                "update_bilingual",
+                side_effect=UpdateError("msgmerge", "timed out"),
+            ),
+            self.assertRaises(UpdateError),
+            open(self.test_file, "rb") as handle,
+        ):
+            self.component.source_translation.handle_source(
+                self.get_request(), self.user, handle
+            )
+
+        self.assertEqual(Path(filename).read_bytes(), before)
+
+    def test_failed_msgmerge_keeps_translation_file(self) -> None:
+        translation = self.component.translation_set.get(language_code="cs")
+        filename = translation.get_filename()
+        assert filename is not None
+        translation_file = Path(filename)
+        before = translation_file.read_bytes()
+
+        def partial_merge(filename: str, _template: str, **_kwargs: object) -> None:
+            Path(filename).write_bytes(b"partial merge")
+            msg = "msgmerge"
+            raise UpdateError(msg, "failed")
+
+        with (
+            patch.object(PoFormat, "update_bilingual", side_effect=partial_merge),
+            self.assertRaises(UpdateError),
+            open(self.test_file, "rb") as handle,
+        ):
+            self.component.source_translation.handle_source(
+                self.get_request(), self.user, handle
+            )
+
+        self.assertEqual(translation_file.read_bytes(), before)
+
+    def test_source_upload_deadline_stops_before_merge(self) -> None:
+        self.component.new_base = "po/hello.pot"
+        self.component.save(update_fields=["new_base"])
+        filename = self.component.get_new_base_filename()
+        assert filename is not None
+        before = Path(filename).read_bytes()
+
+        with (
+            patch("weblate.trans.models.translation.monotonic", side_effect=[0, 301]),
+            patch.object(PoFormat, "update_bilingual") as update,
+            self.assertRaisesRegex(UpdateError, "timed out"),
+            open(self.test_file, "rb") as handle,
+        ):
+            self.component.source_translation.handle_source(
+                self.get_request(), self.user, handle
+            )
+
+        update.assert_not_called()
+        self.assertEqual(Path(filename).read_bytes(), before)
 
     def assert_import_commits_only_updated_files(self) -> None:
         repository = self.component.repository

@@ -158,6 +158,8 @@ A source code link is shown in the web-browser configured in the
     file of translated strings. You can use :ref:`markup`.
 
     Usually something like ``editor://open/?file={{filename}}&line={{line}}`` is a good option.
+    Editor links can use ``filename``, ``line``, and ``branch``. The branch is
+    empty when you do not have permission to view repository details.
 
 .. seealso::
 

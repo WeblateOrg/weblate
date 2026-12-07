@@ -40,6 +40,8 @@ if TYPE_CHECKING:
 KNOWN_HOSTS = "known_hosts"
 CONFIG = "config"
 STALE_WRAPPER_SECONDS = 30 * 24 * 3600
+# Characters with special meaning in a known_hosts host field.
+KNOWN_HOSTS_SPECIAL_CHARS = frozenset(" ,*?!|#@[]")
 
 
 class KeyInfo(TypedDict):
@@ -109,6 +111,16 @@ def ssh_wrapper_path(*parts: str) -> Path:
     for part in parts:
         path /= part
     return path
+
+
+def is_known_hosts_name(host: str) -> bool:
+    """Accept only one literal hostname for a known_hosts entry."""
+    if host.startswith("["):
+        name, separator, port = host[1:].rpartition("]:")
+        return bool(separator and port.isdecimal() and is_known_hosts_name(name))
+    return (
+        bool(host) and host.isprintable() and KNOWN_HOSTS_SPECIAL_CHARS.isdisjoint(host)
+    )
 
 
 def is_key_line(key: str) -> bool:
@@ -381,7 +393,9 @@ def add_host_key(
     validated_addresses: tuple[str, ...] | None = None,
 ) -> None:
     """Add host key for a host."""
-    if not host:
+    if not is_known_hosts_name(host) or (
+        host_key_alias is not None and not is_known_hosts_name(host_key_alias)
+    ):
         messages.error(request, gettext("Invalid host name given!"))
     else:
         resolved_hosts: tuple[str, ...] = ()
@@ -419,9 +433,7 @@ def add_host_key(
             add_host_key_error(request, str(exc))
             return
 
-        known_host = host_key_alias or (
-            f"[{host}]:{port}" if port and port != 22 else host
-        )
+        known_host = get_known_host_name(host, port, host_key_alias)
         output_lines = []
         for line in result.stdout.splitlines():
             if line.startswith("#"):
@@ -434,6 +446,43 @@ def add_host_key(
             store_host_key_scan_result(request, result, accept_fingerprint)
         except OSError as exc:
             add_host_key_error(request, str(exc))
+
+
+def get_known_host_name(
+    host: str, port: int | None, host_key_alias: str | None = None
+) -> str:
+    """Return the name OpenSSH uses for a host key lookup."""
+    return host_key_alias or (f"[{host}]:{port}" if port and port != 22 else host)
+
+
+def has_host_key(
+    host: str, port: int | None, host_key_alias: str | None = None
+) -> bool:
+    """Fail closed when determining whether a host already has a trusted key."""
+    known_hosts = ssh_file(KNOWN_HOSTS)
+    if not known_hosts.exists():
+        return False
+    keygen = find_command("ssh-keygen")
+    if keygen is None:
+        return True
+    try:
+        result = subprocess.run(
+            [
+                keygen,
+                "-F",
+                get_known_host_name(host, port, host_key_alias),
+                "-f",
+                known_hosts.as_posix(),
+            ],
+            env=get_clean_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+    return result.returncode != 1
 
 
 def remove_host_key(request: AuthenticatedHttpRequest | None, host_key_id: str) -> bool:

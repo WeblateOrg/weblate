@@ -38,7 +38,8 @@ from translation_finder import DiscoveryResult, discover
 
 from weblate.accounts.forms import BaseTokenCreateForm, UserManageForm
 from weblate.accounts.models import AuditLog
-from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, User
+from weblate.accounts.visibility import can_view_profile
+from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, TeamMembership, User
 from weblate.auth.utils import (
     validate_admin_team_assignment,
     validate_team_assignable_user,
@@ -98,7 +99,12 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.specialchars import RTL_CHARS_DATA, get_special_chars
-from weblate.trans.util import check_upload_method_permissions, is_repo_link
+from weblate.trans.util import (
+    check_upload_method_permissions,
+    is_repo_link,
+    sort_choices,
+    sort_unicode,
+)
 from weblate.trans.validators import (
     MAX_TRANSLATION_ALTERNATIVES,
     validate_changed_text_length,
@@ -1687,7 +1693,14 @@ class EngageForm(forms.Form):
         """Dynamically generate choices for used languages in the project."""
         super().__init__(*args, **kwargs)
 
-        self.fields["lang"].queryset = project.languages
+        language_field = cast("LanguageCodeChoiceField", self.fields["lang"])
+        language_field.queryset = project.languages
+        language_field.choices = [
+            ("", language_field.empty_label),
+            *sort_choices(
+                [(language.code, str(language)) for language in language_field.queryset]
+            ),
+        ]
         self.fields["component"].queryset = (
             project.component_set.filter_access(user).prefetch().order()
         )
@@ -1983,6 +1996,23 @@ class TeamAssignableUserMixin:
         return user
 
 
+def get_limit_languages_queryset(
+    project: Project, group_id: int | None = None, user_id: int | None = None
+) -> LanguageQuerySet:
+    """Keep only this membership's removed language limits selectable."""
+    if group_id is None or user_id is None:
+        return Language.objects.filter(pk__in=project.languages).order()
+    return Language.objects.filter(
+        Q(pk__in=project.languages)
+        | Q(
+            pk__in=TeamMembership.limit_languages.through.objects.filter(
+                teammembership__group_id=group_id,
+                teammembership__user_id=user_id,
+            ).values("language_id")
+        )
+    ).order()
+
+
 class UserContributionCleanupForm(UserManageForm):
     revert_edits = forms.BooleanField(
         required=False,
@@ -2025,7 +2055,16 @@ class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
             if project is None:
                 msg = "Defining project ID exists without a project"
                 raise RuntimeError(msg)
-            languages = project.languages
+            user_value = (
+                self.data.get(self.add_prefix("user")) if self.is_bound else None
+            )
+            try:
+                selected_user = cast("UserField", self.fields["user"]).clean(user_value)
+            except ValidationError:
+                selected_user = None
+            languages = get_limit_languages_queryset(
+                project, team.pk, selected_user.pk if selected_user else None
+            )
         else:
             languages = Language.objects.order()
         limit_field.queryset = languages
@@ -4173,7 +4212,10 @@ class ProjectSettingsForm(
                         template="snippets/project-workflow-settings.html",
                         context={
                             "object": self.instance,
-                            "project_languages": self.instance.project_languages.preload(),
+                            "project_languages": sort_unicode(
+                                self.instance.project_languages.preload(),
+                                lambda item: str(item.language),
+                            ),
                             "custom_workflows": set(
                                 self.instance.workflowsetting_set.values_list(
                                     "language_id", flat=True
@@ -5374,7 +5416,6 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
         project,
         *args,
         group_queryset: QuerySet[Group] | None = None,
-        limit_language_choices: list[tuple[str, str]] | None = None,
         **kwargs,
     ) -> None:
         super().__init__(project, *args, **kwargs)
@@ -5387,15 +5428,24 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
         groups = list(groups_queryset)
         self.fields["groups"].queryset = groups_queryset
         selected_group_ids = self.get_selected_group_ids()
-        limit_language_queryset = project.languages
-        if limit_language_choices is None:
-            limit_language_choices = get_language_code_choices(limit_language_queryset)
+        user_value = (
+            self.data.get(self.add_prefix("user"))
+            if self.is_bound
+            else self.initial.get("user")
+        )
+        try:
+            selected_user = cast("UserField", self.fields["user"]).clean(user_value)
+        except ValidationError:
+            selected_user = None
         for group in groups:
+            limit_language_queryset = get_limit_languages_queryset(
+                project, group.pk, selected_user.pk if selected_user else None
+            )
             self.fields[self.get_limit_languages_field(group)] = LimitLanguagesField(
                 limit_language_queryset,
                 help_text=None,
                 hide_placeholder=True,
-                language_choices=limit_language_choices,
+                language_choices=get_language_code_choices(limit_language_queryset),
             )
             limit_field = self.fields[self.get_limit_languages_field(group)]
             limit_field.disabled = str(group.pk) not in selected_group_ids
@@ -5473,6 +5523,22 @@ class ProjectFilterForm(forms.Form):
     owned = UserField(required=False, allow_email=False)
     watched = UserField(required=False, allow_email=False)
 
+    def __init__(self, user: User, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_profile_user(self, field: str) -> User | None:
+        user = self.cleaned_data[field]
+        if user is not None and not can_view_profile(self.user, user):
+            raise ValidationError(gettext("Could not find any such user."))
+        return user
+
+    def clean_owned(self) -> User | None:
+        return self.clean_profile_user("owned")
+
+    def clean_watched(self) -> User | None:
+        return self.clean_profile_user("watched")
+
 
 class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
     enable = forms.BooleanField(
@@ -5487,6 +5553,7 @@ class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
 
     class Meta:
         model = WorkflowSetting
+        widgets = {"source_language": SortedSelect}  # ruff: ignore[mutable-class-default]
         # ruff: ignore[mutable-class-default]
         fields = [
             "source_language",

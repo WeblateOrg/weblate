@@ -49,6 +49,7 @@ from django.test.utils import CaptureQueriesContext, modify_settings, override_s
 from django.urls import Resolver404, resolve, reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from drf_spectacular.validation import validate_schema
+from PIL import Image
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.request import Request
 from rest_framework.test import APIClient, APIRequestFactory, APITestCase
@@ -96,6 +97,7 @@ from weblate.api.serializers import (
     MonolingualUnitSerializer,
     ProjectSerializer,
     RepoOperations,
+    SelfUserSerializer,
 )
 from weblate.api.tasks import create_translation, remove_translation
 from weblate.api.views import (
@@ -105,6 +107,7 @@ from weblate.api.views import (
     ProjectViewSet,
     TasksViewSet,
     UnitViewSet,
+    UserViewSet,
     locked_for_storage_move,
 )
 from weblate.auth.data import (
@@ -169,6 +172,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.models.alert import Alert
 from weblate.trans.models.component import ComponentQuerySet
+from weblate.trans.models.project import ProjectQuerySet
 from weblate.trans.repository import (
     QueuedRepositoryOperation,
     RepositoryOperationConflictError,
@@ -654,6 +658,51 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
 
 
 class UserAPITest(APIBaseTest):
+    def test_self_update_does_not_restore_or_audit_concurrent_changes(self) -> None:
+        self.user.full_name = "Original name"
+        self.user.save(update_fields=["full_name"])
+        self.authenticate()
+        original_name = self.user.full_name
+        previous_audits = AuditLog.objects.filter(user=self.user).count()
+        perform_update = UserViewSet.perform_update
+
+        def concurrent_update(view, serializer):
+            User.objects.filter(pk=self.user.pk).update(
+                full_name="Concurrent change", is_active=False
+            )
+            perform_update(view, serializer)
+
+        with patch.object(UserViewSet, "perform_update", concurrent_update):
+            response = self.client.patch(
+                reverse("api:user-detail", kwargs={"username": self.user.username}),
+                {"full_name": original_name},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.full_name, "Concurrent change")
+        self.assertFalse(self.user.is_active)
+        self.assertEqual(
+            AuditLog.objects.filter(user=self.user).count(), previous_audits
+        )
+
+    def test_self_update_preserves_concurrent_account_lock(self) -> None:
+        serializer = SelfUserSerializer(
+            self.user, data={"full_name": "Updated self"}, partial=True
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        User.objects.filter(pk=self.user.pk).update(is_active=False, password="locked")
+
+        updated = serializer.save()
+
+        self.assertFalse(updated.is_active)
+        self.assertEqual(updated.password, "locked")
+        self.assertEqual(updated.full_name, "Updated self")
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertEqual(self.user.password, "locked")
+
     def test_user_detail_options_permissions(self) -> None:
         target = User.objects.create_user("another-user", "another@example.org")
         url = reverse("api:user-detail", kwargs={"username": target.username})
@@ -8117,6 +8166,39 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(project.web, "https://example.com/")
         self.assertEqual(project.slug, "test")
 
+    def test_patch_slug_locks_repository_before_project_row(self) -> None:
+        lock_error = WeblateLockTimeoutError(
+            "repository locked", lock=self.component.repository.lock.lock_object
+        )
+        with (
+            patch.object(RepositoryLock, "__enter__", side_effect=lock_error),
+            patch.object(
+                ProjectQuerySet,
+                "select_for_update",
+                side_effect=AssertionError("project row locked before repository"),
+            ),
+        ):
+            self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                superuser=True,
+                code=423,
+                format="json",
+                request={"slug": "new-slug"},
+            )
+
+    def test_patch_scalar_json_returns_validation_error(self) -> None:
+        self.do_request(
+            "api:project-detail",
+            self.project_kwargs,
+            method="patch",
+            superuser=True,
+            code=400,
+            format="json",
+            request=7,
+        )
+
     def test_storage_move_refreshes_path_after_lock(self) -> None:
         project = Project.objects.get(pk=self.project.pk)
         original_path = project.full_path
@@ -8126,10 +8208,43 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         try:
             with locked_for_storage_move(serializer, ("slug",)):
-                self.assertEqual(project.slug, "moved-while-waiting")
-                self.assertNotEqual(project.full_path, original_path)
+                self.assertEqual(serializer.instance.slug, "moved-while-waiting")
+                self.assertNotEqual(serializer.instance.full_path, original_path)
         finally:
             Project.objects.filter(pk=project.pk).update(slug="test")
+
+    def test_patch_keeps_concurrent_workspace_move(self) -> None:
+        current_workspace = Workspace.objects.create(name="Current workspace")
+        target_workspace = Workspace.objects.create(name="Target workspace")
+        Project.objects.filter(pk=self.project.pk).update(workspace=current_workspace)
+        self.grant_perm_to_user("project.edit", project=self.project)
+        self.user.clear_permissions_cache()
+        select_for_update = ProjectQuerySet.select_for_update
+
+        def move_while_waiting(queryset, *args, **kwargs):
+            Project.objects.filter(pk=self.project.pk).update(
+                workspace=target_workspace
+            )
+            return select_for_update(queryset, *args, **kwargs)
+
+        with patch.object(
+            ProjectQuerySet,
+            "select_for_update",
+            autospec=True,
+            side_effect=move_while_waiting,
+        ):
+            response = self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                code=200,
+                format="json",
+                request={"instructions": "Updated instructions"},
+            )
+        self.assertEqual(str(response.data["workspace"]), str(target_workspace.pk))
+        project = Project.objects.get(pk=self.project.pk)
+        self.assertEqual(project.instructions, "Updated instructions")
+        self.assertEqual(project.workspace, target_workspace)
 
     def test_patch_translation_memory_settings(self) -> None:
         response = self.do_request(
@@ -8794,7 +8909,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.project.refresh_from_db()
         billing.workspace.refresh_from_db()
         self.assertEqual(self.project.workspace_id, billing.workspace_id)
-        self.assertEqual(billing.workspace.name, self.project.name)
+        self.assertEqual(billing.workspace.name, "")
 
     def test_patch_workspace_requires_source_and_target_edit(self) -> None:
         current_workspace = Workspace.objects.create(name="Current workspace")
@@ -8991,8 +9106,9 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
             )
         self.project.refresh_from_db()
         self.assertEqual(self.project.workspace_id, current_workspace.pk)
-        self.assertEqual(
-            Project.objects.filter(workspace_id=billing.workspace_id).count(), 1
+        # The competing project was created within the refused update here
+        self.assertFalse(
+            Project.objects.filter(workspace_id=billing.workspace_id).exists()
         )
 
     def test_patch_restricted_web(self) -> None:
@@ -13399,6 +13515,40 @@ class ComponentAPITest(APIBaseTest):
         self.assertFalse(duplicate.inherit_license)
         self.assertEqual(duplicate.license, "MIT")
         self.assertEqual(duplicate.effective_license, "MIT")
+
+    def test_create_component_from_component_form_keeps_source_booleans(
+        self,
+    ) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            restricted=True,
+            hide_glossary_matches=True,
+            allow_translation_propagation=True,
+            inherit_license=True,
+        )
+        self.component.refresh_from_db()
+
+        response = self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=201,
+            superuser=True,
+            request={
+                "name": "API copy form",
+                "slug": "api-copy-form",
+                "from_component": self.component.full_slug,
+                "allow_translation_propagation": "false",
+            },
+        )
+        self.assertTrue(response.data["restricted"])
+
+        duplicate = Component.objects.get(slug="api-copy-form", project__slug="test")
+        self.assertTrue(duplicate.restricted)
+        self.assertTrue(duplicate.hide_glossary_matches)
+        self.assertTrue(duplicate.inherit_license)
+        self.assertEqual(duplicate.edit_template, self.component.edit_template)
+        self.assertEqual(duplicate.manage_units, self.component.manage_units)
+        self.assertFalse(duplicate.allow_translation_propagation)
 
     def test_create_component_from_component_path(self) -> None:
         category = self.component.project.category_set.create(
@@ -22668,6 +22818,41 @@ class ScreenshotAPITest(APIBaseTest):
     def test_upload_invalid(self) -> None:
         self.test_upload(True, 400, TEST_PO)
 
+    def test_unsupported_image_plugin_is_not_opened(self) -> None:
+        self.authenticate(True)
+        ico = BytesIO()
+        Image.new("RGBA", (16, 16)).save(ico, format="ICO")
+        image_bytes = ico.getvalue()
+        screenshot = Screenshot.objects.get()
+        original_image = screenshot.image.name
+        requests = (
+            (
+                reverse("api:screenshot-file", kwargs={"pk": screenshot.pk}),
+                {"image": SimpleUploadedFile("screenshot.png", image_bytes)},
+            ),
+            (
+                reverse("api:screenshot-list"),
+                {
+                    "name": "Unsupported image",
+                    "project_slug": self.project.slug,
+                    "component_slug": self.component.slug,
+                    "language_code": "en",
+                    "image": SimpleUploadedFile("screenshot.png", image_bytes),
+                },
+            ),
+        )
+        for url, data in requests:
+            with (
+                self.subTest(url=url),
+                patch("PIL.IcoImagePlugin.IcoImageFile._open") as open_ico,
+            ):
+                response = self.client.post(url, data)
+                self.assertEqual(response.status_code, 400)
+                open_ico.assert_not_called()
+        screenshot.refresh_from_db()
+        self.assertEqual(screenshot.image.name, original_image)
+        self.assertEqual(Screenshot.objects.count(), 1)
+
     def test_upload_invalid_extension(self) -> None:
         self.authenticate(True)
         screenshot = Screenshot.objects.get()
@@ -25602,6 +25787,31 @@ class AddonAPITest(APIBaseTest):
 
 
 class CategoryAPITest(APIBaseTest):
+    def test_patch_settings_reloads_category_after_move(self) -> None:
+        category = Category.objects.create(
+            name="Category", slug="category", project=self.project
+        )
+        destination = Project.objects.create(name="Destination", slug="destination")
+        select_for_update = Category.objects.select_for_update
+
+        def move_before_lock(*args, **kwargs):
+            Category.objects.filter(pk=category.pk).update(project=destination)
+            return select_for_update(*args, **kwargs)
+
+        with patch.object(Category.objects, "select_for_update", move_before_lock):
+            self.do_request(
+                "api:category-detail",
+                {"pk": category.pk},
+                method="patch",
+                superuser=True,
+                code=200,
+                format="json",
+                request={"name": "Updated"},
+            )
+        category.refresh_from_db()
+        self.assertEqual(category.name, "Updated")
+        self.assertEqual(category.project, destination)
+
     def test_move_category_requires_recent_browser_verification(self) -> None:
         category = Category.objects.create(
             name="Move category", slug="move-category", project=self.project
@@ -25936,6 +26146,16 @@ class CategoryAPITest(APIBaseTest):
             self.assertEqual(
                 serializer.validated_data["project"].slug, "renamed-destination"
             )
+
+    def test_storage_move_keeps_category_repository_locks(self) -> None:
+        category = Category.objects.get(pk=self.api_create_category().data["id"])
+        Component.objects.filter(pk=self.component.pk).update(category=category)
+        serializer = CategorySerializer(instance=category)
+        serializer._validated_data = {"slug": "renamed"}  # ruff: ignore[private-member-access]
+
+        with locked_for_storage_move(serializer, ("slug", "project", "category")):
+            self.assertIsNot(serializer.instance, category)
+            self.assertEqual(len(serializer.instance.rename_repository_locks), 1)
 
     def test_storage_move_revalidates_parent_after_lock(self) -> None:
         category = Category.objects.get(pk=self.api_create_category().data["id"])

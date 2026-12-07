@@ -126,6 +126,8 @@ Search rejects regular expressions longer than 256 characters, nested more than
 32 groups deep, or containing a counted repetition above 1,000.
 Searches with regular expressions also have a database execution limit; searches
 whose database execution exceeds it return an error.
+The :guilabel:`has:glossary` filter uses the same limit because it builds a
+regular expression from glossary terms.
 
 .. hint::
 

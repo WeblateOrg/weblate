@@ -54,7 +54,40 @@ class DeadlineTransport(httpx2.MockTransport):
         self.closed = True
 
 
+class RequestClock:
+    def __init__(self) -> None:
+        self.now = 100.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+    async def finish_second_stage(self) -> None:
+        # Register a wake-up and advance past the original deadline. A fresh
+        # budget would allow this stage to finish before its own deadline.
+        asyncio.get_running_loop().call_soon(self.advance, 0.1875)
+        await asyncio.sleep(0.1875)
+
+
 class HTTPDeadlineTest(SimpleTestCase):
+    async def assert_shared_deadline(
+        self,
+        clock: RequestClock,
+        transport: DeadlineTransport,
+        *,
+        auth: httpx2.Auth | None = None,
+    ) -> None:
+        with (
+            patch.object(asyncio.get_running_loop(), "time", clock),
+            patch("weblate.utils.requests._TEST_TRANSPORT.transport", transport),
+            self.assertRaises(httpx2.TimeoutException),
+        ):
+            await async_fetch_url(
+                "GET", "https://example.com/", timeout=0.25, auth=auth
+            )
+
     def test_sync_and_async_deadline_stops_continuous_body(self) -> None:
         for synchronous in (False, True):
             with self.subTest(synchronous=synchronous):
@@ -106,99 +139,90 @@ class HTTPDeadlineTest(SimpleTestCase):
 
     def test_redirects_share_one_budget(self) -> None:
         calls: list[str] = []
+        clock = RequestClock()
 
         async def redirect(request: httpx2.Request) -> httpx2.Response:
             calls.append(request.url.path)
-            await asyncio.sleep(0.12)
-            return httpx2.Response(302, headers={"Location": "/next"})
+            if request.url.path == "/":
+                clock.advance(0.125)
+                return httpx2.Response(302, headers={"Location": "/next"})
+            await clock.finish_second_stage()
+            return httpx2.Response(200)
 
         transport = DeadlineTransport(redirect)
-        with (
-            patch("weblate.utils.requests._TEST_TRANSPORT.transport", transport),
-            self.assertRaises(httpx2.TimeoutException),
-        ):
-            fetch_url("GET", "https://example.com/", timeout=0.2)
+        asyncio.run(self.assert_shared_deadline(clock, transport))
         self.assertEqual(calls, ["/", "/next"])
         self.assertTrue(transport.closed)
 
     def test_headers_and_body_share_one_budget(self) -> None:
         events: list[str] = []
+        clock = RequestClock()
 
-        async def headers(_request: httpx2.Request) -> httpx2.Response:
-            await asyncio.sleep(0.12)
-            return httpx2.Response(200, stream=SlowBody(events, delay=0.12))
+        class Body(httpx2.AsyncByteStream):
+            async def __aiter__(self) -> AsyncIterator[bytes]:
+                events.append("chunk")
+                yield b"x"
+                await clock.finish_second_stage()
 
-        with (
-            patch(
-                "weblate.utils.requests._TEST_TRANSPORT.transport",
-                DeadlineTransport(headers),
-            ),
-            self.assertRaises(httpx2.TimeoutException),
-        ):
-            fetch_url("GET", "https://example.com/", timeout=0.2)
+            async def aclose(self) -> None:
+                events.append("body-closed")
+
+        def headers(_request: httpx2.Request) -> httpx2.Response:
+            clock.advance(0.125)
+            return httpx2.Response(200, stream=Body())
+
+        transport = DeadlineTransport(headers)
+        asyncio.run(self.assert_shared_deadline(clock, transport))
         self.assertEqual(events, ["chunk", "body-closed"])
+        self.assertTrue(transport.closed)
 
     def test_authentication_round_trips_share_one_budget(self) -> None:
         calls: list[str] = []
+        clock = RequestClock()
 
         async def challenge(request: httpx2.Request) -> httpx2.Response:
             calls.append(request.headers.get("Authorization", ""))
-            await asyncio.sleep(0.12)
             if len(calls) == 1:
+                clock.advance(0.125)
                 return httpx2.Response(
                     401,
                     headers={
                         "WWW-Authenticate": 'Digest realm="test", nonce="value", qop="auth"'
                     },
                 )
+            await clock.finish_second_stage()
             return httpx2.Response(200, content=b"ok")
 
-        with (
-            patch(
-                "weblate.utils.requests._TEST_TRANSPORT.transport",
-                DeadlineTransport(challenge),
-            ),
-            self.assertRaises(httpx2.TimeoutException),
-        ):
-            fetch_url(
-                "GET",
-                "https://example.com/",
-                timeout=0.2,
-                auth=httpx2.DigestAuth("user", "secret"),
+        transport = DeadlineTransport(challenge)
+        asyncio.run(
+            self.assert_shared_deadline(
+                clock, transport, auth=httpx2.DigestAuth("user", "secret")
             )
+        )
+        self.assertEqual(len(calls), 2)
         self.assertEqual(calls[0], "")
         self.assertTrue(calls[1].startswith("Digest "))
+        self.assertTrue(transport.closed)
 
     def test_address_fallback_shares_total_budget(self) -> None:
         addresses: list[str] = []
         expected_addresses = ("93.184.216.34", "93.184.216.35")
 
         async def fetch() -> None:
-            loop = asyncio.get_running_loop()
-            now = 100.0
-
-            def clock() -> float:
-                return now
-
-            def advance_clock(seconds: float) -> None:
-                nonlocal now
-                now += seconds
+            clock = RequestClock()
 
             async def connect(request: httpx2.Request) -> httpx2.Response:
                 addresses.append(request.url.host)
                 if len(addresses) == 1:
-                    advance_clock(0.125)
+                    clock.advance(0.125)
                     msg = "Try another address"
                     raise httpx2.ConnectError(msg, request=request)
 
-                # Register the mock's wake-up before advancing the clock past
-                # both timers. The original request deadline should fire first.
-                loop.call_soon(advance_clock, 0.1875)
-                await asyncio.sleep(0.1875)
+                await clock.finish_second_stage()
                 self.fail("The original deadline should cancel the second attempt")
 
             with (
-                patch.object(loop, "time", clock),
+                patch.object(asyncio.get_running_loop(), "time", clock),
                 patch("weblate.utils.requests.monotonic", clock),
                 patch(
                     "weblate.utils.requests._TEST_TRANSPORT.transport",

@@ -1653,7 +1653,10 @@ to help you find the error. Runtime diagnostics omit raw template fragments
 and context values.
 
 If a saved repository browser or editor link template fails to render, Weblate
-displays the filename without a link. Failed commit, merge, and pull request
+displays the filename without a link. The links to all source string locations
+displayed on a page or in a notification share the work budget and deadline of
+a single render; the remaining locations are displayed without a link once it
+is exhausted. Failed commit, merge, and pull request
 message templates stop the operation with an error. A failure in the
 :ref:`delete message <component-delete_message>` template stops translation
 deletion. Correct the template before retrying the operation.
@@ -1733,7 +1736,8 @@ The following variables are available in the component templates:
     are unchanged.
 ``{{ component_linked_children }}``
     Linked repository components. Each entry provides ``full_name`` (including
-    project and categories), ``project_name``, ``name``, and ``url``.
+    project and categories), ``project_name``, ``name``, and ``url``. This list
+    is empty in repository browser links.
 ``{{ component_slug }}``
     Component slug
 ``{{ project_name }}``

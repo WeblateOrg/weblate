@@ -153,7 +153,7 @@
                     <td>{{ user.full_name }}</td>
                     <td>
                       {% with limit_languages=user.team_membership.limit_languages.all %}
-                        {% for language in limit_languages %}
+                        {% for language in limit_languages|sort_languages %}
                           <span class="badge text-bg-secondary">{{ language }}</span>
                         {% empty %}
                           <em>{% translate "No additional limit" %}</em>

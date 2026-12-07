@@ -203,6 +203,18 @@ For application-developer workflows and broader product integration guidance, us
   when creating them. Do not use an unordered queryset's first row when the
   assertion depends on which row was selected. Use an explicit `order_by()`
   when order is the behavior under test.
+- Test timing-dependent behavior using observable results, operation counts,
+  or explicit work limits. Control the clock at the consumer for expiry and
+  deadline tests. Patch the consumer's clock binding without changing the
+  shared clock used by other threads or tasks. Synchronize concurrent and
+  browser tests on events or observable state, with bounded waits and useful
+  failure diagnostics.
+- Keep coarse timing guards when a regression cannot be checked directly.
+  For algorithmic growth, prefer repeated CPU-time measurements at different
+  input sizes in the same process, with headroom for measurement noise.
+  Use generous watchdogs to bound hangs in integration tests. Verify timing
+  guards with coverage on supported CI platforms and use opt-in benchmarks
+  for absolute performance targets.
 - Screenshot tests must explicitly configure the services and fixture data
   visible in the captured UI. Do not depend on configuration inherited from
   other tests or reusable database snapshots. Set visible IDs, dates, profile

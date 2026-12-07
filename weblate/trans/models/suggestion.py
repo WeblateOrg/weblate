@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from copy import copy
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from time import thread_time
+from typing import TYPE_CHECKING, NamedTuple
 
 from django.conf import settings
 from django.contrib.postgres import indexes as postgres_indexes
@@ -15,6 +16,7 @@ from django.db.models import Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils.translation import gettext
 
+from weblate.checks.base import alternative_check_deadline
 from weblate.checks.models import CHECKS, Check
 from weblate.trans.actions import ActionEvents
 from weblate.trans.autofixes import fix_target
@@ -45,6 +47,21 @@ class SuggestionAddResult(StrEnum):
     VOTED = "voted"
     SIMILAR = "similar"
     TOO_LONG = "too_long"
+
+
+class SuggestionCheckResults(NamedTuple):
+    checks: list[Check]
+    incomplete: bool
+
+
+class SuggestionDisplayCheck(NamedTuple):
+    name: str
+    description: str
+
+
+class SuggestionDisplayResults(NamedTuple):
+    checks: list[SuggestionDisplayCheck]
+    incomplete: bool
 
 
 class SuggestionManager(models.Manager["Suggestion"]):
@@ -302,7 +319,29 @@ class Suggestion(BackupAuthorshipMixin, UserDisplayMixin):
                     % error.messages[0],
                 )
 
-    def get_checks(self):
+    def get_checks(self) -> list[Check]:
+        """Run all checks when deciding whether a suggestion can be accepted."""
+        return self._collect_checks(None).checks
+
+    def get_display_checks(self, deadline: float) -> SuggestionDisplayResults:
+        """Bound the work of optional check badges in a rendered page."""
+        collected = self._collect_checks(deadline)
+        badges: list[SuggestionDisplayCheck] = []
+        incomplete = collected.incomplete
+        for check in collected.checks:
+            if thread_time() >= deadline:
+                incomplete = True
+                break
+            # Detailed diagnostics can rerun every alternative. Badges are
+            # optional, so use the check's static description instead.
+            check_obj = check.check_obj
+            description = (
+                str(check_obj.description) if check_obj is not None else str(check.name)
+            )
+            badges.append(SuggestionDisplayCheck(str(check.get_name()), description))
+        return SuggestionDisplayResults(badges, incomplete)
+
+    def _collect_checks(self, deadline: float | None) -> SuggestionCheckResults:
         # Build fake unit to run checks
         fake_unit = copy(self.unit)
         fake_unit.target = self.target
@@ -311,13 +350,20 @@ class Suggestion(BackupAuthorshipMixin, UserDisplayMixin):
         source = fake_unit.get_effective_source_plurals()
         target = fake_unit.get_target_plurals()
 
-        result = []
-        for check, check_obj in CHECKS.target.items():
-            if check_obj.skip_suggestions:
-                continue
-            if check_obj.check_target(source, target, fake_unit):
-                result.append(Check(unit=fake_unit, dismissed=False, name=check))
-        return result
+        result: list[Check] = []
+        with alternative_check_deadline(deadline) as budget:
+            for check, check_obj in CHECKS.target.items():
+                if deadline is not None and thread_time() >= deadline:
+                    return SuggestionCheckResults(result, True)
+                if check_obj.skip_suggestions:
+                    continue
+                if check_obj.check_target(source, target, fake_unit):
+                    result.append(Check(unit=fake_unit, dismissed=False, name=check))
+                if deadline is not None and thread_time() >= deadline:
+                    return SuggestionCheckResults(result, True)
+                if budget is not None and budget.incomplete:
+                    return SuggestionCheckResults(result, True)
+        return SuggestionCheckResults(result, False)
 
     @property
     def target_list(self) -> list[str]:
