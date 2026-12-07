@@ -36,6 +36,7 @@ from weblate.trans.models import (
     Change,
     Comment,
     Component,
+    ComponentLink,
     PendingUnitChange,
     Project,
     Translation,
@@ -45,6 +46,7 @@ from weblate.trans.models import (
 from weblate.trans.templatetags.translations import get_translate_url
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.utils.forms import SearchField
+from weblate.utils.hash import hash_to_checksum
 from weblate.utils.ratelimit import reset_rate_limit
 from weblate.utils.state import (
     STATE_APPROVED,
@@ -56,7 +58,7 @@ from weblate.utils.state import (
     STATE_TRANSLATED,
 )
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
-from weblate.utils.views import get_form_data
+from weblate.utils.views import UnitScope, get_form_data, parse_path_units
 from weblate.workspaces.models import Workspace
 
 
@@ -951,6 +953,299 @@ class SearchViewTest(ReusableViewTestCase):
         self.do_search(
             {"q": "screenshot:ScreenshotAlpha screenshot:ScreenshotBeta"}, None
         )
+
+
+class SharedComponentScopeTest(ReusableViewTestCase):
+    """Project units with a glossary shared into a second project."""
+
+    CREATE_GLOSSARIES = True
+
+    def setUp(self) -> None:
+        super().setUp()
+        reset_rate_limit("search", address="127.0.0.1")
+        reset_rate_limit("bulk_edit", user=self.user)
+        reset_rate_limit("translate", user=self.user)
+        self.glossary = self.project.glossaries[0]
+        self.target = self.create_project(name="Shared target", slug="shared-target")
+        self.glossary.links.add(self.target)
+        source = self.glossary.source_translation
+        with self.captureOnCommitCallbacks(execute=True):
+            source.add_unit(
+                None,
+                "",
+                source="shared-read-only-term",
+                extra_flags="read-only",
+                author=self.user,
+            )
+            source.add_unit(None, "", source="shared-editable-term", author=self.user)
+        self.owner = self.glossary.translation_set.get(language__code="cs")
+        self.read_only = self.owner.unit_set.get(source="shared-read-only-term")
+        self.editable = self.owner.unit_set.get(source="shared-editable-term")
+        self.update_fulltext_index()
+        self.language_path = [self.target.slug, "-", "cs"]
+        self.search_url = reverse("search", kwargs={"path": self.language_path})
+
+    def make_superuser(self) -> None:
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+
+    def get_checklist_links(self, name: str) -> dict[str, str]:
+        """Return the heading and action links of a Strings status entry."""
+        response = self.client.get(reverse("show", kwargs={"path": self.language_path}))
+        entries = html.fromstring(response.content).xpath(
+            '//ul[contains(@class, "translation-checklist")]/li'
+        )
+        entry = next(
+            entry for entry in entries if entry.xpath("string(.//h5)").strip() == name
+        )
+        links = {
+            link.text_content().strip(): link.get("href")
+            for link in entry.xpath(".//div//a")
+        }
+        links["heading"] = entry.xpath(".//h5/a/@href")[0]
+        return links
+
+    def test_scopes(self) -> None:
+        request = self.get_request()
+        shared_units = Unit.objects.filter(translation__component=self.glossary)
+        for path, expected in (
+            ([self.target.slug], shared_units),
+            (self.language_path, shared_units.filter(translation=self.owner)),
+        ):
+            self.assertTrue(expected.exists())
+            for scope, scope_expected in (
+                (UnitScope.EFFECTIVE, set(expected.values_list("pk", flat=True))),
+                (UnitScope.OWNED, set()),
+            ):
+                with self.subTest(path=path, scope=scope):
+                    _obj, units, _context = parse_path_units(
+                        request, path, (Project, ProjectLanguage), scope=scope
+                    )
+                    self.assertEqual(
+                        set(units.values_list("pk", flat=True)), scope_expected
+                    )
+
+    def test_category_scopes(self) -> None:
+        category = self.create_category(self.target)
+        ComponentLink.objects.filter(
+            component=self.glossary, project=self.target
+        ).update(category=category)
+        request = self.get_request()
+        language_path = [*category.get_url_path(), "-", "cs"]
+        for scope, expected in (
+            (UnitScope.EFFECTIVE, {self.read_only.pk, self.editable.pk}),
+            (UnitScope.OWNED, set()),
+        ):
+            with self.subTest(scope=scope):
+                _obj, units, _context = parse_path_units(
+                    request, language_path, (Category, CategoryLanguage), scope=scope
+                )
+                self.assertEqual(set(units.values_list("pk", flat=True)), expected)
+
+        response = self.client.get(
+            reverse("translate", kwargs={"path": language_path}),
+            {"q": "state:read-only"},
+        )
+        self.assertEqual(response.context["unit"], self.read_only)
+
+    def test_category_search_skips_shared_strings_in_bulk_selection(self) -> None:
+        self.make_superuser()
+        category = self.create_category(self.target)
+        ComponentLink.objects.filter(
+            component=self.glossary, project=self.target
+        ).update(category=category)
+        response = self.client.get(
+            reverse("search", kwargs={"path": [*category.get_url_path(), "-", "cs"]}),
+            {"q": ""},
+        )
+        self.assertEqual(
+            set(response.context["page_obj"].object_list),
+            {self.read_only, self.editable},
+        )
+        self.assertIn("bulk_state_form", response.context)
+        self.assertFalse(
+            html.fromstring(response.content).xpath(
+                '//input[contains(@class, "bulk-edit-select")]'
+            )
+        )
+
+    def test_glossary_scope_only_for_shared_scopes(self) -> None:
+        with patch(
+            "weblate.glossary.models.get_scoped_glossary_sources", return_value={}
+        ) as mocked:
+            for path, expected in (
+                (self.language_path, True),
+                (None, False),
+                (["-", "-", "cs"], False),
+            ):
+                with self.subTest(path=path):
+                    mocked.reset_mock()
+                    url = (
+                        reverse("search")
+                        if path is None
+                        else reverse("search", kwargs={"path": path})
+                    )
+                    response = self.client.get(url, {"q": "has:glossary"})
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(mocked.called, expected)
+
+    def test_strings_status_links_find_shared_string(self) -> None:
+        links = self.get_checklist_links("Read-only strings")
+        for label in ("heading", "Translate"):
+            with self.subTest(link=label):
+                response = self.client.get(links[label])
+                self.assertEqual(response.context["unit"], self.read_only)
+                self.assertEqual(response.context["filter_count"], 1)
+        response = self.client.get(links["Browse"])
+        self.assertEqual(
+            list(response.context["page_obj"].object_list), [self.read_only]
+        )
+        response = self.client.get(links["Zen"])
+        self.assertContains(response, "shared-read-only-term")
+
+    def test_project_search_includes_shared_strings(self) -> None:
+        shared_units = Unit.objects.filter(translation__component=self.glossary)
+        for path, expected in (
+            ([self.target.slug], shared_units),
+            (self.language_path, shared_units.filter(translation=self.owner)),
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(
+                    reverse("search", kwargs={"path": path}), {"q": "", "limit": 100}
+                )
+                self.assertEqual(
+                    set(response.context["page_obj"].object_list), set(expected)
+                )
+
+    def test_project_search_lists_own_and_shared_strings_once(self) -> None:
+        own = self.create_link_existing(project=self.target)
+        own_units = Unit.objects.filter(
+            translation__component=own, translation__language__code="cs"
+        )
+        self.assertTrue(own_units.exists())
+        response = self.client.get(self.search_url, {"q": "", "limit": 100})
+        listed = [unit.pk for unit in response.context["page_obj"].object_list]
+        self.assertEqual(len(listed), len(set(listed)))
+        self.assertEqual(
+            set(listed),
+            {
+                *own_units.values_list("pk", flat=True),
+                self.read_only.pk,
+                self.editable.pk,
+            },
+        )
+
+    def test_editor_navigates_and_saves_shared_strings(self) -> None:
+        translate_url = reverse("translate", kwargs={"path": self.language_path})
+        units = {
+            self.client.get(translate_url, {"q": "", "offset": offset}).context["unit"]
+            for offset in (1, 2)
+        }
+        self.assertEqual(units, {self.read_only, self.editable})
+
+        response = self.client.post(
+            f"{translate_url}?q=&offset=1",
+            {
+                "unit_id": self.editable.pk,
+                "checksum": self.editable.checksum,
+                "contentsum": hash_to_checksum(self.editable.content_hash),
+                "translationsum": hash_to_checksum(self.editable.get_target_hash()),
+                "initial_state": str(self.editable.state),
+                "target_0": "sdileny-termin",
+                "review": "20",
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.editable.refresh_from_db()
+        self.assertEqual(self.editable.target, "sdileny-termin")
+
+    def test_shared_string_uses_owning_project_source_workflow(self) -> None:
+        # Only the owning project uses a custom source language.
+        parent_language = self.glossary.translation_set.exclude(
+            pk__in=[self.owner.pk, self.glossary.source_translation.pk]
+        ).order_by("language__code")[0]
+        with self.captureOnCommitCallbacks(execute=True):
+            WorkflowSetting.objects.create(
+                project=self.project,
+                language=self.owner.language,
+                source_language=parent_language.language,
+            )
+        self.assertFalse(self.target.translation_parent_language_ids)
+        parent = parent_language.unit_set.get(source="shared-editable-term")
+        parent.translate(self.user, "shared-z-parent-text", STATE_TRANSLATED)
+        Comment.objects.create(
+            unit=parent, comment="shared-parent-note", user=self.user
+        )
+        unit = self.owner.unit_set.get(source="shared-editable-term")
+        self.assertEqual(unit.translation_parent_id, parent.pk)
+
+        for q, expected in (
+            ("source:shared-z-parent-text", True),
+            ("source:shared-editable-term", False),
+            ("source_comment:shared-parent-note", True),
+        ):
+            with self.subTest(q=q):
+                response = self.client.get(self.search_url, {"q": q})
+                self.assertEqual(
+                    unit in response.context["page_obj"].object_list, expected
+                )
+
+        # The parent text sorts after the read-only term, the canonical source before it.
+        response = self.client.get(self.search_url, {"q": "", "sort_by": "source"})
+        self.assertEqual(
+            [item.pk for item in response.context["page_obj"].object_list],
+            [self.read_only.pk, unit.pk],
+        )
+
+    def test_restricted_shared_string_stays_hidden(self) -> None:
+        self.glossary.restricted = True
+        self.glossary.save(update_fields=["restricted"])
+
+        response = self.client.get(self.search_url, {"q": ""})
+        self.assertNotContains(response, "shared-read-only-term")
+        self.assertNotContains(response, "shared-editable-term")
+
+    def test_private_owner_shared_string_stays_hidden(self) -> None:
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save(update_fields=["access_control"])
+
+        response = self.client.get(self.search_url, {"q": ""})
+        self.assertNotContains(response, "shared-read-only-term")
+        self.assertNotContains(response, "shared-editable-term")
+
+    def test_bulk_edit_covers_own_components_only(self) -> None:
+        # A superuser can edit both the owning and the target project.
+        self.make_superuser()
+        self.editable.translate(self.user, "sdileny-termin", STATE_TRANSLATED)
+        self.assertTrue(self.user.has_perm("unit.edit", self.editable))
+
+        response = self.client.post(
+            reverse("bulk-edit", kwargs={"path": self.language_path}),
+            {"q": "NOT id:0", "state": STATE_FUZZY},
+            follow=True,
+        )
+        self.assertContains(response, "Bulk edit completed, no strings were updated.")
+        self.editable.refresh_from_db()
+        self.assertEqual(self.editable.state, STATE_TRANSLATED)
+
+    def test_bulk_edit_selection_skips_shared_strings(self) -> None:
+        self.make_superuser()
+        # The glossary strings are selectable in their own project only.
+        for path, selectable in (
+            ([self.project.slug, "-", "cs"], {self.read_only.pk, self.editable.pk}),
+            (self.language_path, set()),
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(
+                    reverse("search", kwargs={"path": path}),
+                    {"q": "shared"},
+                )
+                self.assertIn("bulk_state_form", response.context)
+                values = html.fromstring(response.content).xpath(
+                    '//input[contains(@class, "bulk-edit-select")]/@value'
+                )
+                self.assertEqual({int(value) for value in values}, selectable)
 
 
 class ReplaceTest(ReusableViewTestCase):

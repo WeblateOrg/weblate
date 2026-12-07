@@ -1530,6 +1530,10 @@ Sharing a component into a project, and choosing or changing its category
 there, requires permission to manage that project. Removing the share only
 requires permission to manage the component.
 
+Strings of shared components are included in the project's statistics,
+searches and translation editor. :ref:`bulk-edit` in a project covers only
+the components the project owns.
+
 .. note::
 
    Sharing a component doesn't change its access control. It only makes it

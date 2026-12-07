@@ -52,6 +52,7 @@ from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED
 from weblate.utils.stats import ProjectLanguage, WorkspaceLanguage
 from weblate.utils.tests import http_mock
 from weblate.utils.views import (
+    UnitScope,
     UnsupportedPathObjectError,
     aparse_path,
     parse_path,
@@ -1325,7 +1326,10 @@ class WorkspaceLanguageTest(FixtureComponentTestCase):
         )
         request = self.get_request()
         _obj, units, _context = parse_path_units(
-            request, scope.get_url_path(), (WorkspaceLanguage,)
+            request,
+            scope.get_url_path(),
+            (WorkspaceLanguage,),
+            scope=UnitScope.EFFECTIVE,
         )
         self.assertFalse(units.exists())
         response = self.client.get(scope.get_translate_url())
@@ -1723,7 +1727,10 @@ class WorkspaceLanguageEditorTest(ReusableViewTestCase):
         )
         request = self.get_request()
         _obj, units, _context = parse_path_units(
-            request, self.scope.get_url_path(), (WorkspaceLanguage,)
+            request,
+            self.scope.get_url_path(),
+            (WorkspaceLanguage,),
+            scope=UnitScope.EFFECTIVE,
         )
         self.assertEqual(
             set(units.values_list("translation_id", flat=True)), {self.translation.pk}

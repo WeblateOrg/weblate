@@ -11,6 +11,7 @@ import stat
 import tempfile
 import time
 from contextlib import contextmanager, suppress
+from enum import Enum, auto
 from functools import wraps
 from pathlib import Path
 from shutil import copyfileobj
@@ -62,7 +63,7 @@ from weblate.workspaces.models import Workspace
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping
 
-    from django.db.models import Model
+    from django.db.models import Model, QuerySet
     from django.http import HttpRequest, HttpResponseBase, QueryDict
 
     from weblate.auth.models import AuthenticatedHttpRequest
@@ -639,11 +640,45 @@ async def aparse_path(
     return await aget_object_or_404(translation.unit_set, pk=int(unitid))
 
 
+class UnitScope(Enum):
+    """Components covered by project and category unit lookups."""
+
+    #: Own components and components shared into the project, as in statistics.
+    EFFECTIVE = auto()
+    #: Only the components the project owns.
+    OWNED = auto()
+
+
+def _project_units_filter(project: Project, scope: UnitScope) -> dict[str, object]:
+    """Return the unit filter for a project in the given scope."""
+    if scope is UnitScope.EFFECTIVE and project.has_shared_components:
+        return {"translation__component__in": project.child_components}
+    return {"translation__component__project": project}
+
+
+def _category_component_ids(
+    category: Category, scope: UnitScope
+) -> QuerySet | set[int]:
+    """Return the component IDs of a category tree in the given scope."""
+    if scope is UnitScope.EFFECTIVE:
+        return category.get_component_ids_with_links()
+    return category.all_component_ids
+
+
 def parse_path_units(
     request: AuthenticatedHttpRequest,
     path: list[str] | tuple[str, ...],
     types: tuple[type[Model | BaseURLMixin] | None, ...],
+    *,
+    scope: UnitScope,
 ):
+    """
+    Parse a path and return the object, its units and the template context.
+
+    Callers choose the scope explicitly for project and category paths: views
+    showing strings to translators use the effective scope, operations changing
+    data use the owned scope.
+    """
     obj = parse_path(request, path, types)
 
     access_units = Unit.objects.filter_access(request.user)
@@ -663,7 +698,7 @@ def parse_path_units(
         context["project"] = obj.project
         context["components"] = [obj]
     elif isinstance(obj, Project):
-        unit_set = access_units.filter(translation__component__project=obj).prefetch()
+        unit_set = access_units.filter(**_project_units_filter(obj, scope)).prefetch()
         context["project"] = obj
     elif isinstance(obj, WorkspaceLanguage):
         unit_set = access_units.filter(
@@ -679,19 +714,19 @@ def parse_path_units(
         context["workspace"] = obj
     elif isinstance(obj, ProjectLanguage):
         unit_set = access_units.filter(
-            translation__component__project=obj.project,
             translation__language=obj.language,
+            **_project_units_filter(obj.project, scope),
         ).prefetch()
         context["project"] = obj.project
         context["language"] = obj.language
     elif isinstance(obj, Category):
         unit_set = access_units.filter(
-            translation__component_id__in=obj.all_component_ids
+            translation__component_id__in=_category_component_ids(obj, scope)
         ).prefetch()
         context["project"] = obj.project
     elif isinstance(obj, CategoryLanguage):
         unit_set = access_units.filter(
-            translation__component_id__in=obj.category.all_component_ids,
+            translation__component_id__in=_category_component_ids(obj.category, scope),
             translation__language=obj.language,
         ).prefetch()
         context["project"] = obj.category.project

@@ -98,7 +98,12 @@ from weblate.utils.state import (
 )
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage, WorkspaceLanguage
 from weblate.utils.tracing import start_span
-from weblate.utils.views import parse_path, parse_path_units, show_form_errors
+from weblate.utils.views import (
+    UnitScope,
+    parse_path,
+    parse_path_units,
+    show_form_errors,
+)
 from weblate.vcs.base import RepositoryTemplateError
 from weblate.workspaces.models import Workspace
 
@@ -1533,6 +1538,7 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
         request,
         path,
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
+        scope=UnitScope.EFFECTIVE,
     )
 
     user = request.user
@@ -2003,6 +2009,7 @@ def zen(request: AuthenticatedHttpRequest, path):
         request,
         path,
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
+        scope=UnitScope.EFFECTIVE,
     )
     navigation_project = context.get("project")
 
@@ -2051,6 +2058,7 @@ def load_zen(request: AuthenticatedHttpRequest, path):
         request,
         path,
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
+        scope=UnitScope.EFFECTIVE,
     )
     navigation_project = context.get("project")
 
@@ -2101,6 +2109,7 @@ def save_zen(request: AuthenticatedHttpRequest, path):
         request,
         path,
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
+        scope=UnitScope.EFFECTIVE,
     )
 
     checksum_form = ChecksumForm(unit_set, request.POST)
@@ -2231,6 +2240,7 @@ def zen_suggestion(request: AuthenticatedHttpRequest, path):
         request,
         path,
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
+        scope=UnitScope.EFFECTIVE,
     )
 
     checksum_form = ChecksumForm(unit_set, request.POST)
@@ -2260,6 +2270,7 @@ def zen_unit(request: AuthenticatedHttpRequest, path):
         request,
         path,
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
+        scope=UnitScope.EFFECTIVE,
     )
 
     checksum_form = ChecksumForm(unit_set, request.GET)
