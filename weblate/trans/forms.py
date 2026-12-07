@@ -99,7 +99,12 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.specialchars import RTL_CHARS_DATA, get_special_chars
-from weblate.trans.util import check_upload_method_permissions, is_repo_link
+from weblate.trans.util import (
+    check_upload_method_permissions,
+    is_repo_link,
+    sort_choices,
+    sort_unicode,
+)
 from weblate.trans.validators import (
     MAX_TRANSLATION_ALTERNATIVES,
     validate_changed_text_length,
@@ -1688,7 +1693,14 @@ class EngageForm(forms.Form):
         """Dynamically generate choices for used languages in the project."""
         super().__init__(*args, **kwargs)
 
-        self.fields["lang"].queryset = project.languages
+        language_field = cast("LanguageCodeChoiceField", self.fields["lang"])
+        language_field.queryset = project.languages
+        language_field.choices = [
+            ("", language_field.empty_label),
+            *sort_choices(
+                [(language.code, str(language)) for language in language_field.queryset]
+            ),
+        ]
         self.fields["component"].queryset = (
             project.component_set.filter_access(user).prefetch().order()
         )
@@ -4174,7 +4186,10 @@ class ProjectSettingsForm(
                         template="snippets/project-workflow-settings.html",
                         context={
                             "object": self.instance,
-                            "project_languages": self.instance.project_languages.preload(),
+                            "project_languages": sort_unicode(
+                                self.instance.project_languages.preload(),
+                                lambda item: str(item.language),
+                            ),
                             "custom_workflows": set(
                                 self.instance.workflowsetting_set.values_list(
                                     "language_id", flat=True
@@ -5504,6 +5519,7 @@ class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
 
     class Meta:
         model = WorkflowSetting
+        widgets = {"source_language": SortedSelect}  # ruff: ignore[mutable-class-default]
         # ruff: ignore[mutable-class-default]
         fields = [
             "source_language",

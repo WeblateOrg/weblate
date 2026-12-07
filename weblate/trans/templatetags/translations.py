@@ -60,7 +60,7 @@ from weblate.trans.models import (
 from weblate.trans.models.alert import filter_visible_alerts
 from weblate.trans.models.project import CommitPolicyChoices
 from weblate.trans.models.translation import GhostTranslation
-from weblate.trans.util import translation_percent
+from weblate.trans.util import sort_unicode, translation_percent
 from weblate.utils.docs import get_doc_url
 from weblate.utils.formatting import (
     format_json,
@@ -944,6 +944,11 @@ def trend_format(number: int) -> str:
 def hash_text(name: str) -> str:
     """Hash text for use in HTML id."""
     return hash_to_checksum(siphash("Weblate URL hash", name.encode()))
+
+
+@register.filter
+def sort_languages(languages: Iterable[Language]) -> list[Language]:
+    return sort_unicode(languages, str)
 
 
 @register.filter

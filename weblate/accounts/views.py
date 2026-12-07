@@ -230,7 +230,7 @@ from weblate.trans.tasks import (
 from weblate.trans.tasks import (
     revert_user_edits as revert_user_edits_task,
 )
-from weblate.trans.util import redirect_next
+from weblate.trans.util import redirect_next, sort_unicode
 from weblate.utils import messages
 from weblate.utils.errors import add_breadcrumb, log_handled_exception, report_error
 from weblate.utils.ratelimit import check_rate_limit, session_ratelimit_post
@@ -968,7 +968,7 @@ class UserNotifications(DetailView):
         watched_projects = (
             user.profile.watched.all() & request.user.allowed_projects
         ).order()
-        languages = user.profile.languages.all().order()
+        languages = user.profile.languages.all()
         watched_count = watched_projects.count()
         language_count = languages.count()
         context = {
@@ -982,7 +982,9 @@ class UserNotifications(DetailView):
             )
             if watched_count <= NOTIFICATION_DETAIL_LIMIT
             else [],
-            "notification_languages": list(languages[:NOTIFICATION_DETAIL_LIMIT])
+            "notification_languages": sort_unicode(
+                languages[:NOTIFICATION_DETAIL_LIMIT], str
+            )
             if language_count <= NOTIFICATION_DETAIL_LIMIT
             else [],
         }
@@ -1234,7 +1236,7 @@ class UserPage(UpdateView):
         context["page_watched_projects"] = prefetch_project_flags(
             prefetch_stats(watched[:10]), user=request.user
         )
-        context["user_languages"] = user.profile.all_languages[:7]
+        context["user_languages"] = sort_unicode(user.profile.all_languages, str)[:7]
         context["page_user_billings"] = []
         if not request.user.has_perm("user.edit"):
             return context
