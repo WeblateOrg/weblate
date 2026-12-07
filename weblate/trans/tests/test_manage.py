@@ -9,9 +9,10 @@ from __future__ import annotations
 import os.path
 import pathlib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from tempfile import TemporaryDirectory
 from threading import Barrier
-from typing import ClassVar, Never
+from typing import TYPE_CHECKING, ClassVar, Never, cast
 from unittest.mock import patch
 from urllib.parse import urlparse
 
@@ -48,12 +49,16 @@ from weblate.trans.models.component import ComponentLink, ComponentQuerySet
 from weblate.trans.tasks import category_removal, component_removal
 from weblate.trans.tests.test_views import ViewTestCase
 from weblate.trans.tests.utils import get_optional_path, get_test_actor
+from weblate.trans.views.settings import locked_for_rename
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.data import data_dir
 from weblate.utils.files import remove_tree
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.vcs.base import RepositoryLock
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 
 class ProjectSaveTransactionTest(TransactionTestCase):
@@ -661,6 +666,57 @@ class RenameTest(ViewTestCase):
         "There appears to be an ongoing operation on the repository. "
         "Please try again later."
     )
+
+    def test_project_rename_rechecks_permission_after_wait(self) -> None:
+        self.make_manager()
+        original_lock = locked_for_rename
+
+        @contextmanager
+        def revoke_after_lock(obj: Project) -> Generator[Project, None, None]:
+            with original_lock(obj) as current:
+                # Access is removed while the request waits for repository locks.
+                self.user.groups.clear()
+                yield cast("Project", current)
+
+        with patch("weblate.trans.views.settings.locked_for_rename", revoke_after_lock):
+            response = self.client.post(
+                reverse("rename", kwargs={"path": self.project.get_url_path()}),
+                {"slug": "revoked-project", "name": self.project.name},
+            )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            Project.objects.get(pk=self.project.pk).slug, self.project.slug
+        )
+
+    def test_category_rename_rechecks_current_project_after_wait(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        other = Project.objects.create(name="Other", slug="other")
+        category = Category.objects.create(
+            name="Category", slug="category", project=self.project
+        )
+        path = category.get_url_path()
+        original_lock = locked_for_rename
+
+        @contextmanager
+        def move_before_lock(obj: Category) -> Generator[Category, None, None]:
+            Category.objects.filter(pk=obj.pk).update(project=other)
+            with original_lock(obj) as current:
+                yield cast("Category", current)
+
+        with patch("weblate.trans.views.settings.locked_for_rename", move_before_lock):
+            response = self.client.post(
+                reverse("rename", kwargs={"path": path}),
+                {
+                    "slug": "renamed-category",
+                    "name": category.name,
+                    "project": self.project.pk,
+                    "category": "",
+                },
+            )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Category.objects.get(pk=category.pk).project, other)
 
     def test_failed_project_setup_restores_repository_path(self) -> None:
         self.project.translation_review = False
