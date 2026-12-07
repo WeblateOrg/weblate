@@ -19508,6 +19508,34 @@ class TranslationAPITest(APIBaseTest):
         request = self.do_request("api:translation-changes", self.translation_kwargs)
         self.assertEqual(request.data["count"], 5)
 
+    def test_anonymous_changes_reuse_prefetched_project(self) -> None:
+        with CaptureQueriesContext(connection) as queries:
+            response = self.do_request(
+                "api:translation-changes",
+                self.translation_kwargs,
+                authenticated=False,
+                request={"page_size": 5},
+            )
+
+        self.assertEqual(response.data["count"], 5)
+        results = response.data["results"]
+        self.assertEqual(len(results), 5)
+        component_url = response.wsgi_request.build_absolute_uri(
+            reverse("api:component-detail", kwargs=self.component_kwargs)
+        )
+        translation_url = response.wsgi_request.build_absolute_uri(
+            reverse("api:translation-detail", kwargs=self.translation_kwargs)
+        )
+        for change in results:
+            self.assertEqual(change["component"], component_url)
+            self.assertEqual(change["translation"], translation_url)
+        project_lookups = [
+            query["sql"]
+            for query in queries
+            if 'FROM "trans_project" WHERE "trans_project"."id" =' in query["sql"]
+        ]
+        self.assertEqual(project_lookups, [])
+
     def test_units(self) -> None:
         request = self.do_request("api:translation-units", self.translation_kwargs)
         self.assertEqual(request.data["count"], 4)
