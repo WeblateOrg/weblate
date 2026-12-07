@@ -5811,18 +5811,26 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 batch_mode=batch_mode,
             )
 
-    def _invalidate_trigger(self) -> None:
-        self._invalidate_scheduled = False
+    def _invalidate_trigger(self, *, serialize_stats: bool) -> None:
+        if not serialize_stats:
+            self._invalidate_scheduled = False
         self.log_info("updating stats caches")
-        self.stats.update_language_stats()
+        self.stats.update_language_stats(serialize_stats=serialize_stats)
         self.invalidate_glossary_cache()
 
-    def invalidate_cache(self) -> None:
-        if self._invalidate_scheduled:
-            return
+    def invalidate_cache(self, *, serialize_stats: bool = False) -> None:
+        # A check rebuild must survive a pending ordinary invalidation. Register
+        # it separately so a rollback can still discard it at its own savepoint.
+        if not serialize_stats:
+            if self._invalidate_scheduled:
+                return
+            self._invalidate_scheduled = True
 
-        self._invalidate_scheduled = True
-        transaction.on_commit(capture_change_origin(self._invalidate_trigger))
+        transaction.on_commit(
+            capture_change_origin(
+                partial(self._invalidate_trigger, serialize_stats=serialize_stats)
+            )
+        )
 
     @cached_property
     def glossary_sources_key(self) -> str:

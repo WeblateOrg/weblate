@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
 
 from django.conf import settings
@@ -22,7 +23,14 @@ from weblate.checks.locks import (
     check_project_session_read_lock,
 )
 from weblate.checks.models import CHECKS, Check
-from weblate.trans.models import Component, Project, Unit
+from weblate.checks.stats import (
+    defer_check_stats,
+    refresh_translation_check_stats,
+    schedule_check_stats,
+    schedule_component_check_stats,
+    schedule_translation_check_stats,
+)
+from weblate.trans.models import Component, Project, Translation, Unit
 from weblate.trans.propagation import (
     get_propagation_scope,
     propagation_filter,
@@ -42,7 +50,7 @@ from weblate.utils.tasks import update_translation_stats
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
 
-    from weblate.trans.models import Translation
+    from weblate.checks.stats import CheckStatsKind
     from weblate.trans.models.unit import UnitQuerySet
 
 
@@ -396,31 +404,40 @@ def refresh_propagated_checks(
     groups: list[PropagatedCheckGroup],
     unit_ids: list[int] | None = None,
 ) -> None:
-    # Commit warning changes in chunks so the worker does not hold row locks
-    # for the entire group and block concurrent translation saves.
-    with check_project_session_read_lock(project_id):
-        project = (
-            Project.objects.select_related("workspace").filter(pk=project_id).first()
-        )
-        if project is None:
-            return
-        named_scope = get_propagation_scope(project) == "component_name"
-        if named_scope:
-            translation_ids = _refresh_checks_by_component_name(
-                project, groups, unit_ids or []
-            )
-        else:
-            with check_boundary_lock(project):
-                translation_ids = _refresh_propagated_checks(project, groups, unit_ids)
-    if translation_ids and (named_scope or len(translation_ids) > 1):
-        update_translation_stats.delay_on_commit(
-            translation_ids, update_translations=False
-        )
+    translations: dict[int, Translation] = {}
+    named_scope = False
+    with defer_check_stats():
+        try:
+            # Warning writes commit in chunks so concurrent saves can proceed.
+            with check_project_session_read_lock(project_id):
+                project = (
+                    Project.objects.select_related("workspace")
+                    .filter(pk=project_id)
+                    .first()
+                )
+                if project is None:
+                    return
+                named_scope = get_propagation_scope(project) == "component_name"
+                if named_scope:
+                    _refresh_checks_by_component_name(
+                        project, groups, unit_ids or [], translations
+                    )
+                else:
+                    with check_boundary_lock(project):
+                        _refresh_propagated_checks(
+                            project, groups, unit_ids, translations
+                        )
+        finally:
+            # A later group can fail after earlier warning chunks committed.
+            _schedule_propagated_check_stats(translations, named_scope=named_scope)
 
 
 def _refresh_checks_by_component_name(
-    project: Project, groups: list[PropagatedCheckGroup], unit_ids: list[int]
-) -> list[int]:
+    project: Project,
+    groups: list[PropagatedCheckGroup],
+    unit_ids: list[int],
+    translations: dict[int, Translation],
+) -> None:
     component_ids = {group["component_id"] for group in groups}
     unit_components = dict(
         Unit.objects.filter(
@@ -439,27 +456,19 @@ def _refresh_checks_by_component_name(
     for unit_id, component_id in unit_components.items():
         if (name := names.get(component_id)) is not None:
             batches.setdefault(name, ([], []))[1].append(unit_id)
-    translation_ids: set[int] = set()
     for name, (batch_groups, batch_units) in batches.items():
         with check_boundary_lock(project, name):
-            translation_ids.update(
-                _refresh_propagated_checks(
-                    project, batch_groups, batch_units, update_stats_parents=False
-                )
-            )
-    return sorted(translation_ids)
+            _refresh_propagated_checks(project, batch_groups, batch_units, translations)
 
 
 def _refresh_propagated_checks(
     project: Project,
     groups: list[PropagatedCheckGroup],
     unit_ids: list[int] | None,
-    *,
-    update_stats_parents: bool = True,
-) -> list[int]:
+    translations: dict[int, Translation],
+) -> None:
     project_id = project.pk
     project.log_info("refreshing %d propagated check groups", len(groups))
-    translations: dict[int, Translation] = {}
     sources: set[int] = set()
     # Text propagation has already changed these units' content. They need
     # their own checks updated, in addition to related propagated warnings.
@@ -488,10 +497,11 @@ def _refresh_propagated_checks(
         units = _get_propagated_check_units(project_id, group)
         create = []
         remove = []
+        chunk_translations: dict[int, Translation] = {}
         for unit, failed in check.evaluate_propagated(units):
             # Also repair derived source warnings and stats on a retry
             # after an earlier attempt committed only some chunks.
-            translations[unit.translation_id] = unit.translation
+            chunk_translations[unit.translation_id] = unit.translation
             if not unit.is_source and unit.source_unit_id is not None:
                 sources.add(unit.source_unit_id)
             existing = check.check_id in unit.all_checks_names
@@ -503,9 +513,12 @@ def _refresh_propagated_checks(
                 remove.append(unit.pk)
             if len(create) + len(remove) >= 500:
                 _store_propagated_checks(check.check_id, create, remove)
+                translations.update(chunk_translations)
+                chunk_translations.clear()
                 create = []
                 remove = []
         _store_propagated_checks(check.check_id, create, remove)
+        translations.update(chunk_translations)
     for source in (
         Unit.objects.filter(pk__in=sources)
         .prefetch()
@@ -516,13 +529,42 @@ def _refresh_propagated_checks(
             source.is_batch_update = True
             source.run_checks(skip_propagate=True)
         translations[source.translation_id] = source.translation
-    with transaction.atomic():
-        for translation in translations.values():
-            translation.require_full_stats_rebuild()
-            translation.invalidate_cache(
-                update_stats_parents=update_stats_parents and len(translations) == 1
+
+
+def _schedule_propagated_check_stats(
+    translations: dict[int, Translation], *, named_scope: bool
+) -> None:
+    batch_parents = named_scope or len(translations) > 1
+    for translation in translations.values():
+        schedule_translation_check_stats(translation, update_parents=not batch_parents)
+    if translations and batch_parents:
+        schedule_check_stats(
+            partial(
+                update_translation_stats.delay_on_commit,
+                sorted(translations),
+                update_translations=False,
             )
-    return list(translations)
+        )
+
+
+@app.task(
+    trail=False,
+    autoretry_for=(WeblateLockTimeoutError,),
+    retry_backoff=60,
+    # Warning changes have already committed. Exhausting retries during lock
+    # contention could leave their cached counts stale until another refresh.
+    max_retries=None,
+)
+def retry_check_stats(kind: CheckStatsKind, object_id: int) -> None:
+    """Refresh committed warnings' statistics independently of the check task."""
+    if kind == "component":
+        component = Component.objects.filter(pk=object_id).first()
+        if component is not None:
+            component.invalidate_cache(serialize_stats=True)
+    else:
+        translation = Translation.objects.filter(pk=object_id).first()
+        if translation is not None:
+            refresh_translation_check_stats(translation)
 
 
 def _perform_batched_checks(component: Component, checks: list[str]) -> None:
@@ -580,7 +622,7 @@ def finalize_component_checks(
             )
         except Component.DoesNotExist:
             return
-    with ExitStack() as stack:
+    with defer_check_stats(), ExitStack() as stack:
         try:
             stack.enter_context(check_component_session_read_lock(component))
         except Component.DoesNotExist:
@@ -619,4 +661,4 @@ def _finalize_component_checks(
         component.batch_checks = False
         component.batched_checks = set()
         component.refresh_peer_source_checks = previous_source_checks
-    component.invalidate_cache()
+    schedule_component_check_stats(component)

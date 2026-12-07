@@ -3218,27 +3218,39 @@ class Translation(
 
         return result
 
-    def _invalidate_trigger(self, *, update_stats_parents: bool) -> None:
-        self._invalidate_scheduled = False
+    def _invalidate_trigger(
+        self, *, update_stats_parents: bool, serialize_stats: bool
+    ) -> None:
+        if not serialize_stats:
+            self._invalidate_scheduled = False
         self._completion_recorded = False
-        self.stats.update_stats(update_parents=update_stats_parents)
+        if serialize_stats:
+            self.stats.rebuild_under_lock()
+            if update_stats_parents:
+                self.stats.schedule_parent_update()
+        else:
+            self.stats.update_stats(update_parents=update_stats_parents)
         self.component.invalidate_glossary_cache()
         # Delete UnusedComponent alert as the translation has just
         # apparently received some update.
         self.component.delete_alert("UnusedComponent")
 
-    def invalidate_cache(self, *, update_stats_parents: bool = True) -> None:
+    def invalidate_cache(
+        self, *, update_stats_parents: bool = True, serialize_stats: bool = False
+    ) -> None:
         """Invalidate any cached stats."""
         if self._suppress_cache_invalidation_depth:
             return
-        # Invalidate summary stats
-        if self._invalidate_scheduled:
-            return
-        self._invalidate_scheduled = True
+        # A check rebuild must keep its own commit callback and savepoint.
+        if not serialize_stats:
+            if self._invalidate_scheduled:
+                return
+            self._invalidate_scheduled = True
         transaction.on_commit(
             capture_change_origin(
                 lambda: self._invalidate_trigger(
-                    update_stats_parents=update_stats_parents
+                    update_stats_parents=update_stats_parents,
+                    serialize_stats=serialize_stats,
                 )
             )
         )

@@ -11,6 +11,7 @@ Weblate 2026.12.2
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
 * Reduced database queries when listing :http:get:`translation changes via the API </api/translations/(string:project)/(string:component)/(string:language)/changes/>`.
 * Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
+* Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
 
 .. rubric:: Security fixes
 
