@@ -34,6 +34,8 @@ from django.db.models.fields.files import FieldFile
 from django.http.request import validate_host
 from django.utils.deconstruct import deconstructible
 from django.utils.translation import gettext, gettext_lazy
+from idna import IDNAError
+from idna import encode as idna_encode
 from PIL import Image
 
 from weblate.trans.util import cleanup_path
@@ -447,11 +449,14 @@ def validate_language_aliases(value) -> None:
     )
 
     code_field = Language._meta.get_field("code")  # ruff: ignore[private-member-access]
+    language_cache = None
     for part in value.split(","):
         if part.count(":") != 1:
             raise ValidationError(gettext("Syntax error in language aliases."))
+        if language_cache is None:
+            language_cache = Language.objects.build_fuzzy_get_cache()
         _source, target = part.split(":")
-        language = Language.objects.fuzzy_get(target)
+        language = Language.objects.fuzzy_get(target, cache=language_cache)
         code = language.code if isinstance(language, Language) else language
         code_field.clean(code, None)
 
@@ -1137,6 +1142,31 @@ def resolve_repo_url(
 
     if hostname is None:
         raise ValidationError(gettext("Could not parse URL."), code="url_parse_invalid")
+
+    # urlparse lowercases with Python rules, which can differ from IDNA mapping
+    # used by the VCS client (for example a capital final sigma).
+    hostinfo = parsed.netloc.rpartition("@")[2]
+    written_hostname = (
+        hostinfo.partition("[")[2].partition("]")[0]
+        if "[" in hostinfo
+        else hostinfo.partition(":")[0]
+    )
+    if (
+        ":" not in hostname
+        and written_hostname != hostname
+        and not written_hostname.isascii()
+    ):
+        try:
+            written_idna = idna_encode(written_hostname, uts46=True)
+            parsed_idna = idna_encode(hostname, uts46=True)
+        except (IDNAError, UnicodeError) as error:
+            raise ValidationError(
+                gettext("Could not parse URL."), code="url_parse_invalid"
+            ) from error
+        if written_idna != parsed_idna:
+            raise ValidationError(
+                gettext("Could not parse URL."), code="url_parse_invalid"
+            )
 
     if settings.VCS_ALLOW_HOSTS and hostname not in settings.VCS_ALLOW_HOSTS:
         raise ValidationError(

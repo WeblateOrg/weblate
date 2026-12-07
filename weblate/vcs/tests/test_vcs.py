@@ -44,6 +44,7 @@ from weblate.trans.tests.utils import (
     TempDirMixin,
     can_lock_repository,
 )
+from weblate.utils.commands import CommandOutputLimitError
 from weblate.utils.files import REPO_TEMP_DIRNAME
 from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.render import render_template
@@ -540,7 +541,7 @@ class RepositoryTest(TestCase):
     def test_popen_interactive_timeout(self) -> None:
         with (
             patch(
-                "weblate.vcs.base.subprocess.run",
+                "weblate.vcs.base.run_bounded_process_group",
                 side_effect=subprocess.TimeoutExpired(["git", "ls-remote"], 15),
             ) as run,
             self.assertRaises(RepositoryCommandError),
@@ -549,6 +550,18 @@ class RepositoryTest(TestCase):
             GitRepository._popen(["ls-remote"], local=True, timeout=15)
         self.assertEqual(run.call_args.kwargs["timeout"], 15)
         run.assert_called_once()
+
+    def test_popen_rejects_excessive_output(self) -> None:
+        with (
+            patch(
+                "weblate.vcs.base.run_bounded_process_group",
+                side_effect=CommandOutputLimitError(1024),
+            ),
+            self.assertRaisesMessage(
+                RepositoryCommandError, "VCS command output exceeded 1024 bytes"
+            ),
+        ):
+            GitRepository._popen(["ls-remote"], local=True)  # ruff: ignore[private-member-access]
 
     def test_popen_retry_does_not_duplicate_command(self) -> None:
         failed_process = subprocess.CompletedProcess(
@@ -568,7 +581,7 @@ class RepositoryTest(TestCase):
             tempfile.TemporaryDirectory() as cwd,
             patch.object(GitRepository, "should_retry_popen", return_value=True),
             patch(
-                "weblate.vcs.base.subprocess.run",
+                "weblate.vcs.base.run_bounded_process_group",
                 side_effect=[failed_process, successful_process],
             ) as run,
         ):
@@ -580,7 +593,7 @@ class RepositoryTest(TestCase):
             [call.kwargs["timeout"] for call in run.call_args_list], [15, 15]
         )
         self.assertEqual(
-            [call.kwargs["args"] for call in run.call_args_list],
+            [call.args[0] for call in run.call_args_list],
             [["git", "reset", "--hard"], ["git", "reset", "--hard"]],
         )
 
@@ -589,7 +602,7 @@ class RepositoryTest(TestCase):
         error = FileNotFoundError(2, "No such file or directory", cwd)
 
         with (
-            patch("weblate.vcs.base.subprocess.run", side_effect=error),
+            patch("weblate.vcs.base.run_bounded_process_group", side_effect=error),
             self.assertRaises(RepositoryInternalError) as context,
         ):
             # ruff: ignore[private-member-access]
@@ -2484,6 +2497,14 @@ class RepositoryRemotePinningTest(SimpleTestCase):
                 "http.curloptResolve": "git.example:443:93.184.216.34,[2001:4860:4860::8888]",
                 "http.followRedirects": "false",
             },
+        )
+        environment = popen.call_args.kwargs["environment"]
+        self.assertIn(
+            "*:443:93.184.216.34,[2001:4860:4860::8888]",
+            [
+                environment[f"GIT_CONFIG_VALUE_{index}"]
+                for index in range(int(environment["GIT_CONFIG_COUNT"]))
+            ],
         )
 
     @override_settings(
@@ -7433,6 +7454,25 @@ class VCSHgTest(VCSGitTest):
     def test_status(self) -> None:
         status = self.repo.status()
         self.assertEqual(status, "")
+
+    def test_tracked_ignore_file_is_not_read(self) -> None:
+        ignore = Path(self.tempdir, ".hgignore")
+        with tempfile.TemporaryDirectory() as outside:
+            included = Path(outside, "included")
+            included.write_text("PRIVATE(\n", encoding="utf-8")
+            for directive in ("include", "subinclude"):
+                with self.subTest(directive=directive):
+                    ignore.write_text(f"{directive}:{included}\n", encoding="utf-8")
+                    self.assertEqual(self.repo.status(), "? .hgignore\n")
+                    self.assertTrue(self.repo.needs_commit())
+            ignore.unlink()
+            ignore.symlink_to(included)
+            self.assertEqual(self.repo.status(), "? .hgignore\n")
+
+        ignore.unlink()
+        ignore.write_text("syntax: glob\n*.orig\n", encoding="utf-8")
+        Path(self.tempdir, "README.md.orig").write_text("BACKUP\n", encoding="utf-8")
+        self.assertEqual(self.repo.status(), "? .hgignore\n? README.md.orig\n")
 
     def test_requirements_do_not_load_extensions(self) -> None:
         for filename in ("requires", "store/requires"):

@@ -823,6 +823,46 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertEqual(change.user, user)
         self.assertEqual(change.details["field"], "name")
 
+    def test_managed_empty_name_can_save_other_settings(self) -> None:
+        user = create_test_user()
+        workspace = Workspace.objects.create(name="", name_managed=True)
+        workspace.add_owner(user)
+        url = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.client.force_login(user)
+
+        response = self.client.post(url, {"name": "", "propagation_scope": "workspace"})
+
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "")
+        self.assertTrue(workspace.name_managed)
+        self.assertEqual(workspace.propagation_scope, "workspace")
+
+    def test_managed_named_workspace_cannot_clear_name(self) -> None:
+        user = create_test_user()
+        workspace = Workspace.objects.create(name="Customer name", name_managed=True)
+        workspace.add_owner(user)
+        url = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.client.force_login(user)
+
+        response = self.client.post(url, {"name": ""})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "Customer name")
+        self.assertTrue(workspace.name_managed)
+
+    def test_customerless_workspace_can_be_found_by_uuid(self) -> None:
+        user = create_test_user()
+        workspace = Workspace.objects.create(name="", name_managed=True)
+        workspace.add_owner(user)
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("workspaces"), {"q": str(workspace.pk)[:8]})
+
+        self.assertContains(response, str(workspace.pk))
+
     def test_workspace_propagation_settings(self) -> None:
         user = create_test_user()
         workspace = Workspace.objects.create(name="Propagation settings")

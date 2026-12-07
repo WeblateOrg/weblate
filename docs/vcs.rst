@@ -525,6 +525,10 @@ Mercurial's automatically loaded ``git``, ``largefiles``, and ``lfs`` extensions
 are disabled for Weblate-managed repositories. Repositories requiring these
 extensions cannot be used until their storage is converted.
 
+The repository's :file:`.hgignore` is not used in Weblate-managed checkouts,
+because it can include files outside the checkout. Files it would ignore are
+treated as untracked and can be removed during repository cleanup.
+
 Mercurial repository and push URLs must use a supported remote URL scheme.
 Internal ``local:`` and ``weblate:`` values are not accepted as Mercurial paths.
 

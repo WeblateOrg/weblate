@@ -63,6 +63,11 @@ keys that are not valid Android resource names are replaced with identifiers
 based on the string checksum, with numeric suffixes added to avoid collisions.
 This changes only the exported identifiers, not the keys stored in Weblate.
 
+New keys in JSON nested structure files can have up to 32 path levels and
+leave at most 10,000 empty list positions in total across new keys in one
+operation. Existing dense lists can still be appended to, regardless of their
+length.
+
 .. hint::
 
    The content available in the converted files differs based on file format
@@ -108,6 +113,11 @@ file, including strings which are skipped or do not match. Source-template
 strings absent from the upload do not count toward this limit. Split larger
 suggestion files before uploading.
 Other upload methods use the general :setting:`TRANSLATION_MAX_UNITS` limit.
+For translation uploads, when several uploaded entries match the same string,
+Weblate applies only one.
+An exact context match takes precedence. Among equally matched entries, the
+first is used unless the upload replaces existing translations, when the last
+is used.
 
 In the web interface, translation uploads and translation-memory imports share
 the per-user :setting:`RATELIMIT_UPLOAD_ATTEMPTS` budget. The API supports
