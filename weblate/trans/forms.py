@@ -4888,8 +4888,12 @@ class BulkEditForm(forms.Form):
                 initial=True,
             )
             self.helper.layout.append(Field("preview"))
+        source_translation = isinstance(obj, Translation) and obj.is_source
         for group in self.get_field_groups(selection=selection):
             add_field, remove_field = group.fields
+            # Source strings are excluded from translation flag changes
+            if add_field == "add_translation_flags" and source_translation:
+                continue
             if add_field == "add_labels":
                 if not labels:
                     continue

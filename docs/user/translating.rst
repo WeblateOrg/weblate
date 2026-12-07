@@ -692,6 +692,8 @@ Translation flag operations affect only matching translations and skip source
 strings. Removing translation flags removes local values; inherited flags
 remain in effect. To mark matching translations read-only, add ``read-only``
 using :guilabel:`Add flags` in the :guilabel:`Translation flags` section.
+This section is not shown when bulk editing the source language, as it contains
+only source strings.
 
 .. hint::
 
