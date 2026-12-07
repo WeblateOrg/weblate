@@ -1194,10 +1194,10 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
         ):
             old_workspace_name = ""
             if old.workspace is not None:
-                old_workspace_name = old.workspace.name
+                old_workspace_name = str(old.workspace)
             workspace_name = ""
             if self.workspace is not None:
-                workspace_name = self.workspace.name
+                workspace_name = str(self.workspace)
             self.change_set.create(
                 action=ActionEvents.MOVE_PROJECT,
                 old=str(old.workspace_id or ""),

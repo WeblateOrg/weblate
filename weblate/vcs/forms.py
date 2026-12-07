@@ -71,7 +71,7 @@ class GitHubAppRecoveryForm(forms.Form):
         for name, choices in (
             (
                 "workspace",
-                [(str(workspace.pk), workspace.name) for workspace in workspaces],
+                [(str(workspace.pk), str(workspace)) for workspace in workspaces],
             ),
             ("host", [(host, host) for host in hosts]),
         ):

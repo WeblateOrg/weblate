@@ -132,7 +132,7 @@ class WorkspaceListBase(ListView):
         if self.search_form.is_valid() and (
             query := self.search_form.cleaned_data["q"].strip()
         ):
-            filters = Q(name__icontains=query)
+            filters = Q(name__icontains=query) | Q(pk__icontains=query)
             if self.include_billing():
                 filters |= Q(billing__customer_name__icontains=query)
             queryset = queryset.filter(filters)
@@ -277,7 +277,7 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
                 [stat.obj for stat in workspace.stats.get_language_stats()],
                 lambda scope: language_orderer(scope.language),
             ),
-            "title": workspace.name,
+            "title": str(workspace),
             "query_params": QueryDict(),
             "show_review_columns": show_review_columns,
             "search_form": SearchForm(

@@ -4,13 +4,19 @@
 
 """Test for user handling."""
 
+from importlib import import_module
 from io import StringIO
+from types import SimpleNamespace
 
+from django.apps import apps
+from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.test import TestCase
 
-from weblate.auth.models import Group, User
+from weblate.auth.models import Group, TeamMembership, User
+from weblate.trans.models import Project
 from weblate.trans.tests.utils import TempDirMixin, get_test_file
 
 
@@ -112,6 +118,49 @@ class CommandTest(TestCase, TempDirMixin):
         call_command("setupgroups")
         group = Group.objects.get(name="Users")
         self.assertTrue(group.roles.filter(name="Power user").exists())
+
+    def test_setupgroups_does_not_assign_custom_viewers_to_anonymous(self) -> None:
+        project = Project.objects.create(
+            name="Private project", slug="private-project", web="https://example.com/"
+        )
+        custom = Group.objects.create(name="Viewers", defining_project=project)
+        anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
+        TeamMembership.objects.create(user=anonymous, group=custom)
+
+        migration = import_module(
+            "weblate.auth.migrations.0023_cleanup_anonymous_team_memberships"
+        )
+        migration.cleanup_anonymous_team_memberships(
+            apps, SimpleNamespace(connection=connection)
+        )
+        self.assertFalse(anonymous.groups.filter(pk=custom.pk).exists())
+        self.assertEqual(
+            set(
+                anonymous.groups.filter(
+                    name__in=("Guests", "Viewers"),
+                    internal=True,
+                    defining_project=None,
+                    defining_workspace=None,
+                ).values_list("name", flat=True)
+            ),
+            {"Guests", "Viewers"},
+        )
+
+        TeamMembership.objects.create(user=anonymous, group=custom)
+        call_command("setupgroups")
+
+        self.assertFalse(anonymous.groups.filter(pk=custom.pk).exists())
+        self.assertEqual(
+            set(
+                anonymous.groups.filter(
+                    name__in=("Guests", "Viewers"),
+                    internal=True,
+                    defining_project=None,
+                    defining_workspace=None,
+                ).values_list("name", flat=True)
+            ),
+            {"Guests", "Viewers"},
+        )
 
     def test_list_permissions(self) -> None:
         """Test list permissions command."""

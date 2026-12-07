@@ -1847,6 +1847,26 @@ class PseudolocaleAddonForm(BaseAddonForm):
         ]
 
     def clean(self) -> None:
+        stored = self._addon.instance.configuration
+        for field in ("var_prefix", "var_suffix"):
+            value = self.cleaned_data.get(field)
+            if (
+                value is not None
+                and value != stored.get(field, "")
+                and len(value) > 100
+            ):
+                self.add_error(
+                    field, gettext("Ensure this value has at most 100 characters.")
+                )
+        multiplier = self.cleaned_data.get("var_multiplier")
+        if (
+            multiplier is not None
+            and multiplier != stored.get("var_multiplier", 0.1)
+            and not 0 <= multiplier <= 10
+        ):
+            self.add_error(
+                "var_multiplier", gettext("Ensure this value is between 0 and 10.")
+            )
         if "source" not in self.cleaned_data or "target" not in self.cleaned_data:
             return
         if self.cleaned_data["source"] == self.cleaned_data["target"]:

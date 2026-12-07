@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from functools import cache as functools_cache
 from functools import partial
+from time import monotonic
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypedDict, cast
 
 import regex
@@ -69,7 +70,7 @@ from weblate.trans.models import Category, Component, ComponentList, Project
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.email import email_key, email_key_expression
 from weblate.utils.fields import EmailField, UsernameField
-from weblate.utils.regex import regex_match
+from weblate.utils.regex import REGEX_TIMEOUT, compile_regex, regex_match
 from weblate.utils.search import parse_query
 from weblate.utils.tracing import start_span
 from weblate.utils.validators import (
@@ -2506,7 +2507,19 @@ def sync_create_groups(sender, **kwargs) -> None:
     create_groups(False)
 
 
-def auto_assign_group(user: User) -> None:
+AUTO_GROUP_SCOPE_TIMEOUT = REGEX_TIMEOUT
+AUTO_GROUP_TIMEOUT = 10 * REGEX_TIMEOUT
+
+
+def _auto_group_scope(group: Group) -> tuple[str, int | uuid.UUID] | None:
+    if group.defining_project_id is not None:
+        return ("project", group.defining_project_id)
+    if group.defining_workspace_id is not None:
+        return ("workspace", group.defining_workspace_id)
+    return None
+
+
+def auto_assign_group(user: User) -> None:  # ruff: ignore[complex-structure]
     """Automatic group assignment based on user e-mail address."""
     if user.is_anonymous or user.is_bot:
         return
@@ -2522,14 +2535,57 @@ def auto_assign_group(user: User) -> None:
     if user.email:
         pending = Invitation.objects.filter(Q(user=user) | Q(email__iexact=user.email))
     invited = set(pending.values_list("group_id", flat=True))
+    scope_spent: dict[tuple[str, int | uuid.UUID], float] = defaultdict(float)
+    exhausted_scopes: set[tuple[str, int | uuid.UUID]] = set()
+    overall_spent = 0.0
+    overall_exhausted = False
     for auto in AutoGroup.objects.select_related("group", "group__defining_project"):
         if auto.group_id in assigned:
             continue
-        try:
-            matches = regex_match(auto.match, user.email or "")
+        group = auto.group
+        scope = _auto_group_scope(group)
+        timeout = REGEX_TIMEOUT
+        if scope is not None:
+            timeout = min(
+                timeout,
+                AUTO_GROUP_SCOPE_TIMEOUT - scope_spent[scope],
+                AUTO_GROUP_TIMEOUT - overall_spent,
+            )
+            if timeout <= 0:
+                if overall_spent >= AUTO_GROUP_TIMEOUT:
+                    if not overall_exhausted:
+                        LOGGER.warning(
+                            "Automatic team assignment time budget exhausted"
+                        )
+                        overall_exhausted = True
+                elif scope not in exhausted_scopes:
+                    LOGGER.warning(
+                        "Automatic team assignment time budget exhausted for %s", scope
+                    )
+                    exhausted_scopes.add(scope)
+                continue
+        started = monotonic()
+        match_started: float | None = None
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            compiled = compile_regex(auto.match)
+            if scope is not None:
+                timeout = min(
+                    timeout,
+                    AUTO_GROUP_TIMEOUT - overall_spent - (monotonic() - started),
+                )
+                if timeout <= 0:
+                    continue
+            match_started = monotonic()
+            matches = regex_match(compiled, user.email or "", timeout=timeout)
         except (regex.error, TimeoutError):
             LOGGER.error("Invalid automatic group rule %s", auto.pk)
             continue
+        finally:
+            if scope is not None:
+                elapsed = monotonic() - started
+                overall_spent += elapsed
+                if match_started is not None:
+                    scope_spent[scope] += monotonic() - match_started
         if not matches:
             continue
         if auto.group.defining_project_id or auto.group.defining_workspace_id:
