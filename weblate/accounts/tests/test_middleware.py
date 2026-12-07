@@ -24,6 +24,7 @@ from django.test import (
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.module_loading import import_string
+from django.utils.translation import override
 from sentry_sdk.integrations.django.middleware import (
     _wrap_middleware,  # ruff: ignore[import-private-name]
 )
@@ -223,6 +224,19 @@ class AuthenticationActorTest(TestCase):
         request.session = self.client.session
         request.weblate_cached_user = user
         return request
+
+    def test_request_language_without_active_translation(self) -> None:
+        user = User.objects.create_user(username="actor", password="testpass")
+        user.profile.language = "cs"
+        request = self.make_request(user)
+
+        with (
+            override("en"),
+            patch("weblate.accounts.middleware.get_language", return_value=None),
+        ):
+            AuthenticationMiddleware(lambda _request: HttpResponse())(request)
+
+        self.assertEqual(request.LANGUAGE_CODE, "cs")
 
     def test_actor_and_exception_cleanup(self) -> None:
         user = User.objects.create_user(username="actor", password="testpass")
