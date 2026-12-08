@@ -36,3 +36,9 @@ User.objects.create_user(
     "category-migration-human@example.org",
     full_name="Category migration human",
 )
+User.objects.create_user(
+    "bot-colon:kind",
+    "bot-colon:kind@bots.noreply.weblate.org",
+    full_name="Kind migration colon project token",
+    is_bot=True,
+)

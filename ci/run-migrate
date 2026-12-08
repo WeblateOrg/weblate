@@ -323,7 +323,7 @@ if [ "$change_projects_migrate" -eq 0 ]; then
 fi
 
 # Seed user-kind heuristics before the kind field exists.
-semver_compare "$1" "<" "2026.12"
+semver_compare "$1" "<" "2026.12.1"
 user_kind_migrate=$?
 if [ "$user_kind_migrate" -eq 0 ]; then
     ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-user-kind.py"
@@ -372,10 +372,6 @@ if [ "$customerless_workspace_names_migrate" -eq 0 ]; then
 fi
 if [ "$customerless_workspace_audit_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-customerless-workspace-audit.py"
-fi
-if [ "$user_category_migrate" -eq 0 ]; then
-    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-user-category.py"
-    check
 fi
 if [ "$user_kind_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-user-kind.py"

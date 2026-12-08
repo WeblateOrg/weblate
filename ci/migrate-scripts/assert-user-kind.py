@@ -22,6 +22,7 @@ expected = {
     "sitebot-category-migration": SITE_BOT,
     "custom-category-migration-bot": REGULAR_USER,
     "category-migration-human": REGULAR_USER,
+    "bot-colon:kind": PROJECT_BOT,
 }
 
 for username, kind in expected.items():
