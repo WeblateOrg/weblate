@@ -2,11 +2,12 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Explicit recovery of missing repository checkouts during reset."""
+"""Explicit recovery of repository checkouts during reset."""
 
 from __future__ import annotations
 
-from contextlib import contextmanager, nullcontext
+import stat
+from contextlib import contextmanager, nullcontext, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, TypeGuard
@@ -18,9 +19,9 @@ from django.db import transaction
 from django.utils.translation import gettext
 
 from weblate.utils.data import data_path
-from weblate.utils.files import get_repo_temp_dir, remove_tree
+from weblate.utils.files import REPO_TEMP_DIRNAME, get_repo_temp_dir, remove_tree
 from weblate.vcs.base import RepositoryError, get_config_check_cache_key
-from weblate.vcs.git import GitRepository, SubversionRepository
+from weblate.vcs.git import GitRepository, LocalRepository, SubversionRepository
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -30,12 +31,43 @@ if TYPE_CHECKING:
     from weblate.vcs.base import Repository
 
 
+def _has_recreated_git_metadata(root: Path) -> bool:
+    """Recognize the files Weblate can recreate after Git metadata is lost."""
+    git_dir = root / ".git"
+    config = git_dir / "config"
+    with suppress(OSError):
+        if not (
+            stat.S_ISDIR(root.lstat().st_mode)
+            and stat.S_ISDIR(git_dir.lstat().st_mode)
+            and stat.S_ISREG(config.lstat().st_mode)
+        ):
+            return False
+        entries = {entry.name for entry in git_dir.iterdir()}
+        if entries == {"config", REPO_TEMP_DIRNAME}:
+            temp_dir = git_dir / REPO_TEMP_DIRNAME
+            if not stat.S_ISDIR(temp_dir.lstat().st_mode) or any(temp_dir.iterdir()):
+                return False
+        elif entries != {"config"}:
+            return False
+        # GitRepository.check_config() writes this via GitPython.
+        recreated_config = b"[core]\n\tbare = false\n"
+        with config.open("rb") as handle:
+            return handle.read(len(recreated_config) + 1) == recreated_config
+    return False
+
+
 def checkout_needs_recovery(repository: Repository) -> TypeGuard[GitRepository]:
-    """Whether the checkout is missing and Weblate can reconstruct it."""
+    """Whether Weblate can reconstruct this checkout."""
     return (
         isinstance(repository, GitRepository)
         and not isinstance(repository, SubversionRepository)
-        and repository.checkout_is_missing()
+        and (
+            repository.checkout_is_missing()
+            or (
+                isinstance(repository, LocalRepository)
+                and _has_recreated_git_metadata(Path(repository.path))
+            )
+        )
     )
 
 

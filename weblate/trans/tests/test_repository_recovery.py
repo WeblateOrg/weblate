@@ -17,21 +17,81 @@ from django.db import IntegrityError, connection, transaction
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 
 from weblate.trans.models import Component, Unit
-from weblate.trans.recovery import recover_checkout, reset_with_recovery
+from weblate.trans.recovery import (
+    checkout_needs_recovery,
+    recover_checkout,
+    reset_with_recovery,
+)
 from weblate.trans.tests.test_views import ComponentTestCase
 from weblate.trans.tests.utils import RepoTestMixin
 from weblate.utils.data import data_path
-from weblate.utils.files import remove_tree
+from weblate.utils.files import REPO_TEMP_DIRNAME, remove_tree
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
 from weblate.vcs.base import (
     RepositoryError,
     RepositoryInternalError,
 )
-from weblate.vcs.git import GitRepository, SubversionRepository
+from weblate.vcs.git import GitRepository, LocalRepository, SubversionRepository
 from weblate.vcs.models import VCS_REGISTRY
 
 
 class CheckoutPathTest(SimpleTestCase):
+    def test_only_local_checkouts_with_recreated_metadata_are_eligible(self) -> None:
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary) / "checkout"
+            git_dir = root / ".git"
+            git_dir.mkdir(parents=True)
+            repository = LocalRepository(str(root))
+            repository.git_config_update(git_dir / "config", ("core", "bare", "false"))
+            self.assertTrue(checkout_needs_recovery(repository))
+            self.assertFalse(checkout_needs_recovery(GitRepository(str(root))))
+
+            head = git_dir / "HEAD"
+            head.write_text("ref: refs/heads/main\n")
+            self.assertFalse(checkout_needs_recovery(repository))
+            head.unlink()
+
+            temp_dir = git_dir / REPO_TEMP_DIRNAME
+            temp_dir.mkdir()
+            pending = temp_dir / "pending"
+            pending.touch()
+            self.assertFalse(checkout_needs_recovery(repository))
+            pending.unlink()
+            temp_dir.rmdir()
+
+            config = git_dir / "config"
+            with config.open("ab") as handle:
+                handle.write(b"[user]\n\tname = Local\n")
+            self.assertFalse(checkout_needs_recovery(repository))
+
+    def test_recreated_metadata_with_symlinks_is_ineligible(self) -> None:
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary) / "checkout"
+            git_dir = root / ".git"
+            git_dir.mkdir(parents=True)
+            repository = LocalRepository(str(root))
+            repository.git_config_update(git_dir / "config", ("core", "bare", "false"))
+
+            linked_root = root.with_name("linked-checkout")
+            linked_root.symlink_to(root, target_is_directory=True)
+            self.assertFalse(checkout_needs_recovery(LocalRepository(str(linked_root))))
+
+            temp_dir = git_dir / REPO_TEMP_DIRNAME
+            temp_dir.symlink_to(root, target_is_directory=True)
+            self.assertFalse(checkout_needs_recovery(repository))
+            temp_dir.unlink()
+
+            config = git_dir / "config"
+            moved_config = config.rename(root / "config")
+            config.symlink_to(moved_config)
+            self.assertFalse(checkout_needs_recovery(repository))
+            config.unlink()
+            moved_config.rename(config)
+
+            moved_git_dir = git_dir.rename(root / "metadata")
+            git_dir.symlink_to(moved_git_dir, target_is_directory=True)
+            self.assertFalse(checkout_needs_recovery(repository))
+
     def test_reconstruction_requires_absent_checkout_or_git_directory(self) -> None:
         with TemporaryDirectory() as temporary:
             root = Path(temporary) / "checkout"
@@ -514,6 +574,42 @@ class LocalRepositoryRecoveryTest(RepositoryRecoveryTest):
         root = Path(self.component.full_path)
         copytree(root / "tbx", root / "linked-tbx")
         return self.create_link_existing(file_format="tbx", filemask="linked-tbx/*.tbx")
+
+    def test_reset_reapply_with_only_recreated_git_metadata(self) -> None:
+        translation = self.get_translation()
+        unit = translation.unit_set.order_by("pk")[0]
+        Unit.objects.filter(pk=unit.pk).update(
+            target="Recovered glossary term", state=STATE_TRANSLATED
+        )
+        root = Path(self.component.full_path)
+        git_dir = root / ".git"
+        remove_tree(git_dir)
+        (git_dir / REPO_TEMP_DIRNAME).mkdir(parents=True)
+        repository = self.component.repository
+        repository.check_config()
+        original_config = (git_dir / "config").read_bytes()
+        sentinel = root / "untracked-data"
+        sentinel.write_text("keep me")
+        recovery_root = data_path("repository-recovery") / str(self.component.pk)
+        before = set(recovery_root.iterdir()) if recovery_root.exists() else set()
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertTrue(
+                self.component.do_reset(self.get_request(), keep_changes=True)
+            )
+
+        self.assertTrue(LocalRepository.has_initialized_checkout(str(root)))
+        self.assertEqual(sentinel.read_text(), "keep me")
+        self.component.drop_template_store_cache()
+        translation.component = self.component
+        self.assertEqual(
+            translation.load_store().find_unit(unit.context, unit.source)[0].target,
+            "Recovered glossary term",
+        )
+        (preserved,) = set(recovery_root.iterdir()) - before
+        self.assertEqual((preserved / ".git" / "config").read_bytes(), original_config)
+        self.assertTrue((preserved / ".git" / REPO_TEMP_DIRNAME).is_dir())
+        self.assertEqual((preserved / "untracked-data").read_text(), "keep me")
 
     def test_missing_required_template_keeps_database(self) -> None:
         linked = self.create_link_existing()

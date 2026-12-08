@@ -384,6 +384,10 @@ upstream branch. Local repositories are initialized with new Git metadata while
 retaining any surviving working files. Both then use the standard reapply flow.
 Symlinked checkout directories are never replaced automatically.
 
+For local repositories, reconstruction also covers a :file:`.git` directory
+containing only Weblate's recreated :file:`config` with ``core.bare = false``
+and, optionally, an empty :file:`weblate-tmp` directory.
+
 For local repositories, reapply can recreate missing strings from the database,
 including source strings in monolingual base files, when the file format supports
 adding strings. Missing translation files can also be recreated when the format
@@ -396,17 +400,17 @@ Required files that the format cannot create must be restored from a backup.
 Weblate reports restoration failures and keeps the database translations and
 pending changes.
 
-Any surviving checkout without a :file:`.git` directory is preserved under
+Any surviving checkout is preserved during reconstruction under
 :file:`DATA_DIR/repository-recovery/<component-id>/<unique-id>/`. Its location is
 written to the application log. These copies are not removed automatically;
 inspect and remove them manually after verifying recovery. Reconstruction cannot
 restore lost Git history or files and metadata that Weblate does not store.
 
 Recovery is explicit: background updates do not automatically rebuild checkouts.
-Use :wladmin:`recovergit` with ``--all`` to queue recovery for all missing
+Use :wladmin:`recovergit` with ``--all`` to queue recovery for all eligible
 checkouts at once, for example at container startup. If a checkout is unexpectedly missing, first
 verify that the data volume is available to the worker performing recovery.
-Damaged Git metadata in an existing :file:`.git` directory requires manual
+Other damage to an existing :file:`.git` directory requires manual
 inspection and repair by an instance administrator.
 
 The operation can restore pending translations only when the target language

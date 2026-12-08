@@ -1132,8 +1132,9 @@ recovergit
 .. versionadded:: 2026.12
 
 Queues :ref:`manage-vcs-reset-reapply` for components whose Git checkout or its
-:file:`.git` directory is missing. Components with an existing checkout are
-skipped.
+:file:`.git` directory is missing. This also covers local components whose
+:file:`.git` directory contains only Weblate's recreated configuration and
+an optional empty temporary directory.
 
 You can either define which project or component to process (for example
 ``weblate/application``), or use ``--all`` to process all existing components.
