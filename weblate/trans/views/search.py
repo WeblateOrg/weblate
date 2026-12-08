@@ -37,6 +37,7 @@ from weblate.utils.bulk_regex import regex_session
 from weblate.utils.ratelimit import check_rate_limit
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage, WorkspaceLanguage
 from weblate.utils.views import (
+    UnitScope,
     get_paginator,
     import_message,
     optional_form,
@@ -110,6 +111,11 @@ def search(request: AuthenticatedHttpRequest, path=None):
             Language,
             None,
         ),
+        scope=UnitScope.EFFECTIVE,
+    )
+    # Shared components can bring units owned by other projects
+    shared_scope = isinstance(
+        obj, (Project, ProjectLanguage, Category, CategoryLanguage)
     )
 
     search_form = SearchForm(request=request, data=request.GET, obj=obj)
@@ -128,12 +134,20 @@ def search(request: AuthenticatedHttpRequest, path=None):
             request=request, data=request.GET, show_builder=False, obj=obj
         )
         search_form.is_valid()
+        scope_context = (
+            {"custom_sources": True, "glossary_scope": unit_set} if shared_scope else {}
+        )
         search_units = unit_set.prefetch_bulk().search(
             search_form.cleaned_data.get("q", ""),
             project=context.get("project"),
             user=request.user,
+            **scope_context,
         )
-        ordered_units = search_units.order_by_request(search_form.cleaned_data, obj)
+        ordered_units = search_units.order_by_request(
+            search_form.cleaned_data,
+            obj,
+            custom_sources=True if shared_scope else None,
+        )
         units = get_paginator(request, ordered_units)
         total_strings = units.paginator.count
         total_words = None
@@ -181,6 +195,9 @@ def search(request: AuthenticatedHttpRequest, path=None):
             )
             if bulk_state_form is not None:
                 context["bulk_state_form"] = bulk_state_form
+                if shared_scope:
+                    # Bulk edit covers only the project's own components
+                    context["bulk_edit_project_id"] = context["project"].pk
                 # Render selection checkboxes in the listing
                 context["selection_template"] = "snippets/bulk-edit-selection.html"
                 context["selection_header_template"] = (
@@ -331,7 +348,9 @@ def bulk_edit(
 
 
 def get_bulk_edit_scope(request: AuthenticatedHttpRequest, path):
-    obj, unit_set, context = parse_path_units(request, path, BULK_EDIT_TYPES)
+    obj, unit_set, context = parse_path_units(
+        request, path, BULK_EDIT_TYPES, scope=UnitScope.OWNED
+    )
     if isinstance(obj, Workspace):
         unit_set = unit_set.filter_editable_scope(request.user)
         can_edit = unit_set.exists()
