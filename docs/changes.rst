@@ -84,6 +84,7 @@ Weblate 2026.12.2
 * Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
+* Made :ref:`glossary <glossary>` terms imported from TBX entries that contain only the source language translatable in the other languages instead of read-only.
 
 .. rubric:: Compatibility
 
