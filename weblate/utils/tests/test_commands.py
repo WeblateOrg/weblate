@@ -7,9 +7,11 @@ from __future__ import annotations
 import csv
 import json
 import os
+import select
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
 import tempfile
+from contextlib import ExitStack
 from io import StringIO
 from pathlib import Path
 from time import sleep
@@ -482,26 +484,51 @@ class RuntimeCommandTests(SimpleTestCase):
         process.kill.assert_called_once_with()
 
     def test_bounded_process_group_kills_child_on_timeout(self) -> None:
-        with tempfile.TemporaryDirectory() as tempdir:
-            marker = Path(tempdir) / "survived"
+        timeout = 10
+        with tempfile.TemporaryDirectory() as tempdir, ExitStack() as cleanup:
+            release_pipe = Path(tempdir) / "release"
+            exit_pipe = Path(tempdir) / "exit"
+            os.mkfifo(release_pipe)
+            os.mkfifo(exit_pipe)
+
+            # Opening the reader first lets the test hold the writer open.
+            release_reader = os.open(release_pipe, os.O_RDONLY | os.O_NONBLOCK)
+            cleanup.callback(os.close, release_reader)
+            release_writer = os.open(release_pipe, os.O_WRONLY | os.O_NONBLOCK)
+            cleanup.callback(os.close, release_writer)
+            exit_reader = os.open(exit_pipe, os.O_RDONLY | os.O_NONBLOCK)
+            cleanup.callback(os.close, exit_reader)
+
             child = (
-                "import pathlib,sys,time; time.sleep(.5); "
-                "pathlib.Path(sys.argv[1]).write_text('survived')"
+                "import os, sys; "
+                "release_reader = os.open(sys.argv[1], os.O_RDONLY); "
+                "exit_writer = os.open(sys.argv[2], os.O_WRONLY); "
+                # The first pipe read must receive the entire readiness signal.
+                "os.write(1, b'started'); "
+                "os.read(release_reader, 1)"
             )
             parent = (
-                "import subprocess,sys,time; "
-                f"subprocess.Popen([sys.executable, '-c', {child!r}, sys.argv[1]]); "
-                "print('started', flush=True); time.sleep(5)"
+                "import subprocess, sys; "
+                f"subprocess.run([sys.executable, '-c', {child!r}, *sys.argv[1:]], "
+                "check=True)"
             )
-            with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            with (
+                patch("weblate.utils.commands.time") as clock,
+                self.assertRaises(subprocess.TimeoutExpired) as caught,
+            ):
+                # Expire the deadline after the first selector call drains stdout.
+                clock.monotonic.side_effect = [0, 0, timeout]
                 run_bounded_process_group(
-                    [sys.executable, "-c", parent, str(marker)],
-                    timeout=0.2,
+                    [sys.executable, "-c", parent, str(release_pipe), str(exit_pipe)],
+                    timeout=timeout,
                     output_limit=1024,
                 )
-            self.assertIn(b"started", caught.exception.stdout or b"")
-            sleep(0.6)
-            self.assertFalse(marker.exists())
+            self.assertEqual(caught.exception.timeout, timeout)
+            self.assertEqual(caught.exception.stdout, b"started")
+
+            ready, _, _ = select.select([exit_reader], [], [], timeout)
+            self.assertTrue(ready, "Descendant kept the exit pipe open after timeout")
+            self.assertEqual(os.read(exit_reader, 1), b"")
 
     def test_bounded_process_group_reports_full_timeout_after_pipes_close(self) -> None:
         with self.assertRaises(subprocess.TimeoutExpired) as caught:
