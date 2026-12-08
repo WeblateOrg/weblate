@@ -906,6 +906,8 @@ class SiteWideTokenTest(FixtureTestCase):
         self.assertTrue(token_user.username.startswith("deleted-"))
         self.assertFalse(token_user.groups.exists())
         self.assertFalse(Token.objects.filter(key=token).exists())
+        self.assertEqual(token_user.kind, REGULAR_USER)
+        self.assertFalse(get_site_api_tokens().filter(pk=token_user.pk).exists())
 
         audit = token_user.auditlog_set.get(activity="token-removed")
         self.assertEqual(audit.params.get("method"), "site")

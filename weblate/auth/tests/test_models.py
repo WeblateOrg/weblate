@@ -15,6 +15,7 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
 
+from weblate.accounts.utils import reset_api_token
 from weblate.auth import permissions as auth_permissions
 from weblate.auth.bots import InternalBot
 from weblate.auth.data import (
@@ -24,6 +25,7 @@ from weblate.auth.data import (
     REGULAR_USER,
     SELECTION_ALL,
     SELECTION_MANUAL,
+    SITE_BOT,
 )
 from weblate.auth.models import (
     Group,
@@ -212,6 +214,66 @@ class InternalBotEmailTest(TestCase):
             sync_internal_bot_emails(None, using="default")
 
         filter_mock.assert_not_called()
+
+    def test_filter_search_access_hides_non_regular_kinds(self) -> None:
+        viewer = User.objects.create_user(
+            "listing-viewer", "listing-viewer@example.com"
+        )
+        custom_bot = User.objects.create_user(
+            "listing-custom-bot", "listing-bot@example.com", is_bot=True
+        )
+        internal = User.objects.get_or_create_bot(
+            scope="listing", name="bot", verbose="Listing bot"
+        )
+        project_token = User.objects.create(
+            username="bot-listing-project",
+            full_name="Listing project token",
+            email="bot-listing-project@bots.noreply.weblate.org",
+            is_bot=True,
+            kind=PROJECT_BOT,
+        )
+        site_token = User.objects.create(
+            username="sitebot-listing",
+            full_name="Listing site token",
+            email="sitebot-listing@bots.noreply.weblate.org",
+            is_bot=True,
+            kind=SITE_BOT,
+        )
+        anonymous = get_anonymous()
+        visible = User.objects.filter_search_access(viewer)
+        visible_ids = set(visible.values_list("pk", flat=True))
+        self.assertIn(custom_bot.pk, visible_ids)
+        for hidden in (internal, project_token, site_token, anonymous):
+            self.assertNotIn(hidden.pk, visible_ids)
+
+    def test_create_api_token_prefix_by_kind(self) -> None:
+        regular = User.objects.create_user(
+            "prefix-regular", "prefix-regular@example.com"
+        )
+        self.assertTrue(reset_api_token(regular).key.startswith("wlu_"))
+
+        project = User.objects.create(
+            username="bot-prefix-project",
+            email="bot-prefix-project@bots.noreply.weblate.org",
+            full_name="Prefix project",
+            is_bot=True,
+            kind=PROJECT_BOT,
+        )
+        self.assertTrue(reset_api_token(project).key.startswith("wlp_"))
+
+        site = User.objects.create(
+            username="sitebot-prefix",
+            email="sitebot-prefix@bots.noreply.weblate.org",
+            full_name="Prefix site",
+            is_bot=True,
+            kind=SITE_BOT,
+        )
+        self.assertTrue(reset_api_token(site).key.startswith("wls_"))
+
+        internal = User.objects.get_or_create_bot(
+            scope="prefix", name="bot", verbose="Prefix internal"
+        )
+        self.assertTrue(reset_api_token(internal).key.startswith("wlu_"))
 
 
 class ModelTest(FixtureComponentTestCase):

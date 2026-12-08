@@ -156,5 +156,44 @@ class AvatarTest(FixtureTestCase):
             status_code=301,
         )
 
+    def test_avatar_noreply_weblate_local_redirect(self) -> None:
+        self.user.email = "noreply-ops@weblate.org"
+        self.user.save()
+        response = self.client.get(
+            reverse("user_avatar", kwargs={"user": self.user.username, "size": 32})
+        )
+        self.assertRedirects(
+            response,
+            "/static/weblate-32.png",
+            fetch_redirect_response=False,
+            status_code=301,
+        )
+
+    def test_avatar_bots_noreply_api_redirect(self) -> None:
+        self.user.email = "someuser@bots.noreply.weblate.org"
+        self.user.save()
+        response = self.client.get(
+            reverse("user_avatar", kwargs={"user": self.user.username, "size": 32})
+        )
+        self.assertRedirects(
+            response,
+            "/static/api-32.png",
+            fetch_redirect_response=False,
+            status_code=301,
+        )
+
+    def test_avatar_noreply_plus_external_fetches(self) -> None:
+        self.user.email = "noreply+name@gmail.com"
+        self.user.save()
+        with patch(
+            "weblate.accounts.views.get_avatar_image",
+            return_value=avatar.get_fallback_avatar(32),
+        ) as get_image:
+            response = self.client.get(
+                reverse("user_avatar", kwargs={"user": self.user.username, "size": 32})
+            )
+            self.assertEqual(response.status_code, 200)
+            get_image.assert_called_once()
+
     def test_fallback_avatar(self) -> None:
         self.assert_png_data(avatar.get_fallback_avatar(32))
