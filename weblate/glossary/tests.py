@@ -1155,6 +1155,32 @@ class GlossaryTest(ReusableViewTestCase):
         # Should be added to the source and translation only
         self.assertEqual(Unit.objects.count(), start + 2)
 
+    def test_add_untranslatable_forbidden(self) -> None:
+        """Test untranslatable and forbidden can not be combined when adding."""
+        start = Unit.objects.count()
+        unit = self.get_unit("Thank you for using Weblate.", language="cs")
+        glossary = self.glossary_component.translation_set.get(
+            language=unit.translation.language
+        )
+        response = self.client.post(
+            reverse("js-add-glossary", kwargs={"unit_id": unit.pk}),
+            {
+                "context": "context",
+                "source_0": "source",
+                "target_0": "překlad",
+                "translation": glossary.pk,
+                "auto_context": 1,
+                "forbidden": 1,
+                "read_only": 1,
+            },
+        )
+        content = response.json()
+        self.assertEqual(content["responseCode"], 403, content)
+        self.assertIn(
+            "cannot be both untranslatable and forbidden", content["responseDetails"]
+        )
+        self.assertEqual(Unit.objects.count(), start)
+
     def test_add_translation_does_not_translate_other_languages(self) -> None:
         self.do_add_unit(language="cs")
         units = Unit.objects.filter(
