@@ -1,20 +1,13 @@
 Weblate 2026.12.2
 -----------------
 
-.. rubric:: Improvements
-
-* Classify accounts as regular users, internal service bots, project or site :ref:`API tokens <api-tokens>`, or the anonymous user by kind via the ``kind`` attribute instead of inferring the type from usernames and e-mail addresses.
-
-
-Weblate 2026.12
----------------
-
 *Not yet released.*
 
 .. rubric:: New features
 
 .. rubric:: Improvements
 
+* Classify accounts as regular users, internal service bots, project or site :ref:`API tokens <api-tokens>`, or the anonymous user by kind via the ``kind`` attribute instead of inferring the type from usernames and e-mail addresses.
 * Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
 * Reduced database queries when listing :http:get:`translation changes via the API </api/translations/(string:project)/(string:component)/(string:language)/changes/>`.
