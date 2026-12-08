@@ -28,6 +28,7 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 
 from weblate.addons.models import Addon
+from weblate.auth.data import INTERNAL_BOT
 from weblate.auth.models import User, bot_cache, get_anonymous
 from weblate.billing.models import Billing, Invoice, Plan
 from weblate.formats.models import FILE_FORMATS
@@ -124,16 +125,20 @@ def get_test_actor(test_case: object) -> User:
     actor: User | None = vars(test_case).get("_history_fixture_actor")
     if actor is not None:
         return actor
-    actor = User.objects.get_or_create(
+    actor, created = User.objects.get_or_create(
         username="test-history",
         defaults={
             "email": "test-history@example.org",
             "full_name": "History fixture",
             "is_active": False,
             "is_bot": True,
+            "kind": INTERNAL_BOT,
             "password": "!",
         },
-    )[0]
+    )
+    if not created and actor.kind != INTERNAL_BOT:
+        User.objects.filter(pk=actor.pk).update(kind=INTERNAL_BOT)
+        actor.kind = INTERNAL_BOT
     vars(test_case)["_history_fixture_actor"] = actor
     return actor
 
