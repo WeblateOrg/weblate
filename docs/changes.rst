@@ -9,6 +9,7 @@ Weblate 2026.12.2
 
 * Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
+* Showed the string state, unresolved comment count, and failing check count for each string in :ref:`search results <search-strings>`.
 * Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
 
 .. rubric:: Security fixes
@@ -80,6 +81,7 @@ Weblate 2026.12.2
 
 .. rubric:: Bug fixes
 
+* Ignored resolved comments when sorting :ref:`search results <search-strings>` by number of comments.
 * Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.

@@ -24,6 +24,7 @@ from weblate.utils.diff import Differ
 from weblate.utils.html import format_html_join_comma, list_to_tuples
 from weblate.utils.search import SearchHighlight, parse_highlight
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage, WorkspaceLanguage
+from weblate.utils.templatetags.icons import icon
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -756,6 +757,30 @@ def unit_state_class(unit) -> str:
     if unit.approved or (unit.readonly and unit.translation.enable_review):
         return "unit-state-approved"
     return "unit-state-translated"
+
+
+def unit_state_icon(unit) -> str:
+    """Render an icon for the string state, empty for untranslated strings."""
+    if unit.readonly:
+        name = "state/lock.svg"
+    elif unit.approved:
+        name = "state/check-all.svg"
+    elif unit.fuzzy:
+        name = "state/pencil.svg"
+    elif unit.translated:
+        name = "state/check.svg"
+    else:
+        return ""
+    label = unit.get_state_display()
+    # The label carries the state for screen readers, so it is not conveyed by
+    # the icon shape alone.
+    return format_html(
+        '<span class="state-icon unit-state-icon" role="img" aria-label="{}" '
+        'title="{}">{}</span>',
+        label,
+        label,
+        icon(name),
+    )
 
 
 def unit_state_title(unit) -> str:

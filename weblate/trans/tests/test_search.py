@@ -516,6 +516,82 @@ class SearchViewTest(ReusableViewTestCase):
         self.assertIn("Category 0", content)
         self.assertIn("Category 2", content)
 
+    def test_unit_listing_counts_do_not_query(self) -> None:
+        # The listing shows per-row comment and failing check counts, so give
+        # every row some of each to catch a row looking up its own counts.
+        unit_ids = list(
+            Unit.objects.filter(translation=self.translation).values_list(
+                "pk", flat=True
+            )
+        )
+        Check.objects.filter(unit_id__in=unit_ids).delete()
+        Comment.objects.filter(unit_id__in=unit_ids).delete()
+        Check.objects.bulk_create(
+            [Check(unit_id=pk, name="same", dismissed=False) for pk in unit_ids]
+        )
+        Comment.objects.bulk_create(
+            [
+                Comment(unit_id=pk, user=self.user, comment=f"Comment {index}")
+                for pk in unit_ids
+                for index in range(2)
+            ]
+        )
+
+        def load(prefetch: str) -> list[Unit]:
+            queryset = Unit.objects.filter(translation=self.translation).prefetch()
+            return list(getattr(queryset, prefetch)().fill_in_source_translation())
+
+        def render(units: list[Unit]) -> list[tuple[int, int]]:
+            render_to_string(
+                "snippets/embed-units.html",
+                {"units": units, "translation": self.translation, "search_query": ""},
+            )
+            return [
+                (unit.failing_checks_count, unit.unresolved_comments_count)
+                for unit in units
+            ]
+
+        # Search results use prefetch_bulk, nearby strings in the editor
+        # use prefetch_embed.
+        for prefetch in ("prefetch_bulk", "prefetch_embed"):
+            with self.subTest(prefetch=prefetch):
+                # The first render loads languages and projects into shared
+                # caches, so only a repeated render is expected to be free.
+                render(load(prefetch))
+                units = load(prefetch)
+                with self.assertNumQueries(0):
+                    self.assertEqual(render(units), [(1, 2)] * len(unit_ids))
+
+    def test_unit_listing_shows_indicators(self) -> None:
+        # Translate a string so it gets a state icon.
+        unit = self.change_unit("Nazdar svete!\n")
+
+        # Clear existing checks and comments so the counts below are exact.
+        unit_ids = Unit.objects.filter(translation=self.translation).values_list(
+            "pk", flat=True
+        )
+        Check.objects.filter(unit_id__in=unit_ids).delete()
+        Comment.objects.filter(unit_id__in=unit_ids).delete()
+
+        # Add these after translating, which reruns checks and would remove them.
+        # 1 failing check, 2 open comments, and 1 resolved comment that is not counted.
+        Check.objects.create(unit=unit, name="same", dismissed=False)
+        Comment.objects.create(unit=unit, user=self.user, comment="Open Comment 1")
+        Comment.objects.create(unit=unit, user=self.user, comment="Open Comment 2")
+        Comment.objects.create(
+            unit=unit, user=self.user, comment="Resolved Comment", resolved=True
+        )
+        search_url = reverse("search", kwargs={"path": self.translation.get_url_path()})
+
+        response = self.client.get(search_url, {"q": "hello"})
+        self.assertContains(response, 'aria-label="Translated"')
+        self.assertContains(response, 'aria-label="2 unresolved comments"', count=1)
+        self.assertContains(response, 'aria-label="1 failing check"', count=1)
+
+        # A string without comments or checks shows no counts.
+        response = self.client.get(search_url, {"q": "thank"})
+        self.assertNotContains(response, 'class="unit-indicator"')
+
     def test_project_search(self) -> None:
         """Searching within project."""
         self.do_search_url(
