@@ -860,6 +860,96 @@ class FeedQueriesTest(FixtureTestCase):
 
 
 class ChangesTest(ReusableViewTestCase):
+    def test_history_category_queries_do_not_scale_with_components(self) -> None:
+        root = self.create_category(self.project)
+        parent = self.create_category(self.project, category=root)
+        category = self.create_category(self.project, category=parent)
+        language = self.translation.language
+        translations = [
+            self.create_po(
+                project=self.project, category=category, name=f"Categorized {index}"
+            ).translation_set.get(language=language)
+            for index in range(3)
+        ]
+        Change.objects.all().delete()
+        uncategorized = Change.objects.create(
+            translation=self.translation, user=self.user, action=ActionEvents.LOCK
+        )
+        expected = {uncategorized.pk: self.translation}
+        project_language = ProjectLanguage(self.project, language)
+        browser_urls = (
+            reverse("changes"),
+            reverse("changes", kwargs={"path": project_language.get_url_path()}),
+        )
+        api_url = reverse("api:project-changes", kwargs={"slug": self.project.slug})
+        query_counts: dict[str, int] = {}
+        for batch in (translations[:1], translations[1:]):
+            for translation in batch:
+                change = Change.objects.create(
+                    translation=translation, user=self.user, action=ActionEvents.LOCK
+                )
+                # The category stored in history can differ from the live path.
+                Change.objects.filter(pk=change.pk).update(category=root)
+                expected[change.pk] = translation
+
+            for url in (*browser_urls, api_url):
+                with self.subTest(url=url, changes=len(expected)):
+                    clear_users_cache()
+                    with CaptureQueriesContext(connection) as queries:
+                        response = self.client.get(url)
+                    self.assertEqual(response.status_code, 200)
+                    count = sum(
+                        any(
+                            f'FROM "{table}"' in query["sql"]
+                            for table in (
+                                "trans_category",
+                                "trans_project",
+                                "workspaces_workspace",
+                            )
+                        )
+                        for query in queries
+                    )
+                    self.assertEqual(count, query_counts.setdefault(url, count))
+                    if url == api_url:
+                        results = {
+                            entry["id"]: entry for entry in response.json()["results"]
+                        }
+                        self.assertEqual(results.keys(), expected.keys())
+                        for pk, translation in expected.items():
+                            project, *component_path, code = translation.get_url_path()
+                            component = "%2F".join(component_path)
+                            for field, url_name, lookup in (
+                                (
+                                    "component",
+                                    "api:component-detail",
+                                    {"project__slug": project, "slug": component},
+                                ),
+                                (
+                                    "translation",
+                                    "api:translation-detail",
+                                    {
+                                        "component__project__slug": project,
+                                        "component__slug": component,
+                                        "language__code": code,
+                                    },
+                                ),
+                            ):
+                                self.assertEqual(
+                                    results[pk][field],
+                                    response.wsgi_request.build_absolute_uri(
+                                        reverse(url_name, kwargs=lookup)
+                                    ),
+                                )
+                    else:
+                        document = html.fromstring(response.content)
+                        rows = document.xpath('//tbody[@id="changes-list"]/tr')
+                        self.assertEqual(len(rows), len(expected))
+                        links = document.xpath(
+                            '//tbody[@id="changes-list"]//ul[@class="breadcrumb"]//a/@href'
+                        )
+                        for translation in expected.values():
+                            self.assertIn(translation.get_absolute_url(), links)
+
     def test_current_component_lock_in_language_history(self) -> None:
         language = self.translation.language
         unlocked_component = self.create_po(

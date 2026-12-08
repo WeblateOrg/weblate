@@ -3823,10 +3823,12 @@ class ChangeTest(ModelTestCase):
         original_prefetch = ChangeQuerySet.prefetch_for_render
 
         def delete_change_before_prefetch(
-            queryset: ChangeQuerySet,
+            queryset: ChangeQuerySet, *, live_component_category: bool = False
         ) -> ChangeQuerySet:
             Change.objects.filter(pk=changes[1].pk).delete()
-            return original_prefetch(queryset)
+            return original_prefetch(
+                queryset, live_component_category=live_component_category
+            )
 
         with patch.object(
             ChangeQuerySet,
