@@ -7340,6 +7340,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         """Resolve creation policy, optionally using a bulk operation's snapshot."""
         mode = self.effective_new_lang
         # Preserve the existing CLI/add-on and component administrator exceptions.
+        # addon: only; kind==INTERNAL_BOT would match mt: and weblate: too.
         if (
             mode == "add"
             or user is None

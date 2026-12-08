@@ -1032,7 +1032,7 @@ class UserQuerySet(models.QuerySet["User", "User"]):
         """Hide bot accounts from unprivileged user listings and searches."""
         if user.has_perm("user.view") or user.has_perm("user.edit"):
             return self
-        return self.filter(Q(is_bot=False) | Q(pk=user.pk))
+        return self.filter(Q(kind=REGULAR_USER) | Q(pk=user.pk))
 
     def search(
         self,
@@ -1259,7 +1259,6 @@ class User(AbstractBaseUser):
     kind = models.IntegerField(
         gettext_lazy("Account kind"),
         default=REGULAR_USER,
-        db_index=True,
         choices=(
             (REGULAR_USER, gettext_lazy("Regular user")),
             (ANONYMOUS_USER, gettext_lazy("Anonymous user")),
@@ -1295,6 +1294,10 @@ class User(AbstractBaseUser):
             UniqueConstraint(
                 email_key_expression("email"), name="weblate_auth_user_email_ci"
             ),
+        ]
+        # ruff: ignore[mutable-class-default]
+        indexes = [
+            models.Index(fields=["kind"], name="weblate_auth_user_kind_idx"),
         ]
 
     def __str__(self) -> str:

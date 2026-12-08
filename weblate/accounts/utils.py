@@ -246,7 +246,7 @@ def create_api_token(user: User) -> Token:
     """
     if user.is_site_api_token_bot:
         prefix = "wls"
-    elif user.is_bot:
+    elif user.is_project_api_token_bot:
         prefix = "wlp"
     else:
         prefix = "wlu"
