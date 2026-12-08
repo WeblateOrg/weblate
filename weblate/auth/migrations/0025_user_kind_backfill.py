@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.conf import settings
-from django.db import migrations, models
+from django.db import migrations
 
 if TYPE_CHECKING:
     from typing import Protocol
@@ -75,29 +75,9 @@ def set_user_kind(apps: StateApps, schema_editor: BaseDatabaseSchemaEditor) -> N
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("weblate_auth", "0021_invitation_backup_authorship"),
+        ("weblate_auth", "0024_user_kind"),
     ]
 
     operations = [
-        migrations.AddField(
-            model_name="user",
-            name="kind",
-            field=models.IntegerField(
-                choices=[
-                    (0, "Regular user"),
-                    (1, "Anonymous user"),
-                    (2, "Internal bot"),
-                    (3, "Project bot"),
-                    (4, "Site bot"),
-                ],
-                db_index=True,
-                default=0,
-                help_text=(
-                    "Whether this is a regular account, the anonymous user, "
-                    "or a Weblate-managed bot."
-                ),
-                verbose_name="Account kind",
-            ),
-        ),
         migrations.RunPython(set_user_kind, migrations.RunPython.noop),
     ]
