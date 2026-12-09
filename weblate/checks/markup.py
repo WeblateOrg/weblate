@@ -1128,6 +1128,10 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
             tgt_references, tgt_set, _alltags = extract_rst_references(target)
         except RSTComplexityError:
             return {"errors": [gettext("The reStructuredText is too long to check.")]}
+        except RecursionError:
+            return {
+                "errors": [gettext("The reStructuredText is too complex to check.")]
+            }
 
         missing = src_set - tgt_set
         extra = tgt_set - src_set
@@ -1153,7 +1157,10 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
     def check_highlight(self, source: str, unit: Unit) -> Iterable[Highlight]:
         if self.should_skip(unit) or len(source) > MAX_RST_CHECK_LENGTH:
             return
-        _references, _counter, highlights = extract_rst_references(source)
+        try:
+            _references, _counter, highlights = extract_rst_references(source)
+        except RecursionError:
+            return
         yield from highlights
 
 
@@ -1264,6 +1271,10 @@ class RSTSyntaxCheck(PluralResultDescriptionMixin, RSTBaseCheck):
             rst_errors, _target_roles = validate_rst_snippet(target, source_roles)
         except RSTComplexityError:
             return {"errors": [gettext("The reStructuredText is too long to check.")]}
+        except RecursionError:
+            return {
+                "errors": [gettext("The reStructuredText is too complex to check.")]
+            }
         # Errors already present in the source come from the surrounding
         # document, for example a literal block marker whose block was not
         # extracted together with the paragraph
