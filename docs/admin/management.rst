@@ -835,6 +835,12 @@ Installs a site-wide translation service.
 
    JSON encoded configuration of a service.
 
+   For configurable services, include ``"allowed_target_languages": ["fr", "zh_Hans"]``
+   in the configuration object to
+   :ref:`restrict target languages <machinery-allowed-target-languages>`.
+   Omit the key or use an empty array to allow all target languages the service
+   supports.
+
 .. weblate-admin-option:: --update
 
    Update the existing service configuration.

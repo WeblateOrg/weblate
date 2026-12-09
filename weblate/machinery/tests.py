@@ -63,6 +63,7 @@ from weblate.machinery.base import (
     MachineryRateLimitError,
     MachineTranslationError,
     TranslationDownloadPlan,
+    UnsupportedLanguageError,
     sanitize_machinery_error,
 )
 from weblate.machinery.cyrtranslit import CyrTranslitTranslation
@@ -666,6 +667,112 @@ class BaseMachineTranslationTest(TestCase):
         form = self.MACHINE_CLS.settings_form(self.MACHINE_CLS, self.CONFIGURATION)
         if not form.is_valid():
             self.assertDictEqual(form.errors, {})
+
+
+class TargetLanguageFilteringTest(TestCase):
+    """Per-installation target language limits apply before provider work."""
+
+    def test_allowed_and_excluded_suggestions(self) -> None:
+        machine = DummyTranslation({"allowed_target_languages": ["cs"]})
+        machine.cache_translations = False
+        allowed = make_unit(code="cs", source="Hello, world!")
+        excluded = make_unit(code="de", source="Hello, world!")
+
+        with patch.object(
+            machine,
+            "download_pending_translations",
+            wraps=machine.download_pending_translations,
+        ) as download:
+            self.assertEqual(len(machine.search(allowed, allowed.source, None)), 2)
+            self.assertEqual(machine.search(excluded, excluded.source, None), [])
+            self.assertEqual(machine.translate(excluded), [])
+            download.assert_called_once()
+
+    def test_missing_and_empty_limits_are_unrestricted(self) -> None:
+        unit = make_unit(code="cs", source="Hello, world!")
+        configurations: tuple[SettingsDict, ...] = (
+            {},
+            {"allowed_target_languages": []},
+        )
+        for configuration in configurations:
+            with self.subTest(configuration=configuration):
+                machine = DummyTranslation(configuration)
+                machine.cache_translations = False
+                with patch.object(
+                    machine,
+                    "download_pending_translations",
+                    wraps=machine.download_pending_translations,
+                ) as download:
+                    self.assertEqual(len(machine.translate(unit)[0]), 2)
+                    download.assert_called_once()
+
+    def test_exact_code_is_checked_before_mapping_or_fallback(self) -> None:
+        class MappedTranslation(DummyTranslation):
+            language_map: ClassVar[dict[str, str]] = {
+                "zh_Hans": "cs",
+                "zh_Hant": "cs",
+            }
+
+        machine = MappedTranslation({"allowed_target_languages": ["zh_Hans"]})
+        source = Mock(code="en")
+        self.assertEqual(
+            machine.get_languages(source, Mock(code="zh_Hans")), ("en", "cs")
+        )
+        with (
+            patch.object(machine, "map_language_code") as mapping,
+            self.assertRaises(UnsupportedLanguageError),
+        ):
+            machine.get_languages(source, Mock(code="zh_Hant"))
+        mapping.assert_not_called()
+
+        machine.settings["allowed_target_languages"] = ["cs"]
+        with self.assertRaises(UnsupportedLanguageError):
+            machine.get_languages(source, Mock(code="cs_CZ"))
+
+    def test_batch_skips_excluded_provider_and_keeps_other_provider(self) -> None:
+        excluded = DummyTranslation({"allowed_target_languages": ["de"]})
+        eligible = DummyTranslation({"allowed_target_languages": ["cs"]})
+        excluded.cache_translations = eligible.cache_translations = False
+        unit = make_unit(code="cs", source="Hello, world!")
+
+        with (
+            patch.object(excluded, "download_pending_translations") as blocked_download,
+            patch.object(
+                eligible,
+                "download_pending_translations",
+                wraps=eligible.download_pending_translations,
+            ) as eligible_download,
+        ):
+            excluded.batch_translate([unit])
+            blocked_download.assert_not_called()
+            self.assertNotIn("translation", unit.machinery)
+            eligible.batch_translate([unit])
+            eligible_download.assert_called_once()
+            self.assertEqual(unit.machinery["translation"], ["Ahoj světe!"])
+
+    def test_cached_result_cannot_bypass_updated_limit(self) -> None:
+        machine = DummyTranslation({})
+        unit = make_unit(code="cs", source="Hello, world!")
+        self.assertEqual(len(machine.translate(unit)[0]), 2)
+        machine.settings["allowed_target_languages"] = ["de"]
+
+        with patch.object(
+            machine, "get_cached", side_effect=AssertionError("cache was consulted")
+        ):
+            self.assertEqual(machine.search(unit, unit.source, None), [])
+            self.assertEqual(machine.translate(unit), [])
+            machine.batch_translate([unit])
+        self.assertNotIn("translation", unit.machinery)
+
+    def test_validation_still_uses_german_probe(self) -> None:
+        machine = DummyTranslation({"allowed_target_languages": ["cs"]})
+        with patch.object(
+            machine,
+            "download_multiple_translations",
+            wraps=machine.download_multiple_translations,
+        ) as download:
+            machine.validate_settings()
+        self.assertEqual(download.call_args.args[:2], ("en", "de"))
 
 
 class MachineTranslationTest(BaseMachineTranslationTest):
@@ -12600,6 +12707,50 @@ class ViewsTest(FixtureTestCase):
         self.assertNotContains(response, '<script>alert("model")</script>')
 
     @patch.object(DeepLTranslation, "validate_settings")
+    def test_allowed_target_languages_browser_round_trip(self, validate: Mock) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        configuration = {"key": "test-key", "url": "https://api.deepl.com/"}
+        installation = MachineryInstallation.objects.create(
+            engine="deepl", project=self.project, configuration=configuration
+        )
+        sibling = MachineryInstallation.objects.create(
+            engine="deepl",
+            project=self.project,
+            configuration={**configuration, "allowed_target_languages": ["zh_Hant"]},
+        )
+        url = reverse(
+            "machinery-edit",
+            kwargs={"project": self.project.slug, "machinery": str(installation.pk)},
+        )
+        field = "allowed_target_languages"
+        form = self.client.get(url).context["form"]
+        self.assertIsNone(form[field].value())
+        self.assertEqual(
+            list(form.fields)[:4], ["source_language", field, "url", "key"]
+        )
+
+        response = self.client.post(url, {**configuration, field: ["zh-Hans"]})
+        self.assertIn(field, response.context["form"].errors)
+        validate.assert_not_called()
+        installation.refresh_from_db()
+        self.assertEqual(installation.configuration, configuration)
+
+        codes = ["fr", "zh_Hans"]
+        self.assertRedirects(
+            self.client.post(url, {**configuration, field: codes}), url
+        )
+        installation.refresh_from_db()
+        self.assertEqual(installation.configuration[field], codes)
+        self.assertEqual(self.client.get(url).context["form"][field].value(), codes)
+
+        self.assertRedirects(self.client.post(url, configuration), url)
+        installation.refresh_from_db()
+        self.assertEqual(installation.configuration[field], [])
+        sibling.refresh_from_db()
+        self.assertEqual(sibling.configuration[field], ["zh_Hant"])
+
+    @patch.object(DeepLTranslation, "validate_settings")
     def test_machinery_settings_save_stays_on_detail(self, validate: Mock) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -13262,14 +13413,17 @@ class ListMachineryCommandTest(SimpleTestCase):
         )
         self.assertNotIn("````", result)
 
-
-class CommandTest(FixtureComponentTestCase):
-    """Test for management commands."""
-
     def test_list_machinery(self) -> None:
         output = StringIO()
         call_command("list_machinery", stdout=output)
-        self.assertIn("DeepL", output.getvalue())
+        documentation = output.getvalue()
+        self.assertIn("DeepL", documentation)
+        self.assertIn("``allowed_target_languages``", documentation)
+        self.assertIn("Leave empty to allow all target languages", documentation)
+
+
+class CommandTest(FixtureComponentTestCase):
+    """Test for management commands."""
 
     def test_valid_install_no_form(self) -> None:
         output = StringIO()
@@ -13349,6 +13503,36 @@ class CommandTest(FixtureComponentTestCase):
         self.assertEqual(
             installation.configuration, {"key": "x2", "url": "https://api.deepl.com/"}
         )
+
+    @http_mock.activate
+    def test_install_allowed_target_languages(self) -> None:
+        field = "allowed_target_languages"
+        configuration = {"key": "test-key", "url": "https://api.deepl.com/"}
+        for value in ("fr", None, ["fr", 1], ["zzz_unknown"]):
+            with self.subTest(value=value):
+                errors = StringIO()
+                with self.assertRaises(CommandError):
+                    call_command(
+                        "install_machinery",
+                        service="deepl",
+                        configuration=json.dumps({**configuration, field: value}),
+                        stderr=errors,
+                    )
+                self.assertIn(field, errors.getvalue())
+        self.assertEqual(len(http_mock.calls), 0)
+        codes = ["zh_Hans", "zh_Hant"]
+        DeepLTranslationTest.mock_response()
+        call_command(
+            "install_machinery",
+            service="deepl",
+            slug="language-limited",
+            configuration=json.dumps({**configuration, field: codes}),
+            stdout=StringIO(),
+        )
+        installation = MachineryInstallation.objects.get(
+            engine="deepl", slug="language-limited"
+        )
+        self.assertEqual(installation.configuration[field], codes)
 
     @http_mock.activate
     def test_update_creates_slugged_installation(self) -> None:

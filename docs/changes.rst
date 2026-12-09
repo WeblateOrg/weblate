@@ -5,6 +5,8 @@ Weblate 2026.12.2
 
 .. rubric:: New features
 
+* Added per-installation target language restrictions for suggestions and bulk automatic translation with configurable :ref:`translation services <machine-translation-setup>`.
+
 .. rubric:: Improvements
 
 * Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.

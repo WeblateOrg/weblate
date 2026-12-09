@@ -10371,6 +10371,66 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         self.assertEqual(len(response.data["results"]), 1)
 
+    @patch("weblate.machinery.baidu.BaiduTranslation.validate_settings")
+    def test_install_machinery_allowed_target_languages(self, validate: Mock) -> None:
+        field = "allowed_target_languages"
+        route = "api:project-machinery-settings"
+        for engine, value in (
+            ("baidu", None),
+            ("baidu", "zh_Hant"),
+            ("baidu", ["zh_Hant", 1]),
+            ("baidu", ["zzz_unknown"]),
+            ("weblate", ["zh_Hant"]),
+        ):
+            with self.subTest(engine=engine, value=value):
+                response = self.do_request(
+                    route,
+                    self.project_kwargs,
+                    method="post",
+                    code=400,
+                    superuser=True,
+                    request={
+                        "engine": engine,
+                        "configuration": {
+                            "key": "id",
+                            "secret": "secret",
+                            field: value,
+                        },
+                    },
+                    format="json",
+                )
+                error = response.data["errors"][0]
+                self.assertEqual(error["attr"], "configuration")
+                self.assertIn(field, error["detail"])
+        validate.assert_not_called()
+
+        for slug, languages in (
+            ("traditional", ["zh_Hant"]),
+            ("unrestricted", []),
+        ):
+            with self.subTest(slug=slug):
+                configuration = {"key": "id", "secret": "secret", field: languages}
+                response = self.do_request(
+                    route,
+                    self.project_kwargs,
+                    method="post",
+                    code=201,
+                    superuser=True,
+                    request={
+                        "engine": "baidu",
+                        "slug": slug,
+                        "configuration": configuration,
+                    },
+                    format="json",
+                )
+                detail = self.do_request(
+                    "api:machinery-installation-detail",
+                    {"pk": response.data["id"]},
+                    method="get",
+                    superuser=True,
+                )
+                self.assertEqual(detail.data["configuration"], configuration)
+
     def test_install_machinery(self) -> None:
         """Project collection creates installations; the detail API edits them."""
         route = "api:project-machinery-settings"

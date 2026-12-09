@@ -501,7 +501,12 @@ class BatchMachineTranslation(DocVersionsMixin):
                     collect_values(nested)
 
         for key, value in self.settings.items():
-            if not key.startswith("_") and key not in public_fields:
+            # Target language codes are safe in provider diagnostics.
+            if (
+                key != "allowed_target_languages"
+                and not key.startswith("_")
+                and key not in public_fields
+            ):
                 collect_values(value)
         if secrets:
             # The service owner controls both the configuration and the provider
@@ -847,6 +852,11 @@ class BatchMachineTranslation(DocVersionsMixin):
     def get_languages(
         self, source_language: Language, target_language: Language
     ) -> tuple[str, str]:
+        allowed_languages = self.settings.get("allowed_target_languages", [])
+        if allowed_languages and target_language.code not in allowed_languages:
+            msg = "Target language not allowed"
+            raise UnsupportedLanguageError(msg)
+
         if source_language == target_language and not self.same_languages:
             msg = "Same languages"
             raise UnsupportedLanguageError(msg)
