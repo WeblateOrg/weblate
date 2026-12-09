@@ -69,6 +69,7 @@ from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.defines import FULLNAME_LENGTH
 from weblate.trans.models import Category, Component, Project, Translation
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.utils import messages
 from weblate.utils.forms import (
     ContextDiv,
@@ -213,6 +214,14 @@ class UserDataImportForm(forms.Form):
             raise forms.ValidationError(gettext("The user data file is too large."))
         try:
             data = json.load(uploaded)
+            if (
+                isinstance(data, dict)
+                and isinstance(searches := data.get("saved_searches"), list)
+                and len(searches) > MAX_SAVED_SEARCHES
+            ):
+                raise forms.ValidationError(
+                    gettext("The uploaded file contains too many saved searches.")
+                )
             validate_schema(data, "weblate-userdata.schema.json")
         except (ValueError, UnicodeError, SchemaValidationError) as error:
             detail = (

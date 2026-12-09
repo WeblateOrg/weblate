@@ -3162,6 +3162,7 @@ class ProjectViewSet(
             if not request.user.has_perm("project.edit", obj):
                 self.permission_denied(request, "Can not create saved searches")
             with transaction.atomic():
+                Project.objects.select_for_update(no_key=True).get(pk=obj.pk)
                 serializer = SavedSearchSerializer(
                     data=request.data, context={"request": request, "project": obj}
                 )

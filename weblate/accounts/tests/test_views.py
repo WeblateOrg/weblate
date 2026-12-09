@@ -83,6 +83,7 @@ from weblate.trans.models import (
     SavedSearch,
     Translation,
 )
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.tests.test_models import RepoTestCase
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.trans.tests.utils import (
@@ -2239,6 +2240,55 @@ class ProfileTest(FixtureTestCase):
         self.assertTrue(
             SavedSearch.objects.filter(project=self.project, name="Project").exists()
         )
+
+    def test_userdata_rejects_too_many_saved_searches(self) -> None:
+        data = self.user.profile.dump_data()
+        data["profile"]["theme"] = "dark"
+        data["saved_searches"] = [
+            {"name": f"Search {index}", "query": "a", "description": ""}
+            for index in range(MAX_SAVED_SEARCHES + 1)
+        ]
+        response = self.client.post(
+            reverse("import-userdata"),
+            {
+                "file": SimpleUploadedFile(
+                    "user.json", json.dumps(data, cls=DjangoJSONEncoder).encode()
+                )
+            },
+            follow=True,
+        )
+        self.assertContains(response, "too many saved searches")
+        self.assertFalse(SavedSearch.objects.filter(user=self.user).exists())
+        self.user.profile.refresh_from_db()
+        self.assertNotEqual(self.user.profile.theme, "dark")
+
+    def test_userdata_saved_searches_combined_limit(self) -> None:
+        SavedSearch.objects.bulk_create(
+            SavedSearch(user=self.user, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES - 1)
+        )
+        data = self.user.profile.dump_data()
+        data["saved_searches"] = [
+            {"name": "Search 0", "query": "has:check", "description": ""},
+            {"name": "New", "query": "has:comment", "description": ""},
+            {"name": "Extra", "query": "has:comment", "description": ""},
+        ]
+        response = self.client.post(
+            reverse("import-userdata"),
+            {
+                "file": SimpleUploadedFile(
+                    "user.json", json.dumps(data, cls=DjangoJSONEncoder).encode()
+                )
+            },
+            follow=True,
+        )
+        self.assertContains(response, "Saved search: Extra")
+        self.assertEqual(self.user.savedsearch_set.count(), MAX_SAVED_SEARCHES)
+        self.assertEqual(
+            self.user.savedsearch_set.get(name="Search 0").query, "has:check"
+        )
+        self.assertTrue(self.user.savedsearch_set.filter(name="New").exists())
+        self.assertFalse(self.user.savedsearch_set.filter(name="Extra").exists())
 
     def test_import_userdata_rejects_invalid_file(self) -> None:
         original_theme = self.user.profile.theme

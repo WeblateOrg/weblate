@@ -173,6 +173,7 @@ from weblate.trans.models import (
 from weblate.trans.models.alert import Alert
 from weblate.trans.models.component import ComponentQuerySet
 from weblate.trans.models.project import ProjectQuerySet
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.repository import (
     QueuedRepositoryOperation,
     RepositoryOperationConflictError,
@@ -26563,6 +26564,23 @@ class SavedSearchAPITest(APIBaseTest):
         )
         self.assertEqual(response.data["errors"][0]["attr"], "query")
         self.assertFalse(project.savedsearch_set.exists())
+
+    def test_create_limit(self) -> None:
+        project = self.component.project
+        SavedSearch.objects.bulk_create(
+            SavedSearch(project=project, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES)
+        )
+        response = self.do_request(
+            "api:project-saved-searches",
+            kwargs={"slug": project.slug},
+            method="post",
+            superuser=True,
+            request={"name": "Extra", "query": "has:comment"},
+            code=400,
+        )
+        self.assertEqual(response.data["errors"][0]["attr"], "name")
+        self.assertEqual(project.savedsearch_set.count(), MAX_SAVED_SEARCHES)
 
     def test_delete(self) -> None:
         project = self.component.project

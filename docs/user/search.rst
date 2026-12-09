@@ -327,6 +327,8 @@ Personal searches
 Project searches
    Offered to everybody searching within the project, for example a filter for important strings. They are managed by users who can edit the project, in :guilabel:`Manage` › :guilabel:`Saved searches`, or through :http:get:`/api/projects/(string:project)/saved-searches/`.
 
+You can keep up to 50 personal searches and 50 searches in each project.
+
 Ordering the results
 --------------------
 
