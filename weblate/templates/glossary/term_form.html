@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% load crispy_forms_tags i18n %}
+
+{% block content %}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">
+        {% if propose %}
+          {% translate "Propose a glossary term" %}
+        {% else %}
+          {% translate "Add a glossary term" %}
+        {% endif %}
+      </h2>
+    </div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        {% include "glossary/term_matches.html" %}
+        <button type="submit" class="btn btn-primary">
+          {% if propose %}
+            {% translate "Submit proposal" %}
+          {% else %}
+            {% translate "Add" %}
+          {% endif %}
+        </button>
+        <a class="btn btn-link" href="{{ object.get_absolute_url }}">{% translate "Cancel" %}</a>
+      </form>
+    </div>
+  </div>
+{% endblock content %}

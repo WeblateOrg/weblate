@@ -111,6 +111,18 @@
                href="#">{{ object.component.get_add_label }}</a>
           </li>
         {% endif %}
+        {% if can_propose_glossary_term %}
+          <li>
+            <a class="dropdown-item"
+               href="{% url 'glossary-propose-term' path=object.get_url_path %}">{% translate "Propose a glossary term" %}</a>
+          </li>
+        {% endif %}
+        {% if can_review_glossary_terms %}
+          <li>
+            <a class="dropdown-item"
+               href="{% url 'glossary-review-terms' path=object.get_url_path %}">{% translate "Review glossary proposals" %}</a>
+          </li>
+        {% endif %}
         {% if user_can_see_repository_status %}
           <li>
             <a class="dropdown-item"

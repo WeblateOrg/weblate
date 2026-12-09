@@ -8141,6 +8141,61 @@ class SeleniumTests(
         )
         self.screenshot("glossary-tools.png")
 
+    @reuse_demo_fixture
+    def test_glossary_duplicate_keeps_form_open(self) -> None:
+        user = self.do_login(superuser=True)
+        project = self.create_component()
+        glossary = project.glossaries[0].translation_set.get(language__code="cs")
+        glossary.add_unit(None, "original", "dock", "přístav", author=user)
+        translation = project.component_set.get(slug="django").translation_set.get(
+            language__code="cs"
+        )
+        self.driver.get(
+            self.live_server_url
+            + reverse("translate", kwargs={"path": translation.get_url_path()})
+        )
+
+        self.driver.find_element(
+            By.CSS_SELECTOR, 'a[data-bs-target="#add-glossary-form"]'
+        ).send_keys(Keys.ENTER)
+        locator = (By.CSS_SELECTOR, '#add-glossary-form textarea[name="source_0"]')
+        source = WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located(locator)
+        )
+        source.clear()
+        source.send_keys("dock")
+        context = self.driver.find_element(By.ID, "id_add_term_context")
+        context.clear()
+        context.send_keys("original")
+        target = self.driver.find_element(
+            By.CSS_SELECTOR, '#add-glossary-form textarea[name="target_0"]'
+        )
+        target.clear()
+        target.send_keys("dok")
+        self.driver.find_element(
+            By.CSS_SELECTOR, '#add-glossary-form input[type="submit"]'
+        ).send_keys(Keys.ENTER)
+
+        feedback = WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located((By.ID, "glossary-add-feedback"))
+        )
+        self.assertIn("Existing glossary terms", feedback.text)
+        self.assertEqual(self.driver.switch_to.active_element, feedback)
+        self.assertEqual(target.get_property("value"), "dok")
+
+        context.clear()
+        context.send_keys("electronics")
+        self.driver.find_element(By.ID, "id_add_term_explanation").send_keys(
+            "Connects a device."
+        )
+        feedback.find_element(By.NAME, "glossary_meaning").send_keys(Keys.ENTER)
+        WebDriverWait(self.driver, 10).until(
+            invisibility_of_element_located((By.ID, "add-glossary-form"))
+        )
+        self.assertEqual(
+            glossary.unit_set.get(source="dock", context="electronics").target, "dok"
+        )
+
     def test_date_range_picker(self) -> None:
         """Test date range picker."""
         self.do_login()

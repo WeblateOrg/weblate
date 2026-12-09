@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+
+{% block content %}
+  <h2>{% translate "Review glossary proposals" %}</h2>
+  {% for proposal in proposals %}
+    <article class="card mb-3">
+      <div class="card-body">
+        <h3 class="card-title">{{ proposal.source }}</h3>
+        {% if proposal.context %}<p>{{ proposal.context }}</p>{% endif %}
+        {% if proposal.explanation %}<p>{{ proposal.explanation }}</p>{% endif %}
+        {% if show_proposers and proposal.user %}
+          <p>{{ proposal.user.get_visible_name }}</p>
+        {% endif %}
+        {% if proposal.target %}
+          <p>
+            {% if proposal.target_translation %}{{ proposal.target_translation.language }}{% endif %}
+            {{ proposal.target }}
+          </p>
+        {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="proposal" value="{{ proposal.pk }}">
+          <button type="submit" class="btn btn-primary" name="action" value="approve">{% translate "Approve" %}</button>
+          {% if proposal.target %}
+            <button type="submit"
+                    class="btn btn-outline-primary"
+                    name="action"
+                    value="approve-source">{% translate "Approve source term only" %}</button>
+          {% endif %}
+          <button type="submit" class="btn btn-danger" name="action" value="reject">{% translate "Reject" %}</button>
+        </form>
+      </div>
+    </article>
+  {% empty %}
+    <p>{% translate "There are no glossary terms awaiting review." %}</p>
+  {% endfor %}
+  {% if proposals.has_previous %}
+    <a class="btn btn-link" href="?page={{ proposals.previous_page_number }}">{% translate "Previous" %}</a>
+  {% endif %}
+  {% if proposals.has_next %}
+    <a class="btn btn-link" href="?page={{ proposals.next_page_number }}">{% translate "Next" %}</a>
+  {% endif %}
+{% endblock content %}

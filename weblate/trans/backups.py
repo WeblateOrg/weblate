@@ -156,6 +156,7 @@ PROJECT_BACKUP_FIELDS = (
     *INHERITABLE_COMPONENT_FLAGS,
 )
 COMPONENT_BACKUP_FIELDS = (
+    "glossary_term_review",
     "hide_glossary_matches",
     "contribute_project_tm",
     "file_format_params",
@@ -1057,10 +1058,18 @@ class ProjectBackup:
         )
 
     def backup_component(self, backupzip: ZipFile, component: Component) -> None:
+        from weblate.glossary.models import GlossaryTermProposal  # ruff: ignore[import-outside-top-level]
+
+        component_config_schema = self.component_schema["properties"]["component"]
         component_fields = self.extend_fields(
-            self.component_schema["properties"]["component"]["required"],
-            *COMPONENT_BACKUP_FIELDS,
+            component_config_schema["required"], *COMPONENT_BACKUP_FIELDS
         )
+        if (
+            "glossary_term_review" not in component_config_schema["properties"]
+            and not component.glossary_term_review
+        ):
+            component_fields.remove("glossary_term_review")
+        proposals = GlossaryTermProposal.objects.filter(component=component)
         data: dict = {
             "component": self.backup_object(
                 component,
@@ -1154,6 +1163,33 @@ class ProjectBackup:
                 .iterator(2000)
             ],
         }
+        pending_terms = [
+            self.backup_object(
+                proposal,
+                [
+                    "source",
+                    "context",
+                    "explanation",
+                    "target",
+                    "translation_language",
+                    "another_meaning",
+                    "user",
+                    "timestamp",
+                ],
+                extras={
+                    "translation_language": lambda obj: (
+                        obj.target_translation.language_code
+                        if obj.target_translation is not None
+                        else None
+                    ),
+                },
+            )
+            for proposal in proposals.select_related(
+                "user", "target_translation"
+            ).order_by("pk")
+        ]
+        if pending_terms:
+            data["glossary_term_proposals"] = pending_terms
         # component category is not a required field
         if component.category:
             data["component"]["category"] = self.full_slug_without_project(
@@ -3172,6 +3208,58 @@ class ProjectBackup:
         with source_project_gate([self.project.pk], exclusive=True):
             return self._restore_component(zipfile, data, actor, changes)
 
+    def restore_glossary_term_proposals(
+        self, component: Component, translations: list[Translation], data: dict
+    ) -> None:
+        from weblate.glossary.models import GlossaryTermProposal  # ruff: ignore[import-outside-top-level]
+
+        if not (proposals := data.get("glossary_term_proposals")):
+            return
+        by_language = {
+            translation.language_code: translation for translation in translations
+        }
+        source_translation = component.source_translation
+        restored = []
+        identities = set()
+        for item in proposals:
+            target_language = item["translation_language"]
+            translation = by_language.get(target_language) if target_language else None
+            if target_language is not None and (
+                translation is None or translation.is_source
+            ):
+                raise ValidationError(
+                    gettext(
+                        "A glossary proposal references an invalid target language."
+                    )
+                )
+            identity = source_translation.get_new_unit_id_hash(
+                item["source"], item["context"]
+            )
+            if identity in identities:
+                raise ValidationError(
+                    gettext("The backup contains duplicate glossary term proposals.")
+                )
+            identities.add(identity)
+            restored.append(
+                GlossaryTermProposal(
+                    component=component,
+                    **(
+                        self.restore_with_user({"user": item["user"]})
+                        if item["user"]
+                        else {}
+                    ),
+                    target_translation=translation,
+                    source=item["source"],
+                    context=item["context"],
+                    explanation=item["explanation"],
+                    target=item["target"],
+                    another_meaning=item["another_meaning"],
+                    timestamp=item["timestamp"],
+                    id_hash=identity,
+                )
+            )
+        GlossaryTermProposal.objects.bulk_create(restored)
+
     def check_retained_files(self, component: Component, original_slug: str) -> None:
         # Confirm the preview against the restored checkout, including project
         # aliases, language filters and files absent from the translation table.
@@ -3287,6 +3375,8 @@ class ProjectBackup:
         translation_lookup = {
             translation.original_id: translation for translation in translations
         }
+
+        self.restore_glossary_term_proposals(component, translations, data)
 
         pending_unit_change_map = self.get_pending_unit_change_map(data)
 

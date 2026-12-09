@@ -2790,6 +2790,7 @@ class ComponentSettingsForm(
             "auto_lock_error",
             "manage_units",
             "is_glossary",
+            "glossary_term_review",
             "glossary_color",
         )
         # ruff: ignore[mutable-class-default]
@@ -2853,6 +2854,7 @@ class ComponentSettingsForm(
                     Fieldset(
                         gettext("Glossary"),
                         "is_glossary",
+                        "glossary_term_review",
                         "glossary_color",
                     ),
                     css_id="basic",
@@ -4535,6 +4537,30 @@ class NewUnitBaseForm(forms.Form):
 
     def patch_fields(self) -> None:
         self.fields["variant"].queryset = self.translation.unit_set.all()
+        if self.translation.component.is_glossary:
+            self.patch_glossary_fields()
+
+    def patch_glossary_fields(self) -> None:
+        self.fields.pop("auto_context", None)
+        self.fields.setdefault(
+            "explanation",
+            forms.CharField(label=gettext_lazy("Explanation"), required=False),
+        )
+        self.fields["glossary_meaning"] = forms.BooleanField(
+            widget=forms.HiddenInput, required=False
+        )
+        self.fields["existing_glossary_source"] = forms.IntegerField(
+            widget=forms.HiddenInput, required=False
+        )
+
+    def save_kwargs(self) -> NewUnitParams:
+        result = self.as_kwargs()
+        if "glossary_meaning" in self.fields:
+            result["glossary_meaning"] = self.cleaned_data["glossary_meaning"]
+            result["existing_glossary_source"] = self.cleaned_data[
+                "existing_glossary_source"
+            ]
+        return result
 
     def clean(self) -> None:
         try:
@@ -4548,13 +4574,23 @@ class NewUnitBaseForm(forms.Form):
         return ""
 
     def as_kwargs(self) -> NewUnitParams:
+        context = self.cleaned_data.get("context", "")
+        if existing_source := self.cleaned_data.get("existing_glossary_source"):
+            try:
+                context = self.translation.component.source_translation.unit_set.get(
+                    pk=existing_source
+                ).context
+            except Unit.DoesNotExist as error:
+                raise ValidationError(
+                    gettext("Select an existing term in this glossary.")
+                ) from error
         flags = Flags()
         flags.merge(self.get_glossary_flags())
         variant = self.cleaned_data.get("variant")
         if variant:
             flags.set_value("variant", variant.source)
         return {
-            "context": self.cleaned_data.get("context", ""),
+            "context": context,
             "source": self.cleaned_data["source"],
             "target": self.cleaned_data.get("target"),
             "extra_flags": flags.format(),
@@ -4623,7 +4659,9 @@ class NewMonolingualUnitForm(NewUnitBaseForm):
         super().patch_fields()
         self.fields["source"].widget.profile = self.user.profile
         self.fields["source"].widget.is_source_plural = self.is_source_plural
-        self.fields["source"].initial = Unit(translation=self.translation, id_hash=0)
+        self.fields["source"].initial = self.fields["source"].widget.unit = Unit(
+            translation=self.translation, id_hash=0
+        )
 
 
 class NewBilingualSourceUnitForm(NewUnitBaseForm):
@@ -4649,7 +4687,7 @@ class NewBilingualSourceUnitForm(NewUnitBaseForm):
         self.fields["context"].label = self.translation.component.context_label
         self.fields["source"].widget.profile = self.user.profile
         self.fields["source"].widget.is_source_plural = self.is_source_plural
-        self.fields["source"].initial = Unit(
+        self.fields["source"].initial = self.fields["source"].widget.unit = Unit(
             translation=self.translation.component.source_translation, id_hash=0
         )
 
@@ -4667,7 +4705,9 @@ class NewBilingualUnitForm(NewBilingualSourceUnitForm):
         super().patch_fields()
         self.fields["target"].widget.profile = self.user.profile
         self.fields["target"].widget.is_source_plural = self.is_source_plural
-        self.fields["target"].initial = Unit(translation=self.translation, id_hash=0)
+        self.fields["target"].initial = self.fields["target"].widget.unit = Unit(
+            translation=self.translation, id_hash=0
+        )
 
 
 class GlossaryAddMixin(NewUnitBaseForm):

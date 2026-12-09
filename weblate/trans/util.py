@@ -414,6 +414,15 @@ def check_upload_method_permissions(
     # ruff: ignore[import-outside-top-level]
     from weblate.formats.base import BilingualUpdateMixin
 
+    component = translation.component
+    if (
+        method in {"source", "replace"}
+        and component.is_glossary
+        and component.glossary_term_review
+        and not user.has_perm("glossary.terminology", component.source_translation)
+    ):
+        return Denied(gettext("You do not have permission to introduce source terms."))
+
     if method == "source":
         if not translation.is_source:
             return Denied(
