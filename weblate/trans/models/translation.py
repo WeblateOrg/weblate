@@ -40,6 +40,7 @@ from django.utils.html import format_html
 from django.utils.text import Truncator
 from django.utils.translation import gettext, ngettext
 from translate.storage.fluent import FluentContentError
+from translate.storage.xml_extract.generate import InvalidPOPlaceablesError
 
 from weblate.auth.bots import InternalBot
 from weblate.checks.flags import Flags
@@ -1835,6 +1836,31 @@ class Translation(
             return pounit, add, add
         return pounit, add, False
 
+    def prepare_pending_store_unit(
+        self, store: TranslationFormat, unit: Unit, pending_change: PendingUnitChange
+    ) -> tuple[TranslationUnit, bool, bool] | None:
+        try:
+            # A lookup can clone a template unit in preparation for adding it.
+            store.validate_pending_target(unit.source, pending_change.target)
+            return self.find_or_restore_pending_store_unit(store, unit)
+        except InvalidPOPlaceablesError as error:
+            self._log_unit_update_failure(unit, error)
+            self._store_failed_unit_update(unit, pending_change, error)
+        except UnitNotFoundError:
+            # Keep changes pending when the unit cannot be restored.
+            report_error(
+                "String disappeared",
+                project=self.component.project,
+                skip_error_reporting=True,
+            )
+            self._store_failed_unit_update(
+                unit,
+                pending_change,
+                UnitNotFoundError("Could not find string in the translation file"),
+                blocking=True,
+            )
+        return None
+
     @property
     def count_pending_units(self):
         """Count of units with pending changes."""
@@ -2103,28 +2129,11 @@ class Translation(
                 changes_status[pending_change.pk] = True
                 updated = updated or add
             else:
-                try:
-                    pounit, add, already_added = (
-                        self.find_or_restore_pending_store_unit(store, unit)
-                    )
-                except UnitNotFoundError:
-                    # Keep changes pending when this format cannot restore
-                    # the string, or the remote repository removed it.
-                    report_error(
-                        "String disappeared",
-                        project=self.component.project,
-                        skip_error_reporting=True,
-                    )
-                    self._store_failed_unit_update(
-                        unit,
-                        pending_change,
-                        UnitNotFoundError(
-                            "Could not find string in the translation file"
-                        ),
-                        blocking=True,
-                    )
+                prepared = self.prepare_pending_store_unit(store, unit, pending_change)
+                if prepared is None:
                     changes_status[pending_change.pk] = False
                     continue
+                pounit, add, already_added = prepared
 
                 # Optionally add unit to translation file.
                 # This has be done prior setting target as some formats

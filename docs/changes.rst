@@ -98,6 +98,7 @@ Weblate 2026.12.2
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
 * Fixed false :ref:`Unsafe HTML warnings <check-safe-html>` for character references such as ``&copy;``.
 * Fixed false placeholder findings in :ref:`AI quality evaluation <addon-weblate.ai.quality>` and made finding severities easier to scan.
+* Kept valid :ref:`IDML <idml>` edits committable when another edit has malformed inline placeables.
 
 .. rubric:: Compatibility
 
