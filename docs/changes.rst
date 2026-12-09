@@ -31,6 +31,7 @@ Weblate 2026.12.2
 * Limited repeated updates of the same string during translation-file uploads.
 * Applied the search database time limit to :guilabel:`has:glossary` queries.
 * Avoided duplicate checks when a string has many recorded changes.
+* Kept decoded surrogate escapes from breaking :ref:`Fluent inner HTML check <check-fluent-target-inner-html>` descriptions.
 * Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.
 * Limited list gaps and nesting depth in :ref:`JSON nested structure downloads <download>` to prevent excessive memory use.
 * Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
