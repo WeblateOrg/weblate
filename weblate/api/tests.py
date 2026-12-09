@@ -8167,6 +8167,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         self.assertEqual(response.data["slug"], "new-slug")
 
+    @mock_dns("example.com")
     def test_patch_slug_repository_locked(self) -> None:
         lock_error = WeblateLockTimeoutError(
             "repository locked", lock=self.component.repository.lock.lock_object
