@@ -241,6 +241,9 @@ Add new strings (``add``)
 
     Only source, translation and key (context) are used from the uploaded file.
 
+    The upload is rejected if the file format does not accept a new key, for
+    example when it conflicts with an existing key in a nested file.
+
     This option is available only with :ref:`component-manage_units` turned on
     and only if the user has the :ref:`"Add new string" permission <privileges>`.
 

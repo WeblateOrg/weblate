@@ -29,6 +29,7 @@ Weblate 2026.12.2
 * Cleared contact and commit addresses when removing an account, including previously removed accounts.
 * Rejected empty Fluent patterns before rendering checks or writing translation files.
 * Limited the number and size of license files inspected during component creation.
+* Validated keys in :ref:`Add new strings <upload-method>` uploads against existing nested file keys.
 * Limited :ref:`saved searches <saved-searches>` to 50 per account or project and bounded their import from user data and project backups.
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Verified ownership of Bitbucket Data Center forks before pushing :ref:`translations <code-hosting-bitbucket-data-center-pull-requests>`.

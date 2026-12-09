@@ -46,6 +46,7 @@ from weblate.formats.ttkit import (
     AppleXliffFormat,
     CatkeysFormat,
     CMPFormat,
+    ContextIdIndex,
     CSVFormat,
     CSVSimpleFormat,
     DTDFormat,
@@ -726,6 +727,101 @@ class HierarchicalContextValidationTest(SimpleTestCase):
                 "test.key.title", pending_contexts=["test.key"]
             )
         storage.validate_new_context("test.title", pending_contexts=["test.key"])
+
+    def test_batch_validator(self) -> None:
+        storage = self.get_storage(
+            JSONNestedFormat, b'{"test": {"key": "value"}, "list": ["value"]}'
+        )
+        validate = storage.get_new_context_validator(["pending.key", "test.key"])
+
+        for context in ("test.title", "list[1]", "pending.title", "new.key"):
+            validate(context)
+        for context in (
+            # Keys in the file
+            "test",
+            "test.key.title",
+            "test[0]",
+            "list.key",
+            # Pending additions
+            "pending",
+            "pending.key.title",
+            # Keys validated earlier
+            "new",
+            "new.key.title",
+            "test.title.sub",
+        ):
+            with (
+                self.subTest(context=context),
+                self.assertRaisesRegex(ValidationError, "conflicts"),
+            ):
+                validate(context)
+        # Rejected keys are not tracked
+        validate("test.key2")
+        validate("new.key2")
+
+    def test_batch_validator_uses_parsed_existing_ids(self) -> None:
+        storage = self.get_storage(JSONNestedFormat, b'{"foo.bar": "literal"}')
+        for context in ("foo", "foo.bar.baz"):
+            storage.get_new_context_validator(["foo.bar"])(context)
+
+    def test_batch_validator_keeps_nested_json_limits(self) -> None:
+        storage = self.get_storage(JSONNestedFormat, b'{"list": ["value"]}')
+        validate = storage.get_new_context_validator()
+        validate("list[1]")
+        for context in ("list[10003]", "a." * 33 + "key"):
+            with self.subTest(context=context), self.assertRaises(ValidationError):
+                validate(context)
+        # A rejected sparse key must not conflict with a later valid parent.
+        validate("other[100]")
+        with self.assertRaisesRegex(ValidationError, "empty list entries"):
+            validate("rejected[20000]")
+        validate("rejected")
+
+        empty = self.get_storage(JSONNestedFormat, b"{}")
+        validate = empty.get_new_context_validator()
+        validate("first[6000]")
+        with self.assertRaisesRegex(ValidationError, "empty list entries"):
+            validate("second[6000]")
+
+    def test_batch_validator_flat(self) -> None:
+        storage = self.get_storage(JSONFormat, b'{"test": "value"}')
+        validate = storage.get_new_context_validator()
+        validate("test.key")
+        validate("test.key.title")
+
+    def test_context_index_matches_pairwise_validation(self) -> None:
+        contexts = [
+            "a",
+            "a.b",
+            "a.b.c",
+            "a.c",
+            "a[0]",
+            "a[0].b",
+            "a[1]",
+            "b.a",
+            "b[0][1]",
+            "b[0].a",
+            "[0]",
+            "c",
+        ]
+        parts = [
+            JSONNestedFormat.parse_new_context_id(context).parts for context in contexts
+        ]
+        # Pairs of indexed keys cover consistent as well as conflicting content
+        for first in parts:
+            for second in parts:
+                index = ContextIdIndex()
+                index.add(first)
+                index.add(second)
+                for new in parts:
+                    self.assertEqual(
+                        index.has_conflict(new),
+                        any(
+                            JSONNestedFormat.is_context_conflict(new, existing)
+                            for existing in (first, second)
+                        ),
+                        (first, second, new),
+                    )
 
     def test_flat_json_keeps_dotted_keys_literal(self) -> None:
         JSONFormat.validate_context("test.key")
