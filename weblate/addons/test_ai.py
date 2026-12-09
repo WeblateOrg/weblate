@@ -15,6 +15,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
+from django.utils.translation import override
 
 from weblate.addons.ai import AIEvaluationAddon, AIEvaluationForm, effective_evaluator
 from weblate.addons.events import AddonActivityLogStatus, AddonEvent
@@ -318,10 +319,20 @@ class AIEvaluationTest(ReusableComponentTestCase):
         self.assertTrue(self.unit.check_set.filter(name="ai_style").exists())
 
     def test_output_is_escaped(self) -> None:
-        self.evaluate([{**ISSUE, "explanation": "<script>alert(1)</script>"}])
+        self.evaluate(
+            [ISSUE, {**ISSUE, "severity": "minor", "explanation": "<b>Literal</b>"}]
+        )
         check = self.unit.check_set.get(name="ai_accuracy")
-        self.assertIn("&lt;script&gt;", check.get_description())
-        self.assertNotIn("<script>", check.get_description())
+        with override("en"):
+            self.assertHTMLEqual(
+                str(check.get_description()),
+                "<strong>Major</strong><br>The meaning is reversed.<br><br>"
+                "<strong>Minor</strong><br>&lt;b&gt;Literal&lt;/b&gt;",
+            )
+            self.assertEqual(
+                check.get_plain_description(),
+                "Major: The meaning is reversed.\nMinor: <b>Literal</b>",
+            )
 
     def test_failure_preserves_existing_checks(self) -> None:
         self.evaluate()
@@ -784,16 +795,60 @@ class AIEvaluationTest(ReusableComponentTestCase):
         service = OpenAITranslation({**self.service_settings, "_project": self.project})
         _prompt, content = service.build_evaluation_request([unit])
         payload = json.loads(content)
-        self.assertEqual(payload["units"][0]["translations"], unit.get_target_plurals())
-        self.assertEqual(len(payload["units"][0]["translations"]), 3)
+        evaluated = payload["units"][0]
+        strings = evaluated["strings"]
         self.assertEqual(
-            payload["units"][0]["strings"][1]["placeholders"], {"@@PH0@@": "%d"}
+            evaluated["translations"], ["Jeden soubor", "%d soubory", "%d souborů"]
         )
-        self.assertEqual(payload["units"][0]["strings"][0]["context"], "file-count")
         self.assertEqual(
-            payload["units"][0]["strings"][0]["explanation"], "Number of files to copy"
+            [string["source"] for string in strings], ["One file", "%d files"]
         )
+        self.assertNotIn("source_placeholders", strings[0])
+        self.assertEqual(strings[1]["source_placeholders"], ["%d"])
+        self.assertNotIn("placeholders", strings[1])
+        self.assertEqual(strings[0]["context"], "file-count")
+        self.assertEqual(strings[0]["explanation"], "Number of files to copy")
+        for index, string in enumerate(strings):
+            self.assertEqual(
+                string["plural"],
+                {
+                    "form_index": index,
+                    "source_forms": 2,
+                    "target_forms": 3,
+                    "source_formula": payload["source_plural_formula"],
+                    "target_formula": payload["target_plural_formula"],
+                },
+            )
         self.assertIn("plural=", payload["target_plural_formula"])
+
+    def test_evaluation_sends_literal_html_placeholders(self) -> None:
+        source = (
+            "<strong>Other Rights</strong> — In no way are any of the following "
+            "rights affected by the license:"
+        )
+        target = "<strong>Další práva</strong> — Touto licencí nejsou dotčena následující práva:"
+        self.unit.source = source
+        service = OpenAITranslation({**self.service_settings, "_project": self.project})
+        for translation in (target, target.replace("</strong>", "")):
+            with (
+                self.subTest(translation=translation),
+                patch.object(
+                    service,
+                    "fetch_llm_translations",
+                    return_value=evaluation_response({self.unit.pk: []}),
+                ) as fetch,
+            ):
+                self.unit.target = translation
+                service.evaluate(self.unit)
+                content = fetch.call_args.args[1]
+                evaluated = json.loads(content)["units"][0]
+                self.assertEqual(evaluated["translations"], [translation])
+                self.assertEqual(evaluated["strings"][0]["source"], source)
+                self.assertEqual(
+                    evaluated["strings"][0]["source_placeholders"],
+                    ["<strong>", "</strong>"],
+                )
+                self.assertNotIn("@@PH", content)
 
     def test_scope_precedence(self) -> None:
         project_addon = AIEvaluationAddon.create(
