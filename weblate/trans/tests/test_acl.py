@@ -20,8 +20,10 @@ from django.utils import timezone
 from lxml.html import fromstring
 from social_django.models import UserSocialAuth
 
+from weblate.accounts.forms import UserManageForm
 from weblate.accounts.models import VerifiedEmail
 from weblate.auth.data import SELECTION_ALL
+from weblate.auth.forms import AdminInviteUserForm, InviteEmailForm, InviteUserForm
 from weblate.auth.models import (
     Group,
     Invitation,
@@ -35,7 +37,13 @@ from weblate.auth.models import (
 from weblate.lang.forms import LimitLanguagesField, validate_language_code
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
-from weblate.trans.forms import ProjectUserGroupForm, UserAddTeamForm
+from weblate.trans.forms import (
+    ChangesForm,
+    ProjectFilterForm,
+    ProjectUserGroupForm,
+    UserAddTeamForm,
+    UserBlockForm,
+)
 from weblate.trans.models import Change, Comment, Project, Suggestion
 from weblate.trans.tasks import (
     cleanup_user_contributions as cleanup_user_contributions_task,
@@ -45,6 +53,7 @@ from weblate.trans.tasks import (
 )
 from weblate.trans.tests.test_views import FixtureTestCase, RegistrationTestMixin
 from weblate.trans.tests.utils import enable_login_required_settings
+from weblate.utils.forms import UserField
 from weblate.utils.pii import mask_email
 from weblate.utils.state import STATE_APPROVED, STATE_EMPTY, STATE_TRANSLATED
 from weblate.utils.stats import TranslationStats
@@ -75,6 +84,96 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
     def add_acl(self) -> None:
         """Add user to ACL."""
         self.project.add_user(self.user, "Translate")
+
+    def test_email_shaped_username_does_not_capture_access_grant(self) -> None:
+        address = "alice@corp.example"
+        self.second_user.username = address
+        self.second_user.save(update_fields=["username"])
+
+        self.assertEqual(UserField().clean(address), self.second_user)
+
+        owner = User.objects.create_user("alice", address, "testpassword")
+        self.assertEqual(UserField().clean(address), owner)
+        changes_form = ChangesForm({"user": address, "exclude_user": address})
+        for field in ("user", "exclude_user"):
+            cast("UserField", changes_form.fields[field]).allow_email = True
+        self.assertTrue(changes_form.is_valid(), changes_form.errors)
+        self.assertEqual(changes_form.cleaned_data["user"], self.second_user)
+        self.assertEqual(changes_form.cleaned_data["exclude_user"], self.second_user)
+
+        project_form = ProjectFilterForm(
+            self.second_user, {"owned": address, "watched": address}
+        )
+        for field in ("owned", "watched"):
+            cast("UserField", project_form.fields[field]).allow_email = True
+        self.assertTrue(project_form.is_valid(), project_form.errors)
+        self.assertEqual(project_form.cleaned_data["owned"], self.second_user)
+        self.assertEqual(project_form.cleaned_data["watched"], self.second_user)
+
+        add_form = UserAddTeamForm({"user": address}, team=self.translate_group)
+        self.assertTrue(add_form.is_valid(), add_form.errors)
+        self.assertEqual(add_form.cleaned_data["user"], owner)
+        selected_form = UserAddTeamForm(
+            {"user": address, "user_selected": "1"}, team=self.translate_group
+        )
+        self.assertTrue(selected_form.is_valid(), selected_form.errors)
+        self.assertEqual(selected_form.cleaned_data["user"], self.second_user)
+        invite_form = InviteUserForm(
+            {
+                "user": address,
+                "group": self.translate_group.pk,
+                "user_selected": "1",
+            },
+            project=self.project,
+        )
+        self.assertTrue(invite_form.is_valid(), invite_form.errors)
+        self.assertEqual(invite_form.cleaned_data["user"], self.second_user)
+        self.assertNotIn("user", InviteEmailForm(project=self.project).fields)
+        self.assertNotIn("user", AdminInviteUserForm().fields)
+
+        manage_form = UserManageForm({"user": address})
+        self.assertTrue(manage_form.is_valid(), manage_form.errors)
+        self.assertEqual(manage_form.cleaned_data["user"], self.second_user)
+        block_form = UserBlockForm({"user": address})
+        self.assertTrue(block_form.is_valid(), block_form.errors)
+        self.assertEqual(block_form.cleaned_data["user"], self.second_user)
+        inline_form = UserAddTeamForm(
+            {"user": address, "add_user": "1"}, team=self.translate_group
+        )
+        self.assertTrue(inline_form.is_valid(), inline_form.errors)
+        self.assertEqual(inline_form.cleaned_data["user"], self.second_user)
+
+        owner.email = "other@corp.example"
+        owner.save(update_fields=["email"])
+        social = UserSocialAuth.objects.create(
+            user=owner, provider="test", uid="verified-alice"
+        )
+        verified = VerifiedEmail.objects.create(
+            social=social, email=address, is_deliverable=False
+        )
+        self.assertEqual(UserField().clean(address), self.second_user)
+        verified.is_deliverable = True
+        verified.save(update_fields=["is_deliverable"])
+        self.assertEqual(UserField().clean(address), owner)
+        secondary_form = ChangesForm({"user": address})
+        cast("UserField", secondary_form.fields["user"]).allow_email = True
+        self.assertTrue(secondary_form.is_valid(), secondary_form.errors)
+        self.assertEqual(secondary_form.cleaned_data["user"], self.second_user)
+        fallback_form = ChangesForm({"user": owner.email})
+        cast("UserField", fallback_form.fields["user"]).allow_email = True
+        self.assertTrue(fallback_form.is_valid(), fallback_form.errors)
+        self.assertEqual(fallback_form.cleaned_data["user"], owner)
+
+    def test_email_lookup_uses_ascii_case_folding(self) -> None:
+        self.second_user.email = "USER@EXAMPLE.COM"
+        self.second_user.save(update_fields=["email"])
+        self.assertEqual(UserField().clean("user@example.com"), self.second_user)
+
+        self.second_user.email = "user@domaın.example"
+        self.second_user.save(update_fields=["email"])
+
+        with self.assertRaisesMessage(ValidationError, "Could not find any such user"):
+            UserField().clean("user@domain.example")
 
     def create_sitewide_project_group(self) -> Group:
         role = Role.objects.create(name="Site-wide user manager")
@@ -301,7 +400,7 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
 
         self.assertEqual(
             list(response.context["invite_user_form"].fields),
-            ["user", "group", "limit_languages"],
+            ["user", "group", "user_selected", "limit_languages"],
         )
         self.assertEqual(
             list(response.context["invite_email_form"].fields),
@@ -983,7 +1082,18 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
                 f"limit_languages_{self.translate_group.pk}": [french.code],
             },
         )
-        self.assertTrue(email_form.is_valid(), email_form.errors)
+        self.assertFalse(email_form.is_valid())
+        self.assertIn("user", email_form.errors)
+
+        username_form = ProjectUserGroupForm(
+            self.project,
+            data={
+                "user": self.second_user.username,
+                "groups": [self.translate_group.pk],
+                f"limit_languages_{self.translate_group.pk}": [french.code],
+            },
+        )
+        self.assertTrue(username_form.is_valid(), username_form.errors)
 
     def test_group_edit_form_plain_dict_selection(self) -> None:
         form = ProjectUserGroupForm(
