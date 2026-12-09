@@ -35,6 +35,7 @@ from weblate.auth.results import PermissionResult
 from weblate.checks.models import CHECKS, get_display_checks
 from weblate.glossary.forms import TermForm
 from weblate.glossary.models import fetch_glossary_terms, get_glossary_terms
+from weblate.glossary.term_review import can_propose_term, get_glossary_matches
 from weblate.screenshots.forms import ScreenshotForm
 from weblate.trans.actions import ACTIONS_EDIT_TARGET, ACTIONS_FILE_TARGET, ActionEvents
 from weblate.trans.exceptions import (
@@ -1667,6 +1668,9 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
             "glossary": get_glossary_terms(unit, full=True),
             "glossaries": glossaries,
             "addterm_form": addterm_form,
+            "proposal_glossaries": [
+                glossary for glossary in glossaries if can_propose_term(user, glossary)
+            ],
             "last_changes": unit.change_set.prefetch().recent(skip_preload="unit"),
             "other_languages_count": max(unit.source_unit.unit_set.count() - 1, 0),
             "screenshots": (unit.source_unit.screenshots.all() | unit.screenshots.all())
@@ -2284,6 +2288,32 @@ def new_unit(request: AuthenticatedHttpRequest, path):
         raise PermissionDenied
 
     form = get_new_unit_form(translation, request.user, request.POST)
+    if translation.component.is_glossary:
+        if form.is_valid():
+            try:
+                created_unit = translation.add_unit(request, **form.save_kwargs())
+            except ValidationError as error:
+                form.add_error(None, error)
+            except WeblateLockTimeoutError:
+                form.add_error(
+                    None, gettext("The component is busy. Please try again.")
+                )
+            else:
+                messages.success(request, gettext("New string has been added."))
+                return redirect(created_unit)
+        source = form.cleaned_data.get("source")
+        return render(
+            request,
+            "glossary/term_form.html",
+            {
+                "object": translation,
+                "form": form,
+                "glossary_translation": translation,
+                "matches": get_glossary_matches(translation, source) if source else [],
+                "can_propose": can_propose_term(request.user, translation),
+            },
+            status=400,
+        )
     if not form.is_valid():
         show_form_errors(request, form)
     else:

@@ -13611,6 +13611,31 @@ class ComponentAPITest(APIBaseTest):
         self.assertEqual(duplicate.license, "MIT")
         self.assertEqual(duplicate.effective_license, "MIT")
 
+    def test_copy_curated_glossary(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            is_glossary=True, manage_units=True, glossary_term_review=True
+        )
+        for slug, overrides, expected in (
+            ("curated", {}, True),
+            ("unmoderated", {"glossary_term_review": False}, False),
+        ):
+            with self.subTest(slug=slug):
+                response = self.do_request(
+                    "api:project-components",
+                    self.project_kwargs,
+                    method="post",
+                    code=201,
+                    superuser=True,
+                    format="json",
+                    request={
+                        "name": slug,
+                        "slug": slug,
+                        "from_component": self.component.pk,
+                        **overrides,
+                    },
+                )
+                self.assertIs(response.data["glossary_term_review"], expected)
+
     def test_create_component_from_component_form_keeps_source_booleans(
         self,
     ) -> None:

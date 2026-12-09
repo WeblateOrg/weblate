@@ -7,6 +7,7 @@ Weblate 2027.1.0
 
 * Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
 * Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
+* Added optional :ref:`review of new glossary terms <glossary-term-review>` and made adding a second meaning an explicit action.
 
 .. rubric:: Improvements
 
