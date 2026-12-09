@@ -16,6 +16,7 @@ Weblate 2026.12.2
 
 .. rubric:: Security fixes
 
+* Streamed :ref:`Git exporter <git-exporter>` responses incrementally in ASGI deployments.
 * Limited :ref:`saved searches <saved-searches>` to 50 per account or project and bounded their import from user data and project backups.
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Kept :ref:`translation memory <translation-memory>` from another component when reusing an old project or category path.
