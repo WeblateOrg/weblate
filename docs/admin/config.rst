@@ -1423,13 +1423,12 @@ browser session or Weblate API token, including for Git exports, cancels
 pending removal. Changing the account's primary e-mail address also counts
 as activity and cancels pending removal.
 
-While the policy is enabled, Weblate records activity at most once per hour
-per account. Before scheduling or removing an account that appears stale,
-Weblate also checks the account's most recent recorded change. This can count
-activity from when the policy was disabled. Authenticated read-only API
-requests count as activity while the policy is enabled. Earlier browsing and
-read-only API requests may have left no activity record. Accounts with no
-recent activity on record can receive a warning on the first check.
+Weblate records authenticated account use at most once per hour per account,
+including read-only browser and API requests, even when this policy is disabled.
+Before scheduling or removing an account that appears stale, Weblate also checks
+the account's most recent recorded change. Browsing and read-only API requests
+before activity recording was enabled may have left no activity record. Accounts
+with no recent activity on record can receive a warning on the first check.
 
 Disabling the policy clears pending removals at the next check.
 :setting:`AUDITLOG_EXPIRY` controls how long removal audit entries are retained.
