@@ -1039,6 +1039,16 @@ real_patterns = [
         weblate.trans.views.edit.zen_unit,
         name="zen_unit",
     ),
+    path(
+        "glossary/propose/<object_path:path>/",
+        weblate.glossary.views.propose_term,
+        name="glossary-propose-term",
+    ),
+    path(
+        "glossary/review/<object_path:path>/",
+        weblate.glossary.views.review_terms,
+        name="glossary-review-terms",
+    ),
     # Glossary add
     path(
         "js/glossary/<int:unit_id>/",

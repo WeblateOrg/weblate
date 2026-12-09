@@ -28,6 +28,7 @@ from weblate.auth.models import Group, Role
 from weblate.checks.glossary import GlossaryCheck
 from weblate.formats.ttkit import TBXFormat, TBXUnit
 from weblate.glossary.models import (
+    GlossaryTermProposal,
     fetch_glossary_terms,
     get_glossary_terms,
     get_glossary_tsv,
@@ -48,8 +49,15 @@ from weblate.trans.alerts.config import (
     RestrictedGlossary,
 )
 from weblate.trans.alerts.registry import update_alerts
+from weblate.trans.backups import ProjectBackup
 from weblate.trans.forms import ContextForm, UnitFlagsForm
-from weblate.trans.models import PendingUnitChange, Project, Unit, WorkflowSetting
+from weblate.trans.models import (
+    Component,
+    PendingUnitChange,
+    Project,
+    Unit,
+    WorkflowSetting,
+)
 from weblate.trans.tasks import component_after_save
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.trans.tests.utils import get_test_file
@@ -1206,10 +1214,17 @@ class GlossaryTest(ReusableViewTestCase):
 
         # Flags of the existing source string can not be changed
         url = reverse("new-unit", kwargs={"path": self.glossary.get_url_path()})
-        params = {"context": "context", "source_0": "source", "target_0": "překlad"}
+        params = {
+            "context": "context",
+            "source_0": "source",
+            "target_0": "překlad",
+            "existing_glossary_source": source.pk,
+        }
         response = self.client.post(url, {**params, "read_only": "1"}, follow=True)
         self.assertContains(
-            response, "You do not have permission to edit string flags."
+            response,
+            "You do not have permission to edit string flags.",
+            status_code=400,
         )
         self.assertFalse(self.glossary.unit_set.filter(source="source").exists())
 
@@ -1229,7 +1244,12 @@ class GlossaryTest(ReusableViewTestCase):
         # the explanation belongs to the added translation
         self.make_manager()
         self.user.clear_permissions_cache()
-        self.do_add_unit(language="it", read_only=1, explanation="Italian explanation")
+        self.do_add_unit(
+            language="it",
+            read_only=1,
+            explanation="Italian explanation",
+            existing_glossary_source=source.pk,
+        )
         source.refresh_from_db()
         self.assertEqual(source.extra_flags, "read-only")
         self.assertEqual(source.explanation, "Source explanation")
@@ -1246,7 +1266,7 @@ class GlossaryTest(ReusableViewTestCase):
         )
         german = source.unit_set.get(translation__language__code="de")
         self.make_manager()
-        self.do_add_unit(language="it", read_only=1)
+        self.do_add_unit(language="it", read_only=1, existing_glossary_source=source.pk)
         source.refresh_from_db()
         self.assertEqual(source.extra_flags, "read-only")
         for unit in (source, german):
@@ -1339,13 +1359,190 @@ class GlossaryTest(ReusableViewTestCase):
         # Add unit to other translation
         self.do_add_unit(language="it")
         # Add terminology to translation where unit does not exist
-        self.do_add_unit(terminology=1)
+        source = self.glossary_component.source_translation.unit_set.get(
+            source="source"
+        )
+        self.do_add_unit(terminology=1, existing_glossary_source=source.pk)
         # Should be added to all languages
         self.assertEqual(Unit.objects.count(), start + 4)
 
     def test_add_duplicate(self) -> None:
         self.do_add_unit()
-        self.do_add_unit()
+        self.do_add_unit(expected_status=403)
+        self.do_add_unit(context="other", expected_status=400)
+        self.do_add_unit(
+            context="other", glossary_meaning=1, explanation="Different meaning"
+        )
+        sources = self.glossary_component.source_translation.unit_set.filter(
+            source="source"
+        )
+        self.assertEqual(
+            set(sources.values_list("context", flat=True)), {"context", "other"}
+        )
+
+    def test_curated_term_proposal_with_translation(self) -> None:
+        component = self.glossary_component
+        Component.objects.filter(pk=component.pk).update(glossary_term_review=True)
+        origin = component.source_translation
+        source = "Proposed term"
+        units = component.source_translation.unit_set.filter(source=source)
+        self.do_add_unit(source_0=source, expected_status=400)
+        self.assertFalse(units.exists())
+        propose_url = reverse(
+            "glossary-propose-term", kwargs={"path": self.glossary.get_url_path()}
+        )
+        review_url = reverse(
+            "glossary-review-terms", kwargs={"path": origin.get_url_path()}
+        )
+        payload = {
+            "source": source,
+            "context": "",
+            "explanation": "A definition",
+            "target": "Navržený výraz",
+        }
+        self.assertEqual(self.client.get(propose_url).status_code, 200)
+        for expected in (302, 200):
+            self.assertEqual(
+                self.client.post(propose_url, payload).status_code, expected
+            )
+        proposal = GlossaryTermProposal.objects.get(component=component, source=source)
+        self.assertFalse(units.exists())
+        self.assertEqual(
+            self.client.post(
+                review_url, {"proposal": proposal.pk, "action": "approve"}
+            ).status_code,
+            403,
+        )
+
+        reviewer = self.anotheruser
+        reviewer.groups.add(Group.objects.get(name="Managers"))
+        self.project.add_user(reviewer, "Administration")
+        self.client.force_login(reviewer)
+        response = self.client.post(
+            review_url, {"proposal": proposal.pk, "action": "approve"}, follow=True
+        )
+        self.assertContains(response, "Glossary term approved.")
+        term = units.get()
+        self.assertEqual(term.explanation, "A definition")
+        creation = term.change_set.get(action=ActionEvents.NEW_UNIT)
+        self.assertEqual((creation.user, creation.author), (reviewer, self.user))
+        self.assertEqual(
+            set(term.unit_set.values_list("translation_id", flat=True)),
+            set(component.translation_set.values_list("pk", flat=True)),
+        )
+        suggestion = self.glossary.unit_set.get(source_unit=term).suggestion_set.get()
+        self.assertEqual(
+            (suggestion.user, suggestion.target), (self.user, payload["target"])
+        )
+        self.assertFalse(GlossaryTermProposal.objects.filter(pk=proposal.pk).exists())
+
+    def test_curated_glossary_api(self) -> None:
+        component = self.glossary_component
+        url = reverse(
+            "api:component-detail",
+            kwargs={"project__slug": self.project.slug, "slug": component.api_slug},
+        )
+        payload = {"glossary_term_review": True}
+        response = self.client.patch(url, payload, content_type="application/json")
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Component.objects.get(pk=component.pk).glossary_term_review)
+
+        contributor = self.user
+        reviewer = self.anotheruser
+        reviewer.groups.add(Group.objects.get(name="Managers"))
+        self.project.add_user(reviewer, "Administration")
+        self.client.force_login(reviewer)
+        response = self.client.patch(url, payload, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIs(response.json()["glossary_term_review"], True)
+
+        self.client.force_login(contributor)
+        units_url = reverse(
+            "api:translation-units",
+            kwargs={
+                "language__code": self.glossary.language.code,
+                "component__slug": component.api_slug,
+                "component__project__slug": self.project.slug,
+            },
+        )
+        entry = {"source": ["New API term"], "target": ["Výraz"]}
+        response = self.client.post(units_url, entry, content_type="application/json")
+        self.assertContains(
+            response, "Propose this source term for review", status_code=400
+        )
+        self.assertFalse(
+            component.source_translation.unit_set.filter(
+                source=entry["source"][0]
+            ).exists()
+        )
+
+        other = component.translation_set.get(language__code="de")
+        entry["source"] = ["Known to another glossary language"]
+        other.add_unit(None, "", entry["source"][0], "Ausdruck", author=reviewer)
+        response = self.client.post(units_url, entry, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            self.glossary.unit_set.get(source=entry["source"][0]).target,
+            entry["target"][0],
+        )
+
+    def test_curated_glossary_add_upload_requires_source_permission(self) -> None:
+        component = self.glossary_component
+        Component.objects.filter(pk=component.pk).update(glossary_term_review=True)
+        content = b"""<martif type="TBX"><text><body><termEntry id="new-source">
+<langSet xml:lang="en"><tig><term>New source</term></tig></langSet>
+<langSet xml:lang="cs"><tig><term>New target</term></tig></langSet>
+</termEntry></body></text></martif>"""
+        url = reverse("upload", kwargs={"path": self.glossary.get_url_path()})
+        with BytesIO(content) as handle:
+            handle.name = "new-source.tbx"
+            response = self.client.post(
+                url, {"file": handle, "method": "add"}, follow=True
+            )
+        self.assertContains(response, "Propose this source term for review")
+        self.assertFalse(
+            component.source_translation.unit_set.filter(source="New source").exists()
+        )
+
+    def test_backup_curated_glossary(self) -> None:
+        component = self.glossary_component
+        Component.objects.filter(pk=component.pk).update(glossary_term_review=True)
+        origin = component.source_translation
+        source = "Term awaiting review"
+        proposal = GlossaryTermProposal.objects.create(
+            component=component,
+            user=self.user,
+            target_translation=self.glossary,
+            source=source,
+            target="Navržený výraz",
+            id_hash=origin.get_new_unit_id_hash(source, ""),
+        )
+
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+        restore = ProjectBackup(backup.filename)
+        restore.validate()
+        project = restore.restore(
+            project_name="Restored curated glossary",
+            project_slug="restored-curated-glossary",
+            user=self.user,
+        )
+
+        restored = project.component_set.get(slug=component.slug)
+        self.assertTrue(restored.glossary_term_review)
+        self.assertFalse(
+            project.component_set.get(slug=self.component.slug).glossary_term_review
+        )
+        restored_proposal = GlossaryTermProposal.objects.get(component=restored)
+        self.assertEqual(restored_proposal.user, proposal.user)
+        self.assertEqual(restored_proposal.target, proposal.target)
+        self.assertEqual(
+            restored_proposal.target_translation,
+            restored.translation_set.get(language=self.glossary.language),
+        )
+        self.assertFalse(
+            restored.source_translation.unit_set.filter(source=source).exists()
+        )
 
     def test_managed_tbx_remove_duplicate_terms_operation(self) -> None:
         self.make_manager()

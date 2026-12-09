@@ -196,6 +196,8 @@ class NewUnitParams(TypedDict):
     explanation: NotRequired[str]
     state: NotRequired[int | None]
     skip_existing: NotRequired[bool]
+    glossary_meaning: NotRequired[bool]
+    existing_glossary_source: NotRequired[int | None]
 
 
 class ActiveChangeGroup(TypedDict):
@@ -3450,6 +3452,8 @@ class Translation(
         state: StringState | None = None,
         author: User | None = None,
         validate_length: bool = True,
+        glossary_meaning: bool | None = None,
+        existing_glossary_source: int | None = None,
     ) -> Unit | None: ...
     @overload
     def add_unit(
@@ -3468,6 +3472,8 @@ class Translation(
         state: StringState | None = None,
         author: User,
         validate_length: bool = True,
+        glossary_meaning: bool | None = None,
+        existing_glossary_source: int | None = None,
     ) -> Unit | None: ...
     def add_unit(  # ruff: ignore[too-many-arguments]
         self,
@@ -3485,11 +3491,15 @@ class Translation(
         state: StringState | None = None,
         author: User | None = None,
         validate_length: bool = True,
+        glossary_meaning: bool | None = None,
+        existing_glossary_source: int | None = None,
     ) -> Unit | None:
         if validate_length:
             self.validate_new_unit_text_length(context, source, target, explanation)
         # After-commit add-on work can take the repository lock.
         with transaction.atomic(), self.component.lock:
+            if self.component.is_glossary:
+                self.component.lock.acquire_transaction()
             try:
                 return self._add_unit_locked(
                     request,
@@ -3505,6 +3515,8 @@ class Translation(
                     state=state,
                     author=author,
                     validate_length=validate_length,
+                    glossary_meaning=glossary_meaning,
+                    existing_glossary_source=existing_glossary_source,
                 )
             except TranslationTextTooLongError:
                 # The rolled back source unit can be cached already
@@ -3528,6 +3540,8 @@ class Translation(
         state: StringState | None = None,
         author: User | None = None,
         validate_length: bool = True,
+        glossary_meaning: bool | None = None,
+        existing_glossary_source: int | None = None,
     ) -> Unit | None:
         if isinstance(source, list):
             source = join_plural(source)
@@ -3619,6 +3633,35 @@ class Translation(
                 suffix += 1
                 context = f"{base}{suffix}"
 
+        id_hash = self.get_new_unit_id_hash(source, context)
+        if component.is_glossary:
+            source_units = component.source_translation.unit_set
+            if glossary_meaning is not None:
+                from weblate.glossary.term_review import validate_glossary_addition  # ruff: ignore[import-outside-top-level]
+
+                validate_glossary_addition(
+                    self,
+                    source,
+                    context,
+                    explanation,
+                    another_meaning=glossary_meaning,
+                    existing_source=existing_glossary_source,
+                )
+            if (
+                request is not None
+                and component.glossary_term_review
+                and not user.has_perm(
+                    "glossary.terminology", component.source_translation
+                )
+                and (
+                    self.is_source or not source_units.filter(id_hash=id_hash).exists()
+                )
+            ):
+                raise ValidationError(
+                    gettext("Propose this source term for review before adding it."),
+                    code="glossary_review_required",
+                )
+
         if not is_batch_update:
             self._validate_new_unit_context(context)
             self._validate_new_unit_duplicate(
@@ -3654,9 +3697,6 @@ class Translation(
                 current_target = join_plural(current_target)
             else:
                 has_translation = bool(current_target)
-            id_hash = component.file_format_cls.get_unit_class(
-                component.file_format_params
-            ).calculate_id_hash(has_template, source, context)
             # When adding to a target the source string can already exist
             unit = None
             if (skip_existing or not self.is_source) and is_source:
@@ -3794,7 +3834,10 @@ class Translation(
                         )
                         if pending:
                             PendingUnitChange.store_unit_change(
-                                unit=unit, author=user, user=user, add_unit=True
+                                unit=unit,
+                                author=author or user,
+                                user=user,
+                                add_unit=True,
                             )
                         changes.append(
                             unit.generate_change(
@@ -4031,6 +4074,12 @@ class Translation(
                     extra_paths=(component.full_path,),
                 )
             ) from error
+
+    def get_new_unit_id_hash(self, source: str, context: str) -> int:
+        component = self.component
+        return component.file_format_cls.get_unit_class(
+            component.file_format_params
+        ).calculate_id_hash(component.has_template(), source, context)
 
     def _get_new_unit_duplicate_filters(
         self, source: list[str], *, prefix: str = ""

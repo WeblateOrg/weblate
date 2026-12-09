@@ -867,6 +867,13 @@
                        data-bs-toggle="modal"
                        data-bs-target="#add-glossary-form">{% icon "plus-circle.svg" %} {% translate "Add term to glossary" %}</a>
                   {% endif %}
+                  {% for glossary in proposal_glossaries %}
+                    <a class="btn btn-link green"
+                       href="{% url 'glossary-propose-term' path=glossary.get_url_path %}?unit={{ unit.pk }}">
+                      {% translate "Propose a glossary term" %}
+                      {% include "snippets/glossary-badge.html" with glossary=glossary %}
+                    </a>
+                  {% endfor %}
                   {% if glossaries %}
                     {% for glossary in glossaries %}
                       <a class="btn btn-link green"
@@ -1349,17 +1356,24 @@
           class="add-dict-inline double-submission">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ this_unit_url }}" />
-      <div class="modal fade" tabindex="-1" role="dialog" id="add-glossary-form">
+      <div class="modal fade"
+           tabindex="-1"
+           role="dialog"
+           aria-labelledby="add-glossary-label"
+           id="add-glossary-form">
         <div class="modal-dialog" role="document">
           <div class="modal-content">
             <div class="modal-header">
-              <h4 class="modal-title">{% translate "Add term to glossary" %}</h4>
+              <h4 class="modal-title" id="add-glossary-label">{% translate "Add term to glossary" %}</h4>
               <button type="button"
                       class="btn-close"
                       data-bs-dismiss="modal"
                       aria-label="{% translate "Close"|force_escape %}"></button>
             </div>
-            <div class="modal-body">{{ addterm_form|crispy }}</div>
+            <div class="modal-body">
+              {{ addterm_form|crispy }}
+              <div id="glossary-add-feedback" tabindex="-1" aria-live="polite"></div>
+            </div>
             <div class="modal-footer">
               <input type="submit"
                      class="btn btn-primary"

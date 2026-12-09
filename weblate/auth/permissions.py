@@ -1044,6 +1044,14 @@ def check_unit_add(
         return Denied(gettext("The file format does not support this."))
 
     if component.is_glossary:
+        if (
+            component.glossary_term_review
+            and translation.is_source
+            and not user.has_perm("glossary.terminology", translation)
+        ):
+            return Denied(
+                gettext("Propose this source term for review before adding it.")
+            )
         permission = "glossary.add"
 
     return check_can_edit(user, permission, translation)

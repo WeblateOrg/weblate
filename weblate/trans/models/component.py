@@ -636,6 +636,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         "suggestion_autoaccept",
         "new_lang",
         "manage_units",
+        "glossary_term_review",
         "allow_translation_propagation",
         "contribute_project_tm",
         "check_flags",
@@ -1208,6 +1209,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
         db_index=True,
         help_text=gettext_lazy(
             "Glossaries are different from regular translations but help keep track of and share consistent terminology."
+        ),
+    )
+    glossary_term_review = models.BooleanField(
+        verbose_name=gettext_lazy("Review new source terms"),
+        default=False,
+        help_text=gettext_lazy(
+            "Require review of new source terms proposed by glossary contributors."
         ),
     )
     glossary_color = models.CharField(

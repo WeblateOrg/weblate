@@ -1,0 +1,36 @@
+{% load i18n %}
+
+{% if details %}<p class="text-danger">{{ details }}</p>{% endif %}
+{% if matches %}
+  <h5>{% translate "Existing glossary terms" %}</h5>
+  <ul>
+    {% for match in matches %}
+      <li>
+        <a href="{{ match.source.get_absolute_url }}">{{ match.source.source }}
+          {% if match.source.context %}({{ match.source.context }}){% endif %}
+        </a>
+        {% if match.source.explanation %}
+          <p>{{ match.source.explanation }}</p>
+        {% elif match.translation.explanation %}
+          <p>{{ match.translation.explanation }}</p>
+        {% endif %}
+        {% if match.translation and not glossary_translation.is_source %}
+          <a href="{{ match.translation.get_absolute_url }}">{% translate "Open translation" %}</a>
+        {% elif not propose and not glossary_translation.is_source and not glossary_translation.component.has_template %}
+          <button type="submit"
+                  name="existing_glossary_source"
+                  value="{{ match.source.pk }}"
+                  class="btn btn-link">{% translate "Add translation for this term" %}</button>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  <p>{% translate "To add another meaning, enter a different context and explain what the term means." %}</p>
+  <button type="submit"
+          class="btn btn-outline-primary"
+          name="glossary_meaning"
+          value="1">{% translate "Add another meaning" %}</button>
+{% endif %}
+{% if can_propose %}
+  <a href="{% url 'glossary-propose-term' path=glossary_translation.get_url_path %}">{% translate "Propose a glossary term" %}</a>
+{% endif %}

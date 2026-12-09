@@ -5,6 +5,8 @@ Weblate 2026.12.2
 
 .. rubric:: New features
 
+* Added optional :ref:`review of new glossary terms <glossary-term-review>` and made adding a second meaning an explicit action.
+
 .. rubric:: Improvements
 
 * Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
