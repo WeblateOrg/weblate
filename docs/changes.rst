@@ -90,6 +90,7 @@ Weblate 2026.12.2
 * Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
+* Fixed false :ref:`Unsafe HTML warnings <check-safe-html>` for character references such as ``&copy;``.
 
 .. rubric:: Compatibility
 
