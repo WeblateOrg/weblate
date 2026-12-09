@@ -2748,6 +2748,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         ):
             attrs["repo"] = instance.repo = repo
             attrs["branch"] = instance.branch = ""
+            attrs["push"] = instance.push = ""
+            attrs["push_branch"] = instance.push_branch = ""
 
     def validate_enforced_checks(self, value):
         if not isinstance(value, list):
@@ -2784,6 +2786,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         if linked_component is not None:
             can_view_repository = (
                 can_view_repository
+                and linked_component.linked_component_id is None
                 and user.can_access_component(linked_component)
                 and user.has_perm("vcs.view", linked_component)
             )

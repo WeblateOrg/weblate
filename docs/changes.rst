@@ -83,6 +83,7 @@ Weblate 2026.12.2
 
 * Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations.
 * Prevented concurrent :ref:`category <category>` moves from creating a parent cycle.
+* Rejected chained :ref:`repository links <component-links>` and blocked repository operations on existing chains.
 
 .. rubric:: Bug fixes
 
@@ -91,6 +92,7 @@ Weblate 2026.12.2
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
 * Fixed false :ref:`Unsafe HTML warnings <check-safe-html>` for character references such as ``&copy;``.
+* Fixed false placeholder findings in :ref:`AI quality evaluation <addon-weblate.ai.quality>` and made finding severities easier to scan.
 
 .. rubric:: Compatibility
 
