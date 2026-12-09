@@ -3661,7 +3661,15 @@ class Translation(
             unit = None
             if (skip_existing or not self.is_source) and is_source:
                 try:
-                    unit = component.get_source(id_hash)
+                    if component.is_glossary and not skip_existing:
+                        # Lock the shared source like the Tools menu does, so
+                        # the flags checked below are the committed ones
+                        unit = translation.unit_set.select_for_update().get(
+                            id_hash=id_hash
+                        )
+                        component._sources[id_hash] = unit  # ruff: ignore[private-member-access]
+                    else:
+                        unit = component.get_source(id_hash)
                 except Unit.DoesNotExist:
                     pass
                 else:
