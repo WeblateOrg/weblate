@@ -66,6 +66,7 @@ Weblate 2026.12.2
 * Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects.
 
 * Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
+* Kept generated private commit e-mail addresses valid for Turkish account names when using :setting:`PRIVATE_COMMIT_EMAIL_TEMPLATE`.
 
 * Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
 * Bounded translation growth caused by automatic fixups.
