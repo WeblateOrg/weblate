@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from importlib import import_module
 from typing import TYPE_CHECKING, cast
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 from urllib.parse import urlencode
 
 from django.apps import apps
@@ -50,6 +50,7 @@ from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.trans.tests.utils import create_test_billing
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.lock import AdvisoryLock, WeblateLockTimeoutError
+from weblate.utils.regex import RegexCompileLimitError
 from weblate.utils.render import (
     validate_render_addon,
     validate_render_commit,
@@ -2456,6 +2457,34 @@ class SettingsTest(ReusableViewTestCase):
             form_init_index,
             "Component row should be locked before the bound settings form is created",
         )
+
+    def test_component_settings_report_filemask_compile_failure(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        component = self.create_json_mono(project=self.project, name="JSON")
+        url = reverse("settings", kwargs={"path": component.get_url_path()})
+        response = self.client.get(url)
+        data = get_form_data(response.context["form"].initial)
+        data["name"] = "New name"
+
+        with patch.object(
+            Component,
+            "filemask_re",
+            new_callable=PropertyMock,
+            side_effect=RegexCompileLimitError("Worker exited at startup"),
+        ) as filemask_re:
+            response = self.client.post(url, data)
+
+        filemask_re.assert_called_once()
+        message = "Could not validate the file mask against the base file."
+        self.assertContains(response, message)
+        self.assertEqual(response.context["form"].non_field_errors(), [message])
+        component.refresh_from_db()
+        self.assertEqual(component.name, "JSON")
+
+        response = self.client.post(url, data)
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        component.refresh_from_db()
+        self.assertEqual(component.name, "New name")
 
     def test_rejected_component_settings_restore_checkout_remote(self) -> None:
         self.project.add_user(self.user, "Administration")

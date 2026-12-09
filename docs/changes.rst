@@ -94,6 +94,7 @@ Weblate 2026.12.2
 .. rubric:: Bug fixes
 
 * Fixed :ref:`repository pulls <repository-maintenance>` that skipped translation updates in linked components.
+* Fixed a server error when the regular expression worker fails during a component settings save, and added a warning for incorrect Python helper configuration under :ref:`uWSGI <uwsgi>`.
 * Allowed crawlers to fetch paginated sitemaps and static assets, and exempted Engage page visits from :ref:`bot protection <bot-protection>`.
 * Increased the HTTP timeout for :ref:`project website <project-web>` and :ref:`repository browser <component-repoweb>` checks to ten seconds and delayed alerts for timeouts until failures persist for three days.
 * Extended :ref:`repository recovery <manage-vcs-reset-reapply>` to local checkouts with only Weblate's recreated Git metadata.
