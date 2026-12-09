@@ -575,6 +575,20 @@ if SOCIAL_AUTH_FEDORA_OIDC_KEY:
 
     AUTHENTICATION_BACKENDS += ("social_core.backends.fedora.FedoraOpenIdConnect",)
 
+# openSUSE OpenID Connect
+SOCIAL_AUTH_OPENSUSE_OIDC_KEY = get_env_str("WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_KEY")
+if SOCIAL_AUTH_OPENSUSE_OIDC_KEY:
+    SOCIAL_AUTH_OPENSUSE_OIDC_SECRET = get_env_str(
+        "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET", required=True
+    )
+    SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT = get_env_str(
+        "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT", required=True
+    )
+    SOCIAL_AUTH_OPENSUSE_OIDC_TITLE = get_env_str(
+        "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_TITLE"
+    )
+    AUTHENTICATION_BACKENDS += ("social_core.backends.suse.OpenSUSEOpenIdConnect",)
+
 # Linux distros
 if get_env_str("WEBLATE_SOCIAL_AUTH_FEDORA"):
     AUTHENTICATION_BACKENDS += ("social_core.backends.fedora.FedoraOpenId",)
