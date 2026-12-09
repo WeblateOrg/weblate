@@ -25,6 +25,7 @@ from django.db.models import (
     Case,
     Count,
     Exists,
+    F,
     Min,
     OuterRef,
     Q,
@@ -123,7 +124,6 @@ from weblate.vcs.permissions import (
 )
 from weblate.wladmin.views import MENU
 from weblate.workspaces.models import (
-    WORKSPACE_NAME_LENGTH,
     WORKSPACE_OWNERS_GROUP,
     Workspace,
 )
@@ -657,15 +657,19 @@ def _workspace_picker_context(request, workspaces: WorkspaceQuerySet):
         .order_by()
         .values("defining_workspace_id")
     )
-    candidates = workspaces.only("name").order_by(
-        Case(When(pk__in=owned, then=Value(0)), default=Value(1)),
-        "name",
-        "pk",
+    candidates = (
+        workspaces.with_display_names()
+        .only("name")
+        .order_by(
+            Case(When(pk__in=owned, then=Value(0)), default=Value(1)),
+            F("_display_name"),
+            "pk",
+        )
     )
     query = request.GET.get("q", "").strip()
     if query:
         candidates = candidates.filter(
-            Q(name__icontains=query) | Q(pk__icontains=query)
+            Q(_display_name__icontains=query) | Q(pk__icontains=query)
         )
     return {
         "workspace_page": Paginator(candidates, LIST_PAGE_SIZE).get_page(
@@ -1082,7 +1086,9 @@ def _recover_update(
 
     workspaces = {
         str(workspace.pk): workspace
-        for workspace in _installation_workspaces(request.user).order_by("name", "pk")
+        for workspace in _installation_workspaces(request.user)
+        .with_display_names()
+        .order_by_display_name()
     }
     if not workspaces or not configs:
         messages.error(
@@ -1405,7 +1411,7 @@ def _can_create_migration_workspaces(user: User) -> bool:
 def _move_projects_to_new_workspace(
     request: AuthenticatedHttpRequest,
     projects: Iterable[Project],
-    name: str,
+    name: str | None,
     *,
     delegate_ownership: bool,
 ) -> Workspace:
@@ -1429,7 +1435,9 @@ def _move_projects_to_new_workspace(
                 raise ValidationError(
                     gettext("The project selection changed. Select the projects again.")
                 )
-            workspace = Workspace.objects.create(name=name)
+            workspace = Workspace.objects.create(
+                name=name or "", name_managed=name is None
+            )
             workspace.add_owner(user, request)
             user.clear_permissions_cache()
             for project in locked:
@@ -1473,8 +1481,9 @@ def github_site_migration(request, host):
         workspace__isnull=True
     ).order_by("name", "pk")
     workspaces = (
-        Workspace.objects.only("name")
-        .order_by("name", "pk")
+        Workspace.objects.with_display_names()
+        .only("name")
+        .order_by_display_name()
         .annotate(
             has_connection=Exists(
                 GitHubInstallation.objects.filter(
@@ -1489,7 +1498,7 @@ def github_site_migration(request, host):
     if query:
         projects = projects.filter(Q(name__icontains=query) | Q(slug__icontains=query))
         workspaces = workspaces.filter(
-            Q(name__icontains=query) | Q(pk__icontains=query)
+            Q(_display_name__icontains=query) | Q(pk__icontains=query)
         )
     project_page = Paginator(projects, LIST_PAGE_SIZE).get_page(
         request.GET.get("projects_page")
@@ -1506,10 +1515,7 @@ def github_site_migration(request, host):
             selected = [project for project in project_page if str(project.pk) in ids]
             separate = move_form.cleaned_data["destination"] == "separate"
             groups = (
-                [
-                    ([project], project.name[:WORKSPACE_NAME_LENGTH])
-                    for project in selected
-                ]
+                [([project], project.name) for project in selected]
                 if separate
                 else [(selected, move_form.cleaned_data["name"])]
             )
@@ -1519,7 +1525,7 @@ def github_site_migration(request, host):
                     destination = _move_projects_to_new_workspace(
                         request,
                         group,
-                        name,
+                        None if separate else name,
                         delegate_ownership=separate,
                     )
                 except (
@@ -1545,8 +1551,10 @@ def github_site_migration(request, host):
             return redirect(next_url)
 
     destination_ids = request.session.pop("github_migration_workspaces", [])
-    destinations = Workspace.objects.filter(pk__in=destination_ids).order_by(
-        "name", "pk"
+    destinations = (
+        Workspace.objects.with_display_names()
+        .filter(pk__in=destination_ids)
+        .order_by_display_name()
     )
     unconnected_page = Paginator(
         workspaces.filter(has_connection=False), LIST_PAGE_SIZE

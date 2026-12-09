@@ -19,9 +19,10 @@ from django.urls import reverse
 from lxml import html
 
 from weblate.auth.admin import WeblateGroupAdmin
+from weblate.auth.audit import team_state
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
-from weblate.auth.models import Group, User, get_anonymous
-from weblate.billing.models import Billing, BillingQuerySet
+from weblate.auth.models import Group, Role, User, get_anonymous
+from weblate.billing.models import Billing, BillingQuerySet, Plan
 from weblate.lang.models import Language
 from weblate.machinery.models import MachineryInstallation
 from weblate.memory.models import Memory, MemoryScope
@@ -96,6 +97,12 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertIsInstance(first.metric_id, int)
         self.assertNotEqual(first.pk, first.metric_id)
 
+    def test_workspace_name_defaults_to_automatic_unless_supplied(self) -> None:
+        self.assertTrue(Workspace.objects.create().name_managed)
+        self.assertFalse(
+            Workspace.objects.create(name="Explicit workspace").name_managed
+        )
+
     def test_billing_or_none_without_billing_relation(self) -> None:
         workspace = Workspace.objects.create(name="Unbilled workspace")
 
@@ -147,6 +154,127 @@ class WorkspaceViewTest(BaseTestCase):
 
         self.assertContains(response, assigned.name)
         self.assertNotContains(response, unassigned.name, status_code=200)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_single_public_libre_project_names_workspace(self) -> None:
+        billing = Billing.objects.create(
+            plan=Plan.objects.create(
+                name="Libre", slug="libre", change_access_control=False
+            )
+        )
+        workspace = billing.workspace
+        project = self.create_project(
+            workspace, name="Libre example", slug="libre-example"
+        )
+        for url in (workspace.get_absolute_url(), project.get_absolute_url()):
+            response = self.client.get(url)
+            self.assertContains(
+                response, f'href="{workspace.get_absolute_url()}">{project.name}</a>'
+            )
+        self.assertEqual(str(workspace), str(workspace.pk))
+
+        owner = create_test_user()
+        workspace.add_owner(owner)
+        self.client.force_login(owner)
+        response = self.client.get(reverse("workspaces"), {"q": project.name})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            html.fromstring(response.content).xpath(
+                'normalize-space(//th[@class="object-link"]/a[@href=$url])',
+                url=workspace.get_absolute_url(),
+            ),
+            project.name,
+        )
+
+    def test_workspace_name_stays_opaque_for_a_restricted_project(self) -> None:
+        reader = create_test_user()
+        creator = create_another_user()
+        self.client.force_login(creator)
+        for access in (Project.ACCESS_PRIVATE, Project.ACCESS_CUSTOM):
+            with self.subTest(access=access):
+                workspace = Workspace.objects.create(name_managed=True)
+                workspace.add_owner(reader)
+                creator.groups.add(
+                    workspace.defined_groups.get(name=WORKSPACE_PROJECT_CREATORS_GROUP)
+                )
+                project = self.create_project(
+                    workspace,
+                    name=f"Restricted name {access}",
+                    slug=f"restricted-name-{access}",
+                    access_control=access,
+                )
+                team = Group.objects.create(
+                    name="Project readers", defining_project=project
+                )
+                team.projects.add(project)
+                team.roles.add(Role.objects.get(name="Administration"))
+                reader.groups.add(team)
+                response = self.client.get(workspace.get_absolute_url())
+                self.assertContains(response, str(workspace.pk))
+                self.assertNotContains(response, project.name)
+                response = self.client.get(reverse("workspaces"), {"q": project.name})
+                self.assertEqual(list(response.context["object_list"]), [])
+
+                self.client.force_login(reader)
+                response = self.client.get(workspace.get_absolute_url())
+                self.assertContains(response, project.name)
+                self.assertEqual(response.context["title"], str(workspace.pk))
+                response = self.client.get(reverse("workspaces"), {"q": project.name})
+                self.assertEqual(list(response.context["object_list"]), [])
+                self.client.force_login(creator)
+
+    def test_automatic_workspace_label_tracks_project_changes(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        destination = Workspace.objects.create(name_managed=True)
+        project = self.create_project(
+            workspace, name="Original project", slug="original"
+        )
+        self.assertEqual(workspace.get_display_name(), project.name)
+        with acting_user_context(get_test_actor(self)):
+            project.name = "Renamed project"
+            project.save(update_fields=["name"])
+            self.assertEqual(workspace.get_display_name(), project.name)
+            project.access_control = Project.ACCESS_PROTECTED
+            project.save(update_fields=["access_control"])
+            self.assertEqual(workspace.get_display_name(), str(workspace.pk))
+            project.access_control = Project.ACCESS_PRIVATE
+            project.save(update_fields=["access_control"])
+            self.assertEqual(workspace.get_display_name(), str(workspace.pk))
+            audit_state = team_state(workspace.get_owners_group()) or {}
+            self.assertEqual(audit_state.get("workspace_name"), str(workspace.pk))
+            sibling = self.create_project(
+                workspace, name="Public project", slug="public"
+            )
+            self.assertEqual(workspace.get_display_name(), str(workspace.pk))
+            sibling.workspace = destination
+            sibling.save(update_fields=["workspace"])
+            self.assertEqual(destination.get_display_name(), sibling.name)
+            move = sibling.change_set.get(action=ActionEvents.MOVE_PROJECT)
+            self.assertEqual(move.details["workspace_name"], str(destination.pk))
+            self.assertEqual(move.details["old_workspace_name"], str(workspace.pk))
+            sibling.delete()
+            self.assertEqual(destination.get_display_name(), str(destination.pk))
+            project.workspace = destination
+            project.save(update_fields=["workspace"])
+            move = project.change_set.get(action=ActionEvents.MOVE_PROJECT)
+            self.assertEqual(move.details["old_workspace_name"], str(workspace.pk))
+
+    def test_workspace_display_names_use_one_query(self) -> None:
+        user = create_test_user()
+        for name in ("Zulu", "Alpha"):
+            workspace = Workspace.objects.create(name_managed=True)
+            workspace.add_owner(user)
+            self.create_project(workspace, name=name, slug=name.lower())
+        workspaces = (
+            Workspace.objects.relevant_to(user)
+            .with_display_names()
+            .only("id")
+            .order_by_display_name()
+        )
+        with self.assertNumQueries(1):
+            self.assertEqual(
+                [workspace.display_name for workspace in workspaces], ["Alpha", "Zulu"]
+            )
 
     def test_my_workspaces_does_not_expand_superuser_access(self) -> None:
         user = create_test_user()
@@ -842,20 +970,58 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertTrue(workspace.name_managed)
         self.assertEqual(workspace.propagation_scope, "workspace")
 
-    def test_managed_named_workspace_cannot_clear_name(self) -> None:
+    def test_automatic_mode_ignores_submitted_name(self) -> None:
         user = create_test_user()
         workspace = Workspace.objects.create(name="Customer name", name_managed=True)
         workspace.add_owner(user)
         url = reverse("settings", kwargs={"path": workspace.get_url_path()})
         self.client.force_login(user)
 
-        response = self.client.post(url, {"name": ""})
+        response = self.client.post(
+            url, {"name_managed_present": "1", "name_managed": "on", "name": "x" * 101}
+        )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "This field is required.")
+        self.assertEqual(response.status_code, 302)
         workspace.refresh_from_db()
         self.assertEqual(workspace.name, "Customer name")
         self.assertTrue(workspace.name_managed)
+
+    def test_workspace_naming_mode_switches_between_custom_and_billing(self) -> None:
+        user = create_test_user()
+        billing = create_test_billing(user)
+        workspace = billing.workspace
+        url = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.client.force_login(user)
+
+        response = self.client.post(
+            url, {"name_managed_present": "1", "name": "Custom"}
+        )
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertFalse(workspace.name_managed)
+        self.assertEqual(workspace.name, "Custom")
+        change = workspace.change_set.get(
+            action=ActionEvents.WORKSPACE_SETTING_CHANGE, details__field="name_managed"
+        )
+        self.assertEqual(change.user, user)
+
+        billing.customer_name = "Customer"
+        billing.save(update_fields=["customer_name"])
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "Custom")
+
+        response = self.client.post(url, {"name_managed_present": "1", "name": ""})
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.get_display_name(), str(workspace.pk))
+
+        response = self.client.post(
+            url, {"name_managed_present": "1", "name_managed": "on"}
+        )
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertTrue(workspace.name_managed)
+        self.assertEqual(workspace.get_display_name(), "Customer")
 
     def test_customerless_workspace_can_be_found_by_uuid(self) -> None:
         user = create_test_user()

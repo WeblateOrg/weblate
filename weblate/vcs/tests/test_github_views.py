@@ -2359,7 +2359,8 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assert_integration_markup(response, ["h2", "h3", "h3", "h3"])
 
         destination = Workspace.objects.get(projects=self.project)
-        self.assertEqual(destination.name, self.project.name)
+        self.assertTrue(destination.name_managed)
+        self.assertEqual(destination.get_display_name(), self.project.name)
         self.assertContains(
             response, reverse("workspace-integrations", args=[destination.pk])
         )
