@@ -46,9 +46,8 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-04 16:59+0000\n"
-"Last-Translator: Christian Wia "
-"<christianwia@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-08 23:37+0000\n"
+"Last-Translator: Ldm Public <ldmpub@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/weblate/"
 "application/fr/>\n"
 "Language: fr\n"
@@ -56,7 +55,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.12.1.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -750,16 +749,12 @@ msgid "Password configured."
 msgstr "Mot de passe configuré."
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "Workspace created."
 msgid "Site-wide API token was created."
-msgstr "Espace de travail créé."
+msgstr "Jeton d'API créé valable sur tout le site."
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "String was removed."
 msgid "Site-wide API token was removed."
-msgstr "La chaîne a été supprimée."
+msgstr "Suppression du jeton d'API global au site."
 
 msgid ""
 "Reset your password to restore password access and review your account "
@@ -1675,7 +1670,7 @@ msgstr ""
 "La réponse à la demande d'authentification a expiré. Veuillez réessayer."
 
 msgid "The authorization code was rejected. Please try signing in again."
-msgstr "Le code d'authentification a été refusé. Veuillez recommencer."
+msgstr "Le code d'authentification a été rejeté. Veuillez recommencer."
 
 msgid ""
 "Authentication could not be completed. Please try signing in again. If the "
@@ -2814,10 +2809,8 @@ msgstr "Texte préfixé"
 msgid "Appended text"
 msgstr "Texte ajouté"
 
-#, fuzzy
-#| msgid "Text direction"
 msgid "Text expansion"
-msgstr "Orientation du texte"
+msgstr "Expansion du texte"
 
 msgid "The source and target have to be different languages."
 msgstr "La source et la cible doivent être des langues différentes."
@@ -2903,14 +2896,13 @@ msgstr ""
 msgid "Publish timeout"
 msgstr "Délai d'expiration de la publication"
 
-#, fuzzy
-#| msgid "How many seconds to wait for the broker delivery acknowledgement."
 msgid ""
 "How many seconds to allow for sending and the broker delivery "
 "acknowledgement per attempt, after connection setup."
 msgstr ""
-"Combien de secondes faut-il attendre pour recevoir l'accusé de réception du "
-"courtier ?"
+"Combien de secondes il faut attendre au maximum entre l'envoi et la "
+"réception de l'accusé de réception du distant pour chaque tentative, une "
+"fois la connexion établie."
 
 msgid "Connection attempts"
 msgstr "Tentatives de connexion"
@@ -3049,23 +3041,17 @@ msgstr ""
 "Met à jour le modèle gettext en utilisant le générateur gettext de Sphinx "
 "sans charger la configuration du projet."
 
-#, fuzzy
-#| msgid "Uploaded file is too big."
 msgid "ITS rule file is too large."
-msgstr "Le fichier téléchargé est trop volumineux."
+msgstr "Le fichier des règles ITS est trop volumineux."
 
 msgid "ITS rules must be encoded in UTF-8."
 msgstr "les règles ITS doivent être encodées en UTF-8."
 
-#, fuzzy
-#| msgid "The ZIP file contains too many entries."
 msgid "ITS rule file contains too many XPath expressions."
-msgstr "Le fichier ZIP contient trop d’entrées."
+msgstr "Le fichier des règles ITS contient trop d’expressions XPATH."
 
-#, fuzzy
-#| msgid "The provided secret is too long."
 msgid "ITS XPath expression is too long."
-msgstr "Le secret fourni est trop long."
+msgstr "L'expression ITS XPATH est trop longue."
 
 msgid "Too many ITS rule files."
 msgstr "Trop de fichiers de règles ITS."
@@ -4868,7 +4854,7 @@ msgid "Repository push"
 msgstr "URL pour l’envoi du dépôt"
 
 msgid "Manual run"
-msgstr ""
+msgstr "Exécution manuelle"
 
 #, fuzzy
 #| msgid "Regular expression"
@@ -6632,6 +6618,7 @@ msgstr "Les métadonnées au pluriel dans un fichier CSV nécessitent un id_hash
 #, python-format
 msgid "CSV file exceeds the maximum allowed count of %d data rows."
 msgstr ""
+"Le fichier CSV dépasse le nombre de lignes de données autorisées « %d »."
 
 #. Translators: File format name
 msgid "gettext PO file"
@@ -8103,6 +8090,7 @@ msgstr "Sélectionnez au maximum une portée de rapport."
 
 msgid "A numeric slug is reserved for installation IDs."
 msgstr ""
+"Un identifiant numérique (slug) est réservé aux identifiants d'installation."
 
 #, fuzzy
 #| msgid "This component is already shared in %s."
@@ -8164,7 +8152,7 @@ msgid "Secondary language defined in project or component"
 msgstr "Langue secondaire définie dans le projet ou le composant"
 
 msgid "Rephrasing"
-msgstr ""
+msgstr "Reformuler"
 
 #, fuzzy
 #| msgid "Permission required on:"
@@ -8172,7 +8160,7 @@ msgid "Rephrasing (requires Pro)"
 msgstr "Permission requise sur :"
 
 msgid "Rephrasing requires DeepL Pro."
-msgstr ""
+msgstr "Reformuler nécessite DeepL Pro."
 
 msgid "Translation context"
 msgstr "Contexte de traduction"
@@ -8406,7 +8394,7 @@ msgid "Identify your account"
 msgstr "Identifiez votre compte"
 
 msgid "Read your name and username"
-msgstr ""
+msgstr "Lire votre nom et votre nom d'utilisateur"
 
 #, fuzzy
 #| msgid "Use account e-mail address"
@@ -8536,6 +8524,8 @@ msgstr "Aucune nouvelle chaîne source correspondante."
 
 msgid "Only some matching strings are shown. Search for more strings manually."
 msgstr ""
+"Seules certaines chaînes résultats sont affichées. Recherchez plus de "
+"chaînes manuellement."
 
 #, fuzzy
 #| msgid "Too many search queries, please try again later."
@@ -8941,6 +8931,9 @@ msgid ""
 "with an account, you may receive account recovery guidance instead of a "
 "verification link."
 msgstr ""
+"Vérifiez vos courriels. Si cette adresse courriel est associée à un compte, "
+"vous recevrez des instructions de récupération de compte au lieu d'un lien "
+"de vérification."
 
 msgid ""
 "Click the confirmation link sent to your e-mail inbox and start using your "
@@ -8984,6 +8977,9 @@ msgid ""
 "and follow the confirmation steps. You may be asked for your current "
 "password."
 msgstr ""
+"Si vous recevez un lien de vérification, ouvrez le puis connectez vous et "
+"suivez les étapes indiquées. Vous serez peut-être amené à renseigner votre "
+"mot de passe actuel."
 
 msgid "Back to account settings"
 msgstr "Retour aux paramètres du compte"
@@ -9032,7 +9028,7 @@ msgid "Confirm your identity"
 msgstr "Confirmer l’ajout de l’identité de l’utilisateur"
 
 msgid "Confirm your existing sign-in method before continuing."
-msgstr ""
+msgstr "Confirmez votre mode d'authentification actuel avant de continuer."
 
 msgid ""
 "Confirm your existing sign-in method before registering your first second "
@@ -14654,10 +14650,8 @@ msgstr "Widgets en images"
 msgid "Selected"
 msgstr "Sélectionner"
 
-#, fuzzy
-#| msgid "No teams are available."
 msgid "No matching screenshots available."
-msgstr "Aucune équipe n'est disponible."
+msgstr "Aucune capture écran correspondante n'est disponible."
 
 #, fuzzy
 #| msgid "Screenshot name"
@@ -14874,10 +14868,8 @@ msgstr[0] ""
 msgstr[1] ""
 "La traduction a été verrouillée automatiquement pour les motifs suivants :"
 
-#, fuzzy
-#| msgid "Source locations"
 msgid "More actions"
-msgstr "Emplacements de la chaîne source"
+msgstr "Plus d'actions"
 
 msgid "Clear filters"
 msgstr "Effacer les filtres"
@@ -15300,15 +15292,11 @@ msgstr "Cette traduction est verrouillée."
 msgid "View full change"
 msgstr "Toutes les modifications"
 
-#, fuzzy
-#| msgid "All changes"
 msgid "View change"
-msgstr "Toutes les modifications"
+msgstr "Afficher les modifications"
 
-#, fuzzy
-#| msgid "Internal Weblate team"
 msgid "Open related item"
-msgstr "Équipe interne à Weblate"
+msgstr "Ouvrir la chaîne de traduction"
 
 msgid "Revert"
 msgstr "Restaurer"
@@ -17457,20 +17445,14 @@ msgstr "Appliquer la traduction sélectionnée à la chaîne courante"
 msgid "Browse all string changes"
 msgstr "Parcourir toutes les modifications de chaînes"
 
-#, fuzzy
-#| msgid "Shared translation memory"
 msgid "Search translation memory"
-msgstr "Mémoire de traduction partagé"
+msgstr "Rechercher dans le mémoire de traduction"
 
-#, fuzzy
-#| msgid "No matching strings found."
 msgid "No matching machine translations found."
-msgstr "Aucune chaîne correspondante n’a été trouvée."
+msgstr "Aucune traduction automatique correspondante n’a été trouvée."
 
-#, fuzzy
-#| msgid "Delete translation memory"
 msgid "Delete translation memory entry"
-msgstr "Supprimer le mémoire de traduction"
+msgstr "Supprimer l'entrée du mémoire de traduction"
 
 #, fuzzy
 #| msgid "Source"
@@ -20953,10 +20935,8 @@ msgstr "Taux de base"
 msgid "Price per source word."
 msgstr "Nombre de mots sources"
 
-#, fuzzy
-#| msgid "Translation threshold"
 msgid "Translation memory threshold"
-msgstr "Seuil de traduction"
+msgstr "Seuil du mémoire de traduction"
 
 #, fuzzy
 #| msgid "New string added"
@@ -21145,10 +21125,8 @@ msgstr ""
 "projets, ou laissez ce champ vide pour retirer le projet de cet espace de "
 "travail."
 
-#, fuzzy
-#| msgid "No matching user found."
 msgid "No matching workspace found."
-msgstr "Aucun utilisateur correspondant n’a été trouvé."
+msgstr "Aucun espace de travail correspondant n’a été trouvé."
 
 #, fuzzy
 #| msgid "Duplicated translation."
@@ -21295,10 +21273,8 @@ msgstr "Ajouter une étiquette"
 msgid "Remove labels"
 msgstr "Supprimer les doublons"
 
-#, fuzzy
-#| msgid "Recent changes"
 msgid "Preview changes"
-msgstr "Modifications récentes"
+msgstr "Prévisualiser les modifications"
 
 msgid "Choose flags to add…"
 msgstr ""
@@ -21361,11 +21337,8 @@ msgstr "Confirmation de suppression"
 msgid "Please type in the full slug of the translation to confirm."
 msgstr "Veuillez saisir l’intitulé complet de la traduction pour confirmer."
 
-#, fuzzy
-#| msgid "No translations were found for this component file mask."
 msgid "Delete translation memory created from this component"
-msgstr ""
-"Aucune traduction n'a été trouvée pour ce masque de fichier de composant."
+msgstr "Supprimer le mémoire de traduction créé pour ce composant."
 
 msgid ""
 "Select this to delete project, workspace, and shared translation memory "

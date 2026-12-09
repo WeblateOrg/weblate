@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from io import BytesIO
 from typing import TYPE_CHECKING, cast
+from unittest.mock import patch
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -22,6 +23,45 @@ from weblate.trans.util import join_plural
 
 if TYPE_CHECKING:
     from weblate.trans.file_format_params import FileFormatParams
+
+
+def test_json_nested_new_key_bounds_sparse_lists_and_depth() -> None:
+    cls = FILE_FORMATS["json-nested"]
+    with (
+        patch.object(cls, "max_list_padding", 3),
+        patch.object(cls, "max_depth", 5),
+    ):
+        store = cls(BytesIO(b'{"items": ["a", "b", "c", "d"]}'), is_template=True)
+        # A dense append beyond the standalone index limit remains valid.
+        with pytest.raises(ValidationError, match="empty list entries"):
+            cls.validate_context("items[4]")
+        store.validate_new_context("items[4]")
+        store.validate_new_context("items[5]", pending_contexts=["items[4]"])
+        with pytest.raises(ValidationError, match="empty list entries"):
+            store.validate_new_context("items[8]")
+        empty = cls(BytesIO(b"{}"), is_template=True)
+        with pytest.raises(ValidationError, match="empty list entries"):
+            empty.validate_new_context("a[2].b[2]")
+        with pytest.raises(ValidationError, match="empty list entries"):
+            empty.validate_new_context("b[2]", pending_contexts=["a[2]"])
+        with pytest.raises(ValidationError, match="deeply nested"):
+            store.validate_new_context("a.b.c.d.e.f")
+
+        with pytest.raises(ValidationError, match="deeply nested"):
+            store.validate_new_context(
+                "safe", pending_contexts=[".".join(["a"] * 1000)]
+            )
+
+        with patch.object(cls, "max_list_padding", 2):
+            moved = list(store.all_store_units)[-1]
+            with pytest.raises(ValidationError, match="empty list entries"):
+                store.validate_new_context("items[6]", unit=moved)
+
+        key = ".".join(["a"] * 1000)
+        with patch.object(cls, "parse_new_context_id") as parser:
+            with pytest.raises(ValidationError, match="deeply nested"):
+                cls.validate_context(key)
+            parser.assert_not_called()
 
 
 @pytest.mark.parametrize(

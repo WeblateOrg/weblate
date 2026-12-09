@@ -44,6 +44,8 @@ SPACE_END = "</span></span>"
 SPACE_NL_END = "</span></span><br>"
 
 GLOSSARY_TEMPLATE = """<span class="glossary-term" title="{}">"""
+MAX_GLOSSARY_HIGHLIGHT_COVERAGE = 200_000
+MAX_GLOSSARY_TOOLTIP_SIZE = 2_000_000
 
 # This should match whitespace_regex in weblate/static/loader-bootstrap.js
 WHITESPACE_REGEX = (
@@ -350,18 +352,35 @@ class Formatter:
         """Highlights glossary entries."""
         # Annotate string with glossary terms
         locations = defaultdict(list)
+        coverage = 0
         for term in self.glossary:
             for start, end in term.glossary_positions:
                 # Skip terms whose parts belong to placeholders
                 if self.cleaned_value[start:end].lower() != term.source.lower():
                     continue
 
+                coverage += end - start
+                if coverage > MAX_GLOSSARY_HIGHLIGHT_COVERAGE:
+                    return
                 for i in range(start, end):
                     locations[i].append(term)
                 locations[end].extend([])
 
+        # Bound the HTML before formatting potentially repeated, long tooltip text.
+        # Escape can expand each source and target character to at most six bytes.
+        tooltip_size = 0
+        last_entries: list[Unit] = []
+        for entries in (locations[position] for position in sorted(locations)):
+            if entries and entries != last_entries:
+                tooltip_size += sum(
+                    6 * (len(term.source) + len(term.target)) + 128 for term in entries
+                )
+                if tooltip_size > MAX_GLOSSARY_TOOLTIP_SIZE:
+                    return
+            last_entries = entries
+
         # Render span tags for each glossary term match
-        last_entries: list[str] = []
+        last_entries = []
         for position, entries in sorted(locations.items()):
             if last_entries and entries != last_entries:
                 self.tags[position].insert(0, "</span>")
@@ -787,6 +806,7 @@ def try_linkify_filename(
             user.profile.editor_link,
             user=user,
             is_translation=is_translation,
+            editor_template=True,
         )
     if link:
         return format_html(SOURCE_LINK, link, text, link_class)
@@ -853,7 +873,7 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
     elif isinstance(path_object, Project):
         workspace = path_object.workspace
         if workspace is not None:
-            yield with_url(workspace.name, workspace.get_absolute_url())
+            yield with_url(str(workspace), workspace.get_absolute_url())
         yield with_url(path_object.name)
     elif isinstance(path_object, WorkspaceLanguage):
         yield from get_breadcrumbs(
@@ -861,7 +881,7 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
         )
         yield with_url(path_object.language)
     elif isinstance(path_object, Workspace):
-        yield with_url(path_object.name)
+        yield with_url(str(path_object))
     elif isinstance(path_object, Language):
         yield with_url(gettext("Languages"), url=reverse("languages"))
         yield with_url(path_object)

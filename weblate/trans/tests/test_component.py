@@ -2408,6 +2408,27 @@ class ComponentValidationTest(RepoTestCase):
             self.component.full_clean()
         self.assertIn("internal or non-public address", str(error.exception))
 
+    def test_rejected_repository_url_keeps_checkout_remote(self) -> None:
+        """Field validation must stop before model cleanup changes Git config."""
+        config = pathlib.Path(self.component.full_path, ".git", "config")
+        original = config.read_text(encoding="utf-8")
+
+        for field in ("repo", "push"):
+            with self.subTest(field=field):
+                component = Component.objects.get(pk=self.component.pk)
+                setattr(component, field, "https://private.example/repo.git")
+                component.filemask = "po-mono/*.po"
+                with (
+                    patch(
+                        "weblate.utils.outbound.socket.getaddrinfo",
+                        return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
+                    ),
+                    self.assertRaises(ValidationError) as error,
+                ):
+                    component.full_clean()
+                self.assertIn("internal or non-public address", str(error.exception))
+                self.assertEqual(config.read_text(encoding="utf-8"), original)
+
     def test_private_push_rejected(self) -> None:
         self.component.push = "https://private.example/repo.git"
         with (
@@ -3364,6 +3385,25 @@ class AddNewLanguageTest(ComponentTestCase):
 
         add.assert_called_once()
         self.assertIsNotNone(translation)
+
+
+class ExistingLanguageFileTest(ComponentTestCase):
+    def create_component(self) -> Component:
+        return self.create_po_new_base(new_lang="add")
+
+    def test_existing_file_is_not_registered_as_translation(self) -> None:
+        language = Language.objects.get(code="fa")
+        filename = self.component.file_format_cls.get_language_filename(
+            self.component.filemask, "fa"
+        )
+        path = pathlib.Path(self.component.full_path, filename)
+        shutil.copyfile(cast("str", self.component.get_new_base_filename()), path)
+
+        self.assertIsNone(self.component.add_new_language(language, self.get_request()))
+        self.assertTrue(path.exists())
+        self.assertFalse(
+            self.component.translation_set.filter(language=language).exists()
+        )
 
 
 class AddLanguageTemplateRaceTest(ComponentTestCase):
@@ -4857,6 +4897,130 @@ class LinkedResetDiskStateTest(ComponentTestCase):
 
 
 class ComponentHostKeyHandlingTest(SimpleTestCase):
+    def test_non_pinned_host_uses_openssh_alias_for_key_lookup(self) -> None:
+        repository = Mock(
+            validate_remote_url=Mock(
+                return_value=SimpleNamespace(
+                    scheme="ssh",
+                    hostname="alias.example",
+                    port=22,
+                    ssh_username="git",
+                    ssh_explicit_port=None,
+                    requires_pinning=False,
+                )
+            )
+        )
+        component = SimpleNamespace(
+            repository=repository,
+            repo="git@alias.example:repo.git",
+            push="",
+            log_info=Mock(),
+        )
+        connection_mock = SimpleNamespace(
+            hostname="real.example", port=2222, host_key_alias="host-key-alias"
+        )
+        with (
+            patch(
+                "weblate.trans.models.component.resolve_ssh_connection",
+                return_value=connection_mock,
+            ),
+            patch(
+                "weblate.trans.models.component.has_host_key", return_value=False
+            ) as has_host_key,
+            patch("weblate.trans.models.component.add_host_key") as add_host_key,
+        ):
+            Component.add_ssh_host_key(component)  # type: ignore[arg-type]
+
+        has_host_key.assert_called_once_with("real.example", 2222, "host-key-alias")
+        add_host_key.assert_called_once_with(
+            None,
+            "real.example",
+            2222,
+            host_key_alias="host-key-alias",
+            restrict_private=False,
+            validated_addresses=None,
+        )
+
+    def test_existing_push_host_is_not_rescanned_for_new_repository_host(self) -> None:
+        repository = Mock()
+        repository.validate_remote_url.side_effect = [
+            SimpleNamespace(
+                scheme="ssh",
+                hostname="new.example",
+                port=22,
+                addresses=("192.0.2.1",),
+                requires_pinning=True,
+            ),
+            SimpleNamespace(
+                scheme="ssh",
+                hostname="pinned.example",
+                port=22,
+                addresses=("192.0.2.2",),
+                requires_pinning=True,
+            ),
+        ]
+        component = SimpleNamespace(
+            repository=repository,
+            repo="git@new.example:repo.git",
+            push="git@pinned.example:repo.git",
+            log_info=Mock(),
+        )
+        with (
+            patch(
+                "weblate.trans.models.component.has_host_key",
+                side_effect=[False, True],
+            ) as has_host_key,
+            patch("weblate.trans.models.component.add_host_key") as add_host_key,
+        ):
+            Component.add_ssh_host_key(component)  # type: ignore[arg-type]
+
+        self.assertEqual(
+            has_host_key.call_args_list,
+            [call("new.example", 22, None), call("pinned.example", 22, None)],
+        )
+        add_host_key.assert_called_once_with(
+            None,
+            "new.example",
+            22,
+            restrict_private=True,
+            validated_addresses=("192.0.2.1",),
+        )
+
+    def test_ssh_destination_error_logs_sensitive_detail(self) -> None:
+        repository = Mock(
+            validate_remote_url=Mock(
+                return_value=SimpleNamespace(
+                    scheme="ssh",
+                    hostname="alias.example",
+                    ssh_username="git",
+                    ssh_explicit_port=None,
+                    requires_pinning=False,
+                )
+            )
+        )
+        component = SimpleNamespace(
+            repository=repository,
+            repo="git@alias.example:repo.git",
+            push="",
+            log_info=Mock(),
+        )
+        with (
+            patch(
+                "weblate.trans.models.component.resolve_ssh_connection",
+                side_effect=ValidationError("Invalid SSH configuration"),
+            ),
+            patch("weblate.trans.models.component.add_host_key") as add_host_key,
+        ):
+            Component.add_ssh_host_key(component)  # type: ignore[arg-type]
+
+        component.log_info.assert_any_call(
+            "could not resolve SSH host key destination: %s",
+            "Invalid SSH configuration",
+            sensitive=True,
+            public_message="could not resolve SSH host key destination",
+        )
+        add_host_key.assert_not_called()
+
     def test_add_host_key_skips_invalid_remote(self) -> None:
         repository = Mock(
             validate_remote_url=Mock(
@@ -5264,6 +5428,96 @@ class ComponentJSONKeyFilterTest(ComponentKeyFilterTest):
 
 
 class ComponentRepoWebTestCase(FixtureTestCase):
+    def test_linked_children_hidden_in_file_links(self) -> None:
+        visible = self.create_github_repo_link()
+        hidden = self.create_link_existing(
+            name="Hidden linked component", slug="hidden-linked-component"
+        )
+        Component.objects.filter(pk=hidden.pk).update(restricted=True)
+        hidden.refresh_from_db()
+        visible.refresh_from_db()
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.can_access_component(hidden))
+        self.assertTrue(self.user.can_access_component(visible))
+        template = (
+            "https://editor.example/?"
+            "{% for child in component_linked_children %}"
+            "{{ child.full_name }}{% endfor %}"
+        )
+        Component.objects.filter(pk=self.component.pk).update(repoweb=template)
+        self.assertEqual(
+            visible.get_repoweb_link("test.py", "42", user=self.user),
+            "https://editor.example/?",
+        )
+        self.assertEqual(
+            visible.get_repoweb_link(
+                "test.py", "42", template, user=self.user, editor_template=True
+            ),
+            "https://editor.example/?",
+        )
+
+    def test_editor_link_omits_inaccessible_repository_owner(self) -> None:
+        visible = self.create_github_repo_link()
+        Component.objects.filter(pk=self.component.pk).update(restricted=True)
+        self.component.refresh_from_db()
+        visible.refresh_from_db()
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.can_access_component(self.component))
+        self.assertTrue(self.user.can_access_component(visible))
+        self.assertFalse(self.user.has_perm("meta:vcs.view", visible))
+
+        benign = "https://editor.example/{{ filename }}#{{ line }}/{{ branch }}"
+        self.assertEqual(
+            visible.get_repoweb_link(
+                "test.py", "42", benign, user=self.user, editor_template=True
+            ),
+            "https://editor.example/test.py#42/",
+        )
+        self.assertIsNone(
+            visible.get_repoweb_link(
+                "test.py",
+                "42",
+                "https://editor.example/{{ project_slug }}/{{ component_slug }}/{{ branch }}",
+                user=self.user,
+                editor_template=True,
+            )
+        )
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        self.user.clear_permissions_cache()
+        self.assertEqual(
+            visible.get_repoweb_link(
+                "test.py", "42", benign, user=self.user, editor_template=True
+            ),
+            "https://editor.example/test.py#42/main",
+        )
+
+    def test_editor_link_checks_every_linked_repository_owner(self) -> None:
+        self.component.repo = "https://github.com/example/private-repo.git"
+        Component.objects.filter(pk=self.component.pk).update(repo=self.component.repo)
+        middle = self.create_link_existing(name="Middle link", slug="middle-link")
+        visible = self.create_link_existing(
+            name="Visible link", slug="visible-link", repo=middle.get_repo_link_url()
+        )
+        Component.objects.filter(pk=self.component.pk).update(restricted=True)
+        self.component.refresh_from_db()
+        middle.refresh_from_db()
+        visible.refresh_from_db()
+        self.user.clear_permissions_cache()
+        self.assertTrue(self.user.can_access_component(visible))
+        self.assertTrue(self.user.can_access_component(middle))
+        self.assertFalse(self.user.can_access_component(self.component))
+        self.assertTrue(self.user.has_perm("meta:vcs.view", visible))
+
+        template = "https://editor.example/{{ filename }}#{{ line }}/{{ branch }}"
+        self.assertEqual(
+            visible.get_repoweb_link(
+                "test.py", "42", template, user=self.user, editor_template=True
+            ),
+            "https://editor.example/test.py#42/",
+        )
+
     def test_invalid_template_omits_link(self) -> None:
         for template in ("{% invalid %}", "{{ filename|invalid }}"):
             with self.subTest(template=template):

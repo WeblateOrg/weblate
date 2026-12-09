@@ -734,7 +734,8 @@ the following rules:
   when inviting new users to a project team. When a per-member language limit is
   set, the membership grants only permissions that can be evaluated for one of
   those languages. Project-wide, component-wide and global permissions from that
-  team are not granted for that member.
+  team are not granted for that member. The limit stays in place and remains
+  selectable when the project no longer contains that language.
 
   Weblate blocks deleting a language that is the last language of a per-member
   or invitation language limit, because an empty limit applies no additional
@@ -856,6 +857,10 @@ While editing the :guilabel:`Team`, you can specify
 used to automatically assign newly created users to a team based on their
 e-mail addresses. Rules are evaluated only upon account creation, for every
 new user on the instance.
+
+Project and workspace rules share a short matching-time budget for each project
+or workspace and for the whole instance. Rules skipped after a budget is used up
+are logged. Site-wide rules are evaluated independently.
 
 For project and workspace teams, matching rules create invitations. Users
 receive an e-mail identifying automatic team assignment as the source and must

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from html import escape
 from time import monotonic, process_time
 from unittest.mock import patch
 
@@ -17,6 +18,7 @@ from weblate.utils.html import (
     MD_REFLINK,
     HTMLAttribute,
     HTMLSanitizer,
+    exceeds_html_formatting_limit,
     extract_html_attributes,
     extract_html_tags,
     html_to_mail_text,
@@ -147,6 +149,35 @@ class HTMLSanitizerTestCase(SimpleTestCase):
     def test_clean_many_nonbreaking_spaces(self) -> None:
         text = "\u00a0" * 20_000
         self.assertEqual(self.sanitize(text, "source", "safe-html"), text)
+
+    def test_clean_unclosed_formatting(self) -> None:
+        text = "".join(f"<b {number}><p>" for number in range(1000))
+        self.assertEqual(self.sanitize(text, "source"), escape(text, quote=False))
+        self.assertFalse(is_auto_safe_html_source(text, Flags()))
+
+    def test_clean_closed_formatting(self) -> None:
+        text = "".join(
+            f'<a href="https://weblate.org/{number}">link</a><br>'
+            for number in range(1000)
+        )
+        source = '<a href="https://weblate.org/">link</a><br>'
+        self.assertEqual(self.sanitize(text, source), text)
+
+    def test_formatting_limit_handles_malformed_tags(self) -> None:
+        for template, expected in (
+            ("<b {}>", True),
+            ("<b {}>text</b>", False),
+            ("<b {} title='>' lang=\"<\">text</b>", True),
+            ('<b {} title="x>text</b>', True),
+            ('<b {} title=x">text</b>', False),
+            ("<b {} title\n=\n'>text</b>", True),
+            ("<b {}>text</b\v>", True),
+        ):
+            text = "".join(f"{template.format(number)}<p>" for number in range(500))
+            with self.subTest(template=template):
+                self.assertEqual(exceeds_html_formatting_limit(text), expected)
+        self.assertFalse(exceeds_html_formatting_limit("<b><p>" * 223))
+        self.assertTrue(exceeds_html_formatting_limit("<b><p>" * 224))
 
     def test_unterminated_html_segments(self) -> None:
         malformed = "<!--" * 5000
@@ -332,9 +363,24 @@ class HtmlTestCase(SimpleTestCase):
         self.assertTrue(is_auto_safe_html_source("Just text", Flags()))
 
     def test_auto_safe_html_many_segments(self) -> None:
-        started = process_time()
-        self.assertTrue(is_auto_safe_html_source("<br>" * 20_000, Flags()))
-        self.assertLess(process_time() - started, 2)
+        small_source = "<br>" * 2_500
+        large_source = "<br>" * 20_000
+        flags = Flags()
+
+        def measure(source: str) -> float:
+            started = process_time()
+            accepted = is_auto_safe_html_source(source, flags)
+            elapsed = process_time() - started
+            self.assertTrue(accepted)
+            return elapsed
+
+        small_samples = []
+        large_samples = []
+        for _ in range(3):
+            small_samples.append(measure(small_source))
+            large_samples.append(measure(large_source))
+        # Eight times the input takes about 8x linear work or 64x quadratic work.
+        self.assertLess(min(large_samples), min(small_samples) * 24)
 
     def test_auto_safe_html_html(self) -> None:
         self.assertTrue(

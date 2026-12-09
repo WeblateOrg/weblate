@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from contextlib import nullcontext
+from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from html import unescape
+from time import thread_time
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypedDict
 
 from django.http import Http404, HttpResponse
@@ -18,6 +20,7 @@ from django.utils.translation import gettext
 from lxml import etree
 from siphashc import siphash
 
+from weblate.checks.stats import defer_check_stats, schedule_component_check_stats
 from weblate.utils.classloader import ClassLoaderProtocol
 from weblate.utils.docs import DocVersionsMixin, get_doc_url
 from weblate.utils.html import format_html_join_comma
@@ -78,6 +81,49 @@ def merge_diagnostics(failures: Iterable[MissingExtraDict]) -> MissingExtraDict:
                 counts |= Counter(failure[key])
                 result[key] = sorted(counts.elements())
     return result
+
+
+@dataclass(slots=True)
+class AlternativeCheckBudget:
+    deadline: float
+    incomplete: bool = False
+
+
+_alternative_budget: ContextVar[AlternativeCheckBudget | None] = ContextVar(
+    "alternative_check_budget", default=None
+)
+
+
+@contextmanager
+def alternative_check_deadline(
+    deadline: float | None,
+) -> Generator[AlternativeCheckBudget | None]:
+    """Share a CPU deadline across checks used only for suggestion display."""
+    budget = AlternativeCheckBudget(deadline) if deadline is not None else None
+    token = _alternative_budget.set(budget)
+    try:
+        yield budget
+    finally:
+        _alternative_budget.reset(token)
+
+
+def check_alternatives[T](
+    sources: list[str], targets: list[str], check: Callable[[str, str], T]
+) -> Generator[list[T]]:
+    """Check independent alternatives, stopping at the first matching source."""
+    budget = _alternative_budget.get()
+    for target in targets:
+        failures: list[T] = []
+        for source in sources:
+            if budget is not None and thread_time() >= budget.deadline:
+                budget.incomplete = True
+                return
+            failure = check(source, target)
+            if not failure:
+                failures = []
+                break
+            failures.append(failure)
+        yield failures
 
 
 class BaseCheck(ClassLoaderProtocol, DocVersionsMixin):
@@ -226,11 +272,12 @@ class BaseCheck(ClassLoaderProtocol, DocVersionsMixin):
 
         if unit.has_multiple_values(sources, targets):
             # Each target alternative can correspond to any source alternative.
-            for target in targets:
-                failures = [
-                    self.check_single(source, target, unit) for source in sources
-                ]
-                if failures and all(failures):
+            for failures in check_alternatives(
+                sources,
+                targets,
+                lambda source, target: self.check_single(source, target, unit),
+            ):
+                if failures:
                     yield (
                         merge_diagnostics(
                             failure for failure in failures if isinstance(failure, dict)
@@ -476,27 +523,18 @@ class BatchCheckMixin(BaseCheck):
             check_component_session_read_lock,
         )
 
-        if self.check_id in {"inconsistent", "reused"}:
-            with check_component_session_read_lock(component):
-                boundary_lock = (
+        propagated = self.check_id in {"inconsistent", "reused"}
+        with defer_check_stats(), ExitStack() as stack:
+            if propagated:
+                stack.enter_context(check_component_session_read_lock(component))
+            if (propagated or self.batch_project_wide) and (
+                component.allow_translation_propagation
+            ):
+                stack.enter_context(
                     check_boundary_lock(component.project, component.name)
-                    if component.allow_translation_propagation
-                    else nullcontext()
                 )
-                with (
-                    boundary_lock,
-                    start_span(op="check.perform_batch", name=self.check_id),
-                ):
-                    self._perform_batch(component)
-            return
-
-        lock = (
-            check_boundary_lock(component.project, component.name)
-            if self.batch_project_wide and component.allow_translation_propagation
-            else nullcontext()
-        )
-        with lock, start_span(op="check.perform_batch", name=self.check_id):
-            self._perform_batch(component)
+            with start_span(op="check.perform_batch", name=self.check_id):
+                self._perform_batch(component)
 
     def _perform_batch(self, component: Component) -> None:
         # ruff: ignore[import-outside-top-level]
@@ -569,7 +607,7 @@ class BatchCheckMixin(BaseCheck):
                 for check in CHECKS.source.values():
                     if isinstance(check, BatchCheckMixin):
                         check._perform_batch(current)  # ruff: ignore[private-member-access]
-            current.invalidate_cache()
+            schedule_component_check_stats(current)
 
 
 class TargetCheck(BaseCheck):

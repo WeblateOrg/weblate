@@ -664,7 +664,9 @@ def _workspace_picker_context(request, workspaces: WorkspaceQuerySet):
     )
     query = request.GET.get("q", "").strip()
     if query:
-        candidates = candidates.filter(name__icontains=query)
+        candidates = candidates.filter(
+            Q(name__icontains=query) | Q(pk__icontains=query)
+        )
     return {
         "workspace_page": Paginator(candidates, LIST_PAGE_SIZE).get_page(
             request.GET.get("page")
@@ -1486,7 +1488,9 @@ def github_site_migration(request, host):
     has_connected_workspaces = workspaces.filter(has_connection=True).exists()
     if query:
         projects = projects.filter(Q(name__icontains=query) | Q(slug__icontains=query))
-        workspaces = workspaces.filter(name__icontains=query)
+        workspaces = workspaces.filter(
+            Q(name__icontains=query) | Q(pk__icontains=query)
+        )
     project_page = Paginator(projects, LIST_PAGE_SIZE).get_page(
         request.GET.get("projects_page")
     )

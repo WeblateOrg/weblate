@@ -56,8 +56,9 @@ from weblate.utils.render import (
     validate_render_component,
 )
 from weblate.utils.tests.network import mock_dns
-from weblate.utils.views import get_form_data
+from weblate.utils.views import get_form_data, parse_path
 from weblate.vcs.base import RepositoryLock
+from weblate.vcs.git import GitRepository
 from weblate.vcs.github import GitHubInstallation
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.workspaces.models import Workspace
@@ -1760,6 +1761,71 @@ class SettingsTest(ReusableViewTestCase):
             Project.objects.get(pk=self.project.pk).web, "https://example.com/test/"
         )
 
+    def test_project_keeps_concurrent_move(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.project.component_set.update(license="MIT")
+        current_workspace = Workspace.objects.create(name="Current workspace")
+        target_workspace = Workspace.objects.create(name="Target workspace")
+        concurrent_workspace = Workspace.objects.create(name="Concurrent workspace")
+        current_workspace.add_owner(self.user)
+        target_workspace.add_owner(self.user)
+        self.user.clear_permissions_cache()
+        url = reverse("settings", kwargs={"path": self.project.get_url_path()})
+        data = get_form_data(self.client.get(url).context["form"].initial)
+        data["web"] = "https://example.com/test/"
+
+        def move_after_load(*args, **kwargs):
+            obj = parse_path(*args, **kwargs)
+            # Another request moves the project after this one has loaded it
+            Project.objects.filter(pk=obj.pk).update(workspace=concurrent_workspace)
+            return obj
+
+        with patch("weblate.trans.views.settings.parse_path", move_after_load):
+            for name, request in (
+                ("settings", data),
+                ("rename", {"name": "Renamed", "slug": self.project.slug}),
+                ("move", {"workspace": str(target_workspace.pk)}),
+            ):
+                with self.subTest(view=name):
+                    Project.objects.filter(pk=self.project.pk).update(
+                        workspace=current_workspace
+                    )
+                    response = self.client.post(
+                        reverse(name, kwargs={"path": self.project.get_url_path()}),
+                        request,
+                    )
+                    self.assertEqual(response.status_code, 302)
+                    # Neither reverted nor moved without access to the workspace
+                    self.assertEqual(
+                        Project.objects.get(pk=self.project.pk).workspace,
+                        concurrent_workspace,
+                    )
+        project = Project.objects.get(pk=self.project.pk)
+        self.assertEqual(project.web, "https://example.com/test/")
+        self.assertEqual(project.name, "Renamed")
+
+    def test_category_settings_rechecks_project_after_move(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        destination = Project.objects.create(name="Destination", slug="destination")
+        category = Category.objects.create(
+            name="Category", slug="category", project=self.project
+        )
+        url = reverse("settings", kwargs={"path": category.get_url_path()})
+        data = get_form_data(self.client.get(url).context["form"].initial)
+        data["name"] = "Updated"
+
+        def move_after_load(*args, **kwargs):
+            obj = parse_path(*args, **kwargs)
+            Category.objects.filter(pk=obj.pk).update(project=destination)
+            return obj
+
+        with patch("weblate.trans.views.settings.parse_path", move_after_load):
+            response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 404)
+        category.refresh_from_db()
+        self.assertEqual(category.project, destination)
+        self.assertEqual(category.name, "Category")
+
     def test_project_language_denied(self) -> None:
         projlang = self.project.project_languages[self.translation.language]
         url = reverse("settings", kwargs={"path": projlang.get_url_path()})
@@ -2097,7 +2163,7 @@ class SettingsTest(ReusableViewTestCase):
         self.project.refresh_from_db()
         billing.workspace.refresh_from_db()
         self.assertEqual(self.project.workspace_id, billing.workspace_id)
-        self.assertEqual(billing.workspace.name, self.project.name)
+        self.assertEqual(billing.workspace.name, "")
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_project_move_rechecks_billing_after_form_validation(self) -> None:
@@ -2390,6 +2456,46 @@ class SettingsTest(ReusableViewTestCase):
             form_init_index,
             "Component row should be locked before the bound settings form is created",
         )
+
+    def test_rejected_component_settings_restore_checkout_remote(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        url = reverse("settings", kwargs=self.kw_component)
+        response = self.client.get(url)
+        data = get_form_data(response.context["form"].initial)
+        data["name"] = ""
+        repository = self.component.repository
+
+        def remote_settings() -> tuple[str, str]:
+            return (
+                repository.execute(
+                    ["config", "--get", "remote.origin.url"],
+                    remote_op="none",
+                    needs_lock=False,
+                ),
+                repository.execute(
+                    ["config", "--get", "remote.origin.pushurl"],
+                    remote_op="none",
+                    needs_lock=False,
+                ),
+            )
+
+        original = remote_settings()
+
+        def mutate_remote(instance: Component) -> None:
+            instance.repository.configure_remote(
+                "https://example.com/rejected.git", "", instance.branch
+            )
+            instance.repository.execute(["branch", "rejected"], remote_op="none")
+            instance.repository.configure_branch("rejected")
+
+        with patch.object(Component, "clean", autospec=True, side_effect=mutate_remote):
+            response = self.client.post(url, data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(remote_settings(), original)
+        repository = cast("GitRepository", self.component.repository)
+        self.assertIsInstance(repository, GitRepository)
+        self.assertEqual(repository.get_current_branch(), self.component.branch)
 
     def test_component_post_acquires_repository_lock_before_row_lock(self) -> None:
         self.project.add_user(self.user, "Administration")

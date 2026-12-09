@@ -29,6 +29,7 @@ from weblate.utils.ratelimit import (
     revert_rate_limit,
     session_ratelimit_post,
 )
+from weblate.utils.tests.cache_clock import controlled_cache_clock
 
 
 class RateLimitTest(SimpleTestCase):
@@ -114,31 +115,31 @@ class RateLimitTest(SimpleTestCase):
     @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=2, RATELIMIT_LOCKOUT=1)
     def test_window(self) -> None:
         request = self.get_request()
-        self.assertTrue(check_rate_limit("test", request))
-        sleep(1)
-        self.assertFalse(check_rate_limit("test", request))
-        sleep(2)
-        self.assertTrue(check_rate_limit("test", request))
+        with controlled_cache_clock() as advance:
+            self.assertTrue(check_rate_limit("test", request))
+            advance(1)
+            self.assertFalse(check_rate_limit("test", request))
+            advance(2)
+            self.assertTrue(check_rate_limit("test", request))
 
     @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=2, RATELIMIT_LOCKOUT=100)
     def test_lockout(self) -> None:
         request = self.get_request()
-        self.assertTrue(check_rate_limit("test", request))
-        sleep(1)
-        self.assertFalse(check_rate_limit("test", request))
-        sleep(1)
-        self.assertFalse(check_rate_limit("test", request))
+        with controlled_cache_clock() as advance:
+            self.assertTrue(check_rate_limit("test", request))
+            advance(1)
+            self.assertFalse(check_rate_limit("test", request))
+            advance(2)
+            self.assertFalse(check_rate_limit("test", request))
 
     @override_settings(RATELIMIT_ATTEMPTS=2, RATELIMIT_WINDOW=2, RATELIMIT_LOCKOUT=100)
     def test_interval(self) -> None:
         request = self.get_request()
-        self.assertTrue(check_rate_limit("test", request))
-        sleep(1.5)
-        self.assertTrue(check_rate_limit("test", request))
-        sleep(1.5)
-        self.assertTrue(check_rate_limit("test", request))
-        sleep(1.5)
-        self.assertTrue(check_rate_limit("test", request))
+        with controlled_cache_clock() as advance:
+            self.assertTrue(check_rate_limit("test", request))
+            for _ in range(3):
+                advance(1.5)
+                self.assertTrue(check_rate_limit("test", request))
 
     @override_settings(RATELIMIT_ATTEMPTS=2, RATELIMIT_WINDOW=2)
     def test_revert(self) -> None:
@@ -158,17 +159,12 @@ class RateLimitTest(SimpleTestCase):
             lambda request: "RESPONSE"
         )
 
-        # First attempt should work
-        self.assertEqual(limiter(request), "RESPONSE")
-        # Second attempt should be blocked
-        self.assertEqual(limiter(request).url, "/accounts/login/")
-        # During lockout period request should be blocked
-        request = self.get_request()
-        self.assertEqual(limiter(request).url, "/accounts/login/")
-        # Wait until lockout expires and it should work again
-        sleep(1)
-        request = self.get_request()
-        self.assertEqual(limiter(request), "RESPONSE")
+        with controlled_cache_clock() as advance:
+            self.assertEqual(limiter(request), "RESPONSE")
+            self.assertEqual(limiter(request).url, "/accounts/login/")
+            self.assertEqual(limiter(self.get_request()).url, "/accounts/login/")
+            advance(1)
+            self.assertEqual(limiter(self.get_request()), "RESPONSE")
 
 
 class RateLimitUserTest(RateLimitTest):
@@ -402,6 +398,30 @@ class RateLimitHttpBehaviorTest(SimpleTestCase):
         revert_rate_limit(scope, request)
         self.assertTrue(check_rate_limit(scope, request))
         self.assertFalse(check_rate_limit(scope, request))
+
+    @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=60)
+    def test_login_scope_uses_address_for_signed_in_users(self) -> None:
+        request = self.get_request()
+        request.META["REMOTE_ADDR"] = "5.6.7.11"
+        request.user = User(pk=101, username="first")
+        self.assertTrue(check_rate_limit("login", request))
+        request.user = User(pk=102, username="second")
+        with patch.object(AuditLog.objects, "create"):
+            self.assertFalse(check_rate_limit("login", request))
+        reset_rate_limit("login", request)
+
+    @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=60)
+    def test_superuser_revert_does_not_add_credit(self) -> None:
+        request = self.get_request()
+        request.META["REMOTE_ADDR"] = "5.6.7.12"
+        request.user = User(pk=103, username="admin", is_superuser=True)
+        self.assertTrue(check_rate_limit("login", request))
+        revert_rate_limit("login", request)
+        request.user = User(pk=104, username="member")
+        self.assertTrue(check_rate_limit("login", request))
+        with patch.object(AuditLog.objects, "create"):
+            self.assertFalse(check_rate_limit("login", request))
+        reset_rate_limit("login", request)
 
     @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=2)
     def test_superuser_bypass(self) -> None:

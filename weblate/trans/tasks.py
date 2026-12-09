@@ -856,12 +856,14 @@ def bulk_edit_task(
     path: list[str],
     data: dict[str, list[str]],
     selected_ids: list[int] | None = None,
+    preview_fingerprints: list[tuple[int, str]] | None = None,
 ) -> dict[str, Any]:
     """Apply a browser bulk edit with fresh scope and permission checks."""
     from django.http import Http404, QueryDict  # ruff: ignore[import-outside-top-level]
 
     from weblate.trans.bulk import (  # ruff: ignore[import-outside-top-level]
         bulk_perform,
+        get_bulk_changed_message,
         get_bulk_too_long_message,
     )
     from weblate.trans.forms import BulkEditForm  # ruff: ignore[import-outside-top-level]
@@ -879,6 +881,7 @@ def bulk_edit_task(
     processed = 0
     updated_so_far = 0
     too_long: set[int] = set()
+    changed: set[int] = set()
 
     def report_progress(done: int, total: int, updated: int) -> None:
         nonlocal processed, updated_so_far
@@ -909,6 +912,12 @@ def bulk_edit_task(
                 unit_set,
                 progress=report_progress,
                 too_long_unit_ids=too_long,
+                preview_fingerprints=(
+                    {int(pk): fingerprint for pk, fingerprint in preview_fingerprints}
+                    if preview_fingerprints is not None
+                    else None
+                ),
+                changed_unit_ids=changed,
                 **get_bulk_edit_options(form, context),
             )
         except (ValidationError, PermissionDenied, Http404) as error:
@@ -950,6 +959,9 @@ def bulk_edit_task(
         level = "success"
         if too_long:
             message = f"{message} {get_bulk_too_long_message(len(too_long))}"
+            level = "warning"
+        if changed:
+            message = f"{message} {get_bulk_changed_message(len(changed))}"
             level = "warning"
         return {
             "message": message,

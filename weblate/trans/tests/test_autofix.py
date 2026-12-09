@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from html import escape
 from time import process_time
 
 from django.test import TestCase
@@ -179,6 +180,14 @@ class AutoFixTest(TestCase):
         self.assertEqual(
             fix.fix_target(["Paragraph.<br>"], unit),
             ([value], True),
+        )
+
+    def test_html_unclosed_formatting(self) -> None:
+        fix = BleachHTML()
+        unit = make_unit(source="<b>link</b>", flags="safe-html")
+        target = "".join(f"<b {number}><p>" for number in range(1000))
+        self.assertEqual(
+            fix.fix_target([target], unit), ([escape(target, quote=False)], True)
         )
 
     def test_auto_safe_html(self) -> None:

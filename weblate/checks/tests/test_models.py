@@ -15,7 +15,12 @@ from unittest.mock import MagicMock, patch
 from django.core.cache import cache
 from django.db import OperationalError, close_old_connections, connection, transaction
 from django.db.models import QuerySet
-from django.test import RequestFactory, SimpleTestCase, TransactionTestCase
+from django.test import (
+    RequestFactory,
+    SimpleTestCase,
+    TransactionTestCase,
+    override_settings,
+)
 from django.urls import reverse
 from django.utils.html import format_html
 from translate.storage.base import ParseError
@@ -35,12 +40,19 @@ from weblate.checks.locks import (
     lock_check_projects,
 )
 from weblate.checks.models import CHECKS, Check
+from weblate.checks.render import MaxSizeCheck
+from weblate.checks.stats import (
+    schedule_component_check_stats,
+    schedule_translation_check_stats,
+)
 from weblate.checks.tasks import (
     coalesce_component_check_batches,
     finalize_component_checks,
     refresh_propagated_checks,
+    retry_check_stats,
     schedule_component_check_batch,
 )
+from weblate.fonts.limits import FontRenderError
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Component, Project, Translation, Unit
 from weblate.trans.tasks import auto_translate
@@ -59,8 +71,9 @@ from weblate.utils.change_origin import (
     get_acting_user,
     get_change_origin,
 )
-from weblate.utils.lock import LockScope, WeblateLock
+from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.state import STATE_TRANSLATED
+from weblate.utils.stats import ComponentStats, TranslationStats
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -71,6 +84,17 @@ if TYPE_CHECKING:
 
 
 class CheckBoundaryLockTest(TransactionTestCase):
+    def test_hold_span_uses_the_same_identity_as_the_lock_wait(self) -> None:
+        project = Project(pk=1, name="First")
+        with (
+            patch("weblate.checks.locks.start_span") as span,
+            check_boundary_lock(project),
+            check_boundary_lock(project),
+        ):
+            span.assert_called_once_with(
+                op="checks.boundary_hold", name=project.checks_lock.name
+            )
+
     def test_named_locks_allow_other_names_while_serializing_peers(self) -> None:
         workspace = Workspace(name="Shared", propagation_scope="component_name")
         first = Project(pk=1, name="First", workspace=workspace)
@@ -462,17 +486,219 @@ class CheckFinalizationConcurrencyTest(RepoTestMixin, TransactionTestCase):
         def perform(check, component) -> None:
             if check.check_id == "inconsistent":
                 transaction.on_commit(
-                    lambda: refresh_propagated_checks(component.project_id, [])
+                    lambda: refresh_propagated_checks(
+                        component.project_id, [], [self.unit.pk]
+                    )
                 )
+
+        def rebuild(stats: TranslationStats) -> None:
+            # Another physical session can also enter the boundary.
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pool.submit(enter_boundary).result(timeout=10)
+
+        def enter_boundary() -> None:
+            close_old_connections()
+            try:
+                with check_boundary_lock(self.component.project):
+                    pass
+            finally:
+                connection.close()
 
         with (
             patch.object(BatchCheckMixin, "_perform_batch", perform),
-            patch(
-                "weblate.checks.tasks._refresh_propagated_checks", return_value=[]
+            patch.object(Unit, "run_checks"),
+            patch.object(
+                TranslationStats,
+                "rebuild_under_lock",
+                autospec=True,
+                side_effect=rebuild,
             ) as refresh,
         ):
             self.run_finalizer(self.component.pk)
-        refresh.assert_called_once()
+        self.assertIn(
+            self.unit.translation_id,
+            {call.args[0].obj.pk for call in refresh.call_args_list},
+        )
+
+    def test_stats_rebuild_does_not_block_competing_checks(self) -> None:
+        rebuilding = Event()
+        competing = Event()
+        finish_rebuild = Event()
+        Check.objects.filter(unit=self.unit, name="inconsistent").delete()
+
+        def perform(check, component) -> None:
+            if check.check_id != "inconsistent":
+                return
+            if component.pk == self.component.pk:
+                Check.objects.create(unit=self.unit, name="inconsistent")
+            else:
+                self.assertTrue(
+                    Check.objects.filter(unit=self.unit, name="inconsistent").exists()
+                )
+                competing.set()
+
+        def rebuild(stats: ComponentStats, *, serialize_stats: bool) -> None:
+            self.assertTrue(serialize_stats)
+            if stats.obj.pk == self.component.pk:
+                rebuilding.set()
+                self.assertTrue(finish_rebuild.wait(10))
+
+        with (
+            patch.object(BatchCheckMixin, "_perform_batch", perform),
+            patch.object(ComponentStats, "update_language_stats", rebuild),
+            ThreadPoolExecutor(max_workers=2) as pool,
+        ):
+            first = pool.submit(self.run_finalizer, self.component.pk)
+            try:
+                self.assertTrue(rebuilding.wait(10))
+                second = pool.submit(self.run_finalizer, self.other.pk)
+                self.assertTrue(competing.wait(5))
+            finally:
+                finish_rebuild.set()
+            first.result(timeout=10)
+            second.result(timeout=10)
+
+    def test_finalizer_discards_stats_after_rollback(self) -> None:
+        def perform(check, component) -> None:
+            schedule_component_check_stats(component)
+            msg = "Check failed"
+            raise ValueError(msg)
+
+        with (
+            patch.object(BatchCheckMixin, "_perform_batch", perform),
+            patch.object(ComponentStats, "update_language_stats") as rebuild,
+            self.assertRaisesMessage(ValueError, "Check failed"),
+        ):
+            self.run_finalizer(self.component.pk)
+        rebuild.assert_not_called()
+
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
+    def test_finalizer_retries_peer_stats_without_rerunning_checks(self) -> None:
+        peer = self.other
+        timeout = WeblateLockTimeoutError("Stats lock busy", lock=peer.stats.lock)
+
+        def perform(check, component) -> None:
+            if check.check_id == "inconsistent":
+                schedule_component_check_stats(peer)
+
+        def rebuild(stats: ComponentStats, *, serialize_stats: bool) -> None:
+            self.assertTrue(serialize_stats)
+            if stats.obj.pk == peer.pk:
+                raise timeout
+
+        with (
+            patch.object(BatchCheckMixin, "_perform_batch", perform),
+            patch.object(ComponentStats, "update_language_stats", rebuild),
+            patch.object(retry_check_stats, "delay") as publish,
+        ):
+            self.run_finalizer(self.component.pk)
+        publish.assert_called_once_with("component", peer.pk)
+
+        with patch.object(
+            ComponentStats, "update_language_stats", autospec=True
+        ) as update:
+            retry_check_stats("component", peer.pk)
+        update.assert_called_once()
+        self.assertEqual(update.call_args.args[0].obj.pk, peer.pk)
+
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
+    def test_translation_stats_retry_refreshes_parents(self) -> None:
+        translation = self.unit.translation
+        timeout = WeblateLockTimeoutError(
+            "Stats lock busy", lock=translation.stats.lock
+        )
+        with (
+            patch.object(TranslationStats, "rebuild_under_lock", side_effect=timeout),
+            patch.object(retry_check_stats, "delay") as publish,
+        ):
+            schedule_translation_check_stats(translation, update_parents=False)
+        publish.assert_called_once_with("translation", translation.pk)
+
+        with (
+            patch.object(
+                TranslationStats, "rebuild_under_lock", autospec=True
+            ) as rebuild,
+            patch.object(TranslationStats, "schedule_parent_update") as update_parents,
+        ):
+            retry_check_stats("translation", translation.pk)
+        self.assertEqual(rebuild.call_args.args[0].obj.pk, translation.pk)
+        update_parents.assert_called_once_with()
+
+    def test_serialized_invalidation_has_its_own_savepoint(self) -> None:
+        for model, pk in (
+            (Component, self.component.pk),
+            (Translation, self.unit.translation_id),
+        ):
+            for rollback in (False, True):
+                with self.subTest(model=model, rollback=rollback):
+                    obj = model.objects.get(pk=pk)
+                    with (
+                        patch.object(model, "_invalidate_trigger") as invalidate,
+                        transaction.atomic(),
+                    ):
+                        obj.invalidate_cache()
+                        with transaction.atomic():
+                            obj.invalidate_cache(serialize_stats=True)
+                            transaction.set_rollback(rollback)
+                    self.assertEqual(
+                        [
+                            call.kwargs["serialize_stats"]
+                            for call in invalidate.call_args_list
+                        ],
+                        [False] if rollback else [False, True],
+                    )
+
+    @override_settings(STATS_LAZY=False)
+    def test_overlapping_stats_rebuilds_publish_current_warning_count(self) -> None:
+        translation = self.unit.translation
+        Check.objects.filter(unit=self.unit).delete()
+        translation.stats.rebuild_under_lock()
+        baseline = translation.stats.allchecks
+        Check.objects.create(unit=self.unit, name="inconsistent")
+        first_calculated = Event()
+        second_started = Event()
+        finish_first = Event()
+        calculate_basic = TranslationStats.calculate_basic
+        rebuild = TranslationStats.rebuild_under_lock
+
+        def calculate(stats: TranslationStats) -> None:
+            self.assertTrue(stats.lock.is_locked)
+            calculate_basic(stats)
+            if not first_calculated.is_set():
+                self.assertEqual(stats.allchecks, baseline + 1)
+                first_calculated.set()
+                self.assertTrue(finish_first.wait(10))
+
+        def blocked_rebuild(stats: TranslationStats) -> None:
+            if first_calculated.is_set():
+                second_started.set()
+            rebuild(stats)
+
+        def refresh() -> None:
+            close_old_connections()
+            try:
+                Translation.objects.get(pk=translation.pk).stats.rebuild_under_lock()
+            finally:
+                connection.close()
+
+        with (
+            patch.object(TranslationStats, "calculate_basic", calculate),
+            patch.object(TranslationStats, "rebuild_under_lock", blocked_rebuild),
+            ThreadPoolExecutor(max_workers=2) as pool,
+        ):
+            first = pool.submit(refresh)
+            try:
+                self.assertTrue(first_calculated.wait(10))
+                Check.objects.filter(unit=self.unit, name="inconsistent").delete()
+                second = pool.submit(refresh)
+                self.assertTrue(second_started.wait(5))
+            finally:
+                finish_first.set()
+            first.result(timeout=10)
+            second.result(timeout=10)
+        self.assertEqual(
+            Translation.objects.get(pk=translation.pk).stats.allchecks, baseline
+        )
 
     def test_propagated_refresh_waits_for_finalization_boundary(self) -> None:
         attempted = Event()
@@ -491,9 +717,8 @@ class CheckFinalizationConcurrencyTest(RepoTestMixin, TransactionTestCase):
             finally:
                 connection.close()
 
-        def record_refresh(*_args: object) -> list[int]:
+        def record_refresh(*_args: object) -> None:
             entered.set()
-            return []
 
         with (
             patch.object(WeblateLock, "__enter__", enter),
@@ -913,6 +1138,32 @@ class CheckModelTestCase(FixtureTestCase):
         ):
             self.client.get(url)
 
+    def test_invalid_stored_font_uses_font_error_message(self) -> None:
+        cache.clear()
+        unit = self.get_unit()
+        Unit.objects.filter(pk=unit.pk).update(
+            extra_flags="max-size:200", target=join_plural(("one", "many"))
+        )
+        unit.refresh_from_db()
+        check, _ = Check.objects.get_or_create(unit=unit, name="max-size")
+        url = reverse(
+            "render-check", kwargs={"check_id": "max-size", "unit_id": unit.pk}
+        )
+        message = "The selected font cannot be rendered."
+        with patch(
+            "weblate.checks.render.check_render_size",
+            side_effect=FontRenderError(),
+        ):
+            response = self.client.get(f"{url}?pos=1")
+            self.assertContains(response, message, status_code=400)
+            self.assertIn(message, str(check.get_description()))
+        renderer = check.check_obj
+        self.assertIsInstance(renderer, MaxSizeCheck)
+        renderer = cast("MaxSizeCheck", renderer)
+        for pos, text in enumerate(unit.get_target_plurals()):
+            cache_key = renderer.get_render_cache_key(unit, pos, text)
+            self.assertEqual(cache.get(f"{cache_key}:limit"), "font")
+
     def test_render_malformed_size_flag(self) -> None:
         target = self.get_unit()
         for unit in (target, target.source_unit):
@@ -1149,7 +1400,10 @@ class BatchCheckMixinTest(SimpleTestCase):
         stale_checks.delete.return_value = (0, {})
         FakeCheck.objects.exclude.return_value = stale_checks
 
-        with patch("weblate.checks.models.Check", FakeCheck):
+        with (
+            patch("weblate.checks.models.Check", FakeCheck),
+            patch("weblate.checks.base.schedule_component_check_stats"),
+        ):
             DummyBatchCheck().perform_batch(component)
 
         self.assertIsNotNone(FakeCheck.objects.bulk_create.call_args)

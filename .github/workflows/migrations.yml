@@ -32,7 +32,7 @@ jobs:
       UV_FROZEN: '1'
     services:
       database:
-        image: postgres:19.0-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+        image: postgres:19.0-alpine@sha256:5486f5ec5895b1865a92723024e364ed90d09f3def5380251a0523df50608baa
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: weblate
@@ -54,7 +54,7 @@ jobs:
       with:
         enable-cache: false
         cache-local-path: ${{ runner.temp }}/weblate-uv-cache
-        version: 0.13.10
+        version: 0.13.13
     - name: Set up Python
       id: setup_python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
