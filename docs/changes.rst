@@ -5,6 +5,8 @@ Weblate 2026.12.2
 
 .. rubric:: New features
 
+* Added :ref:`openSUSE sign-in through SUSEID <opensuse-auth>` using OpenID Connect, including Docker configuration.
+
 .. rubric:: Improvements
 
 * Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
