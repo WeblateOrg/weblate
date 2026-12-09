@@ -758,7 +758,7 @@ HTML_CHARACTER_REFERENCE = re.compile(
 
 
 def decode_text_character_reference(match: re.Match[str]) -> str:
-    reference = match[0]
+    entity_reference = match[0]
     if decimal := match["decimal"]:
         codepoint = int(decimal)
     elif hexadecimal := match["hexadecimal"]:
@@ -767,18 +767,18 @@ def decode_text_character_reference(match: re.Match[str]) -> str:
         codepoint = None
 
     if codepoint is None:
-        decoded = html5.get(reference[1:], "")
+        decoded = html5.get(entity_reference[1:], "")
     elif codepoint <= 0x10FFFF:
         decoded = chr(codepoint)
     else:
-        return reference
+        return entity_reference
 
     # Keep markup delimiters and whitespace visible to the comparison.
     if decoded.isprintable() and all(
         not char.isascii() or char.isalnum() for char in decoded
     ):
         return decoded
-    return reference
+    return entity_reference
 
 
 class SafeHTMLCheck(TargetCheck):
