@@ -4733,6 +4733,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         *,
         template: str | None = None,
         author: str | None = None,
+        author_identity: tuple[str, str] | None = None,
         timestamp: datetime | None = None,
         files: list[str] | None = None,
         signals: bool = True,
@@ -4748,6 +4749,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
             return linked.commit_files(
                 template=template,
                 author=author,
+                author_identity=author_identity,
                 timestamp=timestamp,
                 files=files,
                 signals=signals,
@@ -4774,7 +4776,19 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
 
             # Actual commit
-            if not self.repository.commit(message, author, localtime(timestamp), files):
+            if author_identity is not None:
+                committed = cast("GitRepository", self.repository).commit(
+                    message,
+                    author,
+                    localtime(timestamp),
+                    files,
+                    author_identity=author_identity,
+                )
+            else:
+                committed = self.repository.commit(
+                    message, author, localtime(timestamp), files
+                )
+            if not committed:
                 return False
 
             # Send post commit signal
