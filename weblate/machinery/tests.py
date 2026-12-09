@@ -7826,6 +7826,112 @@ class OpenAITranslationTest(BaseMachineTranslationTest):
         self.assertEqual(unit1.machinery["translation"], ["Archive as noun"])
         self.assertEqual(unit2.machinery["translation"], ["Archive as verb"])
 
+    def test_batch_translate_preserves_valid_duplicate_before_rejected_batch(
+        self,
+    ) -> None:
+        machine = self.get_machine()
+        unit1 = make_unit(
+            code="fr", source="Archive %s", context="noun", flags="python-format"
+        )
+        unit2 = make_unit(
+            code="fr", source="Archive %s", context="verb", flags="python-format"
+        )
+
+        def request_callback(
+            _prompt: str,
+            content: str,
+            _previous_content: str,
+            _previous_response: str,
+        ) -> str:
+            strings = json.loads(content)["strings"]
+            self.assertEqual(len(strings), 1)
+            item = strings[0]
+            if item["context"] == "noun":
+                placeholder = next(iter(item["placeholders"]))
+                return json.dumps([f"Archive noun {placeholder}"])
+            return json.dumps(["Archive verb"])
+
+        with (
+            patch.object(
+                machine,
+                "get_translation_cache_key",
+                side_effect=AssertionError("cache key should not be built"),
+            ),
+            patch.object(
+                machine, "fetch_llm_translations", side_effect=request_callback
+            ),
+        ):
+            machine.batch_translate([unit1, unit2])
+
+        self.assertEqual(unit1.machinery["translation"], ["Archive noun %s"])
+        self.assertEqual(unit2.machinery["translation"], [""])
+
+    def test_async_translate_sources_preserves_valid_duplicate_before_rejected_batch(
+        self,
+    ) -> None:
+        machine = self.get_machine()
+        unit1 = make_unit(
+            code="fr", source="Archive %s", context="noun", flags="python-format"
+        )
+        unit2 = make_unit(
+            code="fr", source="Archive %s", context="verb", flags="python-format"
+        )
+
+        def request_callback(
+            _prompt: str,
+            content: str,
+            _previous_content: str,
+            _previous_response: str,
+        ) -> str:
+            item = json.loads(content)["strings"][0]
+            if item["context"] == "noun":
+                placeholder = next(iter(item["placeholders"]))
+                return json.dumps([f"Archive noun {placeholder}"])
+            return json.dumps(["Archive verb"])
+
+        translate = machine._atranslate_sources  # ruff: ignore[private-member-access]
+        with patch.object(
+            machine, "afetch_llm_translations", side_effect=request_callback
+        ):
+            translations = async_to_sync(translate)(
+                "en", "fr", [(unit1.source, unit1), (unit2.source, unit2)]
+            )
+
+        self.assertEqual(translations[0][0]["text"], "Archive noun %s")
+        self.assertEqual(translations[1], [])
+
+    def test_batch_translate_rejected_duplicate_batches_still_raise(self) -> None:
+        machine = self.get_machine()
+        unit1 = make_unit(
+            code="fr", source="Archive %s", context="noun", flags="python-format"
+        )
+        unit2 = make_unit(
+            code="fr", source="Archive %s", context="verb", flags="python-format"
+        )
+
+        def request_callback(
+            _prompt: str,
+            content: str,
+            _previous_content: str,
+            _previous_response: str,
+        ) -> str:
+            strings = json.loads(content)["strings"]
+            self.assertEqual(len(strings), 1)
+            return json.dumps(["Archive without placeholder"])
+
+        with (
+            patch.object(
+                machine,
+                "get_translation_cache_key",
+                side_effect=AssertionError("cache key should not be built"),
+            ),
+            patch.object(
+                machine, "fetch_llm_translations", side_effect=request_callback
+            ),
+            self.assertRaises(MachineTranslationError),
+        ):
+            machine.batch_translate([unit1, unit2])
+
     @http_mock.activate
     def test_translate_repairs_invalid_json_string_quotes(self) -> None:
         source = "Synthetic source string for malformed JSON recovery."

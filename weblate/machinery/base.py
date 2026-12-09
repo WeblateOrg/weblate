@@ -91,6 +91,10 @@ class MachineTranslationError(Exception):
     """Generic Machine translation error."""
 
 
+class MachineTranslationBatchValidationError(MachineTranslationError):
+    """Raised when validation rejects every item in a download batch."""
+
+
 class MachineryRateLimitError(MachineTranslationError):
     """Raised when rate limiting is detected."""
 
@@ -1324,6 +1328,8 @@ class BatchMachineTranslation(DocVersionsMixin):
         threshold: int = MACHINERY_DEFAULT_THRESHOLD,
     ) -> None:
         remaining_keys = list(plan.pending)
+        validation_error: MachineTranslationBatchValidationError | None = None
+        has_valid_results = False
         while remaining_keys:
             batch_keys, remaining_keys = self._get_pending_batch(
                 remaining_keys, plan.pending_texts
@@ -1346,10 +1352,20 @@ class BatchMachineTranslation(DocVersionsMixin):
                     user,
                     threshold,
                 )
+            except MachineTranslationBatchValidationError as exc:
+                if validation_error is None:
+                    validation_error = exc
+                continue
             except Exception as exc:
                 self._handle_download_error(exc)
 
             self._apply_downloaded_translations(plan, batch_keys, translations)
+            has_valid_results = has_valid_results or any(
+                translations[plan.pending_texts[pending_key]]
+                for pending_key in batch_keys
+            )
+        if validation_error is not None and not has_valid_results:
+            self._handle_download_error(validation_error)
 
     async def _adownload_pending_translations(
         self,
@@ -1361,6 +1377,8 @@ class BatchMachineTranslation(DocVersionsMixin):
         threshold: int = MACHINERY_DEFAULT_THRESHOLD,
     ) -> None:
         remaining_keys = list(plan.pending)
+        validation_error: MachineTranslationBatchValidationError | None = None
+        has_valid_results = False
         while remaining_keys:
             batch_keys, remaining_keys = self._get_pending_batch(
                 remaining_keys, plan.pending_texts
@@ -1380,12 +1398,22 @@ class BatchMachineTranslation(DocVersionsMixin):
                     user,
                     threshold,
                 )
+            except MachineTranslationBatchValidationError as exc:
+                if validation_error is None:
+                    validation_error = exc
+                continue
             except Exception as exc:
                 await sync_to_async(self._handle_download_error)(exc)
 
             await sync_to_async(self._apply_downloaded_translations)(
                 plan, batch_keys, translations
             )
+            has_valid_results = has_valid_results or any(
+                translations[plan.pending_texts[pending_key]]
+                for pending_key in batch_keys
+            )
+        if validation_error is not None and not has_valid_results:
+            await sync_to_async(self._handle_download_error)(validation_error)
 
     @staticmethod
     def _get_pending_batch(

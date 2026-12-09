@@ -30,6 +30,7 @@ from weblate.lang.models import Language, PluralMapper
 from weblate.machinery.base import (
     MACHINERY_DEFAULT_THRESHOLD,
     BatchMachineTranslation,
+    MachineTranslationBatchValidationError,
     MachineTranslationError,
 )
 from weblate.machinery.evaluation import (
@@ -2518,7 +2519,7 @@ class BaseLLMTranslation(BatchMachineTranslation):
 
         if invalid_count and invalid_count == len(translation_list):
             msg = "Mismatching assistant reply."
-            raise MachineTranslationError(msg)
+            raise MachineTranslationBatchValidationError(msg)
         return normalized_translations
 
     def download_multiple_translations(
@@ -2715,6 +2716,10 @@ class BaseLLMTranslation(BatchMachineTranslation):
             translations = self._validate_translations(
                 translations, sources, source_occurrences
             )
+        except MachineTranslationBatchValidationError:
+            msg = "Mismatching assistant reply."
+            self.log_handled_error(msg, extra_log=translations_string)
+            raise
         except MachineTranslationError as error:
             msg = "Mismatching assistant reply."
             self.log_handled_error(msg, extra_log=translations_string)
