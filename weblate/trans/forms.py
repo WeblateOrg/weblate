@@ -98,6 +98,7 @@ from weblate.trans.models import (
     Unit,
     WorkflowSetting,
 )
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.specialchars import RTL_CHARS_DATA, get_special_chars
 from weblate.trans.util import (
     check_upload_method_permissions,
@@ -5381,6 +5382,12 @@ class SavedSearchForm(forms.ModelForm):
             if existing.filter(name=name).exclude(pk=self.instance.pk).exists():
                 self.add_error(
                     "name", gettext("A saved search with this name already exists.")
+                )
+            elif self.instance.pk is None and existing.count() >= MAX_SAVED_SEARCHES:
+                self.add_error(
+                    "name",
+                    gettext("You can save at most %d searches in each scope.")
+                    % MAX_SAVED_SEARCHES,
                 )
         return cleaned_data
 

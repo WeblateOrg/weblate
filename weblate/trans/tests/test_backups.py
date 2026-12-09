@@ -97,6 +97,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.models.backup import backup_author_context
 from weblate.trans.models.project import CommitPolicyChoices
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.tasks import (
     cleanup_project_backup_download,
     cleanup_project_backups,
@@ -3353,9 +3354,31 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 backup.validate_project_objects()
             self.assertIn(path, error.exception.message_dict)
 
+        backup.data["saved_searches"] = [
+            {**valid, "name": f"Search {index}"} for index in range(MAX_SAVED_SEARCHES)
+        ]
+        backup.validate_data()
+        backup.data["saved_searches"].append({**valid, "name": "Extra"})
+        with (
+            patch("weblate.trans.backups.validate_schema") as validate_schema,
+            self.assertRaises(ValidationError) as error,
+        ):
+            backup.validate_data()
+        validate_schema.assert_not_called()
+        self.assertIn("saved_searches", error.exception.message_dict)
+
         # Backups created before saved searches existed
         del backup.data["saved_searches"]
         backup.validate_project_objects()
+
+    def test_backup_rejects_legacy_saved_search_excess(self) -> None:
+        SavedSearch.objects.bulk_create(
+            SavedSearch(project=self.project, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES + 1)
+        )
+        with self.assertRaises(ValidationError) as error:
+            ProjectBackup().backup_data(self.project)
+        self.assertIn("saved_searches", error.exception.message_dict)
 
     def test_restore_rejects_invalid_autogroup_expression(self) -> None:
         with self.assertRaises(ValidationError):

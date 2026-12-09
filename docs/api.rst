@@ -1797,6 +1797,7 @@ Projects
    .. versionadded:: 2026.11
 
     Creates a saved search for a project.
+    Each project can have up to 50 saved searches.
 
     :param project: Project URL slug
     :type project: string

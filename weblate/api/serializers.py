@@ -114,6 +114,7 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.models.alert import conflict_component_ids
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.models.translation import NewUnitParams
 from weblate.trans.util import check_upload_method_permissions, cleanup_repo_url
 from weblate.trans.validators import (
@@ -4317,6 +4318,12 @@ class SavedSearchSerializer(serializers.ModelSerializer[SavedSearch]):
             existing = existing.exclude(pk=self.instance.pk)
         if existing.exists():
             msg = "A saved search with this name already exists."
+            raise serializers.ValidationError(msg)
+        if (
+            self.instance is None
+            and project.savedsearch_set.count() >= MAX_SAVED_SEARCHES
+        ):
+            msg = f"A project can have at most {MAX_SAVED_SEARCHES} saved searches."
             raise serializers.ValidationError(msg)
         return value
 
