@@ -46,7 +46,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-08 23:37+0000\n"
+"PO-Revision-Date: 2026-12-09 14:22+0000\n"
 "Last-Translator: Ldm Public <ldmpub@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/weblate/"
 "application/fr/>\n"
@@ -5106,10 +5106,10 @@ msgid "Payment \"{}\" initiated for \"{}\" ({})."
 msgstr "Paiement \"{}\" initié pour \"{}\" ({})."
 
 msgid "Payment \"{}\" for \"{}\" ({}) was rejected: {}."
-msgstr "Paiement \"{}\" pour \"{}\" ({}) rejeté : {}."
+msgstr "Le paiement \"{}\" pour \"{}\" ({}) a été rejeté : {}."
 
 msgid "Payment \"{}\" for \"{}\" ({}) was rejected."
-msgstr "Paiement \"{}\" pour \"{}\" ({}) rejeté."
+msgstr "Le paiement \"{}\" pour \"{}\" ({}) a été rejeté."
 
 msgid "Automatic payment \"{}\" received for \"{}\" ({})."
 msgstr "Paiement automatique \"{}\" reçu pour \"{}\" ({})."
@@ -11972,10 +11972,8 @@ msgid "Choose which translations to keep"
 msgstr "Sélectionnez les fichiers de traduction à importer"
 
 #. Translators: Discard means losing local commits and pending translation changes, not cancelling the operation. The repository is reset to upstream.
-#, fuzzy
-#| msgid "Discard flag"
 msgid "Discard local changes"
-msgstr "Drapeau de rejet"
+msgstr "Ignorer les modifications locales"
 
 msgid "Use when:"
 msgstr "Utiliser lorsque :"
@@ -14880,7 +14878,7 @@ msgstr "Actif : %(count)s"
 
 #, python-format
 msgid "Dismissed: %(count)s"
-msgstr "Rejeté : %(count)s"
+msgstr "Ignorés : %(count)s"
 
 msgid "Affected projects"
 msgstr "Projets impactés"
@@ -15838,18 +15836,15 @@ msgstr "Accepter et approuver"
 msgid "Accept and edit"
 msgstr "Accepter et modifier"
 
-#, fuzzy, python-format
-#| msgid "Accept all suggestions from %(username)s"
+#, python-format
 msgid "Accept all suggestions from %(username)s in %(translation)s"
-msgstr "Accepter toutes les suggestions de %(username)s"
+msgstr "Accepter toutes les suggestions de %(username)s dans %(translation)s"
 
-#, fuzzy
-#| msgid "Rejection reason"
 msgid "Rejection reason (optional)"
-msgstr "Motif du rejet"
+msgstr "Motif de refus (optionnel)"
 
 msgid "Reject suggestion"
-msgstr "Rejeter la suggestion"
+msgstr "Refuser la suggestion"
 
 msgid "Using Weblate in your organization?"
 msgstr "Utilisez-vous Weblate dans votre organisation ?"
@@ -15936,19 +15931,19 @@ msgstr ""
 "projet."
 
 msgid "Reject user suggestions"
-msgstr "Rejeter les suggestions des utilisateurs"
+msgstr "Refuser les suggestions des utilisateurs"
 
 #, python-format
 msgid ""
 "Reject all pending suggestions from <b>%(user)s</b> across all projects."
 msgstr ""
-"Rejeter toutes les suggestions en attente de <b>%(user)s</b> dans tous les "
+"Refuser toutes les suggestions en attente de <b>%(user)s</b> dans tous les "
 "projets."
 
 #, python-format
 msgid "Reject all pending suggestions from <b>%(user)s</b> in this project."
 msgstr ""
-"Rejeter toutes les suggestions en attente de <b>%(user)s</b> dans ce projet."
+"Refuser toutes les suggestions en attente de <b>%(user)s</b> dans ce projet."
 
 msgid "Delete user comments"
 msgstr "Supprimer les commentaires des utilisateurs"
@@ -19985,7 +19980,7 @@ msgid "Original component"
 msgstr "Composant d'origine"
 
 msgid "Rejection reason"
-msgstr "Motif du rejet"
+msgstr "Motif de refus"
 
 msgid "Current translation"
 msgstr "Traduction actuelle"
@@ -20872,7 +20867,7 @@ msgstr ""
 
 msgid "Reject all pending suggestions from this user in the current project."
 msgstr ""
-"Rejeter toutes les suggestions en attente de cet utilisateur dans le projet "
+"Refuser toutes les suggestions en attente de cet utilisateur dans le projet "
 "actuel."
 
 msgid "Delete all comments from this user in the current project."
@@ -24110,7 +24105,7 @@ msgid "Invalid suggestion!"
 msgstr "Suggestion invalide !"
 
 msgid "Rejection reason is too long!"
-msgstr "Le motif de rejet est trop long !"
+msgstr "Le motif de refus est trop long !"
 
 #, python-format
 msgid "You have shifted from %(previous)s to %(current)s."
@@ -26950,12 +26945,8 @@ msgstr "La ressource est verrouillée."
 msgid "The report exceeds the 50,000 row limit."
 msgstr ""
 
-#, fuzzy
-#| msgid "The repository HTTP redirect contains credentials and was rejected."
 msgid "The report contains no credential rows."
-msgstr ""
-"La redirection HTTP du dépôt contient des informations de connexion et a été "
-"rejetée."
+msgstr "Le rapport ne contient aucune information de connexion."
 
 #, fuzzy
 #| msgid "The authenticated user does not have permission for this operation."
