@@ -1690,7 +1690,14 @@ class Repository:
 
     def get_revision_info(self, revision: str) -> CommitInfo:
         """Return dictionary with detailed revision information."""
-        key = f"rev-info-{self.get_identifier()}-{revision}"
+        component_scope = get_repository_lock_key(
+            self.path.rstrip("/").rstrip("\\"), self.component
+        )
+        repository_scope = hashlib.sha256(os.fsencode(self.path)).hexdigest()
+        key = (
+            f"rev-info-v2-{self.get_identifier()}-{component_scope}-"
+            f"{repository_scope}-{revision}"
+        )
         result: RawCommitInfo | None = cache.get(key)
         if not result:
             result = self._get_revision_info(revision)
