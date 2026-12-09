@@ -46,6 +46,7 @@ Weblate 2026.12.2
 * Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
 * Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
 * Kept rejected :ref:`component repository settings <component-repo>` from changing an existing checkout's remote.
+* Scoped cached commit details to their :ref:`component repository <component-repo>` to avoid cross-project metadata disclosure.
 * Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
 * Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
 * Recorded account activity independently of account expiry to protect active :ref:`workspace owners <workspace-billing>` from ownership handoff when the last project is removed.
