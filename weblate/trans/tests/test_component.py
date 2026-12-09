@@ -2442,6 +2442,7 @@ class ComponentValidationTest(RepoTestCase):
             self.component.full_clean()
         self.assertIn("internal or non-public address", str(error.exception))
 
+    @mock_dns("github.com")
     def test_github_app_rejects_locked_repository_field_changes(self) -> None:
         self.configure_github_app_component()
 
@@ -2471,6 +2472,7 @@ class ComponentValidationTest(RepoTestCase):
         self.assertEqual(self.component.push, "")
         self.assertEqual(self.component.push_branch, "")
 
+    @mock_dns("github.com", "example.com")
     def test_github_app_rejects_locked_push_field_changes(self) -> None:
         self.configure_github_app_component()
 

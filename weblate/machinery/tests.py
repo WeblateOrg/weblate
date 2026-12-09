@@ -2063,6 +2063,12 @@ class ApertiumAPYTranslationTest(BaseMachineTranslationTest):
         )
 
     @http_mock.activate
+    def test_english_map(self) -> None:
+        self.mock_response()
+        super().test_english_map()
+        http_mock.assert_call_count("http://apertium.example.com/listPairs", 1)
+
+    @http_mock.activate
     def test_validate_settings(self) -> None:
         self.mock_response()
         machine = self.get_machine()

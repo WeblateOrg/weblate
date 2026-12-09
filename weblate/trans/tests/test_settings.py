@@ -2837,6 +2837,7 @@ class SettingsTest(ReusableViewTestCase):
         self.assertEqual(self.component.push, "")
         self.assertEqual(self.component.push_branch, "")
 
+    @mock_dns("github.com")
     def test_component_settings_reject_manual_github_app_vcs(self) -> None:
         self.project.add_user(self.user, "Administration")
 
