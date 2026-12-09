@@ -17,6 +17,7 @@ Weblate 2026.12.2
 .. rubric:: Security fixes
 
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Kept :ref:`translation memory <translation-memory>` from another component when reusing an old project or category path.
 * Rechecked project settings permissions and workspace moves after concurrent changes.
 * Bounded :ref:`add-on activity log <addon-activity-logging>` page size and webhook response display work.
 * Limited automatic translation triggered by screenshot assignments to the changed string.

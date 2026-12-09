@@ -10,7 +10,7 @@ from datetime import timedelta
 from io import BytesIO, StringIO
 from pathlib import Path
 from typing import Any, cast
-from unittest.mock import MagicMock, Mock, call, patch
+from unittest.mock import MagicMock, Mock, PropertyMock, call, patch
 
 from django.core.exceptions import FieldDoesNotExist, FieldError
 from django.core.management import call_command
@@ -357,6 +357,7 @@ class MemoryParserTest(SimpleTestCase):
         project_scope = MagicMock(
             scope=MemoryScope.SCOPE_PROJECT,
             project_id=1,
+            source_component_id=None,
         )
         return MagicMock(
             origin="origin",
@@ -1349,6 +1350,295 @@ class MemoryModelTest(FixtureTestCase):
         delete_component_memory(self.component)
 
         self.assertTrue(Memory.objects.filter(pk=memory.pk).exists())
+
+    def create_reused_origin_memory(
+        self, source: str, origin: str | None = None
+    ) -> list[Memory]:
+        """Create memory of a renamed project whose old path is now reused."""
+        renamed_project = Project.objects.get_or_create(
+            name="Renamed memory project",
+            slug="renamed-memory-project",
+        )[0]
+        result = []
+        for scope_kwargs in (
+            {"scope": MemoryScope.SCOPE_PROJECT, "project": renamed_project},
+            {"scope": MemoryScope.SCOPE_SHARED, "source_project": renamed_project},
+        ):
+            memory = Memory.objects.create(
+                source_language=Language.objects.get(code="en"),
+                target_language=Language.objects.get(code="cs"),
+                source=source,
+                target=f"{source} target",
+                origin=origin or self.component.full_slug,
+                status=Memory.STATUS_ACTIVE,
+            )
+            MemoryScope.objects.create(memory=memory, **scope_kwargs)
+            result.append(memory)
+        return result
+
+    def test_optional_component_memory_deletion_preserves_reused_origin(self) -> None:
+        removed = self.create_link_existing(
+            name="Reused origin component", slug="reused-origin-component"
+        )
+        memories = self.create_reused_origin_memory(
+            "Reused origin cleanup", removed.full_slug
+        )
+        legacy = Memory.objects.create(
+            source_language=Language.objects.get(code="en"),
+            target_language=Language.objects.get(code="cs"),
+            source="Reused origin legacy cleanup",
+            target="Reused origin legacy cleanup target",
+            origin=removed.full_slug,
+            legacy_project=memories[0].scopes.get().project,
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.filter(memory=legacy).delete()
+        legacy_unknown = Memory.objects.create(
+            source_language=legacy.source_language,
+            target_language=legacy.target_language,
+            source="Unknown owner legacy cleanup",
+            target="Unknown owner legacy cleanup target",
+            origin=removed.full_slug,
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.filter(memory=legacy_unknown).delete()
+        # Attributed to an existing component which used the path before
+        attributed = self.create_automatic_memory(
+            "Reused origin attributed cleanup",
+            MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+        )
+        unattributed = self.create_automatic_memory(
+            "Reused origin unattributed cleanup",
+            MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+        )
+        unattributed.scopes.update(source_component=None)
+        Memory.objects.filter(pk__in=(attributed.pk, unattributed.pk)).update(
+            origin=removed.full_slug
+        )
+
+        component_removal(removed.pk, self.user.pk, delete_memory=True)
+
+        for memory in (*memories, legacy, legacy_unknown, attributed):
+            self.assertTrue(Memory.objects.filter(pk=memory.pk).exists())
+        self.assertFalse(Memory.objects.filter(pk=unattributed.pk).exists())
+
+    def test_update_memory_preserves_reused_origin(self) -> None:
+        renamed_component = None
+        same_project_component = self.create_link_existing(
+            name="Other category memory component",
+            slug="other-category-memory-component",
+        )
+        for autoclean_tm, bulk in ((False, False), (False, True), (True, False)):
+            with self.subTest(autoclean_tm=autoclean_tm, bulk=bulk):
+                source = f"Reused origin update {autoclean_tm} {bulk}"
+                memories = self.create_reused_origin_memory(source)
+                same_project_memory = self.create_automatic_memory(
+                    source, MemoryScope.SCOPE_PROJECT, project=self.project
+                )
+                same_project_memory.scopes.update(
+                    source_component=same_project_component
+                )
+                if renamed_component is None:
+                    renamed_component = self.create_link_existing(
+                        name="Renamed memory component",
+                        slug="renamed-memory-component",
+                        project=memories[0].scopes.get().project,
+                    )
+                mixed = self.create_automatic_memory(
+                    source, MemoryScope.SCOPE_PROJECT, project=self.project
+                )
+                MemoryScope.objects.create(
+                    memory=mixed,
+                    scope=MemoryScope.SCOPE_PROJECT,
+                    project=memories[0].scopes.get().project,
+                    source_component=renamed_component,
+                )
+                # Personal scopes have no project, only the source component
+                personal = Memory.objects.create(
+                    source_language=memories[0].source_language,
+                    target_language=memories[0].target_language,
+                    source=source,
+                    target=memories[0].target,
+                    origin=self.component.full_slug,
+                    status=Memory.STATUS_ACTIVE,
+                )
+                MemoryScope.objects.create(
+                    memory=personal,
+                    scope=MemoryScope.SCOPE_USER,
+                    user=self.user,
+                    source_component=renamed_component,
+                )
+                unattributed_personal = Memory.objects.create(
+                    source_language=memories[0].source_language,
+                    target_language=memories[0].target_language,
+                    source=source,
+                    target=memories[0].target,
+                    origin=self.component.full_slug,
+                    status=Memory.STATUS_ACTIVE,
+                )
+                MemoryScope.objects.create(
+                    memory=unattributed_personal,
+                    scope=MemoryScope.SCOPE_USER,
+                    user=self.user,
+                )
+                unknown_owner = Memory.objects.create(
+                    source_language=memories[0].source_language,
+                    target_language=memories[0].target_language,
+                    source=source,
+                    target=memories[0].target,
+                    origin=self.component.full_slug,
+                    status=Memory.STATUS_ACTIVE,
+                )
+                MemoryScope.objects.filter(memory=unknown_owner).delete()
+                # Unreviewed translation makes matching entries pending, while
+                # autoclean applies to active entries only.
+                Project.objects.filter(pk=self.project.pk).update(
+                    autoclean_tm=autoclean_tm, translation_review=not autoclean_tm
+                )
+                payload = {
+                    "source_language_id": memories[0].source_language_id,
+                    "target_language_id": memories[0].target_language_id,
+                    "source": source,
+                    "context": "",
+                    "target": memories[0].target,
+                    "origin": self.component.full_slug,
+                    "add_shared": False,
+                    "add_workspace": False,
+                    "add_project": True,
+                    "add_user": False,
+                    "user_id": None,
+                    "workspace_id": None,
+                    "project_id": self.project.id,
+                    "component_id": self.component.id,
+                    "unit_state": STATE_TRANSLATED,
+                }
+
+                if bulk:
+                    update_memory_bulk([payload])
+                else:
+                    update_memory(**payload)
+
+                self.assertTrue(Memory.objects.filter(pk=unknown_owner.pk).exists())
+
+                for memory in memories:
+                    memory.refresh_from_db()
+                    self.assertEqual(memory.status, Memory.STATUS_ACTIVE)
+                    self.assertIsNone(memory.scopes.get().source_component_id)
+                same_project_memory.refresh_from_db()
+                self.assertEqual(same_project_memory.status, Memory.STATUS_ACTIVE)
+                self.assertEqual(
+                    same_project_memory.scopes.get().source_component_id,
+                    same_project_component.id,
+                )
+                mixed.refresh_from_db()
+                self.assertEqual(mixed.status, Memory.STATUS_ACTIVE)
+                self.assertEqual(
+                    list(mixed.scopes.values_list("project_id", flat=True)),
+                    [memories[0].scopes.get().project_id],
+                )
+                if not autoclean_tm:
+                    self.assertTrue(
+                        Memory.objects.filter(
+                            source=source,
+                            status=Memory.STATUS_PENDING,
+                            scopes__source_component=self.component,
+                            scopes__project=self.project,
+                        ).exists()
+                    )
+                personal.refresh_from_db()
+                self.assertEqual(personal.status, Memory.STATUS_ACTIVE)
+                self.assertEqual(
+                    personal.scopes.get().source_component_id, renamed_component.id
+                )
+                unattributed_personal.refresh_from_db()
+                self.assertEqual(unattributed_personal.status, Memory.STATUS_ACTIVE)
+                self.assertIsNone(
+                    unattributed_personal.scopes.get().source_component_id
+                )
+                self.assertTrue(
+                    Memory.objects.filter(
+                        source=source,
+                        scopes__scope=MemoryScope.SCOPE_PROJECT,
+                        scopes__project=self.project,
+                        scopes__source_component=self.component,
+                    ).exists()
+                )
+
+    def test_bulk_reused_origin_keeps_project_statuses_separate(self) -> None:
+        project_b = Project.objects.create(
+            name="Other memory project",
+            slug="other-memory-project",
+            translation_review=True,
+        )
+        component_b = self.create_link_existing(
+            name="Other memory component",
+            slug="other-memory-component",
+            project=project_b,
+        )
+        Project.objects.filter(pk=self.project.pk).update(translation_review=False)
+        origin = "reused/origin"
+        source = "Shared origin source"
+        target = "Shared origin target"
+        language = Language.objects.get(code="en")
+        translated_language = Language.objects.get(code="cs")
+        for project, component, status in (
+            (self.project, self.component, Memory.STATUS_ACTIVE),
+            (project_b, component_b, Memory.STATUS_PENDING),
+        ):
+            memory = Memory.objects.create(
+                source_language=language,
+                target_language=translated_language,
+                source=source,
+                target=target,
+                origin=origin,
+                status=status,
+            )
+            MemoryScope.objects.create(
+                memory=memory,
+                scope=MemoryScope.SCOPE_PROJECT,
+                project=project,
+                source_component=component,
+            )
+
+        def payload(project: Project, component: Component) -> dict:
+            return {
+                "source_language_id": language.id,
+                "target_language_id": translated_language.id,
+                "source": source,
+                "target": target,
+                "context": "",
+                "origin": origin,
+                "project_id": project.id,
+                "component_id": component.id,
+                "workspace_id": None,
+                "user_id": None,
+                "unit_state": STATE_TRANSLATED,
+                "add_project": True,
+                "add_shared": False,
+                "add_workspace": False,
+                "add_user": False,
+            }
+
+        with patch.object(
+            Component, "full_slug", new_callable=PropertyMock, return_value=origin
+        ):
+            update_memory_bulk(
+                [payload(self.project, self.component), payload(project_b, component_b)]
+            )
+
+        self.assertEqual(
+            set(
+                Memory.objects.filter(source=source).values_list(
+                    "scopes__project_id", "status"
+                )
+            ),
+            {
+                (self.project.pk, Memory.STATUS_ACTIVE),
+                (project_b.pk, Memory.STATUS_PENDING),
+            },
+        )
 
     def test_optional_category_memory_deletion_preserves_personal_scope(self) -> None:
         category = Category.objects.create(

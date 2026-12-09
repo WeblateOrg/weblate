@@ -1541,6 +1541,7 @@ class ComponentMemoryCleanup:
     """Component identifiers retained across component deletion."""
 
     component_ids: frozenset[int]
+    project_ids: frozenset[int]
     origins: frozenset[str]
 
 
@@ -1558,6 +1559,7 @@ def collect_component_memory_cleanup(batch: RemovalBatch) -> ComponentMemoryClea
     )
     return ComponentMemoryCleanup(
         component_ids=frozenset(component.id for component in components),
+        project_ids=frozenset(component.project_id for component in components),
         origins=frozenset(component.full_slug for component in components),
     )
 
@@ -1581,14 +1583,26 @@ def delete_collected_component_memory(cleanup: ComponentMemoryCleanup) -> None:
             automatic_scopes & Q(source_component_id__in=component_ids),
             delete_legacy=False,
         )
+    # The origin does not identify the component on its own: entries keep the
+    # old path when a project or category is renamed and the path can be reused
+    # later, even by another project. Match it only for unattributed scopes
+    # owned by the projects of the removed components.
+    unattributed_scopes = Q(source_component__isnull=True) & (
+        Q(scope=MemoryScope.SCOPE_PROJECT, project_id__in=cleanup.project_ids)
+        | Q(
+            scope__in=(MemoryScope.SCOPE_SHARED, MemoryScope.SCOPE_WORKSPACE),
+            source_project_id__in=cleanup.project_ids,
+        )
+    )
     for origins in batched(cleanup.origins, COMPONENT_MEMORY_CLEANUP_BATCH_SIZE):
         Memory.objects.delete_scope(
-            automatic_scopes & Q(memory__origin__in=origins),
+            unattributed_scopes & Q(memory__origin__in=origins),
             delete_legacy=False,
         )
         # TODO(2028.1): Remove legacy unscoped cleanup once Weblate no longer
         # supports direct upgrades from 2026 releases.
         Memory.objects.filter(
+            legacy_project_id__in=cleanup.project_ids,
             scopes__isnull=True,
             origin__in=origins,
             legacy_user__isnull=True,

@@ -231,8 +231,9 @@ when its restricted content must remain unavailable after removal. Category
 removal offers the equivalent option for every component in the category and
 its nested categories.
 
-The deletion option removes attributed entries and legacy entries matching the
-current component path. It does not infer paths used before a component or
+The deletion option removes attributed entries and legacy entries of the same
+project matching the current component path. Entries attributed to another
+existing component are kept. It does not infer paths used before a component or
 category rename or move. Such unmatched entries can be deleted by origin in the
 project or workspace translation memory management, or using the REST API. The
 REST API accepts the ``delete_memory`` boolean in the request body or query
