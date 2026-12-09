@@ -253,11 +253,22 @@ class RepositoryStructuredError(TypedDict):
     params: NotRequired[dict[str, str]]
 
 
+MERGE_CONFLICT_FILE_LIMIT = 20
+
+
+class RepositoryConflicts(TypedDict):
+    """A limited list of conflicting paths and the total file count."""
+
+    paths: list[str]
+    total: int
+
+
 class RepositoryAlertDetails(TypedDict):
     """Persistent details for a repository failure alert."""
 
     error: str | RepositoryStructuredError
     diagnoses: list[RepositoryDiagnosis]
+    conflicts: NotRequired[RepositoryConflicts]
 
 
 REPOSITORY_ERROR_MESSAGES: dict[RepositoryErrorCode, str] = {
@@ -776,11 +787,17 @@ class RepositoryWorktreeError(RepositoryCommandError):
     """An update failed in a disposable worktree."""
 
     def __init__(
-        self, error: RepositoryCommandError, status: str, status_error: str = ""
+        self,
+        error: RepositoryCommandError,
+        status: str,
+        status_error: str = "",
+        *,
+        conflicts: RepositoryConflicts | None = None,
     ) -> None:
         super().__init__(error.retcode, error.args[0], diagnoses=error.diagnoses)
         self.status = status
         self.status_error = status_error
+        self.conflicts = conflicts
 
 
 class RepositoryValidationError(RepositoryInternalError):

@@ -10,11 +10,13 @@ import logging
 import os
 from contextlib import suppress
 from dataclasses import asdict, dataclass
+from heapq import nsmallest
 from json import dumps, loads
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, overload
 
 from weblate.utils.files import REPO_TEMP_DIRNAME, remove_tree
 from weblate.vcs.base import (
+    MERGE_CONFLICT_FILE_LIMIT,
     RepositoryCommandError,
     RepositoryError,
     RepositoryInternalError,
@@ -24,6 +26,7 @@ from weblate.vcs.base import (
 )
 
 if TYPE_CHECKING:
+    from weblate.vcs.base import RepositoryConflicts
     from weblate.vcs.git import GitRepository
 
 
@@ -69,10 +72,18 @@ class GitUpdateWorktree:
         ):
             raise self.recovery_error()
 
-    def execute(self, args: list[str]) -> str:
+    @overload
+    def execute(self, args: list[str], *, raw: Literal[False] = False) -> str: ...
+
+    @overload
+    def execute(self, args: list[str], *, raw: Literal[True]) -> bytes: ...
+
+    def execute(self, args: list[str], *, raw: bool = False) -> str | bytes:
         return self.repository.execute(
             ["-C", str(self.checkout), "-c", "submodule.recurse=false", *args],
             remote_op="none",
+            raw=raw,
+            merge_err=not raw,
             environment={
                 "GIT_DIR": str(self.checkout / ".git"),
                 "GIT_WORK_TREE": str(self.checkout),
@@ -81,6 +92,28 @@ class GitUpdateWorktree:
             },
             log_status=False,
         )
+
+    def get_conflicts(self) -> RepositoryConflicts:
+        output = self.execute(
+            [
+                "diff",
+                "--cached",
+                "--name-only",
+                "--diff-filter=U",
+                "--no-renames",
+                "--ignore-submodules=none",
+                "-z",
+                "--",
+            ],
+            raw=True,
+        )
+        # Git returns one NUL-terminated name per unmerged path.
+        paths = output.split(b"\0")[:-1]
+        display_paths = []
+        for path in nsmallest(MERGE_CONFLICT_FILE_LIMIT, paths):
+            name = path.decode(errors="backslashreplace")
+            display_paths.append(name if name.isprintable() else repr(name))
+        return {"paths": display_paths, "total": len(paths)}
 
     def remove(self) -> None:
         if not self.directory.exists() and not self.directory.is_symlink():
@@ -242,13 +275,16 @@ class GitUpdateWorktree:
         try:
             self.execute(args)
         except RepositoryCommandError as error:
+            conflicts = None
+            with suppress(RepositoryError):
+                conflicts = self.get_conflicts()
             try:
                 status = self.execute(["--no-optional-locks", "status"])
             except RepositoryError as status_error:
                 raise RepositoryWorktreeError(
-                    error, "", status_error.get_message()
+                    error, "", status_error.get_message(), conflicts=conflicts
                 ) from error
-            raise RepositoryWorktreeError(error, status) from error
+            raise RepositoryWorktreeError(error, status, conflicts=conflicts) from error
         result = self.execute(["rev-parse", "--verify", "HEAD"]).strip()
         if not is_valid_revision_hash(result):
             raise self.recovery_error()

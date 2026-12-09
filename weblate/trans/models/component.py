@@ -4977,6 +4977,20 @@ class Component(  # ruff: ignore[too-many-public-methods]
             and isinstance(alert["error"], str)
         ):
             alert["error"] += "\n\n" + status
+        if isinstance(error, RepositoryWorktreeError) and error.conflicts is not None:
+            alert["conflicts"] = {
+                "paths": [
+                    sanitize_backend_error_message(
+                        path,
+                        repo_urls=(self.repo, self.push),
+                        extra_paths=(self.full_path,),
+                        url_placeholder="...",
+                        normalize_whitespace=False,
+                    )
+                    for path in error.conflicts["paths"]
+                ],
+                "total": error.conflicts["total"],
+            }
         self.add_alert("MergeFailure", **alert)
 
     def versioned_revision(self, revision: str) -> str:
