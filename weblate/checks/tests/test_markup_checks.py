@@ -824,6 +824,38 @@ class SafeHTMLCheckTest(CheckTestCase):
         self.test_failure_2 = (safe, '<a href="#" onclick="x()">link</a>', "safe-html")
         self.test_failure_3 = (safe, '<iframe src="xxx"></iframe>', "safe-html")
 
+    def test_equivalent_html_character_references(self) -> None:
+        source = (
+            "Copyright &copy; 2001 - %(current_year)s, "
+            "Michal Čihař. All rights reserved. "
+        )
+        for flag in ("safe-html", "auto-safe-html"):
+            for reference in ("&copy;", "&#169;", "&#xA9;", "&#00000000169;", "©"):
+                with self.subTest(flag=flag, reference=reference):
+                    target = (
+                        f"Copyright {reference} 2001 - %(current_year)s, "
+                        "Michal Čihař. Všechna práva vyhrazena."
+                    )
+                    self.do_test(False, (source, target, flag))
+                    self.do_test(False, (source.replace("&copy;", "©"), target, flag))
+
+    def test_character_references_preserve_html_checks(self) -> None:
+        source = '<a href="%(url)s">link</a>'
+        for flag in ("safe-html", "auto-safe-html"):
+            for target, expected in (
+                ('<a href="%(url)s">&lt;br&gt; &copy; &#65;</a>', False),
+                ('<a href="%(url)s">&amp;copy; &copy;</a>', False),
+                ('<a href="%(url)s"><b>&copy;</b></a>', True),
+                ('<a href="%(url)s" onclick="">&copy;</a>', True),
+                ('<a href="„%(url)s“">&copy;</a>', True),
+                ("&bogus; &copy;", True),
+                ("&copy &copy;", True),
+                ("&#13; &copy;", True),
+                ("&#x110000; &copy;", True),
+            ):
+                with self.subTest(flag=flag, target=target):
+                    self.do_test(expected, (source, target, flag))
+
     def test_html_highlight_deadline(self) -> None:
         source = "<br><sup>1</sup>"
         unit = make_unit(flags="safe-html", source=source)
