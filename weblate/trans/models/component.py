@@ -180,7 +180,9 @@ from weblate.utils.lock import (
 )
 from weblate.utils.random import get_random_identifier
 from weblate.utils.regex import (
+    DEFAULT_LANGUAGE_REGEX,
     RegexCompileLimitError,
+    compile_generated_regex,
     compile_regex,
     regex_match,
 )
@@ -1161,7 +1163,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         verbose_name=gettext_lazy("Language filter"),
         validators=[validate_re_nonempty],
         max_length=500,
-        default="^[^.]+$",
+        default=DEFAULT_LANGUAGE_REGEX,
         help_text=gettext_lazy(
             "Regular expression used to filter "
             "translation files when scanning for file mask."
@@ -2822,7 +2824,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 raw.append(char)
         append(None)
         expression = "".join(result)
-        return compile_regex(f"^{expression}$")
+        return compile_generated_regex(f"^{expression}$")
 
     def _match_filemask(self, path: str) -> regex.Match | None:
         try:

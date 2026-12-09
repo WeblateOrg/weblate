@@ -17,6 +17,7 @@ from django.test.utils import override_settings
 from lxml import html
 from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 
+from weblate.addons.forms import DiscoveryForm
 from weblate.auth.models import User
 from weblate.trans.actions import ActionEvents
 from weblate.trans.discovery import (
@@ -799,7 +800,9 @@ class ComponentDiscoveryTest(RepoTestCase):
             filemask_template="docs/{{ component }}_*.md",
         )
 
-        matched = discovery.matched_components["docs/news_*.md"]
+        with patch("weblate.utils.bulk_regex.RegexSession._start") as start_worker:
+            matched = discovery.matched_components["docs/news_*.md"]
+        start_worker.assert_not_called()
         self.assertEqual(matched["base_file"], "docs/news_en.md")
         self.assertEqual(
             matched["files_langs"],
@@ -1166,9 +1169,22 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
             template="android-not-synced/values/strings.xml",
         )
 
-        presets = get_detected_discovery_presets_from_results(
-            [first, first.copy(), second, second.copy()]
-        )
+        with patch("weblate.utils.bulk_regex.RegexSession._start") as start_worker:
+            presets = get_detected_discovery_presets_from_results(
+                [first, first.copy(), second, second.copy()]
+            )
+            (preset,) = presets
+            self.assertEqual(
+                DiscoveryForm.render_detected_ui_examples(preset),
+                ("*/values-*/strings.xml",),
+            )
+            self.assertEqual(
+                DiscoveryForm.render_preset_template_label(
+                    preset["values"]["base_file_template"]
+                ),
+                "*/values/strings.xml",
+            )
+        start_worker.assert_not_called()
 
         self.assertEqual(len(presets), 1)
         self.assertEqual(
@@ -1179,6 +1195,18 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
             presets[0]["values"]["base_file_template"],
             "{{ component }}/values/strings.xml",
         )
+
+    def test_editable_discovery_match_uses_preflight(self) -> None:
+        match = r"translations/(?P<component>[^/]+)/(?P<language>[^/]+)\.po"
+        with patch("weblate.utils.regex._check_compile") as preflight:
+            ComponentDiscovery.for_repository_import(
+                path=".",
+                file_format="po",
+                match=match,
+                name_template="{{ component }}",
+                user=MagicMock(),
+            )
+        preflight.assert_called_once_with(f"^{match}$", 0)
 
     def test_detected_presets_bound_large_compatible_group(self) -> None:
         results = [

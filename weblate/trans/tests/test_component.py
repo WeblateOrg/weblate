@@ -2809,6 +2809,23 @@ class ComponentValidationTest(RepoTestCase):
                 ]
             )
 
+    def test_generated_filemask_without_regex_worker(self) -> None:
+        component = Component(project=Project(), source_language=Language(code="en"))
+        prefix = (
+            "xwiki-platform-core/xwiki-platform-appwithinminutes/"
+            "xwiki-platform-appwithinminutes-ui/src/main/resources/"
+            "AppWithinMinutes/ClassTranslationsGenerator"
+        )
+        component.filemask = f"{prefix}.*.xml"
+        component.template = f"{prefix}.xml"
+
+        with patch("weblate.utils.bulk_regex.RegexSession._start") as start_worker:
+            self.assertEqual(component.get_lang_code(f"{prefix}.fr.xml"), "fr")
+            self.assertEqual(
+                component.get_lang_code(component.template, validate=True), "en"
+            )
+        start_worker.assert_not_called()
+
     def test_lang_code_double(self) -> None:
         component = Component(project=Project())
         component.filemask = "path/*/resources/MessagesBundle_*.properties"

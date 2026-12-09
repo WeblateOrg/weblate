@@ -51,7 +51,13 @@ from weblate.utils.forms import (
     SortedSelectMultiple,
     WeblateServiceURLField,
 )
-from weblate.utils.regex import compile_regex, regex_match, regex_sub
+from weblate.utils.regex import (
+    DEFAULT_LANGUAGE_REGEX,
+    compile_generated_regex,
+    compile_regex,
+    regex_match,
+    regex_sub,
+)
 from weblate.utils.render import (
     validate_render,
     validate_render_mock,
@@ -934,6 +940,9 @@ class LanguageConsistencyPreviewForm(
         return {}
 
 
+DISCOVERY_COMPONENT_PLACEHOLDER = regex.compile(r"{{\s*component\s*}}")
+
+
 class DiscoveryForm(BaseAddonForm):
     public_configuration_fields = frozenset(
         {
@@ -983,7 +992,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_GETTEXT_LOCALES: {
             "match": r"locale/(?P<language>[^/.]*)/LC_MESSAGES/(?P<component>[^/]*)\.po",
@@ -993,7 +1002,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_COMPLEX_FILENAMES: {
             "match": r"src/locale/(?P<component>[^/]*)\.(?P<language>[^/.]*)\.po",
@@ -1003,7 +1012,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_FILENAME_LANGUAGE: {
             "match": r"(?:(?P<path>.*/))?(?P<component>.+?)_(?P<language>[A-Za-z]{2,3}(?:[_-][A-Za-z0-9]+)*)\.(?P<extension>[^/.]+)",
@@ -1013,7 +1022,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_REPEATED_LANGUAGE: {
             "match": r"locale/(?P<language>[^/.]*)/(?P<component>[^/]*)/(?P=language)\.po",
@@ -1023,7 +1032,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_SPLIT_ANDROID: {
             "match": r"res/values-(?P<language>[^/.]*)/strings-(?P<component>[^/]*)\.xml",
@@ -1033,7 +1042,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_MULTIPLE_PATHS: {
             "match": r"(?P<originalHierarchy>.+/)(?P<component>[^/]*)/src/main/resources/ApplicationResources_(?P<language>[^/.]*)\.properties",
@@ -1043,7 +1052,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
     }
 
@@ -1114,7 +1123,7 @@ class DiscoveryForm(BaseAddonForm):
     language_regex = forms.CharField(
         label=gettext_lazy("Language filter"),
         max_length=200,
-        initial="^[^.]+$",
+        initial=DEFAULT_LANGUAGE_REGEX,
         validators=[validate_re_nonempty],
         help_text=gettext_lazy(
             "Regular expression to filter "
@@ -1254,7 +1263,7 @@ class DiscoveryForm(BaseAddonForm):
 
     @staticmethod
     def render_preset_template_label(value: str) -> str:
-        return regex_sub(r"{{\s*component\s*}}", "*", value)
+        return regex_sub(DISCOVERY_COMPONENT_PLACEHOLDER, "*", value)
 
     @classmethod
     def render_preset_label_details(cls, values: DetectedDiscoveryPresetValues) -> str:
@@ -1338,8 +1347,8 @@ class DiscoveryForm(BaseAddonForm):
         }
 
     @staticmethod
-    def render_detected_ui_example(example: str, match: str) -> str:
-        detected = regex_match(f"^{match}$", example)
+    def render_detected_ui_example(example: str, match: regex.Pattern) -> str:
+        detected = regex_match(match, example)
         if detected is None or "component" not in detected.re.groupindex:
             return example
 
@@ -1352,7 +1361,8 @@ class DiscoveryForm(BaseAddonForm):
     def render_detected_ui_examples(
         cls, preset: DetectedDiscoveryPreset
     ) -> tuple[str, ...]:
-        match = preset["values"]["match"]
+        # Detected presets contain escaped literals and fixed capture groups.
+        match = compile_generated_regex(f"^{preset['values']['match']}$")
         rendered: list[str] = []
         seen: set[str] = set()
         for example in preset["examples"]:
