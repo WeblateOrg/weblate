@@ -228,8 +228,8 @@ class UpdateLinguasAddon(GettextBaseAddon):
 
         # Remove no longer present codes
         if remove:
-            for i in reversed(remove):
-                del lines[i]
+            removed = set(remove)
+            lines[:] = [line for i, line in enumerate(lines) if i not in removed]
             changed = True
 
         # Add missing codes
