@@ -1829,6 +1829,16 @@ class AdminTest(ReusableViewTestCase):
         self.assertContains(response, "Not measured", count=2)
         measure_mock.assert_called_once_with()
 
+    def test_performance_warns_about_uwsgi_executable(self) -> None:
+        with patch(
+            "weblate.utils.apps.sys",
+            SimpleNamespace(executable="/usr/bin/uwsgi-core"),
+        ):
+            response = self.client.get(reverse("manage-performance"))
+
+        self.assertContains(response, "weblate.W055")
+        self.assertContains(response, "Set py-executable")
+
     def test_performance_memory_migration_status(self) -> None:
         Memory.objects.all().delete()
         MemoryScopeMigrationState.objects.all().delete()

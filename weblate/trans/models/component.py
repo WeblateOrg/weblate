@@ -180,6 +180,7 @@ from weblate.utils.lock import (
 )
 from weblate.utils.random import get_random_identifier
 from weblate.utils.regex import (
+    RegexCompileLimitError,
     compile_regex,
     regex_match,
 )
@@ -6361,7 +6362,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 msg = gettext("Could not parse translation base file: %s") % str(error)
                 raise ValidationError({"template": msg}) from error
 
-            code = self.get_lang_code(self.template, validate=True)
+            try:
+                code = self.get_lang_code(self.template, validate=True)
+            except RegexCompileLimitError as error:
+                raise ValidationError(
+                    gettext("Could not validate the file mask against the base file.")
+                ) from error
             lang = validate_language_code(
                 self.get_language_alias(code), self.template, required=False
             )
