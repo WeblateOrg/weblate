@@ -58,8 +58,15 @@ from weblate.accounts.visibility import (
 )
 from weblate.addons.base import is_public_addon_change_details
 from weblate.addons.models import ADDONS, Addon
-from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
-from weblate.auth.models import Group, Permission, Role, User
+from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL, SITE_BOT
+from weblate.auth.models import (
+    BOT_NOREPLY_EMAIL_SUFFIX,
+    SITE_BOT_USERNAME_PREFIX,
+    Group,
+    Permission,
+    Role,
+    User,
+)
 from weblate.auth.results import PermissionResult
 from weblate.checks.models import CHECKS
 from weblate.lang.models import Language, Plural, validate_language_code
@@ -1282,6 +1289,17 @@ class FullUserSerializer(ProfileUpdateMixin, serializers.ModelSerializer[User]):
             if errors:
                 raise serializers.ValidationError(errors)
         return super().to_internal_value(data)
+
+    def create(self, validated_data):
+        username = validated_data.get("username", "")
+        email = (validated_data.get("email") or "").lower()
+        if (
+            validated_data.get("is_bot")
+            and username.lower().startswith(SITE_BOT_USERNAME_PREFIX)
+            and email.endswith(BOT_NOREPLY_EMAIL_SUFFIX.lower())
+        ):
+            validated_data["kind"] = SITE_BOT
+        return super().create(validated_data)
 
     class Meta:
         model = User

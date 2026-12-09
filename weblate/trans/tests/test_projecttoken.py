@@ -18,6 +18,7 @@ from weblate.accounts.utils import (
     SECOND_FACTOR_VERIFY_SECONDS,
     SESSION_SECOND_FACTOR_TIMESTAMP,
 )
+from weblate.auth.data import INTERNAL_BOT, PROJECT_BOT
 from weblate.auth.models import User, setup_project_groups
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
@@ -474,6 +475,7 @@ class ProjectTokenTest(FixtureTestCase):
             "addon-security-test@example.org",
             is_active=False,
             is_bot=True,
+            kind=INTERNAL_BOT,
         )
         admin_group = self.project.defined_groups.get(name="Administration")
         internal_bot.groups.add(admin_group)
@@ -594,6 +596,19 @@ class ProjectTokenTest(FixtureTestCase):
         self.assertFalse(token_user.groups.exists())
         audit = token_user.auditlog_set.get(activity="token-removed")
         self.assertEqual(audit.params["username"], self.user.username)
+
+    def test_project_removal_cleans_up_token_without_username_prefix(self) -> None:
+        token_key = self.create_token()
+        token_user = self.get_token_user(token_key)
+        token_user.username = f"token-{token_user.pk}"
+        token_user.save(update_fields=["username"])
+        self.assertEqual(token_user.kind, PROJECT_BOT)
+
+        project_removal.run(self.project.pk, self.user.pk, backup=False)
+
+        token_user.refresh_from_db()
+        self.assertFalse(token_user.is_active)
+        self.assertFalse(Token.objects.filter(key=token_key).exists())
 
     def test_use_token_write(self) -> None:
         """Use the token for API write."""

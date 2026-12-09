@@ -127,6 +127,7 @@ def check_auto_translate_permission(
     user: User | None, translation: Translation, mode: str
 ) -> bool | PermissionResult:
     # Add-on users identify generated changes rather than authorize the operation.
+    # addon: only; kind==INTERNAL_BOT would match mt: and weblate: too.
     if user is None or (user.is_bot and user.username.startswith("addon:")):
         return True
     if not (permission := user.has_perm("translation.auto", translation)):

@@ -19,6 +19,7 @@ from django.urls import reverse
 from weblate.accounts.models import TeamAuditLog
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT, remove_user
 from weblate.auth.admin import WeblateGroupAdmin, WeblateUserAdmin
+from weblate.auth.data import INTERNAL_BOT, PROJECT_BOT
 from weblate.auth.forms import UserEditForm
 from weblate.auth.models import Group, TeamMembership, User
 from weblate.lang.models import Language
@@ -110,6 +111,7 @@ class WeblateUserAdminTest(TestCase):
             email="addon-test@example.org",
             is_bot=True,
             is_active=False,
+            kind=INTERNAL_BOT,
         )
 
         for protected_user in (anonymous, protected_bot):
@@ -263,6 +265,7 @@ class WeblateUserAdminTest(TestCase):
             full_name="Managed Bot",
             email="bot-managed@bots.noreply.weblate.org",
             is_bot=True,
+            kind=PROJECT_BOT,
         )
         request = self.factory.post("/")
         request.user = self.actor

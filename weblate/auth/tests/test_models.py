@@ -15,9 +15,18 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
 
+from weblate.accounts.utils import reset_api_token
 from weblate.auth import permissions as auth_permissions
 from weblate.auth.bots import InternalBot
-from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
+from weblate.auth.data import (
+    ANONYMOUS_USER,
+    INTERNAL_BOT,
+    PROJECT_BOT,
+    REGULAR_USER,
+    SELECTION_ALL,
+    SELECTION_MANUAL,
+    SITE_BOT,
+)
 from weblate.auth.models import (
     Group,
     Invitation,
@@ -31,7 +40,7 @@ from weblate.auth.models import (
     get_anonymous,
     sync_internal_bot_emails,
 )
-from weblate.auth.utils import format_membership_limit_language_codes
+from weblate.auth.utils import create_anonymous, format_membership_limit_language_codes
 from weblate.lang.models import Language
 from weblate.trans.models import (
     Category,
@@ -106,6 +115,7 @@ class InternalBotEmailTest(TestCase):
         self.assertEqual(user.username, "mt:addon")
         self.assertEqual(user.email, "noreply-mt-addon@weblate.org")
         self.assertFalse(user.groups.exists())
+        self.assertEqual(user.kind, INTERNAL_BOT)
 
     @override_settings(INTERNAL_BOT_EMAIL_TEMPLATE="weblate-{scope}-{name}@example.com")
     def test_get_or_create_bot_custom_email_template(self) -> None:
@@ -114,6 +124,7 @@ class InternalBotEmailTest(TestCase):
         )
 
         self.assertEqual(user.email, "weblate-mt-addon@example.com")
+        self.assertEqual(user.kind, INTERNAL_BOT)
 
     @override_settings(REGISTRATION_EMAIL_MATCH=r"^.*@example\.com$")
     def test_get_or_create_bot_ignores_registration_email_filter(self) -> None:
@@ -131,6 +142,7 @@ class InternalBotEmailTest(TestCase):
             email="noreply-mt-addon@weblate.org",
             is_bot=True,
             is_active=False,
+            kind=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -146,6 +158,7 @@ class InternalBotEmailTest(TestCase):
             email="old@example.com",
             is_bot=True,
             is_active=False,
+            kind=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -164,6 +177,7 @@ class InternalBotEmailTest(TestCase):
             email="bot-project-token@bots.noreply.weblate.org",
             is_bot=True,
             is_active=False,
+            kind=PROJECT_BOT,
         )
         malformed_bot = User.objects.create(
             username="too:many:parts",
@@ -171,6 +185,7 @@ class InternalBotEmailTest(TestCase):
             email="malformed@example.com",
             is_bot=True,
             is_active=False,
+            kind=INTERNAL_BOT,
         )
 
         sync_internal_bot_emails(None)
@@ -199,6 +214,66 @@ class InternalBotEmailTest(TestCase):
             sync_internal_bot_emails(None, using="default")
 
         filter_mock.assert_not_called()
+
+    def test_filter_search_access_hides_non_regular_kinds(self) -> None:
+        viewer = User.objects.create_user(
+            "listing-viewer", "listing-viewer@example.com"
+        )
+        custom_bot = User.objects.create_user(
+            "listing-custom-bot", "listing-bot@example.com", is_bot=True
+        )
+        internal = User.objects.get_or_create_bot(
+            scope="listing", name="bot", verbose="Listing bot"
+        )
+        project_token = User.objects.create(
+            username="bot-listing-project",
+            full_name="Listing project token",
+            email="bot-listing-project@bots.noreply.weblate.org",
+            is_bot=True,
+            kind=PROJECT_BOT,
+        )
+        site_token = User.objects.create(
+            username="sitebot-listing",
+            full_name="Listing site token",
+            email="sitebot-listing@bots.noreply.weblate.org",
+            is_bot=True,
+            kind=SITE_BOT,
+        )
+        anonymous = get_anonymous()
+        visible = User.objects.filter_search_access(viewer)
+        visible_ids = set(visible.values_list("pk", flat=True))
+        self.assertIn(custom_bot.pk, visible_ids)
+        for hidden in (internal, project_token, site_token, anonymous):
+            self.assertNotIn(hidden.pk, visible_ids)
+
+    def test_create_api_token_prefix_by_kind(self) -> None:
+        regular = User.objects.create_user(
+            "prefix-regular", "prefix-regular@example.com"
+        )
+        self.assertTrue(reset_api_token(regular).key.startswith("wlu_"))
+
+        project = User.objects.create(
+            username="bot-prefix-project",
+            email="bot-prefix-project@bots.noreply.weblate.org",
+            full_name="Prefix project",
+            is_bot=True,
+            kind=PROJECT_BOT,
+        )
+        self.assertTrue(reset_api_token(project).key.startswith("wlp_"))
+
+        site = User.objects.create(
+            username="sitebot-prefix",
+            email="sitebot-prefix@bots.noreply.weblate.org",
+            full_name="Prefix site",
+            is_bot=True,
+            kind=SITE_BOT,
+        )
+        self.assertTrue(reset_api_token(site).key.startswith("wls_"))
+
+        internal = User.objects.get_or_create_bot(
+            scope="prefix", name="bot", verbose="Prefix internal"
+        )
+        self.assertTrue(reset_api_token(internal).key.startswith("wlu_"))
 
 
 class ModelTest(FixtureComponentTestCase):
@@ -491,6 +566,64 @@ class ModelTest(FixtureComponentTestCase):
         anonymous.clear_permissions_cache()
 
         self.assertIn(-SELECTION_ALL, anonymous.project_permissions)
+
+    def test_create_anonymous_moves_kind(self) -> None:
+        self.addCleanup(get_anonymous.cache_clear)
+        anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
+        self.assertEqual(anonymous.kind, ANONYMOUS_USER)
+        self.assertTrue(anonymous.is_anonymous)
+        User.objects.filter(pk=anonymous.pk).update(kind=REGULAR_USER)
+        leftover = User.objects.create_user(
+            "former-anonymous", "former-anonymous@example.org"
+        )
+        User.objects.filter(pk=leftover.pk).update(kind=ANONYMOUS_USER)
+
+        create_anonymous(User, Group, update=True)
+
+        anonymous = User.objects.get(pk=anonymous.pk)
+        leftover = User.objects.get(pk=leftover.pk)
+        self.assertEqual(anonymous.kind, ANONYMOUS_USER)
+        self.assertTrue(anonymous.is_anonymous)
+        self.assertEqual(leftover.kind, REGULAR_USER)
+        self.assertFalse(leftover.is_anonymous)
+
+    def test_create_anonymous_no_update_keeps_existing(self) -> None:
+        self.addCleanup(get_anonymous.cache_clear)
+        anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
+        custom = Group.objects.create(
+            name="Custom anonymous",
+            project_selection=SELECTION_ALL,
+            language_selection=SELECTION_ALL,
+        )
+        anonymous.groups.set([custom])
+        leftover = User.objects.create_user(
+            "former-anonymous", "former-anonymous@example.org"
+        )
+        User.objects.filter(pk=leftover.pk).update(kind=ANONYMOUS_USER)
+
+        create_anonymous(User, Group, update=False)
+
+        anonymous = User.objects.get(pk=anonymous.pk)
+        leftover = User.objects.get(pk=leftover.pk)
+        # Admin customization is preserved
+        self.assertEqual(list(anonymous.groups.all()), [custom])
+        self.assertEqual(anonymous.kind, ANONYMOUS_USER)
+        # Other users are not demoted
+        self.assertEqual(leftover.kind, ANONYMOUS_USER)
+
+    def test_create_anonymous_no_update_creates_missing(self) -> None:
+        self.addCleanup(get_anonymous.cache_clear)
+        User.objects.filter(username=settings.ANONYMOUS_USER_NAME).delete()
+
+        create_anonymous(User, Group, update=False)
+
+        anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
+        self.assertEqual(anonymous.kind, ANONYMOUS_USER)
+        self.assertTrue(anonymous.is_anonymous)
+        self.assertEqual(
+            set(anonymous.groups.values_list("name", flat=True)),
+            {"Guests", "Viewers"},
+        )
 
     def test_anonymous_user_is_not_shared(self) -> None:
         anonymous = get_anonymous()

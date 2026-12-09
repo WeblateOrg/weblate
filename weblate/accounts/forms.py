@@ -1640,6 +1640,8 @@ BOT_USERNAME_ALLOCATION_ATTEMPTS = 5
 
 
 class BaseTokenCreateForm(forms.ModelForm):
+    bot_kind: int
+
     class Meta:
         model = User
         # ruff: ignore[mutable-class-default]
@@ -1670,6 +1672,7 @@ class BaseTokenCreateForm(forms.ModelForm):
                 name = f"{base_name}-{token_hex(2)}"
             self.instance.username = name
             self.instance.email = f"{name}{BOT_NOREPLY_EMAIL_SUFFIX}"
+            self.instance.kind = self.bot_kind
             try:
                 # Savepoint so a uniqueness conflict does not abort the caller.
                 with transaction.atomic():

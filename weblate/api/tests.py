@@ -72,6 +72,7 @@ from weblate.accounts.tests.visibility import VisibilityPermissions
 from weblate.accounts.utils import (
     FIRST_FACTOR_VERIFY_SECONDS,
     SESSION_SENSITIVE_FACTOR_GRANT,
+    get_site_api_tokens,
 )
 from weblate.addons.autotranslate import AutoTranslateAddon
 from weblate.addons.base import build_addon_change_details
@@ -111,11 +112,15 @@ from weblate.api.views import (
     locked_for_storage_move,
 )
 from weblate.auth.data import (
+    INTERNAL_BOT,
+    PROJECT_BOT,
+    REGULAR_USER,
     ROLES,
     SELECTION_ALL,
     SELECTION_ALL_PUBLIC,
     SELECTION_COMPONENT_LIST,
     SELECTION_MANUAL,
+    SITE_BOT,
 )
 from weblate.auth.forms import create_invitation
 from weblate.auth.models import (
@@ -1286,6 +1291,9 @@ class UserAPITest(APIBaseTest):
 
     def test_filter_email_non_admin(self) -> None:
         """Non-admin users cannot use email filter (prevented by restricted filterset)."""
+        other = User.objects.create_user(
+            "visible-peer", "visible-peer@example.org", "x"
+        )
         self.authenticate(False)
         # Email filter is ignored for non-admins; without username, scoped to self
         response = self.client.get(
@@ -1297,18 +1305,16 @@ class UserAPITest(APIBaseTest):
         # Combining username + email should not allow email enumeration
         response = self.client.get(
             reverse("api:user-list"),
-            {"username": settings.ANONYMOUS_USER_NAME, "email": "noreply@weblate.org"},
+            {"username": other.username, "email": other.email},
         )
         # Email param is ignored; results are based on username filter only
         self.assertEqual(response.data["count"], 1)
         # Verify the result is the username-matched user, not email-filtered
-        self.assertEqual(
-            response.data["results"][0]["username"], settings.ANONYMOUS_USER_NAME
-        )
+        self.assertEqual(response.data["results"][0]["username"], other.username)
         # Non-admin with username + non-matching email: email param ignored
         response = self.client.get(
             reverse("api:user-list"),
-            {"username": settings.ANONYMOUS_USER_NAME, "email": "wrong@example.org"},
+            {"username": other.username, "email": "wrong@example.org"},
         )
         # Still returns username match since email is ignored
         self.assertEqual(response.data["count"], 1)
@@ -1372,12 +1378,20 @@ class UserAPITest(APIBaseTest):
 
     def test_filter_user(self) -> None:
         """Front-end autocompletion interface for user."""
+        other = User.objects.create_user(
+            "visible-peer", "visible-peer@example.org", "x"
+        )
         self.authenticate(False)
-        # Filtering should work
+        # Filtering should work for regular accounts
+        response = self.client.get(
+            reverse("api:user-list"), {"username": other.username}
+        )
+        self.assertEqual(response.data["count"], 1)
+        # Non-regular kinds stay hidden from unprivileged listings
         response = self.client.get(
             reverse("api:user-list"), {"username": settings.ANONYMOUS_USER_NAME}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["count"], 0)
         # Blank search should return no results
         response = self.client.get(reverse("api:user-list"), {"username": ""})
         self.assertEqual(response.data["count"], 0)
@@ -1393,18 +1407,22 @@ class UserAPITest(APIBaseTest):
                 self.assertEqual(response.data["count"], 0)
 
     def test_filter_bot_user(self) -> None:
-        """Unprivileged searches do not list bot users."""
+        """Unprivileged searches do not list non-regular accounts."""
         active_bot = User.objects.create(
             username="bot-private-project-active",
             full_name="Active project token",
+            email="bot-private-project-active@bots.noreply.weblate.org",
             is_active=True,
             is_bot=True,
+            kind=PROJECT_BOT,
         )
         User.objects.create(
             username="bot-private-project-expired",
             full_name="Expired project token",
+            email="bot-private-project-expired@bots.noreply.weblate.org",
             is_active=False,
             is_bot=True,
+            kind=PROJECT_BOT,
         )
 
         self.authenticate(False)
@@ -1463,6 +1481,43 @@ class UserAPITest(APIBaseTest):
         )
         self.assertEqual(User.objects.count(), user_count + 1)
         self.assertIn("profile", response.data)
+
+    def test_create_api_site_token_stamps_kind(self) -> None:
+        self.grant_perm_to_user("user.edit")
+        response = self.do_request(
+            "api:user-list",
+            method="post",
+            superuser=False,
+            code=201,
+            request={
+                "full_name": "API site token",
+                "username": "sitebot-api-created",
+                "email": "sitebot-api-created@bots.noreply.weblate.org",
+                "is_active": True,
+                "is_bot": True,
+            },
+        )
+        token_user = User.objects.get(username=response.data["username"])
+        self.assertEqual(token_user.kind, SITE_BOT)
+        self.assertTrue(get_site_api_tokens().filter(pk=token_user.pk).exists())
+        self.assertTrue(token_user.auth_token.key.startswith("wls_"))
+
+        response = self.do_request(
+            "api:user-list",
+            method="post",
+            superuser=False,
+            code=201,
+            request={
+                "full_name": "API project-shaped bot",
+                "username": "bot-api-shaped",
+                "email": "bot-api-shaped@bots.noreply.weblate.org",
+                "is_active": True,
+                "is_bot": True,
+            },
+        )
+        project_bot = User.objects.get(username=response.data["username"])
+        self.assertEqual(project_bot.kind, REGULAR_USER)
+        self.assertFalse(get_site_api_tokens().filter(pk=project_bot.pk).exists())
 
     def test_create_logs_superuser_grant(self) -> None:
         self.do_request(
@@ -2744,6 +2799,7 @@ class UserAPITest(APIBaseTest):
             email="addon-test@example.org",
             is_bot=True,
             is_active=False,
+            kind=INTERNAL_BOT,
         )
 
         self.do_request(
@@ -2792,6 +2848,7 @@ class UserAPITest(APIBaseTest):
             email="addon-related@example.org",
             is_bot=True,
             is_active=True,
+            kind=INTERNAL_BOT,
         )
         group = Group.objects.create(name="Protected related mutation")
         subscription_count = protected_bot.subscription_set.count()
@@ -2827,6 +2884,7 @@ class UserAPITest(APIBaseTest):
             email="bot-test-token@example.org",
             is_bot=True,
             is_active=False,
+            kind=PROJECT_BOT,
         )
 
         self.do_request(
@@ -2897,11 +2955,18 @@ class UserAPITest(APIBaseTest):
         self.assertEqual(subscription.frequency, NotificationFrequency.FREQ_INSTANT)
 
     def test_generated_token_identity_is_read_only(self) -> None:
-        for username in ("bot-managed", "SITEBOT-managed"):
+        for username, kind in (
+            ("bot-managed", PROJECT_BOT),
+            ("SITEBOT-managed", SITE_BOT),
+        ):
             with self.subTest(username=username):
                 email = f"{username}@BOTS.NOREPLY.WEBLATE.ORG"
                 bot = User.objects.create(
-                    username=username, email=email, full_name="Managed Bot", is_bot=True
+                    username=username,
+                    email=email,
+                    full_name="Managed Bot",
+                    is_bot=True,
+                    kind=kind,
                 )
                 self.authenticate(superuser=True)
                 detail = reverse("api:user-detail", kwargs={"username": bot.username})

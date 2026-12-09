@@ -30,6 +30,7 @@ from weblate.accounts.utils import (
     get_site_api_tokens,
 )
 from weblate.auth.bots import InternalBot
+from weblate.auth.data import INTERNAL_BOT, REGULAR_USER, SITE_BOT
 from weblate.auth.models import (
     BOT_NOREPLY_EMAIL_SUFFIX,
     Group,
@@ -905,6 +906,8 @@ class SiteWideTokenTest(FixtureTestCase):
         self.assertTrue(token_user.username.startswith("deleted-"))
         self.assertFalse(token_user.groups.exists())
         self.assertFalse(Token.objects.filter(key=token).exists())
+        self.assertEqual(token_user.kind, REGULAR_USER)
+        self.assertFalse(get_site_api_tokens().filter(pk=token_user.pk).exists())
 
         audit = token_user.auditlog_set.get(activity="token-removed")
         self.assertEqual(audit.params.get("method"), "site")
@@ -982,6 +985,21 @@ class SiteWideTokenTest(FixtureTestCase):
         self.assertTrue(token_user.username.startswith("deleted-"))
         self.assertFalse(token_user.is_active)
 
+    def test_get_site_api_tokens_uses_category(self) -> None:
+        impostor = User.objects.create(
+            username="sitebot-impostor",
+            email=f"sitebot-impostor{BOT_NOREPLY_EMAIL_SUFFIX}",
+            full_name="Impostor",
+            is_bot=True,
+            kind=REGULAR_USER,
+        )
+        token = self.create_token()
+        token_user = self.get_token_user(token)
+
+        listed = get_site_api_tokens()
+        self.assertTrue(listed.filter(pk=token_user.pk).exists())
+        self.assertFalse(listed.filter(pk=impostor.pk).exists())
+
     def test_wrong_account_denied(self) -> None:
         site_token = self.create_token()
         site_user = self.get_token_user(site_token)
@@ -993,6 +1011,7 @@ class SiteWideTokenTest(FixtureTestCase):
             "addon-security-test@example.org",
             is_active=False,
             is_bot=True,
+            kind=INTERNAL_BOT,
         )
 
         response = self.client.post(
@@ -1269,6 +1288,7 @@ class SiteTokenConcurrencyTest(TransactionTestCase):
             full_name="Concurrent token",
             email=f"sitebot-concurrent{BOT_NOREPLY_EMAIL_SUFFIX}",
             is_bot=True,
+            kind=SITE_BOT,
         )
         token_user.add_team(None, first_team, user=actor)
         token_user.add_team(None, second_team, user=actor)

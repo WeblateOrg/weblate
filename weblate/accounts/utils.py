@@ -31,12 +31,8 @@ from social_django.models import Code
 
 from weblate.accounts.models import AccountActivity, AuditLog, VerifiedEmail
 from weblate.auth.audit import audit_actor, lock_teams_for_audit
-from weblate.auth.models import (
-    BOT_NOREPLY_EMAIL_SUFFIX,
-    SITE_BOT_USERNAME_PREFIX,
-    Group,
-    User,
-)
+from weblate.auth.data import REGULAR_USER, SITE_BOT
+from weblate.auth.models import Group, User
 from weblate.memory.models import Memory, MemoryScope
 from weblate.trans.defines import USERNAME_LENGTH
 from weblate.trans.models import commit_pending_for_user
@@ -250,7 +246,7 @@ def create_api_token(user: User) -> Token:
     """
     if user.is_site_api_token_bot:
         prefix = "wls"
-    elif user.is_bot:
+    elif user.is_project_api_token_bot:
         prefix = "wlp"
     else:
         prefix = "wlu"
@@ -270,11 +266,7 @@ def reset_api_token(user: User) -> Token:
 
 def get_site_api_tokens() -> QuerySet[User]:
     """Return site-wide API token bots."""
-    return User.objects.filter(
-        is_bot=True,
-        username__startswith=SITE_BOT_USERNAME_PREFIX,
-        email__endswith=BOT_NOREPLY_EMAIL_SUFFIX,
-    )
+    return User.objects.filter(kind=SITE_BOT)
 
 
 class RemovalScopeChangedError(Exception):
@@ -376,6 +368,8 @@ def _anonymize_user(
     # Change username
     user.username = f"deleted-{user.pk}"
     user.email = f"noreply+{user.pk}@weblate.org"
+    # drop token kind on deleted token so they are not listed by get_site_api_tokens
+    user.kind = REGULAR_USER
     while User.objects.filter(username=user.username).exists():
         user.username = f"deleted-{user.pk}-{os.urandom(5).hex()}"
     while User.objects.filter(email=user.email).exists():

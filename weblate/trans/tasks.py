@@ -42,6 +42,7 @@ from translate.storage.base import ParseError as TranslateParseError
 
 from weblate.accounts.utils import remove_user
 from weblate.addons.events import AddonActivityLogReason, AddonActivityLogStatus
+from weblate.auth.data import PROJECT_BOT
 from weblate.auth.models import (
     AuthenticatedHttpRequest,
     User,
@@ -1716,11 +1717,8 @@ def cleanup_project_tokens(project: Project, user: User | None) -> None:
     project_tokens = (
         User.objects.filter(
             groups__defining_project=project,
-            is_bot=True,
-            username__startswith="bot-",
-            email__endswith="@bots.noreply.weblate.org",
+            kind=PROJECT_BOT,
         )
-        .exclude(username__contains=":")
         .annotate(has_other_project_groups=Exists(other_project_groups))
         .filter(has_other_project_groups=False)
         .distinct()
