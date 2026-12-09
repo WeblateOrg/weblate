@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from django.utils.html import format_html_join
 from django.utils.safestring import mark_safe
-from django.utils.translation import gettext, gettext_lazy
+from django.utils.translation import gettext_lazy, pgettext
 
 from weblate.checks.base import BaseCheck
 
@@ -59,8 +59,8 @@ class AICheck(BaseCheck):
 
     def get_description(self, check_obj: Check) -> str:
         return format_html_join(
-            mark_safe("<br />"),
-            "{}: {}",
+            mark_safe("<br /><br />"),
+            "<strong>{}</strong><br />{}",
             (
                 (self.severity_label(issue["severity"]), issue["explanation"])
                 for issue in check_obj.metadata.get("issues", [])
@@ -70,9 +70,9 @@ class AICheck(BaseCheck):
     @staticmethod
     def severity_label(severity: str) -> str:
         return {
-            "minor": gettext("Minor"),
-            "major": gettext("Major"),
-            "critical": gettext("Critical"),
+            "minor": pgettext("AI evaluation issue severity", "Minor"),
+            "major": pgettext("AI evaluation issue severity", "Major"),
+            "critical": pgettext("AI evaluation issue severity", "Critical"),
         }[severity]
 
 
