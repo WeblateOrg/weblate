@@ -3762,7 +3762,10 @@ class Translation(
                         },
                         "tbx_flags": deepcopy(source_unit.details.get("tbx_flags")),
                     }
-                    if source_unit.readonly:
+                    # The source unit of a bilingual file is read-only because
+                    # its language cannot be edited there, not because the term
+                    # itself is untranslatable.
+                    if source_unit.untranslatable:
                         unit_state = STATE_READONLY
                 unit = Unit(
                     details=details,

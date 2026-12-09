@@ -750,6 +750,73 @@ class GlossaryTest(ReusableViewTestCase):
         self.assertTrue(unit.readonly)
         self.assertEqual(unit.state, STATE_READONLY)
 
+    def import_tbx_content(self, content: bytes, name: str) -> None:
+        self.make_manager()
+        with BytesIO(content) as handle:
+            handle.name = name
+            response = self.client.post(
+                reverse("upload", kwargs={"path": self.glossary.get_url_path()}),
+                {
+                    "file": handle,
+                    "method": "add",
+                    "author_name": self.user.full_name,
+                    "author_email": self.user.email,
+                },
+            )
+        self.assertRedirects(response, self.glossary.get_absolute_url())
+
+    def get_synced_glossary_translations(self) -> list[Translation]:
+        """Return the glossary translations except the source and the editor one."""
+        source_translation = self.glossary_component.source_translation
+        return list(
+            self.glossary_component.translation_set.exclude(
+                pk__in=[source_translation.pk, self.glossary.pk]
+            )
+        )
+
+    def test_import_tbx_source_only_term_stays_translatable(self) -> None:
+        siblings = self.get_synced_glossary_translations()
+        if not siblings:
+            self.skipTest("The fixture glossary has no third language.")
+        self.import_tbx_content(
+            b"""<martif type="TBX"><text><body>
+<termEntry id="source-only" weblate-flags="terminology">
+<langSet xml:lang="en"><tig><term>Example term</term></tig></langSet>
+</termEntry></body></text></martif>""",
+            "source-only.tbx",
+        )
+        source = self.glossary_component.source_translation.unit_set.get(
+            context="source-only"
+        )
+        # The source language of a bilingual file is read-only because it
+        # cannot be edited there, which must not make the term itself
+        # untranslatable in the other languages.
+        self.assertTrue(source.readonly)
+        self.assertFalse(source.untranslatable)
+        for translation in siblings:
+            synced = translation.unit_set.get(id_hash=source.id_hash)
+            self.assertEqual(synced.state, STATE_EMPTY)
+            self.assertFalse(synced.readonly)
+
+    def test_import_tbx_dnt_term_stays_readonly_in_all_languages(self) -> None:
+        siblings = self.get_synced_glossary_translations()
+        if not siblings:
+            self.skipTest("The fixture glossary has no third language.")
+        self.import_tbx_content(
+            b"""<martif type="TBX"><text><body>
+<termEntry id="brand" weblate-flags="terminology">
+<descrip type="Translation needed">No</descrip>
+<langSet xml:lang="en"><tig><term>Brand</term></tig></langSet>
+</termEntry></body></text></martif>""",
+            "dnt.tbx",
+        )
+        brand = self.glossary_component.source_translation.unit_set.get(context="brand")
+        self.assertTrue(brand.untranslatable)
+        for translation in siblings:
+            self.assertEqual(
+                translation.unit_set.get(id_hash=brand.id_hash).state, STATE_READONLY
+            )
+
     def test_create_source_alternatives(self) -> None:
         sources = ["application", "app"]
         targets = ["aplikace", "program"]
