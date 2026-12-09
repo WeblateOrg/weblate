@@ -86,6 +86,7 @@ Weblate 2026.12.2
 
 .. rubric:: Bug fixes
 
+* Increased the HTTP timeout for :ref:`project website <project-web>` and :ref:`repository browser <component-repoweb>` checks to ten seconds and delayed alerts for timeouts until failures persist for three days.
 * Extended :ref:`repository recovery <manage-vcs-reset-reapply>` to local checkouts with only Weblate's recreated Git metadata.
 * Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
