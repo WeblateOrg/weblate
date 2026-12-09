@@ -32,6 +32,10 @@ class CrawlPolicyTest(SimpleTestCase):
                 self.assertIn(f"Allow: {prefix}/$\n", body)
                 self.assertIn(f"Allow: {prefix}/projects/\n", body)
                 self.assertIn(f"Allow: {prefix}/sitemap.xml$\n", body)
+                self.assertIn(f"Allow: {prefix}/sitemap-translation.xml?p=\n", body)
+                self.assertIn(f"Allow: {prefix}/static/\n", body)
+                self.assertIn(f"Allow: {prefix}/js/i18n/$\n", body)
+                self.assertIn(f"Allow: {prefix}/css/custom.css?\n", body)
                 self.assertIn(f"{prefix}/sitemap.xml", body.split("Sitemap: ")[1])
                 self.assertIn("Disallow: /\n", body)
                 self.assertIn("max-age=86400", response["Cache-Control"])
@@ -41,7 +45,6 @@ class CrawlPolicyTest(SimpleTestCase):
                             rule.removeprefix("Allow: ")
                             .removeprefix(prefix)
                             .removesuffix("$")
-                            .replace("*", "project")
                         )
                         self.assertTrue(crawl_allowed(example), example)
         for route in (
@@ -49,6 +52,10 @@ class CrawlPolicyTest(SimpleTestCase):
             "/projects-other/",
             "/sitemap.xml/extra",
             "/sitemap-project.xml/extra",
+            "/sitemap-project.xml/extra.xml?p=2",
+            "/sitemap-unknown.xml?p=2",
+            "/sitemap-project.xml?other=2",
+            "/css/custom.css-other?hash",
             "/about/",
         ):
             self.assertFalse(crawl_allowed(route), route)

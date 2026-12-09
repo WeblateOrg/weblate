@@ -3270,6 +3270,10 @@ When using a URL prefix, expose Weblate's prefixed ``robots.txt`` at the origin'
 include the configured prefix. If other applications share the origin, merge
 their crawl rules in the proxy-served document as appropriate.
 
+The default rules allow Weblate's ``/static/`` directory. If you serve static
+assets from a custom path or a separate origin, allow the asset path in the
+``robots.txt`` served by that origin so crawlers can render public pages.
+
 .. setting:: VCS_ALLOW_HOSTS
 
 VCS_ALLOW_HOSTS
@@ -3700,12 +3704,14 @@ images (including legacy image redirects), feeds, OIDC provider routes under
 Hosted integration API routes under ``/hosted/api/`` are exempt when
 ``wlhosted.integrations`` is installed; their signed-payload authentication
 remains in effect.
-Widget configuration pages remain protected. Public assets, including custom
-CSS, manifests, icons, and Open Graph images, are exempt. The JavaScript
-translation catalog and :ref:`git-exporter` protocol routes, including clone
-redirects, are also exempt so they can use their existing localization and
-authentication. Login exemptions and bot exemptions are independent; making a
-view public does not automatically bypass bot protection.
+GET and HEAD requests to Engage pages skip the proof-of-work challenge. The
+configured unwanted-agent denial policy still applies. Widget configuration
+pages remain protected. Public assets, including custom CSS, manifests, icons,
+and Open Graph images, are exempt. The JavaScript translation catalog and
+:ref:`git-exporter` protocol routes, including clone redirects, are also exempt
+so they can use their existing localization and authentication. Login exemptions
+and bot exemptions are independent; making a view public does not automatically
+bypass bot protection.
 
 .. setting:: BOT_PROTECTION_DIFFICULTY
 
@@ -3828,10 +3834,11 @@ and adds SeznamBot:
   services use reviewed bundled ranges, maintained with Weblate releases.
 
 Verification requires a matching User-Agent and source IP. Verified crawlers
-bypass protection only for GET and HEAD requests to paths allowed by the shared
-robots.txt crawl policy, including sitemap documents. Other requests follow the
-normal challenge or deny policy. Explicit endpoint exemptions, configured exempt
-paths, valid clearance, and authenticated sessions still take precedence.
+bypass protection only for GET and HEAD requests to URLs allowed by the shared
+robots.txt crawl policy, including paginated sitemap documents. Other requests
+follow the normal challenge or deny policy. Explicit endpoint exemptions,
+configured exempt paths, valid clearance, and authenticated sessions still take
+precedence.
 Internet Archive and Arquivo.pt deliberately allow their listed networks regardless of User-Agent,
 following Anubis so that browser-like archival requests work. These exceptions
 trust the service networks, not individual crawler processes. No crawler bypass
