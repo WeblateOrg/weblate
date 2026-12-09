@@ -172,7 +172,12 @@ from weblate.utils.licenses import (
     get_license_url,
     is_libre,
 )
-from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
+from weblate.utils.lock import (
+    AdvisoryLock,
+    LockScope,
+    WeblateLock,
+    WeblateLockTimeoutError,
+)
 from weblate.utils.random import get_random_identifier
 from weblate.utils.regex import (
     compile_regex,
@@ -1320,6 +1325,25 @@ class Component(  # ruff: ignore[too-many-public-methods]
         self.new_lang_error_message: str | None = None
 
     def save(self, *args, **kwargs) -> None:
+        update_fields = kwargs.get("update_fields")
+        if self.is_repo_link and (update_fields is None or "repo" in update_fields):
+            using = kwargs.get("using") or router.db_for_write(
+                type(self), instance=self
+            )
+            with transaction.atomic(using=using):
+                # Every new repository link must see links committed by earlier
+                # writers before it decides whether this target has children.
+                AdvisoryLock(
+                    (LockScope.REPOSITORY_LINK, 1),
+                    scope="repository-link",
+                    using=using,
+                ).acquire_transaction()
+                self.clean_repo_link()
+                self._save_locked(*args, **kwargs)
+            return
+        self._save_locked(*args, **kwargs)
+
+    def _save_locked(self, *args, **kwargs) -> None:
         previous_project = self.old_component_settings.get("project_id")
         previous_source = self.old_component_settings.get("source_language_id")
         update_fields = kwargs.get("update_fields")
@@ -6037,6 +6061,15 @@ class Component(  # ruff: ignore[too-many-public-methods]
                         "repo": gettext(
                             "Invalid link to a Weblate project, "
                             "cannot link it to itself!"
+                        )
+                    }
+                )
+            if self.pk and self.component_set.exists():
+                raise ValidationError(
+                    {
+                        "repo": gettext(
+                            "Other components already link to this repository. "
+                            "Update those links before linking this component."
                         )
                     }
                 )

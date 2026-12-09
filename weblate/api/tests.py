@@ -7458,6 +7458,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(response.data["branch"], branch)
         component = Component.objects.get(slug="c-1")
         self.assertEqual(component.repo, link_repo)
+
         response = self.do_request(
             "api:project-components",
             self.project_kwargs,
@@ -7499,6 +7500,34 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(response.data["branch"], branch)
         component = Component.objects.get(slug="c-3")
         self.assertEqual(component.repo, repo)
+
+    def test_create_component_autoshare_clears_push_settings(self) -> None:
+        repo = self.component.repo
+        self.component.push = repo
+        self.component.save(update_fields=["push"])
+
+        self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=201,
+            superuser=True,
+            request={
+                "name": "Autoshared push",
+                "slug": "autoshared-push",
+                "repo": repo,
+                "branch": self.component.branch,
+                "push": repo,
+                "push_branch": "main",
+                "filemask": "po/*.po",
+                "file_format": "po",
+                "new_lang": "none",
+            },
+        )
+
+        component = Component.objects.get(slug="autoshared-push")
+        self.assertEqual(component.repo, self.component.get_repo_link_url())
+        self.assertEqual((component.push, component.push_branch), ("", ""))
 
     def test_project_admin_creation_autoshares_restricted_component(self) -> None:
         repo = self.component.repo
@@ -8138,6 +8167,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         self.assertEqual(response.data["slug"], "new-slug")
 
+    @mock_dns("example.com")
     def test_patch_slug_repository_locked(self) -> None:
         lock_error = WeblateLockTimeoutError(
             "repository locked", lock=self.component.repository.lock.lock_object
@@ -11681,6 +11711,29 @@ class ComponentAPITest(APIBaseTest):
         self.assertTrue(detail["push_on_commit"])
         self.assertFalse(detail["push_on_update"])
         self.assertTrue(detail["auto_lock_error"])
+
+    def test_existing_link_chain_hides_private_repository_settings(self) -> None:
+        private = self.create_acl()
+        Component.objects.filter(pk=private.pk).update(
+            repo="https://private-chain.example/repository.git",
+            branch="private-chain-branch",
+            git_export="https://private-chain.example/export.git",
+        )
+        linked = self.create_link_existing(
+            name="Chained linked component", slug="chained-linked-component"
+        )
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=private.get_repo_link_url(), linked_component=private
+        )
+        linked.refresh_from_db()
+        linked_kwargs = {"project__slug": self.project.slug, "slug": linked.slug}
+
+        self.assertFalse(get_anonymous().has_perm("meta:vcs.view", linked))
+        detail = self.client.get(reverse("api:component-detail", kwargs=linked_kwargs))
+        self.assertEqual(detail.status_code, 200)
+        for field in ("repo", "branch", "git_export", "linked_component"):
+            self.assertIsNone(detail.data[field], field)
+        self.assertNotIn("private-chain.example", str(detail.data))
 
     def test_get_lock(self) -> None:
         response = self.client.get(

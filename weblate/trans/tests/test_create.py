@@ -869,6 +869,7 @@ class CreateTest(ViewTestCase):
             VCS_REGISTRY.clear_cache()
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    @mock_dns("github.com")
     def test_create_component_rejects_manual_github_app_vcs(self) -> None:
         self.user.is_superuser = True
         self.user.save()

@@ -2395,6 +2395,32 @@ class ComponentValidationTest(RepoTestCase):
         ):
             self.component.full_clean()
 
+    def test_existing_link_owner_cannot_become_link(self) -> None:
+        self.project = self.component.project
+        original_repo = self.component.repo
+        self.create_link_existing(
+            name="Repository child",
+            slug="repository-child",
+            project=self.component.project,
+        )
+        target = self.create_po(name="Other repository", project=self.component.project)
+        self.component.repo = target.get_repo_link_url()
+        self.component.push = ""
+        self.component.branch = ""
+        with self.assertRaisesMessage(
+            ValidationError, "Other components already link to this repository."
+        ):
+            self.component.clean_repo_link()
+        # A concurrent child may be created after form validation. The save
+        # boundary must recheck the link before persisting it.
+        with self.assertRaisesMessage(
+            ValidationError, "Other components already link to this repository."
+        ):
+            self.component.save(update_fields=["repo", "push", "branch"])
+        self.assertEqual(
+            Component.objects.get(pk=self.component.pk).repo, original_repo
+        )
+
     def test_private_repo_rejected(self) -> None:
         self.component.repo = "https://private.example/repo.git"
         with (
@@ -2442,6 +2468,7 @@ class ComponentValidationTest(RepoTestCase):
             self.component.full_clean()
         self.assertIn("internal or non-public address", str(error.exception))
 
+    @mock_dns("github.com")
     def test_github_app_rejects_locked_repository_field_changes(self) -> None:
         self.configure_github_app_component()
 
@@ -2471,6 +2498,7 @@ class ComponentValidationTest(RepoTestCase):
         self.assertEqual(self.component.push, "")
         self.assertEqual(self.component.push_branch, "")
 
+    @mock_dns("github.com", "example.com")
     def test_github_app_rejects_locked_push_field_changes(self) -> None:
         self.configure_github_app_component()
 
@@ -5493,22 +5521,26 @@ class ComponentRepoWebTestCase(FixtureTestCase):
             "https://editor.example/test.py#42/main",
         )
 
-    def test_editor_link_checks_every_linked_repository_owner(self) -> None:
+    def test_editor_link_hides_branch_for_legacy_chain(self) -> None:
         self.component.repo = "https://github.com/example/private-repo.git"
         Component.objects.filter(pk=self.component.pk).update(repo=self.component.repo)
         middle = self.create_link_existing(name="Middle link", slug="middle-link")
-        visible = self.create_link_existing(
-            name="Visible link", slug="visible-link", repo=middle.get_repo_link_url()
+        visible = self.create_link_existing(name="Visible link", slug="visible-link")
+        # Simulate a chain stored before save-time link validation was added.
+        Component.objects.filter(pk=visible.pk).update(
+            repo=middle.get_repo_link_url(), linked_component=middle
         )
         Component.objects.filter(pk=self.component.pk).update(restricted=True)
         self.component.refresh_from_db()
         middle.refresh_from_db()
-        visible.refresh_from_db()
+        # A previous permission lookup on the original instance can retain
+        # its direct repository owner after the database-only link update.
+        visible = Component.objects.get(pk=visible.pk)
         self.user.clear_permissions_cache()
         self.assertTrue(self.user.can_access_component(visible))
         self.assertTrue(self.user.can_access_component(middle))
         self.assertFalse(self.user.can_access_component(self.component))
-        self.assertTrue(self.user.has_perm("meta:vcs.view", visible))
+        self.assertFalse(self.user.has_perm("meta:vcs.view", visible))
 
         template = "https://editor.example/{{ filename }}#{{ line }}/{{ branch }}"
         self.assertEqual(

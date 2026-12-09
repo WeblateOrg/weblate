@@ -51,6 +51,7 @@ from weblate.utils.hash import hash_to_checksum
 from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED
 from weblate.utils.stats import ProjectLanguage, WorkspaceLanguage
 from weblate.utils.tests import http_mock
+from weblate.utils.tests.network import mock_dns
 from weblate.utils.views import (
     UnsupportedPathObjectError,
     aparse_path,
@@ -619,6 +620,7 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertFalse(Change.objects.filter(pk=workspace_change.pk).exists())
 
     @http_mock.activate
+    @mock_dns("api.github.com")
     def test_workspace_removal_uninstalls_github_app(self) -> None:
         """Cascading the installation away must not orphan the app on GitHub."""
         user = create_test_user()
@@ -665,6 +667,7 @@ class WorkspaceViewTest(BaseTestCase):
         )
 
     @http_mock.activate
+    @mock_dns("api.github.com")
     def test_workspace_removal_survives_github_failure(self) -> None:
         """A GitHub outage must not block removing the workspace."""
         user = create_test_user()
@@ -685,7 +688,7 @@ class WorkspaceViewTest(BaseTestCase):
             target_login="test-org",
             workspace=workspace,
         )
-        http_mock.register(
+        uninstall = http_mock.register(
             "DELETE",
             "https://api.github.com/app/installations/12345",
             status_code=500,
@@ -701,6 +704,7 @@ class WorkspaceViewTest(BaseTestCase):
 
         self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
         self.assertFalse(Workspace.objects.filter(pk=workspace.pk).exists())
+        self.assertEqual(len(uninstall.calls), 1)
 
     def test_workspace_removal_requires_matching_name(self) -> None:
         user = create_test_user()

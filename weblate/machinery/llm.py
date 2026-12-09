@@ -290,15 +290,23 @@ class BaseLLMTranslation(BatchMachineTranslation):
         for unit in units:
             strings = []
             for index, source in enumerate(unit.get_effective_source_plurals()):
-                context_source, _specs = self._cleanup_source_variant(source, unit)
+                context_source, placeholder_specs = self._cleanup_source_variant(
+                    source, unit
+                )
                 context = self._get_string_context(
                     context_source,
                     unit,
                     source_language,
                     include_checks=False,
+                    include_placeholders=False,
                     source_occurrence=index,
                 )
-                strings.append({"source": source, **context})
+                evaluation_string = {"source": source, **context}
+                if placeholder_specs:
+                    evaluation_string["source_placeholders"] = [
+                        highlight.text for _token, highlight in placeholder_specs
+                    ]
+                strings.append(evaluation_string)
             inputs.append(
                 {
                     "unit_id": unit.pk,
@@ -1058,6 +1066,7 @@ class BaseLLMTranslation(BatchMachineTranslation):
         *,
         include_checks: bool = True,
         include_check_labels: bool = True,
+        include_placeholders: bool = True,
         source_occurrence: int = 0,
     ) -> LLMStringContext:
         if unit is None:
@@ -1094,8 +1103,10 @@ class BaseLLMTranslation(BatchMachineTranslation):
         ):
             result["failing_checks"] = failing_checks
 
-        if placeholders := self._get_placeholder_context(
-            source_text, unit, source_occurrence
+        if include_placeholders and (
+            placeholders := self._get_placeholder_context(
+                source_text, unit, source_occurrence
+            )
         ):
             result["placeholders"] = placeholders
 
