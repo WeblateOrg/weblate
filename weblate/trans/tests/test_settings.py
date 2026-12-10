@@ -314,7 +314,12 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
     def get_admin_form(self, url: str) -> dict:
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])
+        self.verify_credentials(url)
         response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
         return {**get_form_data(response.context["adminform"].form.initial), "_save": 1}
 
     def test_admin_component_requires_verification(self) -> None:
@@ -381,7 +386,7 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
         self.assertEqual(destination.linked_component, self.component)
         self.assertFalse(destination.restricted)
 
-    def test_admin_restricted_relink_skips_verification(self) -> None:
+    def test_admin_restricted_relink_requires_verification(self) -> None:
         destination = self.create_po(
             name="Destination", project=self.project, restricted=True
         )
@@ -393,9 +398,15 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
 
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, 302)
-        self.assertFalse(
+        self.assertTrue(
             response.headers["Location"].startswith(reverse("first-factor-verify"))
         )
+        destination.refresh_from_db()
+        self.assertNotEqual(destination.linked_component, self.component)
+
+        self.verify_credentials(url)
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
         destination.refresh_from_db()
         self.assertEqual(destination.linked_component, self.component)
         self.assertTrue(destination.restricted)
@@ -403,7 +414,7 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
     def test_admin_link_creation_requires_verification(self) -> None:
         self.assert_admin_link_creation_requires_verification(save_as_new=False)
 
-    def test_admin_restricted_link_creation_skips_verification(self) -> None:
+    def test_admin_restricted_link_creation_requires_verification(self) -> None:
         self.assert_admin_link_creation_requires_verification(
             save_as_new=False, restricted=True
         )
@@ -467,17 +478,16 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
         else:
             url = reverse("admin:trans_component_add")
 
-        if not restricted:
-            with patch.object(Component, "clean") as clean:
-                response = self.client.post(url, data)
-            self.assertEqual(response.status_code, 302)
-            self.assertTrue(
-                response.headers["Location"].startswith(reverse("first-factor-verify"))
-            )
-            clean.assert_not_called()
-            self.assertFalse(self.project.component_set.filter(slug="copy").exists())
+        with patch.object(Component, "clean") as clean:
+            response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            response.headers["Location"].startswith(reverse("first-factor-verify"))
+        )
+        clean.assert_not_called()
+        self.assertFalse(self.project.component_set.filter(slug="copy").exists())
 
-            self.verify_credentials(url)
+        self.verify_credentials(url)
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, 302)
         self.assertFalse(
