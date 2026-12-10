@@ -244,7 +244,11 @@ class FluentPatterns:
                         unicode_point = int(chars[2:], 16)
                         try:
                             # Try unescape the unicode sequence.
-                            literal += chr(unicode_point)
+                            literal += (
+                                "\ufffd"
+                                if 0xD800 <= unicode_point <= 0xDFFF
+                                else chr(unicode_point)
+                            )
                         except ValueError:
                             # Number was too big (and not a valid unicode
                             # character).

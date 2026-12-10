@@ -28,6 +28,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import httpx2
 from celery.utils.serialization import get_pickleable_exception
 from django.core.cache import cache
+from django.core.cache.backends.locmem import LocMemCache
 from django.core.exceptions import ValidationError
 from django.db import connections
 from django.test import SimpleTestCase, TestCase
@@ -178,6 +179,45 @@ class RepositoryErrorTest(SimpleTestCase):
         error = LocalRepositoryInitializationConflictError()
 
         self.assertIs(get_pickleable_exception(error), error)
+
+
+class RevisionInfoCacheTest(SimpleTestCase):
+    def test_revision_info_cache_is_scoped_to_component(self) -> None:
+        revision = "a" * 40
+        # A new component can reuse the path of a renamed or deleted one.
+        private = GitRepository("/reused/checkout", local=True)
+        private.component = MagicMock(spec=Component, pk=1)
+        public = GitRepository("/reused/checkout", local=True)
+        public.component = MagicMock(spec=Component, pk=2)
+        date = timezone.now()
+
+        def revision_info(message: str) -> dict[str, str | datetime]:
+            return {
+                "revision": revision,
+                "shortrevision": revision[:7],
+                "author": "author",
+                "authordate": date,
+                "commit": "committer",
+                "commitdate": date,
+                "message": message,
+                "summary": message,
+            }
+
+        with (
+            patch("weblate.vcs.base.cache", LocMemCache("revision-info-test", {})),
+            patch.object(
+                private, "_get_revision_info", return_value=revision_info("private")
+            ) as private_lookup,
+            patch.object(
+                public, "_get_revision_info", return_value=revision_info("public")
+            ) as public_lookup,
+        ):
+            self.assertEqual(private.get_revision_info(revision)["message"], "private")
+            self.assertEqual(public.get_revision_info(revision)["message"], "public")
+            self.assertEqual(public.get_revision_info(revision)["message"], "public")
+
+        private_lookup.assert_called_once_with(revision)
+        public_lookup.assert_called_once_with(revision)
 
 
 class RepositoryTest(TestCase):

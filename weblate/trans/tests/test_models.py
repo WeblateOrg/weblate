@@ -13,7 +13,7 @@ from datetime import timedelta
 from itertools import product
 from time import monotonic
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, patch
 
 from asgiref.sync import async_to_sync
@@ -37,7 +37,7 @@ from weblate.auth.bots import InternalBot
 from weblate.auth.models import Group, User, get_anonymous
 from weblate.checks.models import Check
 from weblate.formats.base import UnitNotFoundError
-from weblate.formats.convert import HTMLFormat
+from weblate.formats.convert import HTMLFormat, IDMLFormat
 from weblate.glossary.models import (
     clear_glossary_automaton_cache,
     get_glossary_automaton,
@@ -105,6 +105,7 @@ from weblate.utils.version import GIT_VERSION
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
 if TYPE_CHECKING:
+    from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.formats.base import TranslationFormat, TranslationUnit
     from weblate.utils.stats import UnitSnapshot
 
@@ -645,6 +646,61 @@ class FormatPersistenceCommitTest(RepoTestCase):
         self.assertNotIn(b"Failed translation", filename.read_bytes())
         self.assertFalse(allowed.pending_changes.exists())
         self.assertTrue(failed.pending_changes.exists())
+
+    def test_idml_failed_unit_recovers_after_correction(self) -> None:
+        component = self._create_component(
+            "idml",
+            "idml/*.idml",
+            "idml/en.idml",
+            new_base="idml/en.idml",
+            new_lang="add",
+            edit_template=False,
+            manage_units=False,
+        )
+        user = create_test_user()
+        request = cast("AuthenticatedHttpRequest", RequestFactory().post("/"))
+        request.user = user
+        translation = component.add_new_language(
+            Language.objects.get(code="cs"), request, show_messages=False
+        )
+        if translation is None:
+            self.fail("Could not create the IDML translation.")
+        headline = translation.unit_set.get(source__contains="THE HEADLINE HERE")
+        sibling = translation.unit_set.get(source__contains='<g id="16">. </g>')
+        first_target = headline.source.replace("THE HEADLINE HERE", "První titulek")
+        corrected_target = headline.source.replace("THE HEADLINE HERE", "Nový titulek")
+        sibling_target = sibling.source.replace(
+            '<g id="16">. </g>', '<g id="16">Odlišný text</g>'
+        )
+        filename = get_optional_path(translation.get_filename())
+
+        def extracted_sources() -> set[str]:
+            store: IDMLFormat = IDMLFormat(filename)
+            return {unit.source for unit in store.content_units}
+
+        headline.translate(user, first_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        self.assertIn(first_target, extracted_sources())
+
+        malformed_target = "Titulek bez formátování"
+        headline.translate(user, malformed_target, STATE_TRANSLATED)
+        sibling.translate(user, sibling_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        sources = extracted_sources()
+        self.assertIn(first_target, sources)
+        self.assertIn(sibling_target, sources)
+        self.assertEqual(headline.pending_changes.get().target, malformed_target)
+        self.assertTrue(headline.check_set.filter(name="save_failed").exists())
+        self.assertFalse(sibling.pending_changes.exists())
+
+        headline.refresh_from_db()
+        headline.translate(user, corrected_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        sources = extracted_sources()
+        self.assertIn(corrected_target, sources)
+        self.assertIn(sibling_target, sources)
+        self.assertFalse(headline.pending_changes.exists())
+        self.assertFalse(headline.check_set.filter(name="save_failed").exists())
 
     def prepare_unit(self, file_format: str = "txt") -> Unit:
         self.enterContext(patch.object(Component, "install_autoaddon"))

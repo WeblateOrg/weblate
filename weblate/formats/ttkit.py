@@ -140,6 +140,7 @@ if TYPE_CHECKING:
 
     from translate.storage.aresource import AndroidResourceUnit
     from translate.storage.base import TranslationUnit as TranslateToolkitUnit
+    from translate.storage.csvl10n import Dialect
     from translate.storage.ini import inifile, iniunit
     from translate.storage.php import phpfile, phpunit
     from translate.storage.placeables import StringElem
@@ -1669,12 +1670,18 @@ class WeblateCSVFile(csvfile):
         csvsrc: bytes,
         sample_length: int | None = 1024,
         *,
-        dialect: str | None = None,
+        dialect: Dialect | None = None,
+        has_header: bool | None = None,
     ) -> None:
         """Bound data rows while the parser builds the store."""
         self._parsed_rows = 0
         try:
-            super().parse(csvsrc, sample_length=sample_length, dialect=dialect)
+            super().parse(
+                csvsrc,
+                sample_length=sample_length,
+                dialect=dialect,
+                has_header=has_header,
+            )
         finally:
             self._parsed_rows = None
 

@@ -373,10 +373,11 @@ def sync_screenshots_from_repo(
     )
 
     # Update existing screenshots
+    handled_paths = set()
     for screenshot in screenshots:
         filename = screenshot.repository_filename
         component.log_debug("detected screenshot change in repository: %s", filename)
-        changed_files.remove(filename)
+        handled_paths.add(filename)
 
         if full_name := validate_screenshot_image(component, filename):
             with open(full_name, "rb") as f:
@@ -393,7 +394,9 @@ def sync_screenshots_from_repo(
                 )
 
     # Add new screenshots matching screenshot filemask
-    for filename in changed_files:
+    for filename in dict.fromkeys(changed_files):
+        if filename in handled_paths:
+            continue
         if fnmatch.fnmatch(filename, component.screenshot_filemask) and (
             full_name := validate_screenshot_image(component, filename)
         ):
