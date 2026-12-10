@@ -32,6 +32,7 @@ Weblate 2026.12.2
 * Bounded automatic team assignment rule matching during account creation.
 * Bounded glossary match highlighting and tooltip output in the translation editor.
 * Shared the :ref:`template <markup>` work and time limits across source location links on a page or notification.
+* Handled recursive reStructuredText in :ref:`syntax <check-rst-syntax>` and :ref:`reference <check-rst-references>` checks.
 * Bounded :ref:`pseudolocale add-on <addon-weblate.generate.pseudolocale>` text expansion before allocating generated strings.
 * Limited repeated updates of the same string during translation-file uploads.
 * Applied the search database time limit to :guilabel:`has:glossary` queries.
