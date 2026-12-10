@@ -25,6 +25,7 @@ Weblate 2026.12.2
 * Bounded POTFILES manifest size and entry length before resolving extraction paths.
 * Streamed :ref:`Git exporter <git-exporter>` responses incrementally in ASGI deployments.
 * Updated all screenshots sharing a repository path without interrupting component updates.
+* Cleared contact and commit addresses when removing an account, including previously removed accounts.
 * Rejected empty Fluent patterns before rendering checks or writing translation files.
 * Limited the number and size of license files inspected during component creation.
 * Limited :ref:`saved searches <saved-searches>` to 50 per account or project and bounded their import from user data and project backups.
