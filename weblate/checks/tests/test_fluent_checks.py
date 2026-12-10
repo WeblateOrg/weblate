@@ -3229,3 +3229,23 @@ class FluentResourceLimitsTest(SimpleTestCase):
                 (32, " three", None),
             ],
         )
+
+    def test_split_literal_expressions_replaces_surrogates(self) -> None:
+        parts = list(
+            FluentPatterns.split_literal_expressions(
+                r'one { "\uD800" } two { "\uDC00" }'
+            )
+        )
+        self.assertEqual([part[2] for part in parts], ["\ufffd", "\ufffd", None])
+
+    def test_surrogate_literal_check_description_is_utf8_safe(self) -> None:
+        source = "<a>text</a>"
+        target = r"""<a title='{ "\uD800" }'>text</a>"""
+        unit = make_fluent_unit(source, target)
+        check = FluentTargetInnerHTMLCheck()
+
+        self.assertTrue(check.check_single(source, target, unit))
+        description = str(check.get_description(make_check(unit, check)))
+
+        self.assertIn("\ufffd", description)
+        description.encode("utf-8")

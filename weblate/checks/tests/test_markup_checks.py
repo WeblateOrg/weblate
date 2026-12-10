@@ -1181,6 +1181,17 @@ class SafeHTMLCheckTest(CheckTestCase):
 class RSTReferencesCheckTest(CheckTestCase):
     check = RSTReferencesCheck()
 
+    def test_parser_recursion_returns_error_and_skips_highlight(self) -> None:
+        unit = make_unit(source="Source", target="Target", flags="rst-text")
+        with patch(
+            "weblate.checks.markup.extract_rst_references", side_effect=RecursionError
+        ):
+            result = self.check.check_single(unit.source, unit.target, unit)
+            if not isinstance(result, dict):
+                self.fail(f"Expected check details, got {result!r}")
+            self.assertIn("too complex", result["errors"][0])
+            self.assertEqual(list(self.check.check_highlight(unit.source, unit)), [])
+
     def test_long_rst_is_not_parsed_or_autofixed(self) -> None:
         target = "-" * (MAX_RST_CHECK_LENGTH + 1)
         unit = make_unit(source="Short RST", target=target, flags="rst-text", code="fr")
@@ -1809,6 +1820,18 @@ class RSTReferencesCheckTest(CheckTestCase):
 
 class RSTSyntaxCheckTest(CheckTestCase):
     check = RSTSyntaxCheck()
+
+    def test_short_nested_list_returns_error(self) -> None:
+        target = "- " * 300
+        self.assertLess(len(target), MAX_RST_CHECK_LENGTH)
+        unit = make_unit(source="Source", target=target, flags="rst-text")
+
+        result = self.check.check_single(unit.source, target, unit)
+
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
+        self.assertIn("too complex", result["errors"][0])
+        self.assertFalse(self.check.check_single("Source", "Normal text", unit))
 
     def test_long_rst_returns_check_error(self) -> None:
         target = "-" * (MAX_RST_CHECK_LENGTH + 1)

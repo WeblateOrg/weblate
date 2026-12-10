@@ -180,6 +180,7 @@ from weblate.utils.lock import (
 )
 from weblate.utils.random import get_random_identifier
 from weblate.utils.regex import (
+    RegexCompileLimitError,
     compile_regex,
     regex_match,
 )
@@ -3642,10 +3643,23 @@ class Component(  # ruff: ignore[too-many-public-methods]
             return False
         if self.local_revision != self.repository.last_revision:
             self.store_local_revision()
-        return bool(
-            self.local_revision
-            and self.processed_revision != self.versioned_revision(self.local_revision)
+        if not self.local_revision:
+            return False
+        if self.processed_revision != self.versioned_revision(self.local_revision):
+            return True
+
+        children = self.component_set.only(
+            "file_format", "linked_component_id", "local_revision", "processed_revision"
         )
+        needs_scan = False
+        for child in children.iterator():
+            if child.local_revision != self.local_revision:
+                self.store_local_revision()
+                return True
+            needs_scan |= child.processed_revision != child.versioned_revision(
+                self.local_revision
+            )
+        return needs_scan
 
     def finish_update(
         self,
@@ -4977,6 +4991,20 @@ class Component(  # ruff: ignore[too-many-public-methods]
             and isinstance(alert["error"], str)
         ):
             alert["error"] += "\n\n" + status
+        if isinstance(error, RepositoryWorktreeError) and error.conflicts is not None:
+            alert["conflicts"] = {
+                "paths": [
+                    sanitize_backend_error_message(
+                        path,
+                        repo_urls=(self.repo, self.push),
+                        extra_paths=(self.full_path,),
+                        url_placeholder="...",
+                        normalize_whitespace=False,
+                    )
+                    for path in error.conflicts["paths"]
+                ],
+                "total": error.conflicts["total"],
+            }
         self.add_alert("MergeFailure", **alert)
 
     def versioned_revision(self, revision: str) -> str:
@@ -5542,25 +5570,28 @@ class Component(  # ruff: ignore[too-many-public-methods]
             self.start_tracing_span("create_translations"),
             self.repository.lock,
             self.lock,
-            source_project_gate(
+        ):
+            # The merge can update revisions and discover components after the
+            # linked children were loaded for the pre-update hooks.
+            self.__dict__.pop("linked_children", None)
+            with source_project_gate(
                 [
                     self.project_id,
                     *(child.project_id for child in self.linked_children),
                 ],
                 using=self._state.db or "default",
-            ),
-        ):
-            return self._create_translations(
-                force=force,
-                force_scan=force_scan,
-                langs=langs,
-                request=request,
-                user=user,
-                changed_template=changed_template,
-                from_link=from_link,
-                change=change,
-                preserve_pending_units=preserve_pending_units,
-            )
+            ):
+                return self._create_translations(
+                    force=force,
+                    force_scan=force_scan,
+                    langs=langs,
+                    request=request,
+                    user=user,
+                    changed_template=changed_template,
+                    from_link=from_link,
+                    change=change,
+                    preserve_pending_units=preserve_pending_units,
+                )
 
     def check_template_valid(self) -> None:
         if self._template_check_done:
@@ -5605,8 +5636,27 @@ class Component(  # ruff: ignore[too-many-public-methods]
             and not force_scan
         ):
             self.log_info("this revision has been already parsed, skipping update")
+            if self.translations_count != -1 and self.linked_children:
+                self.translations_progress = 0
+                self.translations_count = max(
+                    1,
+                    sum(
+                        child.translation_set.count() for child in self.linked_children
+                    ),
+                )
+            was_change = self._create_linked_translations(
+                force=force,
+                force_scan=force_scan,
+                langs=langs,
+                request=request,
+                user=user,
+                change=change,
+                preserve_pending_units=preserve_pending_units,
+            )
+            if was_change:
+                self.invalidate_cache()
             self.progress_step(100)
-            return False
+            return was_change
 
         # Ensure we start from fresh template
         self.drop_template_store_cache()
@@ -5750,28 +5800,15 @@ class Component(  # ruff: ignore[too-many-public-methods]
         self.update_import_alerts()
         update_alerts(self, {"NoMaskMatches"})
 
-        # Process linked repos
-        for pos, component in enumerate(self.linked_children):
-            component.log_info(
-                "updating linked project [%d/%d]", pos + 1, len(self.linked_children)
-            )
-            component.translations_count = -1
-            try:
-                # Do not run these linked repos update as other background tasks.
-                was_change |= component.create_translations_immediate(
-                    force=force,
-                    force_scan=force_scan,
-                    langs=langs,
-                    request=request,
-                    user=user,
-                    from_link=True,
-                    change=change,
-                    preserve_pending_units=preserve_pending_units,
-                )
-            except FileParseError as error:
-                if not isinstance(error.__cause__, FileNotFoundError):
-                    report_error("Failed linked component update", project=self.project)
-                continue
+        was_change |= self._create_linked_translations(
+            force=force,
+            force_scan=force_scan,
+            langs=langs,
+            request=request,
+            user=user,
+            change=change,
+            preserve_pending_units=preserve_pending_units,
+        )
 
         # Update flags
         if was_change:
@@ -5816,6 +5853,39 @@ class Component(  # ruff: ignore[too-many-public-methods]
             update_enforced_checks.delay_on_commit(component=self.pk)
 
         self.log_info("updating completed")
+        return was_change
+
+    def _create_linked_translations(
+        self,
+        *,
+        force: bool,
+        force_scan: bool,
+        langs: list[str] | None,
+        request: AuthenticatedHttpRequest | None,
+        user: User,
+        change: int | None,
+        preserve_pending_units: bool,
+    ) -> bool:
+        was_change = False
+        for pos, component in enumerate(self.linked_children):
+            component.log_info(
+                "updating linked project [%d/%d]", pos + 1, len(self.linked_children)
+            )
+            component.translations_count = -1
+            try:
+                was_change |= component.create_translations_immediate(
+                    force=force,
+                    force_scan=force_scan,
+                    langs=langs,
+                    request=request,
+                    user=user,
+                    from_link=True,
+                    change=change,
+                    preserve_pending_units=preserve_pending_units,
+                )
+            except FileParseError as error:
+                if not isinstance(error.__cause__, FileNotFoundError):
+                    report_error("Failed linked component update", project=self.project)
         return was_change
 
     def start_batched_checks(self) -> None:
@@ -6292,7 +6362,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 msg = gettext("Could not parse translation base file: %s") % str(error)
                 raise ValidationError({"template": msg}) from error
 
-            code = self.get_lang_code(self.template, validate=True)
+            try:
+                code = self.get_lang_code(self.template, validate=True)
+            except RegexCompileLimitError as error:
+                raise ValidationError(
+                    gettext("Could not validate the file mask against the base file.")
+                ) from error
             lang = validate_language_code(
                 self.get_language_alias(code), self.template, required=False
             )

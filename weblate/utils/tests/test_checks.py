@@ -7,6 +7,8 @@ from __future__ import annotations
 import os
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 from weakref import WeakSet
@@ -30,6 +32,7 @@ from weblate.utils.apps import (
     check_errors,
     check_filesystem_latency,
     check_settings,
+    check_uwsgi_python_executable,
     check_version,
 )
 from weblate.utils.celery import is_celery_queue_long
@@ -50,6 +53,50 @@ from weblate.utils.unittest import tempdir_setting
 
 if TYPE_CHECKING:
     from unittest.mock import MagicMock
+
+
+class UwsgiExecutableCheckTest(SimpleTestCase):
+    def test_warns_about_uwsgi_executables(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            for name in (
+                "uwsgi",
+                "uwsgi-core",
+                "uwsgi_python312",
+                "uwsgi-core-local",
+                "uwsgi3.12",
+            ):
+                executable = directory / name
+                executable.touch()
+                alias = directory / f"launcher-{name}"
+                alias.symlink_to(executable)
+                for path in (executable, alias):
+                    with (
+                        self.subTest(path=path),
+                        patch(
+                            "weblate.utils.apps.sys",
+                            SimpleNamespace(executable=str(path)),
+                        ),
+                    ):
+                        (warning,) = check_uwsgi_python_executable(
+                            app_configs=None, databases=None
+                        )
+                        self.assertIsInstance(warning, DjangoWarning)
+                        self.assertEqual(warning.id, "weblate.W055")
+                        self.assertIn("py-executable", warning.msg)
+
+    def test_accepts_python(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir) / "uwsgi"
+            directory.mkdir()
+            executable = directory / "python"
+            executable.touch()
+            with patch(
+                "weblate.utils.apps.sys", SimpleNamespace(executable=str(executable))
+            ):
+                self.assertEqual(
+                    check_uwsgi_python_executable(app_configs=None, databases=None), []
+                )
 
 
 class CeleryQueueTest(SimpleTestCase):

@@ -136,6 +136,7 @@ from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
 from weblate.utils.unittest import tempdir_setting
 from weblate.vcs.base import Repository, RepositoryError
+from weblate.vcs.git import GitRepository
 
 from .autotranslate import DEFAULT_AUTO_TRANSLATE_THRESHOLD, AutoTranslateAddon
 from .base import (
@@ -8186,6 +8187,98 @@ class CommandTest(ComponentTestCase):
 
 
 class DiscoveryTest(ReusableViewTestCase):
+    def prepare_linked_translation_update(self) -> tuple[Component, Component]:
+        DiscoveryAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "file_format": "po",
+                "match": r"(?P<component>[^/]*)/(?P<language>[^/]*)\.po",
+                "name_template": "{{ component|title }}",
+                "language_regex": "^(?!xx).+$",
+                "base_file_template": "",
+                "remove": True,
+            },
+        )
+        self.component.store_local_revision()
+        self.component.create_translations(force=True)
+
+        owner = Component.objects.get(pk=self.component.pk)
+        child = owner.component_set.get(filemask="po-mono/*.po")
+        translation = child.translation_set.get(language_code="cs")
+        self.assertEqual(
+            child.processed_revision, child.versioned_revision(owner.local_revision)
+        )
+        with tempfile.TemporaryDirectory() as workdir:
+            upstream = GitRepository.clone(
+                self.format_test_repo_url(self.git_repo_path), workdir, owner.branch
+            )
+            filename = translation.filename
+            with Path(workdir, filename).open("a", encoding="utf-8") as handle:
+                handle.write(
+                    '\nmsgid "New linked source"\nmsgstr "New linked target"\n'
+                )
+            with upstream.lock:
+                upstream.commit(
+                    "Update linked translation",
+                    "Test <test@example.com>",
+                    timezone.now(),
+                    [filename],
+                )
+                upstream.push("")
+        return owner, child
+
+    def assert_linked_translation_updated(
+        self, owner: Component, child: Component
+    ) -> None:
+        child.refresh_from_db()
+        revision = owner.repository.last_revision
+        self.assertEqual(child.local_revision, revision)
+        self.assertEqual(child.processed_revision, child.versioned_revision(revision))
+        unit = child.translation_set.get(language_code="cs").unit_set.get(
+            source="New linked source"
+        )
+        self.assertEqual(unit.target, "New linked target")
+
+    def test_pull_imports_changed_discovered_component(self) -> None:
+        owner, child = self.prepare_linked_translation_update()
+        self.assertTrue(owner.do_update())
+        self.assert_linked_translation_updated(owner, child)
+
+    def test_pull_recovers_skipped_discovered_component(self) -> None:
+        owner, child = self.prepare_linked_translation_update()
+        previous_revision = child.processed_revision
+        with patch.object(owner, "finish_update"):
+            self.assertTrue(owner.do_update())
+
+        # Simulate the former behavior where the owner completed the import and
+        # left the linked component on its previous processed revision.
+        revision = owner.repository.last_revision
+        Component.objects.filter(pk=owner.pk).update(
+            processed_revision=owner.versioned_revision(revision)
+        )
+        owner = Component.objects.get(pk=owner.pk)
+        child.refresh_from_db()
+        self.assertEqual(child.local_revision, revision)
+        self.assertEqual(child.processed_revision, previous_revision)
+        self.assertFalse(
+            child.translation_set.get(language_code="cs")
+            .unit_set.filter(source="New linked source")
+            .exists()
+        )
+
+        with patch.object(owner, "push_if_needed") as push:
+            self.assertTrue(owner.do_update())
+        push.assert_not_called()
+        self.assert_linked_translation_updated(owner, child)
+
+        with self.assertNumQueries(1):
+            self.assertFalse(owner.needs_branch_update_scan())
+
+        with patch.object(owner, "finish_update") as finish_update:
+            self.assertTrue(owner.do_update())
+        finish_update.assert_not_called()
+
     def test_template_failure_is_reported(self) -> None:
         addon = DiscoveryAddon.create(
             acting_user=get_test_actor(self),
