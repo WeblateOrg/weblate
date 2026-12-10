@@ -675,6 +675,8 @@ class RepositoryChanges(RepositoryDivergenceAlert):
                 CreateMergeRequest.supports_vcs(component.vcs)
                 and CreateMergeRequest.get_value(component.vcs_params)
             ),
+            "project_slug": component.project.slug,
+            "component_slug": component.slug,
         }
 
     @classmethod
