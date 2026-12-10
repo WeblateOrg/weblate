@@ -13,7 +13,7 @@ Currently the following is covered:
 * Merge, update, or push failures in the repository
 * Parse errors in the translation files
 * Billing limits (see :ref:`billing`)
-* Repository containing too many outgoing or missing commits
+* Repository with commits waiting to be pushed or too many missing commits
 * Missing licenses
 * Errors when running add-on (see :doc:`/admin/addons`)
 * Unavailable AI evaluation services and recommendations to configure
@@ -44,8 +44,16 @@ Repository diagnostics show how many commits are missing locally or are
 outgoing relative to the tracked upstream branch, as of the latest repository
 alert check. These counts are visible to users who can view repository status.
 For merge request backends, the outgoing count includes commits already pushed
-to the fork that have yet to reach upstream. The alert threshold still applies
-to commits that need to be pushed.
+to the fork that have yet to reach upstream.
+
+The :guilabel:`Repository has changes` diagnostic is raised when a daily check
+finds that the repository has had commits waiting to be pushed for at least
+three days. The grace period starts on the first successful check that finds
+commits to push. New commits and rebases keep the same timer while there is
+still work to push. Once the commits are on the push branch or fork, they have
+been pushed, even if a pull request is still open. Clearing the cache restarts
+a grace period that is still in progress.
+
 Diagnostics that list repeated findings show the total even when the list is
 truncated. File-format warnings describe the evidence behind the suspected
 misconfiguration, and inactivity warnings show the last recorded translation

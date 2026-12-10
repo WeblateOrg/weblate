@@ -2417,7 +2417,7 @@ class BillingTest(BaseTestCase):
         self.assertIsNotNone(self.billing.inactive_recurring_disable)
         self.assertIn("repository changes waiting", mail.outbox[0].body)
 
-    def test_reopened_repository_changes_resets_alert_age(self) -> None:
+    def test_repository_changes_dismissal_survives_until_backlog_clears(self) -> None:
         project = self.add_project()
         component = self.add_component(project, "new-upstream")
         old_timestamp = timezone.now() - timedelta(days=200)
@@ -2427,10 +2427,13 @@ class BillingTest(BaseTestCase):
 
         component.local_revision = "new-local-revision"
         component.add_alert("RepositoryChanges")
+        self.assertIsNone(self.billing.get_oldest_active_alert("RepositoryChanges"))
 
-        reopened_timestamp = self.billing.get_oldest_active_alert("RepositoryChanges")
-        assert reopened_timestamp is not None
-        self.assertGreater(reopened_timestamp, old_timestamp)
+        component.delete_alert("RepositoryChanges")
+        component.add_alert("RepositoryChanges")
+        new_timestamp = self.billing.get_oldest_active_alert("RepositoryChanges")
+        assert new_timestamp is not None
+        self.assertGreater(new_timestamp, old_timestamp)
 
     @override_settings(EMAIL_SUBJECT_PREFIX="")
     def test_inactive_recurring_uses_push_failure_alert(self) -> None:

@@ -4,12 +4,16 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
+from datetime import timedelta
 from heapq import nsmallest
 from io import StringIO
 from typing import TYPE_CHECKING, Any
 
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
+from django.utils.timezone import now
 from django.utils.translation import gettext, gettext_lazy
 
 from weblate.trans.alerts.base import (
@@ -20,12 +24,15 @@ from weblate.trans.alerts.base import (
 )
 from weblate.trans.alerts.registry import register
 from weblate.utils.docs import get_doc_url
+from weblate.utils.hash import calculate_json_fingerprint
+from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.vcs.base import (
     AZURE_DEVOPS_SSH_KEY_EXPIRED_MESSAGE,
     GITHUB_FORKING_DISABLED_MESSAGE,
     MERGE_CONFLICT_FILE_LIMIT,
     RepositoryDiagnosis,
     RepositoryDiagnosisCode,
+    RepositoryError,
     RepositoryErrorCode,
     RepositoryStructuredError,
     format_stored_repository_error,
@@ -48,7 +55,10 @@ if TYPE_CHECKING:
 
 
 REPOSITORY_DIVERGENCE_ALERTS = ("RepositoryOutdated", "RepositoryChanges")
-REPOSITORY_DIVERGENCE_DETAILS = frozenset({"commit_count", "repository_owner_id"})
+REPOSITORY_BACKLOG_FINGERPRINT = "backlog_fingerprint"
+REPOSITORY_DIVERGENCE_DETAILS = frozenset(
+    {"commit_count", "repository_owner_id", REPOSITORY_BACKLOG_FINGERPRINT}
+)
 
 
 REPOSITORY_URL_INVALID_ERRORS: frozenset[RepositoryErrorCode] = frozenset(
@@ -97,7 +107,7 @@ class RepositoryAlert(BaseAlert):
 class RepositoryDivergenceAlert(RepositoryAlert):
     link_wide = True
 
-    def __init__(self, instance: Alert, **_details: int) -> None:
+    def __init__(self, instance: Alert, **_details: int | str) -> None:
         super().__init__(instance)
 
     @classmethod
@@ -646,12 +656,86 @@ class RepositoryChanges(RepositoryDivergenceAlert):
     doc_page = "admin/continuous"
     doc_anchor = "push-changes"
     repository_permissions = ("vcs.push", "vcs.reset")
+    grace_period = timedelta(days=3)
+    cache_timeout = int(timedelta(days=7).total_seconds())
+
+    @staticmethod
+    def cache_key(component: Component) -> str:
+        return f"repository-push-backlog:{component.pk}"
+
+    @staticmethod
+    def push_configuration(component: Component) -> dict[str, Any]:
+        return {
+            "vcs": component.vcs,
+            "repo": component.repo,
+            "push": component.push,
+            "branch": component.branch,
+            "push_branch": component.push_branch,
+            "vcs_params": (
+                CreateMergeRequest.supports_vcs(component.vcs)
+                and CreateMergeRequest.get_value(component.vcs_params)
+            ),
+        }
+
+    @classmethod
+    def clear(cls, component: Component) -> None:
+        cache.delete(cls.cache_key(component))
+        component.delete_alert(cls.__name__)
+
+    @classmethod
+    def clear_if_pushed(cls, component: Component) -> None:
+        if (
+            cls.__name__ not in component.all_alerts
+            and cache.get(cls.cache_key(component)) is None
+        ):
+            return
+        # A failed status check is not evidence that the backlog drained.
+        lock = component.repository.lock
+        with (
+            suppress(RepositoryError, WeblateLockTimeoutError),
+            lock.without_recovery(),
+            lock,
+        ):
+            if not component.repository.needs_push(component.push_branch):
+                cls.clear(component)
+
+    @classmethod
+    def update_backlog(cls, component: Component) -> None:
+        if not component.repository.needs_push(component.push_branch):
+            cls.clear(component)
+            return
+
+        fingerprint = calculate_json_fingerprint(cls.push_configuration(component))
+        cache_key = cls.cache_key(component)
+        observation = cache.get(cache_key)
+        alert = component.all_alerts.get(cls.__name__)
+        current_time = now()
+        if observation is not None and observation[0] == fingerprint:
+            started = observation[1]
+        elif (
+            alert is not None
+            and alert.details.get(REPOSITORY_BACKLOG_FINGERPRINT) == fingerprint
+        ):
+            # The alert itself proves that this backlog already passed the grace period.
+            started = alert.timestamp - cls.grace_period
+        else:
+            started = current_time
+
+        if current_time - started >= cls.grace_period:
+            component.add_alert(
+                cls.__name__,
+                commit_count=len(component.repository.get_tracked_outgoing_revisions()),
+                repository_owner_id=component.pk,
+                backlog_fingerprint=fingerprint,
+            )
+        elif alert is not None:
+            component.delete_alert(cls.__name__)
+        cache.set(cache_key, (fingerprint, started), cls.cache_timeout)
 
     @classmethod
     def get_dismissal_context(cls, component: Component, details: dict) -> dict:
         return {
             **super().get_dismissal_context(component, details),
-            "branch": component.branch,
-            "local_revision": component.local_revision,
-            "repo": component.repo,
+            "repository_owner_id": details.get("repository_owner_id"),
+            REPOSITORY_BACKLOG_FINGERPRINT: details.get(REPOSITORY_BACKLOG_FINGERPRINT),
         }
