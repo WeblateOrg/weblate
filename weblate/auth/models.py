@@ -24,7 +24,7 @@ from django.contrib.auth.models import Group as DjangoGroup
 from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator as DjangoEmailValidator
 from django.core.validators import MinValueValidator
-from django.db import connections, models, router, transaction
+from django.db import IntegrityError, connections, models, router, transaction
 from django.db.models import Count, Exists, F, OuterRef, Q, UniqueConstraint
 from django.db.models.functions import Upper
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
@@ -1055,13 +1055,33 @@ class UserQuerySet(models.QuerySet["User", "User"]):
         from weblate.accounts.models import AuditLog
 
         if author_email and (fallback is None or not fallback.has_email(author_email)):
-            author, created = User.objects.get_or_create(
-                email=author_email,
-                defaults={
-                    "username": author_email,
-                    "full_name": author_name or author_email,
-                },
-            )
+            try:
+                validate_username(author_email)
+            except ValidationError:
+                # Valid e-mail addresses can contain characters forbidden in URLs.
+                username = f"import-author-{uuid.uuid4().hex}"
+            else:
+                username = (
+                    author_email
+                    if len(author_email) <= USERNAME_LENGTH
+                    else f"import-author-{uuid.uuid4().hex}"
+                )
+            defaults = {
+                "username": username,
+                "full_name": author_name or author_email,
+            }
+            try:
+                author, created = User.objects.get_or_create(
+                    email=author_email, defaults=defaults
+                )
+            except IntegrityError:
+                # Another account may already use this e-mail as its username.
+                if username != author_email:
+                    raise
+                defaults["username"] = f"import-author-{uuid.uuid4().hex}"
+                author, created = User.objects.get_or_create(
+                    email=author_email, defaults=defaults
+                )
             if created:
                 AuditLog.objects.create(author, request, "autocreated")
             if fallback is None and author.is_anonymous:

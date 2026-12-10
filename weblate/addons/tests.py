@@ -24,6 +24,8 @@ from datetime import timedelta
 from glob import glob
 from io import StringIO
 from pathlib import Path
+from statistics import median
+from time import process_time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, ClassVar, TypedDict, cast
 from unittest.mock import MagicMock, patch
@@ -300,6 +302,21 @@ class GettextUtilityTest(SimpleTestCase):
         self.assertFalse(
             is_xgettext_placeholder_comment("# Copyright (C) 2026 Example Corp.\n")
         )
+
+    def test_linguas_removal_work_scales_linearly(self) -> None:
+        def measure(count: int) -> float:
+            durations = []
+            for _ in range(5):
+                lines = ["obsolete\n"] * count + ["# keep\n"] * count
+                start = process_time()
+                changed, _ = UpdateLinguasAddon.update_linguas(lines, {"de"})
+                durations.append(process_time() - start)
+                self.assertTrue(changed)
+            return median(durations)
+
+        small = measure(6000)
+        large = measure(12000)
+        self.assertLess(large, small * 3.2)
 
 
 class AddonRepoFileTest(SimpleTestCase):
@@ -1851,6 +1868,28 @@ class IntegrationTest(TestAddonMixin, ViewTestCase):
         change = self.component.change_set.get(action=ActionEvents.ADDON_REMOVE)
         self.assertEqual(change.user, self.component.get_update_user(None))
 
+    def test_scoped_addon_survives_component_handler_failure(self) -> None:
+        for scope in ("project", "sitewide"):
+            with self.subTest(scope=scope):
+                addon = NoOpAddon.create(
+                    acting_user=get_test_actor(self),
+                    project=self.project if scope == "project" else None,
+                    run=False,
+                ).instance
+                with (
+                    patch.object(NoOpAddon, "post_update", side_effect=RuntimeError),
+                    patch.object(NoOpAddon, "can_process", side_effect=(True, False)),
+                ):
+                    handle_addon_event(
+                        AddonEvent.EVENT_POST_UPDATE,
+                        "post_update",
+                        args=(self.component, "head", False, []),
+                        component=self.component,
+                        addon_queryset=[addon],
+                    )
+                self.assertTrue(Addon.objects.filter(pk=addon.pk).exists())
+                addon.delete()
+
     def test_process_error(self) -> None:
         addon = NoOpAddon.create(
             acting_user=get_test_actor(self), component=self.component
@@ -2155,6 +2194,15 @@ class GettextAddonTest(ReusableViewTestCase):
             ["de # German\n", "it # Italian\n", "cs\n"],
             ["it # Italian\n", "cs\n"],
         )
+
+    def test_linguas_many_removed_entries_keep_comments(self) -> None:
+        lines = ["obsolete\n"] * 4096 + ["# keep\n"] * 4096
+
+        changed, result = UpdateLinguasAddon.update_linguas(lines, {"de"})
+
+        self.assertTrue(changed)
+        self.assertIs(result, lines)
+        self.assertEqual(lines, ["# keep\n"] * 4096 + ["de\n"])
 
     def test_update_configure(self) -> None:
         translation = self.get_translation()
@@ -9873,7 +9921,13 @@ class GitSquashAddonTest(ViewTestCase):
 
         self.assertIs(context.exception, error)
         execute.assert_called_once_with(
-            ["log", "--no-merges", "--format=%H %aE", "origin/main..HEAD"],
+            [
+                "log",
+                "-z",
+                "--no-merges",
+                "--format=%H%x00%an%x00%ae",
+                "origin/main..HEAD",
+            ],
             remote_op="none",
         )
 
@@ -9895,6 +9949,127 @@ class GitSquashAddonTest(ViewTestCase):
         self.change_unit("Diky za pouzivani Weblate.", "Thank you for using Weblate.")
         self.component.commit_pending("test", None)
         self.assertEqual(self.component.repository.count_outgoing(), 3)
+
+    def assert_squash_preserves_full_identity(self, mode: str) -> None:
+        author_email = self.user.profile.get_commit_email()
+        self.anotheruser.full_name = author_email
+        self.anotheruser.save(update_fields=["full_name"])
+        self.create(mode)
+
+        self.edit()
+
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            fields = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        identities = set(zip(fields[::2], fields[1::2], strict=True))
+        self.assertEqual(
+            identities,
+            {
+                (self.user.profile.get_commit_name(), author_email),
+                (
+                    self.anotheruser.profile.get_commit_name(),
+                    self.anotheruser.profile.get_commit_email(),
+                ),
+            },
+        )
+
+    def test_author_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author")
+
+    def test_author_language_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author-language")
+
+    def test_author_squash_preserves_backslash_in_name(self) -> None:
+        self.user.full_name = r"A\B"
+        self.user.save(update_fields=["full_name"])
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def outgoing_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = outgoing_authors()
+        self.create("author").post_commit(self.component, True)
+
+        self.assertEqual(outgoing_authors(), before)
+
+    def test_author_squash_preserves_email_when_name_has_angle_brackets(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            repository.execute(
+                ["commit", "--amend", "--no-edit", "--reset-author"],
+                remote_op="none",
+                environment={
+                    "GIT_AUTHOR_NAME": "A <B> C",
+                    "GIT_AUTHOR_EMAIL": "real@example.org",
+                },
+            )
+            repository.clean_revision_cache()
+            before = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+
+        self.create("author").post_commit(self.component, True)
+
+        with repository.lock:
+            after = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        self.assertEqual(
+            set(zip(before[::2], before[1::2], strict=True)),
+            set(zip(after[::2], after[1::2], strict=True)),
+        )
+        self.assertIn("real@example.org", after)
+
+    def test_author_squash_uses_raw_identity_with_mailmap(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def raw_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%an%x00%ae", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = raw_authors()
+        with tempfile.TemporaryDirectory() as directory:
+            mailmap = Path(directory) / ".mailmap"
+            mailmap.write_text(
+                f"Mapped Author <mapped@example.org> <{self.user.profile.get_commit_email()}>\n"
+            )
+            with repository.lock:
+                repository.execute(
+                    ["config", "mailmap.file", str(mailmap)], remote_op="none"
+                )
+                mapped = repository.execute(
+                    ["log", "--format=%aN", f"{remote}..HEAD"], remote_op="none"
+                )
+            self.assertIn("Mapped Author", mapped)
+            try:
+                self.create("author").post_commit(self.component, True)
+                self.assertEqual(raw_authors(), before)
+            finally:
+                with repository.lock:
+                    repository.execute(
+                        ["config", "--unset", "mailmap.file"], remote_op="none"
+                    )
 
     def test_author_language(self) -> None:
         self.test_squash("author-language", 4)

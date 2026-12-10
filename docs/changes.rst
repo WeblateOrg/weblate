@@ -20,16 +20,21 @@ Weblate 2026.12.2
 
 .. rubric:: Security fixes
 
+* Generated valid account names for translation-file upload authors whose e-mail addresses cannot be used in URLs.
 * Bounded flow nesting while parsing :ref:`automation workflows <automation-workflows>`.
 * Bounded POTFILES manifest size and entry length before resolving extraction paths.
 * Streamed :ref:`Git exporter <git-exporter>` responses incrementally in ASGI deployments.
 * Updated all screenshots sharing a repository path without interrupting component updates.
 * Cleared contact and commit addresses when removing an account, including previously removed accounts.
+* Rejected empty Fluent patterns before rendering checks or writing translation files.
+* Limited the number and size of license files inspected during component creation.
 * Limited :ref:`saved searches <saved-searches>` to 50 per account or project and bounded their import from user data and project backups.
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Verified ownership of Bitbucket Data Center forks before pushing :ref:`translations <code-hosting-bitbucket-data-center-pull-requests>`.
 * Kept :ref:`translation memory <translation-memory>` from another component when reusing an old project or category path.
 * Rechecked project settings permissions and workspace moves after concurrent changes.
 * Bounded :ref:`add-on activity log <addon-activity-logging>` page size and webhook response display work.
+* Preserved wider-scope :ref:`add-ons <addons>` when one component's handler fails.
 * Limited automatic translation triggered by screenshot assignments to the changed string.
 * Bounded HTML parsing in the :ref:`unsafe HTML check <check-safe-html>` and :ref:`its autofixer <autofix-html>`.
 * Pinned Git HTTPS connections to validated addresses even when URL host normalization differs between Python and libcurl.
@@ -48,6 +53,7 @@ Weblate 2026.12.2
 * Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
 * Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.
 * Bounded the run time and output size of ``msgmerge`` when updating PO files from templates.
+* Bounded LINGUAS add-on updates on repositories with many obsolete entries.
 * Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.
 * Restrict component variant regex syntax and bound matching in PostgreSQL.
 * Resolved language codes in :doc:`translation-memory imports <admin/memory>` without a database query for every entry.
@@ -55,6 +61,7 @@ Weblate 2026.12.2
 * Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
 * Limited outbound HTTP and webhook response text decoding to common web charsets.
 * Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
+* Preserved complete Git author identities when :ref:`squashing commits by author <addon-weblate.git.squash>`.
 * Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
 * Kept rejected :ref:`component repository settings <component-repo>` from changing an existing checkout's remote.
 * Scoped cached commit details to their :ref:`component repository <component-repo>` to avoid cross-project metadata disclosure.
@@ -103,6 +110,7 @@ Weblate 2026.12.2
 
 .. rubric:: Bug fixes
 
+* Linked to :ref:`component settings <component>` when configuration errors block a rename or move.
 * Fixed :ref:`repository pulls <repository-maintenance>` that skipped translation updates in linked components.
 * Fixed a server error when the regular expression worker fails during a component settings save, and added a warning for incorrect Python helper configuration under :ref:`uWSGI <uwsgi>`.
 * Allowed crawlers to fetch paginated sitemaps and static assets, and exempted Engage page visits from :ref:`bot protection <bot-protection>`.
