@@ -52,6 +52,7 @@ Weblate 2026.12.2
 * Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
 * Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.
 * Bounded the run time and output size of ``msgmerge`` when updating PO files from templates.
+* Bounded LINGUAS add-on updates on repositories with many obsolete entries.
 * Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.
 * Restrict component variant regex syntax and bound matching in PostgreSQL.
 * Resolved language codes in :doc:`translation-memory imports <admin/memory>` without a database query for every entry.
