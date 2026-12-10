@@ -933,13 +933,17 @@ class SetPasswordForm(DjangoSetPasswordForm):
     @transaction.atomic
     # pylint: disable-next=arguments-renamed
     def save(self, request: AuthenticatedHttpRequest, delete_session=False) -> None:
-        AuditLog.objects.create(
-            self.user,
-            request,
-            "password",
-            password=self.user.password,
-            method="changed" if self.user.has_usable_password() else "configured",
-        )
+        usable_password = self.user.has_usable_password()
+        if usable_password:
+            AuditLog.objects.create(
+                self.user,
+                request,
+                "password",
+                method="changed",
+                password=self.user.password,
+            )
+        else:
+            AuditLog.objects.create(self.user, request, "password", method="configured")
         # Change the password
         password = self.cleaned_data["new_password1"]
         self.user.set_password(password)

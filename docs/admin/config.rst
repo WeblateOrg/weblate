@@ -370,19 +370,25 @@ Confirmation links can expire sooner if the
 In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`.
 
 
+.. setting:: AUTH_PASSWORD_DAYS
+
 AUTH_PASSWORD_DAYS
 ------------------
 
-How many days Weblate rejects reusing a previously used password for a user.
+The number of days of password history Weblate checks for reuse. Weblate
+checks the current password if usable, then up to 16 of the most recent usable
+passwords from this period.
 
-The checking is based on the audit log, :setting:`AUDITLOG_EXPIRY` needs to be
-at least same as this.
+The check uses the audit log. Set :setting:`AUDITLOG_EXPIRY` to at least this
+many days to retain history for the full period.
 
 .. note::
 
     Password changes made prior to Weblate 2.15 will not be accounted for in this policy.
 
 Defaults to 180 days.
+
+Confirmed password-reset form submissions are rate-limited per account.
 
 .. setting:: AUTOFIX_LIST
 
