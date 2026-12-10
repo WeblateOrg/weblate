@@ -25,6 +25,7 @@ Weblate 2026.12.2
 * Bounded POTFILES manifest size and entry length before resolving extraction paths.
 * Streamed :ref:`Git exporter <git-exporter>` responses incrementally in ASGI deployments.
 * Updated all screenshots sharing a repository path without interrupting component updates.
+* Limited the number and size of license files inspected during component creation.
 * Limited :ref:`saved searches <saved-searches>` to 50 per account or project and bounded their import from user data and project backups.
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
 * Verified ownership of Bitbucket Data Center forks before pushing :ref:`translations <code-hosting-bitbucket-data-center-pull-requests>`.
