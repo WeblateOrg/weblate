@@ -12,6 +12,7 @@ from django.db.models import Exists, F, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils.timezone import get_current_timezone
 from pyparsing import ParserElement
 
@@ -80,6 +81,18 @@ class SearchTestCase(TestCase):
         self.assertEqual(
             Unit.objects.filter(filters).query.sql_with_params(),
             Unit.objects.filter(expected_filter).query.sql_with_params(),
+        )
+        self.assertFalse(Unit.objects.filter(filters).exists())
+
+    def assert_related_alternatives(self, string: str, *alternatives: Q) -> None:
+        filters, annotations = parse_query(string, user=User(is_superuser=True))
+        self.assertEqual(annotations, {})
+        expected = Q()
+        for alternative in alternatives:
+            expected |= Q(Exists(Unit.objects.filter(alternative, pk=OuterRef("pk"))))
+        self.assertEqual(
+            Unit.objects.filter(filters).query.sql_with_params(),
+            Unit.objects.filter(expected).query.sql_with_params(),
         )
         self.assertFalse(Unit.objects.filter(filters).exists())
 
@@ -305,32 +318,24 @@ class UnitQueryParserTest(SearchTestCase):
         self.assert_related_query(
             "comment_author:nijel", Q(comment__user__username__iexact="nijel")
         )
-        self.assert_related_query(
+        self.assert_related_alternatives(
             "source_comment:TEXT",
-            (
-                Q(source_unit__comment__comment__substring="TEXT")
-                & Q(source_unit__comment__resolved=False)
-            )
-            | (
-                Q(translation_parent__comment__comment__substring="TEXT")
-                & Q(translation_parent__comment__resolved=False)
-            ),
+            Q(source_unit__comment__comment__substring="TEXT")
+            & Q(source_unit__comment__resolved=False),
+            Q(translation_parent__comment__comment__substring="TEXT")
+            & Q(translation_parent__comment__resolved=False),
         )
-        self.assert_related_query(
+        self.assert_related_alternatives(
             "resolved_source_comment:TEXT",
-            (
-                Q(source_unit__comment__comment__substring="TEXT")
-                & Q(source_unit__comment__resolved=True)
-            )
-            | (
-                Q(translation_parent__comment__comment__substring="TEXT")
-                & Q(translation_parent__comment__resolved=True)
-            ),
+            Q(source_unit__comment__comment__substring="TEXT")
+            & Q(source_unit__comment__resolved=True),
+            Q(translation_parent__comment__comment__substring="TEXT")
+            & Q(translation_parent__comment__resolved=True),
         )
-        self.assert_related_query(
+        self.assert_related_alternatives(
             "source_comment_author:nijel",
-            Q(source_unit__comment__user__username__iexact="nijel")
-            | Q(translation_parent__comment__user__username__iexact="nijel"),
+            Q(source_unit__comment__user__username__iexact="nijel"),
+            Q(translation_parent__comment__user__username__iexact="nijel"),
         )
 
     def test_field(self) -> None:
@@ -684,15 +689,16 @@ class UnitQueryParserTest(SearchTestCase):
         self.assert_query("has:note", ~Q(note=""))
         self.assert_query("has:location", ~Q(location=""))
         self.assert_related_query("has:resolved-comment", Q(comment__resolved=True))
-        source_comment = Q(source_unit__comment__resolved=False) | Q(
-            translation_parent__comment__resolved=False
+        source_comments = (
+            Q(source_unit__comment__resolved=False),
+            Q(translation_parent__comment__resolved=False),
         )
-        self.assert_related_query("has:source-comment", source_comment)
-        self.assert_related_query("has:source_comment", source_comment)
-        self.assert_related_query(
+        self.assert_related_alternatives("has:source-comment", *source_comments)
+        self.assert_related_alternatives("has:source_comment", *source_comments)
+        self.assert_related_alternatives(
             "has:resolved-source-comment",
-            Q(source_unit__comment__resolved=True)
-            | Q(translation_parent__comment__resolved=True),
+            Q(source_unit__comment__resolved=True),
+            Q(translation_parent__comment__resolved=True),
         )
         self.assert_related_query("has:dismissed-check", Q(check__dismissed=True))
         self.assert_query("has:translation", Q(state__gte=STATE_TRANSLATED))
@@ -706,9 +712,10 @@ class UnitQueryParserTest(SearchTestCase):
         )
         self.assert_related_query("has:label", Q(source_unit__labels__isnull=False))
         self.assert_query("has:context", ~Q(context=""))
-        self.assert_related_query(
+        self.assert_related_alternatives(
             "has:screenshot",
-            Q(screenshots__isnull=False) | Q(source_unit__screenshots__isnull=False),
+            Q(screenshots__isnull=False),
+            Q(source_unit__screenshots__isnull=False),
         )
         self.assert_query("has:flags", ~Q(source_unit__extra_flags=""))
         self.assert_query("has:explanation", ~Q(source_unit__explanation=""))
@@ -1332,6 +1339,8 @@ class SearchTest(ViewTestCase, SearchTestCase):
             "comment:alpha OR comment:beta",
             f"comment:alpha AND comment_author:={other.username}",
             f"(comment:alpha OR comment:beta) AND comment_author:={other.username}",
+            f"(comment:alpha OR suggestion:missing) AND comment_author:={other.username}",
+            f"(comment:alpha OR suggestion:beta) AND comment_author:={other.username}",
             f"NOT (comment:alpha AND comment_author:={other.username})",
             f"comment:alpha AND NOT comment_author:={other.username}",
             "comment:alpha AND resolved_comment:alpha",
@@ -1352,8 +1361,8 @@ class SearchTest(ViewTestCase, SearchTestCase):
         )
         for query in queries:
             with self.subTest(query=query):
-                # Compare with the original join-based predicate, including its
-                # shared-row and negation semantics, rather than a new oracle.
+                # The original joined predicate defines shared-row matching
+                # and negation. Search also preserves counts and aggregates.
                 original = parser_to_query(
                     parse_string(query, "unit"), {"project": self.project}
                 )
@@ -1398,6 +1407,91 @@ class SearchTest(ViewTestCase, SearchTestCase):
             units.distinct("target").search("has:comment").query.distinct_fields,
             ("target",),
         )
+
+    def test_related_search_avoids_cross_product_on_missing_terms(self) -> None:
+        unit = self.get_unit()
+        Comment.objects.bulk_create(
+            [
+                Comment(unit=unit, user=self.user, comment=f"target-{index}")
+                for index in range(12)
+            ]
+            + [
+                Comment(
+                    unit=unit.source_unit,
+                    user=self.user,
+                    comment=f"source-{index}",
+                )
+                for index in range(12)
+            ]
+        )
+        Suggestion.objects.bulk_create(
+            [
+                Suggestion(unit=unit, user=self.user, target=f"suggestion-{index}")
+                for index in range(12)
+            ]
+        )
+
+        for query, comments in (
+            ("comment:absent OR source_comment:absent OR suggestion:absent", 3),
+            ("comment:absent AND comment_author:alice AND suggestion:absent", 1),
+        ):
+            with self.subTest(query=query):
+                matching = Unit.objects.filter(pk=unit.pk).search(
+                    query, user=User(is_superuser=True)
+                )
+                self.assertEqual(matching.count(), 0)
+                sql = str(matching.query)
+                subqueries = [
+                    part.split(" LIMIT 1)", 1)[0] for part in sql.split("EXISTS(")[1:]
+                ]
+                self.assertEqual(len(subqueries), comments + 1)
+                for subquery in subqueries:
+                    self.assertEqual(
+                        subquery.count('"trans_comment"')
+                        + subquery.count('"trans_suggestion"'),
+                        1,
+                    )
+                self.assertEqual(
+                    sum('"trans_comment"' in part for part in subqueries), comments
+                )
+                self.assertEqual(
+                    sum('"trans_suggestion"' in part for part in subqueries), 1
+                )
+
+    def test_related_search_uses_database_budget_for_combined_joins(self) -> None:
+        matching = Unit.objects.search(
+            "(comment:alpha OR suggestion:beta) AND comment_author:alice",
+            user=User(is_superuser=True),
+        )
+        with search_budget_session() as budget:
+            self.assertFalse(matching.exists())
+            self.assertIsNotNone(budget.remaining_ms)
+            budget.remaining_ms = 0
+            with self.assertRaisesMessage(
+                SearchBudgetExceededError, "Search query is too complex."
+            ):
+                matching.count()
+
+    def test_related_search_disables_named_cursor_before_iterator(self) -> None:
+        original_settings = connection.settings_dict
+        with search_budget_session() as budget:
+            matching = Unit.objects.search(
+                "(comment:alpha OR suggestion:beta) AND comment_author:alice",
+                user=User(is_superuser=True),
+            )
+            self.assertIsNotNone(budget.remaining_ms)
+            self.assertTrue(connection.settings_dict["DISABLE_SERVER_SIDE_CURSORS"])
+            self.assertEqual(list(matching.iterator(chunk_size=200)), [])
+        self.assertIs(connection.settings_dict, original_settings)
+
+    def test_related_search_budget_error_in_api(self) -> None:
+        self.client.force_login(self.user)
+        with patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 0):
+            response = self.client.get(
+                reverse("api:unit-list"),
+                {"q": "(comment:alpha OR suggestion:beta) AND comment_author:alice"},
+            )
+        self.assertContains(response, "Search query is too complex.", status_code=400)
 
     def test_label_count_is_independent_of_related_matches(self) -> None:
         unit = self.get_unit()

@@ -685,7 +685,7 @@ class NotSourceUnit(APIException):
 class WeblateExceptionHandler(ExceptionHandler):
     def convert_known_exceptions(self, exc: Exception) -> Exception:
         if isinstance(exc, SearchBudgetExceededError):
-            return ValidationError({"q": gettext("Regular expression is too complex.")})
+            return ValidationError({"q": exc.get_message()})
         if isinstance(exc, RepositoryTemplateError):
             return ValidationError(str(exc))
         if isinstance(exc, RepositoryStorageMoveError):

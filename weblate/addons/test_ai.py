@@ -17,7 +17,12 @@ from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 from django.utils.translation import override
 
-from weblate.addons.ai import AIEvaluationAddon, AIEvaluationForm, effective_evaluator
+from weblate.addons.ai import (
+    AIEvaluationAddon,
+    AIEvaluationForm,
+    effective_evaluator,
+    evaluation_batches,
+)
 from weblate.addons.events import AddonActivityLogStatus, AddonEvent
 from weblate.addons.models import Addon, AddonActivityLog
 from weblate.addons.tasks import evaluate_quality
@@ -37,14 +42,16 @@ from weblate.trans.tests.test_views import ReusableComponentTestCase
 from weblate.trans.tests.utils import get_test_actor
 from weblate.trans.util import join_plural
 from weblate.utils.hash import calculate_hash
+from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.state import STATE_TRANSLATED
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from weblate.addons.ai import AIEvaluationConfiguration, AIEvaluationResult
     from weblate.machinery.evaluation import EvaluationIssue
     from weblate.machinery.types import SettingsDict
+    from weblate.trans.models.unit import UnitQuerySet
 
 ISSUE: EvaluationIssue = {
     "category": "accuracy",
@@ -993,6 +1000,32 @@ class AIEvaluationTest(ReusableComponentTestCase):
                 f"Issue for {unit.pk}",
                 unit.check_set.get(name="ai_accuracy").get_plain_description(),
             )
+
+    def test_search_budget_preserves_completed_batch_count(self) -> None:
+        self.create_batch_units(21)
+
+        def timed_out_batches(
+            units: UnitQuerySet, batch_size: int
+        ) -> Iterator[list[Unit]]:
+            for batch in evaluation_batches(units, batch_size):
+                yield batch
+                raise SearchBudgetExceededError(related=True)
+
+        with (
+            patch("weblate.addons.ai.evaluation_batches", timed_out_batches),
+            patch.object(
+                OpenAITranslation,
+                "fetch_llm_translations",
+                side_effect=self.respond_to_batch,
+            ),
+        ):
+            result = self.run_batch_evaluation()
+
+        self.assertEqual(result["evaluated"], 20)
+        self.assertEqual(result["failed"], 0)
+        self.assertEqual(
+            result["errors"], ["Evaluation search exceeded its database time limit"]
+        )
 
     def test_provider_batch_size_and_translation_boundaries(self) -> None:
         units = [*self.create_batch_units(3), *self.create_batch_units(3, "de")]
