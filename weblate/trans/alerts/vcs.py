@@ -736,8 +736,17 @@ class RepositoryChanges(RepositoryDivergenceAlert):
 
     @classmethod
     def get_dismissal_context(cls, component: Component, details: dict) -> dict:
+        context = super().get_dismissal_context(component, details)
+        if REPOSITORY_BACKLOG_FINGERPRINT not in details:
+            # Keep migrated dismissals valid until the daily backlog check replaces them.
+            return {
+                **context,
+                "branch": component.branch,
+                "local_revision": component.local_revision,
+                "repo": component.repo,
+            }
         return {
-            **super().get_dismissal_context(component, details),
+            **context,
             "repository_owner_id": details.get("repository_owner_id"),
-            REPOSITORY_BACKLOG_FINGERPRINT: details.get(REPOSITORY_BACKLOG_FINGERPRINT),
+            REPOSITORY_BACKLOG_FINGERPRINT: details[REPOSITORY_BACKLOG_FINGERPRINT],
         }

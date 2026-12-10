@@ -2420,17 +2420,24 @@ class BillingTest(BaseTestCase):
     def test_repository_changes_dismissal_survives_until_backlog_clears(self) -> None:
         project = self.add_project()
         component = self.add_component(project, "new-upstream")
+        details = {
+            "backlog_fingerprint": "test-backlog",
+            "repository_owner_id": component.pk,
+        }
         old_timestamp = timezone.now() - timedelta(days=200)
-        self.set_alert_timestamp(component, "RepositoryChanges", old_timestamp)
+        component.add_alert("RepositoryChanges", **details)
+        component.alert_set.filter(name="RepositoryChanges").update(
+            timestamp=old_timestamp
+        )
         alert = component.alert_set.get(name="RepositoryChanges")
         self.assertTrue(alert.dismiss(self.user))
 
         component.local_revision = "new-local-revision"
-        component.add_alert("RepositoryChanges")
+        component.add_alert("RepositoryChanges", **details)
         self.assertIsNone(self.billing.get_oldest_active_alert("RepositoryChanges"))
 
         component.delete_alert("RepositoryChanges")
-        component.add_alert("RepositoryChanges")
+        component.add_alert("RepositoryChanges", **details)
         new_timestamp = self.billing.get_oldest_active_alert("RepositoryChanges")
         assert new_timestamp is not None
         self.assertGreater(new_timestamp, old_timestamp)
