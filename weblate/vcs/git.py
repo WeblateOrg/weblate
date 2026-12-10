@@ -4908,6 +4908,8 @@ class BitbucketServerRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("Bitbucket Data Center pull request")
     api_service_name: ClassVar[str] = "Bitbucket Data Center"
     identifier: ClassVar[str] = "bitbucketserver"
+    # Reconfigure remotes saved before fork ownership was checked.
+    fork_configuration_version: ClassVar[int | None] = 1
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/rest/api/1.0/projects/{owner}/repos/{slug}"
     )
@@ -4939,11 +4941,21 @@ class BitbucketServerRepository(GitMergeRequestBase):
         headers["Authorization"] = f"Bearer {credentials['token']}"
         return headers
 
+    @staticmethod
+    def is_owned_fork(fork: dict, credentials: GitCredentials) -> bool:
+        """Bitbucket personal projects use ``~userSlug`` as their project key."""
+        project = fork.get("project")
+        return (
+            isinstance(project, dict)
+            and isinstance(project.get("key"), str)
+            and project["key"].casefold() == f"~{credentials['username']}".casefold()
+        )
+
     def create_fork(self, credentials: GitCredentials) -> None:
         bb_fork, response, error_message = self.request(
             "post", credentials, credentials["url"], json={}
         )
-        self.bb_fork = bb_fork
+        self.bb_fork = bb_fork if self.is_owned_fork(bb_fork, credentials) else {}
 
         # If A fork already exists, get forks from origin and find the user's fork.
         # Since Bitbucket uses projectKey which can be any string (that is not
@@ -4964,6 +4976,7 @@ class BitbucketServerRepository(GitMergeRequestBase):
                     if (
                         fork_slug == credentials["slug"]
                         and fork_project_key.upper() == credentials["owner"].upper()
+                        and self.is_owned_fork(fork, credentials)
                     ):
                         self.bb_fork = fork
                         break
@@ -4971,7 +4984,14 @@ class BitbucketServerRepository(GitMergeRequestBase):
                 if self.bb_fork or forks.get("isLastPage", True) or not values:
                     break
 
-                page += 1
+                next_page = forks.get("nextPageStart")
+                if (
+                    not isinstance(next_page, int)
+                    or isinstance(next_page, bool)
+                    or next_page <= page
+                ):
+                    break
+                page = next_page
 
         ssh_url = http_url = None
         if "links" in self.bb_fork:
