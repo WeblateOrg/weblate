@@ -26,6 +26,7 @@ Weblate 2026.12.2
 * Updated all screenshots sharing a repository path without interrupting component updates.
 * Limited :ref:`saved searches <saved-searches>` to 50 per account or project and bounded their import from user data and project backups.
 * Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
+* Verified ownership of Bitbucket Data Center forks before pushing :ref:`translations <code-hosting-bitbucket-data-center-pull-requests>`.
 * Kept :ref:`translation memory <translation-memory>` from another component when reusing an old project or category path.
 * Rechecked project settings permissions and workspace moves after concurrent changes.
 * Bounded :ref:`add-on activity log <addon-activity-logging>` page size and webhook response display work.
