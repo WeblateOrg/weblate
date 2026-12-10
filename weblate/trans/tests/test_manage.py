@@ -34,6 +34,7 @@ from weblate.auth.models import (
     User,
     validate_component_deletion,
 )
+from weblate.gitexport.models import get_export_url
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
 from weblate.trans.forms import ComponentRenameForm
@@ -793,7 +794,9 @@ class RenameTest(ViewTestCase):
 
     def test_move_component(self) -> None:
         self.make_manager()
-        other = Project.objects.create(name="Other project", slug="other")
+        other = Project.objects.create(
+            name="Other project", slug="other", language_aliases="de:fr"
+        )
         # Other project should be visible as target for moving
         self.assertContains(
             self.client.get(self.component.get_absolute_url()),
@@ -810,7 +813,133 @@ class RenameTest(ViewTestCase):
         self.assertRedirects(response, "/projects/other/test/")
         component = Component.objects.get(pk=self.component.pk)
         self.assertEqual(component.project.slug, "other")
+        self.assertEqual(component.git_export, get_export_url(component))
         self.assertIsNotNone(component.repository.last_remote_revision)
+
+    def test_move_component_rejects_destination_language_alias_collision(self) -> None:
+        self.make_manager()
+        destination = Project.objects.create(
+            name="Destination", slug="destination", language_aliases="de:cs"
+        )
+        original_url = self.component.get_absolute_url()
+        original_path = pathlib.Path(self.component.full_path)
+        translations = set(self.component.translation_set.values_list("pk", flat=True))
+
+        response = self.client.post(
+            reverse("rename", kwargs=self.kw_component),
+            {
+                "project": destination.pk,
+                "slug": self.component.slug,
+                "name": self.component.name,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, f"{original_url}#organize")
+        self.assertContains(
+            response,
+            "There is more than one file for Czech language: po/de.po, po/cs.po",
+        )
+        self.assertNotContains(response, "Open component settings")
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project_id, self.project.pk)
+        self.assertTrue(original_path.is_dir())
+        self.assertEqual(
+            set(self.component.translation_set.values_list("pk", flat=True)),
+            translations,
+        )
+
+    def test_move_component_rejects_destination_alias_for_source_template(self) -> None:
+        self.make_manager()
+        component = self.create_po_mono(name="Monolingual", project=self.project)
+        destination = Project.objects.create(
+            name="Destination", slug="destination", language_aliases="en:fr"
+        )
+        original_url = component.get_absolute_url()
+        source_id = component.source_translation.pk
+
+        response = self.client.post(
+            reverse("rename", kwargs={"path": component.get_url_path()}),
+            {
+                "project": destination.pk,
+                "slug": component.slug,
+                "name": component.name,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, f"{original_url}#organize")
+        self.assertContains(
+            response, "Template language (fr) does not match source language (en)!"
+        )
+        component.refresh_from_db()
+        self.assertEqual(component.project_id, self.project.pk)
+        self.assertEqual(component.source_translation.pk, source_id)
+
+    def test_move_component_rejects_destination_with_only_unknown_languages(
+        self,
+    ) -> None:
+        self.make_manager()
+        destination = Project.objects.create(
+            name="Destination",
+            slug="destination",
+            language_aliases="cs:zzreviewcs,de:zzreviewde,it:zzreviewit,xx:zzreviewxx",
+        )
+        original_url = self.component.get_absolute_url()
+        translations = set(self.component.translation_set.values_list("pk", flat=True))
+
+        response = self.client.post(
+            reverse("rename", kwargs=self.kw_component),
+            {
+                "project": destination.pk,
+                "slug": self.component.slug,
+                "name": self.component.name,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, f"{original_url}#organize")
+        self.assertContains(
+            response,
+            "Could not find any matching language, please check the file mask.",
+        )
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project_id, self.project.pk)
+        self.assertEqual(
+            set(self.component.translation_set.values_list("pk", flat=True)),
+            translations,
+        )
+        self.assertFalse(Language.objects.filter(code__startswith="zzreview").exists())
+
+    def test_move_component_requires_destination_instructions_in_url_mode(self) -> None:
+        self.make_manager()
+        self.project.instructions = "Follow the translation guide."
+        self.project.save(update_fields=["instructions"])
+        Component.objects.filter(pk=self.component.pk).update(
+            new_lang="url", inherit_new_lang=False
+        )
+        destination = Project.objects.create(name="Destination", slug="destination")
+        original_url = self.component.get_absolute_url()
+
+        response = self.client.post(
+            reverse("rename", kwargs=self.kw_component),
+            {
+                "project": destination.pk,
+                "slug": self.component.slug,
+                "name": self.component.name,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, f"{original_url}#organize")
+        self.assertContains(
+            response,
+            "Please either fill in an instruction URL "
+            "or use a different option for adding a new language.",
+        )
+        self.assertNotContains(response, "Open component settings")
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project_id, self.project.pk)
 
     def test_move_linked_component_incompatible_inherited_settings(self) -> None:
         self.make_manager()
@@ -1075,21 +1204,89 @@ class RenameTest(ViewTestCase):
             Component.objects.get(pk=self.component.pk).project, self.project
         )
 
-    def test_rename_invalid(self) -> None:
-        url = self.component.get_absolute_url()
-        Component.objects.filter(pk=self.component.id).update(filemask="invalid/*.po")
+    def test_move_component_with_unsupported_manage_units_links_to_settings(
+        self,
+    ) -> None:
         self.make_manager()
-        self.assertContains(self.client.get(url), "#organize")
+        component = self._create_component(
+            "xwiki-java-properties",
+            "java/swing_messages_*.properties",
+            "java/swing_messages.properties",
+            name="XWiki",
+            project=self.project,
+            manage_units=False,
+        )
+        Component.objects.filter(pk=component.pk).update(manage_units=True)
+        category = Category.objects.create(
+            name="Category", slug="category", project=component.project
+        )
+        original_url = component.get_absolute_url()
+        original_path = pathlib.Path(component.full_path)
+        settings_url = reverse("settings", kwargs={"path": component.get_url_path()})
+
         response = self.client.post(
-            reverse("rename", kwargs=self.kw_component),
-            {"project": self.project.pk, "slug": "xxxx", "name": self.component.name},
+            reverse("rename", kwargs={"path": component.get_url_path()}),
+            {
+                "project": component.project_id,
+                "category": category.pk,
+                "slug": component.slug,
+                "name": component.name,
+            },
             follow=True,
         )
-        self.assertRedirects(response, f"{url}#organize")
+
+        self.assertRedirects(response, f"{original_url}#organize")
+        self.assertContains(
+            response, f'<a href="{settings_url}">Open component settings</a>', html=True
+        )
         self.assertContains(
             response,
-            "Could not change Test/Test due to an outstanding issue in its settings:",
+            "Adding and removing strings is not supported with this file format.",
         )
+        component.refresh_from_db()
+        self.assertIsNone(component.category_id)
+        self.assertEqual(pathlib.Path(component.full_path), original_path)
+        self.assertTrue(original_path.is_dir())
+        self.assertTrue(component.manage_units)
+
+    def test_move_component_to_category_with_incompatible_new_lang(self) -> None:
+        self.make_manager()
+        self.project.new_lang = "none"
+        self.project.inherit_new_lang = False
+        self.project.save()
+        category = Category.objects.create(
+            name="Category",
+            slug="category",
+            project=self.project,
+            new_lang="add",
+            inherit_new_lang=False,
+        )
+        component = self.component
+        Component.objects.filter(pk=component.pk).update(inherit_new_lang=True)
+        original_url = component.get_absolute_url()
+        original_path = pathlib.Path(component.full_path)
+
+        response = self.client.post(
+            reverse("rename", kwargs={"path": component.get_url_path()}),
+            {
+                "project": self.project.pk,
+                "category": category.pk,
+                "slug": component.slug,
+                "name": component.name,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, f"{original_url}#organize")
+        self.assertContains(
+            response,
+            "You have set up Weblate to add new translation "
+            "files, but did not provide a base file to do that.",
+        )
+        component.refresh_from_db()
+        self.assertIsNone(component.category_id)
+        self.assertEqual(component.get_absolute_url(), original_url)
+        self.assertTrue(original_path.is_dir())
 
     def test_rename_component(self) -> None:
         self.make_manager()
@@ -1102,6 +1299,7 @@ class RenameTest(ViewTestCase):
         self.assertRedirects(response, "/projects/test/xxxx/")
         component = Component.objects.get(pk=self.component.pk)
         self.assertEqual(component.slug, "xxxx")
+        self.assertEqual(component.git_export, get_export_url(component))
         self.assertEqual(
             component.change_set.get(action=ActionEvents.RENAME_COMPONENT).user,
             self.user,

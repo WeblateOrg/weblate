@@ -97,6 +97,7 @@ Weblate 2026.12.2
 
 .. rubric:: Bug fixes
 
+* Linked to :ref:`component settings <component>` when configuration errors block a rename or move.
 * Fixed :ref:`repository pulls <repository-maintenance>` that skipped translation updates in linked components.
 * Allowed crawlers to fetch paginated sitemaps and static assets, and exempted Engage page visits from :ref:`bot protection <bot-protection>`.
 * Increased the HTTP timeout for :ref:`project website <project-web>` and :ref:`repository browser <component-repoweb>` checks to ten seconds and delayed alerts for timeouts until failures persist for three days.
