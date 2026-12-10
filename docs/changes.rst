@@ -19,6 +19,7 @@ Weblate 2026.12.2
 
 .. rubric:: Security fixes
 
+* Bounded flow nesting while parsing :ref:`automation workflows <automation-workflows>`.
 * Bounded POTFILES manifest size and entry length before resolving extraction paths.
 * Streamed :ref:`Git exporter <git-exporter>` responses incrementally in ASGI deployments.
 * Updated all screenshots sharing a repository path without interrupting component updates.
