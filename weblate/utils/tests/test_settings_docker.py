@@ -79,6 +79,106 @@ class DockerEmailValidationExpiryTest(SimpleTestCase):
                 )
 
 
+class DockerOpenSUSEAuthTest(SimpleTestCase):
+    oidc_backend = "social_core.backends.suse.OpenSUSEOpenIdConnect"
+    legacy_backend = "social_core.backends.suse.OpenSUSEOpenId"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.oidc_environment = {
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_KEY": "client-id",
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET": "client-secret",
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT": (
+                "https://id.suse.com/application/o/weblate"
+            ),
+        }
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                {
+                    "WEBLATE_SITE_DOMAIN": "example.com",
+                    "WEBLATE_DATABASES": "0",
+                    "WEBLATE_SECRET_KEY": "environment-secret",
+                },
+                clear=True,
+            )
+        )
+
+    def test_backend_activation(self) -> None:
+        for oidc, legacy in (
+            (False, False),
+            (True, False),
+            (False, True),
+            (True, True),
+        ):
+            environment = self.oidc_environment.copy() if oidc else {}
+            if legacy:
+                environment["WEBLATE_SOCIAL_AUTH_OPENSUSE"] = "1"
+            with (
+                self.subTest(oidc=oidc, legacy=legacy),
+                patch.dict(os.environ, environment),
+            ):
+                configuration = run_module("weblate.settings_docker")
+                backends = configuration["AUTHENTICATION_BACKENDS"]
+                self.assertEqual(self.oidc_backend in backends, oidc)
+                self.assertEqual(self.legacy_backend in backends, legacy)
+                if oidc:
+                    self.assertIsNone(configuration["SOCIAL_AUTH_OPENSUSE_OIDC_TITLE"])
+                    for name, value in self.oidc_environment.items():
+                        self.assertEqual(
+                            configuration[name.removeprefix("WEBLATE_")], value
+                        )
+
+    def test_title_override(self) -> None:
+        with patch.dict(
+            os.environ,
+            self.oidc_environment
+            | {
+                "WEBLATE_SOCIAL_AUTH_OPENSUSE": "1",
+                "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_TITLE": "SUSEID",
+            },
+        ):
+            configuration = run_module("weblate.settings_docker")
+        self.assertEqual(configuration["SOCIAL_AUTH_OPENSUSE_OIDC_TITLE"], "SUSEID")
+
+    def test_missing_required_settings(self) -> None:
+        for name in (
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET",
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT",
+        ):
+            environment = self.oidc_environment.copy()
+            del environment[name]
+            with (
+                self.subTest(name=name),
+                patch.dict(os.environ, environment),
+                self.assertRaisesMessage(
+                    ImproperlyConfigured, f"{name} has to be configured"
+                ),
+            ):
+                run_module("weblate.settings_docker")
+
+    def test_secret_file_precedence(self) -> None:
+        with (
+            patch.dict(
+                os.environ,
+                self.oidc_environment
+                | {
+                    "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET_FILE": "/run/secrets/suseid"
+                },
+            ),
+            patch.object(
+                Path, "read_text", autospec=True, return_value="secret-from-file"
+            ) as read_secret,
+        ):
+            configuration = run_module("weblate.settings_docker")
+        self.assertEqual(
+            configuration["SOCIAL_AUTH_OPENSUSE_OIDC_SECRET"], "secret-from-file"
+        )
+        read_secret.assert_called_once_with(
+            Path("/run/secrets/suseid"), encoding="utf-8"
+        )
+
+
 class DockerSecretKeyTest(SimpleTestCase):
     def setUp(self) -> None:
         super().setUp()

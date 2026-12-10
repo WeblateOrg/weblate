@@ -23,9 +23,8 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-11-27 02:47+0000\n"
-"Last-Translator: GitHub webhook <noreply-webhook-github-"
-"integration@weblate.org>\n"
+"PO-Revision-Date: 2026-12-09 14:22+0000\n"
+"Last-Translator: Adam Havránek <helak@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Czech <https://hosted.weblate.org/projects/weblate/"
 "application/cs/>\n"
 "Language: cs\n"
@@ -33,7 +32,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=((n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -42,11 +41,9 @@ msgstr "Žádný"
 msgid "User avatar"
 msgstr "Avatar uživatele"
 
-#, fuzzy
-#| msgid ""
-#| "Authentication could not be completed. Please contact the administrator."
 msgid "The saved submission could not be completed. Please submit it again."
-msgstr "Ověření se nepodařilo dokončit. Obraťte se prosím na správce."
+msgstr ""
+"Uložené odeslání se nepodařilo dokončit. Zkuste jej prosím odeslat znovu."
 
 msgid "No notification"
 msgstr "Žádná oznámení"
@@ -693,16 +690,12 @@ msgid "Password configured."
 msgstr "Heslo nastaveno."
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "A workspace was created."
 msgid "Site-wide API token was created."
-msgstr "Byl vytvořen pracovní prostor."
+msgstr "Byl vytvořen API token pro celý web."
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "String was removed."
 msgid "Site-wide API token was removed."
-msgstr "Řetězec byl odstraněn."
+msgstr "Byl odstraněn API token platný pro celý web."
 
 msgid ""
 "Reset your password to restore password access and review your account "
@@ -1545,7 +1538,7 @@ msgid "Password reset has been already completed."
 msgstr "Obnovení hesla už bylo dokončeno."
 
 msgid "Request the export again after verification."
-msgstr ""
+msgstr "Po ověření požádejte o export znovu."
 
 #, python-format
 msgid " and %s more"
@@ -2256,17 +2249,17 @@ msgstr ""
 "Doplněk Meson očekává adresář Meson gettext se soubory meson.build a "
 "POTFILES nebo POTFILES.in."
 
-#, fuzzy
-#| msgid "Enable source reviews"
 msgid "Excluded source directories"
-msgstr "Povolit kontroly zdroje"
+msgstr "Vyloučené zdrojové adresáře"
 
 msgid ""
 "Repository-relative directories to skip during extraction, one per line."
 msgstr ""
+"Adresáře relativní k úložišti, které se mají při extrakci přeskočit; jeden "
+"na řádek."
 
 msgid "Enter a repository-relative directory path."
-msgstr ""
+msgstr "Zadejte cestu k adresáři relativní vůči repozitáři."
 
 msgid "The component has to define a gettext template for new translations."
 msgstr "Komponenta musí definovat šablonu gettext pro nové překlady."
@@ -2894,7 +2887,7 @@ msgid "ITS rule file is too large."
 msgstr "Soubor pravidel ITS je příliš velký."
 
 msgid "ITS rules must be encoded in UTF-8."
-msgstr ""
+msgstr "Pravidla ITS musí být zakódována v UTF-8."
 
 msgid "ITS rule file contains too many XPath expressions."
 msgstr "Soubor pravidel ITS obsahuje příliš mnoho výrazů XPath."
@@ -3107,6 +3100,9 @@ msgid ""
 "Site administrators can create site-wide tokens in the management interface. "
 "These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
 msgstr ""
+"Správci stránek mohou v administračním rozhraní vytvářet tokeny platné pro "
+"celou stránku. Tyto tokeny mají předponu `wls_` a nejsou k dispozici ve "
+"službě Hosted Weblate."
 
 msgid "Successful response."
 msgstr "Odpověď byla úspěšná."
@@ -3158,14 +3154,15 @@ msgstr ""
 
 msgid "List changes at or after this ISO 8601 timestamp."
 msgstr ""
+"Seznam změn k tomuto časovému razítku podle normy ISO 8601 nebo po něm."
 
 msgid "List changes at or before this ISO 8601 timestamp."
 msgstr ""
+"Uveďte změny, ke kterým došlo v tomto časovém razítku podle normy ISO 8601 "
+"nebo dříve."
 
-#, fuzzy
-#| msgid "Triggered by {username}."
 msgid "Filter by username."
-msgstr "Spuštěno uživatelem {username}."
+msgstr "Filtrovat podle uživatelského jména."
 
 msgid "Allowed number of requests to perform"
 msgstr "Povolený počet požadavků k provedení"
@@ -3350,10 +3347,8 @@ msgstr "Nepodařilo se získat uzamčení pro provedení operace."
 msgid "Specified unit id is not a translation source unit."
 msgstr "Zadané ID jednotky není jednotka zdroje překladů."
 
-#, fuzzy
-#| msgid "Search query is too complex."
 msgid "Regular expression is too complex."
-msgstr "Vyhledávací dotaz je příliš složitý."
+msgstr "Regulární výraz je příliš složitý."
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -3375,6 +3370,8 @@ msgstr "Tento uživatel nelze upravit."
 
 msgid "Site-wide API tokens can only be changed from the management interface."
 msgstr ""
+"API tokeny platné pro celý web lze měnit pouze prostřednictvím "
+"administračního rozhraní."
 
 msgid "Expected an object."
 msgstr "Očekáván objekt."
@@ -3995,17 +3992,14 @@ msgstr ""
 "posledního přiřazeného seznamu komponent by mohlo rozšířit přístup daného "
 "týmu."
 
-#, fuzzy
-#| msgid ""
-#| "Remove the component from its teams before deleting it. Deleting the last "
-#| "assigned component would expand the team's access."
 msgid ""
 "Remove the language from team member and invitation language limits before "
 "deleting it. Deleting the last language of a limit would expand the member's "
 "access."
 msgstr ""
-"Před smazáním komponenty ji odeberte z příslušných týmů. Smazání poslední "
-"přiřazené komponenty by vedlo k rozšíření přístupových oprávnění týmu."
+"Před smazáním jazyka odstraňte omezení týkající se jazyků pro členy týmu a "
+"pozvánky. Smazání posledního jazyka v rámci daného omezení by rozšířilo "
+"přístup daného člena."
 
 msgid "Roles"
 msgstr "Role"
@@ -4382,7 +4376,7 @@ msgstr "Úroveň vnoření automatizace je příliš hluboká."
 
 #, python-format
 msgid "%(path)s: Lists cannot exceed %(count)d items."
-msgstr ""
+msgstr "%(path)s: Seznamy nesmí obsahovat více než %(count)d položek."
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr "Definice automatizace nesmí přesáhnout 64 KiB."
@@ -4452,145 +4446,99 @@ msgid "Required for workflows using only change triggers."
 msgstr ""
 "Je to nutné pro pracovní postupy, které využívají pouze spouštěče změn."
 
-#, fuzzy
-#| msgid "Review changes"
 msgid "Preview without changes"
-msgstr "Zkontrolovat změny"
+msgstr "Náhled beze změn"
 
-#, fuzzy
-#| msgid "All change events"
 msgid "Change events"
-msgstr "Všechny události změn"
+msgstr "Změnit události"
 
-#, fuzzy
-#| msgid "The category does not belong to the selected project."
 msgid "The workflow runs for each of the selected events."
-msgstr "Kategorie nepatří do zvoleného projektu."
+msgstr "Pracovní postup se spustí pro každou z vybraných událostí."
 
-#, fuzzy
-#| msgid "Regular expression"
 msgid "CEL expression"
-msgstr "Regulární výraz"
+msgstr "Výraz CEL"
 
-#, fuzzy
-#| msgid "The translation has come to an end."
 msgid "The expression has to evaluate to a boolean."
-msgstr "Překlad byl dokončen."
+msgstr "Výraz musí mít výsledkem logickou hodnotu."
 
-#, fuzzy
-#| msgid "Category name"
 msgid "Category path"
-msgstr "Jméno kategorie"
+msgstr "Cesta ke kategorii"
 
-#, fuzzy
-#| msgid "Parent category has to be in the same project!"
 msgid "Slash-separated category path inside the project."
-msgstr "Nadřazená kategorie musí být ve stejném projektu!"
+msgstr "Cesta ke kategorii uvnitř projektu, oddělená lomítky."
 
 msgid "Language code"
 msgstr "Kód jazyka"
 
-#, fuzzy
-#| msgid "All change events"
 msgid "Change event"
-msgstr "Všechny události změn"
+msgstr "Změnit událost"
 
 msgid "String state"
 msgstr "Stav řetězce"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Action ID"
-msgstr "Akce"
+msgstr "ID akce"
 
 msgid "Optional identifier so that later actions can use its results."
 msgstr ""
+"Volitelný identifikátor, aby následující akce mohly využít jeho výsledky."
 
-#, fuzzy
-#| msgid "Move component"
 msgid "Whole component"
-msgstr "Přesunout součást"
+msgstr "Celá součást"
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Strings were changed"
 msgid "String affected by the change"
-msgstr "Řetězce byly změněny"
+msgstr "Řetězec, na který se změna vztahuje"
 
-#, fuzzy
-#| msgid "String state"
 msgid "String scope"
-msgstr "Stav řetězce"
+msgstr "Rozsah platnosti řetězce"
 
-#, fuzzy
-#| msgid "Default component list"
 msgid "Default (whole component)"
-msgstr "Výchozí seznam součástí"
+msgstr "Výchozí nastavení (celá součást)"
 
-#, fuzzy
-#| msgid "Delete string"
 msgid "Select strings"
-msgstr "Smazat řetězec"
+msgstr "Vybrat řetězce"
 
 msgid "Use the effective AI quality add-on"
-msgstr ""
+msgstr "Využijte účinný doplněk pro zlepšení kvality pomocí umělé inteligence"
 
 msgid "Bulk editing"
 msgstr "Hromadné úpravy"
 
-#, fuzzy
-#| msgid "Component name"
 msgid "Component update"
-msgstr "Název součásti"
+msgstr "Aktualizace komponenty"
 
-#, fuzzy
-#| msgid "Repositories updated"
 msgid "Repository update"
-msgstr "Aktualizovány repozitáře"
+msgstr "Aktualizace repozitáře"
 
-#, fuzzy
-#| msgid "Repository name"
 msgid "Repository commit"
-msgstr "Název repozitáře"
+msgstr "Zápis do repozitáře"
 
-#, fuzzy
-#| msgid "Repository push URL"
 msgid "Repository push"
-msgstr "URL pro odesílání repozitáře"
+msgstr "Odeslání do repozitáře"
 
 msgid "Manual run"
-msgstr ""
+msgstr "Ruční spuštění"
 
-#, fuzzy
-#| msgid "Regular expression"
 msgid "Expression"
-msgstr "Regulární výraz"
+msgstr "Výraz"
 
-#, fuzzy
-#| msgid "Component created"
 msgid "Component category"
-msgstr "Součást vytvořena"
+msgstr "Kategorie součásti"
 
-#, fuzzy
-#| msgid "Manage strings"
 msgid "Matching strings"
-msgstr "Spravovat řetězce"
+msgstr "Shodné řetězce"
 
 msgid "All of"
-msgstr ""
+msgstr "Všechny"
 
 msgid "Any of"
-msgstr ""
+msgstr "Kterýkoli z"
 
-#, fuzzy
-#| msgid "Note"
 msgid "Not"
-msgstr "Poznámka"
+msgstr "Ne"
 
-#, fuzzy
-#| msgid "Frequency"
 msgid "Sequence"
-msgstr "Frekvence"
+msgstr "Sekvence"
 
 msgid "Choose"
 msgstr "Zvolit"
@@ -4598,54 +4546,38 @@ msgstr "Zvolit"
 msgid "Trigger"
 msgstr "Vyvolat"
 
-#, fuzzy
-#| msgid "Alert triggered"
 msgid "Add trigger"
-msgstr "Zjištěno upozornění"
+msgstr "Přidat spouštěč"
 
-#, fuzzy
-#| msgid "Configuration"
 msgid "Condition"
-msgstr "Konfigurace"
+msgstr "Podmínka"
 
-#, fuzzy
-#| msgid "Bad configuration"
 msgid "Add condition"
-msgstr "Chybné nastavení"
+msgstr "Přidat podmínku"
 
 msgid "Action"
 msgstr "Akce"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Add action"
-msgstr "Akce"
+msgstr "Přidat akci"
 
-#, fuzzy
-#| msgid "Configuration"
 msgid "Conditions"
-msgstr "Konfigurace"
+msgstr "Podmínky"
 
 msgid "Actions"
 msgstr "Akce"
 
-#, fuzzy
-#| msgid "Branch"
 msgid "Branches"
-msgstr "Větev"
+msgstr "Větve"
 
-#, fuzzy
-#| msgid "Additional branch"
 msgid "Add branch"
-msgstr "Další větev"
+msgstr "Přidat větev"
 
-#, fuzzy
-#| msgid "Others"
 msgid "Otherwise"
-msgstr "Další"
+msgstr "Jinak"
 
 msgid "Add action to run otherwise"
-msgstr ""
+msgstr "Přidat akci, která se spustí v opačném případě"
 
 msgid "Branch"
 msgstr "Větev"
@@ -4771,10 +4703,8 @@ msgstr[0] "Obsahuje %d součást"
 msgstr[1] "Obsahuje %d součásti"
 msgstr[2] "Obsahuje %d součástí"
 
-#, fuzzy
-#| msgid "Suggestions are not allowed on this translation!"
 msgid "Restricted components are not allowed by this billing plan."
-msgstr "V tomto překladu nejsou povoleny návrhy!"
+msgstr "V rámci tohoto tarifu nejsou povoleny omezené komponenty."
 
 msgid "Missing license"
 msgstr "Chybějící licence"
@@ -4788,10 +4718,8 @@ msgstr "Fakturace"
 msgid "Billing event"
 msgstr "Fakturační událost"
 
-#, fuzzy
-#| msgid "Projects without components"
 msgid "Workspace has no components."
-msgstr "Projekty bez součástí"
+msgstr "Pracovní prostor neobsahuje žádné komponenty."
 
 msgid "monthly"
 msgstr "měsíčně"
@@ -4838,10 +4766,8 @@ msgstr ""
 msgid "To terminate billing you have to remove all projects first."
 msgstr "Pro ukončení předplatného musíte nejdříve odstranit všechny projekty."
 
-#, fuzzy
-#| msgid "A workspace associated with billing cannot be removed."
 msgid "Externally managed billings cannot be merged."
-msgstr "Pracovní prostor spojený s fakturací nelze odstranit."
+msgstr "Externě spravované faktury nelze sloučit."
 
 msgid "Cannot merge such a billing."
 msgstr "Nepodařilo se sloučit danou fakturu."

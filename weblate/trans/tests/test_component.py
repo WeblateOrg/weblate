@@ -4621,35 +4621,49 @@ class UpdateBranchRevisionTest(ComponentTestCase):
         repo = self.component.repository
         root = pathlib.Path(repo.path)
         conflict = root / "worktree-conflict.txt"
+        overflow_conflicts = [
+            root / f"worktree-other conflict-{index:02}.txt" for index in range(20)
+        ]
+        conflicting_files = [conflict, *overflow_conflicts]
+        conflict_names = [path.name for path in conflicting_files]
+        local_only = root / "worktree-local-only.txt"
         script = root / "worktree-script.bat"
         attributes = root / ".gitattributes"
         with repo.lock:
             branch = repo.get_current_branch()
-            conflict.write_text("Base\n")
+            for path in conflicting_files:
+                path.write_text("Base\n")
             script.write_bytes(b"Base script\r\n")
             with attributes.open("a", encoding="utf-8") as handle:
                 handle.write(f"\n/{script.name} -text\n")
             repo.commit(
-                "Common base", files=[conflict.name, script.name, attributes.name]
+                "Common base",
+                files=[*conflict_names, script.name, attributes.name],
             )
             repo.execute(["checkout", "--detach"], remote_op="none")
-            conflict.write_text("Upstream\n")
-            repo.commit("Upstream change", files=[conflict.name])
+            for path in conflicting_files:
+                path.write_text("Upstream\n")
+            repo.commit("Upstream change", files=conflict_names)
             repo.execute(
                 ["update-ref", f"refs/remotes/{repo.get_remote_branch_name()}", "HEAD"],
                 remote_op="none",
             )
             repo.execute(["checkout", branch], remote_op="none")
-            conflict.write_text("Local\n")
+            for path in conflicting_files:
+                path.write_text("Local\n")
+            local_only.write_text("Local only\n")
             script.write_bytes(b"Local script\r\n")
-            repo.commit("Local changes", files=[conflict.name, script.name])
+            repo.commit(
+                "Local changes",
+                files=[*conflict_names, local_only.name, script.name],
+            )
             original = repo.get_last_revision()
 
         execute = GitUpdateWorktree.execute
 
-        def reproduce_abort_failure(worktree, args):
+        def reproduce_abort_failure(worktree, args, **kwargs):
             try:
-                return execute(worktree, args)
+                return execute(worktree, args, **kwargs)
             except RepositoryCommandError:
                 if args[0] == "merge":
                     with (worktree.checkout / attributes.name).open(
@@ -4681,8 +4695,16 @@ class UpdateBranchRevisionTest(ComponentTestCase):
                 )
                 change = self.component.change_set.get(action=action, user=self.user)
                 self.assertIn(conflict.name, change.details["status"])
+                self.assertIn(f"new file: {local_only.name}", change.details["status"])
                 alert = self.component.alert_set.get(name="MergeFailure")
                 self.assertIn(conflict.name, alert.details["error"])
+                self.assertEqual(
+                    alert.details["conflicts"],
+                    {
+                        "paths": conflict_names[:20],
+                        "total": 21,
+                    },
+                )
                 self.assertEqual(repo.get_last_revision(), original)
                 self.assertIsNone(repo.get_interrupted_operation())
                 self.assertFalse(GitUpdateWorktree(repo).directory.exists())

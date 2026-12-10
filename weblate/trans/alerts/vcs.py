@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from heapq import nsmallest
+from io import StringIO
 from typing import TYPE_CHECKING, Any
 
 from django.core.exceptions import ImproperlyConfigured
@@ -21,6 +23,7 @@ from weblate.utils.docs import get_doc_url
 from weblate.vcs.base import (
     AZURE_DEVOPS_SSH_KEY_EXPIRED_MESSAGE,
     GITHUB_FORKING_DISABLED_MESSAGE,
+    MERGE_CONFLICT_FILE_LIMIT,
     RepositoryDiagnosis,
     RepositoryDiagnosisCode,
     RepositoryErrorCode,
@@ -41,6 +44,7 @@ if TYPE_CHECKING:
     from weblate.auth.models import User
     from weblate.trans.models.alert import Alert
     from weblate.trans.models.component import Component
+    from weblate.vcs.base import RepositoryConflicts
 
 
 REPOSITORY_DIVERGENCE_ALERTS = ("RepositoryOutdated", "RepositoryChanges")
@@ -384,6 +388,74 @@ class MergeFailure(RepositoryErrorAlert):
     doc_page = "faq"
     doc_anchor = "merge"
     repository_permissions = ("vcs.update", "vcs.reset")
+
+    def __init__(
+        self,
+        instance: Alert,
+        error: str | RepositoryStructuredError,
+        diagnoses: list[RepositoryDiagnosis] | None = None,
+        conflicts: RepositoryConflicts | None = None,
+    ) -> None:
+        super().__init__(instance, error, diagnoses)
+        self.conflicts = conflicts
+
+    def get_legacy_conflicts(self) -> RepositoryConflicts:
+        """Read the unmerged paths section of previously stored Git status."""
+        lines = StringIO(self.error)
+        for line in lines:
+            if line.strip() == "Unmerged paths:":
+                break
+
+        paths = set()
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("(use "):
+                continue
+            status, _, path = line.partition(":")
+            if (
+                status
+                not in {
+                    "both deleted",
+                    "added by us",
+                    "deleted by them",
+                    "added by them",
+                    "deleted by us",
+                    "both added",
+                    "both modified",
+                }
+                or not path.strip()
+            ):
+                break
+            paths.add(path.strip())
+
+        return {
+            "paths": nsmallest(MERGE_CONFLICT_FILE_LIMIT, paths),
+            "total": len(paths),
+        }
+
+    def get_context(self, user: User) -> dict[str, Any]:
+        context = super().get_context(user)
+        if not any(
+            context["analysis"][key]
+            for key in ("repository_url_failure", "redirect", "checkout_unavailable")
+        ):
+            conflicts = self.conflicts
+            if conflicts is None:
+                conflicts = self.get_legacy_conflicts()
+            context["conflicting_files"] = conflicts["paths"]
+            context["remaining_conflicts"] = conflicts["total"] - len(
+                conflicts["paths"]
+            )
+        return context
+
+    @classmethod
+    def get_dismissal_context(
+        cls, component: Component, details: dict[str, Any]
+    ) -> dict[str, Any]:
+        return super().get_dismissal_context(
+            component,
+            {key: value for key, value in details.items() if key != "conflicts"},
+        )
 
 
 @register
