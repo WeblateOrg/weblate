@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from copy import copy
 from datetime import UTC, datetime
 from functools import partial
@@ -8460,6 +8460,77 @@ class OpenAITranslationTest(BaseMachineTranslationTest):
                 machine=machine,
                 unit_args={"flags": 'placeholders:r"&lt;[a-z/]+&gt;", xml-text'},
             )
+
+    def test_structured_text_moves_only_across_markup_pairs(self) -> None:
+        # Each reply lists text as strings and source placeholders by index
+        for source, flags, reply, accepted in (
+            (
+                "Upload files to <link>Documents</link>",
+                "i18next-interpolation",
+                ["Dateien in ", 0, " hochladen."],
+                True,
+            ),
+            (
+                "To confirm, type <bold>{{value}}</bold>",
+                "i18next-interpolation",
+                ["Zur Bestätigung ", 0, 1, 2, " eintippen."],
+                True,
+            ),
+            ("Click <a>here</a>", "xml-text", [0, " klicken"], True),
+            (
+                "Type <b>%s</b>",
+                "python-format, xml-text",
+                ["Bitte ", 0, 1, 2, " eingeben"],
+                True,
+            ),
+            (
+                "Type <b>%s</b>",
+                "python-format, xml-text",
+                ["Bitte ", 0, 1, " eingeben", 2],
+                False,
+            ),
+            ("<a>Docs</a>", "xml-text", ["extra", 0], False),
+            ("One<br/>Two", "xml-text", ["Eins Zwei", 0], False),
+        ):
+            with self.subTest(source=source, reply=reply):
+                machine = self.get_machine()
+
+                def request_callback(
+                    _prompt: str,
+                    content: str,
+                    _previous_content: str,
+                    _previous_response: str,
+                    reply: list = reply,
+                ) -> str:
+                    placeholders = [
+                        part
+                        for part in json.loads(content)["strings"][0]["parts"]
+                        if part["type"] == "placeholder"
+                    ]
+                    parts = [
+                        {"type": "text", "text": item}
+                        if isinstance(item, str)
+                        else placeholders[item]
+                        for item in reply
+                    ]
+                    return json.dumps([{"parts": parts}])
+
+                expectation = (
+                    nullcontext()
+                    if accepted
+                    else self.assertRaises(MachineTranslationError)
+                )
+                with (
+                    patch.object(
+                        machine,
+                        "fetch_llm_translations",
+                        side_effect=request_callback,
+                    ),
+                    expectation,
+                ):
+                    self.assert_translate(
+                        "de", source, 1, machine=machine, unit_args={"flags": flags}
+                    )
 
     def test_translate_rejects_structured_empty_wrapper_text(self) -> None:
         machine = self.get_machine()
