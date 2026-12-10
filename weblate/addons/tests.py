@@ -9895,7 +9895,13 @@ class GitSquashAddonTest(ViewTestCase):
 
         self.assertIs(context.exception, error)
         execute.assert_called_once_with(
-            ["log", "--no-merges", "--format=%H %aE", "origin/main..HEAD"],
+            [
+                "log",
+                "-z",
+                "--no-merges",
+                "--format=%H%x00%an%x00%ae",
+                "origin/main..HEAD",
+            ],
             remote_op="none",
         )
 
@@ -9917,6 +9923,127 @@ class GitSquashAddonTest(ViewTestCase):
         self.change_unit("Diky za pouzivani Weblate.", "Thank you for using Weblate.")
         self.component.commit_pending("test", None)
         self.assertEqual(self.component.repository.count_outgoing(), 3)
+
+    def assert_squash_preserves_full_identity(self, mode: str) -> None:
+        author_email = self.user.profile.get_commit_email()
+        self.anotheruser.full_name = author_email
+        self.anotheruser.save(update_fields=["full_name"])
+        self.create(mode)
+
+        self.edit()
+
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            fields = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        identities = set(zip(fields[::2], fields[1::2], strict=True))
+        self.assertEqual(
+            identities,
+            {
+                (self.user.profile.get_commit_name(), author_email),
+                (
+                    self.anotheruser.profile.get_commit_name(),
+                    self.anotheruser.profile.get_commit_email(),
+                ),
+            },
+        )
+
+    def test_author_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author")
+
+    def test_author_language_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author-language")
+
+    def test_author_squash_preserves_backslash_in_name(self) -> None:
+        self.user.full_name = r"A\B"
+        self.user.save(update_fields=["full_name"])
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def outgoing_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = outgoing_authors()
+        self.create("author").post_commit(self.component, True)
+
+        self.assertEqual(outgoing_authors(), before)
+
+    def test_author_squash_preserves_email_when_name_has_angle_brackets(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            repository.execute(
+                ["commit", "--amend", "--no-edit", "--reset-author"],
+                remote_op="none",
+                environment={
+                    "GIT_AUTHOR_NAME": "A <B> C",
+                    "GIT_AUTHOR_EMAIL": "real@example.org",
+                },
+            )
+            repository.clean_revision_cache()
+            before = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+
+        self.create("author").post_commit(self.component, True)
+
+        with repository.lock:
+            after = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        self.assertEqual(
+            set(zip(before[::2], before[1::2], strict=True)),
+            set(zip(after[::2], after[1::2], strict=True)),
+        )
+        self.assertIn("real@example.org", after)
+
+    def test_author_squash_uses_raw_identity_with_mailmap(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def raw_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%an%x00%ae", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = raw_authors()
+        with tempfile.TemporaryDirectory() as directory:
+            mailmap = Path(directory) / ".mailmap"
+            mailmap.write_text(
+                f"Mapped Author <mapped@example.org> <{self.user.profile.get_commit_email()}>\n"
+            )
+            with repository.lock:
+                repository.execute(
+                    ["config", "mailmap.file", str(mailmap)], remote_op="none"
+                )
+                mapped = repository.execute(
+                    ["log", "--format=%aN", f"{remote}..HEAD"], remote_op="none"
+                )
+            self.assertIn("Mapped Author", mapped)
+            try:
+                self.create("author").post_commit(self.component, True)
+                self.assertEqual(raw_authors(), before)
+            finally:
+                with repository.lock:
+                    repository.execute(
+                        ["config", "--unset", "mailmap.file"], remote_op="none"
+                    )
 
     def test_author_language(self) -> None:
         self.test_squash("author-language", 4)

@@ -1748,6 +1748,8 @@ class GitRepository(Repository):
         author: str | None = None,
         timestamp: datetime | None = None,
         files: list[str] | None = None,
+        *,
+        author_identity: tuple[str, str] | None = None,
     ) -> bool:
         """Create new revision."""
         if files == []:
@@ -1774,14 +1776,22 @@ class GitRepository(Repository):
 
         # Build the commit command
         cmd = ["commit", "--file", "-"]
-        if author:
+        if author and author_identity is None:
             cmd.extend(["--author", author])
         if timestamp is not None:
             cmd.extend(["--date", timestamp.isoformat()])
         cmd.extend(self.get_gpg_sign_args())
 
         # Execute it
-        self.execute(cmd, remote_op="none", stdin=message)
+        environment = (
+            {
+                "GIT_AUTHOR_NAME": author_identity[0],
+                "GIT_AUTHOR_EMAIL": author_identity[1],
+            }
+            if author_identity is not None
+            else None
+        )
+        self.execute(cmd, remote_op="none", stdin=message, environment=environment)
         # Clean cache
         self.clean_revision_cache()
 

@@ -59,6 +59,7 @@ Weblate 2026.12.2
 * Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
 * Limited outbound HTTP and webhook response text decoding to common web charsets.
 * Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
+* Preserved complete Git author identities when :ref:`squashing commits by author <addon-weblate.git.squash>`.
 * Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
 * Kept rejected :ref:`component repository settings <component-repo>` from changing an existing checkout's remote.
 * Scoped cached commit details to their :ref:`component repository <component-repo>` to avoid cross-project metadata disclosure.
