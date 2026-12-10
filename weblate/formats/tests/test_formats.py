@@ -4562,6 +4562,15 @@ class FluentFormatTest(BaseFormatTest):
         unit.set_target("Ahoj { $name }")
         self.assertEqual(unit.target, "Ahoj { $name }")
 
+    def test_empty_fluent_patterns_rejected(self) -> None:
+        storage = self.parse_file(self.FILE)
+        unit = storage.find_unit(self.FIND_CONTEXT, "")[0]
+        original = unit.target
+        for value in ("\r", "x { $x ->\n   *[o] \r\r\n} y"):
+            with self.subTest(value=value), self.assertRaises(FluentContentError):
+                unit.set_target(value)
+            self.assertEqual(unit.target, original)
+
 
 class Xliff2FormatTestCase(BaseFormatTest):
     format_class = Xliff2Format

@@ -119,7 +119,10 @@ from weblate.utils.commands import get_clean_env
 from weblate.utils.csv import csv_starts_with_formula
 from weblate.utils.errors import report_error, report_message
 from weblate.utils.files import cleanup_error_message
-from weblate.utils.fluent import fluent_ast_is_too_complex
+from weblate.utils.fluent import (
+    fluent_ast_has_empty_pattern,
+    fluent_ast_is_too_complex,
+)
 from weblate.utils.hash import checksum_to_hash
 from weblate.utils.limited_command import (
     COMMAND_NOT_FOUND,
@@ -4289,7 +4292,7 @@ class FluentUnit(MonolingualSimpleUnit):
 
     def _validate_entry(self) -> None:
         """Ensure the content can be written and read back."""
-        msg = "The value is too complex or nested too deeply"
+        msg = gettext("The value is too complex or nested too deeply")
         try:
             # This triggers serialization discovering any syntax issues
             entry = self.unit.to_entry()
@@ -4297,6 +4300,10 @@ class FluentUnit(MonolingualSimpleUnit):
             raise FluentContentError(msg) from error
         if entry is not None and fluent_ast_is_too_complex(entry):
             raise FluentContentError(msg)
+        if entry is not None and fluent_ast_has_empty_pattern(entry):
+            raise FluentContentError(
+                gettext("The value contains an empty Fluent pattern")
+            )
 
     @cached_property
     def flags(self):

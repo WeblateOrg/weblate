@@ -2999,6 +2999,13 @@ class FluentResourceLimitsTest(SimpleTestCase):
         FluentTargetInnerHTMLCheck(),
     ]
 
+    def test_empty_patterns_are_syntax_errors_without_crashing_checks(self) -> None:
+        for target in ("\r", "x { $x ->\n   *[o] \r\r\n} y"):
+            with self.subTest(target=target):
+                self.assertIn(
+                    "fluent-target-syntax", self.run_all_checks("Hello", target)
+                )
+
     def test_term_reference_highlight_long_failed_argument(self) -> None:
         reference = FluentReference(ast.TermReference(ast.Identifier("term")))
         pattern = FluentPatterns.reference(reference)
