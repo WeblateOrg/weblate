@@ -17,6 +17,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import aget_object_or_404, get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.html import format_html
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -574,6 +575,35 @@ def _category_rename_target_project_id(
     return None
 
 
+def _show_rename_settings_error(
+    request: AuthenticatedHttpRequest,
+    obj: Component | Project | Category,
+    error: ValidationError,
+) -> None:
+    if isinstance(obj, Component):
+        messages.error(
+            request,
+            format_html(
+                '{} <a href="{}">{}</a>',
+                gettext(
+                    "Could not organize this component because its settings are invalid."
+                ),
+                reverse("settings", kwargs={"path": obj.get_url_path()}),
+                gettext("Open component settings"),
+            ),
+        )
+        for detail in dict.fromkeys(error.messages):
+            messages.error(request, detail)
+    else:
+        messages.error(
+            request,
+            gettext(
+                "Could not change %(obj)s due to an outstanding issue in its settings: %(error)s"
+            )
+            % {"obj": obj, "error": error},
+        )
+
+
 def perform_rename(
     form_cls,
     request: AuthenticatedHttpRequest,
@@ -628,13 +658,7 @@ def perform_rename(
         try:
             locked_obj.full_clean()
         except ValidationError as err:
-            messages.error(
-                request,
-                gettext(
-                    "Could not change %(obj)s due to an outstanding issue in its settings: %(error)s"
-                )
-                % {"obj": locked_obj, "error": err},
-            )
+            _show_rename_settings_error(request, locked_obj, err)
             return redirect_param(locked_obj, "#organize")
 
         if not form.is_valid():

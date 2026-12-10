@@ -8155,16 +8155,16 @@ class VCSBitbucketServerTest(VCSGitUpstreamTest):
     _bb_fork_stub: ClassVar[dict] = {
         "id": "222",
         "slug": "bb_fork",
-        "project": {"key": "bb_fork_pk"},
+        "project": {"key": "~test"},
         "links": {
             "clone": [
                 {
                     "name": "http",
-                    "href": "https://api.selfhosted.com/bb_fork_pk/bb_fork.git",
+                    "href": "https://api.selfhosted.com/~test/bb_fork.git",
                 },
                 {
                     "name": "ssh",
-                    "href": "ssh://git@api.selfhosted.com/bb_fork_pk/bb_fork.git",
+                    "href": "ssh://git@api.selfhosted.com/~test/bb_fork.git",
                 },
             ]
         },
@@ -8255,7 +8255,14 @@ class VCSBitbucketServerTest(VCSGitUpstreamTest):
             status_code=status,
         )
 
-    def mock_repo_forks_response(self, status: int, pages: int = 0) -> None:
+    def mock_repo_forks_response(
+        self,
+        status: int,
+        pages: int = 0,
+        *,
+        foreign_first: bool = False,
+        owned: bool = True,
+    ) -> None:
         body: dict[str, Any] = {}
         path = "rest/api/1.0/projects/bb_pk/repos/bb_repo/forks"
         if status == 200:
@@ -8264,28 +8271,43 @@ class VCSBitbucketServerTest(VCSGitUpstreamTest):
             origin["project"]["key"] = "bb_pk"
             fork = copy.deepcopy(self._bb_fork_stub)
             fork["origin"] = origin
-            body = {"values": [fork], "isLastPage": True}
+            values = [fork] if owned else []
+            if foreign_first:
+                foreign = copy.deepcopy(fork)
+                foreign["id"] = "333"
+                foreign["project"]["key"] = "~attacker"
+                foreign["links"]["clone"][0]["href"] = (
+                    "https://api.selfhosted.com/~attacker/bb_fork.git"
+                )
+                foreign["links"]["clone"][1]["href"] = (
+                    "ssh://git@api.selfhosted.com/~attacker/bb_fork.git"
+                )
+                values.insert(0, foreign)
+            body = {"values": values, "isLastPage": True}
         elif status == 204:
             body = {"values": [], "isLastPage": True}
         else:
             body = self._bb_api_error_stub
 
         if pages > 0:  # Add paginated irrelevant responses
-            while pages > 0:
+            for page in range(pages):
                 fork_stub = copy.deepcopy(self._bb_fork_stub)
                 fork_stub["slug"] = "not_the_slug_you_are_looking_for"
-                page_body = {"values": [{"origin": fork_stub}], "isLastPage": False}
+                page_body = {
+                    "values": [{"origin": fork_stub}],
+                    "isLastPage": False,
+                    "nextPageStart": (page + 1) * 100,
+                }
 
-                params = f"limit=1000&start={pages}"
+                params = f"limit=1000&start={page * 100}"
                 http_mock.register(  # get remote repo id
                     "GET",
                     f"{self._bbhost}/{path}?{params}",
                     json=page_body,
                     status_code=status,
                 )
-                pages -= 1
 
-        params = f"limit=1000&start={pages}"
+        params = f"limit=1000&start={pages * 100}"
         http_mock.register(  # add actual relevant response
             "GET",
             f"{self._bbhost}/{path}?{params}",
@@ -8513,6 +8535,55 @@ class VCSBitbucketServerTest(VCSGitUpstreamTest):
         with self.assertRaises(RepositoryError):
             super().test_push(branch)
         mock_push_to_fork.stop()
+
+    @http_mock.activate
+    def test_existing_fork_skips_foreign_owner_and_repairs_remote(self) -> None:
+        credentials = self.repo.get_credentials()
+        foreign_url = "ssh://git@api.selfhosted.com/~attacker/bb_fork.git"
+        remote_name = credentials["username"]
+        self.mock_fork_response(status=409)
+        self.mock_repo_forks_response(status=200, pages=2, foreign_first=True)
+        with self.repo.lock:
+            self.repo.execute(
+                ["remote", "add", remote_name, foreign_url], remote_op="none"
+            )
+            self.repo.config_update(
+                (f'remote "{remote_name}"', "pushurl", foreign_url),
+                (
+                    f'remote "{remote_name}"',
+                    "weblate-url",
+                    f"bitbucketserver:{credentials['url']}:{credentials['push_scheme']}",
+                ),
+            )
+            self.assertFalse(self.repo.has_current_fork_remote(credentials))
+            self.repo.fork(credentials)
+
+            self.assertEqual(self.repo.bb_fork["project"]["key"], "~test")
+            self.assertEqual(
+                self.repo.get_fork_push_url(credentials),
+                "ssh://git@api.selfhosted.com/~test/bb_fork.git",
+            )
+            self.assertTrue(self.repo.has_current_fork_remote(credentials))
+
+    @http_mock.activate
+    def test_existing_fork_fails_without_owned_entry(self) -> None:
+        self.mock_fork_response(status=409)
+        self.mock_repo_forks_response(status=200, foreign_first=True, owned=False)
+
+        with self.assertRaises(RepositoryError):
+            self.repo.create_fork(self.repo.get_credentials())
+        self.assertFalse(self.repo.bb_fork)
+
+    @http_mock.activate
+    def test_created_fork_must_belong_to_configured_user(self) -> None:
+        credentials = self.repo.get_credentials()
+        foreign = copy.deepcopy(self._bb_fork_stub)
+        foreign["project"]["key"] = "~attacker"
+        http_mock.register("POST", credentials["url"], json=foreign, status_code=201)
+
+        with self.assertRaises(RepositoryError):
+            self.repo.create_fork(credentials)
+        self.assertFalse(self.repo.bb_fork)
 
     @http_mock.activate
     def test_existing_fork_not_found(self, branch: str = "") -> None:
