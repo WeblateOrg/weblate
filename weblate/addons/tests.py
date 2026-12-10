@@ -1851,6 +1851,28 @@ class IntegrationTest(TestAddonMixin, ViewTestCase):
         change = self.component.change_set.get(action=ActionEvents.ADDON_REMOVE)
         self.assertEqual(change.user, self.component.get_update_user(None))
 
+    def test_scoped_addon_survives_component_handler_failure(self) -> None:
+        for scope in ("project", "sitewide"):
+            with self.subTest(scope=scope):
+                addon = NoOpAddon.create(
+                    acting_user=get_test_actor(self),
+                    project=self.project if scope == "project" else None,
+                    run=False,
+                ).instance
+                with (
+                    patch.object(NoOpAddon, "post_update", side_effect=RuntimeError),
+                    patch.object(NoOpAddon, "can_process", side_effect=(True, False)),
+                ):
+                    handle_addon_event(
+                        AddonEvent.EVENT_POST_UPDATE,
+                        "post_update",
+                        args=(self.component, "head", False, []),
+                        component=self.component,
+                        addon_queryset=[addon],
+                    )
+                self.assertTrue(Addon.objects.filter(pk=addon.pk).exists())
+                addon.delete()
+
     def test_process_error(self) -> None:
         addon = NoOpAddon.create(
             acting_user=get_test_actor(self), component=self.component
