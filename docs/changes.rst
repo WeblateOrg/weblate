@@ -20,6 +20,7 @@ Weblate 2026.12.2
 
 .. rubric:: Security fixes
 
+* Generated valid account names for translation-file upload authors whose e-mail addresses cannot be used in URLs.
 * Bounded flow nesting while parsing :ref:`automation workflows <automation-workflows>`.
 * Bounded POTFILES manifest size and entry length before resolving extraction paths.
 * Streamed :ref:`Git exporter <git-exporter>` responses incrementally in ASGI deployments.

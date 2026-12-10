@@ -31,7 +31,7 @@ from openpyxl import load_workbook
 
 from weblate.api.serializers import UploadRequestSerializer
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
-from weblate.auth.models import Group, Permission, Role, TeamMembership
+from weblate.auth.models import Group, Permission, Role, TeamMembership, User
 from weblate.auth.results import Denied
 from weblate.checks.flags import Flags
 from weblate.formats.base import UpdateError
@@ -537,6 +537,39 @@ class ImportTest(ImportBaseTest):
         # Verify unit
         unit = self.get_unit()
         self.assertEqual(unit.target, TRANSLATION_PO)
+
+    def test_import_author_with_slash_in_email(self) -> None:
+        email = "some/body@example.com"
+        response = self.do_import(author_name="Testing User", author_email=email)
+        self.assertRedirects(response, self.translation_url)
+
+        author = User.objects.get(email=email)
+        self.assertTrue(author.username.startswith("import-author-"))
+        self.assertNotIn("/", author.username)
+        self.assertTrue(
+            Change.objects.filter(action=ActionEvents.UPLOAD, author=author).exists()
+        )
+        self.assertEqual(self.client.get(reverse("api:change-list")).status_code, 200)
+
+    def test_import_author_with_long_email(self) -> None:
+        email = "long@" + ".".join(("a" * 50, "b" * 50, "c" * 50, "com"))
+        self.assertGreater(len(email), 150)
+        response = self.do_import(author_name="Testing User", author_email=email)
+        self.assertRedirects(response, self.translation_url)
+        author = User.objects.get(email=email)
+        self.assertTrue(author.username.startswith("import-author-"))
+        self.assertLessEqual(len(author.username), 150)
+
+    def test_import_author_username_collision(self) -> None:
+        email = "collision@example.com"
+        existing = User.objects.create_user(
+            username=email, email="different@example.com", full_name="Existing User"
+        )
+        response = self.do_import(author_name="Testing User", author_email=email)
+        self.assertRedirects(response, self.translation_url)
+        author = User.objects.get(email=email)
+        self.assertNotEqual(author.pk, existing.pk)
+        self.assertTrue(author.username.startswith("import-author-"))
 
     def test_import_commit_error_is_sanitized(self) -> None:
         with patch.object(
