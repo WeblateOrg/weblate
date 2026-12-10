@@ -32,6 +32,7 @@ from weblate.accounts.utils import (
     require_sensitive_verification,
 )
 from weblate.auth.utils import get_team_rename_warnings
+from weblate.checks.locks import lock_check_workspaces
 from weblate.trans.backups import (
     PROJECTBACKUP_PREFIX,
     get_project_backup_download_storage,
@@ -166,11 +167,20 @@ def lock_project(obj: Project) -> Project:
 
 def change_workspace(request: AuthenticatedHttpRequest, obj: Workspace):
     if request.method == "POST":
-        settings_form = WorkspaceSettingsForm(request.POST, instance=obj)
-        if settings_form.is_valid():
-            settings_form.save()
-            messages.success(request, gettext("Settings saved"))
-            return redirect("settings", path=obj.get_url_path())
+        with transaction.atomic():
+            lock_check_workspaces({obj.pk}, exclusive=True)
+            obj = get_object_or_404(
+                Workspace.objects.select_for_update(no_key=True), pk=obj.pk
+            )
+            request.user.clear_permissions_cache()
+            if not request.user.has_perm("workspace.edit", obj):
+                raise Http404
+            settings_form = WorkspaceSettingsForm(request.POST, instance=obj)
+            if settings_form.is_valid():
+                settings_form.save()
+                messages.success(request, gettext("Settings saved"))
+                return redirect("settings", path=obj.get_url_path())
+            obj.refresh_from_db(fields=["name", "name_managed"])
         messages.error(
             request, gettext("Invalid settings. Please check the form for errors.")
         )
@@ -180,7 +190,12 @@ def change_workspace(request: AuthenticatedHttpRequest, obj: Workspace):
     return render(
         request,
         "project-settings.html",
-        {"object": obj, "workspace": obj, "form": settings_form},
+        {
+            "object": obj,
+            "workspace": obj,
+            "form": settings_form,
+            "title": obj.get_display_name(),
+        },
     )
 
 

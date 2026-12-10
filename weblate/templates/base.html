@@ -157,7 +157,8 @@
                   <ul class="dropdown-menu shadow" aria-labelledby="workspaces-menu">
                     {% for workspace in navigation_workspaces %}
                       <li>
-                        <a class="dropdown-item" href="{{ workspace.get_absolute_url }}">{{ workspace }}</a>
+                        <a class="dropdown-item"
+                           href="{{ workspace.get_absolute_url }}">{{ workspace.display_name }}</a>
                       </li>
                     {% endfor %}
                     <li>

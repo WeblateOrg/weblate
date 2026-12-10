@@ -10,6 +10,7 @@ Weblate 2026.12.2
 .. rubric:: Improvements
 
 * Listed conflicting files and collapsed Git output in :ref:`merge failure alerts <merge>`.
+* Added :ref:`automatic workspace naming <workspace-name-managed>` from the billing customer or a single public project.
 * Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
 * Reduced database work when browsing :ref:`translation history <translation-history>`.
 * Reduced database queries when listing :http:get:`translation changes via the API </api/translations/(string:project)/(string:component)/(string:language)/changes/>`.

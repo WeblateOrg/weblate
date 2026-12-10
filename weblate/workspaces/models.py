@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models, transaction
 from django.db.models.expressions import RawSQL
+from django.db.models.functions import Cast, Coalesce, NullIf, Substr
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
 from django.urls import reverse
@@ -61,6 +62,38 @@ class WorkspaceQuerySet(models.QuerySet["Workspace", "Workspace"]):
     def order(self) -> Self:
         return self.order_by("name", "pk")
 
+    def with_display_names(self) -> Self:
+        """Resolve display names from stored labels or a sole public project."""
+        # ruff: ignore[import-outside-top-level]
+        from weblate.trans.models.project import Project
+
+        siblings = Project.objects.filter(
+            workspace_id=models.OuterRef("workspace_id")
+        ).exclude(pk=models.OuterRef("pk"))
+        project_name = (
+            Project.objects.filter(
+                workspace_id=models.OuterRef("pk"),
+                access_control=Project.ACCESS_PUBLIC,
+            )
+            .filter(~models.Exists(siblings))
+            .order_by()
+            .annotate(workspace_label=Substr("name", 1, WORKSPACE_NAME_LENGTH))
+            .values("workspace_label")[:1]
+        )
+        return self.annotate(
+            _display_name=Coalesce(
+                NullIf("name", models.Value("")),
+                models.Case(
+                    models.When(name_managed=True, then=models.Subquery(project_name)),
+                    output_field=models.CharField(),
+                ),
+                Cast("pk", models.CharField()),
+            )
+        )
+
+    def order_by_display_name(self) -> Self:
+        return self.order_by(models.F("_display_name"), "pk")
+
     def relevant_to(self, user: User) -> Self:
         """Workspaces with explicit permissions or watched projects worth grouping."""
         if not user.is_authenticated:
@@ -92,6 +125,7 @@ class WorkspaceQuerySet(models.QuerySet["Workspace", "Workspace"]):
 class Workspace(models.Model, CacheKeyMixin):
     AUDIT_SETTINGS: ClassVar[tuple[str, ...]] = (
         "name",
+        "name_managed",
         "propagation_scope",
         "use_workspace_tm",
         "contribute_workspace_tm",
@@ -121,6 +155,7 @@ class Workspace(models.Model, CacheKeyMixin):
     name = models.CharField(
         verbose_name=gettext_lazy("Workspace name"),
         max_length=WORKSPACE_NAME_LENGTH,
+        blank=True,
         help_text=gettext_lazy("Display name"),
     )
     propagation_scope = models.CharField(
@@ -140,7 +175,7 @@ class Workspace(models.Model, CacheKeyMixin):
         ),
     )
     name_managed = models.BooleanField(
-        default=False,
+        default=True,
         editable=False,
         verbose_name=gettext_lazy("Managed name"),
         help_text=gettext_lazy("Whether Weblate can update the name automatically."),
@@ -289,6 +324,9 @@ class Workspace(models.Model, CacheKeyMixin):
         verbose_name_plural = "Workspaces"
 
     def __init__(self, *args, **kwargs) -> None:
+        # A supplied name is an explicit choice unless the caller sets the mode.
+        if kwargs.get("name"):
+            kwargs.setdefault("name_managed", False)
         super().__init__(*args, **kwargs)
         self.workspace_original_name = self.__dict__.get("name", models.DEFERRED)
         self.workspace_original_name_managed = self.__dict__.get(
@@ -390,6 +428,24 @@ class Workspace(models.Model, CacheKeyMixin):
     def clean(self) -> None:
         """Validate workspace settings."""
         validate_enforced_checks(self.enforced_checks)
+
+    @property
+    def display_name(self) -> str:
+        """Name computed by the queryset, with a fallback for other instances."""
+        return getattr(self, "_display_name", None) or str(self)
+
+    def get_display_name(self) -> str:
+        if hasattr(self, "_display_name") or self.name or not self.name_managed:
+            return self.display_name
+        name = (
+            type(self)
+            .objects.using(self._state.db)
+            .with_display_names()
+            .filter(pk=self.pk)
+            .values_list(models.F("_display_name"), flat=True)
+            .first()
+        )
+        return name or str(self)
 
     @property
     def billing_or_none(self) -> Billing | None:

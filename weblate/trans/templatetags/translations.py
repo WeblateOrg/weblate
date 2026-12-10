@@ -999,11 +999,17 @@ get_glossary_badge = register.simple_tag(get_glossary_badge)
 
 
 @register.simple_tag
-def path_object_breadcrumbs(path_object, flags: bool = True):
+def path_object_breadcrumbs(
+    path_object, flags: bool = True, resolve_workspace: bool = True
+) -> SafeString:
     return format_html_join(
         "\n",
         '<li class="breadcrumb-item"><a href="{}">{}</a></li>',
-        get_breadcrumbs(path_object, flags=flags),
+        get_breadcrumbs(
+            path_object,
+            flags=flags,
+            resolve_workspace=resolve_workspace,
+        ),
     )
 
 
