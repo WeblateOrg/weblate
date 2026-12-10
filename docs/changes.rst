@@ -29,6 +29,7 @@ Weblate 2026.12.2
 * Kept :ref:`translation memory <translation-memory>` from another component when reusing an old project or category path.
 * Rechecked project settings permissions and workspace moves after concurrent changes.
 * Bounded :ref:`add-on activity log <addon-activity-logging>` page size and webhook response display work.
+* Preserved wider-scope :ref:`add-ons <addons>` when one component's handler fails.
 * Limited automatic translation triggered by screenshot assignments to the changed string.
 * Bounded HTML parsing in the :ref:`unsafe HTML check <check-safe-html>` and :ref:`its autofixer <autofix-html>`.
 * Pinned Git HTTPS connections to validated addresses even when URL host normalization differs between Python and libcurl.
