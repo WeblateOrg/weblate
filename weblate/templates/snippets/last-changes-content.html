@@ -24,7 +24,7 @@
           <p class="text-muted mb-1">{{ item.change.get_action_display }}</p>
           <ul class="breadcrumb">
             {% if item.change.path_object %}
-              {% path_object_breadcrumbs item.change.path_object flags=False %}
+              {% path_object_breadcrumbs item.change.path_object flags=False resolve_workspace=False %}
             {% endif %}
             {% if not in_email and item.change.component_id and item.change.component.locked %}
               <li class="ms-1">

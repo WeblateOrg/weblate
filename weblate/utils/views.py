@@ -85,6 +85,8 @@ class ComponentSlugMismatch(Http404):
 
 
 def key_name(instance):
+    if isinstance(instance, Workspace):
+        return instance.display_name
     # ruff: ignore[import-outside-top-level]
     from weblate.trans.formatting import get_breadcrumbs
 

@@ -658,6 +658,9 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
             return self._find_unit_monolingual(context, source)
         return self._find_unit_bilingual(context, source)
 
+    def validate_pending_target(self, source: str, target: str) -> None:
+        """Validate a pending target before touching the store."""
+
     def ensure_index(self):
         return self._unit_index
 

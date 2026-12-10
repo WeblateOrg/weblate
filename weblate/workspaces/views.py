@@ -48,10 +48,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from uuid import UUID
 
-    from django.db.models import QuerySet
-
     from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.billing.models import Billing
+    from weblate.workspaces.models import WorkspaceQuerySet
 
 
 def get_workspace_billing(workspace: Workspace) -> Billing | None:
@@ -108,15 +107,16 @@ class WorkspaceListBase(ListView):
         super().setup(request, *args, **kwargs)
         self.search_form = WorkspaceSearchForm(request.GET)
 
-    def get_base_queryset(self) -> QuerySet[Workspace]:
+    def get_base_queryset(self) -> WorkspaceQuerySet:
         return Workspace.objects.all()
 
-    def get_queryset(self) -> QuerySet[Workspace]:
+    def get_queryset(self) -> WorkspaceQuerySet:
         review_projects = Project.objects.filter(workspace_id=OuterRef("pk")).filter(
             Q(source_review=True) | Q(translation_review=True)
         )
         queryset = (
             self.get_base_queryset()
+            .with_display_names()
             .annotate(
                 Count("projects"),
                 stats_has_review=Exists(review_projects),
@@ -127,12 +127,12 @@ class WorkspaceListBase(ListView):
                     queryset=Project.objects.only("id", "slug", "workspace"),
                 )
             )
-            .order_by("name")
+            .order_by_display_name()
         )
         if self.search_form.is_valid() and (
             query := self.search_form.cleaned_data["q"].strip()
         ):
-            filters = Q(name__icontains=query) | Q(pk__icontains=query)
+            filters = Q(_display_name__icontains=query) | Q(pk__icontains=query)
             if self.include_billing():
                 filters |= Q(billing__customer_name__icontains=query)
             queryset = queryset.filter(filters)
@@ -208,7 +208,7 @@ class WorkspaceListBase(ListView):
 class WorkspaceListView(WorkspaceListBase):
     template_name = "workspaces.html"
 
-    def get_base_queryset(self) -> QuerySet[Workspace]:
+    def get_base_queryset(self) -> WorkspaceQuerySet:
         return Workspace.objects.relevant_to(self.request.user)
 
     def get_context_data(self, **kwargs) -> dict[str, Any]:
@@ -219,7 +219,7 @@ class WorkspaceListView(WorkspaceListBase):
 
 @never_cache
 def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
-    workspace = get_object_or_404(Workspace, pk=pk)
+    workspace = get_object_or_404(Workspace.objects.with_display_names(), pk=pk)
     projects = request.user.allowed_projects.filter(workspace=workspace).order()
     workspace_has_projects = workspace.projects.exists()
     billing = get_workspace_billing(workspace)
@@ -277,7 +277,7 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
                 [stat.obj for stat in workspace.stats.get_language_stats()],
                 lambda scope: language_orderer(scope.language),
             ),
-            "title": str(workspace),
+            "title": workspace.display_name,
             "query_params": QueryDict(),
             "show_review_columns": show_review_columns,
             "search_form": SearchForm(

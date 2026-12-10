@@ -42,6 +42,7 @@ from translate.storage.xml_extract.extract import (
     build_store,
     make_postore_adder,
 )
+from translate.storage.xml_extract.generate import validate_po_target
 
 from weblate.formats.base import TranslationFormat
 from weblate.formats.extraction_limits import make_extraction_budget
@@ -622,6 +623,9 @@ class IDMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
     autoload = ("*.idml", "*.idms")
     format_id = "idml"
     check_flags = ("strict-same",)
+
+    def validate_pending_target(self, source: str, target: str) -> None:
+        validate_po_target(source, target)
 
     def convertfile(
         self, storefile: IO[bytes], template_store: TranslationFormat | None

@@ -547,6 +547,21 @@ class BackupServiceStatusTest(DjangoTestCase):
 
 class WorkspaceCreateTest(ViewTestCase):
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_workspace_add_defaults_to_automatic_naming(self) -> None:
+        self.user.groups.add(Group.objects.get(name="Project creators"))
+        url = reverse("manage-workspace-add")
+        response = self.client.get(url)
+        self.assertTrue(response.context["form"]["name_managed"].value())
+        response = self.client.post(
+            url, {"name_managed_present": "1", "name_managed": "on"}
+        )
+        self.assertEqual(response.status_code, 302)
+        workspace = Workspace.objects.get(defined_groups__user=self.user)
+        self.assertTrue(workspace.name_managed)
+        self.assertEqual(workspace.name, "")
+        self.assertEqual(response["Location"], workspace.get_absolute_url())
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     def test_workspace_add_denied_without_permission(self) -> None:
         response = self.client.get(reverse("manage-workspace-add"))
 
@@ -1394,6 +1409,24 @@ class AdminTest(ReusableViewTestCase):
         self.assertContains(response, "Translated")
         self.assertContains(response, "Unfinished words")
 
+    def test_workspaces_search_shows_automatic_name(self) -> None:
+        workspace = Workspace.objects.create()
+        project = Project.objects.create(
+            name="Public workspace project",
+            slug="public-workspace-project",
+            workspace=workspace,
+        )
+
+        response = self.client.get(reverse("manage-workspaces"), {"q": project.name})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            html.fromstring(response.content).xpath(
+                'normalize-space(//th[@class="object-link"]/a[@href=$url])',
+                url=workspace.get_absolute_url(),
+            ),
+            project.name,
+        )
+
     def test_workspaces_stats_sort_preserves_search(self) -> None:
         workspaces = Workspace.objects.bulk_create(
             [
@@ -1828,6 +1861,16 @@ class AdminTest(ReusableViewTestCase):
 
         self.assertContains(response, "Not measured", count=2)
         measure_mock.assert_called_once_with()
+
+    def test_performance_warns_about_uwsgi_executable(self) -> None:
+        with patch(
+            "weblate.utils.apps.sys",
+            SimpleNamespace(executable="/usr/bin/uwsgi-core"),
+        ):
+            response = self.client.get(reverse("manage-performance"))
+
+        self.assertContains(response, "weblate.W055")
+        self.assertContains(response, "Set py-executable")
 
     def test_performance_memory_migration_status(self) -> None:
         Memory.objects.all().delete()

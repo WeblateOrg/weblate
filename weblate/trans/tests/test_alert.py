@@ -42,6 +42,7 @@ from weblate.trans.alerts.files import DuplicateString
 from weblate.trans.alerts.registry import update_alerts
 from weblate.trans.alerts.vcs import (
     REPOSITORY_DIVERGENCE_ALERTS,
+    MergeFailure,
     PushFailure,
     RepositoryErrorAlert,
     UpdateFailure,
@@ -80,6 +81,7 @@ if TYPE_CHECKING:
     from unittest.mock import Mock
 
     from weblate.auth.models import User
+    from weblate.vcs.base import RepositoryConflicts
 
 
 class WebsiteAlertSettingTest(ViewTestCase):
@@ -2948,6 +2950,76 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
                     self.assertEqual(
                         "/projects/test/linked/#repository" in rendered, allowed
                     )
+
+    def test_merge_failure_renders_legacy_conflict_summary(self) -> None:
+        component = SimpleNamespace(get_export_url="")
+        user = cast("User", SimpleNamespace(has_perm=lambda *_args: False))
+        paths = [
+            "<conflict>.json",
+            *(f"conflict-{index:02}.json" for index in range(21)),
+        ]
+        for count in (0, 20, 21, 22):
+            with self.subTest(count=count):
+                error = "\n".join(
+                    (
+                        "Automatic merge failed.",
+                        "Changes to be committed:",
+                        "modified: staged.json",
+                        "Unmerged paths:",
+                        '(use "git add <file>..." to mark resolution)',
+                        *(f"both modified: {path}" for path in reversed(paths[:count])),
+                        "Untracked files:",
+                        "untracked.json",
+                    )
+                )
+                instance = cast(
+                    "Alert",
+                    SimpleNamespace(component=component, details={}, timestamp=None),
+                )
+                alert = MergeFailure(instance, error)
+                rendered = alert.render(user)
+                summary, details = rendered.split('<details class="mb-3">', 1)
+                self.assertIn("<summary>Repository details</summary>", details)
+                self.assertIn("modified: staged.json", details)
+                self.assertIn("untracked.json", details)
+                self.assertNotIn("staged.json", summary)
+                self.assertNotIn("untracked.json", summary)
+                self.assertEqual("Conflicting files" in summary, bool(count))
+                self.assertEqual(summary.count("<li>"), min(count, 20))
+                if count:
+                    self.assertIn("&lt;conflict&gt;.json", summary)
+                    self.assertNotIn("<conflict>.json", summary)
+                if count > 20:
+                    self.assertNotIn(paths[20], summary)
+                    label = (
+                        "1 more conflicting file"
+                        if count == 21
+                        else "2 more conflicting files"
+                    )
+                    self.assertIn(label, summary)
+                else:
+                    self.assertNotIn("more conflicting file", summary)
+
+    def test_merge_failure_prefers_captured_conflicts(self) -> None:
+        component = SimpleNamespace(get_export_url="")
+        user = cast("User", SimpleNamespace(has_perm=lambda *_args: False))
+        error = "Unmerged paths:\nboth modified: from-status.json"
+        instance = cast(
+            "Alert", SimpleNamespace(component=component, details={}, timestamp=None)
+        )
+        for paths in ([], ["from-index.json"]):
+            with self.subTest(paths=paths):
+                conflicts: RepositoryConflicts = {"paths": paths, "total": len(paths)}
+                alert = MergeFailure(instance, error, conflicts=conflicts)
+                summary = alert.render(user).split("<details", 1)[0]
+                self.assertNotIn("from-status.json", summary)
+                self.assertEqual("from-index.json" in summary, bool(paths))
+                self.assertEqual(
+                    MergeFailure.get_dismissal_fingerprint(
+                        component, {"error": error, "conflicts": conflicts}
+                    ),
+                    MergeFailure.get_dismissal_fingerprint(component, {"error": error}),
+                )
 
     def test_checkout_recovery_guidance_requires_git_backend(self) -> None:
         error = RepositoryInternalError(
