@@ -121,7 +121,8 @@ from weblate.vcs.base import RepositoryCommandError, RepositoryInternalError
 from weblate.vcs.git import GitRepository, SubversionRepository
 from weblate.vcs.github import GitHubInstallation
 from weblate.vcs.mercurial import HgRepository
-from weblate.vcs.worktree import GitUpdateWorktree, Publication
+from weblate.vcs.models import GitWorktreeUpdate
+from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
 if TYPE_CHECKING:
@@ -6104,14 +6105,50 @@ class GitWorktreeBackupTest(ReusableViewTestCase):
             )
 
     def test_backup_rejects_interrupted_git_publication(self) -> None:
-        repository = self.component.repository
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+
+        def cleanup() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repository.lock.name
+                ).delete()
+
+        self.addCleanup(cleanup)
+        with repository.lock:
+            revision = repository.get_last_revision().strip()
+            worktree.create_journal(repository.get_current_branch(), revision)
+        for phase in (Phase.PUBLISHING, Phase.VERIFIED):
+            with self.subTest(phase=phase):
+                with repository.lock.without_recovery(), repository.lock:
+                    worktree.advance_journal(phase, result=revision)
+                backup = ProjectBackup()
+                with self.assertRaisesRegex(
+                    RepositoryInternalError, "interrupted Git update"
+                ):
+                    backup.backup_project(self.project)
+                self.assertEqual(
+                    GitWorktreeUpdate.objects.get(pk=repository.lock.name).phase,
+                    phase,
+                )
+                self.assertFalse(Path(backup.filename).exists())
+                self.assertFalse(Path(f"{backup.filename}.part").exists())
+
+    def test_backup_rejects_legacy_git_publication(self) -> None:
+        repository = cast("GitRepository", self.component.repository)
         worktree = GitUpdateWorktree(repository)
         with repository.lock:
             worktree.directory.mkdir(parents=True)
-            revision = repository.get_last_revision()
-            worktree.record_publication(
-                Publication(repository.get_current_branch(), revision)
+            worktree.marker.write_text(
+                json.dumps(
+                    {
+                        "branch": repository.get_current_branch(),
+                        "result": repository.get_last_revision().strip(),
+                    }
+                ),
+                encoding="utf-8",
             )
+        self.addCleanup(worktree.marker.unlink, missing_ok=True)
         backup = ProjectBackup()
         with self.assertRaisesRegex(RepositoryInternalError, "interrupted Git update"):
             backup.backup_project(self.project)

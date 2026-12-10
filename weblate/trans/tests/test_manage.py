@@ -57,9 +57,13 @@ from weblate.utils.files import remove_tree
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.vcs.base import RepositoryLock
+from weblate.vcs.models import GitWorktreeUpdate
+from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
+    from weblate.vcs.git import GitRepository
 
 
 class ProjectSaveTransactionTest(TransactionTestCase):
@@ -1724,6 +1728,42 @@ class RenameTest(ViewTestCase):
             follow=True,
         )
         self.assertContains(response, "Project with this URL slug already exists.")
+
+    def test_rename_project_waits_for_worktree_cleanup_at_original_path(self) -> None:
+        self.make_manager()
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+        old_path = pathlib.Path(self.component.full_path)
+
+        def clear_test_journal() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repository.lock.name
+                ).delete()
+
+        self.addCleanup(clear_test_journal)
+        with repository.lock:
+            worktree.create_journal(
+                repository.get_current_branch(), repository.get_last_revision().strip()
+            )
+            worktree.advance_journal(Phase.CLEANUP)
+        url = reverse("rename", kwargs={"path": self.project.get_url_path()})
+        data = {"slug": "journal-rename", "name": self.project.name}
+        with patch.object(
+            GitUpdateWorktree, "remove_checkout", side_effect=OSError("Cleanup failed")
+        ):
+            response = self.client.post(url, data, follow=True)
+        self.assertContains(
+            response, "Finish repository recovery before moving the repository."
+        )
+        self.assertTrue(old_path.is_dir())
+        self.assertTrue(worktree.pending())
+
+        self.assertRedirects(self.client.post(url, data), "/projects/journal-rename/")
+        self.assertFalse(worktree.pending())
+        self.component.refresh_from_db()
+        self.assertFalse(old_path.exists())
+        self.assertTrue(pathlib.Path(self.component.full_path).is_dir())
 
     def test_rename_component_conflict(self) -> None:
         # Test rename conflict

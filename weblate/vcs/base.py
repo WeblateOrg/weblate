@@ -676,6 +676,7 @@ class RepositoryError(Exception):
         super().__init__(message)
         self.retcode = retcode
         self.diagnoses = list(diagnoses)
+        self.reported = False
 
     def get_message(self, translator: Callable[[str], str] | None = None) -> str:
         if self.retcode != 0:
@@ -1311,6 +1312,9 @@ class Repository:
     def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
         self.cleanup_repo_temp_dir()
         return []
+
+    def check_storage_move(self) -> None:
+        """Check that recovery state permits moving the checkout."""
 
     def ensure_lock_session_recovered(self) -> None:
         if not self.lock.begin_recovery():

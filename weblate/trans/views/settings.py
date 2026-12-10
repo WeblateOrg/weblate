@@ -57,6 +57,7 @@ from weblate.trans.forms import (
     ProjectSettingsForm,
     WorkflowSettingForm,
 )
+from weblate.trans.mixins import RepositoryStorageMoveError
 from weblate.trans.models import (
     Announcement,
     Category,
@@ -92,7 +93,7 @@ from weblate.utils.views import (
     parse_path,
     show_form_errors,
 )
-from weblate.vcs.base import RepositoryTemplateError
+from weblate.vcs.base import RepositoryError, RepositoryTemplateError
 from weblate.workspaces.forms import WorkspaceSettingsForm
 from weblate.workspaces.models import Workspace
 
@@ -513,7 +514,11 @@ def locked_for_rename(
     target_project_id: int | None = None,
 ) -> Generator[Component | Project | Category, None, None]:
     if isinstance(obj, Component):
-        with obj.locked_for_update() as locked_component:
+        with ExitStack() as stack:
+            try:
+                locked_component = stack.enter_context(obj.locked_for_update())
+            except RepositoryError as error:
+                raise RepositoryStorageMoveError from error
             yield locked_component
         return
 
@@ -535,10 +540,13 @@ def locked_for_rename(
                 repo_component = component.effective_repo_component
                 if repo_component.pk is not None:
                     repo_components[repo_component.pk] = repo_component
-            for component in sorted(
-                repo_components.values(), key=lambda item: item.pk or 0
-            ):
-                stack.enter_context(component.repository.lock)
+            try:
+                for component in sorted(
+                    repo_components.values(), key=lambda item: item.pk or 0
+                ):
+                    stack.enter_context(component.repository.lock)
+            except RepositoryError as error:
+                raise RepositoryStorageMoveError from error
             with transaction.atomic():
                 locked_obj = type(obj).objects.select_for_update().get(pk=obj.pk)
                 if (
@@ -730,6 +738,9 @@ def submit_rename(
         )
     except WeblateLockTimeoutError:
         _show_repository_lock_timeout(request)
+        return redirect_param(obj, "#organize")
+    except RepositoryStorageMoveError as error:
+        messages.error(request, " ".join(error.messages))
         return redirect_param(obj, "#organize")
 
 

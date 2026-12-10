@@ -352,6 +352,20 @@ new commit is fully checked out. If verification fails, preserve any local
 files you need, then use
 :guilabel:`Reset and reapply translations` to repair the checkout.
 
+Weblate records branch update recovery state in PostgreSQL so web processes
+and workers can recover interrupted operations even if they see different
+directory entries on shared storage. Weblate can remove a registered temporary
+worktree whose Git pointer file is missing. If cleanup still fails, ordinary
+repository access remains available and another branch update can retry
+cleanup. Repository moves require recovery to finish at the original path.
+With :ref:`sentry-integration` configured, Weblate reports worktree
+operation and recovery errors even when debug mode is disabled.
+
+When upgrading from a version that stores branch update recovery state only in
+the repository, drain web requests and stop all background workers before
+starting the new version. Weblate checks existing recovery files when it next
+accesses each repository.
+
 For Git repositories, both reset actions affect only the configured
 :ref:`component-branch`. They do not reset or remove other local branches.
 :guilabel:`Cleanup` deletes all other local branches, including any commits

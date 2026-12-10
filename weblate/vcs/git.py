@@ -19,6 +19,7 @@ import tempfile
 import urllib.parse
 from configparser import NoOptionError, NoSectionError, RawConfigParser
 from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 from dataclasses import dataclass
 from ipaddress import ip_address
 from json import dumps
@@ -439,6 +440,10 @@ class GitAPIRequestError(RepositoryInternalError):
 class GitRepository(Repository):
     isolates_branch_updates: ClassVar[bool] = True
     """Repository implementation for Git."""
+
+    _deferred_reset_lock: ClassVar[ContextVar[str | None]] = ContextVar(
+        "deferred_git_worktree_reset_lock", default=None
+    )
 
     metadata_dir_name: ClassVar[str] = ".git"
     _repo_temp_cleanup_excludes: ClassVar[frozenset[str]] = frozenset(
@@ -1213,21 +1218,30 @@ class GitRepository(Repository):
         self.clean_revision_cache()
 
     def read_needs_recovery(self) -> bool:
-        return super().read_needs_recovery() or (
-            self.is_valid()
-            and (
-                self.get_interrupted_operation() is not None
-                or self.get_current_branch() in TEMPORARY_BRANCHES
+        return (
+            GitUpdateWorktree(self).pending()
+            or super().read_needs_recovery()
+            or (
+                self.is_valid()
+                and (
+                    self.get_interrupted_operation() is not None
+                    or self.get_current_branch() in TEMPORARY_BRANCHES
+                )
             )
         )
 
-    def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
+    def check_storage_move(self) -> None:
         worktree = GitUpdateWorktree(self)
-        recovery_events = []
-        if worktree.directory.exists() or worktree.directory.is_symlink():
-            if event := worktree.recover_publication():
-                recovery_events.append(event)
-            worktree.remove()
+        if worktree.pending() or (
+            (worktree.directory.exists() or worktree.directory.is_symlink())
+            and worktree.legacy_present()
+        ):
+            raise worktree.recovery_error()
+
+    def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
+        # A pending cleanup can coexist with a usable live checkout. Branch
+        # updates and storage moves check for pending state before proceeding.
+        recovery_events = GitUpdateWorktree(self).recover()
         recovery_events.extend(super().recover_lock_session())
         if not self.is_valid():
             return recovery_events
@@ -1492,6 +1506,17 @@ class GitRepository(Repository):
             with suppress(OSError):
                 self.get_git_file_path(filename).unlink()
 
+    @contextmanager
+    def defer_worktree_reset(self) -> Generator[None]:
+        token = self._deferred_reset_lock.set(self.lock.name)
+        try:
+            yield
+        finally:
+            self._deferred_reset_lock.reset(token)
+
+    def supersede_worktree_publication_on_commit(self) -> None:
+        GitUpdateWorktree(self).supersede_publication_on_commit()
+
     def reset(self) -> None:
         """Reset working copy to match remote branch."""
         self.clear_interrupted_operation()
@@ -1508,10 +1533,11 @@ class GitRepository(Repository):
         )
         self.clear_interrupted_operation()
         self.clean_revision_cache()
-        worktree = GitUpdateWorktree(self)
-        if worktree.directory.exists() or worktree.directory.is_symlink():
-            worktree.complete_publication()
-            worktree.remove()
+        if self._deferred_reset_lock.get() != self.lock.name:
+            self.finish_worktree_reset()
+
+    def finish_worktree_reset(self) -> None:
+        GitUpdateWorktree(self).recover(reset=True)
 
     def reset_to_revision(self, revision: str) -> None:
         """Reset working copy to a local revision."""

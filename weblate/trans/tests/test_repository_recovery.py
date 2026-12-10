@@ -23,7 +23,7 @@ from weblate.trans.recovery import (
     reset_with_recovery,
 )
 from weblate.trans.tests.test_views import ComponentTestCase
-from weblate.trans.tests.utils import RepoTestMixin
+from weblate.trans.tests.utils import RepoTestMixin, clear_users_cache, get_test_actor
 from weblate.utils.data import data_path
 from weblate.utils.files import REPO_TEMP_DIRNAME, remove_tree
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
@@ -32,7 +32,8 @@ from weblate.vcs.base import (
     RepositoryInternalError,
 )
 from weblate.vcs.git import GitRepository, LocalRepository, SubversionRepository
-from weblate.vcs.models import VCS_REGISTRY
+from weblate.vcs.models import VCS_REGISTRY, GitWorktreeUpdate
+from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
 
 
 class CheckoutPathTest(SimpleTestCase):
@@ -218,6 +219,51 @@ class RepositoryRecoveryTest(ComponentTestCase):
 
     def create_recovery_link(self) -> Component:
         return self.create_link_existing()
+
+    def test_reset_reapplies_translations_when_worktree_cleanup_fails(self) -> None:
+        if self.component.is_repo_local:
+            self.skipTest("Requires a Git repository with an upstream branch")
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+
+        def clear_test_journal() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repository.lock.name
+                ).delete()
+
+        self.addCleanup(clear_test_journal)
+        unit = self.get_translation().unit_set.order_by("pk")[0]
+        Unit.objects.filter(pk=unit.pk).update(
+            target="Reapplied after cleanup failure", state=STATE_TRANSLATED
+        )
+        with repository.lock:
+            revision = repository.get_last_revision().strip()
+            worktree.create_journal(repository.get_current_branch(), revision)
+            worktree.advance_journal(Phase.PUBLISHING, result=revision)
+
+        with (
+            patch.object(
+                GitUpdateWorktree,
+                "remove_checkout",
+                side_effect=OSError("Temporary worktree could not be removed"),
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.assertTrue(
+                self.component.do_reset(self.get_request(), keep_changes=True)
+            )
+        self.assertEqual(
+            GitWorktreeUpdate.objects.get(pk=repository.lock.name).phase, Phase.CLEANUP
+        )
+        translation = unit.translation
+        translation.component = self.component
+        self.assertEqual(
+            translation.load_store().find_unit(unit.context, unit.source)[0].target,
+            "Reapplied after cleanup failure",
+        )
+        with repository.lock:
+            self.assertFalse(worktree.pending())
 
     def test_reset_reapply_missing_checkout(self) -> None:
         unit = self.get_translation().unit_set.order_by("pk")[0]
@@ -761,6 +807,8 @@ class RepositoryRecoveryTransactionTest(RepoTestMixin, TransactionTestCase):
     def setUp(self) -> None:
         self.clone_test_repos()
         super().setUp()
+        clear_users_cache()
+        self.addCleanup(clear_users_cache)
         self.component = self.create_component()
         self.path = Path(self.component.full_path)
         remove_tree(self.path / ".git")
@@ -769,6 +817,97 @@ class RepositoryRecoveryTransactionTest(RepoTestMixin, TransactionTestCase):
         Component.objects.filter(pk=self.component.pk).update(name="Recovered")
         transaction.on_commit(self.fail_followup)
         return self.component.repository.last_revision
+
+    def create_interrupted_publication(self) -> GitUpdateWorktree:
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+        revision = self.component.local_revision.strip()
+        with repository.lock.without_recovery(), repository.lock:
+            worktree.create_journal(self.component.branch, revision)
+            worktree.advance_journal(Phase.PUBLISHING, result=revision)
+        return worktree
+
+    def test_failed_reapply_preserves_publication_journal(self) -> None:
+        worktree = self.create_interrupted_publication()
+        before = GitWorktreeUpdate.objects.get(pk=worktree.repository.lock.name)
+        translation = self.component.translation_set.get(language__code="cs")
+        filename = self.path / translation.filename
+        reset = worktree.repository.reset
+        reset_calls = 0
+
+        def reset_with_missing_file() -> None:
+            nonlocal reset_calls
+            reset()
+            reset_calls += 1
+            if reset_calls == 1:
+                filename.unlink()
+
+        with (
+            patch.object(
+                worktree.repository, "reset", side_effect=reset_with_missing_file
+            ),
+            patch.object(
+                Component, "can_restore_missing_translation_file", return_value=True
+            ),
+            patch.object(
+                Component,
+                "restore_missing_translation_file",
+                side_effect=RepositoryError(1, "Could not recreate the file"),
+            ) as restore,
+            self.assertRaisesMessage(RepositoryError, "Could not reapply translations"),
+        ):
+            reset_with_recovery(
+                self.component, None, get_test_actor(self), keep_changes=True
+            )
+        restore.assert_called_once()
+        self.assertEqual(reset_calls, 2)
+        self.assertFalse((self.path / ".git").exists())
+        after = GitWorktreeUpdate.objects.get(pk=before.pk)
+        self.assertEqual(after.operation_id, before.operation_id)
+        self.assertEqual(after.phase, Phase.PUBLISHING)
+
+    def test_successful_reapply_clears_publication_journal_after_commit(self) -> None:
+        worktree = self.create_interrupted_publication()
+        repository = worktree.repository
+        finish_reset = repository.finish_worktree_reset
+
+        def check_commit() -> None:
+            self.assertFalse(connection.in_atomic_block)
+            self.assertTrue(repository.lock.is_locked)
+            self.assertEqual(
+                GitWorktreeUpdate.objects.get(pk=repository.lock.name).phase,
+                Phase.CLEANUP,
+            )
+            finish_reset()
+
+        with patch.object(
+            repository, "finish_worktree_reset", side_effect=check_commit
+        ) as finish:
+            self.assertIsNotNone(
+                reset_with_recovery(
+                    self.component, None, get_test_actor(self), keep_changes=True
+                )
+            )
+        finish.assert_called_once_with()
+        self.assertFalse(worktree.pending())
+
+    def test_committed_reconstruction_recovers_without_cleanup_callback(self) -> None:
+        worktree = self.create_interrupted_publication()
+        repository = worktree.repository
+        with repository.lock.without_recovery(), repository.lock:
+            worktree.advance_journal(Phase.PUBLISHING, result="1" * 40)
+        with patch.object(repository, "finish_worktree_reset"):
+            self.assertIsNotNone(
+                reset_with_recovery(
+                    self.component, None, get_test_actor(self), keep_changes=True
+                )
+            )
+        self.assertEqual(
+            GitWorktreeUpdate.objects.get(pk=repository.lock.name).phase, Phase.CLEANUP
+        )
+        with repository.lock:
+            self.assertTrue(repository.is_valid())
+            self.assertFalse(worktree.pending())
 
     @staticmethod
     def fail_followup() -> None:

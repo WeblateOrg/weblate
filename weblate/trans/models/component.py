@@ -1374,8 +1374,14 @@ class Component(  # ruff: ignore[too-many-public-methods]
             and previous_project is not None
             and (previous_project != self.project_id or source_changed)
         ):
+            repository = self.repository
+            if previous_project != self.project_id:
+                # The pending journal describes the persisted checkout.
+                repository = Component.objects.get(pk=self.pk).build_repository(
+                    lock_override=repository.lock
+                )
             with (
-                self.repository.lock,
+                repository.lock,
                 source_project_gate(
                     [previous_project, self.project_id],
                     using=self._state.db or "default",
@@ -1393,6 +1399,14 @@ class Component(  # ruff: ignore[too-many-public-methods]
     def _save(self, *args, **kwargs) -> None:
         with ExitStack() as stack:
             self._save_component(stack, *args, **kwargs)
+
+    def prepare_component_storage_move(self, old: Component, stack: ExitStack) -> None:
+        self.prepare_storage_move(old, stack, (old,))
+        # Recovery or form validation may have reconciled the revision
+        # through a different instance while this instance was being edited.
+        self.local_revision = Component.objects.values_list(
+            "local_revision", flat=True
+        ).get(pk=self.pk)
 
     @contextmanager
     def _atomic_path_change(
@@ -1559,6 +1573,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 and should_track_field(self, "slug", update_fields)
             )
             if path_changed:
+                self.prepare_component_storage_move(old, stack)
                 using = kwargs.get("using") or router.db_for_write(
                     type(self), instance=self
                 )
@@ -5076,12 +5091,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
             except RepositoryError as error:
                 # Report error
-                report_error(
-                    f"Failed {method}",
-                    project=self.project,
-                    skip_error_reporting=not settings.DEBUG
-                    or isinstance(error, RepositoryTemplateError),
-                )
+                if not error.reported:
+                    report_error(
+                        f"Failed {method}",
+                        project=self.project,
+                        skip_error_reporting=not settings.DEBUG
+                        or isinstance(error, RepositoryTemplateError),
+                    )
 
                 self.record_failed_branch_update(
                     action_failed, error, previous_head, user
