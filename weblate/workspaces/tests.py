@@ -18,8 +18,9 @@ from django.test.utils import override_settings
 from django.urls import reverse
 from lxml import html
 
+from weblate.accounts.models import TeamAuditLog
 from weblate.auth.admin import WeblateGroupAdmin
-from weblate.auth.audit import team_state
+from weblate.auth.audit import record_team_event, team_state
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
 from weblate.auth.models import Group, Role, User, get_anonymous
 from weblate.billing.models import Billing, BillingQuerySet, Plan
@@ -59,6 +60,7 @@ from weblate.utils.views import (
     parse_path,
     parse_path_units,
 )
+from weblate.vcs.admin import GitHubInstallationAdmin
 from weblate.vcs.github import GitHubAppCredentials, GitHubInstallation
 from weblate.vcs.tests.utils import generate_private_key
 from weblate.workspaces.admin import WorkspaceAdmin
@@ -99,9 +101,26 @@ class WorkspaceViewTest(BaseTestCase):
 
     def test_workspace_name_defaults_to_automatic_unless_supplied(self) -> None:
         self.assertTrue(Workspace.objects.create().name_managed)
-        self.assertFalse(
-            Workspace.objects.create(name="Explicit workspace").name_managed
+        workspace = Workspace.objects.create(name="Explicit workspace")
+        self.assertFalse(workspace.name_managed)
+        with self.assertNumQueries(0):
+            self.assertEqual(str(workspace), str(workspace.pk))
+            self.assertEqual(workspace.get_display_name(), workspace.name)
+
+    def test_workspace_team_audit_uses_uuid_for_named_workspace(self) -> None:
+        workspace = Workspace.objects.create(name="Explicit audit workspace")
+        actor = get_test_actor(self)
+        team = workspace.get_owners_group()
+        state = team_state(team) or {}
+        self.assertEqual(state.get("workspace_name"), str(workspace.pk))
+        record_team_event(team, actor, TeamAuditLog.Event.CHANGED, {"current": state})
+        record = TeamAuditLog.objects.get(
+            team=team,
+            workspace=workspace,
+            actor=actor,
+            event=TeamAuditLog.Event.CHANGED,
         )
+        self.assertEqual(record.scope_label, str(workspace.pk))
 
     def test_billing_or_none_without_billing_relation(self) -> None:
         workspace = Workspace.objects.create(name="Unbilled workspace")
@@ -1308,7 +1327,7 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertNotContains(response, other.name, status_code=200)
 
     def test_workspace_changes_rss(self) -> None:
-        workspace = Workspace.objects.create(name="RSS workspace")
+        workspace = Workspace.objects.create(name_managed=True)
         project = self.create_project(
             workspace,
             name="RSS history project",
@@ -1324,7 +1343,25 @@ class WorkspaceViewTest(BaseTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/rss+xml; charset=utf-8")
-        self.assertContains(response, "Recent changes in RSS workspace")
+        self.assertContains(response, f"Recent changes in {project.name}")
+        self.assertContains(
+            response, f"All recent changes made using Weblate in {project.name}."
+        )
+
+    def test_workspace_language_label_resolves_automatic_name(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        project = self.create_project(
+            workspace,
+            name="Workspace language project",
+            slug="workspace-language-project",
+        )
+        language = Language.objects.get(code="cs")
+        expected = f"{project.name} - {language}"
+        self.assertEqual(str(WorkspaceLanguage(workspace, language)), expected)
+
+        annotated = Workspace.objects.with_display_names().get(pk=workspace.pk)
+        with self.assertNumQueries(0):
+            self.assertEqual(str(WorkspaceLanguage(annotated, language)), expected)
 
     def test_billing_link_is_shown_to_workspace_owner(self) -> None:
         user = create_test_user()
@@ -2115,6 +2152,66 @@ class WorkspaceAdminTest(BaseTestCase):
         request = self.factory.post("/")
         request.user = self.actor
         return request
+
+    def test_automatic_workspace_names_in_admin(self) -> None:
+        workspaces = {}
+        for label in ("Admin label Alpha", "Admin label Beta"):
+            workspace = Workspace.objects.create()
+            Project.objects.create(
+                name=label, slug=label.replace(" ", "-").lower(), workspace=workspace
+            )
+            workspaces[label] = workspace
+
+        request = self.get_request()
+        with self.assertNumQueries(1):
+            queryset = self.workspace_admin.get_queryset(request).filter(
+                pk__in=[workspace.pk for workspace in workspaces.values()]
+            )
+            self.assertEqual(
+                [
+                    self.workspace_admin.workspace_name(workspace)
+                    for workspace in queryset
+                ],
+                list(workspaces),
+            )
+
+        self.client.force_login(self.actor)
+        verification = self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
+        self.assertRedirects(
+            verification, reverse("profile"), fetch_redirect_response=False
+        )
+        response = self.client.get(
+            reverse("admin:autocomplete"),
+            {
+                "app_label": "vcs",
+                "model_name": "githubinstallation",
+                "field_name": "workspace",
+                "term": "Admin label",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["results"],
+            [
+                {"id": str(workspace.pk), "text": label}
+                for label, workspace in workspaces.items()
+            ],
+        )
+
+        installation_admin = GitHubInstallationAdmin(GitHubInstallation, self.site)
+        field = installation_admin.formfield_for_foreignkey(
+            GitHubInstallation._meta.get_field("workspace"),  # ruff: ignore[private-member-access]
+            request,
+        )
+        if field is None:
+            self.fail("GitHub installation admin did not expose a workspace field")
+        self.assertIn(
+            "Admin label Alpha",
+            field.widget.render("workspace", str(workspaces["Admin label Alpha"].pk)),
+        )
 
     def test_workspace_groups_do_not_block_admin_removal(self) -> None:
         workspace = Workspace.objects.create(name="Admin removal workspace")

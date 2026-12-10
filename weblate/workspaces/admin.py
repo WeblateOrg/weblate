@@ -25,7 +25,7 @@ class WorkspaceAdmin(SensitiveModelAdmin, WeblateModelAdmin):
 
     def get_queryset(self, request):
         queryset = cast("WorkspaceQuerySet", super().get_queryset(request))
-        return queryset.with_display_names()
+        return queryset.with_display_names().order_by_display_name()
 
     @admin.display(description=gettext_lazy("Workspace name"), ordering="_display_name")
     def workspace_name(self, workspace: Workspace) -> str:

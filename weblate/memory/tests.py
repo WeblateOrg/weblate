@@ -19,7 +19,7 @@ from django.db import DatabaseError, connection, models, transaction
 from django.db.models import Q
 from django.db.models.functions import MD5
 from django.db.models.signals import post_save
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -29,7 +29,7 @@ from translate.storage.tmx import tmxunit
 from weblate_schemas import load_schema
 
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
-from weblate.auth.models import Group, Permission, Role
+from weblate.auth.models import Group, Permission, Role, User
 from weblate.formats.helpers import NamedBytesIO
 from weblate.lang.data import FORMULA_WITH_ZERO
 from weblate.lang.models import Language, Plural
@@ -394,6 +394,72 @@ class MemoryParserTest(SimpleTestCase):
     def assert_md5_value(self, expression: MD5, value: str) -> None:
         self.assertIsInstance(expression, MD5)
         self.assertEqual(cast("Any", expression.source_expressions[0]).value, value)
+
+
+class MemoryAdminTest(TestCase):
+    def test_workspace_labels_in_scope_changelist(self) -> None:
+        user = User.objects.create_superuser(
+            "memory-admin", "memory-admin@example.com", password="testpassword"
+        )
+        self.client.force_login(user)
+        verification = self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
+        self.assertRedirects(
+            verification, reverse("profile"), fetch_redirect_response=False
+        )
+        memory = Memory.objects.create(
+            source_language=Language.objects.get(code="en"),
+            target_language=Language.objects.get(code="cs"),
+            source="Memory admin source",
+            target="Memory admin target",
+        )
+        scopes = {}
+        for label in ("Zulu memory workspace", "Alpha memory workspace"):
+            workspace = Workspace.objects.create(name_managed=True)
+            project = Project.objects.create(
+                name=label,
+                slug=label.replace(" ", "-").lower(),
+                workspace=workspace,
+                access_control=Project.ACCESS_PUBLIC,
+            )
+            scopes[label] = MemoryScope.objects.create(
+                memory=memory,
+                scope=MemoryScope.SCOPE_WORKSPACE,
+                workspace=workspace,
+                source_project=project,
+            )
+
+        url = reverse("admin:memory_memoryscope_changelist")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        changelist = response.context["cl"]
+        workspace_filter = next(
+            spec
+            for spec in changelist.filter_specs
+            if getattr(spec, "field_path", None) == "workspace"
+        )
+        self.assertEqual(
+            workspace_filter.lookup_choices,
+            [(str(scopes[label].workspace_id), label) for label in sorted(scopes)],
+        )
+        for label in scopes:
+            self.assertContains(
+                response, f'<td class="field-workspace_label">{label}</td>', html=True
+            )
+        with self.assertNumQueries(1):
+            labels = [
+                changelist.model_admin.workspace_label(scope)
+                for scope in changelist.result_list.all()
+            ]
+        self.assertCountEqual(labels, list(scopes))
+
+        selected = scopes["Alpha memory workspace"]
+        response = self.client.get(
+            url, {"workspace__id__exact": str(selected.workspace_id)}
+        )
+        self.assertEqual(list(response.context["cl"].result_list), [selected])
 
 
 class MemoryModelTest(FixtureTestCase):

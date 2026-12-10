@@ -2785,6 +2785,22 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             self.client.get(reverse("manage-github-connections")), "stale-account"
         )
 
+    def test_connection_list_uses_automatic_workspace_name(self) -> None:
+        workspace = Workspace.objects.create()
+        project = Project.objects.create(
+            name="Public integration project",
+            slug="public-integration",
+            workspace=workspace,
+        )
+        GitHubInstallation.objects.create(
+            workspace=workspace,
+            installation_id="12345",
+            target_login="public-integration",
+        )
+        url = reverse("workspace-integrations", args=[workspace.pk])
+        response = self.client.get(reverse("manage-github-connections"))
+        self.assertContains(response, f'<a href="{url}">{project.name}</a>')
+
     def test_repository_pagination_preserves_category_target(self) -> None:
         category = Category.objects.create(
             project=self.project, name="Category", slug="category"

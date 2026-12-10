@@ -2181,7 +2181,7 @@ class SettingsTest(ReusableViewTestCase):
         change = self.project.change_set.get(action=ActionEvents.MOVE_PROJECT)
         self.assertEqual(
             change.get_details_display(trusted=True),
-            'Project moved from "Current workspace" to "Target workspace".',
+            f'Project moved from "{current_workspace.pk}" to "{target_workspace.pk}".',
         )
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})

@@ -28,6 +28,7 @@ from django.db.models import (
     F,
     Min,
     OuterRef,
+    Prefetch,
     Q,
     Value,
     When,
@@ -613,9 +614,9 @@ class GitHubInstallationListView(View):
 def github_connections(request):
     host = request.GET.get("host", "")
     configurations = get_github_app_configurations()
-    installations = GitHubInstallation.objects.select_related("workspace").order_by(
-        "-created", "-pk"
-    )
+    installations = GitHubInstallation.objects.prefetch_related(
+        Prefetch("workspace", queryset=Workspace.objects.with_display_names())
+    ).order_by("-created", "-pk")
     if host:
         installations = installations.filter(hostname=host)
     return render(
@@ -648,7 +649,9 @@ def _integration_workspaces(user: User) -> WorkspaceQuerySet:
 def _get_workspace_integrations_workspace(
     user: User, workspace_id: UUID | str
 ) -> Workspace:
-    return _get_workspace(_integration_workspaces(user), workspace_id)
+    return _get_workspace(
+        _integration_workspaces(user).with_display_names(), workspace_id
+    )
 
 
 def _workspace_picker_context(request, workspaces: WorkspaceQuerySet):
@@ -2100,6 +2103,7 @@ def github_app_repository_list(request, *, for_creation=False):
         "vcs/github_repository_list.html",
         {
             **context,
+            "workspace_label": selected_workspace.get_display_name(),
             "repositories": repositories,
             "page_obj": repo_page,
             "accounts_pagination": _pagination_links(

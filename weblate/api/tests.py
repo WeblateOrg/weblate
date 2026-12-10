@@ -8700,8 +8700,21 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(self.project.workspace_id, target_workspace.pk)
         change = self.project.change_set.get(action=ActionEvents.MOVE_PROJECT)
         self.assertEqual(change.user, self.user)
-        self.assertEqual(change.details["old_workspace_name"], "Current workspace")
-        self.assertEqual(change.details["workspace_name"], "Target workspace")
+        self.assertEqual(
+            change.details["old_workspace_name"], str(current_workspace.pk)
+        )
+        self.assertEqual(change.details["workspace_name"], str(target_workspace.pk))
+        with self.assertNumQueries(0):
+            self.assertEqual(
+                change.get_details_display(trusted=True),
+                f'Project moved from "{current_workspace.pk}" to "{target_workspace.pk}".',
+            )
+            change.details["old_workspace_name"] = "Former workspace label"
+            change.details["workspace_name"] = "Recorded workspace label"
+            self.assertEqual(
+                change.get_details_display(trusted=True),
+                'Project moved from "Former workspace label" to "Recorded workspace label".',
+            )
 
     def prepare_public_plan_move(self) -> tuple[Workspace, Workspace]:
         source = create_test_billing(self.user)

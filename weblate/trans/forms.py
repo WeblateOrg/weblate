@@ -137,6 +137,7 @@ from weblate.utils.forms import (
     SortedSelectMultiple,
     UserField,
     WeblateDateInput,
+    WorkspaceChoiceField,
 )
 from weblate.utils.hash import checksum_to_hash, hash_to_checksum
 from weblate.utils.html import (
@@ -4292,11 +4293,6 @@ class ProjectRenameForm(SettingsBaseForm, ProjectDocsMixin):
         model = Project
         # ruff: ignore[mutable-class-default]
         fields = ["name", "slug"]
-
-
-class WorkspaceChoiceField(forms.ModelChoiceField):
-    def label_from_instance(self, obj: Workspace) -> str:
-        return obj.display_name
 
 
 class ProjectMoveForm(forms.Form):

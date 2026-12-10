@@ -304,16 +304,10 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
         parent_category_project: str | models.Prefetch
         grandparent_category: str | models.Prefetch
         grandparent_category_project: str | models.Prefetch
-        component_project_workspace: str | models.Prefetch
         if defer_huge:
             from weblate.trans.models import (  # ruff: ignore[import-outside-top-level]
                 Category,
                 Project,
-            )
-
-            # ruff: ignore[import-outside-top-level]
-            from weblate.workspaces.models import (
-                Workspace,
             )
 
             component_prefetch = models.Prefetch(
@@ -344,10 +338,6 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
                 "component__category__category__category__project",
                 queryset=Project.objects.defer_huge(),
             )
-            component_project_workspace = models.Prefetch(
-                "component__project__workspace",
-                queryset=Workspace.objects.defer_huge(),
-            )
         else:
             component_prefetch = "component"
             component_project = "component__project"
@@ -359,12 +349,17 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
             grandparent_category_project = (
                 "component__category__category__category__project"
             )
-            component_project_workspace = "component__project__workspace"
 
+        # ruff: ignore[import-outside-top-level]
+        from weblate.workspaces.models import Workspace
+
+        workspaces = Workspace.objects.with_display_names()
+        if defer_huge:
+            workspaces = workspaces.defer_huge()
         return self.prefetch_related(
             component_prefetch,
             component_project,
-            component_project_workspace,
+            models.Prefetch("component__project__workspace", queryset=workspaces),
             category,
             category_project,
             parent_category,

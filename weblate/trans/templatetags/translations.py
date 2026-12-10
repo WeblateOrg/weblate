@@ -998,6 +998,11 @@ def urlize_ugc(value: str, autoescape: bool = True) -> str:
 get_glossary_badge = register.simple_tag(get_glossary_badge)
 
 
+@register.filter
+def object_display_name(obj):
+    return obj.get_display_name() if isinstance(obj, Workspace) else obj
+
+
 @register.simple_tag
 def path_object_breadcrumbs(
     path_object, flags: bool = True, resolve_workspace: bool = True
@@ -1014,11 +1019,11 @@ def path_object_breadcrumbs(
 
 
 @register.simple_tag
-def path_object_links(path_object, flags: bool = True):
+def path_object_links(path_object, flags: bool = True, resolve_workspace: bool = True):
     return format_html_join(
         "/",
         '<a href="{}">{}</a>',
-        get_breadcrumbs(path_object, flags=flags),
+        get_breadcrumbs(path_object, flags=flags, resolve_workspace=resolve_workspace),
     )
 
 

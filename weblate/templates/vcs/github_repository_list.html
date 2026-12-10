@@ -52,7 +52,7 @@
                     <strong>{{ installation.target_login }}</strong>
                     <small class="text-body-secondary">({{ installation.target_type }})</small>
                   </td>
-                  <td>{{ selected_workspace }}</td>
+                  <td>{{ workspace_label }}</td>
                   <td>{{ installation.repositories|length }}</td>
                   <td>
                     {% if can_manage %}
@@ -104,7 +104,7 @@
                       <small class="text-body-secondary">{{ repo.description }}</small>
                     {% endif %}
                   </td>
-                  <td>{{ selected_workspace }}</td>
+                  <td>{{ workspace_label }}</td>
                   <td>{{ repo.account_name }}</td>
                   <td>{{ repo.default_branch }}</td>
                   <td>

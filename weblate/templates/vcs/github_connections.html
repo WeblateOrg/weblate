@@ -39,7 +39,7 @@
                     <small class="text-body-secondary">({{ installation.target_type }})</small>
                   </td>
                   <td>{{ installation.hostname }}</td>
-                  <td><a href="{% url 'workspace-integrations' installation.workspace_id %}">{{ installation.workspace }}</a></td>
+                  <td><a href="{% url 'workspace-integrations' installation.workspace_id %}">{{ installation.workspace.display_name }}</a></td>
                   <td>{{ installation.installation_id }}</td>
                   <td>{{ installation.repositories|length }}</td>
                   <td>

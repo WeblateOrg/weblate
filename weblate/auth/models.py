@@ -673,9 +673,9 @@ class Group(models.Model):
         ]
 
     def __str__(self) -> str:
-        if self.defining_project:
+        if self.defining_project_id is not None:
             return pgettext("Per-project access-control team name", self.name)
-        if self.defining_workspace:
+        if self.defining_workspace_id is not None:
             return pgettext("Per-workspace access-control team name", self.name)
         return pgettext("Access-control team name", self.name)
 
@@ -762,11 +762,13 @@ class Group(models.Model):
                 }
             )
 
-    def long_name(self):
+    def long_name(self, *, workspace_label: str | None = None) -> str:
         if self.defining_project:
             return f"{self.defining_project} / {self}"
-        if self.defining_workspace:
-            return f"{self.defining_workspace} / {self}"
+        if workspace_label:
+            return f"{workspace_label} / {self}"
+        if self.defining_workspace is not None:
+            return f"{self.defining_workspace.get_display_name()} / {self}"
         return str(self)
 
 
