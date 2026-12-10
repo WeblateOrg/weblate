@@ -3068,6 +3068,59 @@ class GettextAddonTest(ReusableViewTestCase):
             addon.resolve_potfiles_entries(self.component), ["src/messages.py"]
         )
 
+    def test_xgettext_rejects_oversized_manifest_entries(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "input_mode": "potfiles",
+                "potfiles_path": "po/POTFILES.in",
+                "language": "Python",
+                "source_patterns": [],
+            },
+        )
+        manifest_dir = Path(self.component.full_path) / "po"
+        manifest_dir.mkdir(parents=True, exist_ok=True)
+        manifest = manifest_dir / "POTFILES.in"
+        manifest.write_text("src/messages.py\n", encoding="utf-8")
+        skip_manifest = manifest_dir / "POTFILES.skip"
+
+        for invalid_manifest in (manifest, skip_manifest):
+            invalid_manifest.write_text("a/" * 2049 + "file.py\n", encoding="utf-8")
+            with self.subTest(manifest=invalid_manifest.name):
+                self.assertIsNone(
+                    addon.resolve_manifest_entries(
+                        self.component,
+                        invalid_manifest,
+                        require_exists=False,
+                    )
+                )
+                self.assertEqual(
+                    addon.alerts[-1]["error"], "POTFILES entry exceeds 4096 bytes"
+                )
+            invalid_manifest.write_text("", encoding="utf-8")
+
+        manifest.write_bytes(b"#" + b"x" * (1024 * 1024))
+        self.assertIsNone(
+            addon.resolve_manifest_entries(
+                self.component, manifest, require_exists=False
+            )
+        )
+        self.assertEqual(addon.alerts[-1]["error"], "POTFILES manifest exceeds 1 MiB")
+
+        manifest.write_text(
+            "\u2003# comment\n\u2003src/messages.py\u2003\n", encoding="utf-8"
+        )
+        self.assertEqual(
+            addon.resolve_manifest_entries(
+                self.component, manifest, require_exists=False
+            ),
+            {"src/messages.py"},
+        )
+
     def test_xgettext_rejects_potfiles_directory_at_runtime(self) -> None:
         manifest = Path(self.component.full_path) / "po"
         manifest.mkdir(parents=True, exist_ok=True)
