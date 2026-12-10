@@ -50,7 +50,7 @@ from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.trans.tests.utils import create_test_billing
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.lock import AdvisoryLock, WeblateLockTimeoutError
-from weblate.utils.regex import RegexCompileLimitError
+from weblate.utils.regex import RegexCompileLimitError, compile_regex
 from weblate.utils.render import (
     validate_render_addon,
     validate_render_commit,
@@ -2481,7 +2481,13 @@ class SettingsTest(ReusableViewTestCase):
         component.refresh_from_db()
         self.assertEqual(component.name, "JSON")
 
-        response = self.client.post(url, data)
+        compile_regex.cache_clear()
+        with patch(
+            "weblate.utils.regex._check_compile",
+            side_effect=AssertionError("Unexpected isolated regex preflight"),
+        ) as preflight:
+            response = self.client.post(url, data)
+        preflight.assert_not_called()
         self.assertRedirects(response, url, fetch_redirect_response=False)
         component.refresh_from_db()
         self.assertEqual(component.name, "New name")
