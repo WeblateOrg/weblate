@@ -11,6 +11,8 @@ Weblate 2027.1.0
 
 .. rubric:: Bug fixes
 
+* Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
+
 .. rubric:: Compatibility
 
 .. rubric:: Upgrading

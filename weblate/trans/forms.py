@@ -4728,6 +4728,12 @@ class GlossaryAddMixin(NewUnitBaseForm):
             raise ValidationError(
                 gettext("You do not have permission to create terminology.")
             )
+        if self.cleaned_data.get("forbidden") and self.cleaned_data.get("read_only"):
+            raise ValidationError(
+                gettext(
+                    "A glossary entry cannot be both untranslatable and forbidden in the same language."
+                )
+            )
         super().clean()
 
 
