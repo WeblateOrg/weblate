@@ -242,6 +242,7 @@ from weblate.trans.tasks import (
 from weblate.trans.util import redirect_next, sort_unicode
 from weblate.utils import messages
 from weblate.utils.errors import add_breadcrumb, log_handled_exception, report_error
+from weblate.utils.hash import calculate_checksum
 from weblate.utils.ratelimit import check_rate_limit, session_ratelimit_post
 from weblate.utils.request import get_ip_address, get_user_agent
 from weblate.utils.search import SearchQueryError, parse_query
@@ -374,7 +375,7 @@ def mail_admins_contact(
     raise_invalid_email: bool = False,
 ) -> bool:
     """Return whether the mail backend or Zammad accepted the message."""
-    LOGGER.info("contact form from %s", email)
+    LOGGER.info("contact form from %s", calculate_checksum(email))
     subject = f"{settings.EMAIL_SUBJECT_PREFIX}{subject}"
     body = MESSAGE_TEMPLATE.format(
         message=message % context,
