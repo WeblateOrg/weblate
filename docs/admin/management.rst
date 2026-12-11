@@ -849,6 +849,43 @@ To install :ref:`mt-deepl`:
 
    :doc:`machine`
 
+inviteuser
+----------
+
+.. weblate-admin:: inviteuser --team TEAM [--superuser] [--username USERNAME] [--name NAME] EMAIL
+
+Queues a :ref:`site-wide invitation <invite-user>` to one e-mail address. The
+recipient joins the selected team and receives any requested superuser status
+after accepting the invitation. Existing accounts can accept after signing in.
+New users follow the registration flow from the invitation link.
+
+Run the command after applying database migrations and configuring
+:setting:`SITE_DOMAIN`, e-mail delivery, and the background worker that sends
+e-mail. To invite the first superuser on a new deployment, run:
+
+.. code-block:: sh
+
+   weblate inviteuser --team Users --superuser admin@example.com
+
+The command exits with an error if the recipient already has the requested
+access or has an unexpired invitation for the same team and superuser status.
+
+.. weblate-admin-option:: --team TEAM
+
+   Required. Give the exact name of a site-wide team.
+
+.. weblate-admin-option:: --superuser
+
+   Grant superuser status when the invitation is accepted.
+
+.. weblate-admin-option:: --username USERNAME
+
+   Suggest a username for registration.
+
+.. weblate-admin-option:: --name NAME
+
+   Suggest a full name for registration.
+
 list_addons
 -----------
 

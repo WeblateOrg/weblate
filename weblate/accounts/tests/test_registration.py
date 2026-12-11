@@ -24,6 +24,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.messages import get_messages
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
+from django.core.management import call_command
 from django.http import HttpResponse
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.test.utils import modify_settings, override_settings
@@ -3819,20 +3820,23 @@ class RegistrationLegalTestCase(RegistrationLoginRequiredTestCase):
         SOCIAL_AUTH_PIPELINE=tuple(LEGAL_PIPELINE),
     )
     def test_invitation_grants_applied_before_tos(self) -> None:
-        author = User.objects.create_user("author", "author@example.com", "x")
         invited_group = Group.objects.create(name="Invited")
-        invitation = Invitation.objects.create(
-            author=author,
-            email=REGISTRATION_DATA["email"],
+        call_command(
+            "inviteuser",
+            REGISTRATION_DATA["email"],
+            team=invited_group.name,
             username=REGISTRATION_DATA["username"],
-            full_name=REGISTRATION_DATA["fullname"],
-            group=invited_group,
-            is_superuser=True,
+            name=REGISTRATION_DATA["fullname"],
+            superuser=True,
         )
-
-        session = self.client.session
-        session["invitation_link"] = str(invitation.pk)
-        session.save()
+        invitation = Invitation.objects.get(
+            group=invited_group, email=REGISTRATION_DATA["email"]
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
+        mail.outbox.clear()
+        response = self.client.get(invitation.get_absolute_url())
+        self.assertRedirects(response, reverse("register"))
 
         response = self.do_register()
         self.assertContains(response, REGISTRATION_SUCCESS)
@@ -3849,7 +3853,7 @@ class RegistrationLegalTestCase(RegistrationLoginRequiredTestCase):
         self.assertTrue(user.groups.filter(pk=invited_group.pk).exists())
         self.assertFalse(Invitation.objects.filter(pk=invitation.pk).exists())
         audit = user.auditlog_set.get(activity="superuser-granted")
-        self.assertEqual(audit.params["username"], author.username)
+        self.assertEqual(audit.params["username"], invitation.author.username)
 
 
 class InvitationRaceTest(TestCase):

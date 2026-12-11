@@ -5,6 +5,8 @@ Weblate 2027.1.0
 
 .. rubric:: New features
 
+* Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
+
 .. rubric:: Improvements
 
 .. rubric:: Security fixes
