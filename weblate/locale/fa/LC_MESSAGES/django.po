@@ -14,7 +14,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-10-30 05:04+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -108,6 +108,11 @@ msgstr ""
 #| msgid "Entered token is not valid."
 msgid "The user data file is too large."
 msgstr "توکن وارد شده صحیح نیست."
+
+#, fuzzy
+#| msgid "Translate"
+msgid "The uploaded file contains too many saved searches."
+msgstr "ترجمه"
 
 #, fuzzy, python-format
 #| msgid "Translate"
@@ -258,7 +263,7 @@ msgstr "گذرواژهٔ شما تغییر کرده است."
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -2919,6 +2924,12 @@ msgstr ""
 msgid "Text expansion"
 msgstr "رشته های منبع"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
+
 msgid "The source and target have to be different languages."
 msgstr ""
 
@@ -4590,6 +4601,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
@@ -4728,6 +4742,11 @@ msgstr ""
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translate"
+msgid "Only reviewers can change approved strings."
+msgstr "ترجمه"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
@@ -6128,6 +6147,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6494,6 +6516,11 @@ msgstr "ترجمه‌های زیر برداشته خواهند شد:"
 msgid "The reStructuredText is too long to check."
 msgstr "رشته های منبع"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "The reStructuredText is too complex to check."
+msgstr "رشته های منبع"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6680,6 +6707,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "The selected font cannot be rendered."
+msgstr "رشته های منبع"
 
 msgid "Font style"
 msgstr ""
@@ -7019,6 +7051,14 @@ msgstr ""
 msgid "JSON file"
 msgstr ""
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translate"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ترجمه"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "فایل JSON افزونه وب (WebExtension)"
@@ -7161,6 +7201,12 @@ msgstr ""
 #| msgid "Source strings"
 msgid "Stringsdict file"
 msgstr "رشته های منبع"
+
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10941,6 +10987,11 @@ msgstr ""
 #| msgid "Source strings"
 msgid "Response content"
 msgstr "رشته های منبع"
+
+#, fuzzy
+#| msgid "Translate"
+msgid "Response content was truncated for display."
+msgstr "ترجمه"
 
 #, fuzzy
 #| msgid "Interlingua"
@@ -14811,6 +14862,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Translate"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16260,6 +16315,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "بررسی‌های شکست خورده:"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Some suggestion checks could not be completed."
+msgstr "رشته های منبع"
+
 msgid "Accept"
 msgstr ""
 
@@ -16893,6 +16953,18 @@ msgstr "ترجمه"
 #| msgid "Discards all changes in the Weblate repository each night."
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "تمام تغییرات موجود در مخزن Weblate را هر شب نادیده می گیرد."
+
+#, fuzzy
+#| msgid "Translate"
+msgid "Conflicting files"
+msgstr "ترجمه"
+
+#, fuzzy, python-format
+#| msgid "Translate"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "ترجمه"
+msgstr[1] "ترجمه"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -19996,6 +20068,11 @@ msgid ""
 "components were available."
 msgstr "ترجمه"
 
+#, fuzzy
+#| msgid "Translate"
+msgid "The backup contains too many saved searches."
+msgstr "ترجمه"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20279,6 +20356,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -21871,6 +21955,10 @@ msgstr "پروژه‌های تحت نظر"
 msgid "A saved search with this name already exists."
 msgstr "ترجمه"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Source strings"
 msgid "Limit languages for %(team)s"
@@ -22838,6 +22926,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Source strings"
 msgid "Repository path for this component is not valid."
@@ -22906,6 +22999,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Translate"
 msgid "Could not parse translation base file: %s"
+msgstr "ترجمه"
+
+#, fuzzy
+#| msgid "Translate"
+msgid "Could not validate the file mask against the base file."
 msgstr "ترجمه"
 
 #, python-brace-format
@@ -24028,6 +24126,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr ""
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
 
@@ -24630,6 +24733,14 @@ msgstr "ترجمه"
 msgid "A language in the category was removed."
 msgstr "ترجمه"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Open component settings"
+msgstr "رشته های منبع"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24795,6 +24906,12 @@ msgstr "شما برای دسترسی به این جزء مجوز ندارید!"
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25816,6 +25933,11 @@ msgstr "رشته های منبع"
 msgid "Customer care is currently unavailable."
 msgstr "ترجمه"
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "Translate"
 msgid "ZIP file contains invalid path: {path}"
@@ -26556,6 +26678,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr ""
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not send test e-mail: %s"
 msgid "Could not read stored host keys."
@@ -26575,6 +26700,11 @@ msgstr "ترجمه"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translate"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "ترجمه"
 
 #, fuzzy, python-format
 #| msgid "Source strings"
@@ -27329,6 +27459,11 @@ msgid "Workspace created."
 msgstr "رشته های منبع"
 
 #, fuzzy
+#| msgid "Vietnamese"
+msgid "Workspace name"
+msgstr "ویتنامی"
+
+#, fuzzy
 #| msgid "Translate"
 msgid "Weblate workspaces"
 msgstr "ترجمه"
@@ -27342,14 +27477,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr ""
 
 #, fuzzy
+#| msgid "Vietnamese"
+msgid "Name workspace automatically"
+msgstr "ویتنامی"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Source strings"
 msgid "Inherited component defaults"
 msgstr "رشته های منبع"
-
-#, fuzzy
-#| msgid "Vietnamese"
-msgid "Workspace name"
-msgstr "ویتنامی"
 
 #, fuzzy
 #| msgid "Translation notifications"

@@ -21,7 +21,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:42+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -107,6 +107,11 @@ msgstr "Impor pilihan identitas komit"
 
 msgid "The user data file is too large."
 msgstr "Berkas data pengguna terlalu besar."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Berkas yang diunggah berisi terlalu banyak pengaturan."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -237,7 +242,9 @@ msgstr "Kata sandi Anda telah diubah."
 msgid "User to add"
 msgstr "Pengguna untuk ditambahkan"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Silakan ketik nama akun Weblate atau alamat surel yang sudah ada."
 
 msgid "Current password"
@@ -2705,6 +2712,16 @@ msgstr "Teks yang ditambahkan di akhir"
 msgid "Text expansion"
 msgstr "Perluasan teks"
 
+#, fuzzy
+#| msgid "Format must be a string of at most 128 characters."
+msgid "Ensure this value has at most 100 characters."
+msgstr "Format harus berupa string dengan paling banyak 128 karakter."
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Nilai berat harus antara 0 dan 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Sumber dan target harus bahasa yang berbeda."
 
@@ -4170,6 +4187,9 @@ msgid ""
 msgstr ""
 "Catatan internal terkait pemblokiran pengguna tidak terlihat oleh pengguna."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Silakan ketik nama akun Weblate atau alamat surel yang sudah ada."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 "Sarankan nama pengguna untuk pengguna. Nama pengguna dapat diubah nanti."
@@ -4292,6 +4312,11 @@ msgstr "Tambahkan string ke bahasa sumber saja."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Menambahkan string dinonaktifkan dalam konfigurasi komponen."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Hanya sertakan terjemahan yang disetujui"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Pengeditan string sumber dinonaktifkan dalam konfigurasi komponen."
@@ -5524,6 +5549,9 @@ msgstr "Nilai Fluent tidak dapat diperiksa karena terlalu kompleks."
 msgid "the value is too complex or nested too deeply"
 msgstr "nilainya terlalu kompleks atau bersarang terlalu dalam"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr "Pencocokan format melebihi batas waktunya."
 
@@ -5809,6 +5837,11 @@ msgstr "Markah reStructuredText berikut adalah ekstra: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Teks terlalu panjang untuk dipratinjau."
 
+#, fuzzy
+#| msgid "The text is too long to preview."
+msgid "The reStructuredText is too complex to check."
+msgstr "Teks terlalu panjang untuk dipratinjau."
+
 msgid "reStructuredText syntax error"
 msgstr "Galat sintaksis reStructuredText"
 
@@ -5958,6 +5991,11 @@ msgid ""
 msgstr ""
 "Batas rendering font terlampaui: gunakan paling banyak 16.000 karakter, 64 "
 "baris, font 256 piksel, dan dimensi pratinjau 2.048 piksel."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "String sumber tidak dapat disunting."
 
 msgid "Font style"
 msgstr "Gaya huruf"
@@ -6266,6 +6304,14 @@ msgstr "Kunci ini bertentangan dengan kunci hierarkis yang sudah ada."
 msgid "JSON file"
 msgstr "Berkas JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Berkas ZIP mengandung terlalu banyak entri."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Berkas JSON WebExtension"
@@ -6399,6 +6445,14 @@ msgstr "Catkey Haiku"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Berkas Stringsdict"
+
+#, fuzzy
+#| msgid "the value is too complex or nested too deeply"
+msgid "The value is too complex or nested too deeply"
+msgstr "nilainya terlalu kompleks atau bersarang terlalu dalam"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -9984,6 +10038,11 @@ msgstr "Kepala HTTP"
 msgid "Response content"
 msgstr "Konten respons"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Komponen dibuka kuncinya untuk penerjemahan."
+
 msgid "Request payload"
 msgstr "Muatan permintaan"
 
@@ -13480,6 +13539,10 @@ msgstr ""
 "kepada semua orang yang menerjemahkannya."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Unduh terjemahan sebagai %(format_name)s dalam berkas ZIP"
 
@@ -14749,6 +14812,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Pemeriksaan gagal:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Beberapa pengaturan tidak dapat diimpor: %s"
+
 msgid "Accept"
 msgstr "Terima"
 
@@ -15460,6 +15528,18 @@ msgstr "Templat untuk terjemahan baru"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate tidak dapat menggabungkan perubahan hulu saat memperbarui repositori."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Bersihkan berkas terjemahan"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s proyek terdampak lainnya."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18254,6 +18334,11 @@ msgstr ""
 "Terjemahan otomatis melewati sebagian terjemahan karena tidak ada komponen "
 "sumber lain yang tersedia."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "Berkas ZIP mengandung terlalu banyak entri."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Checksum harus tepat 16 karakter heksadesimal."
 
@@ -18519,6 +18604,17 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+"%d string dibiarkan tidak berubah karena teks yang diedit terlalu panjang."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "%d string was left unchanged because the edited text would be too long."
+#| msgid_plural ""
+#| "%d strings were left unchanged because the edited text would be too long."
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 "%d string dibiarkan tidak berubah karena teks yang diedit terlalu panjang."
 
@@ -19949,6 +20045,10 @@ msgid "A saved search with this name already exists."
 msgstr "Pencarian yang disimpan dengan nama ini sudah ada."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Batasi bahasa untuk %(team)s"
 
@@ -20935,6 +21035,11 @@ msgstr ""
 "Tautan ke proyek Weblate tidak valid, tidak dapat menautkan ke dirinya "
 "sendiri!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -21003,6 +21108,11 @@ msgstr "Menggunakan berkas .pot sebagai berkas dasar tidak didukung."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Tidak dapat mengurai berkas dasar terjemahan: %s"
+
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Tidak dapat menemukan string dalam berkas terjemahan."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22017,6 +22127,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "Pengunggahan pembaruan string sumber tidak didukung dalam format ini."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Berkas mask tidak berisi * sebagai pengganti bahasa!"
 
@@ -22509,6 +22624,14 @@ msgstr "Sebuah bahasa proyek dihapus."
 msgid "A language in the category was removed."
 msgstr "Sebuah bahasa dalam kategori dihapus."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Sunting pengaturan komponen"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22634,6 +22757,12 @@ msgstr "Anda tidak memiliki izin untuk menambahkan proyek ke workspace target."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -23550,6 +23679,11 @@ msgstr "Komponen dan prioritas"
 msgid "Customer care is currently unavailable."
 msgstr "Layanan pelanggan saat ini tidak tersedia."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Berkas ZIP mengandung jalur yang tidak valid: {path}"
@@ -24286,6 +24420,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Tidak ada alamat SSH tervalidasi yang tersedia."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Ekspor Git gagal."
+
 msgid "Could not read stored host keys."
 msgstr "Tidak dapat membaca kunci host yang tersimpan."
 
@@ -24301,6 +24440,11 @@ msgid ""
 msgstr ""
 "Kunci host untuk %(host)s dengan sidik jari %(fingerprint)s (%(keytype)s) "
 "telah dihapus."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Tidak dapat menentukan tujuan SSH efektif."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -24994,6 +25138,9 @@ msgstr "Sumber telah dihapus."
 msgid "Workspace created."
 msgstr "Workspace dibuat."
 
+msgid "Workspace name"
+msgstr "Nama ruang kerja"
+
 msgid "Weblate workspaces"
 msgstr "Ruang kerja Weblate"
 
@@ -25003,11 +25150,21 @@ msgstr "Ketik nama ruang kerja untuk mengonfirmasi penghapusannya."
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Nama ruang kerja tidak cocok dengan yang ditandai untuk dihapus!"
 
+#, fuzzy
+#| msgid "CSV format (detected automatically)"
+msgid "Name workspace automatically"
+msgstr "Format CSV (dideteksi secara otomatis)"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Penetapan default komponen yang diwarisi"
-
-msgid "Workspace name"
-msgstr "Nama ruang kerja"
 
 msgid "Translation propagation scope"
 msgstr "Cakupan propagasi terjemahan"

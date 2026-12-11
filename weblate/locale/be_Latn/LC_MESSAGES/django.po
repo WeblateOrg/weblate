@@ -11,7 +11,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-11-27 02:48+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -104,6 +104,11 @@ msgstr ""
 #| msgid "The entered token is not valid."
 msgid "The user data file is too large."
 msgstr "Pieraklad zzhaŭliazhekka niekarektnim XML-fajlam"
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Fajl ZIP z perakladamі"
 
 #, fuzzy, python-format
 #| msgid "The translation is not valid XML"
@@ -236,7 +241,9 @@ msgstr "Vaš paroĺ zmienieny."
 msgid "User to add"
 msgstr "Karystaĺnіk dlia dadannia"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 "Kalі laska, uvyadzіcze іmya al'bo adras e'lektronnaj poshty' іsnuyuchaga "
 "ўlіkovaga zapіsu Weblate."
@@ -3017,6 +3024,12 @@ msgstr "Nyavy'znachanaya zmennaya: \"%s\""
 msgid "Text expansion"
 msgstr "Nakіrunak tekstu"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
+
 msgid "The source and target have to be different languages."
 msgstr "Zy'xodny'ya і me'tavy'ya radkі musyacz' by'cz' na rozny'x movax."
 
@@ -4657,6 +4670,11 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+"Kalі laska, uvyadzіcze іmya al'bo adras e'lektronnaj poshty' іsnuyuchaga "
+"ўlіkovaga zapіsu Weblate."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
@@ -4784,6 +4802,11 @@ msgstr "Zamest ge'taga dadajcze radok u zy'xodnuyu movu."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Niepadtrimlivazhemi farmat fajla."
+
+#, fuzzy
+#| msgid "Add as approved translation"
+msgid "Only reviewers can change approved strings."
+msgstr "Dadać, jak zacvierdžany pieraklad"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -6188,6 +6211,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6573,6 +6599,11 @@ msgstr "Nastupnizha papraŭkі bilі dastasavanizha da pierakladu: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Radok-zichodnik zmienieni"
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Radok-zichodnik zmienieni"
+
 msgid "reStructuredText syntax error"
 msgstr "reStrukturedText"
 
@@ -6752,6 +6783,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Zy'xodny' radok nel'ga re'dagavacz'."
 
 msgid "Font style"
 msgstr "Sty'l' shry'ftu"
@@ -7091,6 +7127,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "Fajl JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Fajl ZIP z perakladamі"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "JSON-fajl WebExtension"
@@ -7233,6 +7277,14 @@ msgstr ""
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Radkі z kamientaramі"
+
+#, fuzzy
+#| msgid "Automatic component list assignment"
+msgid "The value is too complex or nested too deeply"
+msgstr "Aŭtamatyčnaje pryznačennie spisa kampanientaŭ"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -11053,6 +11105,11 @@ msgstr ""
 #| msgid "Resolve comment"
 msgid "Response content"
 msgstr "Vidalieni kampanient"
+
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "Usie kampanienty ciapier zablakavany dlia abnaŭliennia pierakladu!"
 
 #, fuzzy
 #| msgid "Requested by:"
@@ -14945,6 +15002,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16360,6 +16421,15 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Niaprojdzienizha pravierkі"
 
+#, fuzzy
+#| msgid ""
+#| "Contribution to this translation requires you to agree with a contributor "
+#| "agreement."
+msgid "Some suggestion checks could not be completed."
+msgstr ""
+"Udziel u hetim pierakladzie patrabuzhe ad vas zhodi z pahadnienniem z "
+"udzieĺnikam."
+
 msgid "Accept"
 msgstr "Pryniać"
 
@@ -16996,6 +17066,20 @@ msgstr "SHablon dlya novy'x perakladaў"
 #| "Weblate could not merge upstream changes while updating the repository."
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Weblate nie zmoh abjadnać zmieny pry abnaŭlienni repazitoryja."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Ačyščennie fajlaŭ pierakladu"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Prahliadzieć %(count)s prajekt"
+msgstr[1] "Prahliadzieć %(count)s prajekty"
+msgstr[2] "Prahliadzieć %(count)s prajektaŭ"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -20106,6 +20190,11 @@ msgstr ""
 "Aўtamaty'chna perakladae radkі pry' dapamoze mashy'nnaga perakladu czі "
 "іnshy'x kampanentaў."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Fajl ZIP z perakladamі"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20397,6 +20486,14 @@ msgstr[2] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -21977,6 +22074,10 @@ msgstr "Nazirazhemizha prazhekti"
 msgid "A saved search with this name already exists."
 msgstr "Karystaĺnik z takim imiem ŭžo isnuje."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage teams"
 msgid "Limit languages for %(team)s"
@@ -23014,6 +23115,11 @@ msgstr ""
 "Xіbnaya spasy'lka na praekt Weblate, nemagchy'ma stvary'cz' spasy'lku na "
 "samago syabe!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Similar translation already exists in the project ({0})!"
 msgid "Repository path for this component is not valid."
@@ -23094,6 +23200,11 @@ msgstr "Vy'kary'stanne fajla .pot yak bazavaga ne padtry'mlіvaeczcza."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Ne ўdalosya razabracz' bazavy' fajl perakladu: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Ne atry'malasya dadacz' novy' fajl perakladu."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -24304,6 +24415,11 @@ msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "Vy možacie adredahavać heta pazniej, jak i inšyja radki zychodnaj movy."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Maska fajla ne zmyashchae * u yakasczі zapaўnyal'nіka dlya movy'!"
 
@@ -24909,6 +25025,14 @@ msgstr "Kodi moŭ"
 msgid "A language in the category was removed."
 msgstr "Kodi moŭ"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Redahavać nalady kampanienta"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -25063,6 +25187,12 @@ msgstr "Vam nie dastaje pravoŭ, kab zmianić pravy dostupu da prajekta."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -26081,6 +26211,11 @@ msgstr "Pazіczy'ya і pry'yary'te't"
 msgid "Customer care is currently unavailable."
 msgstr "Na dadzeny' momant sluzhba nedastupnaya."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -26871,6 +27006,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Nie dastupnaje"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Failed to get host key: %s"
 msgid "Could not read stored host keys."
@@ -26895,6 +27033,11 @@ msgid ""
 msgstr ""
 "Dadany kliuč chasta dlia %(host)s z adbіtkam %(fingerprint)s (%(keytype)s). "
 "Kalі laska, praviercie jaho karektnasć."
+
+#, fuzzy
+#| msgid "Could not create project directory: %s"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Nie ŭdalosia stvaryć dyrektoryju prajekta: %s"
 
 #, fuzzy, python-format
 #| msgid "Failed to evaluate plural equation: {}"
@@ -27671,6 +27814,11 @@ msgid "Workspace created."
 msgstr "Kampanient zablakavani"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Workspace name"
+msgstr "Adlyustroўvaemaya nazva"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Kliučy Weblate"
@@ -27688,14 +27836,22 @@ msgstr ""
 "paznachanaga na vy'dalenne!"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Name workspace automatically"
+msgstr "Adlyustroўvaemaya nazva"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Abmezhavany' kampanent"
-
-#, fuzzy
-#| msgid "Display name"
-msgid "Workspace name"
-msgstr "Adlyustroўvaemaya nazva"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

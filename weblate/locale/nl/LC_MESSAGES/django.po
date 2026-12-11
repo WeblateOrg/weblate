@@ -19,7 +19,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-10 19:51+0000\n"
 "Last-Translator: Watchman89 <watchman89@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/weblate/"
@@ -103,6 +103,11 @@ msgstr "Keuzes voor identiteit indienen importeren"
 
 msgid "The user data file is too large."
 msgstr "Het bestand met gebruikersgegevens is te groot."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Het geüploade bestand bevat te veel instellingen."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -234,7 +239,9 @@ msgstr "Uw wachtwoord is gewijzigd."
 msgid "User to add"
 msgstr "Toe te voegen gebruiker"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Voer de naam in van een bestaand Weblate-account of e-mailadres."
 
 msgid "Current password"
@@ -2725,6 +2732,16 @@ msgstr "Achteraf ingestelde tekst"
 msgid "Text expansion"
 msgstr "Tekstverbreding"
 
+#, fuzzy
+#| msgid "Format must be a string of at most 128 characters."
+msgid "Ensure this value has at most 100 characters."
+msgstr "Formaat moet een tekenreeks zijn van maximaal 128 tekens."
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "De waarde van weight moet liggen tussen 0 en 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "De bron- en doeltaal dienen van elkaar te verschillen."
 
@@ -4213,6 +4230,9 @@ msgstr ""
 "Interne notities met betrekking tot het blokkeren van de gebruiker, die niet "
 "zichtbaar zijn voor de gebruiker."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Voer de naam in van een bestaand Weblate-account of e-mailadres."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 "Stel een gebruikersnaam voor de gebruiker voor. Die kan later worden "
@@ -4337,6 +4357,11 @@ msgstr "Voeg de tekenreeks toe aan de brontaal."
 msgid "Adding strings is disabled in the component configuration."
 msgstr ""
 "Het toevoegen van tekenreeksen is uitgeschakeld in de onderdeelinstellingen."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Alleen goedgekeurde vertalingen opnemen"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
@@ -5590,6 +5615,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr "de waarde is te complex of te diep genest"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr "Formaatmatchen heeft de tijdlimiet overschreden."
 
@@ -5894,6 +5922,11 @@ msgstr "De volgende opmaak van reStructuredText zijn extra: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "De reStructuredText is te lang om te controleren."
 
+#, fuzzy
+#| msgid "The reStructuredText is too long to check."
+msgid "The reStructuredText is too complex to check."
+msgstr "De reStructuredText is te lang om te controleren."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText fout in syntaxis"
 
@@ -6048,6 +6081,11 @@ msgid ""
 msgstr ""
 "Lettertype render-limieten overschreden: gebruik maximaal 16 000 tekens, 64 "
 "regels, 156 px lettergrootte en 2 048 px dimensies voor voorbeeldweergaves."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "De brontekenreeks kan niet worden aangepast."
 
 msgid "Font style"
 msgstr "Letterstijl"
@@ -6362,6 +6400,14 @@ msgstr "Deze sleutel conflicteert met een bestaande hiërarchische sleutel."
 msgid "JSON file"
 msgstr "JSON-bestand"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Het ZIP-bestand bevat te veel items."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON-bestand"
@@ -6495,6 +6541,14 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict-bestand"
+
+#, fuzzy
+#| msgid "the value is too complex or nested too deeply"
+msgid "The value is too complex or nested too deeply"
+msgstr "de waarde is te complex of te diep genest"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10126,6 +10180,11 @@ msgstr "HTTP koppen"
 msgid "Response content"
 msgstr "Inhoud antwoord"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Een onderdeel is nu ontgrendeld voor vertalen."
+
 msgid "Request payload"
 msgstr "Lading verzoek"
 
@@ -13671,6 +13730,10 @@ msgstr ""
 "voor iedereen die het vertaald."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Vertaalbestanden downloaden als %(format_name)s in zip-archief"
 
@@ -14934,6 +14997,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Foutmeldingen:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Sommige instellingen konden niet worden geïmporteerd: %s"
+
 msgid "Accept"
 msgstr "Accepteren"
 
@@ -15670,6 +15738,19 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate kon de stroomopwaartse wijzigingen niet integreren met de locale "
 "opslagruimte."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Vertaalbestanden opruimen"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s meer beïnvloed project."
+msgstr[1] "%(count)s meer beïnvloede projecten."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18547,6 +18628,11 @@ msgstr ""
 "Automatisch vertalen sloeg enkele vertalingen over, omdat er geen andere "
 "brononderdelen beschikbaar waren."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "Het ZIP-bestand bevat te veel items."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "De controlesom moet exact 16 hexadecimale tekens zijn."
 
@@ -18820,6 +18906,21 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+"%d tekenreeks is onveranderd gebleven omdat de bewerkte tekst te lang zou "
+"zijn."
+msgstr[1] ""
+"%d tekenreeksen zijn onveranderd gebleven omdat de bewerkte tekst te lang "
+"zou zijn."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "%d string was left unchanged because the edited text would be too long."
+#| msgid_plural ""
+#| "%d strings were left unchanged because the edited text would be too long."
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 "%d tekenreeks is onveranderd gebleven omdat de bewerkte tekst te lang zou "
 "zijn."
@@ -20271,6 +20372,10 @@ msgid "A saved search with this name already exists."
 msgstr "Er bestaat al een opgeslagen zoekactie met deze naam."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Talen beperken voor %(team)s"
 
@@ -21292,6 +21397,11 @@ msgstr ""
 "De link naar het Weblate-project is ongeldig. Het is niet mogelijk naar "
 "zichzelf te koppelen!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -21361,6 +21471,11 @@ msgstr "Er is geen ondersteuning voor .pot-bestanden als basisbestanden."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Het basis-vertaalbestand kan niet worden verwerkt: %s"
+
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "De tekenreeks in het vertaalbestand kon niet worden gevonden."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22416,6 +22531,11 @@ msgstr ""
 "Bijwerken van geüploade brontekenreeksen wordt niet ondersteund met deze "
 "indeling."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Het bestandsmasker bevat geen * als tijdelijke aanduiding van de taal!"
 
@@ -22926,6 +23046,14 @@ msgstr "Er is een projecttaal verwijderd."
 msgid "A language in the category was removed."
 msgstr "Er is een taal in de categorie verwijderd."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Onderdeelinstellingen aanpassen"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23053,6 +23181,12 @@ msgstr "U hebt geen rechten om projecten aan de werkruimte toe te voegen."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -23983,6 +24117,11 @@ msgstr "Onderdeel en prioriteit"
 msgid "Customer care is currently unavailable."
 msgstr "Klantenservice is momenteel niet beschikbaar."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP-bestand bevat ongeldig pad: {path}"
@@ -24748,6 +24887,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Geen gevalideerde adressen voor SSH beschikbaar."
 
+#, fuzzy
+#| msgid "Git export backend timed out."
+msgid "SSH host key scan timed out."
+msgstr "Git-export back-end time-out."
+
 msgid "Could not read stored host keys."
 msgstr "Kon de opgeslagen hostsleutels niet lezen."
 
@@ -24763,6 +24907,11 @@ msgid ""
 msgstr ""
 "Verwijderd hostsleutel voor %(host)s, met vingerafdruk %(fingerprint)s "
 "(%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Kon het effectieve doel voor SSH niet bepalen."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -25466,6 +25615,9 @@ msgstr "Bron is verwijderd."
 msgid "Workspace created."
 msgstr "Werkruimte aangemaakt."
 
+msgid "Workspace name"
+msgstr "Naam werkruimte"
+
 msgid "Weblate workspaces"
 msgstr "Weblate werkruimte"
 
@@ -25477,11 +25629,21 @@ msgstr ""
 "De naam van de werkruimte komt niet overeen met die welke is gemarkeerd om "
 "te verwijderen!"
 
+#, fuzzy
+#| msgid "CSV format (detected automatically)"
+msgid "Name workspace automatically"
+msgstr "CSV-formaat (detecteer automatisch)"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Overgenomen standaarden van onderdeel"
-
-msgid "Workspace name"
-msgstr "Naam werkruimte"
 
 msgid "Translation propagation scope"
 msgstr "Vertalings propagatiebereik"

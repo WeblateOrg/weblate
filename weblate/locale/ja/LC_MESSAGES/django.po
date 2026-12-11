@@ -28,7 +28,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:43+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -121,6 +121,11 @@ msgstr ""
 #| msgid "Uploaded file is too big."
 msgid "The user data file is too large."
 msgstr "アップロードしたファイルは大きすぎます。"
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "翻訳を含む ZIP ファイル"
 
 #, fuzzy, python-format
 #| msgid "The uploaded image was invalid."
@@ -259,7 +264,9 @@ msgstr "パスワードを変更しました。"
 msgid "User to add"
 msgstr "追加するユーザー"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "既存の Weblate アカウント名またはメールアドレスを入力してください。"
 
 msgid "Current password"
@@ -2763,6 +2770,14 @@ msgstr "末尾に追加する定型文"
 msgid "Text expansion"
 msgstr "テキストの方向"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "ウェイトの値は 0 から 1 の間である必要があります: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "原文と翻訳先の言語は、異なる言語でなければなりません。"
 
@@ -4270,6 +4285,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "ユーザーのブロックに関する内部メモ（ユーザーには表示されません）。"
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "既存の Weblate アカウント名またはメールアドレスを入力してください。"
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "ユーザー名を入力してください。後で変更できます。"
 
@@ -4378,6 +4396,11 @@ msgstr "代わりに原文の言語に文字列を追加してください。"
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "文字列の追加はコンポーネントの設定で無効になっています。"
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "承認済みの翻訳のみを含める"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -5718,6 +5741,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5998,6 +6024,11 @@ msgstr "次の reStructuredText マークアップは余分です: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "原文の査読が必要です。"
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "原文の査読が必要です。"
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText 構文エラー"
 
@@ -6148,6 +6179,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "原文の編集はできません。"
 
 msgid "Font style"
 msgstr "フォントスタイル"
@@ -6468,6 +6504,14 @@ msgstr "キーが既存の階層キーと競合しています。"
 msgid "JSON file"
 msgstr "JSON ファイル"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "翻訳を含む ZIP ファイル"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON ファイル"
@@ -6602,6 +6646,14 @@ msgstr "Haiku の catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict ファイル"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "HTML {tag} タグには対応する終了タグがない: {end}。"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10290,6 +10342,11 @@ msgstr "HTTPヘッダー"
 
 msgid "Response content"
 msgstr "応答内容"
+
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "コンポーネントの翻訳をロック解除しました。"
 
 msgid "Request payload"
 msgstr "リクエストペイロード"
@@ -14000,6 +14057,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15350,6 +15411,12 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "不合格の検査項目:"
 
+#, fuzzy
+#| msgid "String could not be propagated to %d component."
+#| msgid_plural "String could not be propagated to %d components."
+msgid "Some suggestion checks could not be completed."
+msgstr "文字列を %d 個のコンポーネントへ反映できませんでした。"
+
 msgid "Accept"
 msgstr "採用"
 
@@ -16000,6 +16067,18 @@ msgstr "新しい翻訳のテンプレート"
 #| "Weblate could not merge upstream changes while updating the repository."
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Weblate はリポジトリの更新中に上流の変更をマージできませんでした。"
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "翻訳ファイルのクリーンアップ"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "さらに %(count)s 個の影響を受けるプロジェクト。"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18945,6 +19024,11 @@ msgid ""
 "components were available."
 msgstr "機械翻訳または他のコンポーネントを使用して文字列を自動的に翻訳します。"
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "翻訳を含む ZIP ファイル"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -19231,6 +19315,12 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 
 #, fuzzy
@@ -20747,6 +20837,10 @@ msgstr "プロジェクトで共有"
 msgid "A saved search with this name already exists."
 msgstr "指定したユーザー名はすでに存在しています。"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage %(team)s"
 msgid "Limit languages for %(team)s"
@@ -21799,6 +21893,11 @@ msgstr ""
 "Weblate プロジェクトへのリンクが間違っています。自分自身へはリンクできませ"
 "ん！"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -21865,6 +21964,11 @@ msgstr ".pot ファイルを基礎となる翻訳ファイルにすることは�
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "基礎となる翻訳ファイルを解析できませんでした: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "新しい翻訳ファイルを追加できません。"
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22993,6 +23097,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "この形式では、原文の更新アップロードに対応していません。"
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "ファイルマスクに言語プレースホルダーとして * が含まれていません！"
 
@@ -23579,6 +23688,14 @@ msgstr "プロジェクト内の言語が削除されました。"
 msgid "A language in the category was removed."
 msgstr "カテゴリー内の言語が削除されました。"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "コンポーネント設定の編集"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23725,6 +23842,12 @@ msgstr "プロジェクトのアクセス制御を変更するための権限が
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -24712,6 +24835,11 @@ msgstr "コンポーネントと優先度"
 msgid "Customer care is currently unavailable."
 msgstr "現在、サービスは利用できません。"
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIPファイルが無効なパスを含んでいます: {path}"
@@ -25478,6 +25606,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "ご利用いただけません"
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Git のエクスポートに失敗しました。"
+
 msgid "Could not read stored host keys."
 msgstr "保存したホスト鍵を読み取れませんでした。"
 
@@ -25493,6 +25626,11 @@ msgid ""
 msgstr ""
 "ホスト %(host)s に対する指紋 %(fingerprint)s (%(keytype)s) のホスト鍵を削除し"
 "ました。"
+
+#, fuzzy
+#| msgid "Could not determine Sphinx source directory."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Sphinx のソース ディレクトリを特定できませんでした。"
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -26257,6 +26395,11 @@ msgid "Workspace created."
 msgstr "コンポーネント作成"
 
 #, fuzzy
+#| msgid "Your name"
+msgid "Workspace name"
+msgstr "お名前"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Weblate 暗号鍵"
@@ -26272,14 +26415,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "スラッグは削除する名前と一致しません！"
 
 #, fuzzy
+#| msgid "Your name"
+msgid "Name workspace automatically"
+msgstr "お名前"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "制限付きコンポーネント"
-
-#, fuzzy
-#| msgid "Your name"
-msgid "Workspace name"
-msgstr "お名前"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

@@ -13,7 +13,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-11-27 02:48+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -109,6 +109,11 @@ msgstr ""
 #| msgid "Entered token is not valid."
 msgid "The user data file is too large."
 msgstr "Nid yw'r cyfieithiad yn XML dilys."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Ffeil ZIP yn cynnwys cyfieithiadau"
 
 #, fuzzy, python-format
 #| msgid "The context vector is not valid: %s"
@@ -251,7 +256,9 @@ msgstr "Mae eich cyfrinair wedi cael ei newid."
 msgid "User to add"
 msgstr "Defnyddiwr i’w ychwanegu"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Teipiwch enw cyfrif Weblate cyfredol neu gyfeiriad e-bost."
 
 msgid "Current password"
@@ -3041,6 +3048,14 @@ msgstr "Testun statig wedi'i atodi"
 msgid "Text expansion"
 msgstr "Cyfeiriad testun"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Rhaid i'r gwerth pwysau fod rhwng 0 ac 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Rhaid i’r ieithoedd ffynhonnell a tharged fod yn wahanol."
 
@@ -4717,6 +4732,9 @@ msgstr ""
 "Nodiadau mewnol ynghylch blocio'r defnyddiwr nad ydynt yn weladwy i'r "
 "defnyddiwr."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Teipiwch enw cyfrif Weblate cyfredol neu gyfeiriad e-bost."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 "Awgrymu enw defnyddiwr ar gyfer y defnyddiwr. Mae modd ei newid yn "
@@ -4867,6 +4885,11 @@ msgstr "Ychwanegwch y llinyn at yr iaith ffynhonnell yn lle hynny."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Mae ychwanegu llinynnau wedi'i analluogi yng ffurfweddiad y gydran."
+
+#, fuzzy
+#| msgid "Add as approved translation"
+msgid "Only reviewers can change approved strings."
+msgstr "Ychwanegu fel cyfieithiad cymeradwy"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -6401,6 +6424,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6792,6 +6818,11 @@ msgid "The reStructuredText is too long to check."
 msgstr "Mae angen adolygu'r llinyn ffynhonnell."
 
 #, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Mae angen adolygu'r llinyn ffynhonnell."
+
+#, fuzzy
 #| msgid "reStructuredText"
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText"
@@ -6974,6 +7005,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Nid oes modd golygu'r llinyn ffynhonnell."
 
 msgid "Font style"
 msgstr "Arddull ffont"
@@ -7314,6 +7350,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "Ffeil JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Ffeil ZIP yn cynnwys cyfieithiadau"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Ffeil WebExtension JSON"
@@ -7458,6 +7502,14 @@ msgstr ""
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Ffeil Stringsdict"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "Mae tag diwedd cyfatebol ar goll yn y tag HTML {tag}: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -11454,6 +11506,12 @@ msgstr ""
 #| msgid "Resolve comment"
 msgid "Response content"
 msgstr "Datrys sylw"
+
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr ""
+"Mae'r holl gydrannau bellach wedi'u cloi ar gyfer diweddariadau cyfieithu!"
 
 #, fuzzy
 #| msgid "Requested language"
@@ -15457,6 +15515,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16952,6 +17014,15 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Gwiriadau anghyflawn:"
 
+#, fuzzy
+#| msgid ""
+#| "String could not be propagated to %(component)s because you have not "
+#| "agreed with a contributor agreement."
+msgid "Some suggestion checks could not be completed."
+msgstr ""
+"Ni fu modd lluosogi'r llinyn i %(component)s oherwydd nad ydych wedi cytuno "
+"â chytundeb cyfrannwr."
+
 msgid "Accept"
 msgstr "Derbyn"
 
@@ -17634,6 +17705,23 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Nid oed modd i Weblate gyfuno newidiadau i fyny'r afon wrth ddiweddaru'r "
 "storfa."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Glanhau ffeiliau cyfieithu"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Pori %(count)s prosiect"
+msgstr[1] "Pori %(count)s prosiect"
+msgstr[2] "Pori pob %(count)s brosiect"
+msgstr[3] "Pori pob %(count)s phrosiect"
+msgstr[4] "Pori pob %(count)s prosiect"
+msgstr[5] "Pori pob %(count)s prosiect"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -20818,6 +20906,11 @@ msgstr ""
 "Mae'r ychwanegyn hwn yn cyfieithu llinynnau yn awtomatig gyda chyfieithu "
 "peirianyddol neu gydrannau eraill."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Ffeil ZIP yn cynnwys cyfieithiadau"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -21112,6 +21205,17 @@ msgstr[5] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -22694,6 +22798,10 @@ msgstr "Rhannu mewn prosiectau"
 msgid "A saved search with this name already exists."
 msgstr "Mae defnyddiwr gyda'r enw defnyddiwr hwnnw eisoes yn bodoli."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage teams"
 msgid "Limit languages for %(team)s"
@@ -23744,6 +23852,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Dolen annilys i brosiect Weblate, nid yw'n gallu cysylltu ag ef ei hun!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "A user with that username already exists."
 msgid "Repository path for this component is not valid."
@@ -23820,6 +23933,11 @@ msgstr "Nid yw defnyddio ffeil .pot fel ffeil sylfaen yn cael ei gynnal."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Methu dosrannu ffeil sylfaen cyfieithu: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Methu ychwanegu ffeil cyfieithu newydd."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -25073,6 +25191,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "Nid yw'r fformat ffeil hwn yn cefnogi golygu templed."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Nid yw mwgwd ffeil yn cynnwys * fel dalfan iaith!"
 
@@ -25694,6 +25817,14 @@ msgstr "Dilëwyd iaith yn y prosiect."
 msgid "A language in the category was removed."
 msgstr "Cafodd iaith yn y categori ei dileu."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Golygu gosodiadau cydran"
+
 #, fuzzy, python-format
 #| msgid "Could not change %s due to outstanding issue in its settings: %s"
 msgid ""
@@ -25850,6 +25981,12 @@ msgstr "Nid oes gennych ganiatâd i newid rheolaeth mynediad prosiect."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -26873,6 +27010,11 @@ msgstr "Lleoliad a blaenoriaeth"
 msgid "Customer care is currently unavailable."
 msgstr "Nid yw'r gwasanaeth ar gael ar hyn o bryd."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -27656,6 +27798,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Ddim ar gael"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not get host key: %s"
 msgid "Could not read stored host keys."
@@ -27680,6 +27825,11 @@ msgid ""
 msgstr ""
 "Ychwanegwyd allwedd gwesteiwr ar gyfer %(host)s gydag olion bysedd "
 "%(fingerprint)s (%(keytype)s), gwiriwch ei fod yn gywir."
+
+#, fuzzy
+#| msgid "Could not merge the repository."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Methu uno'r storfa."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -28464,6 +28614,11 @@ msgid "Workspace created."
 msgstr "Cydran wedi'i chreu"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Workspace name"
+msgstr "Enw defnyddiwr"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Allweddi Weblate"
@@ -28479,14 +28634,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Nid yw'r slug yn cyfateb i'r un sydd wedi cael ei marcio i'w ddileu!"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Name workspace automatically"
+msgstr "Enw defnyddiwr"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Cydran gyfyngedig"
-
-#, fuzzy
-#| msgid "Display name"
-msgid "Workspace name"
-msgstr "Enw defnyddiwr"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

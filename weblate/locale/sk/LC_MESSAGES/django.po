@@ -14,7 +14,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-10 19:51+0000\n"
 "Last-Translator: Peter Vančo <peva@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Slovak <https://hosted.weblate.org/projects/weblate/"
@@ -96,6 +96,11 @@ msgstr "Importovať voľby identity pre zápis"
 
 msgid "The user data file is too large."
 msgstr "Súbor s údajmi používateľa je príliš veľký."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Nahraný súbor obsahuje príliš veľa nastavení."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -225,7 +230,9 @@ msgstr "Vaše heslo bolo zmenené."
 msgid "User to add"
 msgstr "Používateľ na pridanie"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Prosím, zadajte existujúci názov účtu Weblate alebo e-mailovú adresu."
 
 msgid "Current password"
@@ -2663,6 +2670,16 @@ msgstr "Pripojený text"
 msgid "Text expansion"
 msgstr "Rozšírenie textu"
 
+#, fuzzy
+#| msgid "Format must be a string of at most 128 characters."
+msgid "Ensure this value has at most 100 characters."
+msgstr "Formát musí byť reťazec s dĺžkou najviac 128 znakov."
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Hodnota hmotnosti musí byť medzi 0 a 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Zdroj a cieľ musia byť rôzne jazyky."
 
@@ -4132,6 +4149,9 @@ msgstr ""
 "Interné poznámky týkajúce sa blokovania používateľa, ktoré nie sú viditeľné "
 "pre používateľa."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Prosím, zadajte existujúci názov účtu Weblate alebo e-mailovú adresu."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Navrhnúť používateľské meno pre používateľa. Môže byť neskôr zmenené."
 
@@ -4251,6 +4271,11 @@ msgstr "Namiesto toho pridajte reťazec do zdrojového jazyka."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Pridávanie reťazcov je vypnuté v konfigurácii komponentu."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Zahrnúť iba schválené preklady"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Úprava zdrojových reťazcov je v konfigurácii komponentu vypnutá."
@@ -5479,6 +5504,9 @@ msgstr "Hodnotu Fluent sa nepodarilo skontrolovať, pretože je príliš zložit
 msgid "the value is too complex or nested too deeply"
 msgstr "hodnota je príliš zložitá alebo vnorená príliš hlboko"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr "Párovanie formátu prekročilo časový limit."
 
@@ -5761,6 +5789,11 @@ msgstr "Dodatočné reStructuredText značkovanie: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Text reStructuredText je príliš dlhý na kontrolu."
 
+#, fuzzy
+#| msgid "The reStructuredText is too long to check."
+msgid "The reStructuredText is too complex to check."
+msgstr "Text reStructuredText je príliš dlhý na kontrolu."
+
 msgid "reStructuredText syntax error"
 msgstr "Chyba syntaxe reStructuredText"
 
@@ -5908,6 +5941,11 @@ msgid ""
 msgstr ""
 "Prekročené limity vykresľovania písma: použite najviac 16 000 znakov, 64 "
 "riadkov, písma 256 px a rozmery ukážky 2 048 px."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Zdrojový reťazec sa nedá upravovať."
 
 msgid "Font style"
 msgstr "Štýl písma"
@@ -6210,6 +6248,14 @@ msgstr "Tento kľúč je v konflikte s existujúcim hierarchickým kľúčom."
 msgid "JSON file"
 msgstr "Súbor JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ZIP súbor obsahuje príliš veľa položiek."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Súbor WebExtension JSON"
@@ -6343,6 +6389,14 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Súbor Stringsdict"
+
+#, fuzzy
+#| msgid "the value is too complex or nested too deeply"
+msgid "The value is too complex or nested too deeply"
+msgstr "hodnota je príliš zložitá alebo vnorená príliš hlboko"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -9970,6 +10024,11 @@ msgstr "HTTP hlavičky"
 msgid "Response content"
 msgstr "Obsah odpovede"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Komponent bol odomknutý pre preklad."
+
 msgid "Request payload"
 msgstr "Obsah požiadavky"
 
@@ -13483,6 +13542,10 @@ msgstr ""
 "všetkým, ktorí ho prekladajú."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Stiahnuť preklady ako %(format_name)s v súbore ZIP"
 
@@ -14739,6 +14802,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Zlyhávajúce kontroly:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Niektoré nastavenia sa nepodarilo importovať: %s"
+
 msgid "Accept"
 msgstr "Prijať"
 
@@ -15459,6 +15527,20 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate nemohol integrovať zmeny z hlavného repozitára do lokálneho "
 "repozitára."
+
+#, fuzzy
+#| msgid "Conflicting translation files"
+msgid "Conflicting files"
+msgstr "Konfliktné prekladové súbory"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s ďalší ovplyvnený projekt."
+msgstr[1] "%(count)s ďalšie ovplyvnené projekty."
+msgstr[2] "%(count)s ďalších ovplyvnených projektov."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18188,6 +18270,11 @@ msgstr ""
 "Automatický preklad preskočil niektoré preklady, pretože neboli dostupné "
 "žiadne ďalšie zdrojové komponenty."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "ZIP súbor obsahuje príliš veľa položiek."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Kontrolný súčet musí mať presne 16 hexadecimálnych znakov."
 
@@ -18451,6 +18538,21 @@ msgstr[2] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+"%d reťazec zostal nezmenený, pretože upravený text by bol príliš dlhý."
+msgstr[1] ""
+"%d reťazce zostali nezmenené, pretože upravený text by bol príliš dlhý."
+msgstr[2] ""
+"%d reťazcov zostalo nezmenených, pretože upravený text by bol príliš dlhý."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "%d string was left unchanged because the edited text would be too long."
+#| msgid_plural ""
+#| "%d strings were left unchanged because the edited text would be too long."
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 "%d reťazec zostal nezmenený, pretože upravený text by bol príliš dlhý."
 msgstr[1] ""
@@ -19886,6 +19988,10 @@ msgid "A saved search with this name already exists."
 msgstr "Uložené vyhľadávanie s týmto názvom už existuje."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Obmedziť jazyky pre %(team)s"
 
@@ -20890,6 +20996,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr "Neplatný odkaz na projekt Weblate, nemožno ho prepojiť so sebou samým!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 msgid "Repository path for this component is not valid."
 msgstr "Cesta repozitára pre tento komponent nie je platná."
 
@@ -20960,6 +21071,11 @@ msgstr "Používanie .pot súboru ako základného súboru nie je podporované."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Nepodarilo sa spracovať základný prekladový súbor: %s"
+
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Nepodarilo sa nájsť reťazec v prekladovom súbore."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -21978,6 +22094,11 @@ msgstr ""
 "Aktualizácia nahrávania zdrojových reťazcov nie je podporovaná týmto "
 "formátom."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Maska súboru neobsahuje * ako zástupcu jazyka!"
 
@@ -22487,6 +22608,14 @@ msgstr "Jazyk v projekte bol odstránený."
 msgid "A language in the category was removed."
 msgstr "Jazyk v kategórii bol odstránený."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Upraviť nastavenia komponentu"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22618,6 +22747,12 @@ msgid ""
 msgstr ""
 "Položka ADMINS %(index)d nie je platný príjemca SMTP. Použite obyčajnú e-"
 "mailovú adresu alebo uzavrite zobrazovaný názov do úvodzoviek."
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg dokončený s varovaniami bez akéhokoľvek výstupu."
@@ -23532,6 +23667,11 @@ msgstr "Komponent a priorita"
 msgid "Customer care is currently unavailable."
 msgstr "Zákaznícka podpora je momentálne nedostupná."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP súbor obsahuje neplatnú cestu: {path}"
@@ -24248,6 +24388,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Nie sú k dispozícii žiadne overené SSH adresy."
 
+#, fuzzy
+#| msgid "Git export backend timed out."
+msgid "SSH host key scan timed out."
+msgstr "Backend exportu Git vypršal."
+
 msgid "Could not read stored host keys."
 msgstr "Nepodarilo sa prečítať uložené kľúče hostiteľov."
 
@@ -24263,6 +24408,11 @@ msgid ""
 msgstr ""
 "Odstránený kľúč hostiteľa pre %(host)s s odtlačkom %(fingerprint)s "
 "(%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Nepodarilo sa určiť cieľové umiestnenie SSH."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -24929,6 +25079,9 @@ msgstr "Celostránkový API token bol odstránený."
 msgid "Workspace created."
 msgstr "Pracovný priestor bol vytvorený."
 
+msgid "Workspace name"
+msgstr "Názov pracovného priestoru"
+
 msgid "Weblate workspaces"
 msgstr "Pracovné priestory Weblate"
 
@@ -24940,11 +25093,21 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr ""
 "Názov pracovného priestoru sa nezhoduje s tým označeným na odstránenie!"
 
+#, fuzzy
+#| msgid "CSV format (detected automatically)"
+msgid "Name workspace automatically"
+msgstr "Formát CSV (detegovaný automaticky)"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Zdedené predvolené nastavenia komponentu"
-
-msgid "Workspace name"
-msgstr "Názov pracovného priestoru"
 
 msgid "Translation propagation scope"
 msgstr "Rozsah šírenia prekladu"

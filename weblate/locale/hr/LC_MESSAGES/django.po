@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:44+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -98,6 +98,11 @@ msgstr "Uvezi izbore identiteta promjena"
 
 msgid "The user data file is too large."
 msgstr "Datoteka korisničkih podataka je prevelika."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Prenesena datoteka sadrži previše postavki."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -227,7 +232,9 @@ msgstr "Tvoja lozinka je promijenjena."
 msgid "User to add"
 msgstr "Korisnik koji se dodaje"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Upiši ime postojećeg Weblate računa ili e-mail adresu."
 
 msgid "Current password"
@@ -2688,6 +2695,14 @@ msgstr "Dodan statični tekst"
 msgid "Text expansion"
 msgstr "Smjer teksta"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Vrijednost težine mora biti između 0 i 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Izvor i cilj moraju biti različiti jezici."
 
@@ -4184,6 +4199,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "Interne bilješke u vezi s blokiranjem korisnika koje korisnik ne vidi."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Upiši ime postojećeg Weblate računa ili e-mail adresu."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Predloži korisničko ime za korisnika. Može kasnije promijeniti."
 
@@ -4296,6 +4314,11 @@ msgstr "Umjesto toga dodaj izraz u izvorni jezik."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Dodavanje izraza je deaktivirano u konfiguraciji komponente."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Uključi samo odobrene prijevode"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -5607,6 +5630,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5896,6 +5922,11 @@ msgstr "Sljedeće reStructuredText označavanje je suvišno: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Tekst je predugačak za pregled."
 
+#, fuzzy
+#| msgid "The text is too long to preview."
+msgid "The reStructuredText is too complex to check."
+msgstr "Tekst je predugačak za pregled."
+
 msgid "reStructuredText syntax error"
 msgstr "Greška reStructuredText sintakse"
 
@@ -6048,6 +6079,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Izvorni izraz se ne može promijeniti."
 
 msgid "Font style"
 msgstr "Stil fonta"
@@ -6372,6 +6408,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "JSON datoteka"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ZIP datoteka sadrži previše unosa."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON datoteka"
@@ -6505,6 +6549,14 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict datoteka"
+
+#, fuzzy
+#| msgid "Template context is nested too deeply."
+msgid "The value is too complex or nested too deeply"
+msgstr "Kontekst predloška je ugniježđen preduboko."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10173,6 +10225,11 @@ msgstr "HTTP zaglavlja"
 msgid "Response content"
 msgstr "Sadržaj odgovora"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Komponenta je otključana za prevođenje."
+
 msgid "Request payload"
 msgstr "Podaci zahtjeva"
 
@@ -13801,6 +13858,10 @@ msgstr ""
 "prevode."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Preuzmi prijevode kao %(format_name)s u ZIP datoteci"
 
@@ -15133,6 +15194,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Neuspjele provjere:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Neke postavke se nisu mogle uvesti: %s"
+
 msgid "Accept"
 msgstr "Prihvati"
 
@@ -15774,6 +15840,20 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate nije uspio sjediniti promjene u izvornom repozitoriju tijekom "
 "aktualiziranja repozitorija."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Počisti prevodilačke datoteke"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Još %(count)s obuhvaćeni projekt."
+msgstr[1] "Još %(count)s obuhvaćena projekta."
+msgstr[2] "Još %(count)s obuhvaćenih projekata."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18544,6 +18624,11 @@ msgid ""
 msgstr ""
 "Automatski prevodi izraze koristeći strojno prevođenje ili druge komponente."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "ZIP datoteka sadrži previše unosa."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Kontrolni zbroj mora imati točno 16 heksadecimalnih znakova."
 
@@ -18788,6 +18873,14 @@ msgstr[2] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -20249,6 +20342,10 @@ msgid "A saved search with this name already exists."
 msgstr "Korisnik s tim korisničkim imenom već postoji."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Ograniči jezike za tim %(team)s"
 
@@ -21266,6 +21363,11 @@ msgstr ""
 "Neispravna poveznica na Weblate projekt, nije moguće povezati se sa samim "
 "sobom!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -21335,6 +21437,11 @@ msgstr "Upotreba .pot datoteke kao osnovne datoteke nije podržano."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Nije bilo moguće analizirati osnovnu prevodilačku datoteku: %s"
+
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Nije bilo moguće pronaći izraz u prevodilačkoj datoteci."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22405,6 +22512,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "Aktualiziranje prijenosa izvornih izraza nije podržan u ovom formatu."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Maska datoteke ne sadrži * kao rezervirano mjesto za jezik!"
 
@@ -22923,6 +23035,14 @@ msgstr "Jedan jezik u projektu je uklonjen."
 msgid "A language in the category was removed."
 msgstr "Jedan jezik u kategoriji je uklonjen."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Uredi postavke komponente"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23048,6 +23168,12 @@ msgstr "Nemaš dozvolu za dodavanje projekata u ciljni radni prostor."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -24003,6 +24129,11 @@ msgstr "Komponenta i prioritet"
 msgid "Customer care is currently unavailable."
 msgstr "Usluga trenutačno nije dostupna."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP datoteka sadrži nevažeću stazu: {path}"
@@ -24738,6 +24869,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Nema timova."
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 msgid "Could not read stored host keys."
 msgstr "Nije bilo moguće pročitati spremljene ključeve hosta."
 
@@ -24760,6 +24894,11 @@ msgid ""
 msgstr ""
 "Ključ računala za %(host)s s digitalnim otiskom %(fingerprint)s %(keytype)s "
 "je dodan."
+
+#, fuzzy
+#| msgid "Could not determine Sphinx source directory."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Nije bilo moguće odrediti izvorni direktorij Sphinxa."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -25507,6 +25646,9 @@ msgstr "Izvor je uklonjen."
 msgid "Workspace created."
 msgstr "Radni prostor je stvoren."
 
+msgid "Workspace name"
+msgstr "Ime radnog prostora"
+
 msgid "Weblate workspaces"
 msgstr "Weblate radni prostori"
 
@@ -25522,12 +25664,22 @@ msgstr ""
 "Identifikator se ne poklapa s identifikatorom koji je označen za brisanje!"
 
 #, fuzzy
+#| msgid "Workspace name"
+msgid "Name workspace automatically"
+msgstr "Ime radnog prostora"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Ograničena komponenta"
-
-msgid "Workspace name"
-msgstr "Ime radnog prostora"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
