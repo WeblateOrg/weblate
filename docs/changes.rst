@@ -1,7 +1,7 @@
 Weblate 2026.12.2
 -----------------
 
-*Not yet released.*
+*Released on December 11th 2026.*
 
 .. rubric:: New features
 
