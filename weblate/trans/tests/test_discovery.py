@@ -1157,6 +1157,147 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
         result.meta = {"priority": 1000, "origin": None}
         return result
 
+    def test_source_preset_matches_nested_and_future_modules(self) -> None:
+        results = [
+            self.make_discovery_result(
+                file_format="properties",
+                filemask=f"modules/{module}/i18n/messages_*.properties",
+                template=f"modules/{module}/i18n/messages.properties",
+            )
+            for module in ("first", "nested/second")
+        ]
+        (preset,) = get_detected_discovery_presets_from_results(results)
+        self.assertTrue(preset.get("reusable"))
+        form = DiscoveryForm(
+            None, MagicMock(documentation_build=True), data=preset["values"]
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            root = pathlib.Path(tempdir)
+            for module in ("first", "nested/second", "deeper/nested/future"):
+                base = root / "modules" / module / "i18n/messages.properties"
+                base.parent.mkdir(parents=True)
+                base.touch()
+            first = "modules/first/i18n/messages_cs.properties"
+            (root / first).touch()
+            discovery = ComponentDiscovery.for_repository_import(
+                path=tempdir, **ComponentDiscovery.extract_kwargs(preset["values"])
+            )
+            future = "modules/deeper/nested/future/i18n/messages_*.properties"
+            first_mask = "modules/first/i18n/messages_*.properties"
+            # Unrelated paths must not consume the per-mask comparison budget.
+            with patch("weblate.trans.discovery.MAX_DISCOVERY_COMPARISONS", 4):
+                matches = discovery.matched_components
+            self.assertFalse(discovery.limit_exceeded, discovery.errors)
+            self.assertEqual(len(matches), 3)
+            self.assertEqual(matches[future]["name"], "future")
+            self.assertEqual(matches[future]["files_langs"], ())
+            self.assertEqual(matches[first_mask]["files_langs"], ((first, "cs"),))
+
+    def test_source_presets_pin_paths_when_formats_share_filename_convention(
+        self,
+    ) -> None:
+        layouts = {
+            "json": ("modules/first", "modules/nested/second"),
+            "json-nested": ("modules/third", "modules/nested/fourth"),
+        }
+        results = [
+            self.make_discovery_result(
+                file_format=file_format,
+                filemask=f"{module}/i18n/messages.*.json",
+                template=f"{module}/i18n/messages.json",
+                new_base=f"{module}/i18n/messages.json",
+            )
+            for file_format, modules in layouts.items()
+            for module in modules
+        ]
+        presets = get_detected_discovery_presets_from_results(results)
+        self.assertEqual(len(presets), 2)
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            root = pathlib.Path(tempdir)
+            for module in (*layouts["json"], *layouts["json-nested"], "modules/new"):
+                base = root / module / "i18n/messages.json"
+                base.parent.mkdir(parents=True)
+                base.touch()
+            for preset in presets:
+                self.assertFalse(preset.get("reusable"))
+                values = preset["values"]
+                form = DiscoveryForm(
+                    None, MagicMock(documentation_build=True), data=values
+                )
+                self.assertTrue(form.is_valid(), form.errors)
+                discovery = ComponentDiscovery.for_repository_import(
+                    path=tempdir, **ComponentDiscovery.extract_kwargs(values)
+                )
+                self.assertEqual(
+                    set(discovery.matched_components),
+                    {
+                        f"{module}/i18n/messages.*.json"
+                        for module in layouts[values["file_format"]]
+                    },
+                )
+                for mask, match in discovery.matched_components.items():
+                    expected_base = mask.replace(".*.json", ".json")
+                    self.assertEqual(match["base_file"], expected_base)
+                    self.assertEqual(match["new_base"], expected_base)
+
+    def test_source_preset_skips_conflicting_source_layouts(self) -> None:
+        results = [
+            self.make_discovery_result(
+                file_format="properties",
+                filemask=f"modules/{module}/i18n/messages_*.properties",
+                template=f"modules/{module}/i18n/messages.properties",
+            )
+            for module in ("first", "nested/second")
+        ]
+        conflicting = self.make_discovery_result(
+            file_format="properties",
+            filemask="modules/conflict/i18n/messages-*.properties",
+            template="modules/conflict/i18n/messages.properties",
+        )
+        ambiguous = self.make_discovery_result(
+            file_format="properties",
+            filemask="modules/conflict/i18n/messages_*.properties",
+            template="modules/conflict/i18n/messages.properties",
+        )
+        for extra in ([conflicting], [conflicting, ambiguous]):
+            with self.subTest(extra=extra):
+                (preset,) = [
+                    preset
+                    for preset in get_detected_discovery_presets_from_results(
+                        [*results, *extra]
+                    )
+                    if "source_count" in preset
+                ]
+                self.assertFalse(preset.get("reusable"))
+                self.assertEqual(
+                    preset["examples"],
+                    (
+                        "modules/first/i18n/messages.properties",
+                        "modules/nested/second/i18n/messages.properties",
+                    ),
+                )
+
+    def test_exact_source_presets_batch_long_patterns(self) -> None:
+        results = [
+            self.make_discovery_result(
+                file_format="markdown",
+                filemask=f"docs/{index:02d}-{'m' * 170}_*.md",
+                template=f"docs/{index:02d}-{'m' * 170}.md",
+            )
+            for index in range(50)
+        ]
+        presets = get_detected_discovery_presets_from_results(results)
+        self.assertGreater(len(presets), 1)
+        self.assertEqual(sum(preset.get("source_count", 0) for preset in presets), 50)
+        for preset in presets:
+            form = DiscoveryForm(
+                None, MagicMock(documentation_build=True), data=preset["values"]
+            )
+            self.assertTrue(form.is_valid(), form.errors)
+
     def test_detected_presets_deduplicate_discovery_results(self) -> None:
         first = self.make_discovery_result(
             file_format="aresource",
@@ -1543,6 +1684,7 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
                 "",
                 "",
                 "^[^.]+$",
+                "",
             ),
         )
 

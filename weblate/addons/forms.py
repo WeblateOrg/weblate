@@ -14,7 +14,7 @@ from crispy_forms.layout import Field, Layout
 from django import forms
 from django.http import QueryDict
 from django.utils.functional import cached_property
-from django.utils.translation import gettext, gettext_lazy, pgettext_lazy
+from django.utils.translation import gettext, gettext_lazy, ngettext, pgettext_lazy
 from lxml.cssselect import CSSSelector
 
 from weblate.addons.base import (
@@ -1323,8 +1323,22 @@ class DiscoveryForm(BaseAddonForm):
     def render_detected_ui_preset(
         self, preset: DetectedDiscoveryPreset, index: int
     ) -> dict[str, object]:
-        examples = self.render_detected_ui_examples(preset)
-        sample = examples[0]
+        if source_count := preset.get("source_count"):
+            sample = ngettext(
+                "%(count)s detected source file",
+                "%(count)s detected source files",
+                source_count,
+            ) % {"count": source_count}
+            examples = preset["examples"]
+            description = (
+                gettext("Also matches new source files with this layout.")
+                if preset.get("reusable")
+                else gettext("Matches the source files found during detection.")
+            )
+        else:
+            sample = self.render_detected_ui_examples(preset)[0]
+            examples = ()
+            description = ""
         values = preset["values"]
         file_format_label = self.render_preset_file_format_label(values)
         base_file_label = self.render_preset_base_file_label(values)
@@ -1336,13 +1350,13 @@ class DiscoveryForm(BaseAddonForm):
             "details": details,
             "file_format_label": file_format_label,
             "base_file_label": base_file_label,
-            "examples": (),
+            "examples": examples,
             "label": gettext("Detected: %(pattern)s [%(details)s]")
             % {
                 "pattern": sample,
                 "details": details,
             },
-            "description": "",
+            "description": description,
             "values": values,
         }
 

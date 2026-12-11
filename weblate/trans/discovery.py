@@ -6,9 +6,9 @@ from __future__ import annotations
 import contextlib
 import os
 import re
-from collections import deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
-from itertools import combinations, islice
+from itertools import chain, combinations, islice
 from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, Required, TypedDict, cast
@@ -43,10 +43,11 @@ from weblate.utils.regex import (
     compile_regex,
     regex_match,
 )
+from weblate.utils.regex_worker import TEMPLATE_LIMIT
 from weblate.utils.render import render_template
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping
     from typing import Self
 
     from translation_finder import DiscoveryResult
@@ -68,6 +69,10 @@ MAX_PRESET_GROUP_SIZE = 128
 MAX_PRESET_COMPARISONS = 8192
 MAX_DETECTED_PRESETS = 50
 MAX_PRESET_EXAMPLES = 8
+PRESET_FILE_SUFFIX = re.compile(r"[a-zA-Z0-9._*-]*")
+PRESET_PATH_SEGMENT = r"[^/*?\[\]]+"
+
+type DiscoveryResultKey = tuple[str, str, str, str, str, str]
 
 
 class DiscoveryErrorMatch(TypedDict):
@@ -128,6 +133,8 @@ class DetectedDiscoveryPresetValues(TypedDict):
 class DetectedDiscoveryPreset(TypedDict):
     examples: tuple[str, ...]
     values: DetectedDiscoveryPresetValues
+    source_count: NotRequired[int]
+    reusable: NotRequired[bool]
 
 
 @dataclass
@@ -146,13 +153,12 @@ get_detected_discovery_preset_values_key = cast(
         "new_base_template",
         "intermediate_template",
         "language_regex",
+        "filemask_template",
     ),
 )
 
 
-def get_discovery_result_key(
-    result: DiscoveryResult,
-) -> tuple[str, str, str, str, str, str]:
+def get_discovery_result_key(result: DiscoveryResult) -> DiscoveryResultKey:
     return (
         str(result.get("file_format", "")),
         str(result.get("filemask", "")),
@@ -440,6 +446,245 @@ def evenly_spaced[PresetValue](
     return [values[index * (len(values) - 1) // (limit - 1)] for index in range(limit)]
 
 
+@dataclass(frozen=True)
+class SourcePresetLayout:
+    file_format: str
+    language_regex: str
+    mask_suffix: str
+    base_suffix: str | None
+    new_base_suffix: str | None
+    intermediate_suffix: str | None
+
+    @property
+    def source_suffix(self) -> str:
+        return (
+            self.base_suffix
+            if self.base_suffix is not None
+            else self.new_base_suffix or ""
+        )
+
+    def build_preset(
+        self,
+        stems: list[str],
+        *,
+        match: str,
+        stem_template: str,
+        reusable: bool,
+    ) -> DetectedDiscoveryPreset:
+        return {
+            "examples": tuple(
+                f"{stem}{self.source_suffix}" for stem in stems[:MAX_PRESET_EXAMPLES]
+            ),
+            "source_count": len(stems),
+            "reusable": reusable,
+            "values": {
+                "match": match,
+                "file_format": self.file_format,
+                "name_template": (
+                    DISCOVERY_PRESET_COMPONENT_TEMPLATE
+                    if reusable
+                    else f'{{{{ component|slice:"-{COMPONENT_NAME_LENGTH}:" }}}}'
+                ),
+                "language_regex": self.language_regex,
+                "base_file_template": (
+                    stem_template + self.base_suffix
+                    if self.base_suffix is not None
+                    else ""
+                ),
+                "new_base_template": (
+                    stem_template + self.new_base_suffix
+                    if self.new_base_suffix is not None
+                    else ""
+                ),
+                "intermediate_template": (
+                    stem_template + self.intermediate_suffix
+                    if self.intermediate_suffix is not None
+                    else ""
+                ),
+                "filemask_template": stem_template + self.mask_suffix,
+            },
+        }
+
+
+def split_source_preset_mask(mask: str) -> tuple[str, str] | None:
+    if mask.count("*") != 1 or any(char in mask for char in "?[]"):
+        return None
+    prefix, _, suffix = mask.partition("*")
+    stem = prefix[:-1] if prefix.endswith((".", "_", "-")) else prefix
+    mask_suffix = mask[len(stem) :]
+    if (
+        not stem.rpartition("/")[2]
+        or "/" in suffix
+        or not PRESET_FILE_SUFFIX.fullmatch(mask_suffix)
+    ):
+        return None
+    return stem, mask_suffix
+
+
+def get_source_preset_layout(
+    key: DiscoveryResultKey, stem: str, mask_suffix: str
+) -> SourcePresetLayout | None:
+    file_format, _, base, new_base, intermediate, language_regex = key
+    if not (base or new_base) or file_format not in FILE_FORMATS:
+        return None
+    monolingual = FILE_FORMATS[file_format].monolingual
+    if (monolingual is True and not base) or (monolingual is False and base):
+        return None
+
+    base_suffix = base.removeprefix(stem) if base else None
+    new_base_suffix = new_base.removeprefix(stem) if new_base else None
+    intermediate_suffix = intermediate.removeprefix(stem) if intermediate else None
+    for path, suffix in (
+        (base, base_suffix),
+        (new_base, new_base_suffix),
+        (intermediate, intermediate_suffix),
+    ):
+        if suffix is not None and (
+            suffix == path
+            or (suffix and suffix[0] not in "._-")
+            or "*" in suffix
+            or not PRESET_FILE_SUFFIX.fullmatch(suffix)
+        ):
+            return None
+    return SourcePresetLayout(
+        file_format,
+        language_regex,
+        mask_suffix,
+        base_suffix,
+        new_base_suffix,
+        intermediate_suffix,
+    )
+
+
+def iter_reusable_source_presets(
+    layout: SourcePresetLayout,
+    stems: list[str],
+    covered: set[str],
+    source_tails: Counter[tuple[str, ...]],
+) -> Iterator[DetectedDiscoveryPreset]:
+    by_tail: dict[tuple[str, ...], list[str]] = defaultdict(list)
+    for stem in stems:
+        parts = tuple(stem.split("/"))
+        for index in range(1, len(parts) - 1):
+            by_tail[parts[index:]].append(stem)
+
+    for tail, members in sorted(
+        by_tail.items(), key=lambda item: (-len(item[0]), -len(item[1]), item[0])
+    ):
+        source_tail = (*tail[:-1], tail[-1] + layout.source_suffix)
+        if source_tails[source_tail] != len(members):
+            continue
+        if len({stem.count("/") for stem in members}) < 2 or not covered.isdisjoint(
+            members
+        ):
+            continue
+        literal_tail = "/" + "/".join(tail)
+        heads = [stem.removesuffix(literal_tail) for stem in members]
+        prefix = common_string_prefix(heads).rpartition("/")[0]
+        prefix = f"{prefix}/" if prefix else ""
+        escaped_tail = re.escape(literal_tail)
+        match = (
+            f"(?P<parent>{re.escape(prefix)}(?:{PRESET_PATH_SEGMENT}/)*)"
+            f"(?P<component>{PRESET_PATH_SEGMENT})(?P<tail>{escaped_tail})"
+            f"{re.escape(layout.source_suffix)}"
+        )
+        covered.update(members)
+        yield layout.build_preset(
+            members,
+            match=match,
+            stem_template="{{ parent }}{{ component }}{{ tail }}",
+            reusable=True,
+        )
+
+
+def iter_exact_source_presets(
+    layout: SourcePresetLayout, stems: Iterable[str]
+) -> Iterator[DetectedDiscoveryPreset]:
+    ending = ")" + re.escape(layout.source_suffix)
+    opening = "(?P<component>"
+    # Leave room for the anchors added to generated and editable expressions.
+    remaining = TEMPLATE_LIMIT - len(opening) - len(ending) - 2
+    members: list[str] = []
+    alternatives: list[str] = []
+    length = 0
+    for stem in stems:
+        escaped = re.escape(stem)
+        if alternatives and length + len(escaped) + 1 > remaining:
+            yield layout.build_preset(
+                members,
+                match=opening + "|".join(alternatives) + ending,
+                stem_template=DISCOVERY_PRESET_COMPONENT_TEMPLATE,
+                reusable=False,
+            )
+            members, alternatives, length = [], [], 0
+        members.append(stem)
+        alternatives.append(escaped)
+        length += len(escaped) + 1
+    if alternatives:
+        yield layout.build_preset(
+            members,
+            match=opening + "|".join(alternatives) + ending,
+            stem_template=DISCOVERY_PRESET_COMPONENT_TEMPLATE,
+            reusable=False,
+        )
+
+
+def detect_source_presets(
+    keys: list[DiscoveryResultKey], *, complete: bool
+) -> tuple[list[DetectedDiscoveryPreset], set[DiscoveryResultKey], bool]:
+    layouts: dict[SourcePresetLayout, dict[str, DiscoveryResultKey]] = defaultdict(dict)
+    schemes: dict[str, set[SourcePresetLayout | None]] = defaultdict(set)
+    source_counts = Counter(key[2] or key[3] for key in keys)
+    mask_counts = Counter(key[1] for key in keys)
+    source_tails: Counter[tuple[str, ...]] = Counter()
+    for key in keys:
+        mask, base, new_base = key[1:4]
+        if complete:
+            for source in {base, new_base} - {""}:
+                source_parts = tuple(source.rsplit("/", MAX_PRESET_SEGMENTS))
+                source_tails.update(
+                    source_parts[index:] for index in range(1, len(source_parts) - 1)
+                )
+        if (parts := split_source_preset_mask(mask)) is None:
+            continue
+        stem, mask_suffix = parts
+        layout = None
+        if (
+            source_counts[base or new_base] == 1
+            and mask_counts[mask] == 1
+            and all(len(path) <= MAX_PRESET_MASK_LENGTH for path in key[1:5])
+            and mask.count("/") < MAX_PRESET_SEGMENTS
+        ):
+            layout = get_source_preset_layout(key, stem, mask_suffix)
+        # A conflicting or unrecognized layout is still evidence about this scheme.
+        schemes[mask_suffix].add(layout)
+        if layout is not None:
+            layouts[layout][stem] = key
+
+    presets: list[DetectedDiscoveryPreset] = []
+    used: set[DiscoveryResultKey] = set()
+    for layout, results in sorted(layouts.items(), key=lambda item: -len(item[1])):
+        if len(results) < 2:
+            continue
+        stems = list(results)
+        covered: set[str] = set()
+        reusable = (
+            iter_reusable_source_presets(layout, stems, covered, source_tails)
+            if complete and len(schemes[layout.mask_suffix]) == 1
+            else ()
+        )
+        exact = iter_exact_source_presets(
+            layout, (stem for stem in stems if stem not in covered)
+        )
+        presets.extend(
+            islice(chain(reusable, exact), MAX_DETECTED_PRESETS + 1 - len(presets))
+        )
+        if len(presets) > MAX_DETECTED_PRESETS:
+            return presets[:MAX_DETECTED_PRESETS], used, True
+        used.update(results.values())
+    return presets, used, False
+
+
 def iter_preset_group_pairs(
     results: list[tuple[str, DiscoveryResult]],
 ) -> Iterator[tuple[DiscoveryResult, DiscoveryResult]]:
@@ -467,13 +712,11 @@ def iter_preset_group_pairs(
 
 
 def get_preset_pair_groups(
-    unique_results: dict[tuple[str, str, str, str, str, str], DiscoveryResult],
+    unique_results: dict[DiscoveryResultKey, DiscoveryResult],
 ) -> tuple[list[Iterator[tuple[DiscoveryResult, DiscoveryResult]]], bool]:
-    keys = sorted(unique_results)
-    truncated = len(keys) > MAX_PRESET_RESULTS
-    keys = evenly_spaced(keys, MAX_PRESET_RESULTS)
+    truncated = False
     groups: dict[tuple[object, ...], list[tuple[str, DiscoveryResult]]] = {}
-    for key in keys:
+    for key, result in unique_results.items():
         filemask = key[1]
         if len(filemask) > MAX_PRESET_MASK_LENGTH or filemask.count("*") != 1:
             truncated |= len(filemask) > MAX_PRESET_MASK_LENGTH
@@ -494,7 +737,7 @@ def get_preset_pair_groups(
                 tuple(segments[:index]),
                 tuple(segments[index + 1 :]),
             )
-            groups.setdefault(group_key, []).append((segment, unique_results[key]))
+            groups.setdefault(group_key, []).append((segment, result))
 
     pair_groups: list[Iterator[tuple[DiscoveryResult, DiscoveryResult]]] = []
     for results in groups.values():
@@ -510,14 +753,25 @@ def get_preset_pair_groups(
 
 def detect_discovery_presets_from_results(
     discovered: list[DiscoveryResult],
+    *,
+    complete: bool = True,
 ) -> DetectedDiscoveryPresets:
-    unique_results: dict[tuple[str, str, str, str, str, str], DiscoveryResult] = {}
+    unique_results: dict[DiscoveryResultKey, DiscoveryResult] = {}
     for result in discovered:
         key = get_discovery_result_key(result)
         if key[0] and key[1]:
             unique_results.setdefault(key, result)
 
-    pair_groups, truncated = get_preset_pair_groups(unique_results)
+    keys = sorted(unique_results)
+    sampled = len(keys) > MAX_PRESET_RESULTS
+    keys = evenly_spaced(keys, MAX_PRESET_RESULTS)
+    source_presets, used, source_truncated = detect_source_presets(
+        keys, complete=complete and not sampled
+    )
+    pair_groups, pair_truncated = get_preset_pair_groups(
+        {key: unique_results[key] for key in keys if key not in used}
+    )
+    truncated = sampled or source_truncated or pair_truncated
 
     candidates: dict[tuple[str, ...], dict[str, object]] = {}
     pending: deque[
@@ -540,7 +794,7 @@ def detect_discovery_presets_from_results(
         if detected := build_detected_discovery_preset(first, second):
             preset_key = get_detected_discovery_preset_values_key(detected["values"])
             if preset_key not in candidates:
-                if len(candidates) >= MAX_DETECTED_PRESETS:
+                if len(source_presets) + len(candidates) >= MAX_DETECTED_PRESETS:
                     truncated = True
                     continue
                 candidates[preset_key] = {
@@ -570,7 +824,9 @@ def detect_discovery_presets_from_results(
             ),
         )
     ]
-    return DetectedDiscoveryPresets(presets=presets, truncated=truncated)
+    return DetectedDiscoveryPresets(
+        presets=[*source_presets, *presets], truncated=truncated
+    )
 
 
 def discover_component_preset_results(
@@ -581,7 +837,9 @@ def discover_component_preset_results(
         source_language=component.source_language.code,
         hint=component.filemask,
     )
-    truncated = discovered.truncated
+    truncated = discovered.truncated or bool(
+        getattr(discovered, "sniff_limit_reasons", ())
+    )
     if not discovered:
         discovered = discover(
             component.full_path,
@@ -589,7 +847,9 @@ def discover_component_preset_results(
             eager=True,
             hint=component.filemask,
         )
-        truncated |= discovered.truncated
+        truncated |= discovered.truncated or bool(
+            getattr(discovered, "sniff_limit_reasons", ())
+        )
     return discovered, truncated
 
 
@@ -598,7 +858,9 @@ def get_component_detected_discovery_presets(
 ) -> DetectedDiscoveryPresets:
     try:
         discovered, truncated = discover_component_preset_results(component)
-        detected = detect_discovery_presets_from_results(discovered)
+        detected = detect_discovery_presets_from_results(
+            discovered, complete=not truncated
+        )
     except Exception:  # pragma: no cover - defensive fallback
         report_error(
             "Component discovery preset detection failed",
@@ -1019,7 +1281,20 @@ class ComponentDiscovery:
         if not masks:
             return {}
 
-        if len(self.repository_paths) * len(masks) > MAX_DISCOVERY_COMPARISONS:
+        masks_by_directory: dict[str, list[str]] = defaultdict(list)
+        if all(
+            mask.count("*") == 1 and "*" not in mask.rpartition("/")[0]
+            for mask in masks
+        ):
+            for mask in masks:
+                masks_by_directory[mask.rpartition("/")[0]].append(mask)
+            comparisons = sum(
+                len(masks_by_directory.get(path.rpartition("/")[0], ()))
+                for path in self.repository_paths
+            )
+        else:
+            comparisons = len(self.repository_paths) * len(masks)
+        if comparisons > MAX_DISCOVERY_COMPARISONS:
             self.limit_exceeded = True
             self.add_error(
                 gettext(
@@ -1038,7 +1313,12 @@ class ComponentDiscovery:
         timed_out_masks: set[str] = set()
 
         for path in self.repository_paths:
-            for mask, mask_match in compiled.items():
+            path_masks = (
+                masks_by_directory.get(path.rpartition("/")[0], ())
+                if masks_by_directory
+                else compiled
+            )
+            for mask in path_masks:
                 if mask in timed_out_masks:
                     continue
                 if path in exclude_paths.get(mask, set()):
@@ -1049,7 +1329,7 @@ class ComponentDiscovery:
                 ):
                     continue
                 try:
-                    matches = regex_match(mask_match, path)
+                    matches = regex_match(compiled[mask], path)
                 except TimeoutError:
                     report_error(
                         "Component discovery mask regex timed out",
