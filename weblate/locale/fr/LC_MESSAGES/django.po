@@ -45,7 +45,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:22+0000\n"
 "Last-Translator: Ldm Public <ldmpub@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/weblate/"
@@ -130,6 +130,11 @@ msgstr "Importer les choix d'identité des commits"
 
 msgid "The user data file is too large."
 msgstr "Le fichier des données utilisateur est trop gros."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Le fichier envoyé contient de trop nombreux paramètres."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -262,7 +267,9 @@ msgstr "Votre mot de passe a été modifié."
 msgid "User to add"
 msgstr "Utilisateur à ajouter"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 "Veuillez saisir un nom de compte Weblate existant ou une adresse courriel."
 
@@ -2812,6 +2819,14 @@ msgstr "Texte ajouté"
 msgid "Text expansion"
 msgstr "Expansion du texte"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "La valeur du poids doit être entre 0 et 1 : %s"
+
 msgid "The source and target have to be different languages."
 msgstr "La source et la cible doivent être des langues différentes."
 
@@ -4378,6 +4393,10 @@ msgstr ""
 "Remarques internes sur le blocage de l'utilisateur. Ces notes sont "
 "invisibles de l'utilisateur."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+"Veuillez saisir un nom de compte Weblate existant ou une adresse courriel."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 "Proposer un nom d’utilisateur pour l’utilisateur. Ce nom pourra être modifié "
@@ -4505,6 +4524,11 @@ msgstr "Ajouter plutôt la chaîne à la langue source."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "L’ajout de chaînes est désactivé dans la configuration du composant."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "N'inclure que les traductions approuvées"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -5917,6 +5941,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6217,6 +6244,11 @@ msgstr "Le balisage reStructuredText suivant est en trop : {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Le texte est trop long pour être prévisualisé."
 
+#, fuzzy
+#| msgid "The text is too long to preview."
+msgid "The reStructuredText is too complex to check."
+msgstr "Le texte est trop long pour être prévisualisé."
+
 msgid "reStructuredText syntax error"
 msgstr "erreur de syntaxe reStructuredText"
 
@@ -6376,6 +6408,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "La chaîne source ne peut pas être modifiée."
 
 msgid "Font style"
 msgstr "Style de police"
@@ -6702,6 +6739,14 @@ msgstr "Cette clé entre en conflit avec une clé hiérarchique existante."
 msgid "JSON file"
 msgstr "Fichier JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Le fichier ZIP contient trop d’entrées."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Fichier JSON WebExtension"
@@ -6841,6 +6886,15 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Fichier Stringsdict"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+"Il manque à la balise HTML {tag} une balise de fin correspondante : {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10691,6 +10745,11 @@ msgstr "En-têtes HTTP"
 msgid "Response content"
 msgstr "Contenu de la réponse"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Un composant a été déverrouillé pour traduction."
+
 msgid "Request payload"
 msgstr "Contenu de la requête"
 
@@ -14464,6 +14523,10 @@ msgstr ""
 "Les recherches enregistrées pour ce projet sont disponibles dans les filtres "
 "de recherche pour tous les traducteurs du projet."
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15834,6 +15897,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Vérifications en échec :"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Certains paramètres n'ont pas pu être importés : %s"
+
 msgid "Accept"
 msgstr "Accepter"
 
@@ -16526,6 +16594,19 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate n’a pas pu fusionner les modifications amont lors de la mise à jour "
 "du dépôt."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Nettoyer les fichiers de traduction"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s projet supplémentaire impacté."
+msgstr[1] "%(count)s projets supplémentaires impactés."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -19572,6 +19653,11 @@ msgstr ""
 "Traduit automatiquement les chaînes en utilisant des services de traduction "
 "automatique ou les traductions dans d’autres composants."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "Le fichier ZIP contient trop d’entrées."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 "La somme de contrôle doit comporter exactement 16 caractères hexadécimaux."
@@ -19874,6 +19960,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -21407,6 +21500,10 @@ msgid "A saved search with this name already exists."
 msgstr "Un utilisateur portant ce nom d’utilisateur existe déjà."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Limiter les langues pour %(team)s"
 
@@ -22512,6 +22609,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Lien incorrect vers un projet Weblate, impossible de se lier soi-même !"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -22589,6 +22691,11 @@ msgstr ""
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Impossible d’analyser le fichier de base de traduction : %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Impossible d’ajouter un nouveau fichier de traduction."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23797,6 +23904,11 @@ msgstr ""
 "Le téléversement de la mise à jour des chaînes source n'est pas supporté "
 "dans ce format."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
 "Le motif de fichier ne contient pas le symbole * à remplacer par la langue !"
@@ -24393,6 +24505,14 @@ msgstr "Une langue a été supprimée du projet."
 msgid "A language in the category was removed."
 msgstr "Une langue de la catégorie a été supprimée."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Modifier les paramètres du composant"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24534,6 +24654,12 @@ msgstr ""
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25560,6 +25686,11 @@ msgstr "Composant et priorité"
 msgid "Customer care is currently unavailable."
 msgstr "Service actuellement non disponible."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Le fichier ZIP contient un chemin d’accès non valide : {path}"
@@ -26407,6 +26538,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Aucune équipe n'est disponible."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "L'exportation Git a échoué."
+
 msgid "Could not read stored host keys."
 msgstr "Impossible de lire les clés d’hôte stockées."
 
@@ -26422,6 +26558,11 @@ msgid ""
 msgstr ""
 "Clé hôte supprimée pour %(host)s avec empreinte digitale %(fingerprint)s "
 "(%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine Sphinx source directory."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Impossible de déterminer le répertoire source de Sphinx."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -27246,6 +27387,9 @@ msgstr "La source a été retirée."
 msgid "Workspace created."
 msgstr "Espace de travail créé."
 
+msgid "Workspace name"
+msgstr "Nom de l'espace de travail"
+
 msgid "Weblate workspaces"
 msgstr "Espaces de travail Weblate"
 
@@ -27261,12 +27405,22 @@ msgstr ""
 "L’intitulé ne correspond pas à celui qui est marqué pour être supprimé !"
 
 #, fuzzy
+#| msgid "Workspace name"
+msgid "Name workspace automatically"
+msgstr "Nom de l'espace de travail"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Composant restreint"
-
-msgid "Workspace name"
-msgstr "Nom de l'espace de travail"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

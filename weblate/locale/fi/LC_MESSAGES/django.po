@@ -15,7 +15,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-11-27 02:46+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -108,6 +108,11 @@ msgstr ""
 #| msgid "Image is too big."
 msgid "The user data file is too large."
 msgstr "Kuva on liian suuri."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
 
 #, fuzzy, python-format
 #| msgid "The uploaded image was invalid."
@@ -254,7 +259,9 @@ msgstr "Salasanasi on vaihdettu."
 msgid "User to add"
 msgstr "Lisättävä käyttäjä"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Kirjoita olemassa olevan Weblate-tilin nimi tai sähköpostiosoite."
 
 msgid "Current password"
@@ -2964,6 +2971,14 @@ msgstr "Liitetty staattinen teksti"
 msgid "Text expansion"
 msgstr "Tekstin suunta"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Painoarvon on oltava välillä 0–1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Lähteen ja kohteen täytyy olla erikieliset."
 
@@ -4585,6 +4600,9 @@ msgid ""
 msgstr ""
 "Sisäisiä muistiinpanoja käyttäjän estämisestä, jotka eivät näy käyttäjälle."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Kirjoita olemassa olevan Weblate-tilin nimi tai sähköpostiosoite."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Ehdota käyttäjälle käyttäjänimeä. Se voidaan muuttaa myöhemmin."
 
@@ -4712,6 +4730,11 @@ msgstr "Lisää teksti lähdekieleen."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Ehdota käyttäjälle käyttäjätunnusta. Se voidaan muuttaa myöhemmin."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Sisällytä vain hyväksytyt käännökset"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -6137,6 +6160,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6433,6 +6459,11 @@ msgstr "Seuraava reStructuredText-merkintä on ylimääräinen: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Lähdeteksti vaatii tarkistamista."
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Lähdeteksti vaatii tarkistamista."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText syntaksivirhe"
 
@@ -6595,6 +6626,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Lähdetekstiä ei voi muokata."
 
 msgid "Font style"
 msgstr "Fonttityyli"
@@ -6928,6 +6964,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "JSON-tiedosto"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON-tiedosto"
@@ -7063,6 +7107,14 @@ msgstr ""
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict-tiedosto"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "HTML {tag} -tunnisteesta puuttuu vastaava lopputunniste: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10897,6 +10949,12 @@ msgstr "HTTP-otsikot"
 msgid "Response content"
 msgstr "Vastauksen sisältö"
 
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr ""
+"Kaikki komponentit on lukittu käännösten lähdetekstien päivityksen ajaksi!"
+
 msgid "Request payload"
 msgstr "Pyyntöhyötykuorma"
 
@@ -14724,6 +14782,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16146,6 +16208,12 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Epäonnistuneet tarkastukset:"
 
+#, fuzzy
+#| msgid "String could not be propagated to %d component."
+#| msgid_plural "String could not be propagated to %d components."
+msgid "Some suggestion checks could not be completed."
+msgstr "Merkkijonoa ei voitu siirtää tähän %d komponenttiin."
+
 msgid "Accept"
 msgstr "Hyväksy"
 
@@ -16801,6 +16869,19 @@ msgstr "Malline uusille käännöksille"
 #| "Weblate could not merge upstream changes while updating the repository."
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Weblate ei voi yhdistää muutoksia arkiston päivittämisen aikana."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Siivoa käännöstiedostot"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Selaa %(count)s projektia"
+msgstr[1] "Selaa kaikkia %(count)s projektia"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -19854,6 +19935,11 @@ msgstr ""
 "Kääntää tekstejä automaattisesti konekäännöksenä tai muita komponentteja "
 "käyttäen."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20144,6 +20230,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -21686,6 +21779,10 @@ msgstr "Jaa projekteissa"
 msgid "A saved search with this name already exists."
 msgstr "Käyttäjänimi on jo toisen käyttäjän käytössä."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage %(team)s"
 msgid "Limit languages for %(team)s"
@@ -22717,6 +22814,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Virheellinen linkki Weblate-projektiin. Projekti ei voi linkittää itseensä!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -22786,6 +22888,11 @@ msgstr ".pot-tiedoston käyttämistä kantatiedostona ei tueta."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Käännöksen kantatiedoston jäsennys epäonnistui: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Käännöstiedoston lisääminen epäonnistui."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23944,6 +24051,11 @@ msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "Lähdemerkkijonojen ulospäinlatauksen päivittämistä ei tueta tässä muodossa."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Tiedostomaski ei sisällä * kielen paikkamerkkinä!"
 
@@ -24532,6 +24644,14 @@ msgstr "Projektista poistettiin kieli."
 msgid "A language in the category was removed."
 msgstr "Luokasta poistettiin kieli."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Muokkaa komponentin asetuksia"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24681,6 +24801,12 @@ msgstr "Sinulla ei ole oikeuksia muuttaa projektin pääsynhallinta-asetuksia."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25688,6 +25814,11 @@ msgstr "Komponentti ja tärkeys"
 msgid "Customer care is currently unavailable."
 msgstr "Palvelu ei ole tällä hetkellä saatavilla."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -26466,6 +26597,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Ei saatavilla"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not get host key: %s"
 msgid "Could not read stored host keys."
@@ -26490,6 +26624,11 @@ msgid ""
 msgstr ""
 "Lisätty isäntäavain %(host)s sormenjäljellä %(fingerprint)s (%(keytype)s), "
 "varmista että se on oikein."
+
+#, fuzzy
+#| msgid "Could not create project directory: %s"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Projektin kansiota ei voitu luoda: %s"
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -27261,6 +27400,11 @@ msgid "Workspace created."
 msgstr "Komponentti luotu"
 
 #, fuzzy
+#| msgid "Resource update"
+msgid "Workspace name"
+msgstr "Resurssien päivitys"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Weblaten avaimet"
@@ -27275,14 +27419,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Etana ei vastaa poistettavaksi merkittyä!"
 
 #, fuzzy
+#| msgid "Resource update"
+msgid "Name workspace automatically"
+msgstr "Resurssien päivitys"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Rajoitettu komponentti"
-
-#, fuzzy
-#| msgid "Resource update"
-msgid "Workspace name"
-msgstr "Resurssien päivitys"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

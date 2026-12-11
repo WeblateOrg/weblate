@@ -23,7 +23,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-10 19:51+0000\n"
 "Last-Translator: hoanghuy309 <hoanghuy309@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/weblate/"
@@ -104,6 +104,11 @@ msgstr "Nhập các lựa chọn nhận dạng commit"
 
 msgid "The user data file is too large."
 msgstr "Tệp dữ liệu người dùng quá lớn."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Tệp đã tải lên chứa quá nhiều cài dặt."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -234,7 +239,9 @@ msgstr "Mật khẩu của bạn đã được cập nhật."
 msgid "User to add"
 msgstr "Người dùng cần thêm"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Vui lòng nhập tên tài khoản Weblate hoặc địa chỉ email hiện có."
 
 msgid "Current password"
@@ -2681,6 +2688,16 @@ msgstr "Văn bản được thêm vào sau"
 msgid "Text expansion"
 msgstr "Mở rộng văn bản"
 
+#, fuzzy
+#| msgid "Format must be a string of at most 128 characters."
+msgid "Ensure this value has at most 100 characters."
+msgstr "Định dạng phải là một chuỗi ký tự có độ dài tối đa 128 ký tự."
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Giá trị trọng số phải nằm trong khoảng từ 0 đến 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Nguồn và đích phải là những ngôn ngữ khác nhau."
 
@@ -4167,6 +4184,9 @@ msgstr ""
 "Các ghi chú nội bộ liên quan đến việc chặn người dùng mà người dùng không "
 "thể nhìn thấy."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Vui lòng nhập tên tài khoản Weblate hoặc địa chỉ email hiện có."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Đề xuất tên người dùng. Tên này có thể được thay đổi sau."
 
@@ -4284,6 +4304,11 @@ msgstr "Thay vào đó, thêm chuỗi vào ngôn ngữ nguồn."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Tính năng thêm chuỗi bị vô hiệu hóa trong cấu hình thành phần."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Chỉ bao gồm các bản dịch đã được phê duyệt"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -5599,6 +5624,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5882,6 +5910,11 @@ msgstr "Đánh dấu reStructuredText sau đây là phần bổ sung: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Chuỗi nguồn cần được đánh giá."
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Chuỗi nguồn cần được đánh giá."
+
 msgid "reStructuredText syntax error"
 msgstr "Lỗi cú pháp eStructuredText"
 
@@ -6030,6 +6063,11 @@ msgid ""
 msgstr ""
 "Đã vượt quá giới hạn hiển thị phông chữ: chỉ sử dụng tối đa 16.000 ký tự, 64 "
 "dòng, phông chữ 256 px và kích thước xem trước 2.048 px."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Chuỗi nguồn không thể chỉnh sửa."
 
 msgid "Font style"
 msgstr "Kiểu phông chữ"
@@ -6350,6 +6388,14 @@ msgstr "Khóa này xung đột với một khóa phân cấp hiện có."
 msgid "JSON file"
 msgstr "Tệp JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Tệp ZIP chứa quá nhiều mục."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Tệp JSON của WebExtension"
@@ -6483,6 +6529,14 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Tệp Stringsdict"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is nested too deeply."
+msgid "The value is too complex or nested too deeply"
+msgstr "Thẻ HTML {tag} được lồng quá sâu."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10140,6 +10194,11 @@ msgstr "Tiêu đề HTTP"
 msgid "Response content"
 msgstr "Nội dung phản hồi"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Một thành phần đã được mở khóa để dịch."
+
 msgid "Request payload"
 msgstr "Gói tin yêu cầu"
 
@@ -13761,6 +13820,10 @@ msgid ""
 msgstr ""
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Tải xuống bản dịch dưới dạng %(format_name)s trong tệp ZIP"
 
@@ -15070,6 +15133,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Lỗi kiểm tra:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Một số cài đặt không thể nhập: %s"
+
 msgid "Accept"
 msgstr "Chấp nhận"
 
@@ -15774,6 +15842,18 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate không thể hợp nhất các thay đổi từ kho lưu trữ gốc trong quá trình "
 "cập nhật kho lưu trữ."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Dọn dẹp các tệp bản dịch"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s dự án bị ảnh hưởng nhiều hơn."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18595,6 +18675,11 @@ msgstr ""
 "Quá trình dịch tự động đã bỏ qua một số bản dịch vì không có thành phần "
 "nguồn nào khác."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "Tệp ZIP chứa quá nhiều mục."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Mã kiểm tra phải có chính xác 16 ký tự thập lục phân."
 
@@ -18844,6 +18929,12 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 
 #, fuzzy
@@ -20309,6 +20400,10 @@ msgid "A saved search with this name already exists."
 msgstr "Đã có người dùng có tên người dùng đó."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Giới hạn ngôn ngữ cho %(team)s"
 
@@ -21318,6 +21413,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Liên kết đến dự án Weblate không hợp lệ, không thể liên kết đến chính nó!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -21384,6 +21484,11 @@ msgstr "Việc sử dụng tệp .pot làm tệp cơ sở không được hỗ t
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Không thể phân tích cú pháp tệp cơ sở dịch thuật: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Không thể thêm tệp dịch mới."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22457,6 +22562,11 @@ msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "Việc cập nhật chuỗi nguồn để tải lên không được hỗ trợ với định dạng này."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Mặt nạ tệp không chứa * làm phần giữ chỗ ngôn ngữ!"
 
@@ -22964,6 +23074,14 @@ msgstr "Một ngôn ngữ trong dự án đã bị loại bỏ."
 msgid "A language in the category was removed."
 msgstr "Một ngôn ngữ trong danh mục đã bị xóa."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Sửa cài đặt thành phần"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23096,6 +23214,12 @@ msgstr "Bạn không có quyền thêm dự án vào không gian làm việc m�
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -24056,6 +24180,11 @@ msgstr "Thành phần và độ ưu tiên"
 msgid "Customer care is currently unavailable."
 msgstr "Dịch vụ chăm sóc khách hàng hiện không có sẵn."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Tệp ZIP chứa đường dẫn không hợp lệ: {path}"
@@ -24815,6 +24944,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Không có địa chỉ SSH nào được xác thực."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Quá trình xuất Git thất bại."
+
 msgid "Could not read stored host keys."
 msgstr "Không thể đọc các khóa máy chủ đã lưu trữ."
 
@@ -24830,6 +24964,11 @@ msgid ""
 msgstr ""
 "Đã xóa khóa máy chủ cho %(host)s với dấu vân tay %(fingerprint)s "
 "(%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Không thể xác định đích SSH hiệu dụng."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -25563,6 +25702,9 @@ msgstr "Nguồn đã bị xóa."
 msgid "Workspace created."
 msgstr "Đã tạo không gian làm việc."
 
+msgid "Workspace name"
+msgstr "Tên không gian làm việc"
+
 msgid "Weblate workspaces"
 msgstr "Không gian làm việc Weblate"
 
@@ -25572,11 +25714,21 @@ msgstr "Vui lòng nhập tên không gian làm việc để xác nhận việc x
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Tên không gian làm việc không khớp với tên đã được đánh dấu để xóa!"
 
+#, fuzzy
+#| msgid "Workspace name"
+msgid "Name workspace automatically"
+msgstr "Tên không gian làm việc"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Mặc định của thành phần kế thừa"
-
-msgid "Workspace name"
-msgstr "Tên không gian làm việc"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

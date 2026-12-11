@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-11-06 05:51+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -107,6 +107,11 @@ msgstr ""
 #| msgid "The entered token is not valid."
 msgid "The user data file is too large."
 msgstr "Tiddest i tsekcmeḍ mačči d tameɣtut."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Afaylu Zip igebren tasuqilt"
 
 #, fuzzy, python-format
 #| msgid "The translation is not valid XML"
@@ -251,7 +256,7 @@ msgstr "Awal-ik uffir ibeddel."
 msgid "User to add"
 msgstr "Aseqdac ara ternuḍ"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -3004,6 +3009,12 @@ msgstr ""
 msgid "Text expansion"
 msgstr "tanila n uḍris"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
+
 msgid "The source and target have to be different languages."
 msgstr ""
 
@@ -4683,6 +4694,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
@@ -4827,6 +4841,11 @@ msgstr ""
 #| msgid "Unsupported component configuration"
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Aɣewwaṛ n usuddis ur yettwasefrak ara"
+
+#, fuzzy
+#| msgid "Add as approved translation"
+msgid "Only reviewers can change approved strings."
+msgstr "Rnu-t d tasuqilt yettwaqeblen"
 
 #, fuzzy
 #| msgid "Unsupported component configuration"
@@ -6261,6 +6280,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6648,6 +6670,11 @@ msgid "The reStructuredText is too long to check."
 msgstr "Azrir aɣbalu ibeddel"
 
 #, fuzzy
+#| msgid "Source string changed"
+msgid "The reStructuredText is too complex to check."
+msgstr "Azrir aɣbalu ibeddel"
+
+#, fuzzy
 #| msgid "reStructuredText"
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText"
@@ -6837,6 +6864,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Source string changed"
+msgid "The selected font cannot be rendered."
+msgstr "Azrir aɣbalu ibeddel"
 
 msgid "Font style"
 msgstr "Aɣanib n tsefsit"
@@ -7189,6 +7221,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "Afaylu JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Afaylu Zip igebren tasuqilt"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Afaylu WebExtension JSON"
@@ -7351,6 +7391,14 @@ msgstr ""
 #| msgid "Strings with labels"
 msgid "Stringsdict file"
 msgstr "Izriren s tebzimin"
+
+#, fuzzy
+#| msgid "Automatic component list assignment"
+msgid "The value is too complex or nested too deeply"
+msgstr "Tikci n tebdart n usuddis tawurmant"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 #, fuzzy
@@ -11309,6 +11357,11 @@ msgstr "Iqerra n HTTP"
 #| msgid "Resolved comment"
 msgid "Response content"
 msgstr "Awennit yefra"
+
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "Meṛṛa isuddisen weḥlen tura i yileqman n tsuqilt!"
 
 #, fuzzy
 #| msgid "Requested language"
@@ -15365,6 +15418,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16835,6 +16892,13 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Isenqaden yeccḍen:"
 
+#, fuzzy
+#| msgid ""
+#| "Contribution to this translation requires you to agree with a contributor "
+#| "agreement."
+msgid "Some suggestion checks could not be completed."
+msgstr "Attekki-ik deg tsuqilt-a yesra ad tqebleḍ amtawa n uttekki."
+
 msgid "Accept"
 msgstr "Qbel"
 
@@ -17495,6 +17559,19 @@ msgstr "Tineɣrufin i tsuqilin timaynutin"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate ur yezmir ara ad ismezdi ibeddilen s ufella deg uleqqem n ukufi."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Asfaḍ n yifuyla n tsuqilt"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Snirem %(count)s n usenfaṛ"
+msgstr[1] "Snirem meṛṛa %(count)s n yisenfaren"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -20695,6 +20772,11 @@ msgstr ""
 "Azegrir-a isuqqul s wudem awurman izriren n yisekkilen s useqdec n tsuqqilt "
 "tawurmant neɣ isuddisen-nniḍen."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Afaylu Zip igebren tasuqilt"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20984,6 +21066,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -22596,6 +22685,10 @@ msgstr "Isenfaṛen-nniḍen"
 msgid "A saved search with this name already exists."
 msgstr "Aseqdac s yisem-agi yella yakan."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage %(team)s"
 msgid "Limit languages for %(team)s"
@@ -23612,6 +23705,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository operation in %(component)s"
 msgid "Repository path for this component is not valid."
@@ -23678,6 +23776,11 @@ msgstr ""
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Ur izmir ara ad yesleḍ afaylu n lsas n tsuqilt: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Ur izmir ara ad yernu afaylu amaynut n tsuqilt."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -24838,6 +24941,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr ""
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
 
@@ -25462,6 +25570,14 @@ msgstr "tutlayt %s tettwakkes."
 msgid "A language in the category was removed."
 msgstr "tutlayt %s tettwakkes."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Beddel iɣewwaṛen n usuddis"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -25623,6 +25739,12 @@ msgstr "Ur tesɛiḍ ara tasiregt akken ad tbeddleḍasefrek n unekcum n usenfa�
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -26628,6 +26750,11 @@ msgstr "Adig d usmizwer"
 msgid "Customer care is currently unavailable."
 msgstr "Amezlu ulac-it akka tura."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing translations"
 msgid "ZIP file contains invalid path: {path}"
@@ -27427,6 +27554,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Ulac"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not fetch the repository: %s"
 msgid "Could not read stored host keys."
@@ -27451,6 +27581,11 @@ msgid ""
 msgstr ""
 "Tasarut n usenneftaɣ yettwarnan i %(host)s s udsil umdin %(fingerprint)s "
 "(%(keytype)s), ttwil-k senqed ma d ameɣtu."
+
+#, fuzzy
+#| msgid "Could not merge the repository."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Ur izmir ara ad isdukkel akufi."
 
 #, fuzzy, python-format
 #| msgid "Failed to parse query string: {}"
@@ -28194,6 +28329,11 @@ msgid "Workspace created."
 msgstr "Isem n usuddis"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Workspace name"
+msgstr "Isem n uskan"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Tisura n Weblate"
@@ -28209,14 +28349,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Isem n tsuqilt ur imṣada ara d tsuqilt ara tekksed!"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Name workspace automatically"
+msgstr "Isem n uskan"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Created component"
 msgid "Inherited component defaults"
 msgstr "Asuddis yettwarnan"
-
-#, fuzzy
-#| msgid "Display name"
-msgid "Workspace name"
-msgstr "Isem n uskan"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

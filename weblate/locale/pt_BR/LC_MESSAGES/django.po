@@ -37,7 +37,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-10 19:52+0000\n"
 "Last-Translator: Kaya Abe <kaya.abe@outlook.com>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/"
@@ -121,6 +121,11 @@ msgstr "Importar opções de identificação de usuário em commits"
 
 msgid "The user data file is too large."
 msgstr "O arquivo de dados do usuário é muito grande."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "O arquivo enviado contém configurações em excesso."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -251,7 +256,9 @@ msgstr "Sua senha foi alterada."
 msgid "User to add"
 msgstr "Usuário a adicionar"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Digite um nome ou endereço de e-mail de uma conta Weblate existente."
 
 msgid "Current password"
@@ -2736,6 +2743,14 @@ msgstr "Texto final acrescentado"
 msgid "Text expansion"
 msgstr "Expansão do texto"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "O valor do peso deve estar entre 0 e 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "A fonte e o destino devem ser idiomas diferentes."
 
@@ -4230,6 +4245,9 @@ msgstr ""
 "Anotações internas sobre o bloqueio do usuário que não são visíveis para o "
 "usuário."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Digite um nome ou endereço de e-mail de uma conta Weblate existente."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 "Sugira um nome de usuário para o usuário. Este pode ser alterado "
@@ -4352,6 +4370,11 @@ msgstr "Em vez disso, adicionar o texto ao idioma fonte."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "A adição de texto está desativada na configuração do componente."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Incluir apenas traduções aprovadas"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
@@ -5587,6 +5610,9 @@ msgstr "O valor Fluent não pôde ser verificado por ser muito complexo."
 msgid "the value is too complex or nested too deeply"
 msgstr "o valor é muito complexo ou está aninhado em excesso"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr "A correspondência de formato excedeu o limite de tempo."
 
@@ -5871,6 +5897,11 @@ msgstr "A seguinte marcação de reStructuredText é extra: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "O reStructuredText é muito longo para ser verificado."
 
+#, fuzzy
+#| msgid "The reStructuredText is too long to check."
+msgid "The reStructuredText is too complex to check."
+msgstr "O reStructuredText é muito longo para ser verificado."
+
 msgid "reStructuredText syntax error"
 msgstr "Erro de sintaxe reStructuredText"
 
@@ -6020,6 +6051,11 @@ msgstr ""
 "Limites de renderização de fontes excedidos: use no máximo 16.000 "
 "caracteres, 64 linhas, fontes de 256 px e dimensões de pré-visualização de "
 "2.048 px."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "O texto fonte não pode ser editado."
 
 msgid "Font style"
 msgstr "Estilo da fonte"
@@ -6327,6 +6363,14 @@ msgstr "Essa chave entra em conflito com uma chave hierárquica existente."
 msgid "JSON file"
 msgstr "Arquivo JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Arquivo ZIP contendo traduções"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Arquivo JSON WebExtension"
@@ -6460,6 +6504,14 @@ msgstr "catkeys do Haiku"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Arquivo stringsdict"
+
+#, fuzzy
+#| msgid "the value is too complex or nested too deeply"
+msgid "The value is too complex or nested too deeply"
+msgstr "o valor é muito complexo ou está aninhado em excesso"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10112,6 +10164,11 @@ msgstr "Cabeçalhos HTTP"
 
 msgid "Response content"
 msgstr "Conteúdo da resposta"
+
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "Todos os componentes estão bloqueados para atualizações na tradução!"
 
 msgid "Request payload"
 msgstr "Payload da requisição"
@@ -13803,6 +13860,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15220,6 +15281,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Verificações com falha:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Algumas configurações não puderam ser importadas: %s"
+
 msgid "Accept"
 msgstr "Aceitar"
 
@@ -15897,6 +15963,19 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "O Weblate não conseguiu mesclar as alterações do upstream ao atualizar o "
 "repositório."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Limpar arquivos de tradução"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Visualizar %(count)s projeto"
+msgstr[1] "Visualizar %(count)s projetos"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18968,6 +19047,11 @@ msgstr ""
 "Traduz automaticamente os textos usando a tradução automática ou outros "
 "componentes."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Arquivo ZIP contendo traduções"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -19255,6 +19339,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -20802,6 +20893,10 @@ msgstr "Compartilhar em projetos"
 msgid "A saved search with this name already exists."
 msgstr "Já existe um usuário com esse mesmo nome de usuário."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage %(team)s"
 msgid "Limit languages for %(team)s"
@@ -21840,6 +21935,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Link inválido para o projeto Weblate. Não se pode vinculá-lo a si próprio!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -21912,6 +22012,11 @@ msgstr "O uso de arquivo .pot como arquivo base não é suportado."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Não foi possível analisar os arquivos base de tradução: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Não foi possível adicionar novo arquivo de tradução."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23092,6 +23197,11 @@ msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "O envio de atualização de textos fonte não é suportado com este formato."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "A máscara do arquivo não contém * como um espaço reservado do idioma!"
 
@@ -23697,6 +23807,14 @@ msgstr "Um idioma no projeto foi removido."
 msgid "A language in the category was removed."
 msgstr "Um idioma da categoria foi removido."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Editar configurações do componente"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23845,6 +23963,12 @@ msgstr "Você não tem permissões para alterar o controle de acesso do projeto.
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -24845,6 +24969,11 @@ msgstr "Componente e prioridade"
 msgid "Customer care is currently unavailable."
 msgstr "O serviço não está disponível no momento."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -25616,6 +25745,11 @@ msgid "No validated SSH addresses available."
 msgstr "Não disponível"
 
 #, fuzzy
+#| msgid "Git export backend timed out."
+msgid "SSH host key scan timed out."
+msgstr "O backend de exportação do Git atingiu o tempo limite."
+
+#, fuzzy
 #| msgid "Could not get host key: %s"
 msgid "Could not read stored host keys."
 msgstr "Não foi possível obter a chave do host: %s"
@@ -25639,6 +25773,11 @@ msgid ""
 msgstr ""
 "Foi adicionada uma chave de host para o %(host)s com a identidade "
 "%(fingerprint)s (%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine Sphinx source directory."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Não foi possível determinar o diretório de fontes Sphinx."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -26440,6 +26579,11 @@ msgid "Workspace created."
 msgstr "Componente adicionado"
 
 #, fuzzy
+#| msgid "Resource update"
+msgid "Workspace name"
+msgstr "Atualização de recurso"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Chaves do Weblate"
@@ -26455,14 +26599,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "O slug não corresponde àquele marcado para exclusão!"
 
 #, fuzzy
+#| msgid "Resource update"
+msgid "Name workspace automatically"
+msgstr "Atualização de recurso"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Componente restrito"
-
-#, fuzzy
-#| msgid "Resource update"
-msgid "Workspace name"
-msgstr "Atualização de recurso"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

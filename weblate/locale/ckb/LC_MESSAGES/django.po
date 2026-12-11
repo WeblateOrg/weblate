@@ -13,7 +13,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-10-30 05:05+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -109,6 +109,11 @@ msgstr ""
 #| msgid "Project is now open for translation updates."
 msgid "The user data file is too large."
 msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەرگێڕان."
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
 
 #, fuzzy, python-format
 #| msgid "Suggested translations"
@@ -259,7 +264,7 @@ msgstr "تێپەڕەوشەکەت گۆڕدرا."
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -2999,6 +3004,12 @@ msgstr ""
 msgid "Text expansion"
 msgstr "زنجیرەکانی سەرچاوە"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
+
 msgid "The source and target have to be different languages."
 msgstr "سەرچاوە و ئامانج دەبێت زمانی جیاواز بن ."
 
@@ -4678,6 +4689,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
@@ -4818,6 +4832,11 @@ msgstr ""
 #| msgid "Information"
 msgid "Adding strings is disabled in the component configuration."
 msgstr "زانیاری"
+
+#, fuzzy
+#| msgid "Add new word"
+msgid "Only reviewers can change approved strings."
+msgstr "وشەیەکی نوێ زیادبکە"
 
 #, fuzzy
 #| msgid "Information"
@@ -6249,6 +6268,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6641,6 +6663,11 @@ msgstr "هەژمارەکەت سڕدرایەوە."
 msgid "The reStructuredText is too long to check."
 msgstr "وشەکانی سەرچاوە"
 
+#, fuzzy
+#| msgid "Source words"
+msgid "The reStructuredText is too complex to check."
+msgstr "وشەکانی سەرچاوە"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6831,6 +6858,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Source words"
+msgid "The selected font cannot be rendered."
+msgstr "وشەکانی سەرچاوە"
 
 msgid "Font style"
 msgstr ""
@@ -7190,6 +7222,14 @@ msgstr ""
 msgid "JSON file"
 msgstr ""
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr ""
@@ -7354,6 +7394,14 @@ msgstr ""
 #| msgid "Enable suggestions"
 msgid "Stringsdict file"
 msgstr "چالاکردنی پێشنیار"
+
+#, fuzzy
+#| msgid "Automatic group assignments"
+msgid "The value is too complex or nested too deeply"
+msgstr "ئەرکە خۆکارەکانی دەستە"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 #, fuzzy
@@ -11213,6 +11261,11 @@ msgstr ""
 #| msgid "Delete this account"
 msgid "Response content"
 msgstr "سڕینەوەی ئەم هەژمارە"
+
+#, fuzzy
+#| msgid "Project is now open for translation updates."
+msgid "Response content was truncated for display."
+msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەرگێڕان."
 
 #, fuzzy
 #| msgid "Translated languages"
@@ -15191,6 +15244,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Suggested translations"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16676,6 +16733,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "پڕۆژە بەڕێبراوەکان"
 
+#, fuzzy
+#| msgid "Enable suggestions"
+msgid "Some suggestion checks could not be completed."
+msgstr "چالاکردنی پێشنیار"
+
 msgid "Accept"
 msgstr ""
 
@@ -17320,6 +17382,18 @@ msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەر�
 #| msgid "Failed to change a priority!"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "فایلەکانی وەرگێڕان پاک بکەرەوە."
+
+#, fuzzy, python-format
+#| msgid "Failed to change a priority!"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+msgstr[1] "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -20498,6 +20572,11 @@ msgstr ""
 "بە ئۆتۆماتیکی زنجیرەکان وەردەگێڕێت بە بەکارهێنانی وەرگێڕانی ئامێر یان "
 "پێکهاتەکانی تر."
 
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "The backup contains too many saved searches."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20787,6 +20866,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -22446,6 +22532,10 @@ msgstr "پڕۆژە بەڕێبراوەکان"
 msgid "A saved search with this name already exists."
 msgstr "بەکارهێنەرێک بەو ناوی بەکارهێنەرەوە پێشتر هەیە."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage users"
 msgid "Limit languages for %(team)s"
@@ -23451,6 +23541,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Enable suggestions"
 msgid "Repository path for this component is not valid."
@@ -23519,6 +23614,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Failed to change a priority!"
 msgid "Could not parse translation base file: %s"
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
+#, fuzzy
+#| msgid "Failed to change a priority!"
+msgid "Could not validate the file mask against the base file."
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 #, python-brace-format
@@ -24662,6 +24762,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr ""
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
 
@@ -25272,6 +25377,14 @@ msgstr "زمان"
 msgid "A language in the category was removed."
 msgstr "زمان"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "دەستکاریکردنی ڕێکخستنەکانی پێکهاتە"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -25439,6 +25552,12 @@ msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەر�
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -26472,6 +26591,11 @@ msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 msgid "Customer care is currently unavailable."
 msgstr "بەردەست نییە"
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "Suggested translations"
 msgid "ZIP file contains invalid path: {path}"
@@ -27247,6 +27371,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "بەردەست نییە"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Failed to change a priority!"
 msgid "Could not read stored host keys."
@@ -27266,6 +27393,11 @@ msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Failed to change a priority!"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 #, fuzzy, python-format
 #| msgid "Autoaccept suggestions"
@@ -28010,6 +28142,11 @@ msgid "Workspace created."
 msgstr "دەستە بۆ تەرخانکردنی"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Workspace name"
+msgstr "زمانە وەرگێڕدراوەکان"
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Weblate workspaces"
 msgstr "کارگێڕی"
@@ -28025,14 +28162,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Name workspace automatically"
+msgstr "زمانە وەرگێڕدراوەکان"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Delete this account"
 msgid "Inherited component defaults"
 msgstr "سڕینەوەی ئەم هەژمارە"
-
-#, fuzzy
-#| msgid "Translated languages"
-msgid "Workspace name"
-msgstr "زمانە وەرگێڕدراوەکان"
 
 #, fuzzy
 #| msgid "Translation notifications"

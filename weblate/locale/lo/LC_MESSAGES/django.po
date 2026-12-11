@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: Weblate / Application\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:45+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -103,6 +103,11 @@ msgstr ""
 #| msgid "Uploaded file is too big."
 msgid "The user data file is too large."
 msgstr "ໄຟລ໌ທີ່ອັບໂຫຼດມີຂະໜາດໃຫຍ່ເກີນໄປ."
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The uploaded file contains too many saved searches."
+msgstr "ໄຟລ໌ ZIP ມີຈຳນວນລາຍການຫຼາຍເກີນໄປ."
 
 #, fuzzy, python-format
 #| msgid "The uploaded image was invalid."
@@ -241,7 +246,9 @@ msgstr "ລະຫັດຜ່ານຂອງທ່ານຖືກປ່ຽນແ
 msgid "User to add"
 msgstr "ຜູ້ໃຊ້ທີ່ຈະເພີ່ມ"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "ກະລຸນາພິມຊື່ບັນຊີ Weblate ທີ່ມີຢູ່ແລ້ວ ຫຼື ທີ່ຢູອີເມວ."
 
 msgid "Current password"
@@ -2627,6 +2634,14 @@ msgstr "ຂໍ້ຄວາມຄົງທີ່ທີ່ຕື່ມໃສ່ທ
 msgid "Text expansion"
 msgstr "ທິດທາງຂອງຕົວໜັງສື"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "ຄ່ານ້ຳໜັກຕ້ອງຢູ່ລະຫວ່າງ 0 ຫາ 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "ຕົ້ນສະບັບ ແລະ ເປົ້າໝາຍ ຕ້ອງເປັນຄົນລະພາສາກັນ."
 
@@ -4111,6 +4126,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "ໝາຍເຫດພາຍໃນກ່ຽວກັບການບລັອກຜູ້ໃຊ້ ເຊິ່ງຜູ້ໃຊ້ຈະບໍ່ສາມາດເບິ່ງເຫັນໄດ້."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "ກະລຸນາພິມຊື່ບັນຊີ Weblate ທີ່ມີຢູ່ແລ້ວ ຫຼື ທີ່ຢູອີເມວ."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "ແນະນຳຊື່ຜູ້ໃຊ້ສຳລັບຜູ້ໃຊ້. ສາມາດປ່ຽນແປງໄດ້ໃນພາຍຫຼັງ."
 
@@ -4223,6 +4241,11 @@ msgstr "ໃຫ້ເພີ່ມຂໍ້ຄວາມລົງໃນພາສາ
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "ການເພີ່ມຂໍ້ຄວາມຖືກປິດໃຊ້ງານໃນການຕັ້ງຄ່າສ່ວນປະກອບ."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "ລວມເອົາສະເພາະການແປທີ່ຖືກອະນຸມັດແລ້ວ"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -5532,6 +5555,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5810,6 +5836,11 @@ msgstr "ມີ reStructuredText markup ເກີນມາ: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "ຂໍ້ຄວາມຕົ້ນສະບັບຕ້ອງການການກວດສອບ."
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "ຂໍ້ຄວາມຕົ້ນສະບັບຕ້ອງການການກວດສອບ."
+
 msgid "reStructuredText syntax error"
 msgstr "ຂໍ້ຜິດພາດທາງໄວຍາກອນ reStructuredText"
 
@@ -5955,6 +5986,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "ຂໍ້ຄວາມຕົ້ນສະບັບບໍ່ສາມາດແກ້ໄຂໄດ້."
 
 msgid "Font style"
 msgstr "ຮູບແບບຟອນ"
@@ -6270,6 +6306,14 @@ msgstr "ຄີນີ້ຂັດແຍ່ງກັບຄີລຳດັບຊັ
 msgid "JSON file"
 msgstr "ໄຟລ໌ JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ໄຟລ໌ ZIP ມີຈຳນວນລາຍການຫຼາຍເກີນໄປ."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "ໄຟລ໌ WebExtension JSON"
@@ -6403,6 +6447,14 @@ msgstr ""
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "ໄຟລ໌ Stringsdict"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "HTML tag {tag} ຂາດ end tag ທີ່ເຂົ້າກັນ: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -9954,6 +10006,11 @@ msgstr "ສ່ວນຫົວ HTTP"
 
 msgid "Response content"
 msgstr "ເນື້ອໃນການຕອບສະໜອງ"
+
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "ສ່ວນປະກອບຖືກປົດລັອກເພື່ອໃຫ້ແປໄດ້."
 
 msgid "Request payload"
 msgstr "ຂໍ້ມູນການຮ້ອງຂໍ"
@@ -13516,6 +13573,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -14802,6 +14863,12 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "ການກວດສອບທີ່ບໍ່ຜ່ານ:"
 
+#, fuzzy
+#| msgid "String could not be propagated to %d component."
+#| msgid_plural "String could not be propagated to %d components."
+msgid "Some suggestion checks could not be completed."
+msgstr "ຂໍ້ຄວາມບໍ່ສາມາດສົ່ງຕໍ່ໄປຍັງ %d ສ່ວນປະກອບ."
+
 msgid "Accept"
 msgstr "ຍອມຮັບ"
 
@@ -15452,6 +15519,18 @@ msgstr "ແມ່ແບບສຳລັບການແປໃໝ່"
 #| "Weblate could not merge upstream changes while updating the repository."
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Weblate ບໍ່ສາມາດຮວມ (merge) ການປ່ຽນແປງຈາກຕົ້ນທາງໃນຂະນະທີ່ອັບເດດຄັງເກັບຂໍ້ມູນ."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "ລຶບລ້າງໄຟລ໌ການແປ"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "ອີກ %(count)s ໂຄງການທີ່ໄດ້ຮັບຜົນກະທົບ."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18153,6 +18232,11 @@ msgid ""
 "components were available."
 msgstr "ການແປອັດຕະໂນມັດໄດ້ຂ້າມບາງການແປ ເພາະບໍ່ມີສ່ວນປະກອບຕົ້ນສະບັບອື່ນໃຫ້ໃຊ້."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "ໄຟລ໌ ZIP ມີຈຳນວນລາຍການຫຼາຍເກີນໄປ."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Checksum ຕ້ອງມີຕົວອັກສອນເລກຖານສິບຫົກ 16 ຕົວພໍດີ."
 
@@ -18403,6 +18487,12 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 
 #, fuzzy
@@ -19818,6 +19908,10 @@ msgid "A saved search with this name already exists."
 msgstr "ມີຜູ້ໃຊ້ທີ່ໃຊ້ຊື່ນີ້ຢູ່ແລ້ວ."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "ຈຳກັດພາສາສຳລັບ %(team)s"
 
@@ -20718,6 +20812,11 @@ msgstr "ລິ້ງໄປຫາໂຄງການ Weblate ບໍ່ຖືກຕ
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr "ລິ້ງໄປຫາໂຄງການ Weblate ບໍ່ຖືກຕ້ອງ, ບໍ່ສາມາດລິ້ງຫາຕົວມັນເອງໄດ້!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -20781,6 +20880,11 @@ msgstr "ບໍ່ຮອງຮັບການໃຊ້ໄຟລ໌ .pot ເປັ
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "ບໍ່ສາມາດວິເຄາະໄຟລ໌ພື້ນຖານການແປ: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "ບໍ່ສາມາດເພີ່ມໄຟລ໌ການແປໃໝ່ໄດ້."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -21809,6 +21913,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "ຮູບແບບນີ້ບໍ່ຮອງຮັບການອັບໂຫຼດເພື່ອອັບເດດຂໍ້ຄວາມຕົ້ນສະບັບ."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "File mask ບໍ່ມີ * ເພື່ອໃຊ້ແທນບ່ອນຂອງພາສາ!"
 
@@ -22302,6 +22411,14 @@ msgstr "ພາສາໃນໂຄງການຖືກລຶບອອກແລ້
 msgid "A language in the category was removed."
 msgstr "ພາສາໃນໝວດໝູ່ຖືກລຶບອອກແລ້ວ."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "ແກ້ໄຂການຕັ້ງຄ່າສ່ວນປະກອບ"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22434,6 +22551,12 @@ msgstr "ທ່ານບໍ່ມີສິດໃນການເພີ່ມໂຄ
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -23383,6 +23506,11 @@ msgstr "ສ່ວນປະກອບ ແລະ ບຸລິມະສິດ"
 msgid "Customer care is currently unavailable."
 msgstr "ການບໍລິການລູກຄ້າບໍ່ພ້ອມໃຊ້ງານໃນຂະນະນີ້."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ໄຟລ໌ ZIP ມີທີ່ຢູ່ໄຟລ໌ (Path) ທີ່ບໍ່ຖືກຕ້ອງ: {path}"
@@ -24096,6 +24224,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "ບໍ່ມີທີ່ຢູ່ SSH ທີ່ໄດ້ຮັບການຢືນຢັນ."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "ການສົ່ງອອກ Git ຫຼົ້ມເຫຼວ."
+
 msgid "Could not read stored host keys."
 msgstr "ບໍ່ສາມາດອ່ານຄີຂອງໂຮສທີ່ເກັບໄວ້ໄດ້."
 
@@ -24109,6 +24242,11 @@ msgstr "ບໍ່ສາມາດອັບເດດຄີຂອງໂຮສທີ
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr "ລຶບຄີຂອງໂຮສສຳລັບ %(host)s ດ້ວຍລາຍນິ້ວມື %(fingerprint)s (%(keytype)s) ແລ້ວ."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "ບໍ່ສາມາດລະບຸປາຍທາງ SSH ທີ່ມີຜົນໄດ້."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -24834,6 +24972,9 @@ msgstr "ຕົ້ນທາງຖືກລຶບອອກແລ້ວ."
 msgid "Workspace created."
 msgstr "ສ້າງພື້ນທີ່ເຮັດວຽກແລ້ວ."
 
+msgid "Workspace name"
+msgstr "ຊື່ພື້ນທີ່ເຮັດວຽກ"
+
 msgid "Weblate workspaces"
 msgstr "ພື້ນທີ່ເຮັດວຽກຂອງ Weblate"
 
@@ -24843,11 +24984,21 @@ msgstr "ກະລຸນາພິມຊື່ພື້ນທີ່ເຮັດວ
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "ຊື່ພື້ນທີ່ເຮັດວຽກບໍ່ກົງກັບຊື່ທີ່ຖືກໝາຍໄວ້ເພື່ອລຶບອອກ!"
 
+#, fuzzy
+#| msgid "Workspace name"
+msgid "Name workspace automatically"
+msgstr "ຊື່ພື້ນທີ່ເຮັດວຽກ"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "ຄ່າເລີ່ມຕົ້ນຂອງສ່ວນປະກອບທີ່ສືບທອດມາ"
-
-msgid "Workspace name"
-msgstr "ຊື່ພື້ນທີ່ເຮັດວຽກ"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

@@ -23,7 +23,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:42+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -105,6 +105,11 @@ msgstr "นำเข้าตัวเลือกตัวตนสำหรั
 
 msgid "The user data file is too large."
 msgstr "ไฟล์ข้อมูลผู้ใช้ใหญ่เกินไป"
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "ไฟล์ที่อัปโหลดมีการตั้งค่ามากเกินไป"
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -230,7 +235,9 @@ msgstr "รหัสผ่านของคุณถูกเปลี่ยน
 msgid "User to add"
 msgstr "ผู้ใช้ที่จะเพิ่ม"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "โปรดพิมพ์ชื่อบัญชี Weblate หรือที่อยู่อีเมลที่มีอยู่"
 
 msgid "Current password"
@@ -2517,6 +2524,14 @@ msgstr "ข้อความที่เติมต่อท้าย"
 msgid "Text expansion"
 msgstr "การขยายตัวของข้อความ"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "ค่าน้ำหนักต้องอยู่ระหว่าง 0 ถึง 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "ภาษาต้นทางและเป้าหมายต้องเป็นคนละภาษากัน"
 
@@ -3940,6 +3955,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "บันทึกภายในเกี่ยวกับการบล็อกผู้ใช้ ซึ่งผู้ใช้จะมองไม่เห็น"
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "โปรดพิมพ์ชื่อบัญชี Weblate หรือที่อยู่อีเมลที่มีอยู่"
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "แนะนำชื่อผู้ใช้ให้ผู้ใช้ สามารถเปลี่ยนได้ในภายหลัง"
 
@@ -4050,6 +4068,11 @@ msgstr "เพิ่มข้อความลงในภาษาต้นท
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "การเพิ่มข้อความถูกปิดใช้งานในการกำหนดค่าส่วนประกอบ"
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Only reviewers can change approved strings."
+msgstr "การดูแลระบบ"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "การแก้ไขข้อความถูกปิดใช้งานในการกำหนดค่าส่วนประกอบ"
@@ -5234,6 +5257,9 @@ msgstr "ไม่สามารถตรวจสอบค่า Fluent ได�
 msgid "the value is too complex or nested too deeply"
 msgstr "ค่าซับซ้อนเกินไปหรือซ้อนกันลึกเกินไป"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr "การจับคู่รูปแบบเกินเวลาที่กำหนดไว้"
 
@@ -5508,6 +5534,11 @@ msgstr "มาร์กอัป reStructuredText ต่อไปนี้เป
 msgid "The reStructuredText is too long to check."
 msgstr "reStructuredText ยาวเกินกว่าจะตรวจสอบได้"
 
+#, fuzzy
+#| msgid "The reStructuredText is too long to check."
+msgid "The reStructuredText is too complex to check."
+msgstr "reStructuredText ยาวเกินกว่าจะตรวจสอบได้"
+
 msgid "reStructuredText syntax error"
 msgstr "ข้อผิดพลาดทางไวยากรณ์ reStructuredText"
 
@@ -5651,6 +5682,11 @@ msgid ""
 msgstr ""
 "เกินขีดจำกัดการแสดงผลแบบอักษร: ใช้ได้ไม่เกิน 16,000 ตัวอักษร 64 บรรทัด แบบอักษรขนาด 256 "
 "px และขนาดแสดงตัวอย่าง 2,048 px"
+
+#, fuzzy
+#| msgid "Search"
+msgid "The selected font cannot be rendered."
+msgstr "ค้นหา"
 
 msgid "Font style"
 msgstr "ลักษณะแบบอักษร"
@@ -5946,6 +5982,14 @@ msgstr "คีย์นี้ขัดแย้งกับคีย์ลำด
 msgid "JSON file"
 msgstr "ไฟล์ JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "การดูแลระบบ"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "ไฟล์ WebExtension JSON"
@@ -6079,6 +6123,14 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "ไฟล์ Stringsdict"
+
+#, fuzzy
+#| msgid "the value is too complex or nested too deeply"
+msgid "The value is too complex or nested too deeply"
+msgstr "ค่าซับซ้อนเกินไปหรือซ้อนกันลึกเกินไป"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -9705,6 +9757,11 @@ msgstr ""
 #| msgid "Resolve comment"
 msgid "Response content"
 msgstr "แก้ปัญหาจากข้อคิดเห็น"
+
+#, fuzzy
+#| msgid "Lock component, preventing translations"
+msgid "Response content was truncated for display."
+msgstr "ล็อกคอมโพเนนต์และป้องกันไม่ให้มีการแปล"
 
 #, fuzzy
 #| msgid "Requested language"
@@ -13608,6 +13665,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translation files as ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15091,6 +15152,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "การตรวจสอบความผิดพลาด:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "การตั้งค่าบางอย่างไม่สามารถนำเข้าได้: %s"
+
 msgid "Accept"
 msgstr "ตกลง"
 
@@ -15727,6 +15793,18 @@ msgstr "การดูแลระบบ"
 #| msgid "Allow changes to the local repository"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "อนุญาตการเปลี่ยนแปลงไปยังคลังเก็บภายใน"
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "ล้างไฟล์คำแปล"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "เรียกดู %(count)s โครงการ"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18884,6 +18962,11 @@ msgid ""
 "components were available."
 msgstr "แปลข้อความโดยอัตโนมัติด้วยระบบแปลภาษาหรือจากคอมโพเนนต์อื่น"
 
+#, fuzzy
+#| msgid "Administration"
+msgid "The backup contains too many saved searches."
+msgstr "การดูแลระบบ"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -19173,6 +19256,12 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 
 #, fuzzy
@@ -20830,6 +20919,10 @@ msgstr "โครงการที่เฝ้าดู"
 msgid "A saved search with this name already exists."
 msgstr "มีผู้ใช้ที่ใช้ชื่อผู้ใช้นั้นอยู่แล้ว"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage teams"
 msgid "Limit languages for %(team)s"
@@ -21819,6 +21912,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Versions"
 msgid "Repository path for this component is not valid."
@@ -21888,6 +21986,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Administration"
 msgid "Could not parse translation base file: %s"
+msgstr "การดูแลระบบ"
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Could not validate the file mask against the base file."
 msgstr "การดูแลระบบ"
 
 #, python-brace-format
@@ -23031,6 +23134,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr ""
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
 
@@ -23640,6 +23748,14 @@ msgstr "ภาษา"
 msgid "A language in the category was removed."
 msgstr "ภาษา"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "แก้ไขการตั้งค่าส่วนประกอบ"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23806,6 +23922,12 @@ msgstr "คุณไม่มีสิทธิอนุญาตในการ
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -24831,6 +24953,11 @@ msgstr "ตำแหน่งและระดับความสำคัญ
 msgid "Customer care is currently unavailable."
 msgstr "การดูแลระบบ"
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "Administration"
 msgid "ZIP file contains invalid path: {path}"
@@ -25617,6 +25744,11 @@ msgid "No validated SSH addresses available."
 msgstr "ไม่พร้อมใช้งาน"
 
 #, fuzzy
+#| msgid "Git export backend timed out."
+msgid "SSH host key scan timed out."
+msgstr "Git export backend หมดเวลา"
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Could not read stored host keys."
 msgstr "การดูแลระบบ"
@@ -25635,6 +25767,11 @@ msgstr "การดูแลระบบ"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "การดูแลระบบ"
 
 #, fuzzy, python-format
 #| msgid "Failed to parse TMX file!"
@@ -26370,6 +26507,11 @@ msgid "Workspace created."
 msgstr "ชื่อคอมโพเนนต์"
 
 #, fuzzy
+#| msgid "Language"
+msgid "Workspace name"
+msgstr "ภาษา"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "คีย์ Weblate"
@@ -26385,14 +26527,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "การดูแลระบบ"
 
 #, fuzzy
+#| msgid "Language"
+msgid "Name workspace automatically"
+msgstr "ภาษา"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Delete"
 msgid "Inherited component defaults"
 msgstr "ลบ"
-
-#, fuzzy
-#| msgid "Language"
-msgid "Workspace name"
-msgstr "ภาษา"
 
 #, fuzzy
 #| msgid "Translation notifications"

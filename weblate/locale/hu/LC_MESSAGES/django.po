@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:44+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -102,6 +102,11 @@ msgstr "A commit-azonosítók importálása"
 
 msgid "The user data file is too large."
 msgstr "A felhasználói adatfájl túl nagy."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Fordításokat tartalmazó ZIP-fájl"
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -233,7 +238,9 @@ msgstr "A jelszava megváltozott."
 msgid "User to add"
 msgstr "Hozzáadandó felhasználó"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Írjon be egy meglévő Weblate-fiók nevet vagy e-mail-címet."
 
 msgid "Current password"
@@ -2879,6 +2886,14 @@ msgstr "Mögé fűzött statikus szöveg"
 msgid "Text expansion"
 msgstr "Írásirány"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "A súly értékének 0 és 1 között kell lennie: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "A forrásnak és a célnak különböző nyelveknek kell lenniük."
 
@@ -4506,6 +4521,9 @@ msgstr ""
 "A felhasználó tiltásával kapcsolatos belső megjegyzések, amelyek nem "
 "láthatók a felhasználó számára."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Írjon be egy meglévő Weblate-fiók nevet vagy e-mail-címet."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Felhasználónév ajánlása a felhasználónak. Később megváltoztatható."
 
@@ -4633,6 +4651,11 @@ msgstr "Inkább adja hozzá a szöveget a forrásnyelvhez."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "A szövegek hozzáadása le van tiltva az összetevő beállításaiban."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Csak jóváhagyott fordítások bevétele"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -6064,6 +6087,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6380,6 +6406,11 @@ msgstr "A következő reStructuredText jelölések feleslegesek: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "A forrásszöveg felülvizsgálatot igényel."
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "A forrásszöveg felülvizsgálatot igényel."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText szintaxis hiba"
 
@@ -6543,6 +6574,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "A forrásszöveg nem szerkeszthető."
 
 msgid "Font style"
 msgstr "Betűstílus"
@@ -6872,6 +6908,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "JSON-fájl"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Fordításokat tartalmazó ZIP-fájl"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON-fájl"
@@ -7007,6 +7051,14 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict-fájl"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "A HTML {tag} címkéből hiányzik az illeszkedő záró címke: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10839,6 +10891,11 @@ msgstr "HTTP fejlécek"
 
 msgid "Response content"
 msgstr "Válasz tartalma"
+
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "Az összes összetevő most zárolva van a fordítási frissítésekhez!"
 
 msgid "Request payload"
 msgstr "Kérés tartalma"
@@ -14682,6 +14739,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16111,6 +16172,12 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Sikertelen ellenőrzések:"
 
+#, fuzzy
+#| msgid "String could not be propagated to %d component."
+#| msgid_plural "String could not be propagated to %d components."
+msgid "Some suggestion checks could not be completed."
+msgstr "A szöveget nem sikerült terjeszteni %d összetevőbe."
+
 msgid "Accept"
 msgstr "Elfogadás"
 
@@ -16778,6 +16845,19 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "A Weblate nem tudta beolvasztani a távoli változtatásokat a tároló "
 "frissítése közben."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Fordítási fájlok tisztítása"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s projekt böngészése"
+msgstr[1] "Az összes projekt (%(count)s) böngészése"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -19838,6 +19918,11 @@ msgstr ""
 "Automatikusan lefordítja a szövegeket gépi fordítással vagy más összetevők "
 "alapján."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Fordításokat tartalmazó ZIP-fájl"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20128,6 +20213,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -21693,6 +21785,10 @@ msgstr "Megosztás más projektekben"
 msgid "A saved search with this name already exists."
 msgstr "Egy felhasználó ezzel a felhasználónévvel már létezik."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage %(team)s"
 msgid "Limit languages for %(team)s"
@@ -22738,6 +22834,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr "Érvénytelen Weblate projekt hivatkozás, nem hivatkozhat önmagára!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -22810,6 +22911,11 @@ msgstr "Egy .pot fájl használata alapfájlként nem támogatott."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Nem sikerült feldolgozni a fordítási alapfájlt: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Nem sikerült új fordítási fájlt hozzáadni."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23999,6 +24105,11 @@ msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "A forrásszövegek frissítési feltöltése nem támogatott ezzel a formátummal."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "A fájlmaszk nem tartalmaz * karaktert nyelvi helykitöltőként!"
 
@@ -24587,6 +24698,14 @@ msgstr "A projektben lévő egyik nyelv el lett távolítva."
 msgid "A language in the category was removed."
 msgstr "A kategóriában lévő egyik nyelv el lett távolítva."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Összetevő-beállítások szerkesztése"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24738,6 +24857,12 @@ msgstr ""
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25732,6 +25857,11 @@ msgstr "Összetevő és prioritás"
 msgid "Customer care is currently unavailable."
 msgstr "A szolgáltatás jelenleg nem érhető el."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -26521,6 +26651,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Nem érhető el"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not get host key: %s"
 msgid "Could not read stored host keys."
@@ -26545,6 +26678,11 @@ msgid ""
 msgstr ""
 "A(z) %(host)s kiszolgálóhoz tartozó kulcs %(fingerprint)s ujjlenyomattal "
 "(%(keytype)s) hozzáadva – ellenőrizze, hogy helyes-e."
+
+#, fuzzy
+#| msgid "Could not merge the repository."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Nem sikerült beolvasztani a tárolót."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -27317,6 +27455,11 @@ msgid "Workspace created."
 msgstr "Összetevő létrehozva"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Workspace name"
+msgstr "Megjelenített név"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Weblate kulcsok"
@@ -27332,14 +27475,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "A keresőbarát URL nem egyezik a törlésre megjelölttel!"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Name workspace automatically"
+msgstr "Megjelenített név"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Korlátozott összetevő"
-
-#, fuzzy
-#| msgid "Display name"
-msgid "Workspace name"
-msgstr "Megjelenített név"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

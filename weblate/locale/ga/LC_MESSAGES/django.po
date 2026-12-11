@@ -14,7 +14,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:45+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -24,8 +24,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=5; plural=n==1 ? 0 : n==2 ? 1 : (n>2 && n<7) ? 2 :(n>"
-"6 && n<11) ? 3 : 4;\n"
+"Plural-Forms: nplurals=5; plural=n==1 ? 0 : n==2 ? 1 : (n>2 && n<7) ? 2 :"
+"(n>6 && n<11) ? 3 : 4;\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgctxt "No known user"
@@ -103,6 +103,11 @@ msgstr "Iompórtáil roghanna aitheantais tiomantais"
 
 msgid "The user data file is too large."
 msgstr "Tá an comhad sonraí úsáideora ró-mhór."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Tá an iomarca socruithe sa chomhad uaslódáilte."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -234,7 +239,9 @@ msgstr "Athraíodh do phasfhocal."
 msgid "User to add"
 msgstr "Úsáideoir le cur leis"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 "Clóscríobh isteach ainm chuntais Weblate reatha nó seoladh ríomhphoist."
 
@@ -2777,6 +2784,18 @@ msgstr "Téacs i gceangal"
 msgid "Text expansion"
 msgstr "Leathnú téacs"
 
+#, fuzzy
+#| msgid "Format must be a string of at most 128 characters."
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+"Caithfidh an fhormáid a bheith ina teaghrán nach bhfuil níos mó ná 128 "
+"carachtar ann."
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Caithfidh an luach meáchain a bheith idir 0 agus 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Caithfidh gur teangacha éagsúla an fhoinse agus an sprioc."
 
@@ -4275,6 +4294,10 @@ msgstr ""
 "Nótaí inmheánacha maidir le bac a chur ar an úsáideoir nach bhfuil le "
 "feiceáil ag an úsáideoir."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+"Clóscríobh isteach ainm chuntais Weblate reatha nó seoladh ríomhphoist."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Mol ainm úsáideora don úsáideoir. Is féidir é a athrú níos déanaí."
 
@@ -4393,6 +4416,11 @@ msgstr "Cuir an teaghrán leis an teanga foinse ina ionad sin."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Tá teaghráin curtha leis díchumasaithe i gcumraíocht an chomhpháirte."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Áirigh aistriúcháin cheadaithe amháin"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
@@ -5670,6 +5698,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr "tá an luach róchasta nó neadaithe ró-dhomhain"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr "Sháraigh meaitseáil formáide a teorainn ama."
 
@@ -5959,6 +5990,11 @@ msgstr "Tá an marcáil reStructuredText seo a leanas breise: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Tá an téacs ró-fhada le réamhamharc a fháil air."
 
+#, fuzzy
+#| msgid "The text is too long to preview."
+msgid "The reStructuredText is too complex to check."
+msgstr "Tá an téacs ró-fhada le réamhamharc a fháil air."
+
 msgid "reStructuredText syntax error"
 msgstr "Earráid chomhréire reStructuredText"
 
@@ -6107,6 +6143,11 @@ msgid ""
 msgstr ""
 "Sáraíodh teorainneacha rindreála cló: ná húsáid níos mó ná 16,000 carachtar, "
 "64 líne, clónna 256 px, agus toisí réamhamhairc 2,048 px."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Ní féidir an teaghrán foinse a chur in eagar."
 
 msgid "Font style"
 msgstr "Stíl cló"
@@ -6424,6 +6465,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "comhad JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Tá an iomarca iontrálacha sa chomhad ZIP."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Comhad JSON WebExtension"
@@ -6557,6 +6606,14 @@ msgstr "Eochracha cait Haiku"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict comhad"
+
+#, fuzzy
+#| msgid "the value is too complex or nested too deeply"
+msgid "The value is too complex or nested too deeply"
+msgstr "tá an luach róchasta nó neadaithe ró-dhomhain"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10367,6 +10424,11 @@ msgstr "Ceanntásca HTTP"
 msgid "Response content"
 msgstr "Ábhar an fhreagra"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Díghlasáladh comhpháirt le haghaidh aistriúcháin."
+
 msgid "Request payload"
 msgstr "Iarr ualach"
 
@@ -14059,6 +14121,10 @@ msgstr ""
 "gach duine atá ag déanamh aistriúcháin air."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Íoslódáil aistriúcháin mar %(format_name)s i gcomhad ZIP"
 
@@ -15383,6 +15449,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Seiceálacha ag teip:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Níorbh fhéidir roinnt socruithe a allmhairiú: %s"
+
 msgid "Accept"
 msgstr "Glac"
 
@@ -16131,6 +16202,22 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Níorbh fhéidir le Weblate athruithe ón bhfoinse a chomhtháthú ina stór "
 "áitiúil."
+
+#, fuzzy
+#| msgid "Conflicting translation files"
+msgid "Conflicting files"
+msgstr "Comhaid aistriúcháin contrártha"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s tionscadal eile buailte."
+msgstr[1] "%(count)s tionscadal eile atá buailte."
+msgstr[2] "%(count)s tionscadal eile atá buailte."
+msgstr[3] "%(count)s tionscadal eile atá buailte."
+msgstr[4] "%(count)s tionscadal eile atá buailte."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -19014,6 +19101,11 @@ msgstr ""
 "Níor úsáideadh aistriúchán uathoibríoch chun roinnt aistriúcháin a "
 "sheachaint mar nach raibh aon chomhpháirteanna foinse eile ar fáil."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "Tá an iomarca iontrálacha sa chomhad ZIP."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 "Caithfidh an tsuim seiceála a bheith 16 charachtar heicsidheachúlach go "
@@ -19300,6 +19392,25 @@ msgstr[4] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+"Fágadh %d teaghrán gan athrú toisc go mbeadh an téacs eagraithe rófhada."
+msgstr[1] ""
+"Fágadh %d theaghrán gan athrú toisc go mbeadh an téacs eagraithe rófhada."
+msgstr[2] ""
+"Fágadh %d theaghrán gan athrú toisc go mbeadh an téacs eagraithe rófhada."
+msgstr[3] ""
+"Fágadh %d teaghrán gan athrú toisc go mbeadh an téacs eagraithe rófhada."
+msgstr[4] ""
+"Fágadh %d teaghrán gan athrú toisc go mbeadh an téacs eagraithe rófhada."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "%d string was left unchanged because the edited text would be too long."
+#| msgid_plural ""
+#| "%d strings were left unchanged because the edited text would be too long."
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 "Fágadh %d teaghrán gan athrú toisc go mbeadh an téacs eagraithe rófhada."
 msgstr[1] ""
@@ -20789,6 +20900,10 @@ msgid "A saved search with this name already exists."
 msgstr "Tá cuardach sábháilte leis an ainm seo ann cheana."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Teorainn teangacha do %(team)s"
 
@@ -21892,6 +22007,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Nasc neamhbhailí le tionscadal Weblate, ní féidir é a nascadh leis féin!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -21967,6 +22087,11 @@ msgstr "Ní thacaítear le comhad .pot a úsáid mar bhunchomhad."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Níorbh fhéidir bunchomhad an aistriúcháin a pharsáil: %s"
+
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Níorbh fhéidir an teaghrán a aimsiú sa chomhad aistriúcháin."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23078,6 +23203,11 @@ msgstr ""
 "Ní thacaítear le huaslódáil teaghráin foinse nuashonraithe leis an bhformáid "
 "seo."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Níl * mar choinneálaí teanga san áireamh i masc comhaid!"
 
@@ -23636,6 +23766,14 @@ msgstr "Baineadh teanga sa tionscadal."
 msgid "A language in the category was removed."
 msgstr "Baineadh teanga sa chatagóir."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Cuir socruithe comhpháirte in eagar"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23768,6 +23906,12 @@ msgid ""
 msgstr ""
 "Ní faighteoir SMTP bailí é iontráil %(index)d in ADMINS. Úsáid seoladh "
 "ríomhphoist simplí nó cuir an t-ainm taispeána idir comharthaí athfhriotail."
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
 
 msgid "Borg completed with warnings without any output."
 msgstr "Chríochnaigh Borg le rabhaidh gan aon aschur."
@@ -24729,6 +24873,11 @@ msgstr "Comhpháirt agus tosaíocht"
 msgid "Customer care is currently unavailable."
 msgstr "Níl cúram custaiméirí ar fáil faoi láthair."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Tá cosán neamhbhailí sa chomhad ZIP: {path}"
@@ -25464,6 +25613,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Níl aon seoltaí SSH bailíochtaithe ar fáil."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Theip ar easpórtáil Git."
+
 msgid "Could not read stored host keys."
 msgstr "Níorbh fhéidir eochracha óstach stóráilte a léamh."
 
@@ -25479,6 +25633,11 @@ msgid ""
 msgstr ""
 "Baineadh eochair óstach do %(host)s le méarloirg %(fingerprint)s "
 "(%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Níorbh fhéidir an ceann scríbe SSH éifeachtach a chinneadh."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -26191,6 +26350,9 @@ msgstr "Tá an fhoinse bainte."
 msgid "Workspace created."
 msgstr "Spás oibre cruthaithe."
 
+msgid "Workspace name"
+msgstr "Ainm an spáis oibre"
+
 msgid "Weblate workspaces"
 msgstr "Spásanna oibre Weblate"
 
@@ -26202,11 +26364,21 @@ msgstr ""
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Ní hionann ainm an spáis oibre agus an ceann atá marcáilte le baint!"
 
+#, fuzzy
+#| msgid "CSV format (detected automatically)"
+msgid "Name workspace automatically"
+msgstr "Formáid CSV (braite go huathoibríoch)"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Réamhshocruithe comhpháirte oidhreachta"
-
-msgid "Workspace name"
-msgstr "Ainm an spáis oibre"
 
 msgid "Translation propagation scope"
 msgstr "Scóip scaipthe an aistriúcháin"
