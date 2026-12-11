@@ -36,13 +36,13 @@ class WorkspaceDeleteForm(forms.Form):
 
     def __init__(self, workspace: Workspace, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.workspace = workspace
+        self.workspace_label = workspace.get_display_name()
         self.helper = FormHelper(self)
         self.helper.layout = Layout(
             ContextDiv(
                 template="workspaces/delete-workspace.html",
                 css_class="form-group",
-                context={"object": workspace},
+                context={"workspace_label": self.workspace_label},
             ),
             Field("confirm"),
         )
@@ -50,7 +50,7 @@ class WorkspaceDeleteForm(forms.Form):
 
     def clean_confirm(self) -> str:
         confirm = self.cleaned_data["confirm"]
-        if confirm != str(self.workspace):
+        if confirm != self.workspace_label:
             raise ValidationError(
                 gettext("The workspace name does not match the one marked for removal!")
             )

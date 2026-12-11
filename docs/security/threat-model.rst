@@ -840,8 +840,8 @@ Security properties Weblate provides
        the workspace enforces it. Superusers and bot accounts are exempt.
        Workspace permissions and billing access are independent of project
        access. Project-derived workspace labels use the current name of a
-       sole Public project. Stored history and notifications use the explicit
-       or billing customer name, or the workspace UUID.
+       sole Public project. Project moves and team audit records identify
+       workspaces by UUID. Notifications use the stored workspace name or UUID.
        Workspace :ref:`translation propagation <workspace-propagation-scope>`
        checks destination edit permissions and requires destination review
        permission and enabled reviews to propagate an approved state. Otherwise,

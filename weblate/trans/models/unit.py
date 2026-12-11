@@ -335,7 +335,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             ),
             models.Prefetch(
                 "translation__component__project__workspace",
-                queryset=Workspace.objects.defer_huge(),
+                queryset=Workspace.objects.defer_huge().with_display_names(),
             ),
             "translation__component__source_language",
             "translation__component__category__project__workspace",

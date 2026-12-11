@@ -830,6 +830,7 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
     flags: bool = True,
     only_names: bool = False,
     resolve_workspace: bool = False,
+    project: Project | None = None,
 ) -> Generator[str | tuple[str, str]]:
     def with_url(
         name: Model | int | str, url: str | None = None
@@ -843,7 +844,11 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
         return url, name
 
     def workspace_name(workspace: Workspace) -> str:
-        return workspace.get_display_name() if resolve_workspace else str(workspace)
+        return (
+            workspace.get_display_name()
+            if resolve_workspace
+            else workspace.stored_label
+        )
 
     parent_breadcrumbs = partial(
         get_breadcrumbs,
@@ -860,7 +865,9 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
         yield with_url(path_object.language)
     elif isinstance(path_object, Component):
         if path_object.category:
-            yield from parent_breadcrumbs(path_object.category)
+            yield from parent_breadcrumbs(
+                path_object.category, project=path_object.project
+            )
         else:
             yield from parent_breadcrumbs(path_object.project)
         name = path_object.name
@@ -868,10 +875,11 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
             name = format_html("{}{}", name, get_glossary_badge(path_object))
         yield with_url(name)
     elif isinstance(path_object, Category):
+        project = project if project is not None else path_object.project
         if path_object.category:
-            yield from parent_breadcrumbs(path_object.category)
+            yield from parent_breadcrumbs(path_object.category, project=project)
         else:
-            yield from parent_breadcrumbs(path_object.project)
+            yield from parent_breadcrumbs(project)
         yield with_url(path_object.name)
     elif isinstance(path_object, Project):
         workspace = path_object.workspace
@@ -890,10 +898,13 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
         yield from parent_breadcrumbs(path_object.project)
         yield with_url(path_object.language)
     elif isinstance(path_object, CategoryLanguage):
+        project = path_object.category.project
         if path_object.category.category:
-            yield from parent_breadcrumbs(path_object.category.category)
+            yield from parent_breadcrumbs(
+                path_object.category.category, project=project
+            )
         else:
-            yield from parent_breadcrumbs(path_object.category.project)
+            yield from parent_breadcrumbs(project)
         yield (
             path_object.category.get_absolute_url(),
             path_object.category.name,

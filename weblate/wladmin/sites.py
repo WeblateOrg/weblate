@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin import AdminSite, sites
+from django.contrib.admin.views.autocomplete import AutocompleteJsonView
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponseBase, HttpResponseRedirect
@@ -20,6 +21,15 @@ from django.views.decorators.cache import never_cache
 
 if TYPE_CHECKING:
     from weblate.auth.models import AuthenticatedHttpRequest
+
+
+class WeblateAutocompleteJsonView(AutocompleteJsonView):
+    def serialize_result(self, obj, to_field_name: str):
+        from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+        if isinstance(obj, Workspace):
+            return {"id": str(getattr(obj, to_field_name)), "text": obj.display_name}
+        return super().serialize_result(obj, to_field_name)
 
 
 class WeblateAdminSite(AdminSite):
@@ -49,6 +59,9 @@ class WeblateAdminSite(AdminSite):
 
         # Django's wrapper checks staff permission and CSRF before this view.
         return super().admin_view(verified_view, cacheable=cacheable)
+
+    def autocomplete_view(self, request):
+        return WeblateAutocompleteJsonView.as_view(admin_site=self)(request)
 
     @property
     def login_form(self):  # type: ignore[override]

@@ -698,7 +698,10 @@ class BillingTest(BaseTestCase):
         self.assertIsNone(other.libre_cleanup_empty_since)
 
     def test_view_billing(self) -> None:
-        self.add_project()
+        project = Project.objects.create(
+            name="Public billing project", slug="public-billing"
+        )
+        self.billing.add_project(project)
         # Not authenticated
         response = self.client.get(reverse("billing"))
         self.assertEqual(302, response.status_code)
@@ -721,6 +724,10 @@ class BillingTest(BaseTestCase):
         self.user.save()
         response = self.client.get(reverse("billing"))
         self.assertContains(response, "Workspace")
+        self.assertContains(
+            response,
+            f'<a href="{self.billing.workspace.get_absolute_url()}">{project.name}</a>',
+        )
         response = self.client.get(self.billing.get_absolute_url())
         self.assertContains(response, "Audit log")
 

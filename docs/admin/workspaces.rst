@@ -123,7 +123,8 @@ and components.
 Workspace name
 ++++++++++++++
 
-The workspace name appears in workspace listings and project navigation.
+The workspace name appears on the dashboard, in workspace listings and
+selectors, and in project navigation.
 Turn off :guilabel:`Name workspace automatically` to enter your own name.
 In manual mode, leave the name blank to display the workspace UUID.
 

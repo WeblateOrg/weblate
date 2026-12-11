@@ -343,7 +343,9 @@ def parse_path(
         except ValueError as error:
             msg = "Invalid workspace id"
             raise Http404(msg) from error
-        workspace = get_object_or_404(Workspace, pk=workspace_id)
+        workspace = get_object_or_404(
+            Workspace.objects.with_display_names(), pk=workspace_id
+        )
         if request is not None and not workspace.can_view(request.user):
             msg = "Access denied"
             raise Http404(msg)
@@ -535,7 +537,9 @@ async def aparse_path(
             if "weblate.billing" in settings.INSTALLED_APPS
             else Workspace.objects.all()
         )
-        workspace = await aget_object_or_404(workspaces, pk=workspace_id)
+        workspace = await aget_object_or_404(
+            workspaces.with_display_names(), pk=workspace_id
+        )
         if request is not None and not await _workspace_can_view(request, workspace):
             msg = "Access denied"
             raise Http404(msg)

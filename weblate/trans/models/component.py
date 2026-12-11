@@ -455,7 +455,8 @@ def component_settings_lookups(*, defer: bool) -> list[str | models.Prefetch]:
             )
         lookups.append(
             models.Prefetch(
-                "project__workspace", queryset=Workspace.objects.defer_huge()
+                "project__workspace",
+                queryset=Workspace.objects.defer_huge().with_display_names(),
             )
         )
     else:
