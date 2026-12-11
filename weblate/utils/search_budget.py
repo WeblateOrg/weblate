@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from django.db import connections, transaction
 from django.db.utils import OperationalError
+from django.utils.translation import gettext
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -23,13 +24,20 @@ if TYPE_CHECKING:
     from django.db.backends.base.base import BaseDatabaseWrapper
 
 SEARCH_REGEX_BUDGET_SECONDS = 5
+RELATED_SEARCH_SQL_MARKER = "/* weblate:related-search */"
 
 
 class SearchBudgetExceededError(Exception):
-    """The database budget for a regex search has expired."""
+    """The database budget for a search has expired."""
 
-    def __init__(self) -> None:
-        super().__init__("Regular expression is too complex.")
+    def __init__(self, *, related: bool = False) -> None:
+        self.related = related
+        super().__init__(self.get_message())
+
+    def get_message(self) -> str:
+        if self.related:
+            return gettext("Search query is too complex.")
+        return gettext("Regular expression is too complex.")
 
 
 def execute_with_local_timeout(
@@ -67,9 +75,9 @@ class SearchBudget:
     expired: bool = False
     original_settings_dict: dict[str, Any] | None = None
 
-    def activate(self) -> None:
+    def activate(self, *, related: bool = False) -> None:
         if self.expired:
-            raise SearchBudgetExceededError
+            raise SearchBudgetExceededError(related=related)
         if self.remaining_ms is None:
             self.remaining_ms = SEARCH_REGEX_BUDGET_SECONDS * 1000
             connection = connections["default"]
@@ -93,9 +101,12 @@ class SearchBudget:
     ) -> object:
         # Transaction control must remain available after cancellation so
         # Django can roll back the savepoint and recover the connection.
+        related = RELATED_SEARCH_SQL_MARKER in sql
+        if related and self.remaining_ms is None:
+            self.activate(related=True)
         if (
             self.remaining_ms is None
-            or "~" not in sql
+            or ("~" not in sql and not related)
             or sql.lstrip()
             .upper()
             .startswith(
@@ -106,7 +117,7 @@ class SearchBudget:
 
         if self.expired or self.remaining_ms <= 0:
             self.expired = True
-            raise SearchBudgetExceededError
+            raise SearchBudgetExceededError(related=related)
 
         connection = cast("BaseDatabaseWrapper", context["connection"])
         started = monotonic()
@@ -123,7 +134,7 @@ class SearchBudget:
         except OperationalError as error:
             if getattr(error.__cause__, "sqlstate", None) == "57014":
                 self.expired = True
-                raise SearchBudgetExceededError from error
+                raise SearchBudgetExceededError(related=related) from error
             raise
         finally:
             self.remaining_ms -= (monotonic() - started) * 1000
@@ -135,10 +146,10 @@ _active_budget: ContextVar[SearchBudget | None] = ContextVar(
 )
 
 
-def activate_search_budget() -> None:
-    """Start one deadline for all regex statements in this operation."""
+def activate_search_budget(*, related: bool = False) -> None:
+    """Start a shared budget for expensive searches in this operation."""
     if budget := _active_budget.get():
-        budget.activate()
+        budget.activate(related=related)
 
 
 @contextmanager

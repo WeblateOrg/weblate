@@ -40,6 +40,7 @@ from django.utils.html import format_html
 from django.utils.text import Truncator
 from django.utils.translation import gettext, ngettext
 from translate.storage.fluent import FluentContentError
+from translate.storage.xml_extract.generate import InvalidPOPlaceablesError
 
 from weblate.auth.bots import InternalBot
 from weblate.checks.flags import Flags
@@ -303,16 +304,10 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
         parent_category_project: str | models.Prefetch
         grandparent_category: str | models.Prefetch
         grandparent_category_project: str | models.Prefetch
-        component_project_workspace: str | models.Prefetch
         if defer_huge:
             from weblate.trans.models import (  # ruff: ignore[import-outside-top-level]
                 Category,
                 Project,
-            )
-
-            # ruff: ignore[import-outside-top-level]
-            from weblate.workspaces.models import (
-                Workspace,
             )
 
             component_prefetch = models.Prefetch(
@@ -343,10 +338,6 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
                 "component__category__category__category__project",
                 queryset=Project.objects.defer_huge(),
             )
-            component_project_workspace = models.Prefetch(
-                "component__project__workspace",
-                queryset=Workspace.objects.defer_huge(),
-            )
         else:
             component_prefetch = "component"
             component_project = "component__project"
@@ -358,12 +349,17 @@ class TranslationQuerySet(models.QuerySet["Translation", "Translation"]):
             grandparent_category_project = (
                 "component__category__category__category__project"
             )
-            component_project_workspace = "component__project__workspace"
 
+        # ruff: ignore[import-outside-top-level]
+        from weblate.workspaces.models import Workspace
+
+        workspaces = Workspace.objects.with_display_names()
+        if defer_huge:
+            workspaces = workspaces.defer_huge()
         return self.prefetch_related(
             component_prefetch,
             component_project,
-            component_project_workspace,
+            models.Prefetch("component__project__workspace", queryset=workspaces),
             category,
             category_project,
             parent_category,
@@ -1835,6 +1831,31 @@ class Translation(
             return pounit, add, add
         return pounit, add, False
 
+    def prepare_pending_store_unit(
+        self, store: TranslationFormat, unit: Unit, pending_change: PendingUnitChange
+    ) -> tuple[TranslationUnit, bool, bool] | None:
+        try:
+            # A lookup can clone a template unit in preparation for adding it.
+            store.validate_pending_target(unit.source, pending_change.target)
+            return self.find_or_restore_pending_store_unit(store, unit)
+        except InvalidPOPlaceablesError as error:
+            self._log_unit_update_failure(unit, error)
+            self._store_failed_unit_update(unit, pending_change, error)
+        except UnitNotFoundError:
+            # Keep changes pending when the unit cannot be restored.
+            report_error(
+                "String disappeared",
+                project=self.component.project,
+                skip_error_reporting=True,
+            )
+            self._store_failed_unit_update(
+                unit,
+                pending_change,
+                UnitNotFoundError("Could not find string in the translation file"),
+                blocking=True,
+            )
+        return None
+
     @property
     def count_pending_units(self):
         """Count of units with pending changes."""
@@ -2103,28 +2124,11 @@ class Translation(
                 changes_status[pending_change.pk] = True
                 updated = updated or add
             else:
-                try:
-                    pounit, add, already_added = (
-                        self.find_or_restore_pending_store_unit(store, unit)
-                    )
-                except UnitNotFoundError:
-                    # Keep changes pending when this format cannot restore
-                    # the string, or the remote repository removed it.
-                    report_error(
-                        "String disappeared",
-                        project=self.component.project,
-                        skip_error_reporting=True,
-                    )
-                    self._store_failed_unit_update(
-                        unit,
-                        pending_change,
-                        UnitNotFoundError(
-                            "Could not find string in the translation file"
-                        ),
-                        blocking=True,
-                    )
+                prepared = self.prepare_pending_store_unit(store, unit, pending_change)
+                if prepared is None:
                     changes_status[pending_change.pk] = False
                     continue
+                pounit, add, already_added = prepared
 
                 # Optionally add unit to translation file.
                 # This has be done prior setting target as some formats
@@ -2415,6 +2419,21 @@ class Translation(
     def validate_upload_unit_text_length(self, unit: TranslationUnit) -> None:
         if self.get_upload_unit_too_long_texts(unit):
             raise self.get_upload_text_length_error(unit)
+
+    @staticmethod
+    def validate_upload_unit_context(
+        unit: TranslationUnit, validate_context: Callable[[str], None]
+    ) -> None:
+        try:
+            validate_context(unit.context)
+        except ValidationError as error:
+            raise FileParseError(
+                gettext("The uploaded file contains an invalid key %(key)s: %(error)s")
+                % {
+                    "key": Truncator(unit.context).chars(50),
+                    "error": "; ".join(error.messages),
+                }
+            ) from error
 
     @staticmethod
     def get_stored_unit_texts(unit: Unit) -> set[str]:
@@ -2975,6 +2994,10 @@ class Translation(
                     existing_pairs.add((ex_context, split_plural(ex_source)[0]))
             existing = set(existing_pairs)
 
+        # Batch mode skips validation in add_unit. Duplicates are skipped
+        # below, but the key still has to be accepted by the file format.
+        validate_context = self._get_new_unit_context_validator()
+
         for _set_fuzzy, unit in store.iterate_merge(fuzzy, only_translated=False):
             import_id_hash = getattr(unit, "import_id_hash", None)
             if import_id_hash is not None:
@@ -2999,6 +3022,8 @@ class Translation(
                 continue
             # Only added units are validated, skipped ones are not stored
             self.validate_upload_unit_text_length(unit)
+            # The transaction in handle_upload discards already added units.
+            self.validate_upload_unit_context(unit, validate_context)
             try:
                 self.add_unit(
                     request,
@@ -4013,6 +4038,39 @@ class Translation(
 
                 reconcile_component_parents(self.component)
 
+    def _get_new_unit_pending_contexts(self) -> list[str] | None:
+        if not self.component.file_format_cls.has_hierarchical_contexts:
+            return None
+        return list(
+            self.unit_set.filter(pending_changes__add_unit=True).values_list(
+                "context", flat=True
+            )
+        )
+
+    def _get_new_unit_context_validator(self) -> Callable[[str], None]:
+        """
+        Return validator for keys of strings added in a batch.
+
+        It applies the checks of _validate_new_unit_context, but the existing
+        keys are loaded only once, when the first key is validated.
+        """
+        validate: Callable[[str], None] | None = None
+
+        def validate_context(context: str) -> None:
+            nonlocal validate
+            if not context:
+                return
+            if validate is None:
+                if self.filename:
+                    validate = self.store.get_new_context_validator(
+                        self._get_new_unit_pending_contexts()
+                    )
+                else:
+                    validate = self.component.file_format_cls.validate_context
+            validate(context)
+
+        return validate_context
+
     def _validate_new_unit_context(self, context: str) -> None:
         if not context:
             return
@@ -4023,17 +4081,10 @@ class Translation(
             file_format_cls.validate_context(context)
             return
 
-        pending_contexts = None
-        if file_format_cls.has_hierarchical_contexts:
-            pending_contexts = list(
-                self.unit_set.filter(pending_changes__add_unit=True).values_list(
-                    "context", flat=True
-                )
-            )
         try:
             self.store.validate_new_context(
                 context,
-                pending_contexts=pending_contexts,
+                pending_contexts=self._get_new_unit_pending_contexts(),
             )
         except FileParseError as error:
             raise ValidationError(

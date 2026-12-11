@@ -12,6 +12,8 @@ the workspace. Project access is still controlled by the project access control
 settings and project teams, see :ref:`acl`.
 
 The workspace page lists projects in that workspace that you can access.
+Members of the :guilabel:`Project creators` team can open the workspace to add
+projects even when they have access to none of its existing projects.
 
 .. image:: /screenshots/workspace-projects.webp
 
@@ -121,7 +123,20 @@ and components.
 Workspace name
 ++++++++++++++
 
-Verbose workspace name used in workspace listings and project organization.
+The workspace name appears on the dashboard, in workspace listings and
+selectors, and in project navigation.
+Turn off :guilabel:`Name workspace automatically` to enter your own name.
+In manual mode, leave the name blank to display the workspace UUID.
+
+.. _workspace-name-managed:
+
+Name workspace automatically
+++++++++++++++++++++++++++++
+
+Automatic naming is enabled by default for new workspaces. Weblate uses the
+billing customer name when available. Otherwise, a workspace containing exactly
+one project with :guilabel:`Public` access uses that project's current name.
+All other workspaces without a billing customer name display their UUID.
 
 .. _workspace-propagation-scope:
 
@@ -355,9 +370,8 @@ Billing
 When :ref:`billing` is enabled, a billing plan is assigned to a workspace.
 Projects in that workspace count against the workspace billing plan.
 
-A billing-managed workspace without a customer name displays its UUID. Weblate
-uses the customer name as the workspace name once it is set. An explicitly
-named workspace keeps its chosen name.
+A billing customer name takes precedence over a project-derived name when
+:ref:`workspace-name-managed` is enabled.
 
 Users with the :guilabel:`Edit workspace settings` permission (``workspace.edit``)
 for the workspace can view and pay its billing plan, disable recurring payments,

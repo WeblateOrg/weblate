@@ -119,7 +119,10 @@ from weblate.utils.commands import get_clean_env
 from weblate.utils.csv import csv_starts_with_formula
 from weblate.utils.errors import report_error, report_message
 from weblate.utils.files import cleanup_error_message
-from weblate.utils.fluent import fluent_ast_is_too_complex
+from weblate.utils.fluent import (
+    fluent_ast_has_empty_pattern,
+    fluent_ast_is_too_complex,
+)
 from weblate.utils.hash import checksum_to_hash
 from weblate.utils.limited_command import (
     COMMAND_NOT_FOUND,
@@ -140,6 +143,7 @@ if TYPE_CHECKING:
 
     from translate.storage.aresource import AndroidResourceUnit
     from translate.storage.base import TranslationUnit as TranslateToolkitUnit
+    from translate.storage.csvl10n import Dialect
     from translate.storage.ini import inifile, iniunit
     from translate.storage.php import phpfile, phpunit
     from translate.storage.placeables import StringElem
@@ -1669,12 +1673,18 @@ class WeblateCSVFile(csvfile):
         csvsrc: bytes,
         sample_length: int | None = 1024,
         *,
-        dialect: str | None = None,
+        dialect: Dialect | None = None,
+        has_header: bool | None = None,
     ) -> None:
         """Bound data rows while the parser builds the store."""
         self._parsed_rows = 0
         try:
-            super().parse(csvsrc, sample_length=sample_length, dialect=dialect)
+            super().parse(
+                csvsrc,
+                sample_length=sample_length,
+                dialect=dialect,
+                has_header=has_header,
+            )
         finally:
             self._parsed_rows = None
 
@@ -2880,6 +2890,42 @@ class CMPFormat(AndroidFormat):
     loader = ("aresource", "CMPResourceFile")
 
 
+class ContextIdIndex:
+    """
+    Tree of hierarchical keys to look up conflicts with new keys.
+
+    The result matches ContextIdValidationMixin.is_context_conflict applied to
+    every indexed key, without iterating over all of them for each new key.
+    """
+
+    def __init__(self) -> None:
+        self.is_key = False
+        # Children grouped by element type, mixing the types is a conflict
+        self.children: dict[str, dict[str | int, ContextIdIndex]] = {}
+
+    def add(self, parts: list[tuple[str, str | int]]) -> None:
+        node = self
+        for element, name in parts:
+            siblings = node.children.setdefault(element, {})
+            if name not in siblings:
+                siblings[name] = ContextIdIndex()
+            node = siblings[name]
+        node.is_key = True
+
+    def has_conflict(self, parts: list[tuple[str, str | int]]) -> bool:
+        node = self
+        for element, name in parts:
+            # Child of an indexed key or element type differing from siblings
+            if node.is_key or any(other != element for other in node.children):
+                return True
+            try:
+                node = node.children[element][name]
+            except KeyError:
+                return False
+        # Parent of an indexed key
+        return bool(node.children)
+
+
 class ContextIdValidationMixin:
     has_hierarchical_contexts: ClassVar[bool] = False
 
@@ -2963,6 +3009,44 @@ class ContextIdValidationMixin:
                 raise ValidationError(
                     gettext("This key conflicts with an existing hierarchical key.")
                 )
+
+    def get_context_index(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> ContextIdIndex:
+        """Index keys of the parsed file and of the pending additions."""
+        ttkit_format = cast("TTKitFormat", self)
+        unit_class = ttkit_format.get_unit_class(ttkit_format.file_format_params)
+        index = ContextIdIndex()
+        parsed_store_contexts: set[str] = set()
+        for existing_unit in ttkit_format.all_store_units:
+            parsed_store_contexts.add(
+                unit_class(ttkit_format, None, existing_unit).context
+            )
+            index.add(existing_unit.get_unitid().parts)
+        # Same as in validate_new_context, the parsed file takes precedence
+        for existing_context in pending_contexts or ():
+            if existing_context not in parsed_store_contexts:
+                index.add(self.parse_new_context_id(existing_context).parts)
+        return index
+
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        ttkit_format = cast("TTKitFormat", self)
+        if not self.has_hierarchical_contexts:
+            return ttkit_format.validate_new_context
+        index = self.get_context_index(pending_contexts)
+
+        def validate_batch_context(context: str) -> None:
+            TTKitFormat.validate_new_context(ttkit_format, context)
+            context_parts = self.parse_new_context_id(context).parts
+            if index.has_conflict(context_parts):
+                raise ValidationError(
+                    gettext("This key conflicts with an existing hierarchical key.")
+                )
+            index.add(context_parts)
+
+        return validate_batch_context
 
 
 class DictStoreFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
@@ -3075,6 +3159,47 @@ class JSONNestedFormat(JSONFormat):
                 self.bounded_context_parts(pending_context), sizes, remaining
             )
         self.check_list_padding(parts, sizes, remaining)
+
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        """Apply nested JSON depth and list-gap limits to batched additions."""
+        pending = list(pending_contexts or ())
+        sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
+        for existing in self.all_store_units:
+            parts = existing.get_unitid().parts[: self.max_depth]
+            for position, (_element, index) in enumerate(parts):
+                if isinstance(index, int):
+                    path = tuple(parts[:position])
+                    sizes[path] = max(sizes.get(path, 0), index + 1)
+        remaining = self.max_list_padding
+        for context in pending:
+            remaining = self.check_list_padding(
+                self.bounded_context_parts(context), sizes, remaining
+            )
+        validate_hierarchy = super().get_new_context_validator(pending)
+
+        def validate_batch_context(context: str) -> None:
+            nonlocal remaining
+            parts = self.bounded_context_parts(context)
+            previous_sizes = {
+                tuple(parts[:position]): sizes.get(tuple(parts[:position]))
+                for position, (_element, index) in enumerate(parts)
+                if isinstance(index, int)
+            }
+            try:
+                new_remaining = self.check_list_padding(parts, sizes, remaining)
+                validate_hierarchy(context)
+            except ValidationError:
+                for path, old_size in previous_sizes.items():
+                    if old_size is None:
+                        sizes.pop(path, None)
+                    else:
+                        sizes[path] = old_size
+                raise
+            remaining = new_remaining
+
+        return validate_batch_context
 
 
 class WebExtensionJSONFormat(JSONFormat):
@@ -4282,7 +4407,7 @@ class FluentUnit(MonolingualSimpleUnit):
 
     def _validate_entry(self) -> None:
         """Ensure the content can be written and read back."""
-        msg = "The value is too complex or nested too deeply"
+        msg = gettext("The value is too complex or nested too deeply")
         try:
             # This triggers serialization discovering any syntax issues
             entry = self.unit.to_entry()
@@ -4290,6 +4415,10 @@ class FluentUnit(MonolingualSimpleUnit):
             raise FluentContentError(msg) from error
         if entry is not None and fluent_ast_is_too_complex(entry):
             raise FluentContentError(msg)
+        if entry is not None and fluent_ast_has_empty_pattern(entry):
+            raise FluentContentError(
+                gettext("The value contains an empty Fluent pattern")
+            )
 
     @cached_property
     def flags(self):

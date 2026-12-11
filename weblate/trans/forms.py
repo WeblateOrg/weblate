@@ -137,6 +137,7 @@ from weblate.utils.forms import (
     SortedSelectMultiple,
     UserField,
     WeblateDateInput,
+    WorkspaceChoiceField,
 )
 from weblate.utils.hash import checksum_to_hash, hash_to_checksum
 from weblate.utils.html import (
@@ -4334,9 +4335,11 @@ class ProjectMoveForm(forms.Form):
                 help_text=help_text,
             )
         else:
-            self.fields["workspace"] = forms.ModelChoiceField(
+            self.fields["workspace"] = WorkspaceChoiceField(
                 label=gettext_lazy("Workspace"),
-                queryset=self.target_workspaces,
+                queryset=(
+                    self.target_workspaces.with_display_names().order_by_display_name()
+                ),
                 required=not self.allow_standalone,
                 empty_label=gettext("No workspace") if self.allow_standalone else None,
             )
@@ -4367,7 +4370,7 @@ class ProjectMoveForm(forms.Form):
 class WorkspaceMixin(forms.Form):
     # This is fake field with is either hidden or configured
     # in the view
-    workspace = forms.ModelChoiceField(
+    workspace = WorkspaceChoiceField(
         label=gettext_lazy("Workspace"),
         queryset=Workspace.objects.none(),
         required=False,

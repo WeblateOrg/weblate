@@ -11,14 +11,17 @@ import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import tempfile
 from base64 import b64encode
 from shutil import which
+from threading import get_ident
 from time import monotonic, sleep
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from asgiref.sync import async_to_sync
 from django.db import connection
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse, StreamingHttpResponse
+from django.test import SimpleTestCase
 from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 
@@ -30,6 +33,7 @@ from weblate.gitexport.views import (
     MAX_PRECHECK_PKT_LINES,
     GitBackendTimeoutError,
     GitHTTPBackendWrapper,
+    GitStreamingHttpResponse,
     authenticate,
     decode_request_body,
     format_backend_error,
@@ -43,11 +47,56 @@ from weblate.trans.tests.utils import RepoTestMixin, create_test_user
 from weblate.utils.commands import get_clean_env
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator, Iterator
+
     from weblate.auth.models import AuthenticatedHttpRequest
 
 
 def pkt_line(payload: bytes) -> bytes:
     return f"{len(payload) + 4:04x}".encode("ascii") + payload
+
+
+class GitAsyncStreamingTest(SimpleTestCase):
+    def test_first_chunk_does_not_consume_backend(self) -> None:
+        produced = []
+        close_threads = []
+        event_loop_thread = None
+
+        def stream() -> Iterator[bytes]:
+            for chunk in (b"first", b"second", b"third"):
+                produced.append(chunk)
+                yield chunk
+
+        wrapper = Mock()
+        wrapper.stream.side_effect = stream
+        wrapper.close.side_effect = lambda: close_threads.append(get_ident())
+        response = GitStreamingHttpResponse(wrapper)
+
+        async def consume() -> None:
+            nonlocal event_loop_thread
+            event_loop_thread = get_ident()
+            iterator = aiter(response)
+            self.assertEqual(await anext(iterator), b"first")
+            self.assertEqual(produced, [b"first"])
+            await cast("AsyncGenerator[bytes, None]", iterator).aclose()
+
+        async_to_sync(consume)()
+        wrapper.close.assert_called()
+        self.assertNotEqual(close_threads[0], event_loop_thread)
+
+    def test_completed_stream_closes_backend(self) -> None:
+        wrapper = Mock()
+        wrapper.stream.return_value = iter((b"first", b"second"))
+        response = GitStreamingHttpResponse(wrapper)
+
+        async def consume() -> list[bytes]:
+            return [chunk async for chunk in response]
+
+        with patch("django.http.response.signals.request_finished.send") as finished:
+            self.assertEqual(async_to_sync(consume)(), [b"first", b"second"])
+            finished.assert_not_called()
+            response.close()
+        finished.assert_called_once()
 
 
 class GitExportTest(ReusableViewTestCase):
@@ -929,8 +978,9 @@ class GitExportTest(ReusableViewTestCase):
 
     def test_missing_revision_precheck_response(self) -> None:
         self.mark_component_shallow()
-        self.component.repo = "https://user:secret@example.com/upstream.git"
-        self.component.save(update_fields=["repo"])
+        Component.objects.filter(pk=self.component.pk).update(
+            repo="https://user:secret@example.com/upstream.git"
+        )
         body = (
             pkt_line(
                 b"want deadbeefdeadbeefdeadbeefdeadbeefdeadbeef multi_ack_detailed\n"

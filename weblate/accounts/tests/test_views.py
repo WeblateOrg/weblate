@@ -21,6 +21,7 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
+from django.db.models import Q
 from django.shortcuts import redirect
 from django.test.utils import CaptureQueriesContext, modify_settings, override_settings
 from django.urls import reverse
@@ -76,10 +77,13 @@ from weblate.billing.defines import TRIAL_PLAN_SLUG
 from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.models import (
     Category,
     Change,
     ComponentList,
+    ContributorAgreement,
+    Project,
     SavedSearch,
     Translation,
 )
@@ -1330,19 +1334,24 @@ class ViewTest(RepoTestCase):
         self.confirm_sensitive_password()
         # Change without data
         response = self.client.post(reverse("password"))
-        self.assertContains(response, "This field is required.")
+        self.assertContains(response, "You have entered an invalid password.")
         response = self.client.get(reverse("password"))
         self.assertContains(response, "Current password")
         # Change with wrong password
-        response = self.client.post(
-            reverse("password"),
-            {
-                "password": "123456",
-                "new_password1": "123456",
-                "new_password2": "123456",
-            },
-        )
+        with mock.patch(
+            "weblate.accounts.password_validation.PastPasswordsValidator.validate"
+        ) as history_check:
+            response = self.client.post(
+                reverse("password"),
+                {
+                    "password": "123456",
+                    "new_password1": "123456",
+                    "new_password2": "123456",
+                },
+            )
+        history_check.assert_not_called()
         self.assertContains(response, "You have entered an invalid password.")
+        self.assertFalse(response.context["form"].initial["regenerate_api_key"])
         # Change
         response = self.client.post(
             reverse("password"),
@@ -1778,6 +1787,51 @@ class ProfileTest(FixtureTestCase):
 
         self.assertContains(response, "MIT License")
         self.assertContains(response, 'class="license badge">MIT</span>')
+
+    def test_profile_agreement_links_load_nested_scopes_in_bulk(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        project = Project.objects.create(
+            name="Agreement workspace project",
+            slug="agreement-workspace-project",
+            workspace=workspace,
+            access_control=Project.ACCESS_PUBLIC,
+        )
+        categories: list[Category] = []
+        for depth in range(CATEGORY_DEPTH):
+            categories.append(
+                Category.objects.create(
+                    project=self.project,
+                    category=categories[-1] if categories else None,
+                    name=f"Agreement category {depth}",
+                    slug=f"agreement-category-{depth}",
+                )
+            )
+        leaf = categories[-1]
+        self.project.component_set.filter(pk=self.component.pk).update(category=leaf)
+        ContributorAgreement.objects.bulk_create(
+            [
+                ContributorAgreement(user=self.user, component=self.component),
+                ContributorAgreement(user=self.user, category=leaf),
+                ContributorAgreement(user=self.user, workspace=workspace),
+            ]
+        )
+
+        response = self.client.get(reverse("profile"))
+        with self.assertNumQueries(2):
+            links = []
+            for agreement in response.context["agreements"].all():
+                scope = agreement.component or agreement.category or agreement.workspace
+                label = (
+                    scope.display_name if isinstance(scope, Workspace) else str(scope)
+                )
+                url = reverse(
+                    "contributor-agreement", kwargs={"path": scope.get_url_path()}
+                )
+                links.append((url, label))
+        self.assertEqual(len(links), 3)
+        for url, label in links:
+            self.assertContains(response, f'<a href="{url}">{label}</a>', html=True)
+        self.assertContains(response, project.name)
 
     def test_profile_contact_rejects_direct_download(self) -> None:
         form = ProfileForm(
@@ -2989,21 +3043,38 @@ class EditUserTest(FixtureTestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_team_search_query_count(self) -> None:
-        workspace = Workspace.objects.create(name="Query workspace")
+        workspace = Workspace.objects.create(name_managed=True)
+        project = Project.objects.create(
+            name="Query workspace",
+            slug="query-workspace",
+            workspace=workspace,
+            access_control=Project.ACCESS_PUBLIC,
+        )
         for index in range(3):
             Group.objects.create(
                 name=f"Query team {index}", defining_workspace=workspace
             )
+        project_team = Group.objects.create(
+            name="Project-only team", defining_project=project
+        )
         request = self.get_request()
-        request.GET = {"q": workspace.name}
+        request.GET = {"q": project.name}
         # Warm permission caches before measuring relation loading.
         request.user.has_perm("management.use")
         request.user.has_perm("user.edit")
         with self.assertNumQueries(1):
             response = team_search(request)
-        self.assertEqual(
-            len(json.loads(response.content)["results"]),
-            workspace.defined_groups.count(),
+        results = json.loads(response.content)["results"]
+        expected_ids = Group.objects.filter(
+            Q(defining_workspace=workspace) | Q(defining_project=project)
+        ).values_list("pk", flat=True)
+        self.assertCountEqual([item["id"] for item in results], expected_ids)
+        self.assertIn(
+            {"id": project_team.pk, "text": f"{project.name} / {project_team.name}"},
+            results,
+        )
+        self.assertTrue(
+            all(item["text"].startswith(f"{project.name} / ") for item in results)
         )
 
     def test_recent_contributions_are_distinct_and_limited(self) -> None:

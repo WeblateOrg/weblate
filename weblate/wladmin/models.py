@@ -6,13 +6,13 @@ from __future__ import annotations
 
 import json
 import uuid
-from typing import TYPE_CHECKING, ClassVar, TypedDict
+from typing import TYPE_CHECKING, ClassVar, TypedDict, cast
 from urllib.parse import urlencode, urljoin
 
 import dateutil.parser
 from appconf import AppConf
 from django.conf import settings
-from django.contrib.admin import ModelAdmin
+from django.contrib.admin import ModelAdmin, display
 from django.core.cache import cache
 from django.core.checks import run_checks
 from django.db import models
@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from weblate.utils.backup import (
         BorgResult,
     )
+    from weblate.workspaces.models import WorkspaceQuerySet
 
 
 class SecurityScan(models.Model):
@@ -196,6 +197,38 @@ class WeblateModelAdmin(ModelAdmin):
 
     delete_confirmation_template = "wladmin/delete_confirmation.html"
     delete_selected_confirmation_template = "wladmin/delete_selected_confirmation.html"
+    workspace_display_field: str | None = None
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        if self.workspace_display_field is None:
+            return queryset
+
+        from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+        return queryset.annotate(
+            _workspace_display_name=Workspace.objects.display_name_for(
+                f"{self.workspace_display_field}_id"
+            )
+        )
+
+    @display(description=gettext_lazy("Workspace"), ordering="_workspace_display_name")
+    def workspace_label(self, obj) -> str | None:
+        return obj._workspace_display_name  # ruff: ignore[private-member-access]
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs: object):
+        from weblate.utils.forms import WorkspaceChoiceField  # ruff: ignore[import-outside-top-level]
+        from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+        if db_field.remote_field.model is Workspace:
+            queryset = cast("WorkspaceQuerySet | None", kwargs.get("queryset"))
+            if queryset is None:
+                queryset = Workspace.objects.using(
+                    cast("str | None", kwargs.get("using"))
+                )
+            kwargs["queryset"] = queryset.with_display_names().order_by_display_name()
+            kwargs["form_class"] = WorkspaceChoiceField
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
 class ConfigurationErrorManager(models.Manager["ConfigurationError"]):

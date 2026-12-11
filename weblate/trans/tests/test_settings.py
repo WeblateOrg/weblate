@@ -8,13 +8,15 @@ from __future__ import annotations
 
 import json
 from importlib import import_module
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 from urllib.parse import urlencode
 
 from django.apps import apps
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.db import connection, transaction
 from django.test import Client
 from django.test.utils import modify_settings, override_settings
 from django.urls import reverse
@@ -27,6 +29,7 @@ from weblate.checks.models import Check
 from weblate.machinery.models import MachineryInstallation
 from weblate.trans import defaults
 from weblate.trans.actions import ActionEvents
+from weblate.trans.admin import ComponentAdmin
 from weblate.trans.file_format_params import get_effective_params_for_file_format
 from weblate.trans.forms import (
     CategorySettingsForm,
@@ -47,9 +50,10 @@ from weblate.trans.models import (
 )
 from weblate.trans.models.component import ComponentQuerySet
 from weblate.trans.tests.test_views import ReusableViewTestCase
-from weblate.trans.tests.utils import create_test_billing
+from weblate.trans.tests.utils import can_lock_repository, create_test_billing
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.lock import AdvisoryLock, WeblateLockTimeoutError
+from weblate.utils.regex import RegexCompileLimitError, compile_regex
 from weblate.utils.render import (
     validate_render_addon,
     validate_render_commit,
@@ -60,7 +64,8 @@ from weblate.utils.views import get_form_data, parse_path
 from weblate.vcs.base import RepositoryLock
 from weblate.vcs.git import GitRepository
 from weblate.vcs.github import GitHubInstallation
-from weblate.vcs.models import VCS_REGISTRY
+from weblate.vcs.models import VCS_REGISTRY, GitWorktreeUpdate
+from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -313,7 +318,12 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
     def get_admin_form(self, url: str) -> dict:
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])
+        self.verify_credentials(url)
         response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
         return {**get_form_data(response.context["adminform"].form.initial), "_save": 1}
 
     def test_admin_component_requires_verification(self) -> None:
@@ -380,7 +390,7 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
         self.assertEqual(destination.linked_component, self.component)
         self.assertFalse(destination.restricted)
 
-    def test_admin_restricted_relink_skips_verification(self) -> None:
+    def test_admin_restricted_relink_requires_verification(self) -> None:
         destination = self.create_po(
             name="Destination", project=self.project, restricted=True
         )
@@ -392,9 +402,15 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
 
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, 302)
-        self.assertFalse(
+        self.assertTrue(
             response.headers["Location"].startswith(reverse("first-factor-verify"))
         )
+        destination.refresh_from_db()
+        self.assertNotEqual(destination.linked_component, self.component)
+
+        self.verify_credentials(url)
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
         destination.refresh_from_db()
         self.assertEqual(destination.linked_component, self.component)
         self.assertTrue(destination.restricted)
@@ -402,7 +418,7 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
     def test_admin_link_creation_requires_verification(self) -> None:
         self.assert_admin_link_creation_requires_verification(save_as_new=False)
 
-    def test_admin_restricted_link_creation_skips_verification(self) -> None:
+    def test_admin_restricted_link_creation_requires_verification(self) -> None:
         self.assert_admin_link_creation_requires_verification(
             save_as_new=False, restricted=True
         )
@@ -466,17 +482,16 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
         else:
             url = reverse("admin:trans_component_add")
 
-        if not restricted:
-            with patch.object(Component, "clean") as clean:
-                response = self.client.post(url, data)
-            self.assertEqual(response.status_code, 302)
-            self.assertTrue(
-                response.headers["Location"].startswith(reverse("first-factor-verify"))
-            )
-            clean.assert_not_called()
-            self.assertFalse(self.project.component_set.filter(slug="copy").exists())
+        with patch.object(Component, "clean") as clean:
+            response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            response.headers["Location"].startswith(reverse("first-factor-verify"))
+        )
+        clean.assert_not_called()
+        self.assertFalse(self.project.component_set.filter(slug="copy").exists())
 
-            self.verify_credentials(url)
+        self.verify_credentials(url)
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, 302)
         self.assertFalse(
@@ -589,6 +604,133 @@ class ComponentRestrictedVerificationTest(ReusableViewTestCase):
         )
         self.project.refresh_from_db()
         self.assertEqual(self.project.access_control, Project.ACCESS_PUBLIC)
+
+    def test_admin_rename_shows_worktree_recovery_error_on_form(self) -> None:
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+
+        def cleanup() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repository.lock.name
+                ).delete()
+
+        self.addCleanup(cleanup)
+        with repository.lock:
+            worktree.create_journal(
+                repository.get_current_branch(), repository.get_last_revision().strip()
+            )
+            worktree.advance_journal(Phase.CLEANUP)
+        for obj in (self.project, self.component):
+            with self.subTest(model=type(obj).__name__):
+                url = reverse(
+                    f"admin:trans_{type(obj).__name__.lower()}_change", args=(obj.pk,)
+                )
+                data = self.get_admin_form(url)
+                self.verify_credentials(url)
+                original_slug = obj.slug
+                data["slug"] = "rename-blocked"
+                with patch.object(
+                    GitUpdateWorktree,
+                    "remove_checkout",
+                    side_effect=OSError("Cleanup failed"),
+                ):
+                    response = self.client.post(url, data)
+                self.assertEqual(response.status_code, 200)
+                form = response.context["adminform"].form
+                self.assertIn(
+                    "Finish repository recovery before moving the repository.",
+                    form.non_field_errors(),
+                )
+                self.assertEqual(form["slug"].value(), "rename-blocked")
+                obj.refresh_from_db()
+                self.assertEqual(obj.slug, original_slug)
+
+    def test_admin_project_rename_shows_repository_lock_timeout(self) -> None:
+        url = reverse("admin:trans_project_change", args=(self.project.pk,))
+        data = self.get_admin_form(url)
+        self.verify_credentials(url)
+        original_slug = self.project.slug
+        data["slug"] = "rename-after-retry"
+        repository_lock = self.component.repository.lock
+        lock_error = WeblateLockTimeoutError(
+            "repository locked", lock=repository_lock.lock_object
+        )
+
+        with patch.object(type(repository_lock), "__enter__", side_effect=lock_error):
+            response = self.client.post(url, data)
+
+        self.assertEqual(response.status_code, 200)
+        form = response.context["adminform"].form
+        self.assertIn(
+            "There appears to be an ongoing operation on the repository. "
+            "Please try again later.",
+            form.non_field_errors(),
+        )
+        self.assertEqual(form["slug"].value(), "rename-after-retry")
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.slug, original_slug)
+
+    def test_admin_reconciles_publication_before_change_transaction(self) -> None:
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+
+        def cleanup() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repository.lock.name
+                ).delete()
+
+        self.addCleanup(cleanup)
+        url = reverse("admin:trans_component_change", args=(self.component.pk,))
+        data = self.get_admin_form(url)
+        self.verify_credentials(url)
+        data["slug"] = "rename-after-publication"
+        original_path = Path(self.component.full_path)
+        moved_path = original_path.with_name(data["slug"])
+        with repository.lock:
+            revision = repository.get_last_revision().strip()
+            worktree.create_journal(repository.get_current_branch(), revision)
+            worktree.advance_journal(Phase.PUBLISHING, result=revision)
+
+        reconcile = GitUpdateWorktree.reconcile_journal_publication
+        save_model = ComponentAdmin.save_model
+        with transaction.atomic():
+            transaction_depth = len(connection.atomic_blocks)
+
+            def reconcile_before_form(update, journal):
+                self.assertEqual(len(connection.atomic_blocks), transaction_depth)
+                self.assertFalse(can_lock_repository(self.component.pk))
+                return reconcile(update, journal)
+
+            def save_while_locked(admin, request, obj, form, change):
+                self.assertFalse(can_lock_repository(self.component.pk))
+                return save_model(admin, request, obj, form, change)
+
+            try:
+                with (
+                    patch.object(
+                        GitUpdateWorktree,
+                        "reconcile_journal_publication",
+                        autospec=True,
+                        side_effect=reconcile_before_form,
+                    ) as recovery,
+                    patch.object(
+                        ComponentAdmin,
+                        "save_model",
+                        autospec=True,
+                        side_effect=save_while_locked,
+                    ) as save,
+                ):
+                    response = self.client.post(url, data)
+                self.assertEqual(response.status_code, 302)
+                recovery.assert_called_once()
+                save.assert_called_once()
+                self.assertTrue(moved_path.is_dir())
+            finally:
+                if moved_path.exists():
+                    moved_path.rename(original_path)
+            transaction.set_rollback(True)
 
     def test_api_project_form_put_requires_verification(self) -> None:
         self.user.is_superuser = True
@@ -1747,6 +1889,7 @@ class SettingsTest(ReusableViewTestCase):
         response = self.client.post(url)
         self.assertEqual(response.status_code, 404)
 
+    @mock_dns("example.com")
     def test_project(self) -> None:
         self.project.add_user(self.user, "Administration")
         self.project.component_set.update(license="MIT")
@@ -1761,6 +1904,7 @@ class SettingsTest(ReusableViewTestCase):
             Project.objects.get(pk=self.project.pk).web, "https://example.com/test/"
         )
 
+    @mock_dns("example.com")
     def test_project_keeps_concurrent_move(self) -> None:
         self.project.add_user(self.user, "Administration")
         self.project.component_set.update(license="MIT")
@@ -2039,7 +2183,7 @@ class SettingsTest(ReusableViewTestCase):
         change = self.project.change_set.get(action=ActionEvents.MOVE_PROJECT)
         self.assertEqual(
             change.get_details_display(trusted=True),
-            'Project moved from "Current workspace" to "Target workspace".',
+            f'Project moved from "{current_workspace.pk}" to "{target_workspace.pk}".',
         )
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
@@ -2456,6 +2600,40 @@ class SettingsTest(ReusableViewTestCase):
             form_init_index,
             "Component row should be locked before the bound settings form is created",
         )
+
+    def test_component_settings_report_filemask_compile_failure(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        component = self.create_json_mono(project=self.project, name="JSON")
+        url = reverse("settings", kwargs={"path": component.get_url_path()})
+        response = self.client.get(url)
+        data = get_form_data(response.context["form"].initial)
+        data["name"] = "New name"
+
+        with patch.object(
+            Component,
+            "filemask_re",
+            new_callable=PropertyMock,
+            side_effect=RegexCompileLimitError("Worker exited at startup"),
+        ) as filemask_re:
+            response = self.client.post(url, data)
+
+        filemask_re.assert_called_once()
+        message = "Could not validate the file mask against the base file."
+        self.assertContains(response, message)
+        self.assertEqual(response.context["form"].non_field_errors(), [message])
+        component.refresh_from_db()
+        self.assertEqual(component.name, "JSON")
+
+        compile_regex.cache_clear()
+        with patch(
+            "weblate.utils.regex._check_compile",
+            side_effect=AssertionError("Unexpected isolated regex preflight"),
+        ) as preflight:
+            response = self.client.post(url, data)
+        preflight.assert_not_called()
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        component.refresh_from_db()
+        self.assertEqual(component.name, "New name")
 
     def test_rejected_component_settings_restore_checkout_remote(self) -> None:
         self.project.add_user(self.user, "Administration")

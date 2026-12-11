@@ -182,7 +182,8 @@ class WeblateAccountsConf(AppConf):
 
 # This is essentially a part for django.core.validators.EmailValidator
 DOT_ATOM_RE = re.compile(
-    r"^[-!#$%&'*+/=?^_`{}|~0-9A-Z]+(\.[-!#$%&'*+/=?^_`{}|~0-9A-Z]+)*\Z", re.IGNORECASE
+    r"^[-!#$%&'*+/=?^_`{}|~0-9A-Z]+(\.[-!#$%&'*+/=?^_`{}|~0-9A-Z]+)*\Z",
+    re.IGNORECASE | re.ASCII,
 )
 
 

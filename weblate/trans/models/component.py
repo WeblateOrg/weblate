@@ -70,6 +70,7 @@ from weblate.trans.alerts.registry import (
     get_import_alerts,
     update_alerts,
 )
+from weblate.trans.alerts.vcs import RepositoryChanges
 from weblate.trans.defines import (
     BRANCH_LENGTH,
     CATEGORY_DEPTH,
@@ -180,6 +181,9 @@ from weblate.utils.lock import (
 )
 from weblate.utils.random import get_random_identifier
 from weblate.utils.regex import (
+    DEFAULT_LANGUAGE_REGEX,
+    RegexCompileLimitError,
+    compile_generated_regex,
     compile_regex,
     regex_match,
 )
@@ -451,7 +455,8 @@ def component_settings_lookups(*, defer: bool) -> list[str | models.Prefetch]:
             )
         lookups.append(
             models.Prefetch(
-                "project__workspace", queryset=Workspace.objects.defer_huge()
+                "project__workspace",
+                queryset=Workspace.objects.defer_huge().with_display_names(),
             )
         )
     else:
@@ -1160,7 +1165,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         verbose_name=gettext_lazy("Language filter"),
         validators=[validate_re_nonempty],
         max_length=500,
-        default="^[^.]+$",
+        default=DEFAULT_LANGUAGE_REGEX,
         help_text=gettext_lazy(
             "Regular expression used to filter "
             "translation files when scanning for file mask."
@@ -1371,8 +1376,14 @@ class Component(  # ruff: ignore[too-many-public-methods]
             and previous_project is not None
             and (previous_project != self.project_id or source_changed)
         ):
+            repository = self.repository
+            if previous_project != self.project_id:
+                # The pending journal describes the persisted checkout.
+                repository = Component.objects.get(pk=self.pk).build_repository(
+                    lock_override=repository.lock
+                )
             with (
-                self.repository.lock,
+                repository.lock,
                 source_project_gate(
                     [previous_project, self.project_id],
                     using=self._state.db or "default",
@@ -1390,6 +1401,14 @@ class Component(  # ruff: ignore[too-many-public-methods]
     def _save(self, *args, **kwargs) -> None:
         with ExitStack() as stack:
             self._save_component(stack, *args, **kwargs)
+
+    def prepare_component_storage_move(self, old: Component, stack: ExitStack) -> None:
+        self.prepare_storage_move(old, stack, (old,))
+        # Recovery or form validation may have reconciled the revision
+        # through a different instance while this instance was being edited.
+        self.local_revision = Component.objects.values_list(
+            "local_revision", flat=True
+        ).get(pk=self.pk)
 
     @contextmanager
     def _atomic_path_change(
@@ -1467,6 +1486,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         old_full_slug = None
         old_source_project_id = None
         old_workspace_id = None
+        old = self
         path_changed = False
         moved_paths: list[tuple[str, str]] = []
 
@@ -1556,6 +1576,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 and should_track_field(self, "slug", update_fields)
             )
             if path_changed:
+                self.prepare_component_storage_move(old, stack)
                 using = kwargs.get("using") or router.db_for_write(
                     type(self), instance=self
                 )
@@ -1637,6 +1658,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     "pk", flat=True
                 ).get(pk=self.pk)
             super().save(*args, **kwargs)
+            self.clear_changed_repository_backlog(old, update_fields)
             if project_changed:
                 history = Change.objects.using(using).filter(component=self)
                 history.exclude(project_id=self.project_id).update(
@@ -1940,6 +1962,21 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 return {*update_fields, "pull_request_url"}
         return update_fields
 
+    def clear_changed_repository_backlog(
+        self, old: Component, update_fields: Collection[str] | None
+    ) -> None:
+        if old is self:
+            return
+        previous = RepositoryChanges.push_configuration(old)
+        if any(
+            (update_fields is None or field in update_fields)
+            and value != previous[field]
+            for field, value in RepositoryChanges.push_configuration(self).items()
+        ):
+            self.clear_prefetched_alerts()
+            self.__dict__.pop("all_alerts", None)
+            RepositoryChanges.clear(self)
+
     def disable_inheritance_for_changed_settings(
         self, old: Component, update_fields: Collection[str] | None
     ) -> set[str] | None:
@@ -2095,6 +2132,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 error.original_url,
                 error.canonical_url,
             )
+            RepositoryChanges.clear(self)
         return True
 
     def apply_repository_redirect(
@@ -2821,7 +2859,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 raw.append(char)
         append(None)
         expression = "".join(result)
-        return compile_regex(f"^{expression}$")
+        return compile_generated_regex(f"^{expression}$")
 
     def _match_filemask(self, path: str) -> regex.Match | None:
         try:
@@ -3425,6 +3463,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
         if self.id and not validate:
             self.delete_alert("UpdateFailure")
+            RepositoryChanges.clear_if_pushed(self)
             if remote_revision and previous_revision != remote_revision:
                 with transaction.atomic():
                     Component.objects.get_for_update(pk=self.pk)
@@ -3629,7 +3668,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 raise
 
         if not self.repo_needs_push():
-            self.delete_alert("RepositoryChanges")
+            RepositoryChanges.clear_if_pushed(self)
 
         self.progress_step(100)
         self.translations_count = None
@@ -3642,10 +3681,23 @@ class Component(  # ruff: ignore[too-many-public-methods]
             return False
         if self.local_revision != self.repository.last_revision:
             self.store_local_revision()
-        return bool(
-            self.local_revision
-            and self.processed_revision != self.versioned_revision(self.local_revision)
+        if not self.local_revision:
+            return False
+        if self.processed_revision != self.versioned_revision(self.local_revision):
+            return True
+
+        children = self.component_set.only(
+            "file_format", "linked_component_id", "local_revision", "processed_revision"
         )
+        needs_scan = False
+        for child in children.iterator():
+            if child.local_revision != self.local_revision:
+                self.store_local_revision()
+                return True
+            needs_scan |= child.processed_revision != child.versioned_revision(
+                self.local_revision
+            )
+        return needs_scan
 
     def finish_update(
         self,
@@ -3809,7 +3861,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     "PushFailure", **self.get_repository_alert_details(error)
                 )
                 return False
-            self.delete_alert("RepositoryChanges")
+            RepositoryChanges.clear_if_pushed(self)
             self.delete_alert("PushFailure")
             if pull_request_url:
                 try:
@@ -3956,6 +4008,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 request=request, user=user
             ):
                 return None
+
+            RepositoryChanges.clear(self)
 
             if not keep_changes:
                 self.trigger_post_update(
@@ -4719,6 +4773,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         *,
         template: str | None = None,
         author: str | None = None,
+        author_identity: tuple[str, str] | None = None,
         timestamp: datetime | None = None,
         files: list[str] | None = None,
         signals: bool = True,
@@ -4734,6 +4789,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
             return linked.commit_files(
                 template=template,
                 author=author,
+                author_identity=author_identity,
                 timestamp=timestamp,
                 files=files,
                 signals=signals,
@@ -4760,7 +4816,19 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
 
             # Actual commit
-            if not self.repository.commit(message, author, localtime(timestamp), files):
+            if author_identity is not None:
+                committed = cast("GitRepository", self.repository).commit(
+                    message,
+                    author,
+                    localtime(timestamp),
+                    files,
+                    author_identity=author_identity,
+                )
+            else:
+                committed = self.repository.commit(
+                    message, author, localtime(timestamp), files
+                )
+            if not committed:
                 return False
 
             # Send post commit signal
@@ -4977,6 +5045,20 @@ class Component(  # ruff: ignore[too-many-public-methods]
             and isinstance(alert["error"], str)
         ):
             alert["error"] += "\n\n" + status
+        if isinstance(error, RepositoryWorktreeError) and error.conflicts is not None:
+            alert["conflicts"] = {
+                "paths": [
+                    sanitize_backend_error_message(
+                        path,
+                        repo_urls=(self.repo, self.push),
+                        extra_paths=(self.full_path,),
+                        url_placeholder="...",
+                        normalize_whitespace=False,
+                    )
+                    for path in error.conflicts["paths"]
+                ],
+                "total": error.conflicts["total"],
+            }
         self.add_alert("MergeFailure", **alert)
 
     def versioned_revision(self, revision: str) -> str:
@@ -5032,12 +5114,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
             except RepositoryError as error:
                 # Report error
-                report_error(
-                    f"Failed {method}",
-                    project=self.project,
-                    skip_error_reporting=not settings.DEBUG
-                    or isinstance(error, RepositoryTemplateError),
-                )
+                if not error.reported:
+                    report_error(
+                        f"Failed {method}",
+                        project=self.project,
+                        skip_error_reporting=not settings.DEBUG
+                        or isinstance(error, RepositoryTemplateError),
+                    )
 
                 self.record_failed_branch_update(
                     action_failed, error, previous_head, user
@@ -5542,25 +5625,28 @@ class Component(  # ruff: ignore[too-many-public-methods]
             self.start_tracing_span("create_translations"),
             self.repository.lock,
             self.lock,
-            source_project_gate(
+        ):
+            # The merge can update revisions and discover components after the
+            # linked children were loaded for the pre-update hooks.
+            self.__dict__.pop("linked_children", None)
+            with source_project_gate(
                 [
                     self.project_id,
                     *(child.project_id for child in self.linked_children),
                 ],
                 using=self._state.db or "default",
-            ),
-        ):
-            return self._create_translations(
-                force=force,
-                force_scan=force_scan,
-                langs=langs,
-                request=request,
-                user=user,
-                changed_template=changed_template,
-                from_link=from_link,
-                change=change,
-                preserve_pending_units=preserve_pending_units,
-            )
+            ):
+                return self._create_translations(
+                    force=force,
+                    force_scan=force_scan,
+                    langs=langs,
+                    request=request,
+                    user=user,
+                    changed_template=changed_template,
+                    from_link=from_link,
+                    change=change,
+                    preserve_pending_units=preserve_pending_units,
+                )
 
     def check_template_valid(self) -> None:
         if self._template_check_done:
@@ -5605,8 +5691,27 @@ class Component(  # ruff: ignore[too-many-public-methods]
             and not force_scan
         ):
             self.log_info("this revision has been already parsed, skipping update")
+            if self.translations_count != -1 and self.linked_children:
+                self.translations_progress = 0
+                self.translations_count = max(
+                    1,
+                    sum(
+                        child.translation_set.count() for child in self.linked_children
+                    ),
+                )
+            was_change = self._create_linked_translations(
+                force=force,
+                force_scan=force_scan,
+                langs=langs,
+                request=request,
+                user=user,
+                change=change,
+                preserve_pending_units=preserve_pending_units,
+            )
+            if was_change:
+                self.invalidate_cache()
             self.progress_step(100)
-            return False
+            return was_change
 
         # Ensure we start from fresh template
         self.drop_template_store_cache()
@@ -5750,28 +5855,15 @@ class Component(  # ruff: ignore[too-many-public-methods]
         self.update_import_alerts()
         update_alerts(self, {"NoMaskMatches"})
 
-        # Process linked repos
-        for pos, component in enumerate(self.linked_children):
-            component.log_info(
-                "updating linked project [%d/%d]", pos + 1, len(self.linked_children)
-            )
-            component.translations_count = -1
-            try:
-                # Do not run these linked repos update as other background tasks.
-                was_change |= component.create_translations_immediate(
-                    force=force,
-                    force_scan=force_scan,
-                    langs=langs,
-                    request=request,
-                    user=user,
-                    from_link=True,
-                    change=change,
-                    preserve_pending_units=preserve_pending_units,
-                )
-            except FileParseError as error:
-                if not isinstance(error.__cause__, FileNotFoundError):
-                    report_error("Failed linked component update", project=self.project)
-                continue
+        was_change |= self._create_linked_translations(
+            force=force,
+            force_scan=force_scan,
+            langs=langs,
+            request=request,
+            user=user,
+            change=change,
+            preserve_pending_units=preserve_pending_units,
+        )
 
         # Update flags
         if was_change:
@@ -5816,6 +5908,39 @@ class Component(  # ruff: ignore[too-many-public-methods]
             update_enforced_checks.delay_on_commit(component=self.pk)
 
         self.log_info("updating completed")
+        return was_change
+
+    def _create_linked_translations(
+        self,
+        *,
+        force: bool,
+        force_scan: bool,
+        langs: list[str] | None,
+        request: AuthenticatedHttpRequest | None,
+        user: User,
+        change: int | None,
+        preserve_pending_units: bool,
+    ) -> bool:
+        was_change = False
+        for pos, component in enumerate(self.linked_children):
+            component.log_info(
+                "updating linked project [%d/%d]", pos + 1, len(self.linked_children)
+            )
+            component.translations_count = -1
+            try:
+                was_change |= component.create_translations_immediate(
+                    force=force,
+                    force_scan=force_scan,
+                    langs=langs,
+                    request=request,
+                    user=user,
+                    from_link=True,
+                    change=change,
+                    preserve_pending_units=preserve_pending_units,
+                )
+            except FileParseError as error:
+                if not isinstance(error.__cause__, FileNotFoundError):
+                    report_error("Failed linked component update", project=self.project)
         return was_change
 
     def start_batched_checks(self) -> None:
@@ -6292,7 +6417,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 msg = gettext("Could not parse translation base file: %s") % str(error)
                 raise ValidationError({"template": msg}) from error
 
-            code = self.get_lang_code(self.template, validate=True)
+            try:
+                code = self.get_lang_code(self.template, validate=True)
+            except RegexCompileLimitError as error:
+                raise ValidationError(
+                    gettext("Could not validate the file mask against the base file.")
+                ) from error
             lang = validate_language_code(
                 self.get_language_alias(code), self.template, required=False
             )

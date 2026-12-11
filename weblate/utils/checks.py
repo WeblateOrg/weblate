@@ -91,6 +91,7 @@ DOC_LINKS: dict[str, str | tuple[str] | tuple[str, str]] = {
     "weblate.C051": ("admin/config", "default-notifications"),
     "weblate.W053": ("admin/install", "screenshot-storage"),
     "weblate.W054": ("admin/install", "font-storage"),
+    "weblate.W055": ("admin/install", "uwsgi"),
 }
 
 

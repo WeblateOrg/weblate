@@ -210,6 +210,7 @@ from weblate.trans.exceptions import (
     PluralFormsMismatchError,
 )
 from weblate.trans.forms import AutoForm
+from weblate.trans.mixins import RepositoryStorageMoveError
 from weblate.trans.models import (
     Announcement,
     Category,
@@ -684,9 +685,11 @@ class NotSourceUnit(APIException):
 class WeblateExceptionHandler(ExceptionHandler):
     def convert_known_exceptions(self, exc: Exception) -> Exception:
         if isinstance(exc, SearchBudgetExceededError):
-            return ValidationError({"q": gettext("Regular expression is too complex.")})
+            return ValidationError({"q": exc.get_message()})
         if isinstance(exc, RepositoryTemplateError):
             return ValidationError(str(exc))
+        if isinstance(exc, RepositoryStorageMoveError):
+            return ValidationError(exc.messages)
         if isinstance(exc, WeblateLockTimeoutError):
             if exc.lock.scope == "repository":
                 return LockedError(

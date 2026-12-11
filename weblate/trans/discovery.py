@@ -37,7 +37,12 @@ from weblate.utils.files import (
     is_managed_vcs_metadata_path,
     is_path_within_resolved_directory,
 )
-from weblate.utils.regex import compile_regex, regex_match
+from weblate.utils.regex import (
+    DEFAULT_LANGUAGE_REGEX,
+    compile_generated_regex,
+    compile_regex,
+    regex_match,
+)
 from weblate.utils.render import render_template
 
 if TYPE_CHECKING:
@@ -159,7 +164,7 @@ def get_discovery_result_key(
 
 
 def get_discovery_language_regex(result: DiscoveryResult) -> str:
-    return str(result.get("language_regex") or "^[^.]+$")
+    return str(result.get("language_regex") or DEFAULT_LANGUAGE_REGEX)
 
 
 def split_discovery_path(value: str) -> list[str]:
@@ -311,7 +316,7 @@ def detected_match_preserves_filemask_groups(
     match: str,
     component_values: tuple[str, ...],
 ) -> bool:
-    compiled = compile_regex(f"^{match}$")
+    compiled = compile_generated_regex(f"^{match}$")
     for filemask, component_value in zip(filemasks, component_values, strict=True):
         detected = regex_match(compiled, filemask)
         if (
@@ -612,7 +617,7 @@ class ComponentDiscovery:
         match: str,
         name_template: str,
         file_format: str,
-        language_regex: str = "^[^.]+$",
+        language_regex: str = DEFAULT_LANGUAGE_REGEX,
         base_file_template: str = "",
         new_base_template: str = "",
         intermediate_template: str = "",
@@ -644,7 +649,7 @@ class ComponentDiscovery:
         match: str,
         name_template: str,
         file_format: str,
-        language_regex: str = "^[^.]+$",
+        language_regex: str = DEFAULT_LANGUAGE_REGEX,
         base_file_template: str = "",
         new_base_template: str = "",
         intermediate_template: str = "",
@@ -797,7 +802,7 @@ class ComponentDiscovery:
 
     def compile_mask_match(self, mask: str):
         """Compile a regex that extracts language codes from a file mask."""
-        return compile_regex(
+        return compile_generated_regex(
             f"^{re.escape(mask).replace(r'\*', r'(?P<language>[^/]+)')}$"
         )
 

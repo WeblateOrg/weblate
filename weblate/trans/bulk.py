@@ -31,6 +31,7 @@ from weblate.trans.validators import (
 )
 from weblate.utils.bulk_regex import regex_session, replace_regex, validate_regex
 from weblate.utils.hash import calculate_json_fingerprint
+from weblate.utils.search_budget import with_search_budget
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -543,6 +544,7 @@ def apply_bulk_translation_flags(
 
 
 @regex_session()
+@with_search_budget
 # ruff: ignore[complex-structure, too-many-arguments, too-many-statements, too-many-locals, too-many-branches]
 def bulk_perform(
     user: User | None,

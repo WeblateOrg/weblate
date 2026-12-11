@@ -24,6 +24,8 @@ from datetime import timedelta
 from glob import glob
 from io import StringIO
 from pathlib import Path
+from statistics import median
+from time import process_time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, ClassVar, TypedDict, cast
 from unittest.mock import MagicMock, patch
@@ -136,6 +138,7 @@ from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
 from weblate.utils.unittest import tempdir_setting
 from weblate.vcs.base import Repository, RepositoryError
+from weblate.vcs.git import GitRepository
 
 from .autotranslate import DEFAULT_AUTO_TRANSLATE_THRESHOLD, AutoTranslateAddon
 from .base import (
@@ -299,6 +302,21 @@ class GettextUtilityTest(SimpleTestCase):
         self.assertFalse(
             is_xgettext_placeholder_comment("# Copyright (C) 2026 Example Corp.\n")
         )
+
+    def test_linguas_removal_work_scales_linearly(self) -> None:
+        def measure(count: int) -> float:
+            durations = []
+            for _ in range(5):
+                lines = ["obsolete\n"] * count + ["# keep\n"] * count
+                start = process_time()
+                changed, _ = UpdateLinguasAddon.update_linguas(lines, {"de"})
+                durations.append(process_time() - start)
+                self.assertTrue(changed)
+            return median(durations)
+
+        small = measure(6000)
+        large = measure(12000)
+        self.assertLess(large, small * 3.2)
 
 
 class AddonRepoFileTest(SimpleTestCase):
@@ -1850,6 +1868,28 @@ class IntegrationTest(TestAddonMixin, ViewTestCase):
         change = self.component.change_set.get(action=ActionEvents.ADDON_REMOVE)
         self.assertEqual(change.user, self.component.get_update_user(None))
 
+    def test_scoped_addon_survives_component_handler_failure(self) -> None:
+        for scope in ("project", "sitewide"):
+            with self.subTest(scope=scope):
+                addon = NoOpAddon.create(
+                    acting_user=get_test_actor(self),
+                    project=self.project if scope == "project" else None,
+                    run=False,
+                ).instance
+                with (
+                    patch.object(NoOpAddon, "post_update", side_effect=RuntimeError),
+                    patch.object(NoOpAddon, "can_process", side_effect=(True, False)),
+                ):
+                    handle_addon_event(
+                        AddonEvent.EVENT_POST_UPDATE,
+                        "post_update",
+                        args=(self.component, "head", False, []),
+                        component=self.component,
+                        addon_queryset=[addon],
+                    )
+                self.assertTrue(Addon.objects.filter(pk=addon.pk).exists())
+                addon.delete()
+
     def test_process_error(self) -> None:
         addon = NoOpAddon.create(
             acting_user=get_test_actor(self), component=self.component
@@ -2154,6 +2194,15 @@ class GettextAddonTest(ReusableViewTestCase):
             ["de # German\n", "it # Italian\n", "cs\n"],
             ["it # Italian\n", "cs\n"],
         )
+
+    def test_linguas_many_removed_entries_keep_comments(self) -> None:
+        lines = ["obsolete\n"] * 4096 + ["# keep\n"] * 4096
+
+        changed, result = UpdateLinguasAddon.update_linguas(lines, {"de"})
+
+        self.assertTrue(changed)
+        self.assertIs(result, lines)
+        self.assertEqual(lines, ["# keep\n"] * 4096 + ["de\n"])
 
     def test_update_configure(self) -> None:
         translation = self.get_translation()
@@ -3065,6 +3114,59 @@ class GettextAddonTest(ReusableViewTestCase):
 
         self.assertEqual(
             addon.resolve_potfiles_entries(self.component), ["src/messages.py"]
+        )
+
+    def test_xgettext_rejects_oversized_manifest_entries(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "input_mode": "potfiles",
+                "potfiles_path": "po/POTFILES.in",
+                "language": "Python",
+                "source_patterns": [],
+            },
+        )
+        manifest_dir = Path(self.component.full_path) / "po"
+        manifest_dir.mkdir(parents=True, exist_ok=True)
+        manifest = manifest_dir / "POTFILES.in"
+        manifest.write_text("src/messages.py\n", encoding="utf-8")
+        skip_manifest = manifest_dir / "POTFILES.skip"
+
+        for invalid_manifest in (manifest, skip_manifest):
+            invalid_manifest.write_text("a/" * 2049 + "file.py\n", encoding="utf-8")
+            with self.subTest(manifest=invalid_manifest.name):
+                self.assertIsNone(
+                    addon.resolve_manifest_entries(
+                        self.component,
+                        invalid_manifest,
+                        require_exists=False,
+                    )
+                )
+                self.assertEqual(
+                    addon.alerts[-1]["error"], "POTFILES entry exceeds 4096 bytes"
+                )
+            invalid_manifest.write_text("", encoding="utf-8")
+
+        manifest.write_bytes(b"#" + b"x" * (1024 * 1024))
+        self.assertIsNone(
+            addon.resolve_manifest_entries(
+                self.component, manifest, require_exists=False
+            )
+        )
+        self.assertEqual(addon.alerts[-1]["error"], "POTFILES manifest exceeds 1 MiB")
+
+        manifest.write_text(
+            "\u2003# comment\n\u2003src/messages.py\u2003\n", encoding="utf-8"
+        )
+        self.assertEqual(
+            addon.resolve_manifest_entries(
+                self.component, manifest, require_exists=False
+            ),
+            {"src/messages.py"},
         )
 
     def test_xgettext_rejects_potfiles_directory_at_runtime(self) -> None:
@@ -8133,6 +8235,98 @@ class CommandTest(ComponentTestCase):
 
 
 class DiscoveryTest(ReusableViewTestCase):
+    def prepare_linked_translation_update(self) -> tuple[Component, Component]:
+        DiscoveryAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "file_format": "po",
+                "match": r"(?P<component>[^/]*)/(?P<language>[^/]*)\.po",
+                "name_template": "{{ component|title }}",
+                "language_regex": "^(?!xx).+$",
+                "base_file_template": "",
+                "remove": True,
+            },
+        )
+        self.component.store_local_revision()
+        self.component.create_translations(force=True)
+
+        owner = Component.objects.get(pk=self.component.pk)
+        child = owner.component_set.get(filemask="po-mono/*.po")
+        translation = child.translation_set.get(language_code="cs")
+        self.assertEqual(
+            child.processed_revision, child.versioned_revision(owner.local_revision)
+        )
+        with tempfile.TemporaryDirectory() as workdir:
+            upstream = GitRepository.clone(
+                self.format_test_repo_url(self.git_repo_path), workdir, owner.branch
+            )
+            filename = translation.filename
+            with Path(workdir, filename).open("a", encoding="utf-8") as handle:
+                handle.write(
+                    '\nmsgid "New linked source"\nmsgstr "New linked target"\n'
+                )
+            with upstream.lock:
+                upstream.commit(
+                    "Update linked translation",
+                    "Test <test@example.com>",
+                    timezone.now(),
+                    [filename],
+                )
+                upstream.push("")
+        return owner, child
+
+    def assert_linked_translation_updated(
+        self, owner: Component, child: Component
+    ) -> None:
+        child.refresh_from_db()
+        revision = owner.repository.last_revision
+        self.assertEqual(child.local_revision, revision)
+        self.assertEqual(child.processed_revision, child.versioned_revision(revision))
+        unit = child.translation_set.get(language_code="cs").unit_set.get(
+            source="New linked source"
+        )
+        self.assertEqual(unit.target, "New linked target")
+
+    def test_pull_imports_changed_discovered_component(self) -> None:
+        owner, child = self.prepare_linked_translation_update()
+        self.assertTrue(owner.do_update())
+        self.assert_linked_translation_updated(owner, child)
+
+    def test_pull_recovers_skipped_discovered_component(self) -> None:
+        owner, child = self.prepare_linked_translation_update()
+        previous_revision = child.processed_revision
+        with patch.object(owner, "finish_update"):
+            self.assertTrue(owner.do_update())
+
+        # Simulate the former behavior where the owner completed the import and
+        # left the linked component on its previous processed revision.
+        revision = owner.repository.last_revision
+        Component.objects.filter(pk=owner.pk).update(
+            processed_revision=owner.versioned_revision(revision)
+        )
+        owner = Component.objects.get(pk=owner.pk)
+        child.refresh_from_db()
+        self.assertEqual(child.local_revision, revision)
+        self.assertEqual(child.processed_revision, previous_revision)
+        self.assertFalse(
+            child.translation_set.get(language_code="cs")
+            .unit_set.filter(source="New linked source")
+            .exists()
+        )
+
+        with patch.object(owner, "push_if_needed") as push:
+            self.assertTrue(owner.do_update())
+        push.assert_not_called()
+        self.assert_linked_translation_updated(owner, child)
+
+        with self.assertNumQueries(1):
+            self.assertFalse(owner.needs_branch_update_scan())
+
+        with patch.object(owner, "finish_update") as finish_update:
+            self.assertTrue(owner.do_update())
+        finish_update.assert_not_called()
+
     def test_template_failure_is_reported(self) -> None:
         addon = DiscoveryAddon.create(
             acting_user=get_test_actor(self),
@@ -9727,7 +9921,13 @@ class GitSquashAddonTest(ViewTestCase):
 
         self.assertIs(context.exception, error)
         execute.assert_called_once_with(
-            ["log", "--no-merges", "--format=%H %aE", "origin/main..HEAD"],
+            [
+                "log",
+                "-z",
+                "--no-merges",
+                "--format=%H%x00%an%x00%ae",
+                "origin/main..HEAD",
+            ],
             remote_op="none",
         )
 
@@ -9749,6 +9949,127 @@ class GitSquashAddonTest(ViewTestCase):
         self.change_unit("Diky za pouzivani Weblate.", "Thank you for using Weblate.")
         self.component.commit_pending("test", None)
         self.assertEqual(self.component.repository.count_outgoing(), 3)
+
+    def assert_squash_preserves_full_identity(self, mode: str) -> None:
+        author_email = self.user.profile.get_commit_email()
+        self.anotheruser.full_name = author_email
+        self.anotheruser.save(update_fields=["full_name"])
+        self.create(mode)
+
+        self.edit()
+
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            fields = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        identities = set(zip(fields[::2], fields[1::2], strict=True))
+        self.assertEqual(
+            identities,
+            {
+                (self.user.profile.get_commit_name(), author_email),
+                (
+                    self.anotheruser.profile.get_commit_name(),
+                    self.anotheruser.profile.get_commit_email(),
+                ),
+            },
+        )
+
+    def test_author_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author")
+
+    def test_author_language_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author-language")
+
+    def test_author_squash_preserves_backslash_in_name(self) -> None:
+        self.user.full_name = r"A\B"
+        self.user.save(update_fields=["full_name"])
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def outgoing_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = outgoing_authors()
+        self.create("author").post_commit(self.component, True)
+
+        self.assertEqual(outgoing_authors(), before)
+
+    def test_author_squash_preserves_email_when_name_has_angle_brackets(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            repository.execute(
+                ["commit", "--amend", "--no-edit", "--reset-author"],
+                remote_op="none",
+                environment={
+                    "GIT_AUTHOR_NAME": "A <B> C",
+                    "GIT_AUTHOR_EMAIL": "real@example.org",
+                },
+            )
+            repository.clean_revision_cache()
+            before = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+
+        self.create("author").post_commit(self.component, True)
+
+        with repository.lock:
+            after = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        self.assertEqual(
+            set(zip(before[::2], before[1::2], strict=True)),
+            set(zip(after[::2], after[1::2], strict=True)),
+        )
+        self.assertIn("real@example.org", after)
+
+    def test_author_squash_uses_raw_identity_with_mailmap(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def raw_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%an%x00%ae", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = raw_authors()
+        with tempfile.TemporaryDirectory() as directory:
+            mailmap = Path(directory) / ".mailmap"
+            mailmap.write_text(
+                f"Mapped Author <mapped@example.org> <{self.user.profile.get_commit_email()}>\n"
+            )
+            with repository.lock:
+                repository.execute(
+                    ["config", "mailmap.file", str(mailmap)], remote_op="none"
+                )
+                mapped = repository.execute(
+                    ["log", "--format=%aN", f"{remote}..HEAD"], remote_op="none"
+                )
+            self.assertIn("Mapped Author", mapped)
+            try:
+                self.create("author").post_commit(self.component, True)
+                self.assertEqual(raw_authors(), before)
+            finally:
+                with repository.lock:
+                    repository.execute(
+                        ["config", "--unset", "mailmap.file"], remote_op="none"
+                    )
 
     def test_author_language(self) -> None:
         self.test_squash("author-language", 4)
@@ -12555,6 +12876,7 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                     content.index('id="addon-form"'),
                 )
 
+    @mock_dns("example.com")
     def test_instructions_with_invalid_settings(self) -> None:
         self.user.is_superuser = True
         self.user.save()

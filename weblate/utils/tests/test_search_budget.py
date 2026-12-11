@@ -14,6 +14,7 @@ from django.test import SimpleTestCase, TransactionTestCase
 from django.urls import reverse
 
 from weblate.utils.search_budget import (
+    RELATED_SEARCH_SQL_MARKER,
     SearchBudget,
     SearchBudgetExceededError,
     activate_search_budget,
@@ -114,6 +115,26 @@ class SearchBudgetTest(TransactionTestCase):
                 connection.cursor() as cursor,
             ):
                 cursor.execute("SELECT pg_sleep(1), 'a' ~ 'a'")
+
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            self.assertEqual(cursor.fetchone()[0], 1)
+            cursor.execute("SHOW statement_timeout")
+            self.assertEqual(cursor.fetchone()[0], "0")
+
+    def test_related_search_timeout_recovers_connection(self) -> None:
+        with (
+            patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 0.2),
+            search_budget_session(),
+        ):
+            activate_search_budget(related=True)
+            with (
+                self.assertRaisesMessage(
+                    SearchBudgetExceededError, "Search query is too complex."
+                ),
+                connection.cursor() as cursor,
+            ):
+                cursor.execute(f"SELECT pg_sleep(1) {RELATED_SEARCH_SQL_MARKER}")
 
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")

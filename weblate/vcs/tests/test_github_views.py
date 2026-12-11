@@ -2359,7 +2359,8 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assert_integration_markup(response, ["h2", "h3", "h3", "h3"])
 
         destination = Workspace.objects.get(projects=self.project)
-        self.assertEqual(destination.name, self.project.name)
+        self.assertTrue(destination.name_managed)
+        self.assertEqual(destination.get_display_name(), self.project.name)
         self.assertContains(
             response, reverse("workspace-integrations", args=[destination.pk])
         )
@@ -2783,6 +2784,22 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assertContains(
             self.client.get(reverse("manage-github-connections")), "stale-account"
         )
+
+    def test_connection_list_uses_automatic_workspace_name(self) -> None:
+        workspace = Workspace.objects.create()
+        project = Project.objects.create(
+            name="Public integration project",
+            slug="public-integration",
+            workspace=workspace,
+        )
+        GitHubInstallation.objects.create(
+            workspace=workspace,
+            installation_id="12345",
+            target_login="public-integration",
+        )
+        url = reverse("workspace-integrations", args=[workspace.pk])
+        response = self.client.get(reverse("manage-github-connections"))
+        self.assertContains(response, f'<a href="{url}">{project.name}</a>')
 
     def test_repository_pagination_preserves_category_target(self) -> None:
         category = Category.objects.create(

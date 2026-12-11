@@ -773,26 +773,24 @@ wlc \
               {% translate "By registering you agree to use your name and e-mail in the commits, and provide your contribution under the license defined by each localization project." %}
             </p>
 
-            {% with agreements=user.contributoragreement_set.order %}
-              {% if agreements %}
-                <p>{% translate "You have agreed to the following as a contributor:" %}</p>
-                <ul>
-                  {% for agreement in agreements %}
-                    <li>
-                      {% if agreement.component %}
-                        <a href="{% url 'contributor-agreement' path=agreement.component.get_url_path %}">{{ agreement.component }}</a>
-                      {% elif agreement.category %}
-                        <a href="{% url 'contributor-agreement' path=agreement.category.get_url_path %}">{{ agreement.category }}</a>
-                      {% elif agreement.project %}
-                        <a href="{% url 'contributor-agreement' path=agreement.project.get_url_path %}">{{ agreement.project }}</a>
-                      {% elif agreement.workspace %}
-                        <a href="{% url 'contributor-agreement' path=agreement.workspace.get_url_path %}">{{ agreement.workspace }}</a>
-                      {% endif %}
-                    </li>
-                  {% endfor %}
-                </ul>
-              {% endif %}
-            {% endwith %}
+            {% if agreements %}
+              <p>{% translate "You have agreed to the following as a contributor:" %}</p>
+              <ul>
+                {% for agreement in agreements %}
+                  <li>
+                    {% if agreement.component %}
+                      <a href="{% url 'contributor-agreement' path=agreement.component.get_url_path %}">{{ agreement.component }}</a>
+                    {% elif agreement.category %}
+                      <a href="{% url 'contributor-agreement' path=agreement.category.get_url_path %}">{{ agreement.category }}</a>
+                    {% elif agreement.project %}
+                      <a href="{% url 'contributor-agreement' path=agreement.project.get_url_path %}">{{ agreement.project }}</a>
+                    {% elif agreement.workspace %}
+                      <a href="{% url 'contributor-agreement' path=agreement.workspace.get_url_path %}">{{ agreement.workspace.display_name }}</a>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
           </div>
         </div>
 

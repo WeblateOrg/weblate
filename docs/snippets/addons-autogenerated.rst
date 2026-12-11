@@ -1971,6 +1971,8 @@ repository root. They must be relative paths, stay inside the repository, and
 point to existing files. Blank lines and lines starting with ``#`` are ignored.
 If a :file:`POTFILES.skip` file exists next to the manifest, its entries are
 excluded from extraction.
+Each manifest, including :file:`POTFILES.skip`, must be at most 1 MiB, and each
+non-comment entry must be at most 4096 bytes in UTF-8.
 
 Automatic repository refresh runs are skipped unless the changed files match
 the configured source patterns, match files listed in the manifest, change a

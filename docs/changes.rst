@@ -1,5 +1,5 @@
-Weblate 2026.12.2
------------------
+Weblate 2027.1.0
+----------------
 
 *Not yet released.*
 
@@ -7,100 +7,97 @@ Weblate 2026.12.2
 
 .. rubric:: Improvements
 
-* Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
-* Reduced database work when browsing :ref:`translation history <translation-history>`.
-* Reduced database queries when listing :http:get:`translation changes via the API </api/translations/(string:project)/(string:component)/(string:language)/changes/>`.
-* Reduced database queries when displaying categorized components in :ref:`change history <translation-history>` and the :http:get:`project changes API </api/projects/(string:project)/changes/>`.
-* Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
-* Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
-
 .. rubric:: Security fixes
-
-* Limited :ref:`saved searches <saved-searches>` to 50 per account or project and bounded their import from user data and project backups.
-* Stopped writing the access token of HTTP(S) merge request fork remotes to the log.
-* Kept :ref:`translation memory <translation-memory>` from another component when reusing an old project or category path.
-* Rechecked project settings permissions and workspace moves after concurrent changes.
-* Bounded :ref:`add-on activity log <addon-activity-logging>` page size and webhook response display work.
-* Limited automatic translation triggered by screenshot assignments to the changed string.
-* Bounded HTML parsing in the :ref:`unsafe HTML check <check-safe-html>` and :ref:`its autofixer <autofix-html>`.
-* Pinned Git HTTPS connections to validated addresses even when URL host normalization differs between Python and libcurl.
-* Bounded automatic team assignment rule matching during account creation.
-* Bounded glossary match highlighting and tooltip output in the translation editor.
-* Shared the :ref:`template <markup>` work and time limits across source location links on a page or notification.
-* Bounded :ref:`pseudolocale add-on <addon-weblate.generate.pseudolocale>` text expansion before allocating generated strings.
-* Limited repeated updates of the same string during translation-file uploads.
-* Applied the search database time limit to :guilabel:`has:glossary` queries.
-* Avoided duplicate checks when a string has many recorded changes.
-* Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.
-* Limited list gaps and nesting depth in :ref:`JSON nested structure downloads <download>` to prevent excessive memory use.
-* Stopped :ref:`vcs-mercurial` from reading a repository :file:`.hgignore` that can include files outside the checkout.
-* Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
-* Bounded HTML parsing and selector evaluation in the JavaScript localization CDN add-on.
-* Bounded the run time and output size of ``msgmerge`` when updating PO files from templates.
-* Skipped strings changed after a :ref:`bulk edit <bulk-edit>` preview before applying text or state changes.
-* Restrict component variant regex syntax and bound matching in PostgreSQL.
-* Resolved language codes in :doc:`translation-memory imports <admin/memory>` without a database query for every entry.
-* Avoided repeated TMX context scans when importing translation memory.
-* Bounded path validation work when downloading deeply nested translation directories, and omitted symlink files from directory archives.
-* Limited outbound HTTP and webhook response text decoding to common web charsets.
-* Preserved committed translation content when :ref:`addon-weblate.git.squash` reorders per-author commits.
-* Preserved existing SSH host key trust when automatically scanning repository and backup hosts.
-* Kept rejected :ref:`component repository settings <component-repo>` from changing an existing checkout's remote.
-* Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
-* Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
-* Recorded account activity independently of account expiry to protect active :ref:`workspace owners <workspace-billing>` from ownership handoff when the last project is removed.
-* Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
-* Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.
-* Bounded styled Android string extraction during Kotlin SDK publication.
-* Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
-
-* Refused to add a language when its path is already occupied by a template or another file.
-
-* Checked screenshot image formats and dimensions before image decoders process uploads.
-
-* Rejected newline-containing source paths in the Django gettext add-on before extraction.
-
-* Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects.
-
-* Rejected :ref:`account names <profile-account>` that Git cannot use as commit authors.
-
-* Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address even for signed-in users using the administration sign-in form.
-* Bounded translation growth caused by automatic fixups.
-* Bounded VCS and extraction command output and terminated their child processes on timeouts.
-* Rejected repository hostnames that could inject entries into shared SSH host-key trust.
-* Disabled hinting for :ref:`font checks <fonts>` and rejected fonts that require hinting when uploaded or rendered.
-
-* Preserved concurrent account deactivation and password changes during self-service profile updates.
-
-* Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
-
-* Avoided duplicate joins when filtering assigned :ref:`screenshots <screenshots>` by strings.
-* Limited CPU spent displaying :ref:`suggestion <suggestions>` quality checks across a page with many independent alternatives.
-
-* Showed workspace IDs until a billing customer name is set, avoiding disclosure of private project names in :ref:`workspaces <workspaces>`.
-* Applied a shared 60-second deadline to repository validation commands and SSH host-key scans.
-* Ended sessions for inactive accounts, including those signed in through :doc:`LDAP <admin/auth>`.
-
-* Preserved :ref:`team <perm-check>` membership language limits when their language is no longer in the project.
-
-* Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations.
-* Prevented concurrent :ref:`category <category>` moves from creating a parent cycle.
-* Rejected chained :ref:`repository links <component-links>` and blocked repository operations on existing chains.
-* Matched e-mail addresses to their account owner when adding users to projects or teams, and kept member controls bound to user names.
 
 .. rubric:: Bug fixes
 
-* Allowed crawlers to fetch paginated sitemaps and static assets, and exempted Engage page visits from :ref:`bot protection <bot-protection>`.
-* Increased the HTTP timeout for :ref:`project website <project-web>` and :ref:`repository browser <component-repoweb>` checks to ten seconds and delayed alerts for timeouts until failures persist for three days.
-* Extended :ref:`repository recovery <manage-vcs-reset-reapply>` to local checkouts with only Weblate's recreated Git metadata.
-* Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
-* Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
-* Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
-* Fixed false :ref:`Unsafe HTML warnings <check-safe-html>` for character references such as ``&copy;``.
-* Fixed false placeholder findings in :ref:`AI quality evaluation <addon-weblate.ai.quality>` and made finding severities easier to scan.
 * Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
 
 .. rubric:: Compatibility
+
+.. rubric:: Upgrading
+
+Please follow :ref:`generic-upgrade-instructions` in order to perform update.
+
+.. rubric:: Contributors
+
+.. include:: /changes/contributors/2027.1.0.rst
+
+`All changes in detail <https://github.com/WeblateOrg/weblate/milestone/175?closed=1>`__.
+
+Weblate 2026.12.2
+-----------------
+
+*Released on December 11th 2026.*
+
+.. rubric:: New features
+
+* Added :ref:`openSUSE sign-in through SUSEID <opensuse-auth>` using OpenID Connect, with Docker configuration support.
+* Restored :ref:`automatic workspace naming <workspace-name-managed>` on dashboards and in workspace selectors. Weblate uses the billing customer name, the name of the workspace's sole project if it is public, or the workspace UUID, in that order. Logs and stored references use the UUID to protect private project names.
+
+.. rubric:: Improvements
+
+* Listed conflicting files and collapsed Git output in :ref:`merge failure alerts <merge>`. The :ref:`repository changes diagnostic <alerts>` now appears after commits have been waiting to be pushed for at least three days.
+* Sped up :ref:`file mask <component-filemask>` matching when many files sit next to language directories. Reduced regular expression worker launches when validating file masks, discovering components, and checking literal placeholders.
+* Reduced database work in :ref:`translation history <translation-history>`, the :http:get:`translation changes API </api/translations/(string:project)/(string:component)/(string:language)/changes/>`, and the :http:get:`project changes API </api/projects/(string:project)/changes/>`, including when displaying component category paths.
+* Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
+* Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
+
+.. rubric:: Security fixes
+
+* Required recent identity verification throughout the :ref:`Django admin <admin-interface>` and the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
+* Applied the sign-in :ref:`rate limit <rate-limit>` per client IP address on the administration sign-in form, including for signed-in users. Limited :setting:`password reuse checks <AUTH_PASSWORD_DAYS>` to 16 previous passwords and rate-limited confirmed password reset submissions.
+* Preserved concurrent account deactivation and password changes during self-service profile updates. Ended sessions for inactive accounts, including those signed in through :doc:`LDAP <admin/auth>`.
+* Cleared contact and commit addresses when removing an account and cleaned up addresses left on previously removed accounts. Recorded account activity independently of account expiry to protect active :ref:`workspace owners <workspace-billing>` from ownership handoff when the last project is removed.
+* Generated URL-safe account names for translation-file upload authors, rejected :ref:`account names <profile-account>` that Git cannot use as commit authors, and kept generated private commit e-mail addresses valid for Turkish account names when using :setting:`PRIVATE_COMMIT_EMAIL_TEMPLATE`.
+* Matched e-mail addresses to their owners when adding users to projects or teams and kept member controls bound to user names. Preserved :ref:`team <perm-check>` membership language limits when a language is removed from the project.
+* Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup. Bounded automatic team assignment rule matching during account creation.
+* Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects. Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
+* Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
+* Rechecked project settings permissions and workspace moves after concurrent changes. Prevented concurrent :ref:`category <category>` moves from creating a parent cycle.
+* Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations. Skipped strings changed since a :ref:`bulk edit <bulk-edit>` preview when applying text or state changes, and bounded literal replacement before allocating expanded text.
+* Kept rejected :ref:`component repository settings <component-repo>` from changing an existing checkout's remote. Scoped cached commit details to the component repository. Rejected new chains of :ref:`repository links <component-links>` and blocked repository operations on existing chains.
+* Pinned Git HTTPS connections to validated addresses across URL host normalization differences. Rejected SSH repository URLs when Git would connect to a different host or port than Weblate validated.
+* Preserved trusted SSH host keys during automatic scans of repository and backup hosts, and rejected repository hostnames that could inject entries into shared SSH host-key trust.
+* Stopped logging access tokens from HTTP(S) merge request fork remotes. Verified ownership of Bitbucket Data Center forks before :ref:`pushing translations <code-hosting-bitbucket-data-center-pull-requests>`.
+* Applied a shared 60-second deadline to repository validation commands and SSH host-key scans. Limited VCS and extraction command output and terminated child processes on timeouts.
+* Streamed :ref:`Git exporter <git-exporter>` responses incrementally under ASGI.
+* Stopped :ref:`vcs-mercurial` from reading repository :file:`.hgignore` files that can include files outside the checkout.
+* Bounded path validation for :ref:`downloads <download>` of deeply nested translation directories and omitted symlink files from directory archives. Refused to add languages at paths already occupied by templates or other files.
+* Validated :ref:`Add new strings <upload-method>` upload keys against existing nested keys and limited repeated updates of the same string during translation-file uploads. Bounded URL redaction work in :ref:`upload <upload>` errors.
+* Rejected sparse and deeply nested new keys before writing :ref:`nested JSON files <json>`. Limited list gaps and nesting depth when exporting those files.
+* Updated all :ref:`screenshots <screenshots>` sharing a repository path during component updates and checked image formats and dimensions before decoding uploads. Avoided duplicate joins when filtering screenshots by assigned strings and limited automatic translation from screenshot assignments to the changed string.
+* Limited :ref:`saved searches <saved-searches>` to 50 per account or project and bounded their import from user data and project backups. Applied the database search time limit to :guilabel:`has:glossary` queries and bounded comment and suggestion search work while preserving same-record matching.
+* Preserved :ref:`translation memory <translation-memory>` belonging to other components when reusing an old project or category path. Reduced work during :doc:`translation-memory imports <admin/memory>` by reusing language lookups and reading each TMX entry's context once.
+* Restricted component variant regular expression syntax and bounded matching in PostgreSQL.
+* Bounded glossary match highlighting and tooltip output in the translation editor. Applied shared :ref:`template <markup>` work and time limits across source location links on a page or notification.
+* Bounded HTML parsing in the :ref:`unsafe HTML check <check-safe-html>` and :ref:`its autofixer <autofix-html>`. Handled recursive reStructuredText in :ref:`syntax <check-rst-syntax>` and :ref:`reference <check-rst-references>` checks.
+* Rejected empty Fluent patterns before running checks or writing translation files, and kept decoded surrogate escapes from breaking :ref:`Fluent inner HTML check <check-fluent-target-inner-html>` descriptions.
+* Avoided duplicate checks on strings with many recorded changes and limited work displaying :ref:`suggestion <suggestions>` quality checks. Bounded translation growth from automatic fixups.
+* Disabled hinting for :ref:`font checks <fonts>` and rejected fonts that require hinting when uploaded or rendered.
+* Bounded YAML flow nesting in :ref:`automation workflows <automation-workflows>`.
+* Limited the number and size of license files inspected during component creation.
+* Preserved project-wide and site-wide :ref:`add-ons <addons>` when a component's handler fails. Limited :ref:`add-on activity log <addon-activity-logging>` page size and webhook response display work, and restricted outbound HTTP and webhook response decoding to common web charsets.
+* Bounded POTFILES manifest size and entry length before resolving extraction paths. Rejected newline-containing paths in the Django gettext add-on and limited ``msgmerge`` run time and output when updating PO files from templates. Bounded LINGUAS updates on repositories with many obsolete entries.
+* Preserved committed translation content and complete Git author identities when :ref:`squashing commits by author <addon-weblate.git.squash>`.
+* Limited text expansion in the :ref:`pseudolocale add-on <addon-weblate.generate.pseudolocale>` before allocating generated strings.
+* Bounded HTML parsing and selector evaluation in the :ref:`JavaScript localization CDN add-on <addon-weblate.cdn.cdnjs>`.
+* Bounded styled Android string extraction during Kotlin SDK publication.
+
+.. rubric:: Bug fixes
+
+* Linked to :ref:`component settings <component>` when configuration errors block a rename or move. Handled regular expression worker failures when saving component settings and warned about incorrect Python helper configuration under :ref:`uWSGI <uwsgi>`.
+* Recovered broken Git update worktrees and coordinated :ref:`repository recovery <repository-maintenance>` across workers using PostgreSQL. Extended :ref:`recovery <manage-vcs-reset-reapply>` to local checkouts with only Weblate's recreated Git metadata.
+* Fixed :ref:`repository pulls <repository-maintenance>` that skipped translation updates in linked components.
+* Allowed crawlers to fetch paginated sitemaps and static assets, and exempted Engage page visits from :ref:`bot protection <bot-protection>`.
+* Increased the HTTP timeout for :ref:`project website <project-web>` and :ref:`repository browser <component-repoweb>` checks to ten seconds. Delayed timeout alerts until failures persist for three days.
+* Recorded :ref:`string flag <additional-flags>` changes in history when adding a :ref:`glossary <glossary>` term extends the flags on an existing source string.
+* Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
+* Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
+* Continued sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
+* Fixed false :ref:`Unsafe HTML warnings <check-safe-html>` for character references such as ``&copy;``.
+* Fixed false placeholder findings in :ref:`AI quality evaluation <addon-weblate.ai.quality>` and clarified severity labels.
+* Kept valid :ref:`IDML <idml>` edits committable when another edit contains malformed inline placeables.
 
 .. rubric:: Upgrading
 

@@ -17,6 +17,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import aget_object_or_404, get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.html import format_html
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -32,6 +33,7 @@ from weblate.accounts.utils import (
     require_sensitive_verification,
 )
 from weblate.auth.utils import get_team_rename_warnings
+from weblate.checks.locks import lock_check_workspaces
 from weblate.trans.backups import (
     PROJECTBACKUP_PREFIX,
     get_project_backup_download_storage,
@@ -55,6 +57,7 @@ from weblate.trans.forms import (
     ProjectSettingsForm,
     WorkflowSettingForm,
 )
+from weblate.trans.mixins import RepositoryStorageMoveError
 from weblate.trans.models import (
     Announcement,
     Category,
@@ -90,7 +93,7 @@ from weblate.utils.views import (
     parse_path,
     show_form_errors,
 )
-from weblate.vcs.base import RepositoryTemplateError
+from weblate.vcs.base import RepositoryError, RepositoryTemplateError
 from weblate.workspaces.forms import WorkspaceSettingsForm
 from weblate.workspaces.models import Workspace
 
@@ -166,11 +169,20 @@ def lock_project(obj: Project) -> Project:
 
 def change_workspace(request: AuthenticatedHttpRequest, obj: Workspace):
     if request.method == "POST":
-        settings_form = WorkspaceSettingsForm(request.POST, instance=obj)
-        if settings_form.is_valid():
-            settings_form.save()
-            messages.success(request, gettext("Settings saved"))
-            return redirect("settings", path=obj.get_url_path())
+        with transaction.atomic():
+            lock_check_workspaces({obj.pk}, exclusive=True)
+            obj = get_object_or_404(
+                Workspace.objects.select_for_update(no_key=True), pk=obj.pk
+            )
+            request.user.clear_permissions_cache()
+            if not request.user.has_perm("workspace.edit", obj):
+                raise Http404
+            settings_form = WorkspaceSettingsForm(request.POST, instance=obj)
+            if settings_form.is_valid():
+                settings_form.save()
+                messages.success(request, gettext("Settings saved"))
+                return redirect("settings", path=obj.get_url_path())
+            obj.refresh_from_db(fields=["name", "name_managed"])
         messages.error(
             request, gettext("Invalid settings. Please check the form for errors.")
         )
@@ -180,7 +192,12 @@ def change_workspace(request: AuthenticatedHttpRequest, obj: Workspace):
     return render(
         request,
         "project-settings.html",
-        {"object": obj, "workspace": obj, "form": settings_form},
+        {
+            "object": obj,
+            "workspace": obj,
+            "form": settings_form,
+            "title": obj.get_display_name(),
+        },
     )
 
 
@@ -497,7 +514,11 @@ def locked_for_rename(
     target_project_id: int | None = None,
 ) -> Generator[Component | Project | Category, None, None]:
     if isinstance(obj, Component):
-        with obj.locked_for_update() as locked_component:
+        with ExitStack() as stack:
+            try:
+                locked_component = stack.enter_context(obj.locked_for_update())
+            except RepositoryError as error:
+                raise RepositoryStorageMoveError from error
             yield locked_component
         return
 
@@ -519,10 +540,13 @@ def locked_for_rename(
                 repo_component = component.effective_repo_component
                 if repo_component.pk is not None:
                     repo_components[repo_component.pk] = repo_component
-            for component in sorted(
-                repo_components.values(), key=lambda item: item.pk or 0
-            ):
-                stack.enter_context(component.repository.lock)
+            try:
+                for component in sorted(
+                    repo_components.values(), key=lambda item: item.pk or 0
+                ):
+                    stack.enter_context(component.repository.lock)
+            except RepositoryError as error:
+                raise RepositoryStorageMoveError from error
             with transaction.atomic():
                 locked_obj = type(obj).objects.select_for_update().get(pk=obj.pk)
                 if (
@@ -557,6 +581,35 @@ def _category_rename_target_project_id(
     ):
         return target_project.pk
     return None
+
+
+def _show_rename_settings_error(
+    request: AuthenticatedHttpRequest,
+    obj: Component | Project | Category,
+    error: ValidationError,
+) -> None:
+    if isinstance(obj, Component):
+        messages.error(
+            request,
+            format_html(
+                '{} <a href="{}">{}</a>',
+                gettext(
+                    "Could not organize this component because its settings are invalid."
+                ),
+                reverse("settings", kwargs={"path": obj.get_url_path()}),
+                gettext("Open component settings"),
+            ),
+        )
+        for detail in dict.fromkeys(error.messages):
+            messages.error(request, detail)
+    else:
+        messages.error(
+            request,
+            gettext(
+                "Could not change %(obj)s due to an outstanding issue in its settings: %(error)s"
+            )
+            % {"obj": obj, "error": error},
+        )
 
 
 def perform_rename(
@@ -613,13 +666,7 @@ def perform_rename(
         try:
             locked_obj.full_clean()
         except ValidationError as err:
-            messages.error(
-                request,
-                gettext(
-                    "Could not change %(obj)s due to an outstanding issue in its settings: %(error)s"
-                )
-                % {"obj": locked_obj, "error": err},
-            )
+            _show_rename_settings_error(request, locked_obj, err)
             return redirect_param(locked_obj, "#organize")
 
         if not form.is_valid():
@@ -691,6 +738,9 @@ def submit_rename(
         )
     except WeblateLockTimeoutError:
         _show_repository_lock_timeout(request)
+        return redirect_param(obj, "#organize")
+    except RepositoryStorageMoveError as error:
+        messages.error(request, " ".join(error.messages))
         return redirect_param(obj, "#organize")
 
 
