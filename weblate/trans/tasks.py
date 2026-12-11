@@ -110,6 +110,7 @@ from weblate.utils.data import data_dir
 from weblate.utils.errors import log_handled_exception, report_error
 from weblate.utils.files import MANAGED_VCS_METADATA_DIRS, remove_tree
 from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.search import SearchQueryError
 from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED
 from weblate.utils.stats import ProjectLanguage, prefetch_stats
@@ -1971,14 +1972,24 @@ def auto_translate(
                     [source_component_id] if source_component_id is not None else None
                 ),
             )
-        except (PermissionDenied, SearchBudgetExceededError) as error:
+        except (
+            PermissionDenied,
+            SearchBudgetExceededError,
+            SearchQueryError,
+        ) as error:
+            errors = auto.get_errors()
+            if (
+                isinstance(error, (SearchBudgetExceededError, SearchQueryError))
+                and str(error) not in errors
+            ):
+                errors = [*errors, str(error)]
             result.update(
                 {
                     "message": auto.get_message() if auto.errors else str(error),
                     "_automatic_translation_failed": True,
                     "warnings": auto.get_warnings(),
                     "_warning_details": auto.get_warning_details(),
-                    "errors": auto.get_errors(),
+                    "errors": errors,
                     "_error_details": auto.get_error_details(),
                 }
             )
