@@ -2351,6 +2351,7 @@ class ComponentValidationTest(RepoTestCase):
 
         sync_git_repo.assert_not_called()
 
+    @mock_dns("example.com", unresolved_hosts=("component",))
     def test_repoweb(self) -> None:
         """Invalid repoweb format."""
         self.component.repoweb = "http://{{foo}}/{{bar}}/%72"

@@ -1748,6 +1748,7 @@ class SettingsTest(ReusableViewTestCase):
         response = self.client.post(url)
         self.assertEqual(response.status_code, 404)
 
+    @mock_dns("example.com")
     def test_project(self) -> None:
         self.project.add_user(self.user, "Administration")
         self.project.component_set.update(license="MIT")
@@ -1762,6 +1763,7 @@ class SettingsTest(ReusableViewTestCase):
             Project.objects.get(pk=self.project.pk).web, "https://example.com/test/"
         )
 
+    @mock_dns("example.com")
     def test_project_keeps_concurrent_move(self) -> None:
         self.project.add_user(self.user, "Administration")
         self.project.component_set.update(license="MIT")

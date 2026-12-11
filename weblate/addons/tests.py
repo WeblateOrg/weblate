@@ -12876,6 +12876,7 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                     content.index('id="addon-form"'),
                 )
 
+    @mock_dns("example.com")
     def test_instructions_with_invalid_settings(self) -> None:
         self.user.is_superuser = True
         self.user.save()

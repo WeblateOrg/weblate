@@ -117,6 +117,7 @@ from weblate.utils.data import data_path
 from weblate.utils.files import remove_tree
 from weblate.utils.hash import calculate_hash, hash_to_checksum
 from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
+from weblate.utils.tests.network import mock_dns
 from weblate.vcs.base import RepositoryCommandError, RepositoryInternalError
 from weblate.vcs.git import GitRepository, SubversionRepository
 from weblate.vcs.github import GitHubInstallation
@@ -1677,6 +1678,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         restored_component = restored.component_set.get(slug=self.component.slug)
         self.assertIs(restored_component.push_on_update, False)
 
+    @mock_dns("example.com")
     def test_backup_restore_repoweb_translations(self) -> None:
         repoweb_translations = (
             "https://example.com/{{branch}}/{{filename|parentdir}}#L{{line}}"

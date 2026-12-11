@@ -978,8 +978,9 @@ class GitExportTest(ReusableViewTestCase):
 
     def test_missing_revision_precheck_response(self) -> None:
         self.mark_component_shallow()
-        self.component.repo = "https://user:secret@example.com/upstream.git"
-        self.component.save(update_fields=["repo"])
+        Component.objects.filter(pk=self.component.pk).update(
+            repo="https://user:secret@example.com/upstream.git"
+        )
         body = (
             pkt_line(
                 b"want deadbeefdeadbeefdeadbeefdeadbeefdeadbeef multi_ack_detailed\n"

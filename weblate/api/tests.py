@@ -9559,6 +9559,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         self.assertIn("Could not parse uploaded ZIP file.", str(response.data))
 
+    @mock_dns("github.com")
     def test_create_component_zipfile_bad_params(self) -> None:
         with open(TEST_ZIP, "rb") as handle:
             self.do_request(
@@ -9612,6 +9613,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 },
             )
 
+    @mock_dns("github.com")
     def test_create_component_overwrite(self) -> None:
         translation = self.component.translation_set.get(language_code="cs")
         trasnslation_filename = translation.get_filename()
@@ -11456,6 +11458,7 @@ class ComponentAPITest(APIBaseTest):
             self.component.contribute_project_tm,
         )
 
+    @mock_dns("example.com")
     def test_patch_component_translation_settings(self) -> None:
         response = self.do_request(
             "api:component-detail",
