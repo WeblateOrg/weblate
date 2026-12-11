@@ -2351,7 +2351,6 @@ class BaseLLMTranslation(BatchMachineTranslation):
             for part in ordered_parts
         ]
         paired = {group for group, count in Counter(groups).items() if count == 2}
-        paired.discard(None)
 
         opened: set[str] = set()
         stack = [0]
@@ -2359,7 +2358,7 @@ class BaseLLMTranslation(BatchMachineTranslation):
         for index, (part, group) in enumerate(
             zip(ordered_parts, groups, strict=True), start=1
         ):
-            if group in paired:
+            if group is not None and group in paired:
                 if group in opened:
                     stack.pop()
                 else:
@@ -2376,15 +2375,17 @@ class BaseLLMTranslation(BatchMachineTranslation):
         expected_segment_has_text: list[bool],
         segment_regions: list[int],
     ) -> bool:
-        actual_regions, expected_regions = (
-            {
+        actual, expected = (
+            Counter(
                 region
                 for region, has_text in zip(segment_regions, segments, strict=True)
                 if has_text
-            }
+            )
             for segments in (actual_segment_has_text, expected_segment_has_text)
         )
-        return actual_regions != expected_regions
+        # Text can move within a region, but fewer text segments suggest that
+        # part of the string was dropped.
+        return actual.keys() != expected.keys() or bool(expected - actual)
 
     @classmethod
     def _normalize_structured_translation(

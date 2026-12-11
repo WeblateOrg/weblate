@@ -8467,30 +8467,31 @@ class OpenAITranslationTest(BaseMachineTranslationTest):
             (
                 "Upload files to <link>Documents</link>",
                 "i18next-interpolation",
-                ["Dateien in ", 0, " hochladen."],
+                ("Dateien in ", 0, " hochladen."),
                 True,
             ),
             (
                 "To confirm, type <bold>{{value}}</bold>",
                 "i18next-interpolation",
-                ["Zur Bestätigung ", 0, 1, 2, " eintippen."],
+                ("Zur Bestätigung ", 0, 1, 2, " eintippen."),
                 True,
             ),
-            ("Click <a>here</a>", "xml-text", [0, " klicken"], True),
+            ("Click <a>here</a>", "xml-text", (0, " klicken"), True),
+            ("Click <a>here</a> now", "xml-text", (0, " klicken"), False),
             (
                 "Type <b>%s</b>",
                 "python-format, xml-text",
-                ["Bitte ", 0, 1, 2, " eingeben"],
+                ("Bitte ", 0, 1, 2, " eingeben"),
                 True,
             ),
             (
                 "Type <b>%s</b>",
                 "python-format, xml-text",
-                ["Bitte ", 0, 1, " eingeben", 2],
+                ("Bitte ", 0, 1, " eingeben", 2),
                 False,
             ),
-            ("<a>Docs</a>", "xml-text", ["extra", 0], False),
-            ("One<br/>Two", "xml-text", ["Eins Zwei", 0], False),
+            ("<a>Docs</a>", "xml-text", ("extra", 0), False),
+            ("One<br/>Two", "xml-text", ("Eins Zwei", 0), False),
         ):
             with self.subTest(source=source, reply=reply):
                 machine = self.get_machine()
@@ -8500,7 +8501,7 @@ class OpenAITranslationTest(BaseMachineTranslationTest):
                     content: str,
                     _previous_content: str,
                     _previous_response: str,
-                    reply: list = reply,
+                    reply: tuple[str | int, ...] = reply,
                 ) -> str:
                     placeholders = [
                         part
