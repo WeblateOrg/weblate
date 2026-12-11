@@ -4,20 +4,29 @@
 
 """Test for user handling."""
 
+from __future__ import annotations
+
+from datetime import timedelta
 from importlib import import_module
 from io import StringIO
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.apps import apps
 from django.conf import settings
+from django.core import mail
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from kombu.exceptions import OperationalError
 
-from weblate.auth.models import Group, TeamMembership, User
-from weblate.trans.models import Project
+from weblate.auth.models import Group, Invitation, TeamMembership, User
+from weblate.trans.actions import ActionEvents
+from weblate.trans.models import Change, Project
 from weblate.trans.tests.utils import TempDirMixin, get_test_file
+from weblate.workspaces.models import Workspace
 
 
 class CommandTest(TestCase, TempDirMixin):
@@ -180,3 +189,151 @@ class CommandTest(TestCase, TempDirMixin):
         call_command("list_permissions", "--sections", "roles", stdout=out)
         self.assertNotIn("List of teams", out.getvalue())
         self.assertIn("List of built-in roles", out.getvalue())
+
+
+class InviteUserCommandTest(TestCase):
+    email = "deploy-admin@example.com"
+    team = "Deployment team"
+    group: Group
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        cls.group = Group.objects.create(name=cls.team)
+
+    def invite(self, **options: str | bool) -> str:
+        output = StringIO()
+        call_command(
+            "inviteuser", "--team", self.team, self.email, stdout=output, **options
+        )
+        return output.getvalue()
+
+    def test_bootstrap_superuser_invitation(self) -> None:
+        self.assertFalse(User.objects.filter(is_superuser=True).exists())
+        output = self.invite(superuser=True, username="deploy-admin", name="Site Admin")
+
+        invitation = Invitation.objects.get(email=self.email, group=self.group)
+        self.assertIsNone(invitation.user)
+        self.assertTrue(invitation.is_superuser)
+        self.assertEqual(invitation.username, "deploy-admin")
+        self.assertEqual(invitation.full_name, "Site Admin")
+        self.assertEqual(invitation.author.username, "weblate:deployment-invitation")
+        self.assertTrue(invitation.author.is_bot)
+        self.assertFalse(invitation.author.is_active)
+        self.assertFalse(User.objects.filter(is_superuser=True).exists())
+
+        change = Change.objects.get(
+            action=ActionEvents.INVITE_USER, user=invitation.author
+        )
+        self.assertEqual(change.details["email"], self.email)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.email])
+        self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
+        self.assertEqual(output, f"Queued invitation for {self.email}.\n")
+
+    def test_existing_user_receives_superuser_access_on_acceptance(self) -> None:
+        user = User.objects.create_user("deploy-admin", self.email.upper())
+        TeamMembership.objects.create(user=user, group=self.group)
+        self.invite(superuser=True)
+
+        invitation = Invitation.objects.get(user=user, group=self.group)
+        self.assertEqual(invitation.email, "")
+        self.assertEqual(
+            user.auditlog_set.get(activity="invited").params["username"],
+            invitation.author.username,
+        )
+        user.refresh_from_db()
+        self.assertFalse(user.is_superuser)
+        with self.assertRaisesMessage(CommandError, "is already pending"):
+            self.invite(superuser=True)
+
+        invitation.accept(None, user)
+        self.assertTrue(user.is_superuser)
+        self.assertEqual(
+            user.auditlog_set.get(activity="superuser-granted").params["username"],
+            invitation.author.username,
+        )
+        with self.assertRaisesMessage(CommandError, "already has the requested access"):
+            self.invite(superuser=True)
+        self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD=3600)
+    def test_pending_and_expired_invitations(self) -> None:
+        call_command("inviteuser", self.email.upper(), team=self.team)
+        first = Invitation.objects.get(email__iexact=self.email, group=self.group)
+        self.assertFalse(first.is_superuser)
+        with self.assertRaisesMessage(CommandError, "is already pending"):
+            self.invite()
+        self.assertEqual(len(mail.outbox), 1)
+
+        Invitation.objects.filter(pk=first.pk).update(
+            timestamp=timezone.now() - timedelta(hours=2)
+        )
+        self.invite()
+        self.assertEqual(len(mail.outbox), 2)
+        replacement = (
+            Invitation.objects.filter(email=self.email, group=self.group)
+            .exclude(pk=first.pk)
+            .get()
+        )
+        self.assertFalse(replacement.is_superuser)
+
+    def test_ordinary_invitation_does_not_block_superuser_invitation(self) -> None:
+        self.invite()
+        self.invite(superuser=True)
+        self.assertCountEqual(
+            Invitation.objects.filter(email=self.email).values_list(
+                "is_superuser", flat=True
+            ),
+            [False, True],
+        )
+
+    def test_invalid_input(self) -> None:
+        with self.assertRaisesMessage(CommandError, "--team"):
+            call_command("inviteuser", self.email)
+        with self.assertRaisesMessage(CommandError, "Enter a valid e-mail address"):
+            call_command("inviteuser", "invalid", team=self.team)
+        with self.assertRaisesMessage(CommandError, "username"):
+            self.invite(username=".invalid")
+        with self.assertRaisesMessage(CommandError, "full_name"):
+            self.invite(name="Invalid\nName")
+        self.assertFalse(Invitation.objects.exists())
+        self.assertFalse(mail.outbox)
+
+    def test_rejects_missing_scoped_or_ambiguous_team(self) -> None:
+        project = Project.objects.create(name="Project", slug="project")
+        workspace = Workspace.objects.create(name="Workspace")
+        Group.objects.create(name="Project team", defining_project=project)
+        Group.objects.create(name="Workspace team", defining_workspace=workspace)
+        Group.objects.create(name=self.team)
+        for team in ("Missing", "Project team", "Workspace team"):
+            with (
+                self.subTest(team=team),
+                self.assertRaisesMessage(CommandError, "No site-wide team"),
+            ):
+                call_command("inviteuser", self.email, team=team)
+        with self.assertRaisesMessage(CommandError, "More than one site-wide team"):
+            self.invite()
+        self.assertFalse(Invitation.objects.exists())
+        self.assertFalse(mail.outbox)
+
+    def test_queuing_failure_rolls_back_invitation(self) -> None:
+        user = User.objects.create_user("deploy-admin", self.email)
+        with (
+            patch(
+                "weblate.accounts.tasks.send_mails.delay",
+                side_effect=OperationalError("Broker unavailable"),
+            ),
+            self.assertRaisesMessage(CommandError, "Could not queue the invitation"),
+        ):
+            self.invite(superuser=True)
+
+        self.assertFalse(Invitation.objects.filter(user=user).exists())
+        self.assertFalse(
+            Change.objects.filter(action=ActionEvents.INVITE_USER).exists()
+        )
+        self.assertFalse(user.auditlog_set.filter(activity="invited").exists())
+        self.invite(superuser=True)
+        self.assertTrue(
+            Invitation.objects.filter(user=user, is_superuser=True).exists()
+        )
+        self.assertEqual(len(mail.outbox), 1)
