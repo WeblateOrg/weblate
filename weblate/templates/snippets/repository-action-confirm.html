@@ -1,0 +1,46 @@
+{% load i18n %}
+
+<button type="button"
+        class="btn btn-danger flex-shrink-0"
+        data-bs-toggle="modal"
+        data-bs-target="#{{ modal_id }}">{{ label }}</button>
+<div class="modal fade"
+     tabindex="-1"
+     id="{{ modal_id }}"
+     aria-labelledby="{{ modal_id }}-title"
+     aria-describedby="{{ modal_id }}-description"
+     aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="{{ action }}" method="post">
+        {% csrf_token %}
+        {% if keep_changes %}<input type="hidden" name="keep_changes" value="1">{% endif %}
+        <div class="modal-header">
+          <h4 class="modal-title" id="{{ modal_id }}-title">{% translate "Are you absolutely sure?" %}</h4>
+          <button type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                  aria-label="{% translate "Close"|force_escape %}"></button>
+        </div>
+        <div class="modal-body" id="{{ modal_id }}-description">
+          <p>
+            {% blocktranslate trimmed %}
+              The “{{ label }}” operation runs in the background and cannot be aborted or reverted.
+            {% endblocktranslate %}
+          </p>
+          {% if data_loss %}
+            <p class="mb-0">
+              <strong>{% translate "Data loss:" %}</strong> {{ data_loss }}
+            </p>
+          {% endif %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            {% translate "Cancel" %}
+          </button>
+          <button type="submit" class="btn btn-danger">{{ label }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
