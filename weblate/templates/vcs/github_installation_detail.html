@@ -28,12 +28,9 @@
                   class="btn btn-outline-primary btn-sm"
                   id="refresh-repos">{% translate "Refresh repositories" %}</button>
         </form>
-        <button type="button"
-                class="btn btn-outline-danger btn-sm float-end"
-                data-bs-toggle="modal"
-                data-bs-target="#remove-github-account-{{ installation.pk }}">{% translate "Remove" %}</button>
+        <a href="{% url 'manage-github-account-remove' installation.pk %}"
+           class="btn btn-outline-danger btn-sm float-end">{% translate "Remove" %}</a>
       </h4>
-      {% include "vcs/snippets/github_account_remove_modal.html" with installation=installation csrf_token=csrf_token only %}
     </div>
     <div class="card-body">
       {% if not app_configured %}

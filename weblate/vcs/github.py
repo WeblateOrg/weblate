@@ -12,7 +12,6 @@ import hmac
 import logging
 import time
 import uuid
-from collections import defaultdict
 from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar
 from urllib.parse import quote, urlencode, urlparse
@@ -26,7 +25,6 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy
 
 from weblate.trans.hooks.repository import (
@@ -43,9 +41,6 @@ from weblate.vcs.git import GithubRepository, with_git_config
 from weblate.vcs.models import Installation, InstallationProvider
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-    from uuid import UUID
-
     from django_stubs_ext import StrOrPromise
 
     from weblate.trans.models import Component
@@ -874,27 +869,6 @@ class GitHubInstallationManager(models.Manager["GitHubInstallation"]):
             installation_id=lookup,
         )
 
-    def prefetch_components(self, installations: Iterable[GitHubInstallation]) -> None:
-        """Populate :attr:`GitHubInstallation.components` with a single query."""
-        # ruff: ignore[import-outside-top-level]
-        from weblate.trans.models import Component
-
-        pending: defaultdict[UUID, list[GitHubInstallation]] = defaultdict(list)
-        for installation in installations:
-            if "components" in installation.__dict__:
-                continue
-            installation.__dict__["components"] = []
-            pending[installation.workspace_id].append(installation)
-        if not pending:
-            return
-        for component in Component.objects.filter(
-            vcs=GithubAppRepository.identifier,
-            project__workspace_id__in=list(pending),
-        ).select_related("project"):
-            for installation in pending[component.project.workspace_id]:
-                if installation.matches_component(component):
-                    installation.components.append(component)
-
     def get_for_installation(
         self,
         hostname: str,
@@ -1224,31 +1198,40 @@ class GitHubInstallation(Installation):
     def has_repository(self, full_name: str) -> bool:
         return any(repo.get("full_name") == full_name for repo in self.repositories)
 
-    def matches_component(self, component: Component) -> bool:
-        """Check whether the component authenticates through this account."""
-        parsed = urlparse(component.repo)
-        if (parsed.hostname or "").lower() != self.hostname:
-            return False
-        return self.has_repository(parsed.path.strip("/").removesuffix(".git"))
-
-    @cached_property
-    def components(self) -> list[Component]:
-        """
-        Return components authenticating through this connected account.
-
-        Use :meth:`GitHubInstallationManager.prefetch_components` when several
-        installations are rendered at once to avoid a query for each of them.
-        """
+    def affected_components(self) -> list[Component]:
+        """Find repository owners losing this workspace's installation access."""
         # ruff: ignore[import-outside-top-level]
         from weblate.trans.models import Component
 
+        names = {repo.get("full_name") for repo in self.repositories}
+        if not names:
+            return []
+        for repositories in (
+            GitHubInstallation.objects.filter(
+                workspace_id=self.workspace_id, hostname=self.hostname, enabled=True
+            )
+            .exclude(pk=self.pk)
+            .values_list("repositories", flat=True)
+        ):
+            names.difference_update(repo.get("full_name") for repo in repositories)
+        if not names:
+            return []
         return [
             component
             for component in Component.objects.filter(
-                vcs=GithubAppRepository.identifier,
                 project__workspace_id=self.workspace_id,
-            ).select_related("project")
-            if self.matches_component(component)
+                vcs=GithubAppRepository.identifier,
+                linked_component__isnull=True,
+            )
+            .select_related("project")
+            .order_by("pk")
+            if (
+                identity := GithubAppRepository.get_app_repository_identity(
+                    component.repo
+                )
+            )
+            and identity[0] == self.hostname
+            and identity[1] in names
         ]
 
     def get_webhook_secret(self) -> str:
@@ -1405,7 +1388,7 @@ class GithubAppRepository(GithubRepository):
         return {}
 
     @staticmethod
-    def _get_app_repository_identity(repo: str) -> tuple[str, str] | None:
+    def get_app_repository_identity(repo: str) -> tuple[str, str] | None:
         try:
             parsed = urlparse(repo)
             port = parsed.port
@@ -1436,7 +1419,7 @@ class GithubAppRepository(GithubRepository):
                     )
                 }
             )
-        identity = cls._get_app_repository_identity(component.repo)
+        identity = cls.get_app_repository_identity(component.repo)
         if identity is None:
             raise ValidationError(
                 {
@@ -1510,7 +1493,7 @@ class GithubAppRepository(GithubRepository):
         cls, repo: str, *, workspace: Workspace
     ) -> dict[str, str] | None:
         """Resolve an installation access token for a GitHub HTTPS repo URL."""
-        identity = cls._get_app_repository_identity(repo)
+        identity = cls.get_app_repository_identity(repo)
         if identity is None:
             return None
 

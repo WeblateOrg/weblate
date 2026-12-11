@@ -29,6 +29,7 @@ from weblate.auth.models import Group, Permission, Role, User, UserBlock
 from weblate.checks.locks import lock_check_projects
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Category, Change, Component, Project
+from weblate.trans.tasks import component_removal
 from weblate.trans.tests.test_views import ReusableViewTestCase, ViewTestCase
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.site import get_site_url
@@ -266,29 +267,15 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             ],
         )
 
-    def assert_installation_remove_modal(
+    def assert_installation_remove_link(
         self, response, installation: GitHubInstallation
     ) -> None:
-        self.assertContains(
-            response,
-            f'data-bs-target="#remove-github-account-{installation.pk}"',
+        url = reverse("manage-github-account-remove", args=[installation.pk])
+        document = BeautifulSoup(response.content, "html.parser")
+        [link] = document.find_all(
+            "a", href=lambda href: href and href.split("?")[0] == url
         )
-        self.assertContains(
-            response,
-            f'id="remove-github-account-{installation.pk}"',
-        )
-        self.assertContains(response, "Remove connected account?")
-        self.assertContains(response, "will also be uninstalled from GitHub")
-        self.assertContains(
-            response,
-            f'action="{reverse("manage-github-account-remove", kwargs={"pk": installation.pk})}"',
-        )
-        html = response.content.decode()
-        action = f'action="{reverse("manage-github-account-remove", kwargs={"pk": installation.pk})}"'
-        form_start = html.index(action)
-        form_end = html.index("</form>", form_start)
-        self.assertIn('name="csrfmiddlewaretoken"', html[form_start:form_end])
-        self.assertNotContains(response, "onsubmit=")
+        self.assertEqual(link.get_text(strip=True), "Remove")
 
     def test_install_redirects_to_github(self) -> None:
         location = self._start_install(reverse("github-app-repositories"))
@@ -463,7 +450,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             response,
             reverse("manage-github-account-remove", kwargs={"pk": installation.pk}),
         )
-        self.assert_installation_remove_modal(response, installation)
+        self.assert_installation_remove_link(response, installation)
         install_url = reverse(
             "github-app-install",
             query={
@@ -1568,7 +1555,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assertContains(response, "test-org/repo1")
         self.assertNotContains(response, "stale-org/repo2")
 
-    def test_installation_detail_warns_about_affected_components(self) -> None:
+    def _installation_in_use(self):
         repo = _repo_entry("test-org/repo1")
         installation = GitHubInstallation.objects.create(
             installation_id="12345",
@@ -1578,56 +1565,249 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             repositories=[repo],
         )
         Component.objects.filter(pk=self.component.pk).update(
-            vcs="github-app", repo="https://github.com/test-org/repo1.git"
+            vcs="github-app",
+            repo=repo["clone_url"],
+            vcs_params={
+                "merge_request_labels": "translations",
+                "create_merge_request": False,
+            },
+        )
+        self.component.refresh_from_db()
+        return installation, reverse(
+            "manage-github-account-remove", args=[installation.pk]
         )
 
-        response = self.client.get(
-            reverse("manage-github-account-detail", kwargs={"pk": installation.pk})
-        )
-
-        self.assertContains(response, "will lose access to its repository")
+    @override_settings(
+        GITHUB_CREDENTIALS={"other.example.org": {"username": "test", "token": "token"}}
+    )
+    @http_mock.activate
+    def test_installation_removal_requires_review_and_valid_action(self) -> None:
+        installation, url = self._installation_in_use()
+        response = self.client.get(url)
         self.assertContains(response, str(self.component))
-
-    def test_account_list_prefetches_affected_components(self) -> None:
-        """Rendering many removal modals must not query components per row."""
-        repo = _repo_entry("test-org/repo1")
-        GitHubInstallation.objects.create(
-            installation_id="12345",
-            target_type="Organization",
-            target_login="test-org",
-            workspace=self.workspace,
-            repositories=[repo],
+        self.assertContains(response, "One component uses this connection")
+        self.assertContains(response, "Migrate to Git")
+        self.assertNotContains(response, "Migrate to GitHub legacy")
+        self.assertFalse(
+            BeautifulSoup(response.content, "html.parser").select("input:checked")
         )
-        for index in range(3):
-            GitHubInstallation.objects.create(
-                installation_id=f"5432{index}",
-                target_type="Organization",
-                target_login=f"other-org-{index}",
-                workspace=self.workspace,
-                repositories=[repo],
-            )
-        Component.objects.filter(pk=self.component.pk).update(
-            vcs="github-app", repo="https://github.com/test-org/repo1.git"
+        preview = response.context["form"].preview
+        for data in (
+            {},
+            {"preview": preview},
+            {"preview": preview, "action": "github"},
+            {"action": "remove"},
+        ):
+            with self.subTest(data=data):
+                response = self.client.post(url, data)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["form"].errors)
+                self.assertTrue(
+                    GitHubInstallation.objects.filter(pk=installation.pk).exists()
+                )
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.vcs, "github-app")
+        self.assertFalse(http_mock.calls)
+
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
+    @http_mock.activate
+    def test_installation_removal_migrates_to_git(self) -> None:
+        installation, url = self._installation_in_use()
+        other = GitHubInstallation.objects.create(
+            installation_id=installation.installation_id,
+            workspace=Workspace.objects.create(name="Another workspace"),
+            repositories=installation.repositories,
         )
+        preview = self.client.get(url).context["form"].preview
+        response = self.client.post(url, {"preview": preview, "action": "git"})
+        self.assertEqual(response.status_code, 302)
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.vcs, "git")
+        self.assertEqual(self.component.repo, installation.repositories[0]["clone_url"])
+        self.assertEqual(self.component.vcs_params, {})
+        self.assertEqual(self.component.push, "")
+        self.assertTrue(
+            Change.objects.filter(
+                component=self.component,
+                action=ActionEvents.COMPONENT_SETTING_CHANGE,
+                user=self.user,
+                target="vcs",
+                details__target="git",
+            ).exists()
+        )
+        self.assertFalse(GitHubInstallation.objects.filter(pk=installation.pk).exists())
+        self.assertTrue(GitHubInstallation.objects.filter(pk=other.pk).exists())
+        self.assertFalse(http_mock.calls)
 
-        with CaptureQueriesContext(connection) as queries:
-            response = self.client.get(
-                reverse("workspace-integrations", args=[self.workspace.pk])
-            )
-
-        self.assertContains(response, "will lose access to its repository")
-        self.assertContains(response, str(self.component))
+    @override_settings(
+        CELERY_TASK_ALWAYS_EAGER=False,
+        GITHUB_CREDENTIALS={"api.github.com": {"username": "test", "token": "token"}},
+    )
+    @http_mock.activate
+    def test_installation_removal_migrates_to_legacy(self) -> None:
+        installation, url = self._installation_in_use()
+        response = self.client.get(url)
+        self.assertContains(response, "Migrate to GitHub legacy")
+        http_mock.register(
+            "DELETE", "https://api.github.com/app/installations/12345", status_code=204
+        )
+        response = self.client.post(
+            url, {"preview": response.context["form"].preview, "action": "github"}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.vcs, "github")
         self.assertEqual(
-            len(
-                [
-                    query
-                    for query in queries.captured_queries
-                    if '"trans_component"."vcs" = ' in query["sql"]
-                    or '"trans_component"."vcs" IN ' in query["sql"]
-                ]
-            ),
-            2,
+            self.component.vcs_params,
+            {"merge_request_labels": "translations", "create_merge_request": False},
         )
+        self.assertEqual(self.component.push, "ssh://git@github.com/test-org/repo1.git")
+        self.assertFalse(GitHubInstallation.objects.filter(pk=installation.pk).exists())
+
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
+    @http_mock.activate
+    def test_installation_removal_rolls_back_migration_on_failure(self) -> None:
+        installation, url = self._installation_in_use()
+        preview = self.client.get(url).context["form"].preview
+        http_mock.register(
+            "DELETE", "https://api.github.com/app/installations/12345", status_code=500
+        )
+        response = self.client.post(url, {"preview": preview, "action": "git"})
+        self.assertEqual(response.status_code, 302)
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.vcs, "github-app")
+        self.assertTrue(GitHubInstallation.objects.filter(pk=installation.pk).exists())
+
+    @http_mock.activate
+    def test_installation_removal_deletes_confirmed_linked_components(self) -> None:
+        other_project = self.create_project(
+            name="Linked",
+            slug="linked",
+            workspace=Workspace.objects.create(name="Linked workspace"),
+        )
+        linked = self.create_link_existing(project=other_project)
+        installation, url = self._installation_in_use()
+        response = self.client.get(url)
+        self.assertContains(response, str(linked))
+        self.assertContains(response, "permanently deletes one linked component")
+        http_mock.register(
+            "DELETE", "https://api.github.com/app/installations/12345", status_code=204
+        )
+        with (
+            patch(
+                "weblate.checks.locks.lock_check_projects", wraps=lock_check_projects
+            ) as boundary_lock,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.client.post(
+                url, {"preview": response.context["form"].preview, "action": "remove"}
+            )
+        boundary_lock.assert_any_call(
+            {self.project.pk, other_project.pk}, exclusive=False
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(GitHubInstallation.objects.filter(pk=installation.pk).exists())
+        self.assertFalse(
+            Component.objects.filter(pk__in=[self.component.pk, linked.pk]).exists()
+        )
+        self.assertTrue(
+            Change.objects.filter(
+                project=self.project,
+                action=ActionEvents.REMOVE_COMPONENT,
+                user=self.user,
+                target=self.component.slug,
+            ).exists()
+        )
+
+    def test_installation_removal_counts_large_component_lists(self) -> None:
+        _, url = self._installation_in_use()
+        Component.objects.bulk_create(
+            [
+                Component(
+                    project=self.project,
+                    name=f"Additional {index}",
+                    slug=f"extra-{index}",
+                    vcs="github-app",
+                    repo=self.component.repo,
+                    source_language=self.component.source_language,
+                )
+                for index in range(10)
+            ]
+        )
+        response = self.client.get(url)
+        self.assertContains(response, "11 components use this connection.")
+        self.assertNotContains(response, "Additional 0")
+
+    @http_mock.activate
+    def test_installation_removal_worker_skips_changed_scope(self) -> None:
+        linked_project = self.create_project(name="Linked", slug="linked")
+        linked = self.create_link_existing(project=linked_project)
+        _, url = self._installation_in_use()
+        preview = self.client.get(url).context["form"].preview
+        http_mock.register(
+            "DELETE", "https://api.github.com/app/installations/12345", status_code=204
+        )
+        with (
+            patch.object(component_removal, "delay") as queue,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.client.post(url, {"preview": preview, "action": "remove"})
+        queue.assert_called_once()
+        self.assertEqual(queue.call_args.args, (self.component.pk, self.user.pk))
+        Project.objects.filter(pk=linked_project.pk).update(workspace=self.workspace)
+        with self.assertRaisesMessage(
+            ValidationError, "selected for removal have changed"
+        ):
+            component_removal.run(*queue.call_args.args, **queue.call_args.kwargs)
+        Project.objects.filter(pk=linked_project.pk).update(workspace=None)
+        Component.objects.filter(pk=self.component.pk).update(vcs="git")
+        with self.assertRaisesMessage(
+            ValidationError, "selected for removal have changed"
+        ):
+            component_removal.run(*queue.call_args.args, **queue.call_args.kwargs)
+        self.assertTrue(Component.objects.filter(pk=self.component.pk).exists())
+        self.assertTrue(Component.objects.filter(pk=linked.pk).exists())
+
+    @http_mock.activate
+    def test_installation_removal_rechecks_affected_components(self) -> None:
+        installation, url = self._installation_in_use()
+        preview = self.client.get(url).context["form"].preview
+        other = GitHubInstallation.objects.create(
+            installation_id="67890",
+            workspace=self.workspace,
+            repositories=installation.repositories,
+        )
+        response = self.client.post(url, {"preview": preview, "action": "remove"})
+        self.assertContains(response, "The affected components have changed")
+        self.assertFalse(response.context["form"].components)
+        self.assertTrue(GitHubInstallation.objects.filter(pk=other.pk).exists())
+        self.assertTrue(GitHubInstallation.objects.filter(pk=installation.pk).exists())
+        self.assertTrue(Component.objects.filter(pk=self.component.pk).exists())
+        self.assertFalse(http_mock.calls)
+
+    @http_mock.activate
+    def test_installation_removal_requires_component_edit(self) -> None:
+        installation, url = self._installation_in_use()
+        manager = User.objects.create_user(
+            username="connection-manager", password="testpassword"
+        )
+        self._grant_management_permission(manager)
+        self.client.login(username=manager.username, password="testpassword")
+        self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
+        response = self.client.get(url)
+        self.assertContains(response, "Ask an administrator")
+        self.assertNotContains(response, str(self.component))
+        for action in ("git", "remove"):
+            response = self.client.post(
+                url, {"preview": response.context["form"].preview, "action": action}
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.context["form"].errors)
+        self.assertTrue(GitHubInstallation.objects.filter(pk=installation.pk).exists())
+        self.assertFalse(http_mock.calls)
 
     def test_installation_detail_hides_import_link_when_disabled(self) -> None:
         repo = _repo_entry("test-org/repo1")
@@ -1648,7 +1828,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assertNotIn("import_url", response.context["repositories"][0])
         self.assertNotContains(response, _import_url(installation, repo))
         self.assertContains(response, "Unavailable")
-        self.assert_installation_remove_modal(response, installation)
+        self.assert_installation_remove_link(response, installation)
 
     def test_installation_detail_hides_import_link_without_credentials(self) -> None:
         repo = _repo_entry(
@@ -1747,7 +1927,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             import_path,
         )
         self.assertContains(response, import_path.replace("&", "&amp;"))
-        self.assert_installation_remove_modal(response, installation)
+        self.assert_installation_remove_link(response, installation)
 
     def test_repository_import_uses_create_session(self) -> None:
         repo = _repo_entry("test-org/repo1", default_branch="stable")
@@ -2079,7 +2259,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assertEqual(len(response_messages), 1)
         self.assertIn("another workspace still uses it", response_messages[0])
 
-    def test_remove_installation_rejects_get(self) -> None:
+    def test_remove_installation_get_shows_confirmation(self) -> None:
         installation = GitHubInstallation.objects.create(
             installation_id="12345",
             target_type="Organization",
@@ -2091,7 +2271,9 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
             reverse("manage-github-account-remove", kwargs={"pk": installation.pk})
         )
 
-        self.assertEqual(response.status_code, 405)
+        self.assertContains(response, "Remove connected account?")
+        self.assertContains(response, "will also be uninstalled from GitHub")
+        self.assertNotContains(response, 'name="action"')
         self.assertTrue(GitHubInstallation.objects.filter(pk=installation.pk).exists())
 
     def test_migration_lists_components_and_install_url(self) -> None:
