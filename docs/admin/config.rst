@@ -1220,9 +1220,8 @@ empty or their ``X-Hub-Signature-256`` does not match. Ordinary repository
 webhooks are unaffected. GitHub Apps registered through Weblate use their
 per-App webhook URLs and do not use this setting.
 
-Weblate processes only ``push`` events from the legacy App. A verified legacy
-push can update existing components. Other verified legacy App events are
-acknowledged with HTTP 201 and ignored.
+Verified legacy App pushes can update existing components. Weblate acknowledges
+other verified events with HTTP 201 and ignores them.
 
 .. code-block:: python
 

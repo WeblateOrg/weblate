@@ -79,7 +79,12 @@ def cdn_input_limit() -> int:
 
 @app.task(trail=False)
 def dispatch_branch_create(
-    component_id: int, scope: str, branch: str, addon_ids: list[int]
+    component_id: int,
+    scope: str,
+    branch: str,
+    addon_ids: list[int],
+    *,
+    connection_id: int,
 ) -> None:
     component = (
         Component.objects.select_related("project")
@@ -93,8 +98,12 @@ def dispatch_branch_create(
     )
     if component is None or branch_repository_scope(component) != scope:
         return
-    for storage in branch_subscribers(component, branch):
-        if storage.pk in addon_ids:
+    subscriptions = Addon.objects.filter_event(
+        component, AddonEvent.EVENT_BRANCH_CREATE
+    )
+    authorized = set(addon_ids)
+    for storage in branch_subscribers(component, branch, subscriptions):
+        if storage.pk in authorized:
             execute_addon_event(
                 storage,
                 component,
@@ -102,12 +111,19 @@ def dispatch_branch_create(
                 AddonEvent.EVENT_BRANCH_CREATE,
                 "branch_create",
                 args=(component, branch),
+                kwargs={"connection_id": connection_id},
             )
 
 
 @app.task(bind=True, trail=False, max_retries=BRANCH_DISCOVERY_RETRIES)
 def discover_branch(
-    self: Task, addon_id: int, scope: str, branch: str, activity_log_id: int | None
+    self: Task,
+    addon_id: int,
+    scope: str,
+    branch: str,
+    activity_log_id: int | None,
+    *,
+    connection_id: int,
 ) -> None:
     from weblate.addons.discovery import BranchDiscoveryAddon  # ruff: ignore[import-outside-top-level]
 
@@ -121,7 +137,9 @@ def discover_branch(
         ):
             try:
                 with acting_user_context(addon.user):
-                    outcome = addon.discover(component, scope, branch)
+                    outcome = addon.discover(
+                        component, scope, branch, connection_id=connection_id
+                    )
             except WeblateLockTimeoutError:
                 if self.request.retries < BRANCH_DISCOVERY_RETRIES:
                     raise self.retry(countdown=15 * 2**self.request.retries) from None

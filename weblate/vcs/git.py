@@ -1973,8 +1973,10 @@ class GitRepository(Repository):
         self.execute(["clean", "-f", "-d"], remote_op="none")
 
     def _remote_heads(self, *refs: str, timeout: float) -> list[str]:
+        # After a repository change, origin can still point to the old URL.
+        remote = self.component.repo if self.component is not None else "origin"
         output = self.execute(
-            ["ls-remote", "--heads", "origin", *refs],
+            ["ls-remote", "--heads", "--", remote, *refs],
             remote_op="pull",
             needs_lock=False,
             environment=self.get_auth_environment(),

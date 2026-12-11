@@ -543,7 +543,7 @@ Unlike most others, this add-on affects the whole project.
 GitHub branch discovery
 -----------------------
 
-.. versionadded:: 2026.12.1
+.. versionadded:: 2026.12.2
 
 :Add-on ID: ``weblate.discovery.branch``
 :Configuration: +-------------+---------------------+---------------------------------------------------------+

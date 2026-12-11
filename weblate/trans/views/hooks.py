@@ -1045,15 +1045,16 @@ def github_integration_hook_helper(
         and get_github_repository_identity(repo_url)
         == (hostname, response["full_name"])
     ):
-        # A workspace may have several installations. Authorize creation only
-        # for installations that list this repository on the signing App's host.
-        owners = installations.filter(
-            repositories__contains=[{"full_name": response["full_name"]}]
+        # A workspace can have several installations on the same host.
+        connections = dict(
+            installations.filter(
+                repositories__contains=[{"full_name": response["full_name"]}]
+            ).values_list("workspace_id", "pk")
         )
         repositories = get_hook_components(
             [repo_url], exact_match=True, component_vcs="github-app"
-        ).filter(project__workspace_id__in=owners.values("workspace_id"))
-        schedule_branch_create(repositories, branch)
+        )
+        schedule_branch_create(repositories, branch, connections)
         response["branch_created"] = True
     return response
 

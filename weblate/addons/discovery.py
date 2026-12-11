@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING, ClassVar, cast
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db.models import Q
+from django.db.models import CharField, Q, Value
+from django.db.models.functions import Concat
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy
 
@@ -36,8 +37,9 @@ from weblate.trans.models import Component
 from weblate.utils.data import data_path
 from weblate.utils.files import get_repo_temp_dir
 from weblate.utils.hash import calculate_checksum
+from weblate.utils.lock import AdvisoryLock
 from weblate.vcs.git import GitMergeRequestBase
-from weblate.vcs.github import get_github_repository_identity
+from weblate.vcs.github import GitHubInstallation, get_github_repository_identity
 from weblate.vcs.params import CreateMergeRequest
 
 DISCOVERY_LIMIT_ERROR = "Component discovery stopped after exceeding resource limits."
@@ -60,8 +62,7 @@ def repository_identity(url: str) -> tuple[str, str] | tuple[str, str, str, int]
     if identity is None or parsed is None:
         return url
     identity = (identity[0], identity[1].casefold())
-    # GitHub clone URLs share a repository across standard transports. A
-    # nonstandard port can address a separate service on the same host.
+    # A nonstandard port can identify a different service on the same host.
     if parsed.hostname:
         defaults = {"git": 9418, "http": 80, "https": 443, "ssh": 22}
         try:
@@ -88,7 +89,7 @@ class BranchDiscoveryAddon(BaseAddon):
     run_on_configuration = False
     user_name = "branch-discovery"
     user_verbose = "Branch discovery add-on"
-    version_added = "2026.12.1"
+    version_added = "2026.12.2"
 
     @classmethod
     def installations(cls) -> QuerySet[Addon]:
@@ -132,24 +133,33 @@ class BranchDiscoveryAddon(BaseAddon):
 
     @classmethod
     def already_translated_or_outgoing(cls, source: Component, branch: str) -> bool:
-        candidates = source.project.component_set.filter(
-            Q(branch=branch)
-            | Q(linked_component__branch=branch)
-            | Q(push_branch=branch)
-            | Q(linked_component__push_branch=branch)
-        ).select_related("linked_component")
-        for candidate in candidates:
-            owner = candidate.linked_component or candidate
-            if cls.is_outgoing_branch(owner, source.repo, branch) or (
-                candidate.filemask == source.filemask
-                and owner.branch == branch
-                and repository_identity(owner.repo) == repository_identity(source.repo)
-            ):
-                return True
-        return False
+        upstream = repository_identity(source.repo)
+        translations = source.project.component_set.filter(
+            Q(linked_component__isnull=True, branch=branch)
+            | Q(linked_component__branch=branch),
+            filemask=source.filemask,
+        ).values_list("repo", "linked_component__repo")
+        if any(
+            repository_identity(owner or repo) == upstream
+            for repo, owner in translations
+        ):
+            return True
+        destinations = Component.objects.filter(
+            Q(push_branch=branch) | (Q(branch=branch, push_branch="") & ~Q(push="")),
+            linked_component__isnull=True,
+        ).only("branch", "push_branch", "repo", "push")
+        return any(
+            cls.is_outgoing_branch(owner, source.repo, branch)
+            for owner in destinations.iterator()
+        )
 
     def branch_create(
-        self, component: Component, branch: str, activity_log_id: int | None = None
+        self,
+        component: Component,
+        branch: str,
+        *,
+        connection_id: int,
+        activity_log_id: int | None = None,
     ) -> AddonEventOutcome:
         from weblate.addons.tasks import discover_branch  # ruff: ignore[import-outside-top-level]
 
@@ -158,6 +168,7 @@ class BranchDiscoveryAddon(BaseAddon):
             branch_repository_scope(component),
             branch,
             activity_log_id,
+            connection_id=connection_id,
         )
         return AddonEventOutcome.pending()
 
@@ -166,14 +177,24 @@ class BranchDiscoveryAddon(BaseAddon):
         target.clean_unique_together()
         if not CreateMergeRequest.get_value(target.vcs_params):
             return
-        # GitHub App pull request branches share the upstream repository
-        # across categories. Explicit push destinations can share it too.
+        # Projects can push to the same upstream branch.
         branch = GitMergeRequestBase.get_component_fork_branch_name(target)
         upstream = repository_identity(target.repo)
         owners = Component.objects.filter(linked_component=None)
-        siblings = owners.filter(
-            vcs="github-app", project_id=target.project_id, slug=target.slug
-        ).values_list("repo", "vcs_params")
+        siblings = (
+            owners.filter(vcs="github-app")
+            .alias(
+                pr_branch=Concat(
+                    Value("weblate-"),
+                    "project__slug",
+                    Value("-"),
+                    "slug",
+                    output_field=CharField(),
+                )
+            )
+            .filter(pr_branch=branch)
+            .values_list("repo", "vcs_params")
+        )
         destinations = owners.filter(
             Q(push_branch=branch) | Q(push_branch="", branch=branch)
         ).values_list("repo", "push")
@@ -211,7 +232,7 @@ class BranchDiscoveryAddon(BaseAddon):
         return build_branch_component(component, branch=branch, name=name, slug=slug)
 
     def discover(
-        self, component: Component, scope: str, branch: str
+        self, component: Component, scope: str, branch: str, *, connection_id: int
     ) -> AddonEventOutcome:
         if self.already_translated_or_outgoing(component, branch):
             return AddonEventOutcome.skipped(AddonActivityLogReason.NO_RELEVANT_CHANGES)
@@ -227,7 +248,9 @@ class BranchDiscoveryAddon(BaseAddon):
             try:
                 target = self.build_target(component, branch)
                 target.validate_new_checkout(str(checkout))
-                return self.publish(component, target, scope, checkout)
+                return self.publish(
+                    component, target, scope, checkout, connection_id=connection_id
+                )
             except ValidationError:
                 if self.already_translated_or_outgoing(component, branch):
                     return AddonEventOutcome.skipped(
@@ -238,14 +261,34 @@ class BranchDiscoveryAddon(BaseAddon):
                 )
 
     def publish(
-        self, source: Component, target: Component, scope: str, checkout: Path
+        self,
+        source: Component,
+        target: Component,
+        scope: str,
+        checkout: Path,
+        *,
+        connection_id: int,
     ) -> AddonEventOutcome:
         moved_paths: list[tuple[str, str]] = []
         with target.atomic_path_change(moved_paths):
             # A project discovery task can be processing the same push.
             get_branch_discovery_lock(source.project).acquire_transaction()
-            # Lock only for publication. Another worker, or a settings change,
-            # may have overtaken the remote lookup and checkout validation.
+            # Lock the connection before the template, as removal does.
+            identity = get_github_repository_identity(source.repo)
+            if (
+                identity is None
+                or source.project.workspace_id is None
+                or not GitHubInstallation.objects.select_for_update()
+                .filter(
+                    pk=connection_id,
+                    workspace_id=source.project.workspace_id,
+                    hostname=identity[0],
+                    repositories__contains=[{"full_name": identity[1]}],
+                    enabled=True,
+                )
+                .exists()
+            ):
+                return AddonEventOutcome.skipped(AddonActivityLogReason.TARGET_MISSING)
             storage = (
                 self.installations()
                 .select_for_update(
@@ -285,7 +328,12 @@ class BranchDiscoveryAddon(BaseAddon):
                         result="Workspace billing does not allow component creation."
                     )
 
-            # Names can collide even for distinct branches after slugification.
+            if CreateMergeRequest.get_value(target.vcs_params):
+                # Separate connections can create branches on the same upstream.
+                AdvisoryLock(
+                    f"branch-discovery:{identity[0]}:{identity[1].casefold()}",
+                    scope="branch-discovery",
+                ).acquire_transaction()
             self.resolve_name_collision(
                 target, calculate_checksum(current.full_slug, "/", target.branch)
             )

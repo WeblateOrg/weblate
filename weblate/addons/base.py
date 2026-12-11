@@ -632,10 +632,14 @@ class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
         return True
 
     def branch_create(
-        self, component: Component, branch: str, activity_log_id: int | None = None
+        self,
+        component: Component,
+        branch: str,
+        *,
+        connection_id: int,
+        activity_log_id: int | None = None,
     ) -> AddonEventResult:
-        """Handle a remote branch creation notification for this repository."""
-        # To be implemented in a subclass
+        """Handle a new branch reported by the given workspace connection."""
 
     def pre_push(
         self, component: Component, activity_log_id: int | None = None

@@ -4362,10 +4362,9 @@ to the linked API objects or expose repository content, translations, or
 credentials. See :ref:`hooks-target-matching` for the security and compatibility
 implications.
 
-For a signed push reporting a new branch to the
-:ref:`code-hosting-github-app-webhook`, HTTP 202 also acknowledges receipt
-when no existing component needs an update. Check the
-:ref:`addon-weblate.discovery.branch` activity log for the discovery result.
+For a signed push announcing a new branch, the :ref:`code-hosting-github-app-webhook`
+returns HTTP 202 if no existing component needs an update. Check the
+:ref:`addon-weblate.discovery.branch` activity log for the result.
 
 You can use repository endpoints for projects, components and translations to
 update individual repositories; see

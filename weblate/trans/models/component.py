@@ -6591,8 +6591,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     }
                 ) from error
             if self._validation_checkout is not None:
-                # The discovery task can retry a failed checkout without
-                # making the webhook sender redeliver the creation event.
+                # Let discovery retry the checkout.
                 raise
             msg = gettext("Could not update repository: %s") % text
             raise ValidationError({"repo": msg}) from error

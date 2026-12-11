@@ -782,7 +782,9 @@ class TestGitHubAppHooks(ViewTestCase):
     def test_branch_discovery_only_for_matching_installation(self) -> None:
         self.project.workspace = self.workspace
         self.project.save(update_fields=["workspace"])
-        self._create_installation(repositories=[{"full_name": "test-org/example"}])
+        installation = self._create_installation(
+            repositories=[{"full_name": "test-org/example"}]
+        )
         self._create_installation(
             installation_id="67890", repositories=[{"full_name": "test-org/other"}]
         )
@@ -843,6 +845,7 @@ class TestGitHubAppHooks(ViewTestCase):
                 branch_repository_scope(self.component),
                 "release/v1",
                 [addon.instance.pk],
+                connection_id=installation.pk,
             )
 
     @override_settings(GITHUB_LEGACY_APP_WEBHOOK_SECRET="legacy-secret")

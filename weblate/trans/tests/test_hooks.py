@@ -28,7 +28,12 @@ from weblate.addons.events import (
     AddonActivityLogStatus,
     AddonEvent,
 )
-from weblate.addons.models import branch_repository_scope
+from weblate.addons.models import (
+    Addon,
+    Event,
+    branch_repository_scope,
+    schedule_branch_create,
+)
 from weblate.addons.tasks import dispatch_branch_create
 from weblate.addons.tests import NoOpAddon
 from weblate.billing.models import Billing, Plan
@@ -1530,6 +1535,21 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
             self.project.component_set.filter(branch="translations").count(), 1
         )
 
+    def test_project_and_addon_discover_same_branch(self) -> None:
+        self.install()
+        self.project.branch_discovery_component = self.component
+        self.project.save(update_fields=["branch_discovery_component"])
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.notify_branch()
+
+        self.assertContains(response, "Branch discovery triggered: translations")
+        target = self.project.component_set.get(branch="translations")
+        self.assertEqual(target.secondary_language, self.component.secondary_language)
+        self.assertEqual(
+            target.change_set.filter(action=ActionEvents.CREATE_COMPONENT).count(), 1
+        )
+
     def test_branch_must_match_template_files(self) -> None:
         # The translations branch has the Android files, but moves the PO files.
         source = self.use_app_repository(
@@ -1608,6 +1628,24 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
             GitMergeRequestBase.get_component_fork_branch_name(target), branch
         )
 
+    def test_pull_request_branch_collision_across_projects(self) -> None:
+        other_project = self.create_project(
+            name="Other",
+            slug=f"{self.project.slug}-{self.component.slug}",
+            workspace=self.project.workspace,
+        )
+        other = self.use_app_repository(
+            self.create_po(project=other_project, name="Translations")
+        )
+        self.install()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.notify_branch()
+        target = self.project.component_set.get(branch="translations")
+        self.assertNotEqual(
+            GitMergeRequestBase.get_component_fork_branch_name(target),
+            GitMergeRequestBase.get_component_fork_branch_name(other),
+        )
+
     def test_slug_claimed_during_checkout_validation(self) -> None:
         addon = self.install()
         prefix = "release/" + "a" * COMPONENT_NAME_LENGTH
@@ -1622,7 +1660,10 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
             clean(target)
             if target.branch == first:
                 addon.discover(
-                    self.component, branch_repository_scope(self.component), second
+                    self.component,
+                    branch_repository_scope(self.component),
+                    second,
+                    connection_id=self.installation.pk,
                 )
 
         with (
@@ -1711,7 +1752,7 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
     def test_push_branch_uses_its_destination(self) -> None:
         fork = "https://github.com/other/fork.git"
         branch = "release-out"
-        other = self.create_po(project=self.project, name="Other")
+        other = self.create_po(project=self.create_project(name="Other", slug="other"))
         Component.objects.filter(pk=other.pk).update(
             repo=self.repo, push=fork, push_branch=branch
         )
@@ -1779,6 +1820,50 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
         )
         activity = addon.instance.get_addon_activity_logs().get()
         self.assertEqual(activity.status, AddonActivityLogStatus.SKIPPED)
+
+    def test_connection_removed_during_validation(self) -> None:
+        addon = self.install()
+
+        def replace_connection(target: Component, path: str) -> None:
+            Path(path).mkdir()
+            self.installation.delete()
+            self.installation.save(force_insert=True)
+
+        with (
+            patch.object(
+                Component,
+                "validate_new_checkout",
+                autospec=True,
+                side_effect=replace_connection,
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        self.assertFalse(
+            self.project.component_set.filter(branch="translations").exists()
+        )
+        activity = addon.instance.get_addon_activity_logs().get()
+        self.assertEqual(activity.status, AddonActivityLogStatus.SKIPPED)
+        self.assertEqual(
+            activity.details["reason"], AddonActivityLogReason.TARGET_MISSING
+        )
+
+    def test_publication_requires_enabled_repository_membership(self) -> None:
+        addon = self.install()
+        target = addon.build_target(self.component, "translations")
+        for update in ({"enabled": False}, {"enabled": True, "repositories": []}):
+            with self.subTest(update=update):
+                GitHubInstallation.objects.filter(pk=self.installation.pk).update(
+                    **update
+                )
+                outcome = addon.publish(
+                    self.component,
+                    target,
+                    branch_repository_scope(self.component),
+                    Path(target.full_path),
+                    connection_id=self.installation.pk,
+                )
+                self.assertEqual(outcome.reason, AddonActivityLogReason.TARGET_MISSING)
 
     @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
     def test_transient_remote_error_retries_original_notification(self) -> None:
@@ -1884,7 +1969,10 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
             self.notify_branch()
         activity = addon.instance.get_addon_activity_logs().get()
         handler.assert_called_once_with(
-            self.component, "translations", activity_log_id=activity.pk
+            self.component,
+            "translations",
+            connection_id=self.installation.pk,
+            activity_log_id=activity.pk,
         )
         self.assertEqual(activity.details["result"], {"handled": True})
 
@@ -1911,12 +1999,84 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
                 branch_repository_scope(self.component),
                 "release/v1",
                 [addon.instance.pk],
+                connection_id=self.installation.pk,
             )
             schedule.reset_mock()
             self.project.enable_hooks = False
             self.project.save(update_fields=["enable_hooks"])
             self.notify_branch("refs/heads/release/v1")
             schedule.assert_not_called()
+
+    def test_schedule_only_loads_owners_with_subscriptions(self) -> None:
+        owners = Component.objects.bulk_create(
+            [
+                Component(
+                    project=self.project,
+                    name=f"Owner {index}",
+                    slug=f"owner-{index}",
+                    vcs="github-app",
+                    repo=self.repo,
+                    source_language_id=self.component.source_language_id,
+                )
+                for index in range(24)
+            ]
+        )
+        addons = Addon.objects.bulk_create(
+            [
+                Addon(
+                    component=owner,
+                    name=BranchDiscoveryAddon.name,
+                    repo_scope=True,
+                    configuration={"match": "release/*"},
+                )
+                for owner in owners[::2]
+            ]
+        )
+        Event.objects.bulk_create(
+            [
+                Event(addon=addon, event=AddonEvent.EVENT_BRANCH_CREATE)
+                for addon in addons
+            ]
+        )
+        with (
+            patch.object(Component, "from_db", wraps=Component.from_db) as loaded,
+            patch.object(dispatch_branch_create, "delay_on_commit") as dispatch,
+            self.assertNumQueries(4),
+        ):
+            schedule_branch_create(
+                Component.objects.filter(repo=self.repo),
+                "other",
+                {self.installation.workspace_id: self.installation.pk},
+            )
+        self.assertEqual(loaded.call_count, len(addons))
+        dispatch.assert_not_called()
+
+    @override_settings(
+        WEBLATE_ADDONS=(*settings.WEBLATE_ADDONS, "weblate.addons.tests.NoOpAddon")
+    )
+    def test_schedule_includes_ancestor_and_sitewide_subscriptions(self) -> None:
+        parent = self.component.category
+        child = self.create_category(self.project, category=parent)
+        leaf = self.create_category(self.project, category=child)
+        with self.fixture_actor_context():
+            self.component.category = leaf
+            self.component.save(update_fields=["category"])
+        with (
+            patch.object(NoOpAddon, "events", {AddonEvent.EVENT_BRANCH_CREATE}),
+            patch.object(NoOpAddon, "repo_scope", True),
+            patch.object(dispatch_branch_create, "delay_on_commit") as dispatch,
+        ):
+            ancestor = NoOpAddon.create(
+                category=parent, acting_user=self.user, run=False
+            )
+            self.notify_branch()
+            self.assertEqual(dispatch.call_args.args[3], [ancestor.instance.pk])
+            dispatch.reset_mock()
+            sitewide = NoOpAddon.create(acting_user=self.user, run=False)
+            self.notify_branch()
+            self.assertCountEqual(
+                dispatch.call_args.args[3], [ancestor.instance.pk, sitewide.instance.pk]
+            )
 
     def test_missing_remote_branch_and_changed_repository(self) -> None:
         addon = self.install()
@@ -1926,14 +2086,22 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
         ) as remote:
             with self.captureOnCommitCallbacks(execute=True):
                 dispatch_branch_create(
-                    self.component.pk, scope, "missing", [addon.instance.pk]
+                    self.component.pk,
+                    scope,
+                    "missing",
+                    [addon.instance.pk],
+                    connection_id=self.installation.pk,
                 )
             Component.objects.filter(pk=self.component.pk).update(
                 repo="https://example.org/other.git"
             )
             with self.captureOnCommitCallbacks(execute=True):
                 dispatch_branch_create(
-                    self.component.pk, scope, "missing", [addon.instance.pk]
+                    self.component.pk,
+                    scope,
+                    "missing",
+                    [addon.instance.pk],
+                    connection_id=self.installation.pk,
                 )
         remote.assert_called_once_with("missing", timeout=15)
         self.assertFalse(self.project.component_set.filter(branch="missing").exists())
