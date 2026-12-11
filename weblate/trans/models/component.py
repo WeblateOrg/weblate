@@ -1411,9 +1411,11 @@ class Component(  # ruff: ignore[too-many-public-methods]
         ).get(pk=self.pk)
 
     @contextmanager
-    def _atomic_path_change(
-        self, using: str, moved_paths: list[tuple[str, str]]
+    def atomic_path_change(
+        self, moved_paths: list[tuple[str, str]], *, using: str | None = None
     ) -> Generator[None]:
+        """Restore moved checkouts if the database transaction rolls back."""
+        using = using or router.db_for_write(type(self), instance=self)
         committed = False
 
         def mark_committed() -> None:
@@ -1434,7 +1436,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
             raise
 
     def _save_component(  # ruff: ignore[complex-structure, too-many-locals, too-many-statements]
-        self, stack: ExitStack, *args, **kwargs
+        self, stack: ExitStack, *args, defer_after_save: bool = False, **kwargs
     ) -> None:
         """
         Save wrapper.
@@ -1580,7 +1582,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 using = kwargs.get("using") or router.db_for_write(
                     type(self), instance=self
                 )
-                stack.enter_context(self._atomic_path_change(using, moved_paths))
+                stack.enter_context(self.atomic_path_change(moved_paths, using=using))
             if not location_changed:
                 self.generate_changes(old, update_fields=update_fields)
             if changed_git and not path_changed:
@@ -1766,7 +1768,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         # the newly created component
         bool(self.source_translation)
 
-        if settings.CELERY_TASK_ALWAYS_EAGER:
+        if settings.CELERY_TASK_ALWAYS_EAGER and not defer_after_save:
             self.after_save(
                 changed_git=changed_git,
                 changed_setup=changed_setup,
@@ -1795,18 +1797,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 seed_author=seed_author,
             )
 
-        if (
-            self.old_component_settings["check_flags"] != self.check_flags
-            or self.old_component_settings["project_id"] != self.project_id
-            or self.old_component_settings["category_id"] != self.category_id
-        ):
-            transaction.on_commit(
-                capture_change_origin(
-                    lambda: self.schedule_update_checks(update_state=True)
-                )
-            )
-
-        self.old_component_settings = self.get_old_component_settings()
+        self.update_settings_after_save(create=create)
 
         # Invalidate source language cache just to be sure, as it is relatively
         # cheap to update
@@ -2021,6 +2012,40 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 lock_override=repository.lock
             )
             yield locked_component
+
+    def update_settings_after_save(self, *, create: bool) -> None:
+        if (
+            self.old_component_settings["check_flags"] != self.check_flags
+            or self.old_component_settings["project_id"] != self.project_id
+            or self.old_component_settings["category_id"] != self.category_id
+        ):
+            transaction.on_commit(
+                capture_change_origin(
+                    lambda: self.schedule_update_checks(update_state=True)
+                )
+            )
+
+        if not create and (
+            self.old_component_settings["project_id"] != self.project_id
+            or self.old_component_settings["vcs"] != self.vcs
+            or self.old_component_settings["repo"] != self.repo
+        ):
+            self.clear_stale_branch_discovery()
+
+        self.old_component_settings = self.get_old_component_settings()
+
+    def clear_stale_branch_discovery(self) -> None:
+        """Disable branch discovery from this component when it is no longer eligible."""
+        # ruff: ignore[import-outside-top-level]
+        from weblate.trans.branch_discovery import is_branch_discovery_source
+
+        # ruff: ignore[import-outside-top-level]
+        from weblate.trans.models import Project
+
+        projects = Project.objects.filter(branch_discovery_component=self)
+        if is_branch_discovery_source(self):
+            projects = projects.exclude(pk=self.project_id)
+        projects.update(branch_discovery_component=None)
 
     def get_old_component_settings(self) -> OldComponentSettings:
         """
@@ -2925,7 +2950,21 @@ class Component(  # ruff: ignore[too-many-public-methods]
     @perform_on_link
     def _get_path(self):
         """Return full path to component VCS repository."""
-        return super()._get_path()
+        return self._validation_checkout or super()._get_path()
+
+    _validation_checkout: str | None = None
+
+    def validate_new_checkout(self, path: str) -> None:
+        """Validate a staged checkout. Publication checks its final name and constraints."""
+        self._validation_checkout = path
+        self.invalidate_path_cache()
+        try:
+            self.full_clean(validate_constraints=False)
+        finally:
+            self._validation_checkout = None
+            self.invalidate_path_cache()
+            self.drop_repository_cache()
+            self.drop_template_store_cache()
 
     @perform_on_link
     def has_push_configuration(self):
@@ -3437,6 +3476,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     details=details,
                 )
             if validate:
+                if self._validation_checkout is not None:
+                    raise error
                 self.handle_update_error(error_text, retry)
                 return self.update_remote_branch(True, False, user=user)
             if self.id:
@@ -6588,6 +6629,9 @@ class Component(  # ruff: ignore[too-many-public-methods]
                         )
                     }
                 ) from error
+            if self._validation_checkout is not None:
+                # Let discovery retry the checkout.
+                raise
             msg = gettext("Could not update repository: %s") % text
             raise ValidationError({"repo": msg}) from error
 
@@ -6841,7 +6885,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     }
                 )
 
-        self.clean_unique_together()
+        if self._validation_checkout is None:
+            self.clean_unique_together()
         self.clean_category()
 
         # File format parameters

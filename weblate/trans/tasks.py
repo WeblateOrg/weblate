@@ -57,7 +57,16 @@ from weblate.trans.alerts.vcs import (
     RepositoryDivergenceAlert,
 )
 from weblate.trans.autotranslate import BatchAutoTranslate
-from weblate.trans.component_copy import copy_component_addons
+from weblate.trans.branch_discovery import (
+    get_branch_discovery_lock,
+    is_billing_valid,
+    make_component_names_unique,
+    should_discover_branch,
+)
+from weblate.trans.component_copy import (
+    build_component_for_branch,
+    copy_component_addons,
+)
 from weblate.trans.coordination import translation_task
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.inherited_settings import apply_create_inheritance_defaults
@@ -2098,6 +2107,68 @@ def create_component(
         if in_task:
             return {"component": component.id}
         return component
+
+
+@app.task(
+    trail=False,
+    autoretry_for=(WeblateLockTimeoutError,),
+    retry_backoff=60,
+    retry_backoff_max=600,
+)
+def discover_component_branch(
+    source_component_id: int, branch: str, user_id: int
+) -> None:
+    """Create a component for a branch reported by a GitHub App webhook."""
+    source_component = (
+        Component.objects.select_related(
+            "category", "project__workspace", "source_language"
+        )
+        .filter(pk=source_component_id)
+        .first()
+    )
+    if source_component is None:
+        return
+    project = source_component.project
+    # Serialize discovery of the same branch from concurrent webhook deliveries.
+    # Validation clones the repository, so keep it outside the write transaction.
+    with get_branch_discovery_lock(project):
+        if not should_discover_branch(source_component, branch):
+            return
+        if not is_billing_valid(project):
+            LOGGER.warning(
+                "skipping discovery of branch %s in %s: no valid billing",
+                branch,
+                project,
+            )
+            return
+
+        user = User.objects.get(pk=user_id)
+        with acting_user_context(user):
+            component = build_component_for_branch(source_component, branch)
+            make_component_names_unique(component, source_component)
+            try:
+                component.full_clean()
+            except ValidationError as error:
+                LOGGER.warning(
+                    "could not discover branch %s from %s: %s",
+                    branch,
+                    source_component,
+                    error,
+                )
+                return
+            with transaction.atomic():
+                component.save(force_insert=True)
+                component.post_create(user, origin="branch-discovery")
+                copy_component_addons(
+                    component,
+                    source_component,
+                    same_project_only=True,
+                    acting_user=user,
+                )
+                for clist in ComponentList.objects.filter(
+                    components=source_component, autocomponentlist__isnull=True
+                ):
+                    clist.components.add(component)
 
 
 @app.task(trail=False)

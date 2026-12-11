@@ -273,7 +273,9 @@ class BackupSettingCoverageTest(SimpleTestCase):
                     backup_fields & editable_fields,
                 )
                 # ruff: ignore[private-member-access]
-                self.assertLessEqual(set(form._meta.fields), backup_fields)
+                self.assertLessEqual(
+                    set(form._meta.fields) - excluded_fields, backup_fields
+                )
                 self.assertLessEqual(backup_fields, schema_fields)
 
     def test_migrate_component_file_format_params_xliff_version_gate(self) -> None:
@@ -3131,6 +3133,53 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         )
         self.assertEqual(restored_component.screenshot_filemask, "screenshots/*.png")
         self.assertEqual(restored_component.key_filter, "^keep")
+
+    def test_backup_branch_discovery(self) -> None:
+        category = self.project.category_set.create(
+            name="Discovery category", slug="discovery-category"
+        )
+        component = self.create_po(
+            project=self.project, name="Discovery", category=category
+        )
+        Project.objects.filter(pk=self.project.pk).update(
+            branch_discovery_component=component,
+            branch_discovery_exclude="^release/",
+        )
+        self.project.refresh_from_db()
+
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+        with ZipFile(backup.filename, "r") as zipfile:
+            project_data = json.loads(zipfile.read("weblate-backup.json"))["project"]
+
+        self.assertEqual(
+            project_data["branch_discovery_component"],
+            "discovery-category/discovery",
+        )
+        self.assertEqual(project_data["branch_discovery_exclude"], "^release/")
+
+        # The test component does not use the GitHub App, so it is only restored
+        # as the discovery source when it is eligible
+        for slug, eligible in (("restored-eligible", True), ("restored", False)):
+            restore = ProjectBackup(backup.filename)
+            restore.validate()
+            with patch(
+                "weblate.trans.backups.is_branch_discovery_source",
+                return_value=eligible,
+            ):
+                restored = restore.restore(
+                    project_name=slug, project_slug=slug, user=self.user
+                )
+            restored.refresh_from_db()
+
+            self.assertEqual(restored.branch_discovery_exclude, "^release/")
+            if eligible:
+                self.assertEqual(
+                    restored.branch_discovery_component,
+                    restored.component_set.get(slug="discovery"),
+                )
+            else:
+                self.assertIsNone(restored.branch_discovery_component)
 
     def test_backup_team_members_prefetches_limit_languages(self) -> None:
         team = Group.objects.create(name="Prefetch team", defining_project=self.project)

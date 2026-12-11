@@ -70,7 +70,8 @@ feature inventory. *(maintainer)*
    * - Webhooks
      - :ref:`hooks`, project :ref:`project-enable_hooks`,
        :ref:`code-hosting-github-app-webhook`
-     - Background task scheduling and VCS repository updates
+     - Background task scheduling, VCS repository updates, and opt-in branch
+       component creation
      - In scope as a public, deployment-hardened interface. *(documented)* (source: :ref:`hooks`, :ref:`project-enable_hooks`, :ref:`code-hosting-github-app-webhook`)
    * - VCS integration
      - Repository URLs, branches, pushes, pulls, merge requests, local clones,
@@ -236,9 +237,18 @@ repository state, background tasks, outbound requests, and rendered UI.
        from generic matching and diagnostics; currently this applies to the
        GitHub App VCS backend. Registered GitHub App webhooks authenticate with
        a per-app URL token and GitHub signature verification. Opt-in legacy
-       GitHub App deliveries to the generic GitHub webhook URL authenticate
-       with a separately configured secret. *(documented)* (source: :ref:`hooks`,
-       :ref:`project-enable_hooks`, :ref:`hooks-target-matching`,
+       GitHub App pushes to the generic webhook use a separate secret and can
+       only update existing components. Projects can opt in to creating
+       components from signed branch pushes using a designated source component.
+       The :ref:`addon-weblate.discovery.branch` add-on
+       requires a signed push to the registered App's webhook. The clone URL
+       must match the signing App's host, and its enabled installation must list
+       the repository in the template's workspace. The add-on verifies the branch
+       on the configured remote before creating a component in the template's
+       project and category.
+       *(documented)* (source: :ref:`hooks`,
+       :ref:`project-enable_hooks`, :ref:`project-branch_discovery_component`,
+       :ref:`hooks-target-matching`,
        :ref:`code-hosting-github-app-webhook`,
        :setting:`GITHUB_LEGACY_APP_WEBHOOK_SECRET`)
    * - eTranslation service to Weblate

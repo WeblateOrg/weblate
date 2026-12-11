@@ -2283,6 +2283,35 @@ class GitCrashRecoveryTest(TestCase, RepoTestMixin, TempDirMixin):
 
 
 class GitBranchValidationTest(SimpleTestCase):
+    def test_exact_remote_branch(self) -> None:
+        repo = GitRepository(".", local=True)
+        url = "https://github.com/example/new.git"
+        repo.component = Component(repo=url, source_language_id=1)
+        ref = "refs/heads/release/v1"
+        with (
+            patch.object(repo, "_get_auth_environment", return_value={}) as auth,
+            patch.object(
+                repo,
+                "execute",
+                side_effect=[f"abc\t{ref}\n", f"abc\trefs/heads/other/{ref}\n", ""],
+            ) as execute,
+        ):
+            self.assertTrue(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/*", timeout=15))
+        self.assertEqual(execute.call_count, 3)
+        auth.assert_called_with(url)
+        execute.assert_called_with(
+            ["ls-remote", "--heads", "--", url, ref],
+            remote_op="pull",
+            needs_lock=False,
+            environment={},
+            merge_err=False,
+            timeout=15,
+            log_status=False,
+        )
+
     def test_remote_branch_lookup_timeout(self) -> None:
         repo = GitRepository(".", local=True)
         with (
@@ -4643,6 +4672,8 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
         self.assertIn("msgid", self.repo.get_file("po/cs.po", self.repo.last_revision))
 
     def test_remote_branches(self) -> None:
+        # Provider tests use a forge URL for API calls and a local fixture for Git.
+        self.repo.component.repo = self.get_remote_repo_url()
         self.assertEqual(self._remote_branches, self.repo.list_remote_branches())
 
     def test_remote_branch(self) -> None:

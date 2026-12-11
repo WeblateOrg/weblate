@@ -1226,6 +1226,9 @@ empty or their ``X-Hub-Signature-256`` does not match. Ordinary repository
 webhooks are unaffected. GitHub Apps registered through Weblate use their
 per-App webhook URLs and do not use this setting.
 
+Verified legacy App pushes can update existing components. Weblate acknowledges
+other verified events with HTTP 201 and ignores them.
+
 .. code-block:: python
 
    GITHUB_LEGACY_APP_WEBHOOK_SECRET = "your-webhook-secret"
@@ -3486,6 +3489,7 @@ example:
         "weblate.addons.cleanup.CleanupAddon",
         "weblate.addons.consistency.LanguageConsistencyAddon",
         "weblate.addons.discovery.DiscoveryAddon",
+        "weblate.addons.discovery.BranchDiscoveryAddon",
         "weblate.addons.flags.SourceEditAddon",
         "weblate.addons.flags.TargetEditAddon",
         "weblate.addons.flags.SameEditAddon",

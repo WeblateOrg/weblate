@@ -45,6 +45,7 @@ class LockScope(IntegerChoices):
     CATEGORY_TREE = 20, "category-tree"
 
     REPOSITORY_LINK = 21, "repository-link"
+    PROJECT_BRANCH_DISCOVERY = 22, "project:branch-discovery"
 
 
 class LockInfo(Protocol):

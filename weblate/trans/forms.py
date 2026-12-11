@@ -23,7 +23,6 @@ from django.core import signing
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db.models import Count, Q
-from django.forms import model_to_dict
 from django.forms.utils import from_current_timezone
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -59,8 +58,10 @@ from weblate.machinery.base import MACHINERY_DEFAULT_THRESHOLD
 from weblate.machinery.models import MACHINERY
 from weblate.trans.actions import ActionEvents
 from weblate.trans.backups import ProjectBackup, format_backup_error
+from weblate.trans.branch_discovery import BRANCH_DISCOVERY_VCS
 from weblate.trans.bulk import BulkReplacement
 from weblate.trans.component_creation import (
+    build_branch_component,
     changes_component_sensitive_access,
     get_accessible_repository_link,
     get_component_branches,
@@ -3387,14 +3388,13 @@ class ComponentBranchForm(ComponentSelectForm):
         component = data.get("component")
         if not component or any(field not in data for field in form_fields):
             return
-        kwargs = model_to_dict(component, exclude=["id", "links"])
-        # We need an object, not integer here
-        kwargs["source_language"] = component.source_language
-        kwargs["project"] = component.project
-        kwargs["category"] = component.category
-        for field in form_fields:
-            kwargs[field] = data[field]
-        self.instance = Component(**kwargs)
+        self.instance = build_branch_component(
+            component,
+            branch=data["branch"],
+            name=data["name"],
+            slug=data["slug"],
+            locked=component.locked,
+        )
         try:
             self.instance.full_clean()
         except ValidationError as error:
@@ -4012,6 +4012,8 @@ class ProjectSettingsForm(
             "contribute_workspace_tm",
             "autoclean_tm",
             "enable_hooks",
+            "branch_discovery_component",
+            "branch_discovery_exclude",
             "language_aliases",
             "inherit_license",
             "license",
@@ -4048,6 +4050,7 @@ class ProjectSettingsForm(
         # ruff: ignore[mutable-class-default]
         widgets = {
             "access_control": forms.RadioSelect,
+            "branch_discovery_component": SortedSearchableSelect,
             "instructions": MarkdownTextarea,
             "language_aliases": forms.TextInput,
             "enforced_checks": SelectChecksWidget,
@@ -4169,6 +4172,14 @@ class ProjectSettingsForm(
         self.changed_access = False
         self.changed_public_sharing = False
         self.helper.form_tag = False
+        branch_discovery_component = cast(
+            "forms.ModelChoiceField", self.fields["branch_discovery_component"]
+        )
+        branch_discovery_component.queryset = (
+            self.instance.component_set.filter(vcs__in=BRANCH_DISCOVERY_VCS)
+            .exclude(repo__startswith="weblate://")
+            .order_project()
+        )
         if not self.user_can_change_access:
             disabled = {"disabled": True}
             self.fields["access_control"].required = False
@@ -4220,6 +4231,8 @@ class ProjectSettingsForm(
                     "check_flags",
                     InheritedSetting("enforced_checks"),
                     "enable_hooks",
+                    "branch_discovery_component",
+                    "branch_discovery_exclude",
                     "language_aliases",
                     InheritedSetting("secondary_language"),
                     InheritedSetting("new_lang"),

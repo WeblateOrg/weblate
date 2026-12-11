@@ -7,13 +7,14 @@ from __future__ import annotations
 import contextlib
 import logging
 from dataclasses import dataclass, field
+from itertools import chain
 from typing import TYPE_CHECKING, Literal
 
 from appconf import AppConf
 from django.core.exceptions import ValidationError
 from django.db import Error as DjangoDatabaseError
 from django.db import models, transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.template import TemplateSyntaxError
@@ -23,6 +24,7 @@ from django.utils.translation import gettext
 
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
+from weblate.trans.defines import BRANCH_LENGTH
 from weblate.trans.models import Alert, Category, Change, Component, Project, Unit
 from weblate.trans.signals import (
     change_bulk_create,
@@ -43,6 +45,7 @@ from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.classloader import ClassRegistry
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.errors import report_error
+from weblate.utils.hash import calculate_json_fingerprint
 from weblate.utils.render_policy import TemplateDiagnosticError
 from weblate.utils.tracing import start_span
 from weblate.vcs.base import RepositoryTemplateError
@@ -67,6 +70,7 @@ from .events import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+    from uuid import UUID
 
     from django.db.models import QuerySet
     from django_stubs_ext import StrOrPromise
@@ -594,12 +598,98 @@ NO_LOG_EVENTS = {
 
 # Repository scoped events
 REPO_EVENTS = {
+    AddonEvent.EVENT_BRANCH_CREATE,
     AddonEvent.EVENT_PRE_UPDATE,
     AddonEvent.EVENT_POST_UPDATE,
     AddonEvent.EVENT_PRE_PUSH,
     AddonEvent.EVENT_POST_PUSH,
     AddonEvent.EVENT_COMPONENT_UPDATE,
 }
+
+
+def branch_repository_scope(component: Component) -> str:
+    """Bind queued notifications to the matched repository and destination."""
+    return calculate_json_fingerprint(
+        {
+            "component": component.pk,
+            "project": component.project_id,
+            "workspace": component.project.workspace_id,
+            "category": component.category_id,
+            "vcs": component.vcs,
+            "repo": component.repo,
+        }
+    )
+
+
+def branch_subscribers(
+    component: Component, branch: str, subscriptions: Iterable[Addon]
+) -> list[Addon]:
+    return [
+        storage
+        for storage in subscriptions
+        if storage.repo_scope
+        and storage.is_valid
+        and storage.addon.can_process(component=component)
+        and storage.addon.matches_branch(component, branch)
+    ]
+
+
+def schedule_branch_create(
+    repositories: QuerySet[Component], branch: str, connections: Mapping[UUID, int]
+) -> None:
+    from weblate.addons.tasks import dispatch_branch_create  # ruff: ignore[import-outside-top-level]
+
+    if not connections or not 0 < len(branch) <= BRANCH_LENGTH or "\0" in branch:
+        return
+    subscribers = Addon.objects.filter(
+        event__event=AddonEvent.EVENT_BRANCH_CREATE, repo_scope=True
+    )
+    sitewide = list(subscribers.filter(component=None, category=None, project=None))
+    components = repositories.filter(
+        project__enable_hooks=True, project__workspace_id__in=connections
+    ).select_related("project", "category__category__category")
+    scopes = {
+        "": "component_id",
+        "project__": "project_id",
+        "category__": "category_id",
+        "category__category__": "category_id",
+        "category__category__category__": "category_id",
+    }
+    if not sitewide:
+        matches = Q()
+        for prefix, field_name in scopes.items():
+            matches |= Q(**{f"{prefix}pk__in": subscribers.values(field_name)})
+        components = components.filter(matches)
+    components = components.prefetch_related(
+        *(
+            Prefetch(
+                f"{prefix}addon_set",
+                queryset=subscribers,
+                to_attr="branch_subscriptions",
+            )
+            for prefix in scopes
+        )
+    )
+    for component in components.iterator(chunk_size=200):
+        owners: list[Component | Project | Category] = [component, component.project]
+        category = component.category
+        while category is not None:
+            owners.append(category)
+            category = category.category
+        subscriptions = chain(
+            sitewide, *(owner.__dict__["branch_subscriptions"] for owner in owners)
+        )
+        ids = [
+            addon.pk for addon in branch_subscribers(component, branch, subscriptions)
+        ]
+        if ids and component.project.workspace_id is not None:
+            dispatch_branch_create.delay_on_commit(
+                component.pk,
+                branch_repository_scope(component),
+                branch,
+                ids,
+                connection_id=connections[component.project.workspace_id],
+            )
 
 
 def _project_for_error(

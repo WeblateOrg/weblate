@@ -894,6 +894,7 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 #     "weblate.addons.cleanup.ResetAddon",
 #     "weblate.addons.consistency.LanguageConsistencyAddon",
 #     "weblate.addons.discovery.DiscoveryAddon",
+#     "weblate.addons.discovery.BranchDiscoveryAddon",
 #     "weblate.addons.autotranslate.AutoTranslateAddon",
 #     "weblate.addons.flags.SourceEditAddon",
 #     "weblate.addons.flags.TargetEditAddon",

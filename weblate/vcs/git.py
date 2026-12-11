@@ -1008,6 +1008,7 @@ class GitRepository(Repository):
     def validate_branch_name(cls, branch: str) -> str:
         if (
             not branch
+            or "\0" in branch
             or branch.startswith(("-", "refs/"))
             or branch in cls.RESERVED_BRANCH_NAMES
         ):
@@ -1997,10 +1998,11 @@ class GitRepository(Repository):
         """Remove not tracked files from the repository."""
         self.execute(["clean", "-f", "-d"], remote_op="none")
 
-    def list_remote_branches(self, *, timeout: float = 3600) -> list[str]:
-        """Return a list of remote branch names by querying the remote repository using 'git ls-remote --heads origin'."""
-        branches = self.execute(
-            ["ls-remote", "--heads", "origin"],
+    def _remote_heads(self, *refs: str, timeout: float) -> list[str]:
+        # After a repository change, origin can still point to the old URL.
+        remote = self.component.repo if self.component is not None else "origin"
+        output = self.execute(
+            ["ls-remote", "--heads", "--", remote, *refs],
             remote_op="pull",
             needs_lock=False,
             environment=self.get_auth_environment(),
@@ -2009,10 +2011,22 @@ class GitRepository(Repository):
             # Local checkout status does not help diagnose remote branch discovery.
             log_status=False,
         )
+        return [line.split("\t", 1)[1] for line in output.splitlines()]
+
+    def list_remote_branches(self, *, timeout: float = 3600) -> list[str]:
         return [
-            line.split("\t", 1)[1].removeprefix("refs/heads/").strip()
-            for line in branches.splitlines()
+            ref.removeprefix("refs/heads/")
+            for ref in self._remote_heads(timeout=timeout)
         ]
+
+    def has_remote_branch(self, branch: str, *, timeout: float) -> bool:
+        """Check exactly one ref. Transport failures propagate to the caller."""
+        try:
+            branch = self.validate_branch_name(branch)
+        except RepositoryError:
+            return False
+        ref = f"refs/heads/{branch}"
+        return ref in self._remote_heads(ref, timeout=timeout)
 
     def get_local_branch_name(self) -> str:
         return self.branch
@@ -2477,8 +2491,12 @@ class GitMergeRequestBase(GitRepository):
     def get_fork_branch_name(self) -> str:
         """Get the fork branch name used for pushing."""
         if self.component is not None:
-            return f"weblate-{self.component.project.slug}-{self.component.slug}"
+            return self.get_component_fork_branch_name(self.component)
         return f"weblate-{self.branch}"
+
+    @staticmethod
+    def get_component_fork_branch_name(component: Component) -> str:
+        return f"weblate-{component.project.slug}-{component.slug}"
 
     def get_tracked_outgoing_revisions(self) -> list[str]:
         """List revisions missing from the tracked upstream branch."""

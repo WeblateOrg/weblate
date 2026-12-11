@@ -76,6 +76,7 @@ from weblate.screenshots.ocr import schedule_ocr
 from weblate.screenshots.utils import normalize_screenshot_filename
 from weblate.trans import defaults
 from weblate.trans.actions import ActionEvents
+from weblate.trans.branch_discovery import is_branch_discovery_source
 from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.file_format_params import FILE_FORMATS_PARAMS
 from weblate.trans.inherited_settings import (
@@ -153,6 +154,8 @@ PROJECT_BACKUP_FIELDS = (
     "enforced_2fa",
     "commit_policy",
     "check_flags",
+    "branch_discovery_component",
+    "branch_discovery_exclude",
     *INHERITABLE_COMPONENT_SETTINGS,
     *INHERITABLE_COMPONENT_FLAGS,
 )
@@ -621,7 +624,13 @@ class ProjectBackup:
             Project,
             project,
             "project",
-            exclude=frozenset({"secondary_language", "set_language_team"}),
+            exclude=frozenset(
+                {
+                    "secondary_language",
+                    "set_language_team",
+                    "branch_discovery_component",
+                }
+            ),
             overrides={
                 "name": (
                     project["name"]
@@ -971,6 +980,11 @@ class ProjectBackup:
             for field in INHERITABLE_COMPONENT_SETTINGS
         }
         project_extras["check_flags"] = lambda obj: obj.effective_check_flags.format()
+        project_extras["branch_discovery_component"] = lambda obj: (
+            self.full_slug_without_project(obj.branch_discovery_component)
+            if obj.branch_discovery_component
+            else None
+        )
         self.data = {
             "metadata": {
                 "version": VERSION,
@@ -2687,6 +2701,20 @@ class ProjectBackup:
             if data["component"]["restricted"]
         )
 
+    def restore_branch_discovery(self, project: Project, path: str | None) -> None:
+        """Restore the branch discovery source referenced by component path."""
+        if not path:
+            return
+        component = self.components_cache.get(path)
+        # The source can be skipped or not eligible, for example when its
+        # linked repository is unavailable
+        if component is None or not is_branch_discovery_source(component):
+            return
+        project.branch_discovery_component = component
+        Project.objects.filter(pk=project.pk).update(
+            branch_discovery_component=component
+        )
+
     def get_restore_warnings(self) -> list[str]:
         """Return user-facing warnings for all changes made during import."""
         project_warnings = []
@@ -3605,6 +3633,7 @@ class ProjectBackup:
             kwargs["workspace"] = workspace
         # The attribute is present in legacy backups prior to 5.17.1.
         self.set_language_team_project = kwargs.pop("set_language_team", False)
+        branch_discovery_path = kwargs.pop("branch_discovery_component", None)
         self.project = project = Project.objects.create(**kwargs)
 
         project.post_create(user, billing)
@@ -3672,6 +3701,8 @@ class ProjectBackup:
             changes=restore_changes,
             progress_callback=progress_callback,
         )
+
+        self.restore_branch_discovery(project, branch_discovery_path)
 
         # Components have to exist before restored memory can be attributed.
         # ruff: ignore[import-outside-top-level]

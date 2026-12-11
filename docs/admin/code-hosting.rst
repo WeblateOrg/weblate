@@ -256,7 +256,25 @@ workflow.
 GitHub notifications
 ~~~~~~~~~~~~~~~~~~~~
 
-Weblate comes with native support for GitHub.
+To translate new branches automatically, connect the repository through the
+registered GitHub App, enable :ref:`project-enable_hooks`, and install
+:ref:`addon-weblate.discovery.branch` on the template component. Patterns are
+case-sensitive. To translate release branches and skip previews, set
+:guilabel:`Branches to include` to ``release/*`` and :guilabel:`Branches to exclude`
+to ``release/*-preview``.
+
+Discovery requires a signed push to the :ref:`code-hosting-github-app-webhook`.
+The workspace's enabled installation must list the repository. Pushes to
+``/hooks/github/``, including legacy App pushes, only update existing components.
+
+Weblate skips branches starting with ``weblate-``, branches used for pushes to
+the repository, and branches the project already translates with the same file
+mask. For other matching branches, Weblate verifies the branch on the remote
+and creates a component in the template's project and category. The new
+component inherits the template's file mask, file format, and translation
+settings, including automatic locking on repository errors. Each component has
+its own lock state. Workspace billing limits apply. Deleting a branch on GitHub
+keeps its component in Weblate.
 
 If you are using Hosted Weblate, use the
 `Hosted Weblate app <https://github.com/apps/hosted-weblate>`_ from

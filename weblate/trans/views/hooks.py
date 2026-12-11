@@ -29,10 +29,12 @@ from rest_framework.response import Response
 from rest_framework.settings import api_settings
 from rest_framework.views import APIView
 
+from weblate.addons.models import schedule_branch_create
 from weblate.api.serializers import MultiFieldHyperlinkedIdentityField
 from weblate.auth.models import User
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
+from weblate.trans.branch_discovery import should_discover_branch
 from weblate.trans.hooks.repository import (
     normalize_full_name,
     parse_repo_url,
@@ -41,14 +43,15 @@ from weblate.trans.hooks.repository import (
     repo_path,
     validate_full_name,
 )
-from weblate.trans.models import Component
-from weblate.trans.tasks import perform_update
+from weblate.trans.models import Component, Project
+from weblate.trans.tasks import discover_component_branch, perform_update
 from weblate.utils.errors import report_error
 from weblate.vcs.github import (
     GitHubAppCredentials,
     GitHubInstallation,
     get_github_app_settings,
     get_github_repository_full_name,
+    get_github_repository_identity,
     normalize_github_installation_id,
     verify_webhook_signature,
 )
@@ -124,6 +127,8 @@ class HandlerResponse(TypedDict):
     project_ids: NotRequired[list[int]]
     component_vcs: NotRequired[str]
     exclude_component_vcs: NotRequired[list[str]]
+    discover_branch: NotRequired[bool]
+    branch_created: NotRequired[bool]
 
 
 HandlerType = Callable[[dict, Request | None], HandlerResponse | None]
@@ -1008,35 +1013,50 @@ def github_integration_hook_helper(
     installation_id = _normalize_github_payload_installation_id(
         (data.get("installation") or {}).get("id")
     )
-    project_ids: list[int] = []
-    if installation_id is not None:
-        workspace_ids = list(
-            GitHubInstallation.objects.filter_for_installation(
-                hostname, installation_id
-            )
-            .filter(enabled=True)
-            .values_list("workspace_id", flat=True)
-            .distinct()
-        )
-        if workspace_ids:
-            # ruff: ignore[import-outside-top-level]
-            from weblate.trans.models import (
-                Project,
-            )
-
-            project_ids = list(
-                Project.objects.filter(workspace_id__in=workspace_ids)
-                .values_list("pk", flat=True)
-                .distinct()
-            )
-
-    return _github_push_hook_response(
+    response = _github_push_hook_response(
         data,
         repos=[repo_url],
         exact_match=True,
-        project_ids=project_ids,
+        project_ids=[],
         component_vcs="github-app",
     )
+    if installation_id is None:
+        return response
+    installations = GitHubInstallation.objects.filter_for_installation(
+        hostname, installation_id
+    ).filter(enabled=True)
+    projects = Project.objects.filter(
+        workspace_id__in=installations.values("workspace_id")
+    )
+    response["project_ids"] = list(projects.values_list("pk", flat=True))
+    ref = data.get("ref")
+    response["discover_branch"] = (
+        isinstance(ref, str)
+        and ref.startswith("refs/heads/")
+        and not bool(data.get("deleted"))
+    )
+    branch = response["branch"]
+    if (
+        response["project_ids"]
+        and branch
+        and data.get("created") is True
+        and not data.get("deleted")
+        and data["ref"].startswith("refs/heads/")
+        and get_github_repository_identity(repo_url)
+        == (hostname, response["full_name"])
+    ):
+        # A workspace can have several installations on the same host.
+        connections = dict(
+            installations.filter(
+                repositories__contains=[{"full_name": response["full_name"]}]
+            ).values_list("workspace_id", "pk")
+        )
+        repositories = get_hook_components(
+            [repo_url], exact_match=True, component_vcs="github-app"
+        )
+        schedule_branch_create(repositories, branch, connections)
+        response["branch_created"] = True
+    return response
 
 
 def _gitea_like_hook_helper(
@@ -1218,11 +1238,13 @@ class BaseHookView(APIView):
         status: int = 200,
         match_status: HookMatchDict | None = None,
         updated_components: list[Component] | None = None,
+        *,
+        success: bool = True,
     ) -> Response:
         """Create a hook response."""
         serializer = HookResponseSerializer(
             {
-                "status": "success" if status in {200, 201} else "failure",
+                "status": "success" if success else "failure",
                 "message": response,
                 "match_status": match_status,
                 "updated_components": updated_components,
@@ -1342,23 +1364,51 @@ class BaseHookView(APIView):
             )
             perform_update.delay("Component", obj.pk, user_id=user.id)
 
+        discovery_sources: list[Component] = []
+        if branch is not None and service_data.get("discover_branch"):
+            candidates = repo_components.filter(
+                project__enable_hooks=True,
+                project__branch_discovery_component=F("pk"),
+            ).select_related("project")
+            for source in candidates:
+                if not should_discover_branch(source, branch):
+                    continue
+                discovery_sources.append(source)
+                discover_component_branch.delay(source.id, branch, user.id)
+                LOGGER.info(
+                    "%s notification will discover branch %s from %s",
+                    service_long_name,
+                    branch,
+                    source,
+                )
+
         match_status = HookMatchDict(
             repository_matches=repo_components_count,
             branch_matches=all_components_count,
             enabled_hook_matches=len(enabled_components),
         )
 
-        if not updated_components:
+        if not updated_components and not discovery_sources:
             return self.hook_response(
-                "No matching repositories found!",
+                "Branch creation notification accepted"
+                if service_data.get("branch_created")
+                else "No matching repositories found!",
                 status=202,
+                match_status=match_status,
+                success=service_data.get("branch_created", False),
+            )
+
+        if discovery_sources and not updated_components:
+            return self.hook_response(
+                f"Branch discovery triggered: {branch}",
                 match_status=match_status,
             )
 
         updated_component_slugs = [obj.full_slug for obj in updated_components]
+        discovery_message = "; branch discovery triggered" if discovery_sources else ""
 
         return self.hook_response(
-            f"Update triggered: {', '.join(updated_component_slugs)}",
+            f"Update triggered: {', '.join(updated_component_slugs)}{discovery_message}",
             match_status=match_status,
             updated_components=updated_components,
         )
