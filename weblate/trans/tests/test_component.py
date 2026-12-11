@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import pathlib
 import shutil
@@ -23,7 +24,7 @@ from django.contrib.messages import get_messages
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db import close_old_connections, connection, transaction
+from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.db.models import F
 from django.template import TemplateSyntaxError
 from django.test import SimpleTestCase, TransactionTestCase
@@ -93,8 +94,8 @@ from weblate.vcs.base import (
 )
 from weblate.vcs.git import GitMergeRequestBase, GitRepository
 from weblate.vcs.github import GitHubInstallation
-from weblate.vcs.models import VCS_REGISTRY
-from weblate.vcs.worktree import GitUpdateWorktree, Publication
+from weblate.vcs.models import VCS_REGISTRY, GitWorktreeUpdate
+from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -4735,9 +4736,19 @@ class UpdateBranchRevisionTest(ComponentTestCase):
                     (root / self.translation.filename).read_bytes(),
                 )
 
-    def test_pull_imports_checkout_that_was_published_before_interruption(self) -> None:
-        repo = self.component.repository
+    def publish_checkout_without_reconciling(
+        self, *, legacy: bool = False
+    ) -> tuple[GitUpdateWorktree, str, str]:
+        repo = cast("GitRepository", self.component.repository)
         worktree = GitUpdateWorktree(repo)
+
+        def clear_test_journal() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repo.lock.name
+                ).delete()
+
+        self.addCleanup(clear_test_journal)
         root = pathlib.Path(repo.path)
         with repo.lock:
             branch = repo.get_current_branch()
@@ -4755,24 +4766,160 @@ class UpdateBranchRevisionTest(ComponentTestCase):
             repo.execute(["checkout", branch], remote_op="none")
             repo.merge()
             # Simulate a worker stopping just after Git installed the result.
-            worktree.directory.mkdir(parents=True)
-            worktree.record_publication(Publication(branch, result))
+            if legacy:
+                worktree.directory.mkdir(parents=True)
+                worktree.marker.write_text(
+                    json.dumps({"branch": branch, "result": result.strip()}),
+                    encoding="utf-8",
+                )
+            else:
+                worktree.create_journal(branch, original.strip())
+                worktree.advance_journal(Phase.PUBLISHING, result=result.strip())
             self.assertEqual(self.component.local_revision, original)
+        return worktree, original, result
+
+    def test_project_save_keeps_error_when_releasing_repository_lock(self) -> None:
+        def release(exc_type, exc_value, traceback):
+            if exc_type is None:
+                msg = "Could not release the repository lock"
+                raise RuntimeError(msg)
+
+        def fail_save(old, stack, *args, **kwargs):
+            stack.push(release)
+            msg = "Could not save project"
+            raise IntegrityError(msg)
+
         with (
+            patch.object(
+                self.project, "_save_project_with_checks", side_effect=fail_save
+            ),
+            self.assertRaisesMessage(IntegrityError, "Could not save project"),
+        ):
+            self.project.save()
+
+    def test_project_rename_rollback_preserves_legacy_publication(self) -> None:
+        worktree, original, result = self.publish_checkout_without_reconciling(
+            legacy=True
+        )
+        other = Project.objects.create(name="Existing slug", slug="existing-slug")
+        self.project.slug = other.slug
+        with self.assertRaises(IntegrityError):
+            self.project.save(update_fields=["slug"])
+        self.project.refresh_from_db()
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.local_revision, original)
+        history = self.component.change_set.filter(
+            action=ActionEvents.REPO_CLEANUP,
+            details__operation="branch-update-publication",
+        )
+        self.assertFalse(history.exists())
+        self.assertTrue(
+            GitWorktreeUpdate.objects.get(
+                pk=worktree.repository.lock.name
+            ).legacy_checkout
+        )
+        self.assertFalse(worktree.marker.exists())
+        with transaction.atomic():
+            with self.component.repository.lock:
+                self.component.refresh_from_db()
+                self.assertEqual(self.component.local_revision, result)
+                self.assertEqual(history.count(), 1)
+            transaction.set_rollback(True)
+
+    def test_move_preserves_revision_recovered_before_save(self) -> None:
+        worktree, original, result = self.publish_checkout_without_reconciling()
+        original_path = pathlib.Path(self.component.full_path)
+        moved_path = original_path.with_name("moved-after-recovery")
+        with transaction.atomic():
+            try:
+                self.component.slug = moved_path.name
+                self.component.save()
+                self.component.refresh_from_db()
+                self.assertEqual(self.component.local_revision, result)
+                self.assertNotEqual(self.component.local_revision, original)
+                self.assertFalse(worktree.pending())
+            finally:
+                if moved_path.exists():
+                    moved_path.rename(original_path)
+            transaction.set_rollback(True)
+
+    def test_pull_imports_checkout_that_was_published_before_interruption(self) -> None:
+        worktree, original, result = self.publish_checkout_without_reconciling()
+        repo = worktree.repository
+        history = self.component.change_set.filter(
+            action=ActionEvents.REPO_CLEANUP,
+            details__operation="branch-update-publication",
+        )
+        with transaction.atomic():
+            with repo.lock:
+                self.assertFalse(worktree.pending())
+                self.assertEqual(history.count(), 1)
+                self.assertEqual(
+                    Component.objects.values_list("local_revision", flat=True).get(
+                        pk=self.component.pk
+                    ),
+                    result,
+                )
+            transaction.set_rollback(True)
+        self.assertEqual(
+            GitWorktreeUpdate.objects.get(pk=repo.lock.name).phase, Phase.VERIFIED
+        )
+        self.assertFalse(history.exists())
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.local_revision, original)
+        with (
+            transaction.atomic(),
             patch.object(self.component, "update_remote_branch", return_value=True),
             patch.object(self.component, "push_if_needed") as push,
         ):
             self.assertTrue(self.component.do_update())
-        push.assert_not_called()
-        self.assertFalse(worktree.directory.exists())
-        self.assertEqual(self.component.local_revision, result)
-        self.assertEqual(
-            self.component.processed_revision, self.component.versioned_revision(result)
+            self.assertEqual(history.count(), 1)
+            push.assert_not_called()
+            self.assertFalse(worktree.directory.exists())
+            self.assertEqual(self.component.local_revision, result)
+            self.assertEqual(
+                self.component.processed_revision,
+                self.component.versioned_revision(result),
+            )
+            self.assertEqual(
+                self.translation.unit_set.get(source="Recovered source").target,
+                "Recovered target",
+            )
+            # Release the journal row before the autocommit fixture cleanup.
+            transaction.set_rollback(True)
+
+    def test_publication_recovery_retries_after_later_git_commit(self) -> None:
+        worktree, original, result = self.publish_checkout_without_reconciling()
+        repo = worktree.repository
+        history = self.component.change_set.filter(
+            action=ActionEvents.REPO_CLEANUP,
+            details__operation="branch-update-publication",
         )
+        with transaction.atomic():
+            with repo.lock:
+                self.assertEqual(self.component.local_revision, result)
+                self.assertEqual(history.count(), 1)
+                (pathlib.Path(repo.path) / "later.txt").write_text(
+                    "Later change\n", encoding="utf-8"
+                )
+                self.assertTrue(repo.commit("Later change", files=["later.txt"]))
+                later_revision = repo.get_last_revision()
+                self.assertNotEqual(later_revision, result)
+            transaction.set_rollback(True)
+
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.local_revision, original)
+        self.assertFalse(history.exists())
         self.assertEqual(
-            self.translation.unit_set.get(source="Recovered source").target,
-            "Recovered target",
+            GitWorktreeUpdate.objects.get(pk=repo.lock.name).phase, Phase.VERIFIED
         )
+        with transaction.atomic():
+            with repo.lock.read():
+                self.component.refresh_from_db()
+                self.assertEqual(self.component.local_revision, later_revision)
+                self.assertEqual(history.count(), 1)
+                self.assertFalse(worktree.pending())
+            transaction.set_rollback(True)
 
     def test_branch_update_failure_history_uses_untranslated_message(self) -> None:
         error = RepositoryInternalError(

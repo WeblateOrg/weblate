@@ -1230,8 +1230,7 @@ class ProjectBackup:
             with lock.without_recovery(), lock:
                 if (
                     isinstance(repository, GitRepository)
-                    and repository.isolates_branch_updates
-                    and os.path.lexists(GitUpdateWorktree(repository).marker)
+                    and GitUpdateWorktree(repository).publication_pending()
                 ):
                     raise RepositoryInternalError(
                         1, "repository_branch_update_backup_pending"

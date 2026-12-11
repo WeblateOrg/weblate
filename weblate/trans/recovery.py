@@ -109,6 +109,8 @@ def recover_checkout(component: Component) -> Generator[bool]:
     def mark_committed() -> None:
         nonlocal committed
         committed = True
+        with repository.lock.without_recovery(), repository.lock:
+            repository.finish_worktree_reset()
 
     component.log_info(
         "repository recovery started: component_id=%s path=%s",
@@ -142,9 +144,11 @@ def recover_checkout(component: Component) -> Generator[bool]:
             repository._config_updated = False  # ruff: ignore[private-member-access]
             cache.delete(get_config_check_cache_key(component.pk))
             component.drop_template_store_cache()
-            # Mark the commit before reset registers any follow-up callbacks.
+            # Finalize worktree state before any later callback can fail.
             transaction.on_commit(mark_committed)
-            yield True
+            with repository.defer_worktree_reset():
+                yield True
+            repository.supersede_worktree_publication_on_commit()
         component.log_info(
             "repository recovery completed: component_id=%s path=%s",
             component.pk,
