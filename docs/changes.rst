@@ -126,6 +126,7 @@ Weblate 2026.12.2
 * Fixed false :ref:`Unsafe HTML warnings <check-safe-html>` for character references such as ``&copy;``.
 * Fixed false placeholder findings in :ref:`AI quality evaluation <addon-weblate.ai.quality>` and made finding severities easier to scan.
 * Kept valid :ref:`IDML <idml>` edits committable when another edit has malformed inline placeables.
+* Restored fast :ref:`file mask <component-filemask>` matching when many files sit next to language directories.
 
 .. rubric:: Compatibility
 

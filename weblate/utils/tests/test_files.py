@@ -100,6 +100,20 @@ class BoundedGlobTest(SimpleTestCase):
             bounded_glob(str(self.root), "locale/*.missing", budget=budget)
         self.assertEqual(budget.work, 4)
 
+    def test_intermediate_wildcard_skips_files(self) -> None:
+        # Templates next to language directories, as in locale/<name>.pot
+        # with locale/*/<name>.po, must not be visited one by one.
+        for number in range(200):
+            (self.root / "locale" / f"template{number}.pot").touch()
+        (self.root / "locale" / "pl").mkdir()
+        (self.root / "locale" / "pl" / "app.po").touch()
+        budget = PathMatchBudget(max_work=250)
+        self.assertEqual(
+            bounded_glob(str(self.root), "locale/*/app.po", budget=budget),
+            [str(self.root / "locale" / "pl" / "app.po")],
+        )
+        self.assertLess(budget.work, 250)
+
     def test_limit_does_not_return_partial_matches(self) -> None:
         with self.assertRaises(PathMatchLimitError):
             bounded_glob(
