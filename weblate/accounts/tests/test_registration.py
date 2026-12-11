@@ -20,6 +20,7 @@ import responses
 from bs4 import BeautifulSoup, Tag
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY
+from django.contrib.auth.hashers import make_password
 from django.contrib.messages import get_messages
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
@@ -38,6 +39,7 @@ from social_django.models import Code, DjangoStorage, Partial, UserSocialAuth
 
 from weblate.accounts.captcha import solve_altcha
 from weblate.accounts.flows import (
+    PASSWORD_RESET_AUTH_HASH_SESSION,
     PASSWORD_RESET_EMAIL_SESSION,
     PASSWORD_RESET_SCOPE_TOKEN_PARAM,
     PASSWORD_RESET_SCOPE_WEBLATE_SERVICES,
@@ -2327,6 +2329,87 @@ class RegistrationTest(BaseRegistrationTest):
             {i.subject for i in mail.outbox},
         )
         mail.outbox.clear()
+
+    @override_settings(
+        REGISTRATION_CAPTCHA=False,
+        RATELIMIT_PASSWORD_RESET_ATTEMPTS=2,
+        RATELIMIT_PASSWORD_RESET_WINDOW=300,
+        RATELIMIT_PASSWORD_RESET_LOCKOUT=600,
+    )
+    def test_confirmed_reset_posts_are_limited_per_account(self) -> None:
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        user.set_unusable_password()
+        user.save(update_fields=["password"])
+        session = self.client.session
+        session["perform_reset"] = user.pk
+        session[PASSWORD_RESET_AUTH_HASH_SESSION] = user.get_session_auth_hash()
+        session.save()
+        reset_rate_limit("password_reset", user=user)
+        self.addCleanup(reset_rate_limit, "password_reset", user=user)
+        url = reverse("password_reset")
+
+        with patch(
+            "weblate.accounts.views.SetPasswordForm", wraps=SetPasswordForm
+        ) as forms:
+            for _ in range(2):
+                self.assertEqual(self.client.post(url, {}).status_code, 200)
+            response = self.client.post(url, {}, REMOTE_ADDR="192.0.2.1")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(urlparse(response["Location"]).path, url)
+        self.assertEqual(forms.call_count, 2)
+        self.assertEqual(self.client.session["perform_reset"], user.pk)
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_can_complete_with_more_passwords_than_history_limit(self) -> None:
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        old_hash = user.password
+        AuditLog.objects.bulk_create(
+            AuditLog(
+                user=user,
+                activity="password",
+                params={"password": make_password(f"historical-password-{index}")},
+            )
+            for index in range(17)
+        )
+
+        self.confirm_password_reset(self.client)
+        user.refresh_from_db()
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual(
+            AuditLog.objects.get(user=user, activity="reset").params["password"],
+            old_hash,
+        )
+
+        password = "new-unique-password-123"
+        response = self.client.post(
+            reverse("password_reset"),
+            {"new_password1": password, "new_password2": password},
+        )
+        self.assertRedirects(response, reverse("login"))
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(password))
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_repeated_confirmations_do_not_store_unusable_hashes(self) -> None:
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        self.confirm_password_reset(self.client)
+        self.confirm_password_reset(Client())
+
+        logs = list(AuditLog.objects.filter(user=user, activity="reset"))
+        self.assertEqual(len(logs), 2)
+        self.assertEqual(sum("password" in log.params for log in logs), 1)
+
+        response = self.client.post(
+            reverse("password_reset"),
+            {
+                "new_password1": "new-unique-password-123",
+                "new_password2": "new-unique-password-123",
+            },
+        )
+        self.assertRedirects(response, reverse("login"))
+        log = AuditLog.objects.get(user=user, activity="password")
+        self.assertNotIn("password", log.params)
 
     @override_settings(REGISTRATION_CAPTCHA=False)
     def test_reset_twice_can_open_first_link_last(self) -> None:

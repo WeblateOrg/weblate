@@ -1330,19 +1330,24 @@ class ViewTest(RepoTestCase):
         self.confirm_sensitive_password()
         # Change without data
         response = self.client.post(reverse("password"))
-        self.assertContains(response, "This field is required.")
+        self.assertContains(response, "You have entered an invalid password.")
         response = self.client.get(reverse("password"))
         self.assertContains(response, "Current password")
         # Change with wrong password
-        response = self.client.post(
-            reverse("password"),
-            {
-                "password": "123456",
-                "new_password1": "123456",
-                "new_password2": "123456",
-            },
-        )
+        with mock.patch(
+            "weblate.accounts.password_validation.PastPasswordsValidator.validate"
+        ) as history_check:
+            response = self.client.post(
+                reverse("password"),
+                {
+                    "password": "123456",
+                    "new_password1": "123456",
+                    "new_password2": "123456",
+                },
+            )
+        history_check.assert_not_called()
         self.assertContains(response, "You have entered an invalid password.")
+        self.assertFalse(response.context["form"].initial["regenerate_api_key"])
         # Change
         response = self.client.post(
             reverse("password"),

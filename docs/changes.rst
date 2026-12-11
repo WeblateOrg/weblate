@@ -96,6 +96,7 @@ Weblate 2026.12.2
 * Disabled hinting for :ref:`font checks <fonts>` and rejected fonts that require hinting when uploaded or rendered.
 
 * Preserved concurrent account deactivation and password changes during self-service profile updates.
+* Limited :setting:`password reuse checks <AUTH_PASSWORD_DAYS>` to 16 previous passwords and rate-limited confirmed reset forms.
 
 * Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup.
 

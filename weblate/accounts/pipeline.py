@@ -427,17 +427,23 @@ def password_reset(
 ):
     """Set unusable password on reset."""
     if strategy.request is not None and user is not None and weblate_action == "reset":
-        AuditLog.objects.create(
-            user,
-            strategy.request,
-            "reset",
-            method=backend.name,
-            name=social.uid,
-            password=user.password,
-        )
+        usable_password = user.has_usable_password()
+        if usable_password:
+            AuditLog.objects.create(
+                user,
+                strategy.request,
+                "reset",
+                method=backend.name,
+                name=social.uid,
+                password=user.password,
+            )
+        else:
+            AuditLog.objects.create(
+                user, strategy.request, "reset", method=backend.name, name=social.uid
+            )
         # Keep already unusable passwords, so parallel confirmed resets share
         # one state until one of them completes.
-        if user.has_usable_password():
+        if usable_password:
             user.set_unusable_password()
             user.save(update_fields=["password"])
         # Remove partial pipeline, we do not need it

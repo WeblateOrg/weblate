@@ -1719,8 +1719,12 @@ def password(request: AuthenticatedHttpRequest):
             do_change = False
 
     if request.method == "POST":
-        form = SetPasswordForm(request.user, request.POST)
-        if form.is_valid() and do_change:
+        form = SetPasswordForm(
+            request.user,
+            request.POST if do_change else None,
+            initial={"regenerate_api_key": "regenerate_api_key" in request.POST},
+        )
+        if do_change and form.is_valid():
             # Clear flag forcing user to set password
             redirect_page = "#security"
             if "show_set_password" in request.session:
@@ -1766,6 +1770,13 @@ def reset_password_set(request: AuthenticatedHttpRequest):
         messages.error(request, gettext("Password reset has been already completed."))
         return redirect("login")
     if request.method == "POST":
+        if not check_rate_limit("password_reset", request, user=user):
+            rotate_token(request)
+            messages.error(
+                request,
+                gettext("Too many password reset attempts. Please try again later."),
+            )
+            return redirect("password_reset")
         form = SetPasswordForm(user, request.POST)
         if form.is_valid():
             # Validation can take time. Lock and recheck the account state in
