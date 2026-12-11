@@ -127,6 +127,7 @@ Weblate 2026.12.2
 * Sorted language choices by their displayed names in :ref:`status widgets <promotion>` and other language lists.
 * Preserved omitted boolean settings when :http:post:`copying a component through the API </api/projects/(string:project)/components/>` with form data.
 * Kept sending :ref:`notifications` when a link contains control characters or one recipient's e-mail fails to render.
+* Accepted :ref:`LLM machine translation <machine-translation-setup>` replies where the target word order moves text across markup such as links or bold text.
 * Fixed false :ref:`Unsafe HTML warnings <check-safe-html>` for character references such as ``&copy;``.
 * Fixed false placeholder findings in :ref:`AI quality evaluation <addon-weblate.ai.quality>` and made finding severities easier to scan.
 * Kept valid :ref:`IDML <idml>` edits committable when another edit has malformed inline placeables.
