@@ -7,6 +7,8 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` for source files in nested directories, including components that have no translations yet.
+
 .. rubric:: Security fixes
 
 .. rubric:: Bug fixes
