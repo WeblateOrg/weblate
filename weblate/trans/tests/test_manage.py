@@ -310,6 +310,10 @@ class RemovalTest(ViewTestCase):
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])
         self.client.force_login(self.user)
+        self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
 
         response = self.client.post(
             reverse("admin:trans_component_delete", args=(self.component.pk,)),
@@ -326,6 +330,10 @@ class RemovalTest(ViewTestCase):
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])
         self.client.force_login(self.user)
+        self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
 
         response = self.client.post(
             reverse("admin:trans_component_changelist"),

@@ -1300,6 +1300,13 @@ class AdminTest(ReusableViewTestCase):
         super().setUp()
         self.user.is_superuser = True
         self.user.save()
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+            "user": self.user.pk,
+            "hash": self.user.get_session_auth_hash(),
+            "time": int(time.time()),
+        }
+        session.save()
 
     def test_index(self) -> None:
         response = self.client.get(reverse("admin:index"))

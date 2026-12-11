@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from functools import wraps
 from typing import TYPE_CHECKING
 
 from django.conf import settings
@@ -11,7 +12,7 @@ from django.contrib import admin
 from django.contrib.admin import AdminSite, sites
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.decorators import login_not_required
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseBase, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext, gettext_lazy
@@ -26,6 +27,28 @@ class WeblateAdminSite(AdminSite):
     site_title = gettext_lazy("Weblate administration")
     index_template = "admin/weblate-index.html"
     enable_nav_sidebar = False
+
+    def admin_view(self, view, cacheable=False):
+        @wraps(view)
+        def verified_view(
+            request: AuthenticatedHttpRequest, *args: object, **kwargs: object
+        ) -> HttpResponseBase:
+            # Imported here because this site is initialized before app models.
+            # ruff: ignore[import-outside-top-level]
+            from weblate.accounts.utils import (
+                has_recent_sensitive_verification,
+                sensitive_verification_redirect,
+            )
+
+            # Django leaves login unwrapped; logout must remain available.
+            if request.path != reverse(
+                "admin:logout", current_app=self.name
+            ) and not has_recent_sensitive_verification(request):
+                return sensitive_verification_redirect(request, request.get_full_path())
+            return view(request, *args, **kwargs)
+
+        # Django's wrapper checks staff permission and CSRF before this view.
+        return super().admin_view(verified_view, cacheable=cacheable)
 
     @property
     def login_form(self):  # type: ignore[override]

@@ -68,6 +68,7 @@ Weblate 2026.12.2
 * Scoped cached commit details to their :ref:`component repository <component-repo>` to avoid cross-project metadata disclosure.
 * Bounded literal replacement in :ref:`bulk translation editing <bulk-edit>` before allocating expanded text.
 * Required the requesting account's session to confirm an :ref:`added e-mail address <profile-account>`.
+* Required recent identity verification throughout the :ref:`Django admin <admin-interface>`.
 * Recorded account activity independently of account expiry to protect active :ref:`workspace owners <workspace-billing>` from ownership handoff when the last project is removed.
 * Rejected SSH repository URLs when Git would connect to a different host or port than the validated one.
 * Bounded error-message URL redaction work for :ref:`uploaded files <upload>` containing long words.

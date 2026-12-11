@@ -901,9 +901,12 @@ Security properties Weblate provides
        token team membership, changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
-       This includes changes through Django administration and
-       session-authenticated API requests. Reading protected integration
-       configuration or infrastructure credentials, downloading backup archives,
+       Protected Django administration pages and actions, including third-party
+       admin views, require recent verification; admin login and logout remain
+       available without it. The listed sensitive actions
+       also require it through session-authenticated API requests. Reading
+       protected integration configuration or infrastructure credentials,
+       downloading backup archives,
        exporting personal data, changing SSH host trust, and configuring
        protected integrations also require recent verification. Continued GitHub
        App registration requires a current grant and the original signed

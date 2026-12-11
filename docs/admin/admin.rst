@@ -86,6 +86,10 @@ The Django admin interface
 Here you can manage objects stored in the database, such as users, translations
 and other settings.
 
+Access to this interface requires recent identity verification. Weblate requests
+a second factor when configured, or an existing sign-in credential otherwise.
+It prompts you again when verification expires.
+
 Use the search box to find users by team name or by the name or slug of the
 team's defining project, or by the workspace name. Team searches also match
 their defining project or workspace. Project, component, and workspace relations

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import time
 from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -27,7 +28,11 @@ from weblate.accounts.inactivity import (
 )
 from weblate.accounts.models import AccountActivity, TeamAuditLog
 from weblate.accounts.tasks import cleanup_auditlog, cleanup_inactive_accounts
-from weblate.accounts.utils import SESSION_EXPIRY_SCOPE_2FA, remove_user
+from weblate.accounts.utils import (
+    SESSION_EXPIRY_SCOPE_2FA,
+    SESSION_SENSITIVE_FACTOR_GRANT,
+    remove_user,
+)
 from weblate.api.authentication import WeblateTokenAuthentication
 from weblate.auth.bots import InternalBot
 from weblate.auth.models import Group, Invitation, User
@@ -652,6 +657,13 @@ class InactiveAccountConcurrencyTest(TransactionTestCase):
         else:
             url = reverse(view_name, args=[self.user.pk])
             self.client.force_login(admin)
+            session = self.client.session
+            session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+                "user": admin.pk,
+                "hash": admin.get_session_auth_hash(),
+                "time": int(time.time()),
+            }
+            session.save()
         lookup_started = Event()
 
         def report_locked_lookup(
