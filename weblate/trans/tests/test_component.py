@@ -39,6 +39,7 @@ from weblate.formats.ttkit import PoFormat
 from weblate.formats.txt import AppStoreFormat, MultiparserError
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.alerts.vcs import RepositoryChanges
 from weblate.trans.component_copy import replace_component_checkout
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.file_format_params import get_default_params_for_file_format
@@ -57,6 +58,7 @@ from weblate.trans.repository_context import (
     RepositoryFollowupLockError,
     inline_repository_followups,
 )
+from weblate.trans.tasks import update_repository_alerts
 from weblate.trans.tests.test_models import RepoTestCase
 from weblate.trans.tests.test_views import (
     ComponentTestCase,
@@ -4487,9 +4489,14 @@ class ResetDiscardRevisionTest(ComponentTestCase):
         stale_rev = self.component.local_revision
         self.assertNotEqual(start_rev, stale_rev)
         self.assertEqual(stale_rev, self.component.repository.last_revision)
+        cache_key = RepositoryChanges.cache_key(self.component)
+        self.addCleanup(cache.delete, cache_key)
+        update_repository_alerts(self.component, threshold=25)
+        self.assertIsNotNone(cache.get(cache_key))
 
         self.assertTrue(self.component.do_reset(self.get_request()))
 
+        self.assertIsNone(cache.get(cache_key))
         self.component.refresh_from_db()
         self.assertEqual(start_rev, self.component.repository.last_revision)
         self.assertEqual(start_rev, self.component.local_revision)

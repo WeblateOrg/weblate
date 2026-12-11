@@ -18,6 +18,7 @@ Weblate 2026.12.2
 * Reduced database queries when displaying categorized components in :ref:`change history <translation-history>` and the :http:get:`project changes API </api/projects/(string:project)/changes/>`.
 * Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
 * Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
+* Delayed the :ref:`repository changes diagnostic <alerts>` until commits have been waiting to be pushed for at least three days.
 
 .. rubric:: Security fixes
 

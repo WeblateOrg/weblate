@@ -24219,7 +24219,10 @@ class ChangeAPITest(APIBaseTest):
     def test_repository_diagnostic_details_are_redacted(self) -> None:
         self.authenticate(superuser=True)
         self.component.add_alert(
-            "RepositoryChanges", commit_count=26, repository_owner_id=self.component.pk
+            "RepositoryChanges",
+            commit_count=26,
+            repository_owner_id=self.component.pk,
+            backlog_fingerprint="internal-fingerprint",
         )
         self.component.add_alert(
             "RepositoryOutdated", commit_count=27, repository_owner_id=self.component.pk

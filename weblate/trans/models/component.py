@@ -70,6 +70,7 @@ from weblate.trans.alerts.registry import (
     get_import_alerts,
     update_alerts,
 )
+from weblate.trans.alerts.vcs import RepositoryChanges
 from weblate.trans.defines import (
     BRANCH_LENGTH,
     CATEGORY_DEPTH,
@@ -1484,6 +1485,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         old_full_slug = None
         old_source_project_id = None
         old_workspace_id = None
+        old = self
         path_changed = False
         moved_paths: list[tuple[str, str]] = []
 
@@ -1655,6 +1657,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     "pk", flat=True
                 ).get(pk=self.pk)
             super().save(*args, **kwargs)
+            self.clear_changed_repository_backlog(old, update_fields)
             if project_changed:
                 history = Change.objects.using(using).filter(component=self)
                 history.exclude(project_id=self.project_id).update(
@@ -1958,6 +1961,21 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 return {*update_fields, "pull_request_url"}
         return update_fields
 
+    def clear_changed_repository_backlog(
+        self, old: Component, update_fields: Collection[str] | None
+    ) -> None:
+        if old is self:
+            return
+        previous = RepositoryChanges.push_configuration(old)
+        if any(
+            (update_fields is None or field in update_fields)
+            and value != previous[field]
+            for field, value in RepositoryChanges.push_configuration(self).items()
+        ):
+            self.clear_prefetched_alerts()
+            self.__dict__.pop("all_alerts", None)
+            RepositoryChanges.clear(self)
+
     def disable_inheritance_for_changed_settings(
         self, old: Component, update_fields: Collection[str] | None
     ) -> set[str] | None:
@@ -2113,6 +2131,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 error.original_url,
                 error.canonical_url,
             )
+            RepositoryChanges.clear(self)
         return True
 
     def apply_repository_redirect(
@@ -3443,6 +3462,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
         if self.id and not validate:
             self.delete_alert("UpdateFailure")
+            RepositoryChanges.clear_if_pushed(self)
             if remote_revision and previous_revision != remote_revision:
                 with transaction.atomic():
                     Component.objects.get_for_update(pk=self.pk)
@@ -3647,7 +3667,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 raise
 
         if not self.repo_needs_push():
-            self.delete_alert("RepositoryChanges")
+            RepositoryChanges.clear_if_pushed(self)
 
         self.progress_step(100)
         self.translations_count = None
@@ -3840,7 +3860,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     "PushFailure", **self.get_repository_alert_details(error)
                 )
                 return False
-            self.delete_alert("RepositoryChanges")
+            RepositoryChanges.clear_if_pushed(self)
             self.delete_alert("PushFailure")
             if pull_request_url:
                 try:
@@ -3987,6 +4007,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 request=request, user=user
             ):
                 return None
+
+            RepositoryChanges.clear(self)
 
             if not keep_changes:
                 self.trigger_post_update(

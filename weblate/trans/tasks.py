@@ -53,7 +53,7 @@ from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.vcs import (
-    REPOSITORY_DIVERGENCE_ALERTS,
+    RepositoryChanges,
     RepositoryDivergenceAlert,
 )
 from weblate.trans.autotranslate import BatchAutoTranslate
@@ -1373,6 +1373,10 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
     for component in non_linked.iterator():
         try:
             update_repository_alerts(component, threshold)
+        except WeblateLockTimeoutError:
+            component.log_info(
+                "Repository diagnostics skipped while repository is busy"
+            )
         except RepositoryError as error:
             report_error("Could not check repository status", project=component.project)
             component.add_alert(
@@ -1382,25 +1386,21 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
 
 def update_repository_alerts(component: Component, threshold: int) -> None:
     if not RepositoryDivergenceAlert.is_relevant(component):
-        for name in REPOSITORY_DIVERGENCE_ALERTS:
-            component.delete_alert(name)
-        return
-    missing = component.repository.count_missing()
-    if missing > threshold:
-        component.add_alert(
-            "RepositoryOutdated", commit_count=missing, repository_owner_id=component.pk
-        )
-    else:
         component.delete_alert("RepositoryOutdated")
-    outgoing = component.repository.count_outgoing()
-    if outgoing > threshold:
-        component.add_alert(
-            "RepositoryChanges",
-            commit_count=len(component.repository.get_tracked_outgoing_revisions()),
-            repository_owner_id=component.pk,
-        )
-    else:
-        component.delete_alert("RepositoryChanges")
+        RepositoryChanges.clear(component)
+        return
+    lock = component.repository.lock
+    with lock.without_recovery(), lock:
+        missing = component.repository.count_missing()
+        if missing > threshold:
+            component.add_alert(
+                "RepositoryOutdated",
+                commit_count=missing,
+                repository_owner_id=component.pk,
+            )
+        else:
+            component.delete_alert("RepositoryOutdated")
+        RepositoryChanges.update_backlog(component)
 
 
 @app.task(trail=False)

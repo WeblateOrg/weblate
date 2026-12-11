@@ -2735,8 +2735,9 @@ REPOSITORY_ALERT_THRESHOLD
 
 .. versionadded:: 4.0.2
 
-Threshold for triggering an alert for outdated repositories, or ones that
-contain too many changes. Defaults to 25.
+Threshold for triggering an alert when Weblate's checkout is missing upstream
+commits. The alert is raised when the number of missing commits exceeds this
+setting, which defaults to 25.
 
 .. seealso::
 

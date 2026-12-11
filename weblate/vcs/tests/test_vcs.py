@@ -7305,6 +7305,7 @@ class VCSGitLabTest(VCSGitUpstreamTest):
         # count_outgoing should now be 0 since fork has our commits
         # (even though origin doesn't yet - MR is pending)
         self.assertEqual(self.repo.count_outgoing(), 0)
+        self.assertFalse(self.repo.needs_push(self.repo.branch))
 
         # Scenario 2: Simulate the merge request being merged to origin
         # In a real scenario, after a merge request is merged and git fetch is done,
