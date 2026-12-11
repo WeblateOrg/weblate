@@ -26,7 +26,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-10 20:14-0600\n"
-"PO-Revision-Date: 2026-12-11 06:29+0000\n"
+"PO-Revision-Date: 2026-12-11 06:42+0000\n"
 "Last-Translator: VfBFan <vfbfan@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/weblate/"
 "application/de/>\n"
@@ -15244,10 +15244,8 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Fehlgeschlagene Qualitätsprüfungen:"
 
-#, fuzzy
-#| msgid "Some settings could not be imported: %s"
 msgid "Some suggestion checks could not be completed."
-msgstr "Einige Einstellungen konnten nicht importiert werden: %s"
+msgstr "Einige Vorschlagsprüfungen konnten nicht abgeschlossen werden."
 
 msgid "Accept"
 msgstr "Annehmen"
@@ -15990,18 +15988,14 @@ msgstr ""
 "Weblate konnte Upstream-Änderungen nicht in sein lokales Repository "
 "integrieren."
 
-#, fuzzy
-#| msgid "Conflicting translation files"
 msgid "Conflicting files"
-msgstr "Konflikte bei Übersetzungsdateien"
+msgstr "Dateikonflikte"
 
-#, fuzzy, python-format
-#| msgid "%(count)s more affected project."
-#| msgid_plural "%(count)s more affected projects."
+#, python-format
 msgid "%(count)s more conflicting file"
 msgid_plural "%(count)s more conflicting files"
-msgstr[0] "%(count)s weiteres betroffenes Projekt."
-msgstr[1] "%(count)s weitere betroffene Projekte."
+msgstr[0] "%(count)s weiterer Dateikonflikt"
+msgstr[1] "%(count)s weitere Dateikonflikte"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18830,10 +18824,8 @@ msgstr ""
 "Automatische Übersetzung hat einige Übersetzungen übersprungen, weil keine "
 "anderen Ausgangskomponenten verfügbar waren."
 
-#, fuzzy
-#| msgid "The ZIP file contains too many entries."
 msgid "The backup contains too many saved searches."
-msgstr "Die ZIP-Datei enthält zu viele Einträge."
+msgstr "Die Sicherung enthält zu viele gespeicherte Suchanfragen."
 
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Die Prüfsumme muss genau 16 Hexadezimalzeichen lang sein."
@@ -19117,20 +19109,16 @@ msgstr[1] ""
 "%d Zeichenketten wurden unverändert belassen, da der bearbeitete Text zu "
 "lang geworden wäre."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "%d string was left unchanged because the edited text would be too long."
-#| msgid_plural ""
-#| "%d strings were left unchanged because the edited text would be too long."
+#, python-format
 msgid "%d string was left unchanged because it changed after the preview."
 msgid_plural ""
 "%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
-"%d Zeichenkette wurde unverändert belassen, da der bearbeitete Text zu lang "
-"geworden wäre."
+"%d Zeichenkette wurde unverändert belassen, da sie sich nach der Vorschau "
+"geändert hat."
 msgstr[1] ""
-"%d Zeichenketten wurden unverändert belassen, da der bearbeitete Text zu "
-"lang geworden wäre."
+"%d Zeichenketten wurden unverändert belassen, da sie sich nach der Vorschau "
+"geändert haben."
 
 msgid "Invalid target state."
 msgstr "Ungültiger Zielzustand."
@@ -20614,7 +20602,7 @@ msgstr "Eine gespeicherte Suche mit diesem Namen existiert bereits."
 
 #, python-format
 msgid "You can save at most %d searches in each scope."
-msgstr ""
+msgstr "Sie können in jedem Bereich höchstens %d Suchanfragen speichern."
 
 #, python-format
 msgid "Limit languages for %(team)s"
@@ -21662,6 +21650,8 @@ msgid ""
 "Other components already link to this repository. Update those links before "
 "linking this component."
 msgstr ""
+"Andere Komponenten verweisen bereits auf dieses Repository. Aktualisieren "
+"Sie diese Links, bevor Sie diese Komponente verlinken."
 
 msgid "Repository path for this component is not valid."
 msgstr "Der Repository-Pfad für diese Komponente ist ungültig."
@@ -21736,11 +21726,8 @@ msgstr "Die Verwendung einer .pot-Datei als Basisdatei wird nicht unterstützt."
 msgid "Could not parse translation base file: %s"
 msgstr "Übersetzungsbasisdatei konnte nicht analysiert werden: %s"
 
-#, fuzzy
-#| msgid "Could not find the string in the translation file."
 msgid "Could not validate the file mask against the base file."
-msgstr ""
-"Die Zeichenkette konnte in der Übersetzungsdatei nicht gefunden werden."
+msgstr "Die Dateimaske konnte nicht anhand der Basisdatei validiert werden."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
