@@ -50,6 +50,7 @@ from weblate.utils.files import REPO_TEMP_DIRNAME
 from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.render import render_template
 from weblate.utils.tests import http_mock
+from weblate.utils.tests.network import mock_dns
 from weblate.utils.zip import ZipSafetyLimits
 from weblate.vcs import git as git_module
 from weblate.vcs.base import (
@@ -4280,12 +4281,20 @@ class VCSGitUpstreamTest(VCSGitTest):
     _repo_override: str = ""
 
     def setUp(self) -> None:
-        getaddrinfo_patcher = patch(
-            "weblate.utils.outbound.socket.getaddrinfo",
-            return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
+        self.enterContext(
+            mock_dns(
+                "api.bitbucket.org",
+                "api.github.com",
+                "api.selfhosted.com",
+                "bitbucket.org",
+                "dev.azure.com",
+                "github.com",
+                "gitlab.com",
+                "pagure.io",
+                "ssh.bitbucket.org",
+                "try.gitea.io",
+            )
         )
-        getaddrinfo_patcher.start()
-        self.addCleanup(getaddrinfo_patcher.stop)
         super().setUp()
         # Set repo URL to match configured credentials
         if self._repo_override:
