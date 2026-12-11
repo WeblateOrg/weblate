@@ -114,12 +114,14 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.models.alert import conflict_component_ids
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.models.translation import NewUnitParams
 from weblate.trans.util import check_upload_method_permissions, cleanup_repo_url
 from weblate.trans.validators import (
     SUGGESTION_REJECTION_REASON_LENGTH,
     validate_changed_text_length,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     get_project_move_billing_error,
@@ -2747,6 +2749,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         ):
             attrs["repo"] = instance.repo = repo
             attrs["branch"] = instance.branch = ""
+            attrs["push"] = instance.push = ""
+            attrs["push_branch"] = instance.push_branch = ""
 
     def validate_enforced_checks(self, value):
         if not isinstance(value, list):
@@ -2756,6 +2760,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
             if not isinstance(item, str) or item not in CHECKS:
                 msg = f"Unsupported enforced check: {item}"
                 raise serializers.ValidationError(msg)
+        return value
+
+    def validate_variant_regex(self, value: str) -> str:
+        if self.instance is not None and value == self.instance.variant_regex:
+            return value
+        try:
+            validate_variant_regex(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
         return value
 
     def to_representation(self, instance):
@@ -2774,6 +2787,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         if linked_component is not None:
             can_view_repository = (
                 can_view_repository
+                and linked_component.linked_component_id is None
                 and user.can_access_component(linked_component)
                 and user.has_perm("vcs.view", linked_component)
             )
@@ -4304,6 +4318,12 @@ class SavedSearchSerializer(serializers.ModelSerializer[SavedSearch]):
             existing = existing.exclude(pk=self.instance.pk)
         if existing.exists():
             msg = "A saved search with this name already exists."
+            raise serializers.ValidationError(msg)
+        if (
+            self.instance is None
+            and project.savedsearch_set.count() >= MAX_SAVED_SEARCHES
+        ):
+            msg = f"A project can have at most {MAX_SAVED_SEARCHES} saved searches."
             raise serializers.ValidationError(msg)
         return value
 

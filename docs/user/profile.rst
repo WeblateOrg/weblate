@@ -302,7 +302,11 @@ Contribution counts, activity history,
 username, and account e-mail are not imported.
 
 Personal :ref:`saved-searches` from the file are added to your existing ones;
-a saved search with the same name is replaced.
+a saved search with the same name is replaced. The file can contain up to 50
+saved searches. If the combined total would exceed the :ref:`saved search limit
+<saved-searches>`, extra new searches are skipped.
+Accounts with more than 50 searches from an older release should remove excess
+searches before exporting data; otherwise, the export cannot be imported.
 
 General notification settings and commit identity choices can be imported
 separately by selecting the corresponding options. Both are off by default.

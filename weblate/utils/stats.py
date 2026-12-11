@@ -484,6 +484,11 @@ class BaseStats:
             self.calculate_basic()
             self.save(update_parents=update_parents)
 
+    def rebuild_under_lock(self) -> None:
+        """Publish stats calculated after the previous lock holder finished."""
+        with self.lock:
+            self.update_stats(update_parents=False)
+
     def calculate_basic(self) -> None:
         with start_span(op="stats", name=f"CALCULATE {self.cache_key}"):
             self.ensure_loaded()
@@ -594,19 +599,20 @@ class TranslationStats(BaseStats):
         return self._object.is_source
 
     def save(self, update_parents: bool = True) -> None:
-        # ruff: ignore[import-outside-top-level]
-        from weblate.utils.tasks import (
-            update_translation_stats_parents,
-        )
-
         super().save()
 
         if update_parents:
-            if settings.CELERY_TASK_ALWAYS_EAGER:
-                transaction.on_commit(self.update_parents)
-            else:
-                pk = self._object.pk
-                update_translation_stats_parents.delay_on_commit(pk)
+            self.schedule_parent_update()
+
+    def schedule_parent_update(self) -> None:
+        # ruff: ignore[import-outside-top-level]
+        from weblate.utils.tasks import update_translation_stats_parents
+
+        if settings.CELERY_TASK_ALWAYS_EAGER:
+            transaction.on_commit(self.update_parents)
+        else:
+            pk = self._object.pk
+            update_translation_stats_parents.delay_on_commit(pk)
 
     def get_update_objects(self, *, full: bool = True) -> Generator[BaseStats]:
         translation = self._object
@@ -1167,16 +1173,22 @@ class ComponentStats(AggregatingStats):
         """Update all language-scoped and aggregate parents."""
         self.update_parents(extra_objects=self.get_language_update_objects())
 
-    def update_language_stats(self) -> None:
+    def update_language_stats(self, *, serialize_stats: bool = False) -> None:
         # ruff: ignore[import-outside-top-level]
         from weblate.utils.tasks import update_language_stats_parents
 
         # Update languages
         for translation in prefetch_stats(self.get_child_objects()):
-            translation.stats.update_stats(update_parents=False)
+            if serialize_stats:
+                translation.stats.rebuild_under_lock()
+            else:
+                translation.stats.update_stats(update_parents=False)
 
         # Update our stats
-        self.update_stats()
+        if serialize_stats:
+            self.rebuild_under_lock()
+        else:
+            self.update_stats()
 
         # Update all parents
         if settings.CELERY_TASK_ALWAYS_EAGER:
@@ -1673,7 +1685,7 @@ class WorkspaceLanguage(BaseURLMixin, TranslationChecklistMixin):
         self.language = language
 
     def __str__(self) -> str:
-        return f"{self.workspace} - {self.language}"
+        return f"{self.workspace.get_display_name()} - {self.language}"
 
     @cached_property
     def pk(self) -> str:

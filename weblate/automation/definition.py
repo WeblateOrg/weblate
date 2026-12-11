@@ -12,7 +12,14 @@ from django.utils.translation import gettext
 from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import ValidationError as SchemaValidationError
 from ruamel.yaml import YAML, YAMLError
-from ruamel.yaml.tokens import AliasToken, TagToken
+from ruamel.yaml.tokens import (
+    AliasToken,
+    FlowMappingEndToken,
+    FlowMappingStartToken,
+    FlowSequenceEndToken,
+    FlowSequenceStartToken,
+    TagToken,
+)
 
 from weblate.automation.expressions import expressions
 from weblate.automation.schema import (
@@ -29,6 +36,7 @@ if TYPE_CHECKING:
 
 
 MAX_LIST_ITEMS = max(100, len(CANONICAL_CHANGE_ACTIONS))
+MAX_NESTING_DEPTH = 32
 
 
 def one_of(
@@ -58,7 +66,7 @@ WorkflowValidator = validators.extend(Draft202012Validator, {"oneOf": one_of})
 def walk(
     value: object, path: str = "workflow", depth: int = 0
 ) -> Iterator[tuple[str, dict[str, Any]]]:
-    if depth > 32:
+    if depth > MAX_NESTING_DEPTH:
         raise ValidationError(gettext("Automation nesting is too deep."))
     if isinstance(value, dict):
         yield path, value
@@ -121,6 +129,20 @@ def normalize_change_events(value: object, path: str = "workflow") -> object:
     return result
 
 
+def validate_yaml_tokens(yaml: YAML, text: str) -> None:
+    """Reject unsafe tokens and excessive flow nesting before loading YAML."""
+    flow_depth = 0
+    for token in yaml.scan(text):
+        if isinstance(token, (AliasToken, TagToken)):
+            raise ValidationError(gettext("YAML aliases and tags are not supported."))
+        if isinstance(token, (FlowMappingStartToken, FlowSequenceStartToken)):
+            flow_depth += 1
+            if flow_depth > MAX_NESTING_DEPTH:
+                raise ValidationError(gettext("Automation nesting is too deep."))
+        elif isinstance(token, (FlowMappingEndToken, FlowSequenceEndToken)):
+            flow_depth = max(0, flow_depth - 1)
+
+
 def parse_workflow(value: object) -> dict[str, Any]:
     try:  # ruff: ignore[too-many-statements-in-try-clause]
         text = value if isinstance(value, str) else json.dumps(value, allow_nan=False)
@@ -129,8 +151,7 @@ def parse_workflow(value: object) -> dict[str, Any]:
                 gettext("Automation definitions cannot exceed 64 KiB.")
             )
         yaml = YAML(typ="safe", pure=True)
-        if any(isinstance(token, (AliasToken, TagToken)) for token in yaml.scan(text)):
-            raise ValidationError(gettext("YAML aliases and tags are not supported."))
+        validate_yaml_tokens(yaml, text)
         result = yaml.load(text)
         # Enforce JSON types, reject timestamps, recursive input and non-string keys.
         if any(not isinstance(key, str) for _, node in walk(result) for key in node):

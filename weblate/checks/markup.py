@@ -8,6 +8,7 @@ import re
 import threading
 from collections import Counter, defaultdict, deque
 from functools import cache, lru_cache
+from html.entities import html5
 from itertools import chain
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, NamedTuple, cast
@@ -749,6 +750,37 @@ class URLCheck(TargetCheck):
         return False
 
 
+# Scan each reference once and bound the significant digits before converting.
+HTML_CHARACTER_REFERENCE = re.compile(
+    r"&(?:[A-Za-z][A-Za-z0-9]{0,30}|#0*+(?P<decimal>[0-9]{1,7})"
+    r"|#[xX]0*+(?P<hexadecimal>[0-9A-Fa-f]{1,6}));"
+)
+
+
+def decode_text_character_reference(match: re.Match[str]) -> str:
+    entity_reference = match[0]
+    if decimal := match["decimal"]:
+        codepoint = int(decimal)
+    elif hexadecimal := match["hexadecimal"]:
+        codepoint = int(hexadecimal, 16)
+    else:
+        codepoint = None
+
+    if codepoint is None:
+        decoded = html5.get(entity_reference[1:], "")
+    elif codepoint <= 0x10FFFF:
+        decoded = chr(codepoint)
+    else:
+        return entity_reference
+
+    # Keep markup delimiters and whitespace visible to the comparison.
+    if decoded.isprintable() and all(
+        not char.isascii() or char.isalnum() for char in decoded
+    ):
+        return decoded
+    return entity_reference
+
+
 class SafeHTMLCheck(TargetCheck):
     check_id = "safe-html"
     name = gettext_lazy("Unsafe HTML")
@@ -795,7 +827,9 @@ class SafeHTMLCheck(TargetCheck):
         sanitizer = HTMLSanitizer()
         cleaned_target = sanitizer.clean(target, source, flags)
 
-        if cleaned_target != target:
+        if cleaned_target != target and cleaned_target != HTML_CHARACTER_REFERENCE.sub(
+            decode_text_character_reference, target
+        ):
             return True
 
         return has_changed_placeholder_attributes(source, target)
@@ -1094,6 +1128,10 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
             tgt_references, tgt_set, _alltags = extract_rst_references(target)
         except RSTComplexityError:
             return {"errors": [gettext("The reStructuredText is too long to check.")]}
+        except RecursionError:
+            return {
+                "errors": [gettext("The reStructuredText is too complex to check.")]
+            }
 
         missing = src_set - tgt_set
         extra = tgt_set - src_set
@@ -1119,7 +1157,10 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
     def check_highlight(self, source: str, unit: Unit) -> Iterable[Highlight]:
         if self.should_skip(unit) or len(source) > MAX_RST_CHECK_LENGTH:
             return
-        _references, _counter, highlights = extract_rst_references(source)
+        try:
+            _references, _counter, highlights = extract_rst_references(source)
+        except RecursionError:
+            return
         yield from highlights
 
 
@@ -1230,6 +1271,10 @@ class RSTSyntaxCheck(PluralResultDescriptionMixin, RSTBaseCheck):
             rst_errors, _target_roles = validate_rst_snippet(target, source_roles)
         except RSTComplexityError:
             return {"errors": [gettext("The reStructuredText is too long to check.")]}
+        except RecursionError:
+            return {
+                "errors": [gettext("The reStructuredText is too complex to check.")]
+            }
         # Errors already present in the source come from the surrounding
         # document, for example a literal block marker whose block was not
         # extracted together with the paragraph

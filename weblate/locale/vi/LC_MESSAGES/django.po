@@ -24,7 +24,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-03 07:13+0000\n"
+"PO-Revision-Date: 2026-12-07 20:20+0000\n"
 "Last-Translator: hoanghuy309 <hoanghuy309@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/weblate/"
 "application/vi/>\n"
@@ -33,7 +33,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.1.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -699,16 +699,12 @@ msgid "Password configured."
 msgstr "Mật khẩu đã được cấu hình."
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "A workspace was created."
 msgid "Site-wide API token was created."
-msgstr "Một không gian làm việc đã được tạo."
+msgstr "Mã token API toàn trang đã được tạo."
 
 #. Translators: Audit log entry
-#, fuzzy
-#| msgid "String was removed."
 msgid "Site-wide API token was removed."
-msgstr "Chuỗi đã bị xóa."
+msgstr "Mã token API toàn trang web đã bị xóa."
 
 msgid ""
 "Reset your password to restore password access and review your account "
@@ -770,10 +766,8 @@ msgstr "Trên toàn trang"
 msgid "Workspace"
 msgstr "Không gian làm việc"
 
-#, fuzzy
-#| msgid "Backup created"
 msgid "Team created"
-msgstr "Bản sao lưu đã được tạo"
+msgstr "Nhóm đã được tạo"
 
 #, fuzzy
 #| msgid "Last change"
@@ -2289,7 +2283,7 @@ msgid ""
 msgstr ""
 
 msgid "Enter a repository-relative directory path."
-msgstr ""
+msgstr "Nhập đường dẫn thư mục tương đối so với kho lưu trữ."
 
 msgid "The component has to define a gettext template for new translations."
 msgstr "Thành phần này cần định nghĩa một mẫu gettext cho các bản dịch mới."
@@ -2918,7 +2912,7 @@ msgid "ITS rule file is too large."
 msgstr "Tệp quy tắc ITS quá lớn."
 
 msgid "ITS rules must be encoded in UTF-8."
-msgstr ""
+msgstr "Các quy tắc ITS phải được mã hóa bằng UTF-8."
 
 msgid "ITS rule file contains too many XPath expressions."
 msgstr "tệp quy tắc ITS chứa quá nhiều biểu thức XPath."
@@ -2973,7 +2967,7 @@ msgid "ITS targets must name a rule in the same directory."
 msgstr "Các mục tiêu ITS phải đặt tên một quy tắc trong cùng thư mục."
 
 msgid "ITS target is missing or is a symbolic link."
-msgstr ""
+msgstr "Mục tiêu ITS bị thiếu hoặc là một liên kết tượng trưng."
 
 msgid "ITS directories must not contain symbolic links."
 msgstr "Thư mục ITS không được chứa liên kết tượng trưng."
@@ -2984,6 +2978,8 @@ msgstr "Thư mục ITS không tồn tại: %(path)s"
 
 msgid "ITS rules must be regular files, not symbolic links."
 msgstr ""
+"Các quy tắc ITS phải là các tệp thông thường, không phải là các liên kết "
+"tượng trưng."
 
 #, python-format
 msgid "Invalid ITS rule %(path)s: %(error)s"
@@ -3136,6 +3132,9 @@ msgid ""
 "Site administrators can create site-wide tokens in the management interface. "
 "These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
 msgstr ""
+"Quản trị viên trang web có thể tạo mã thông báo toàn trang trong giao diện "
+"quản trị. Các mã thông báo này có tiền tố `wls_` và không khả dụng trên "
+"Hosted Weblate."
 
 msgid "Successful response."
 msgstr "Phản hồi thành công."
@@ -3186,10 +3185,10 @@ msgstr ""
 "Lọc theo hành động thay đổi. Lặp lại tham số này để lọc theo nhiều hành động."
 
 msgid "List changes at or after this ISO 8601 timestamp."
-msgstr ""
+msgstr "Liệt kê các thay đổi tại hoặc sau mốc thời gian ISO 8601 này."
 
 msgid "List changes at or before this ISO 8601 timestamp."
-msgstr ""
+msgstr "Liệt kê các thay đổi tại hoặc trước mốc thời gian ISO 8601 này."
 
 #, fuzzy
 #| msgid "Triggered by {username}."
@@ -4896,12 +4895,15 @@ msgstr "Không thể xóa không gian làm việc liên quan đến thanh toán.
 msgid "Cannot merge such a billing."
 msgstr "Không thể gộp các hóa đơn như vậy."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr ""
 
@@ -9965,6 +9967,8 @@ msgid ""
 "After installation, return to this page to copy the updated Gradle "
 "configuration."
 msgstr ""
+"Sau khi cài đặt xong, hãy quay lại trang này để sao chép cấu hình Gradle đã "
+"cập nhật."
 
 msgid "Configure the Kotlin SDK Gradle plugin with these values:"
 msgstr ""
@@ -13159,10 +13163,8 @@ msgid "Actions apply only to checked findings on this page."
 msgstr ""
 "Các hành động chỉ áp dụng cho các kết quả đã được kiểm tra trên trang này."
 
-#, fuzzy
-#| msgid "Select all strings on this page"
 msgid "Select all on this page"
-msgstr "Chọn tất cả các chuỗi trên trang này"
+msgstr "Chọn tất cả trên trang này"
 
 #, fuzzy
 #| msgid "Project selection"
@@ -20044,6 +20046,8 @@ msgid ""
 "The conflicting translations changed. Reload this page to review the updated "
 "preview."
 msgstr ""
+"Các bản dịch mâu thuẫn đã được thay đổi. Vui lòng tải lại trang này để xem "
+"bản xem trước đã được cập nhật."
 
 msgid "ZIP file containing project backup"
 msgstr "Tệp ZIP chứa bản sao lưu dự án"

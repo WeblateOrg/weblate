@@ -25,13 +25,18 @@ type AddressInfo = tuple[
 
 
 @contextmanager
-def mock_dns(*hosts: str) -> Generator[None, None, None]:
-    """Give selected mocked service hosts a public address without live DNS."""
+def mock_dns(
+    *hosts: str, unresolved_hosts: Sequence[str] = ()
+) -> Generator[None, None, None]:
+    """Resolve selected fixture hosts to a public address or report them missing."""
     original_getaddrinfo = socket.getaddrinfo
 
     def getaddrinfo(
         host: str, port: str | int | None, *args: int, **kwargs: int
     ) -> Sequence[AddressInfo]:
+        if host in unresolved_hosts:
+            msg = "Name or service not known"
+            raise socket.gaierror(socket.EAI_NONAME, msg)
         if host in hosts:
             return [
                 (
@@ -44,5 +49,5 @@ def mock_dns(*hosts: str) -> Generator[None, None, None]:
             ]
         return original_getaddrinfo(host, port, *args, **kwargs)
 
-    with patch("weblate.utils.outbound.socket.getaddrinfo", side_effect=getaddrinfo):
+    with patch("weblate.utils.outbound.socket.getaddrinfo", new=getaddrinfo):
         yield

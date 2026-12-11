@@ -98,6 +98,7 @@ from weblate.trans.models import (
     Unit,
     Vote,
 )
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.data import data_path
 from weblate.utils.files import REPO_TEMP_DIRNAME, remove_tree
@@ -413,6 +414,18 @@ class ProjectBackup:
         return "/".join(parts[1:])
 
     def validate_data(self) -> None:
+        if (
+            isinstance(self.data, dict)
+            and isinstance(searches := self.data.get("saved_searches"), list)
+            and len(searches) > MAX_SAVED_SEARCHES
+        ):
+            raise ValidationError(
+                {
+                    "saved_searches": [
+                        gettext("The backup contains too many saved searches.")
+                    ]
+                }
+            )
         validate_schema(self.data, "weblate-backup.schema.json")
 
     @staticmethod
@@ -1217,8 +1230,7 @@ class ProjectBackup:
             with lock.without_recovery(), lock:
                 if (
                     isinstance(repository, GitRepository)
-                    and repository.isolates_branch_updates
-                    and os.path.lexists(GitUpdateWorktree(repository).marker)
+                    and GitUpdateWorktree(repository).publication_pending()
                 ):
                     raise RepositoryInternalError(
                         1, "repository_branch_update_backup_pending"

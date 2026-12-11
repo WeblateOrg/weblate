@@ -38,6 +38,7 @@ from weblate.trans.models import Unit
 from weblate.utils.errors import report_message
 from weblate.utils.forms import QueryField
 from weblate.utils.lock import LockScope, WeblateLock
+from weblate.utils.search_budget import SearchBudgetExceededError, with_search_budget
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -523,6 +524,8 @@ def get_evaluation_service(project: Project, service_key: str) -> BaseLLMTransla
 
 
 def evaluation_error_summary(error: Exception, status: int | None) -> str:
+    if isinstance(error, SearchBudgetExceededError):
+        return "Evaluation search exceeded its database time limit"
     if isinstance(error, EvaluationServiceUnavailableError):
         return "Evaluation service unavailable"
     if isinstance(error, EvaluationResponseError):
@@ -565,6 +568,8 @@ def log_evaluation_error(
     return summary
 
 
+@with_search_budget
+# ruff: ignore[complex-structure]
 def evaluate_component(
     addon: AIEvaluationAddon,
     component: Component,
@@ -603,51 +608,61 @@ def evaluate_component(
         units = evaluation_units(component, configuration)
         if unit_ids is not None:
             units = units.filter(pk__in=unit_ids)
-        for batch in evaluation_batches(units, service.batch_size):
-            # Stop a queued sweep when its installation changes or disappears.
-            if not Addon.objects.filter(
-                pk=effective.pk, configuration=effective.configuration
-            ).exists():
-                result["skipped"] += len(batch)
-                break
-            if service.is_rate_limited():
-                result["skipped"] += len(batch)
-                result["rate_limited"] = result.get("rate_limited", 0) + len(batch)
-                continue
-            snapshots = {
-                item.pk: evaluation_snapshot(item)
-                for unit in batch
-                for item in (unit, unit.source_unit)
-            }
-            try:
-                issues = service.evaluate_batch(batch)
-            except (MachineTranslationError, httpx2.HTTPError) as error:
-                service.apply_rate_limit(error)
-                summary = log_evaluation_error(
-                    component, error, service=service, batch_size=len(batch)
-                )
-                errors = result.setdefault("errors", [])
-                if summary not in errors:
-                    errors.append(summary)
-                result["failed"] += len(batch)
-                continue
-            if store_evaluation_batch(addon, batch, issues, configuration, snapshots):
-                result["evaluated"] += len(batch)
-                if evaluated_unit_ids is not None:
-                    evaluated_unit_ids.update(unit.pk for unit in batch)
-                if evaluated_unit_snapshots is not None:
-                    evaluated_unit_snapshots.update(
-                        {
-                            unit.pk: EvaluatedUnitSnapshot(
-                                unit=snapshots[unit.pk],
-                                source_unit_id=unit.source_unit.pk,
-                                source_unit=snapshots[unit.source_unit.pk],
-                            )
-                            for unit in batch
-                        }
+        # ruff: ignore[too-many-statements-in-try-clause]
+        try:
+            for batch in evaluation_batches(units, service.batch_size):
+                # Stop a queued sweep when its installation changes or disappears.
+                if not Addon.objects.filter(
+                    pk=effective.pk, configuration=effective.configuration
+                ).exists():
+                    result["skipped"] += len(batch)
+                    break
+                if service.is_rate_limited():
+                    result["skipped"] += len(batch)
+                    result["rate_limited"] = result.get("rate_limited", 0) + len(batch)
+                    continue
+                snapshots = {
+                    item.pk: evaluation_snapshot(item)
+                    for unit in batch
+                    for item in (unit, unit.source_unit)
+                }
+                try:
+                    issues = service.evaluate_batch(batch)
+                except (MachineTranslationError, httpx2.HTTPError) as error:
+                    service.apply_rate_limit(error)
+                    summary = log_evaluation_error(
+                        component, error, service=service, batch_size=len(batch)
                     )
-            else:
-                result["skipped"] += len(batch)
+                    errors = result.setdefault("errors", [])
+                    if summary not in errors:
+                        errors.append(summary)
+                    result["failed"] += len(batch)
+                    continue
+                if store_evaluation_batch(
+                    addon, batch, issues, configuration, snapshots
+                ):
+                    result["evaluated"] += len(batch)
+                    if evaluated_unit_ids is not None:
+                        evaluated_unit_ids.update(unit.pk for unit in batch)
+                    if evaluated_unit_snapshots is not None:
+                        evaluated_unit_snapshots.update(
+                            {
+                                unit.pk: EvaluatedUnitSnapshot(
+                                    unit=snapshots[unit.pk],
+                                    source_unit_id=unit.source_unit.pk,
+                                    source_unit=snapshots[unit.source_unit.pk],
+                                )
+                                for unit in batch
+                            }
+                        )
+                else:
+                    result["skipped"] += len(batch)
+        except SearchBudgetExceededError as error:
+            summary = log_evaluation_error(component, error, service=service)
+            errors = result.setdefault("errors", [])
+            if summary not in errors:
+                errors.append(summary)
+            return result
         if unit_ids is None and not result["failed"] and not result["skipped"]:
             with transaction.atomic():
                 storage = (

@@ -824,6 +824,38 @@ class SafeHTMLCheckTest(CheckTestCase):
         self.test_failure_2 = (safe, '<a href="#" onclick="x()">link</a>', "safe-html")
         self.test_failure_3 = (safe, '<iframe src="xxx"></iframe>', "safe-html")
 
+    def test_equivalent_html_character_references(self) -> None:
+        source = (
+            "Copyright &copy; 2001 - %(current_year)s, "
+            "Michal Čihař. All rights reserved. "
+        )
+        for flag in ("safe-html", "auto-safe-html"):
+            for reference in ("&copy;", "&#169;", "&#xA9;", "&#00000000169;", "©"):
+                with self.subTest(flag=flag, reference=reference):
+                    target = (
+                        f"Copyright {reference} 2001 - %(current_year)s, "
+                        "Michal Čihař. Všechna práva vyhrazena."
+                    )
+                    self.do_test(False, (source, target, flag))
+                    self.do_test(False, (source.replace("&copy;", "©"), target, flag))
+
+    def test_character_references_preserve_html_checks(self) -> None:
+        source = '<a href="%(url)s">link</a>'
+        for flag in ("safe-html", "auto-safe-html"):
+            for target, expected in (
+                ('<a href="%(url)s">&lt;br&gt; &copy; &#65;</a>', False),
+                ('<a href="%(url)s">&amp;copy; &copy;</a>', False),
+                ('<a href="%(url)s"><b>&copy;</b></a>', True),
+                ('<a href="%(url)s" onclick="">&copy;</a>', True),
+                ('<a href="„%(url)s“">&copy;</a>', True),
+                ("&bogus; &copy;", True),
+                ("&copy &copy;", True),
+                ("&#13; &copy;", True),
+                ("&#x110000; &copy;", True),
+            ):
+                with self.subTest(flag=flag, target=target):
+                    self.do_test(expected, (source, target, flag))
+
     def test_html_highlight_deadline(self) -> None:
         source = "<br><sup>1</sup>"
         unit = make_unit(flags="safe-html", source=source)
@@ -1148,6 +1180,17 @@ class SafeHTMLCheckTest(CheckTestCase):
 
 class RSTReferencesCheckTest(CheckTestCase):
     check = RSTReferencesCheck()
+
+    def test_parser_recursion_returns_error_and_skips_highlight(self) -> None:
+        unit = make_unit(source="Source", target="Target", flags="rst-text")
+        with patch(
+            "weblate.checks.markup.extract_rst_references", side_effect=RecursionError
+        ):
+            result = self.check.check_single(unit.source, unit.target, unit)
+            if not isinstance(result, dict):
+                self.fail(f"Expected check details, got {result!r}")
+            self.assertIn("too complex", result["errors"][0])
+            self.assertEqual(list(self.check.check_highlight(unit.source, unit)), [])
 
     def test_long_rst_is_not_parsed_or_autofixed(self) -> None:
         target = "-" * (MAX_RST_CHECK_LENGTH + 1)
@@ -1777,6 +1820,18 @@ class RSTReferencesCheckTest(CheckTestCase):
 
 class RSTSyntaxCheckTest(CheckTestCase):
     check = RSTSyntaxCheck()
+
+    def test_short_nested_list_returns_error(self) -> None:
+        target = "- " * 300
+        self.assertLess(len(target), MAX_RST_CHECK_LENGTH)
+        unit = make_unit(source="Source", target=target, flags="rst-text")
+
+        result = self.check.check_single(unit.source, target, unit)
+
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
+        self.assertIn("too complex", result["errors"][0])
+        self.assertFalse(self.check.check_single("Source", "Normal text", unit))
 
     def test_long_rst_returns_check_error(self) -> None:
         target = "-" * (MAX_RST_CHECK_LENGTH + 1)

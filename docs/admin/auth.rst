@@ -220,7 +220,7 @@ OpenID authentication
 ~~~~~~~~~~~~~~~~~~~~~
 
 For OpenID-based services it's usually just a matter of enabling them. The following
-section enables OpenID authentication for OpenSUSE, Fedora and Ubuntu:
+section enables legacy OpenID authentication for openSUSE, Fedora and Ubuntu:
 
 .. code-block:: python
 
@@ -236,6 +236,55 @@ section enables OpenID authentication for OpenSUSE, Fedora and Ubuntu:
 .. seealso::
 
    :doc:`psa:backends/openid`
+
+.. _opensuse-auth:
+
+openSUSE OpenID Connect
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 2026.12.2
+
+Register a confidential OpenID Connect client with SUSEID. The backend expects
+ID tokens signed with ``ES256`` by default. Register your Weblate installation's
+exact HTTPS callback URL, for example
+``https://weblate.example.com/accounts/complete/opensuse-oidc/``. Include the
+:setting:`URL_PREFIX` in the callback URL if Weblate runs under a URL prefix.
+
+Add the backend alongside your existing Weblate authentication backends and
+configure the client credentials and discovery endpoint:
+
+.. code-block:: python
+
+    AUTHENTICATION_BACKENDS = (
+        "social_core.backends.email.EmailAuth",
+        "social_core.backends.suse.OpenSUSEOpenIdConnect",
+        "weblate.accounts.auth.WeblateUserBackend",
+    )
+
+    SOCIAL_AUTH_OPENSUSE_OIDC_KEY = "Client ID"
+    SOCIAL_AUTH_OPENSUSE_OIDC_SECRET = "Client secret"
+    SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT = (
+        "https://id.suse.com/application/o/<application_slug>"
+    )
+
+Use the discovery URL issued for your SUSEID application and remove the
+``/.well-known/openid-configuration`` suffix.
+
+Weblate links SUSEID accounts using the validated OpenID Connect subject
+(``sub``) under the ``opensuse-oidc`` backend. Existing ``opensuse``
+associations use a separate backend. Keep a working sign-in method available
+for users during the transition so they can sign in to their existing Weblate
+account. In the :ref:`profile-security` tab, choose
+:guilabel:`Add sign-in method` and select :guilabel:`openSUSE` to link SUSEID.
+If the legacy provider appears with the same label during the transition, use
+``SOCIAL_AUTH_OPENSUSE_OIDC_TITLE`` or, in Docker,
+:envvar:`WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_TITLE` to give the new method a
+distinct name.
+
+.. seealso::
+
+   * :ref:`docker-opensuse-auth`
+   * :doc:`psa:backends/suse`
 
 .. _keycloak_auth:
 
@@ -777,14 +826,14 @@ user invitation or password reset feature.
    You can still use password authentication for the admin interface, for users you
    manually create there. Just navigate to ``/admin/login/``.
 
-For example authentication using only the openSUSE Open ID provider can be achieved
-using the following:
+For example, to allow sign-in only through SUSEID, configure
+:ref:`opensuse-auth` and use the following backends:
 
 .. code-block:: python
 
     # Authentication configuration
     AUTHENTICATION_BACKENDS = (
-        "social_core.backends.suse.OpenSUSEOpenId",
+        "social_core.backends.suse.OpenSUSEOpenIdConnect",
         "weblate.accounts.auth.WeblateUserBackend",
     )
 

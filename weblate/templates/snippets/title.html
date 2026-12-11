@@ -1,9 +1,11 @@
+{% load translations %}
+
 {% if title %}
   {{ title }} @ {{ site_title }}
 {% elif unit %}
-  {{ object }} @ {{ site_title }}: {{ unit.source_string|truncatewords:10 }}
+  {{ object|object_display_name }} @ {{ site_title }}: {{ unit.source_string|truncatewords:10 }}
 {% elif object %}
-  {{ object }} @ {{ site_title }}
+  {{ object|object_display_name }} @ {{ site_title }}
 {% elif page_user %}
   {{ page_user }} @ {{ site_title }}
 {% elif site_title %}

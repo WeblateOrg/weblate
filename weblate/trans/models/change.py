@@ -248,13 +248,14 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
 
         return base.count_stats(days, step, dtstart)
 
-    def prefetch_for_render(self) -> Self:
+    def prefetch_for_render(self, *, live_component_category: bool = False) -> Self:
         """
         Prefetch needed related fields for rendering.
 
-        Might be used with Change.fill_in_prefetched.
+        Enable live_component_category when links follow the current component
+        path. Callers using Change.fill_in_prefetched use the recorded category.
         """
-        return (
+        result = (
             self.prefetch()
             .prefetch_related(
                 "category__project__workspace",
@@ -269,6 +270,13 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
                 "comment",
             )
         )
+        if live_component_category:
+            result = result.prefetch_related(
+                "component__category__project__workspace",
+                "component__category__category__project__workspace",
+                "component__category__category__category__project__workspace",
+            )
+        return result
 
     def prefetch(self) -> Self:
         """
@@ -343,7 +351,9 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
 
             selected_changes = cast(
                 "ChangeQuerySet",
-                self.filter(pk__in=change_ids).prefetch_for_render().order(),
+                self.filter(pk__in=change_ids)
+                .prefetch_for_render(live_component_category=True)
+                .order(),
             )
             changes: dict[int, Change] = {
                 change.pk: change for change in selected_changes
@@ -655,7 +665,7 @@ class ChangeManager(models.Manager["Change"]):
         return (
             cast("ChangeQuerySet", result)
             .filter_visible_alerts(user)
-            .prefetch_for_render()
+            .prefetch_for_render(live_component_category=True)
             .order()
         )
 

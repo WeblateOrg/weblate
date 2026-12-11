@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
     from django.db.models import Model
     from django.shortcuts import SupportsGetAbsoluteUrl
+    from django_stubs_ext import StrOrPromise
     from translate.storage.placeables import StringElem
 
     from weblate.auth.models import User
@@ -197,6 +198,7 @@ def sanitize_backend_error_message(
     repo_urls: Iterable[str | None] = (),
     extra_paths: Iterable[os.PathLike[str] | str | None] = (),
     url_placeholder: str | None = None,
+    normalize_whitespace: bool = True,
 ) -> str:
     """Strip internal transport and filesystem details from backend errors."""
     result = str(text)
@@ -227,6 +229,9 @@ def sanitize_backend_error_message(
 
     for pattern, replacement in BACKEND_HOST_PATTERNS:
         result = pattern.sub(replacement, result)
+
+    if not normalize_whitespace:
+        return result
 
     lines: list[str] = []
     seen_lines: set[str] = set()
@@ -356,7 +361,7 @@ def sort_objects(objects: list[Model]) -> list[Model]:
 
 
 def redirect_next(
-    next_url: str | None, fallback: str | SupportsGetAbsoluteUrl
+    next_url: str | None, fallback: StrOrPromise | SupportsGetAbsoluteUrl
 ) -> HttpResponseRedirect:
     """Redirect to next URL from request after validating it."""
     if (

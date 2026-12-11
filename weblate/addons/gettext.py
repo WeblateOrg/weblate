@@ -13,6 +13,7 @@ import tempfile
 from datetime import date, timedelta
 from functools import partial
 from pathlib import Path, PurePosixPath
+from time import monotonic
 from typing import TYPE_CHECKING, ClassVar, cast
 
 from django.core.exceptions import ValidationError
@@ -57,6 +58,7 @@ from weblate.utils.commands import (
 )
 from weblate.utils.errors import report_error
 from weblate.utils.files import match_path_pattern
+from weblate.utils.limited_command import MSGMERGE_TIMEOUT
 from weblate.utils.site import get_site_url
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
 from weblate.vcs.base import RepositoryError
@@ -226,8 +228,8 @@ class UpdateLinguasAddon(GettextBaseAddon):
 
         # Remove no longer present codes
         if remove:
-            for i in reversed(remove):
-                del lines[i]
+            removed = set(remove)
+            lines[:] = [line for i, line in enumerate(lines) if i not in removed]
             changed = True
 
         # Add missing codes
@@ -480,6 +482,7 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
         update_language_team = GettextSetLanguageTeamHeader.get_value(
             component.file_format_params
         )
+        deadline = monotonic() + MSGMERGE_TIMEOUT
         for translation in component.translation_set.select_related(
             "language"
         ).iterator():
@@ -490,6 +493,17 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
                 or not os.path.exists(filename)
             ):
                 continue
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                self.alerts.append(
+                    {
+                        "addon": self.name,
+                        "command": "msgmerge",
+                        "output": translation.filename,
+                        "error": "Could not update translation within the time limit",
+                    }
+                )
+                break
             try:
                 file_format_cls.update_bilingual(
                     filename,
@@ -502,6 +516,7 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
                         else None
                     ),
                     repo_temp_dir=repo_temp_dir,
+                    timeout=remaining,
                 )
             except UpdateError as error:
                 self.alerts.append(
@@ -513,6 +528,8 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
                     }
                 )
                 component.log_info("%s addon failed: %s", self.name, error)
+                if monotonic() >= deadline:
+                    break
         failed = bool(self.alerts)
         self.trigger_alerts(component)
         if failed:
@@ -1210,11 +1227,22 @@ class XgettextAddon(ExtractPotBaseAddon):
 
     @staticmethod
     def iter_manifest_lines(manifest: Path) -> list[str]:
-        return [
-            line.strip()
-            for line in manifest.read_text(encoding="utf-8").splitlines()
-            if line.strip() and not line.lstrip().startswith("#")
-        ]
+        with manifest.open("rb") as handle:
+            data = handle.read(1024 * 1024 + 1)
+        if len(data) > 1024 * 1024:
+            msg = "POTFILES manifest exceeds 1 MiB"
+            raise ValueError(msg)
+        text = data.decode("utf-8")
+        lines = []
+        for raw_line in text.splitlines():
+            line = raw_line.strip()
+            if not line or line.lstrip().startswith("#"):
+                continue
+            if len(line.encode("utf-8")) > 4096:
+                msg = "POTFILES entry exceeds 4096 bytes"
+                raise ValueError(msg)
+            lines.append(line)
+        return lines
 
     def get_potfiles_skip_manifest_filename(self, manifest: Path) -> Path:
         return manifest.parent / "POTFILES.skip"
@@ -1224,7 +1252,19 @@ class XgettextAddon(ExtractPotBaseAddon):
     ) -> set[str] | None:
         result: set[str] = set()
         base_dir = Path(component.full_path)
-        for line in self.iter_manifest_lines(manifest):
+        try:
+            lines = self.iter_manifest_lines(manifest)
+        except ValueError as error:
+            self.alerts.append(
+                {
+                    "addon": self.name,
+                    "command": "xgettext",
+                    "output": manifest.name,
+                    "error": str(error),
+                }
+            )
+            return None
+        for line in lines:
             candidate = Path(line)
             if candidate.is_absolute():
                 self.alerts.append(

@@ -35,7 +35,7 @@ from django.core.exceptions import (
 from django.core.mail.message import EmailMessage
 from django.core.signing import BadSignature, SignatureExpired
 from django.db import transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.http import (
     Http404,
     HttpResponse,
@@ -221,6 +221,7 @@ from weblate.auth.utils import (
 )
 from weblate.billing.defines import TRIAL_DAYS, TRIAL_PLAN_SLUG
 from weblate.logger import LOGGER
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.models import Change, Component, Project, Suggestion, Translation
 from weblate.trans.models.component import translation_prefetch_tasks
 from weblate.trans.models.project import prefetch_project_flags
@@ -230,7 +231,7 @@ from weblate.trans.tasks import (
 from weblate.trans.tasks import (
     revert_user_edits as revert_user_edits_task,
 )
-from weblate.trans.util import redirect_next
+from weblate.trans.util import redirect_next, sort_unicode
 from weblate.utils import messages
 from weblate.utils.errors import add_breadcrumb, log_handled_exception, report_error
 from weblate.utils.ratelimit import check_rate_limit, session_ratelimit_post
@@ -641,6 +642,26 @@ def profile_settings(
         key=lambda component: component.effective_license,
     )
 
+    from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+    agreements = (
+        user.contributoragreement_set.order()
+        .select_related(
+            "project",
+            *(
+                "__".join([scope] + ["category"] * depth + ["project"])
+                for scope, max_depth in (
+                    ("component", CATEGORY_DEPTH),
+                    ("category", CATEGORY_DEPTH - 1),
+                )
+                for depth in range(max_depth + 1)
+            ),
+        )
+        .prefetch_related(
+            Prefetch("workspace", queryset=Workspace.objects.with_display_names())
+        )
+    )
+
     return render(
         request,
         "accounts/profile.html",
@@ -665,6 +686,7 @@ def profile_settings(
             "profile": profile,
             "title": gettext("User profile"),
             "licenses": license_components,
+            "agreements": agreements,
             "associated": social,
             "new_backends": new_backends,
             "has_email_auth": "email" in all_backends,
@@ -834,6 +856,7 @@ def hosting(request: AuthenticatedHttpRequest):
     billings = (
         Billing.objects.for_user(request.user)
         .filter(state=Billing.STATE_TRIAL)
+        .prefetch()
         .order_by("-payment", "expiry")
     )
 
@@ -968,7 +991,7 @@ class UserNotifications(DetailView):
         watched_projects = (
             user.profile.watched.all() & request.user.allowed_projects
         ).order()
-        languages = user.profile.languages.all().order()
+        languages = user.profile.languages.all()
         watched_count = watched_projects.count()
         language_count = languages.count()
         context = {
@@ -982,7 +1005,9 @@ class UserNotifications(DetailView):
             )
             if watched_count <= NOTIFICATION_DETAIL_LIMIT
             else [],
-            "notification_languages": list(languages[:NOTIFICATION_DETAIL_LIMIT])
+            "notification_languages": sort_unicode(
+                languages[:NOTIFICATION_DETAIL_LIMIT], str
+            )
             if language_count <= NOTIFICATION_DETAIL_LIMIT
             else [],
         }
@@ -1015,23 +1040,31 @@ def team_search(request: AuthenticatedHttpRequest) -> JsonResponse:
     if page < 1 or page > 10000:
         return JsonResponse({"error": "Invalid page."}, status=400)
     query = request.GET.get("q", "").strip()[:200]
-    groups = Group.objects.select_related("defining_project", "defining_workspace")
+    from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+    groups = Group.objects.select_related("defining_project").annotate(
+        workspace_label=Workspace.objects.display_name_for("defining_workspace_id")
+    )
     if query:
         groups = groups.filter(
             Q(name__icontains=query)
             | Q(defining_project__name__icontains=query)
-            | Q(defining_workspace__name__icontains=query)
+            | Q(workspace_label__icontains=query)
         )
     offset = (page - 1) * 25
     matches = list(
-        groups.order_by(
-            "defining_project__name", "defining_workspace__name", "name", "pk"
-        )[offset : offset + 26]
+        groups.order_by("defining_project__name", "workspace_label", "name", "pk")[
+            offset : offset + 26
+        ]
     )
     return JsonResponse(
         {
             "results": [
-                {"id": group.pk, "text": group.long_name()} for group in matches[:25]
+                {
+                    "id": group.pk,
+                    "text": group.long_name(workspace_label=group.workspace_label),
+                }
+                for group in matches[:25]
             ],
             "more": len(matches) > 25,
         }
@@ -1234,7 +1267,7 @@ class UserPage(UpdateView):
         context["page_watched_projects"] = prefetch_project_flags(
             prefetch_stats(watched[:10]), user=request.user
         )
-        context["user_languages"] = user.profile.all_languages[:7]
+        context["user_languages"] = sort_unicode(user.profile.all_languages, str)[:7]
         context["page_user_billings"] = []
         if not request.user.has_perm("user.edit"):
             return context
@@ -1717,8 +1750,12 @@ def password(request: AuthenticatedHttpRequest):
             do_change = False
 
     if request.method == "POST":
-        form = SetPasswordForm(request.user, request.POST)
-        if form.is_valid() and do_change:
+        form = SetPasswordForm(
+            request.user,
+            request.POST if do_change else None,
+            initial={"regenerate_api_key": "regenerate_api_key" in request.POST},
+        )
+        if do_change and form.is_valid():
             # Clear flag forcing user to set password
             redirect_page = "#security"
             if "show_set_password" in request.session:
@@ -1764,6 +1801,13 @@ def reset_password_set(request: AuthenticatedHttpRequest):
         messages.error(request, gettext("Password reset has been already completed."))
         return redirect("login")
     if request.method == "POST":
+        if not check_rate_limit("password_reset", request, user=user):
+            rotate_token(request)
+            messages.error(
+                request,
+                gettext("Too many password reset attempts. Please try again later."),
+            )
+            return redirect("password_reset")
         form = SetPasswordForm(user, request.POST)
         if form.is_valid():
             # Validation can take time. Lock and recheck the account state in

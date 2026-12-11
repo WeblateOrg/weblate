@@ -54,7 +54,7 @@
     </li>
   {% elif object.defining_workspace %}
     <li class="breadcrumb-item">
-      <a href="{{ object.defining_workspace.get_absolute_url }}">{{ object.defining_workspace }}</a>
+      <a href="{{ object.defining_workspace.get_absolute_url }}">{{ object.defining_workspace.get_display_name }}</a>
     </li>
     <li class="breadcrumb-item">
       <a href="{% url 'workspace-access' pk=object.defining_workspace.pk %}">{% translate "Access control" %}</a>
@@ -153,7 +153,7 @@
                     <td>{{ user.full_name }}</td>
                     <td>
                       {% with limit_languages=user.team_membership.limit_languages.all %}
-                        {% for language in limit_languages %}
+                        {% for language in limit_languages|sort_languages %}
                           <span class="badge text-bg-secondary">{{ language }}</span>
                         {% empty %}
                           <em>{% translate "No additional limit" %}</em>

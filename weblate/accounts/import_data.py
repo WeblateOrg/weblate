@@ -20,14 +20,16 @@ from weblate.accounts.forms import (
 )
 from weblate.accounts.models import AuditLog, Profile, Subscription
 from weblate.accounts.notifications import NOTIFICATIONS
+from weblate.auth.models import User
 from weblate.lang.models import Language
 from weblate.trans.models import SavedSearch
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.utils.forms import QueryField
 
 if TYPE_CHECKING:
     from django.db.models import Field
 
-    from weblate.auth.models import AuthenticatedHttpRequest, User
+    from weblate.auth.models import AuthenticatedHttpRequest
 
 
 # Dashboard selection needs the portability checks below.
@@ -128,8 +130,18 @@ def _import_saved_searches(
 ) -> None:
     """Add exported personal searches, replacing the ones with the same name."""
     query_field = QueryField(required=True)
+    existing = SavedSearch.objects.filter(user=user, project=None)
+    existing_names = set(
+        existing.filter(name__in=[search["name"] for search in searches]).values_list(
+            "name", flat=True
+        )
+    )
+    remaining = max(0, MAX_SAVED_SEARCHES - existing.count())
     for search in searches:
         name = search["name"]
+        if name not in existing_names and remaining == 0:
+            skipped.append(_skipped_setting("saved_search", name))
+            continue
         instance = SavedSearch(
             user=user,
             name=name,
@@ -148,6 +160,9 @@ def _import_saved_searches(
             name=instance.name,
             defaults={"query": instance.query, "description": instance.description},
         )
+        if name not in existing_names:
+            existing_names.add(name)
+            remaining -= 1
 
 
 def _import_commit_identity(
@@ -310,6 +325,7 @@ def import_user_settings(
         _import_notifications(user, data["notifications"], skipped)
 
     if "saved_searches" in data:
+        User.objects.select_for_update(no_key=True).get(pk=user.pk)
         _import_saved_searches(user, data["saved_searches"], skipped)
 
     return skipped

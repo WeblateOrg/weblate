@@ -31,9 +31,10 @@ from openpyxl import load_workbook
 
 from weblate.api.serializers import UploadRequestSerializer
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
-from weblate.auth.models import Group, Permission, Role, TeamMembership
+from weblate.auth.models import Group, Permission, Role, TeamMembership, User
 from weblate.auth.results import Denied
 from weblate.checks.flags import Flags
+from weblate.formats.base import UpdateError
 from weblate.formats.helpers import NamedBytesIO, format_csv_id_hash
 from weblate.formats.ttkit import CSVFormat, PoFormat, XliffFormat
 from weblate.lang.models import Language, Plural
@@ -536,6 +537,39 @@ class ImportTest(ImportBaseTest):
         # Verify unit
         unit = self.get_unit()
         self.assertEqual(unit.target, TRANSLATION_PO)
+
+    def test_import_author_with_slash_in_email(self) -> None:
+        email = "some/body@example.com"
+        response = self.do_import(author_name="Testing User", author_email=email)
+        self.assertRedirects(response, self.translation_url)
+
+        author = User.objects.get(email=email)
+        self.assertTrue(author.username.startswith("import-author-"))
+        self.assertNotIn("/", author.username)
+        self.assertTrue(
+            Change.objects.filter(action=ActionEvents.UPLOAD, author=author).exists()
+        )
+        self.assertEqual(self.client.get(reverse("api:change-list")).status_code, 200)
+
+    def test_import_author_with_long_email(self) -> None:
+        email = "long@" + ".".join(("a" * 50, "b" * 50, "c" * 50, "com"))
+        self.assertGreater(len(email), 150)
+        response = self.do_import(author_name="Testing User", author_email=email)
+        self.assertRedirects(response, self.translation_url)
+        author = User.objects.get(email=email)
+        self.assertTrue(author.username.startswith("import-author-"))
+        self.assertLessEqual(len(author.username), 150)
+
+    def test_import_author_username_collision(self) -> None:
+        email = "collision@example.com"
+        existing = User.objects.create_user(
+            username=email, email="different@example.com", full_name="Existing User"
+        )
+        response = self.do_import(author_name="Testing User", author_email=email)
+        self.assertRedirects(response, self.translation_url)
+        author = User.objects.get(email=email)
+        self.assertNotEqual(author.pk, existing.pk)
+        self.assertTrue(author.username.startswith("import-author-"))
 
     def test_import_commit_error_is_sanitized(self) -> None:
         with patch.object(
@@ -2358,6 +2392,83 @@ class ImportSourceTest(ImportBaseTest):
 class ImportSourceCountTest(ImportBaseTest):
     test_file = TEST_POT_CHARSET
 
+    def test_source_upload_updates_translation_after_merge(self) -> None:
+        translation = self.component.translation_set.get(language_code="cs")
+        filename = translation.get_filename()
+        assert filename is not None
+        translation_file = Path(filename)
+        before = translation_file.read_bytes()
+        with open(self.test_file, "rb") as handle:
+            self.component.source_translation.handle_source(
+                self.get_request(), self.user, handle
+            )
+        self.assertNotEqual(translation_file.read_bytes(), before)
+
+    def test_failed_msgmerge_keeps_source_template(self) -> None:
+        self.component.new_base = "po/hello.pot"
+        self.component.save(update_fields=["new_base"])
+        filename = self.component.get_new_base_filename()
+        assert filename is not None
+        before = Path(filename).read_bytes()
+
+        with (
+            patch.object(
+                PoFormat,
+                "update_bilingual",
+                side_effect=UpdateError("msgmerge", "timed out"),
+            ),
+            self.assertRaises(UpdateError),
+            open(self.test_file, "rb") as handle,
+        ):
+            self.component.source_translation.handle_source(
+                self.get_request(), self.user, handle
+            )
+
+        self.assertEqual(Path(filename).read_bytes(), before)
+
+    def test_failed_msgmerge_keeps_translation_file(self) -> None:
+        translation = self.component.translation_set.get(language_code="cs")
+        filename = translation.get_filename()
+        assert filename is not None
+        translation_file = Path(filename)
+        before = translation_file.read_bytes()
+
+        def partial_merge(filename: str, _template: str, **_kwargs: object) -> None:
+            Path(filename).write_bytes(b"partial merge")
+            msg = "msgmerge"
+            raise UpdateError(msg, "failed")
+
+        with (
+            patch.object(PoFormat, "update_bilingual", side_effect=partial_merge),
+            self.assertRaises(UpdateError),
+            open(self.test_file, "rb") as handle,
+        ):
+            self.component.source_translation.handle_source(
+                self.get_request(), self.user, handle
+            )
+
+        self.assertEqual(translation_file.read_bytes(), before)
+
+    def test_source_upload_deadline_stops_before_merge(self) -> None:
+        self.component.new_base = "po/hello.pot"
+        self.component.save(update_fields=["new_base"])
+        filename = self.component.get_new_base_filename()
+        assert filename is not None
+        before = Path(filename).read_bytes()
+
+        with (
+            patch("weblate.trans.models.translation.monotonic", side_effect=[0, 301]),
+            patch.object(PoFormat, "update_bilingual") as update,
+            self.assertRaisesRegex(UpdateError, "timed out"),
+            open(self.test_file, "rb") as handle,
+        ):
+            self.component.source_translation.handle_source(
+                self.get_request(), self.user, handle
+            )
+
+        update.assert_not_called()
+        self.assertEqual(Path(filename).read_bytes(), before)
+
     def assert_import_commits_only_updated_files(self) -> None:
         repository = self.component.repository
         unrelated = Path(self.component.full_path) / "unrelated.txt"
@@ -2527,6 +2638,102 @@ class ImportAddTest(ImportBaseTest):
         self.assertEqual(translation.stats.translated, 0)
         self.assertEqual(translation.stats.fuzzy, 0)
         self.assertEqual(translation.stats.all, 4)
+
+
+class ImportAddHierarchicalTest(ImportBaseTest):
+    """Keys added by an upload are validated by the file format."""
+
+    def create_component(self) -> Component:
+        return self._create_component(
+            "json-nested", "json-mono/*.json", "json-mono/en.json", manage_units=True
+        )
+
+    def upload(self, content: dict) -> tuple[int, int, int, int]:
+        return self.component.source_translation.handle_upload(
+            self.get_request(),
+            NamedBytesIO("en.json", json.dumps(content).encode()),
+            "",
+            method="add",
+        )
+
+    def test_add(self) -> None:
+        translation = self.component.source_translation
+        content = {"hello": "Skipped", "added": {"title": "Title"}, "top": "Top"}
+        self.assertEqual(self.upload(content), (0, 1, 2, 3))
+        added = translation.unit_set.filter(context__in=["added.title", "top"])
+        self.assertEqual(added.count(), 2)
+        # Sibling of a string added by the previous upload
+        self.assertEqual(self.upload({"added": {"other": "Other"}})[2], 1)
+
+    def test_add_conflicting_key(self) -> None:
+        translation = self.component.source_translation
+        count = translation.unit_set.count()
+        for content in (
+            # Child of an existing string
+            {"valid": "Valid", "hello": {"title": "Title"}},
+            # Parent of a string added earlier in the same upload
+            {"added": {"title": "Title"}, "added.title": {"sub": "Subtitle"}},
+        ):
+            with (
+                self.subTest(content=content),
+                self.assertRaisesMessage(
+                    FileParseError,
+                    "This key conflicts with an existing hierarchical key.",
+                ),
+            ):
+                self.upload(content)
+            # Strings added before the conflicting one are discarded
+            self.assertEqual(translation.unit_set.count(), count)
+
+    def test_add_conflicting_added_key(self) -> None:
+        translation = self.component.source_translation
+        self.upload({"added": {"title": "Title"}})
+        with self.assertRaisesMessage(
+            FileParseError, "The uploaded file contains an invalid key added: "
+        ):
+            self.upload({"added": "Parent"})
+        self.assertFalse(translation.unit_set.filter(context="added").exists())
+
+    def test_add_conflicting_key_view(self) -> None:
+        translation = self.component.source_translation
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("upload", kwargs={"path": translation.get_url_path()}),
+                {
+                    "file": SimpleUploadedFile(
+                        "en.json", b'{"hello": {"title": "Title"}}'
+                    ),
+                    "method": "add",
+                    "author_name": self.user.full_name,
+                    "author_email": self.user.email,
+                },
+                follow=True,
+            )
+        self.assertIn(
+            "The uploaded file contains an invalid key hello.title: "
+            "This key conflicts with an existing hierarchical key.",
+            [message.message for message in response.context["messages"]],
+        )
+        self.assertFalse(translation.unit_set.filter(context="hello.title").exists())
+
+    def test_add_conflicting_key_api(self) -> None:
+        translation = self.component.source_translation
+        response = self.client.post(
+            reverse(
+                "api:translation-file",
+                kwargs={
+                    "component__project__slug": self.component.project.slug,
+                    "component__slug": self.component.slug,
+                    "language__code": translation.language.code,
+                },
+            ),
+            {
+                "file": SimpleUploadedFile("en.json", b'{"hello": {"title": "Title"}}'),
+                "method": "add",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(translation.unit_set.filter(context="hello.title").exists())
 
 
 class ImportSourceBrokenTest(ImportSourceTest):

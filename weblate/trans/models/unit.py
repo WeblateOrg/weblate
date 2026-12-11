@@ -335,7 +335,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             ),
             models.Prefetch(
                 "translation__component__project__workspace",
-                queryset=Workspace.objects.defer_huge(),
+                queryset=Workspace.objects.defer_huge().with_display_names(),
             ),
             "translation__component__source_language",
             "translation__component__category__project__workspace",
@@ -1562,7 +1562,18 @@ class Unit(models.Model, LoggerMixin):
                 )
                 component.log_warning("variant regex timed out for %s", self.context)
 
-        if remove or new_variant or has_variant_match:
+        stale_regex_link = bool(
+            self.variant_id
+            and self.context != self.old_unit["context"]
+            and Variant.objects.filter(
+                pk=self.variant_id, variant_regex__gt=""
+            ).exists()
+        )
+        if stale_regex_link:
+            Unit.objects.filter(pk=self.pk).update(variant=None)
+            self.variant = None
+
+        if remove or new_variant or has_variant_match or stale_regex_link:
             if self.trigger_update_variants:
                 component.update_variants()
             else:

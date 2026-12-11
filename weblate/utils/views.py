@@ -85,6 +85,8 @@ class ComponentSlugMismatch(Http404):
 
 
 def key_name(instance):
+    if isinstance(instance, Workspace):
+        return instance.display_name
     # ruff: ignore[import-outside-top-level]
     from weblate.trans.formatting import get_breadcrumbs
 
@@ -210,11 +212,14 @@ def get_paginator(
     object_list,
     *,
     page_limit: int | None = None,
+    max_page_limit: int | None = None,
     stats: bool = False,
     sort_by: str | None = None,
 ):
     """Return paginator and current page."""
     page, limit = get_page_limit(request, page_limit or settings.DEFAULT_PAGE_LIMIT)
+    if max_page_limit is not None:
+        limit = min(limit, max_page_limit)
     stats_fetched = False
     if sort_by:
         # All but ordering by name needs stats
@@ -338,7 +343,9 @@ def parse_path(
         except ValueError as error:
             msg = "Invalid workspace id"
             raise Http404(msg) from error
-        workspace = get_object_or_404(Workspace, pk=workspace_id)
+        workspace = get_object_or_404(
+            Workspace.objects.with_display_names(), pk=workspace_id
+        )
         if request is not None and not workspace.can_view(request.user):
             msg = "Access denied"
             raise Http404(msg)
@@ -530,7 +537,9 @@ async def aparse_path(
             if "weblate.billing" in settings.INSTALLED_APPS
             else Workspace.objects.all()
         )
-        workspace = await aget_object_or_404(workspaces, pk=workspace_id)
+        workspace = await aget_object_or_404(
+            workspaces.with_display_names(), pk=workspace_id
+        )
         if request is not None and not await _workspace_can_view(request, workspace):
             msg = "Access denied"
             raise Http404(msg)

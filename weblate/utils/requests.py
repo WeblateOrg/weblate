@@ -70,9 +70,9 @@ WEB_CHARSET_RE = re.compile(
     r"|gb\w+|big5\w*|euc_\w+|iso2022_\w+|shift_jis\w*"
 )
 URI_CHECK_RETRY_INTERVAL = 3600
-URI_CHECK_SERVER_ERROR_GRACE_PERIOD = 3 * 24 * 3600
+URI_CHECK_TEMPORARY_ERROR_GRACE_PERIOD = 3 * 24 * 3600
 # Component alerts are checked daily. Allow for variation in the schedule.
-URI_CHECK_SERVER_ERROR_MAX_GAP = 36 * 3600
+URI_CHECK_TEMPORARY_ERROR_MAX_GAP = 36 * 3600
 
 
 class ResponseTooLarge(httpx2.DecodingError):
@@ -922,7 +922,7 @@ async def _async_probe_validated_url(
 def _probe_validated_url(
     url: str,
     *,
-    timeout: float = 5,
+    timeout: float = 10,
     validators: RedirectValidators,
 ) -> None:
     async_to_sync(_async_probe_validated_url)(
@@ -969,7 +969,8 @@ def get_uri_error(
     if cached:
         LOGGER.debug("URL check for %s, cached failure", uri)
         return cached
-    server_error_key = f"{cache_key}-server-error"
+    # Keep the existing key so HTTP 5xx failure history carries forward.
+    temporary_error_key = f"{cache_key}-server-error"
     try:
         _probe_validated_url(
             uri,
@@ -980,20 +981,22 @@ def get_uri_error(
         )
     except (httpx2.HTTPError, ValidationError) as error:
         response = error.response if isinstance(error, httpx2.HTTPStatusError) else None
-        if response is not None and response.is_server_error:
+        if isinstance(error, httpx2.TimeoutException) or (
+            response is not None and response.is_server_error
+        ):
             now = time()
             first_error = cache.get_or_set(
-                server_error_key, now, URI_CHECK_SERVER_ERROR_MAX_GAP
+                temporary_error_key, now, URI_CHECK_TEMPORARY_ERROR_MAX_GAP
             )
-            cache.touch(server_error_key, URI_CHECK_SERVER_ERROR_MAX_GAP)
+            cache.touch(temporary_error_key, URI_CHECK_TEMPORARY_ERROR_MAX_GAP)
             if (
                 first_error is None
-                or now - first_error < URI_CHECK_SERVER_ERROR_GRACE_PERIOD
+                or now - first_error < URI_CHECK_TEMPORARY_ERROR_GRACE_PERIOD
             ):
                 cache.set(cache_key, True, URI_CHECK_RETRY_INTERVAL)
                 return None
         else:
-            cache.delete(server_error_key)
+            cache.delete(temporary_error_key)
             if response is not None and response.status_code == 429:
                 return None
         result = (
@@ -1003,7 +1006,7 @@ def get_uri_error(
         )
         cache.set(cache_key, result, URI_CHECK_RETRY_INTERVAL)
         return result
-    cache.delete(server_error_key)
+    cache.delete(temporary_error_key)
     cache.set(cache_key, True, 12 * 3600)
     LOGGER.debug("URL check for %s, tested success", uri)
     return None

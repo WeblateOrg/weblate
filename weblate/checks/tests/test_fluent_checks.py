@@ -2999,6 +2999,13 @@ class FluentResourceLimitsTest(SimpleTestCase):
         FluentTargetInnerHTMLCheck(),
     ]
 
+    def test_empty_patterns_are_syntax_errors_without_crashing_checks(self) -> None:
+        for target in ("\r", "x { $x ->\n   *[o] \r\r\n} y"):
+            with self.subTest(target=target):
+                self.assertIn(
+                    "fluent-target-syntax", self.run_all_checks("Hello", target)
+                )
+
     def test_term_reference_highlight_long_failed_argument(self) -> None:
         reference = FluentReference(ast.TermReference(ast.Identifier("term")))
         pattern = FluentPatterns.reference(reference)
@@ -3229,3 +3236,23 @@ class FluentResourceLimitsTest(SimpleTestCase):
                 (32, " three", None),
             ],
         )
+
+    def test_split_literal_expressions_replaces_surrogates(self) -> None:
+        parts = list(
+            FluentPatterns.split_literal_expressions(
+                r'one { "\uD800" } two { "\uDC00" }'
+            )
+        )
+        self.assertEqual([part[2] for part in parts], ["\ufffd", "\ufffd", None])
+
+    def test_surrogate_literal_check_description_is_utf8_safe(self) -> None:
+        source = "<a>text</a>"
+        target = r"""<a title='{ "\uD800" }'>text</a>"""
+        unit = make_fluent_unit(source, target)
+        check = FluentTargetInnerHTMLCheck()
+
+        self.assertTrue(check.check_single(source, target, unit))
+        description = str(check.get_description(make_check(unit, check)))
+
+        self.assertIn("\ufffd", description)
+        description.encode("utf-8")

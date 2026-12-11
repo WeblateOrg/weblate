@@ -43,6 +43,10 @@ def get_user(request: AuthenticatedHttpRequest):
             user = auth.get_user(request)
         if isinstance(user, AnonymousUser):
             user = get_anonymous()
+        elif user.is_authenticated and not user.is_active:
+            # Some backends return inactive users from existing sessions.
+            auth.logout(request)
+            user = get_anonymous()
 
         request.weblate_cached_user = user
     return request.weblate_cached_user
@@ -117,7 +121,7 @@ class AuthenticationMiddleware(OTPMiddleware):
 
         # Based on django.middleware.locale.LocaleMiddleware
         activate(language)
-        request.LANGUAGE_CODE = get_language()
+        request.LANGUAGE_CODE = get_language() or language
 
         return user
 

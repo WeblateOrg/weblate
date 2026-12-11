@@ -658,6 +658,9 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
             return self._find_unit_monolingual(context, source)
         return self._find_unit_bilingual(context, source)
 
+    def validate_pending_target(self, source: str, target: str) -> None:
+        """Validate a pending target before touching the store."""
+
     def ensure_index(self):
         return self._unit_index
 
@@ -1152,6 +1155,18 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         unit: U | None = None,
     ) -> None:
         self.validate_context(context)
+
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        """
+        Return validator for keys of strings added in a batch.
+
+        It gives the same result as calling validate_new_context for each key
+        with the previously validated keys included in the pending ones, but
+        the existing keys are loaded only once.
+        """
+        return self.validate_new_context
 
 
 class EmptyFormat(TranslationFormat):

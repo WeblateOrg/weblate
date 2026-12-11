@@ -5429,12 +5429,9 @@ class SeleniumTests(
             self.click(self.driver.find_element(By.XPATH, '//input[@value="Register"]'))
 
         # Wait for registration email
-        loops = 0
-        while not mail.outbox:
-            time.sleep(0.2)
-            loops += 1
-            if loops > 20:
-                break
+        WebDriverWait(self.driver, 10).until(
+            lambda _driver: bool(mail.outbox), "Registration email was not sent"
+        )
 
         return self.assert_registration_mailbox()
 
@@ -6344,13 +6341,18 @@ class SeleniumTests(
         with self.wait_for_page_load():
             self.click("Add workspace")
         self.assert_labeled_control("id_name", "Workspace name")
-        self.driver.find_element(By.ID, "id_name").send_keys("Documentation workspace")
+        automatic_name = self.driver.find_element(By.ID, "id_name_managed")
+        name = self.driver.find_element(By.ID, "id_name")
+        self.assertTrue(automatic_name.is_selected())
+        self.assertFalse(name.is_enabled())
+        automatic_name.click()
+        self.assertTrue(name.is_enabled())
+        name.send_keys("Documentation workspace")
         with self.wait_for_page_load():
-            self.driver.find_element(By.ID, "id_name").submit()
+            name.submit()
 
-        self.assertTrue(
-            Workspace.objects.filter(name="Documentation workspace").exists()
-        )
+        created_workspace = Workspace.objects.get(name="Documentation workspace")
+        self.assertFalse(created_workspace.name_managed)
 
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{reverse('manage-workspaces')}")
@@ -7378,12 +7380,21 @@ class SeleniumTests(
         wrapper = self.driver.find_element(
             By.CSS_SELECTOR, "#your-subscriptions .table-listing-wrapper"
         )
-        self.driver.execute_script("arguments[0].focus();", wrapper)
+        self.driver.execute_script(
+            """
+            const wrapper = arguments[0];
+            wrapper.focus({preventScroll: true});
+            wrapper.scrollTo({left: 0, behavior: 'instant'});
+            """,
+            wrapper,
+        )
         for _ in range(3):
             wrapper.send_keys(Keys.ARROW_RIGHT)
-        time.sleep(0.2)
-        self.assertGreater(
-            self.driver.execute_script("return arguments[0].scrollLeft;", wrapper), 0
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script(
+                "return arguments[0].scrollLeft > 0;", wrapper
+            ),
+            "Dashboard listing did not scroll after pressing Arrow Right",
         )
 
     @reuse_demo_fixture
@@ -7571,6 +7582,25 @@ class SeleniumTests(
                 [option.text for option in Select(branch).options], ["current"]
             )
 
+    def test_workspace_automatic_name_toggle(self) -> None:
+        user = self.do_login()
+        workspace = Workspace.objects.create(name_managed=True)
+        workspace.add_owner(user)
+        path = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.driver.get(f"{self.live_server_url}{path}")
+        toggle = self.driver.find_element(By.ID, "id_name_managed")
+        name = self.driver.find_element(By.ID, "id_name")
+        WebDriverWait(self.driver, 10).until(lambda _driver: not name.is_enabled())
+        self.assertTrue(toggle.is_selected())
+        toggle.send_keys(Keys.SPACE)
+        self.assertTrue(name.is_enabled())
+        name.send_keys("Named by keyboard")
+        with self.wait_for_page_load():
+            name.submit()
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "Named by keyboard")
+        self.assertFalse(workspace.name_managed)
+
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_add_component(self) -> None:
         """Test user adding project and component."""
@@ -7579,6 +7609,8 @@ class SeleniumTests(
         user = self.do_login()
         with patch("django.utils.timezone.now", return_value=SCREENSHOT_DATE):
             billing = create_test_billing(user, invoice=False)
+            billing.customer_name = "Weblate"
+            billing.save(update_fields=["customer_name"])
             billing.invoice_set.create(
                 amount=19,
                 start=SCREENSHOT_DATE.date() - timedelta(days=1),
@@ -8063,7 +8095,10 @@ class SeleniumTests(
 
         # Close modal dialog
         self.driver.find_element(By.ID, "context-edit-form").send_keys(Keys.ESCAPE)
-        time.sleep(0.2)
+        WebDriverWait(self.driver, 10).until(
+            invisibility_of_element_located((By.ID, "context-edit-form")),
+            "Context edit dialog did not close after pressing Escape",
+        )
 
     @reuse_demo_fixture
     def test_dark_theme(self) -> None:

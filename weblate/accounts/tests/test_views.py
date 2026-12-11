@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 from datetime import timedelta
-from time import sleep
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest import mock
@@ -22,6 +21,7 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
+from django.db.models import Q
 from django.shortcuts import redirect
 from django.test.utils import CaptureQueriesContext, modify_settings, override_settings
 from django.urls import reverse
@@ -77,13 +77,17 @@ from weblate.billing.defines import TRIAL_PLAN_SLUG
 from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.models import (
     Category,
     Change,
     ComponentList,
+    ContributorAgreement,
+    Project,
     SavedSearch,
     Translation,
 )
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.tests.test_models import RepoTestCase
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.trans.tests.utils import (
@@ -98,6 +102,7 @@ from weblate.utils.errors import ERROR_LOGGER
 from weblate.utils.ratelimit import reset_rate_limit
 from weblate.utils.state import STATE_TRANSLATED
 from weblate.utils.tests import http_mock
+from weblate.utils.tests.cache_clock import controlled_cache_clock
 from weblate.wladmin.models import SupportStatus
 from weblate.workspaces.models import Workspace
 
@@ -325,15 +330,20 @@ class ViewTest(RepoTestCase):
         response = self.client.post(reverse("contact"), CONTACT_DATA)
         self.assertContains(response, "Too many messages sent, please try again later.")
 
-    @override_settings(RATELIMIT_MESSAGE_ATTEMPTS=1, RATELIMIT_WINDOW=1)
+    @override_settings(
+        RATELIMIT_MESSAGE_ATTEMPTS=1, RATELIMIT_WINDOW=1, RATELIMIT_LOCKOUT=1
+    )
     def test_contact_rate_window(self) -> None:
         """Test for contact form rate limiting."""
         message = "Too many messages sent, please try again later."
-        response = self.client.post(reverse("contact"), CONTACT_DATA)
-        self.assertNotContains(response, message)
-        sleep(1)
-        response = self.client.post(reverse("contact"), CONTACT_DATA)
-        self.assertNotContains(response, message)
+        with controlled_cache_clock() as advance:
+            response = self.client.post(reverse("contact"), CONTACT_DATA)
+            self.assertNotContains(response, message)
+            response = self.client.post(reverse("contact"), CONTACT_DATA)
+            self.assertContains(response, message)
+            advance(1)
+            response = self.client.post(reverse("contact"), CONTACT_DATA)
+            self.assertNotContains(response, message)
 
     @override_settings(CONTACT_FORM="disabled")
     def test_contact_disabled(self) -> None:
@@ -1324,19 +1334,24 @@ class ViewTest(RepoTestCase):
         self.confirm_sensitive_password()
         # Change without data
         response = self.client.post(reverse("password"))
-        self.assertContains(response, "This field is required.")
+        self.assertContains(response, "You have entered an invalid password.")
         response = self.client.get(reverse("password"))
         self.assertContains(response, "Current password")
         # Change with wrong password
-        response = self.client.post(
-            reverse("password"),
-            {
-                "password": "123456",
-                "new_password1": "123456",
-                "new_password2": "123456",
-            },
-        )
+        with mock.patch(
+            "weblate.accounts.password_validation.PastPasswordsValidator.validate"
+        ) as history_check:
+            response = self.client.post(
+                reverse("password"),
+                {
+                    "password": "123456",
+                    "new_password1": "123456",
+                    "new_password2": "123456",
+                },
+            )
+        history_check.assert_not_called()
         self.assertContains(response, "You have entered an invalid password.")
+        self.assertFalse(response.context["form"].initial["regenerate_api_key"])
         # Change
         response = self.client.post(
             reverse("password"),
@@ -1521,6 +1536,20 @@ class ProfileTest(FixtureTestCase):
         self.assertEqual(
             self.user.profile.listing_columns, ["total", "untranslated", "checks"]
         )
+
+    def test_profile_with_blank_language_and_no_active_translation(self) -> None:
+        profile = self.user.profile
+        profile.language = ""
+        profile.dashboard_view = Profile.DASHBOARD_COMPONENT_LIST
+        profile.save(update_fields=["language", "dashboard_view"])
+
+        with mock.patch("weblate.accounts.models.get_language", return_value=None):
+            response = self.client.get(reverse("profile"))
+
+        self.assertEqual(response.status_code, 200)
+        profile.refresh_from_db()
+        self.assertEqual(profile.language, "")
+        self.assertEqual(profile.dashboard_view, Profile.DASHBOARD_WATCHED)
 
     def test_profile_tab_navigation_and_identity_selects(self) -> None:
         response = self.client.get(reverse("profile"))
@@ -1758,6 +1787,51 @@ class ProfileTest(FixtureTestCase):
 
         self.assertContains(response, "MIT License")
         self.assertContains(response, 'class="license badge">MIT</span>')
+
+    def test_profile_agreement_links_load_nested_scopes_in_bulk(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        project = Project.objects.create(
+            name="Agreement workspace project",
+            slug="agreement-workspace-project",
+            workspace=workspace,
+            access_control=Project.ACCESS_PUBLIC,
+        )
+        categories: list[Category] = []
+        for depth in range(CATEGORY_DEPTH):
+            categories.append(
+                Category.objects.create(
+                    project=self.project,
+                    category=categories[-1] if categories else None,
+                    name=f"Agreement category {depth}",
+                    slug=f"agreement-category-{depth}",
+                )
+            )
+        leaf = categories[-1]
+        self.project.component_set.filter(pk=self.component.pk).update(category=leaf)
+        ContributorAgreement.objects.bulk_create(
+            [
+                ContributorAgreement(user=self.user, component=self.component),
+                ContributorAgreement(user=self.user, category=leaf),
+                ContributorAgreement(user=self.user, workspace=workspace),
+            ]
+        )
+
+        response = self.client.get(reverse("profile"))
+        with self.assertNumQueries(2):
+            links = []
+            for agreement in response.context["agreements"].all():
+                scope = agreement.component or agreement.category or agreement.workspace
+                label = (
+                    scope.display_name if isinstance(scope, Workspace) else str(scope)
+                )
+                url = reverse(
+                    "contributor-agreement", kwargs={"path": scope.get_url_path()}
+                )
+                links.append((url, label))
+        self.assertEqual(len(links), 3)
+        for url, label in links:
+            self.assertContains(response, f'<a href="{url}">{label}</a>', html=True)
+        self.assertContains(response, project.name)
 
     def test_profile_contact_rejects_direct_download(self) -> None:
         form = ProfileForm(
@@ -2220,6 +2294,55 @@ class ProfileTest(FixtureTestCase):
         self.assertTrue(
             SavedSearch.objects.filter(project=self.project, name="Project").exists()
         )
+
+    def test_userdata_rejects_too_many_saved_searches(self) -> None:
+        data = self.user.profile.dump_data()
+        data["profile"]["theme"] = "dark"
+        data["saved_searches"] = [
+            {"name": f"Search {index}", "query": "a", "description": ""}
+            for index in range(MAX_SAVED_SEARCHES + 1)
+        ]
+        response = self.client.post(
+            reverse("import-userdata"),
+            {
+                "file": SimpleUploadedFile(
+                    "user.json", json.dumps(data, cls=DjangoJSONEncoder).encode()
+                )
+            },
+            follow=True,
+        )
+        self.assertContains(response, "too many saved searches")
+        self.assertFalse(SavedSearch.objects.filter(user=self.user).exists())
+        self.user.profile.refresh_from_db()
+        self.assertNotEqual(self.user.profile.theme, "dark")
+
+    def test_userdata_saved_searches_combined_limit(self) -> None:
+        SavedSearch.objects.bulk_create(
+            SavedSearch(user=self.user, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES - 1)
+        )
+        data = self.user.profile.dump_data()
+        data["saved_searches"] = [
+            {"name": "Search 0", "query": "has:check", "description": ""},
+            {"name": "New", "query": "has:comment", "description": ""},
+            {"name": "Extra", "query": "has:comment", "description": ""},
+        ]
+        response = self.client.post(
+            reverse("import-userdata"),
+            {
+                "file": SimpleUploadedFile(
+                    "user.json", json.dumps(data, cls=DjangoJSONEncoder).encode()
+                )
+            },
+            follow=True,
+        )
+        self.assertContains(response, "Saved search: Extra")
+        self.assertEqual(self.user.savedsearch_set.count(), MAX_SAVED_SEARCHES)
+        self.assertEqual(
+            self.user.savedsearch_set.get(name="Search 0").query, "has:check"
+        )
+        self.assertTrue(self.user.savedsearch_set.filter(name="New").exists())
+        self.assertFalse(self.user.savedsearch_set.filter(name="Extra").exists())
 
     def test_import_userdata_rejects_invalid_file(self) -> None:
         original_theme = self.user.profile.theme
@@ -2920,21 +3043,38 @@ class EditUserTest(FixtureTestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_team_search_query_count(self) -> None:
-        workspace = Workspace.objects.create(name="Query workspace")
+        workspace = Workspace.objects.create(name_managed=True)
+        project = Project.objects.create(
+            name="Query workspace",
+            slug="query-workspace",
+            workspace=workspace,
+            access_control=Project.ACCESS_PUBLIC,
+        )
         for index in range(3):
             Group.objects.create(
                 name=f"Query team {index}", defining_workspace=workspace
             )
+        project_team = Group.objects.create(
+            name="Project-only team", defining_project=project
+        )
         request = self.get_request()
-        request.GET = {"q": workspace.name}
+        request.GET = {"q": project.name}
         # Warm permission caches before measuring relation loading.
         request.user.has_perm("management.use")
         request.user.has_perm("user.edit")
         with self.assertNumQueries(1):
             response = team_search(request)
-        self.assertEqual(
-            len(json.loads(response.content)["results"]),
-            workspace.defined_groups.count(),
+        results = json.loads(response.content)["results"]
+        expected_ids = Group.objects.filter(
+            Q(defining_workspace=workspace) | Q(defining_project=project)
+        ).values_list("pk", flat=True)
+        self.assertCountEqual([item["id"] for item in results], expected_ids)
+        self.assertIn(
+            {"id": project_team.pk, "text": f"{project.name} / {project_team.name}"},
+            results,
+        )
+        self.assertTrue(
+            all(item["text"].startswith(f"{project.name} / ") for item in results)
         )
 
     def test_recent_contributions_are_distinct_and_limited(self) -> None:

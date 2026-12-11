@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import time
 from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -27,7 +28,11 @@ from weblate.accounts.inactivity import (
 )
 from weblate.accounts.models import AccountActivity, TeamAuditLog
 from weblate.accounts.tasks import cleanup_auditlog, cleanup_inactive_accounts
-from weblate.accounts.utils import SESSION_EXPIRY_SCOPE_2FA, remove_user
+from weblate.accounts.utils import (
+    SESSION_EXPIRY_SCOPE_2FA,
+    SESSION_SENSITIVE_FACTOR_GRANT,
+    remove_user,
+)
 from weblate.api.authentication import WeblateTokenAuthentication
 from weblate.auth.bots import InternalBot
 from weblate.auth.models import Group, Invitation, User
@@ -406,6 +411,8 @@ class InactiveAccountTest(TestCase):
         with override_settings(INACTIVE_ACCOUNT_EXPIRY=0):
             self.client.force_login(self.user)
         User.objects.filter(pk=self.user.pk).update(last_login=self.old)
+        AccountActivity.objects.filter(user=self.user).update(last_activity=None)
+        cache.delete(f"account-activity:{self.user.pk}")
         self.run_check()
         state = AccountActivity.objects.get(user=self.user)
         with patch(
@@ -422,7 +429,10 @@ class InactiveAccountTest(TestCase):
         with override_settings(INACTIVE_ACCOUNT_EXPIRY=0):
             self.client.force_login(self.user)
         User.objects.filter(pk=self.user.pk).update(last_login=self.old)
+        AccountActivity.objects.filter(user=self.user).update(last_activity=None)
+        cache.delete(f"account-activity:{self.user.pk}")
         self.run_check()
+        self.assertIsNotNone(AccountActivity.objects.get(user=self.user).removal_at)
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(AccountActivity.objects.get(user=self.user).removal_at)
@@ -475,6 +485,23 @@ class InactiveAccountTest(TestCase):
         with self.assertNumQueries(0):
             record_account_activity(self.user)
 
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=0)
+    def test_account_use_is_recorded_without_expiry_policy(self) -> None:
+        user = self.create_user("activity-without-expiry")
+        cache_key = f"account-activity:{user.pk}"
+        self.addCleanup(cache.delete, cache_key)
+
+        self.assertTrue(record_account_activity(user, record=False))
+        self.assertFalse(AccountActivity.objects.filter(user=user).exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertTrue(record_account_activity(user))
+
+        state = AccountActivity.objects.get(user=user)
+        self.assertIsNotNone(state.last_activity)
+        self.assertIsNone(state.removal_at)
+        with self.assertNumQueries(0):
+            self.assertTrue(record_account_activity(user))
+
     def test_git_activity_cancels_removal_and_warm_token_auth_uses_one_query(
         self,
     ) -> None:
@@ -523,6 +550,12 @@ class InactiveAccountConcurrencyTest(TransactionTestCase):
             User.objects.filter(pk=self.user.pk).update(
                 last_login=self.user.date_joined
             )
+            AccountActivity.objects.filter(user=self.user).update(
+                last_activity=self.user.date_joined,
+                removal_at=self.timestamp,
+                reminded=True,
+            )
+            cache.delete(f"account-activity:{self.user.pk}")
 
         def record(user: User, *, record: bool = True) -> bool:
             entered.set()
@@ -624,6 +657,13 @@ class InactiveAccountConcurrencyTest(TransactionTestCase):
         else:
             url = reverse(view_name, args=[self.user.pk])
             self.client.force_login(admin)
+            session = self.client.session
+            session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+                "user": admin.pk,
+                "hash": admin.get_session_auth_hash(),
+                "time": int(time.time()),
+            }
+            session.save()
         lookup_started = Event()
 
         def report_locked_lookup(

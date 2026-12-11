@@ -4,13 +4,16 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from secrets import token_hex
 from typing import TYPE_CHECKING, Never, cast
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth.models import Group as DjangoGroup
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import RequestFactory, TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
@@ -46,6 +49,38 @@ from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 
 if TYPE_CHECKING:
     from weblate.auth.models import AuthenticatedHttpRequest
+
+
+class ImportedAuthorUsernameMigrationTest(TestCase):
+    def test_repairs_existing_unroutable_username(self) -> None:
+        invalid = User.objects.create_user(
+            username="some/body@example.com",
+            email="some/body@example.com",
+            full_name="Imported Author",
+        )
+        valid = User.objects.create_user(
+            username="valid@example.com",
+            email="valid@example.com",
+            full_name="Valid Author",
+        )
+        separate_login = User.objects.create_user(
+            username="team/alice",
+            email="alice@example.com",
+            full_name="Team Member",
+        )
+        migration = import_module(
+            "weblate.auth.migrations.0024_repair_import_author_usernames"
+        )
+        migration.repair_import_author_usernames(apps, Mock(connection=connection))
+
+        invalid.refresh_from_db()
+        valid.refresh_from_db()
+        separate_login.refresh_from_db()
+        self.assertTrue(invalid.username.startswith("import-author-"))
+        self.assertNotIn("/", invalid.username)
+        self.assertEqual(invalid.email, "some/body@example.com")
+        self.assertEqual(valid.username, "valid@example.com")
+        self.assertEqual(separate_login.username, "team/alice")
 
 
 class SkipWeblateAuthMigrationsRouter:
@@ -725,6 +760,26 @@ class ModelTest(FixtureComponentTestCase):
                 self.assertTrue(self.user.has_perm(permission, self.component))
                 self.assertTrue(self.user.has_perm(permission, self.translation))
         self.assertTrue(self.user.has_perm("meta:vcs.status", linked))
+
+    def test_repository_permission_denies_existing_link_chain(self) -> None:
+        linked = self.create_link_existing(
+            name="Repository chain child", slug="repository-chain-child"
+        )
+        upstream = self.create_po(name="Repository chain upstream")
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=upstream.get_repo_link_url(), linked_component=upstream
+        )
+        role = Role.objects.create(name="Repository chain permission")
+        role.permissions.add(Permission.objects.get(codename="vcs.reset"))
+        group = Group.objects.create(
+            name="Repository chain owner", language_selection=SELECTION_ALL
+        )
+        group.components.add(self.component)
+        group.roles.add(role)
+        self.user.groups.add(group)
+        self.user.clear_permissions_cache()
+
+        self.assertFalse(self.user.has_perm("vcs.reset", linked))
 
     def test_repository_permission_scope_query_is_cached(self) -> None:
         linked_components = [

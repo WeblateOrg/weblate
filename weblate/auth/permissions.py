@@ -32,6 +32,7 @@ from weblate.trans.models import (
     Translation,
     Unit,
 )
+from weblate.utils.state import STATE_APPROVED, STATE_READONLY
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.utils.tracing import start_span
 from weblate.workspaces.models import Workspace
@@ -450,6 +451,7 @@ def get_repository_permission_components(
         .select_related("project")
         .only(
             "id",
+            "linked_component_id",
             "restricted",
             "project_id",
             "project__id",
@@ -508,7 +510,9 @@ def _check_repository_permission(
     components: Iterable[Component],
 ) -> bool:
     return all(
-        check_permission(user, permission, component) for component in components
+        component.linked_component_id is None
+        and check_permission(user, permission, component)
+        for component in components
     )
 
 
@@ -907,6 +911,53 @@ def check_manage_units(
     return Allowed()
 
 
+def check_affected_approved_units(user: User, unit: Unit) -> PermissionResult | None:
+    """Require reviewer rights for approved units affected by an operation."""
+    affected: Iterable[Translation]
+    if unit.translation.is_source:
+        # check_unit_review can read the category's inherited agreement.
+        affected = list(
+            Translation.objects.filter(
+                pk__in=unit.unit_set.filter(
+                    Q(state=STATE_APPROVED)
+                    | Q(state=STATE_READONLY, original_state=STATE_APPROVED)
+                ).values("translation_id")
+            ).select_related(
+                "language", "component__category", "component__project__workspace"
+            )
+        )
+        components: dict[int, Component] = {}
+        projects: dict[int, Project] = {}
+        project_languages: dict[int, dict[int, Language]] = {}
+        for translation in affected:
+            component = components.setdefault(
+                translation.component_id, translation.component
+            )
+            project = projects.setdefault(component.project_id, component.project)
+            component.project = project
+            translation.component = component
+            project_languages.setdefault(project.pk, {})[translation.language_id] = (
+                translation.language
+            )
+        for project_id, languages in project_languages.items():
+            project = projects[project_id]
+            project.project_languages.preload_workflow_settings(
+                project.project_languages[language] for language in languages.values()
+            )
+    elif unit.approved or (
+        unit.state == STATE_READONLY and unit.original_state == STATE_APPROVED
+    ):
+        affected = (unit.translation,)
+    else:
+        return None
+    for translation in affected:
+        if translation.enable_review and not check_unit_review(
+            user, "unit.review", translation, skip_enabled=True
+        ):
+            return Denied(gettext("Only reviewers can change approved strings."))
+    return None
+
+
 @register_perm("meta:unit.edit_source")
 def check_unit_edit_source(
     user: User, permission: str, obj: Unit
@@ -937,14 +988,20 @@ def check_unit_edit_source(
         return Denied(gettext("The string is read-only."))
     if component.is_glossary and not user.has_perm("glossary.edit", translation):
         return Denied(gettext("You do not have permission to edit this glossary."))
-    return check_can_edit(user, "unit.template", translation)
+    allowed = check_can_edit(user, "unit.template", translation)
+    if not allowed:
+        return allowed
+    denied = check_affected_approved_units(user, source)
+    return denied if denied is not None else allowed
 
 
 @register_perm("unit.delete")
 def check_unit_delete(
     user: User, permission: str, obj: Unit | Translation
 ) -> bool | PermissionResult:
+    unit = None
     if isinstance(obj, Unit):
+        unit = obj
         if (
             obj.translation.component.is_glossary
             and not obj.translation.is_source
@@ -968,7 +1025,11 @@ def check_unit_delete(
 
     if component.is_glossary:
         permission = "glossary.delete"
-    return check_can_edit(user, permission, obj)
+    allowed = check_can_edit(user, permission, obj)
+    if not allowed or unit is None:
+        return allowed
+    denied = check_affected_approved_units(user, unit)
+    return denied if denied is not None else allowed
 
 
 @register_perm("unit.add")
@@ -1427,7 +1488,9 @@ def check_repository_view(user: User, permission: str, obj: Component) -> bool:
         return False
     source = obj.linked_component
     return source is None or (
-        user.can_access_component(source) and check_permission(user, "vcs.view", source)
+        source.linked_component_id is None
+        and user.can_access_component(source)
+        and check_permission(user, "vcs.view", source)
     )
 
 

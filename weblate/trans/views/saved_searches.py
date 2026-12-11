@@ -7,11 +7,13 @@ from typing import TYPE_CHECKING
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import aget_object_or_404, get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from weblate.auth.models import User
 from weblate.trans.forms import SavedSearchForm
 from weblate.trans.models import Project, SavedSearch
 from weblate.trans.util import redirect_next, render
@@ -83,10 +85,12 @@ def project_saved_searches(
         raise PermissionDenied
 
     if request.method == "POST":
-        form = SavedSearchForm(user=request.user, project=obj, data=request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect("project-saved-searches", project=project)
+        with transaction.atomic():
+            Project.objects.select_for_update(no_key=True).get(pk=obj.pk)
+            form = SavedSearchForm(user=request.user, project=obj, data=request.POST)
+            if form.is_valid():
+                form.save()
+                return redirect("project-saved-searches", project=project)
     else:
         form = SavedSearchForm(
             user=request.user, project=obj, initial=get_initial(request)
@@ -168,15 +172,23 @@ def saved_search_create(request: AuthenticatedHttpRequest) -> HttpResponse:
     next_url = request.POST.get("next") or request.GET.get("next")
 
     if request.method == "POST":
-        form = SavedSearchForm(
-            user=request.user,
-            project=project,
-            scope_choice=True,
-            data=request.POST,
-        )
-        if form.is_valid():
-            form.save()
-            return redirect_next(next_url, USER_SEARCHES_URL)
+        with transaction.atomic():
+            if (
+                project is not None
+                and request.POST.get("scope") == SavedSearchForm.SCOPE_PROJECT
+            ):
+                Project.objects.select_for_update(no_key=True).get(pk=project.pk)
+            else:
+                User.objects.select_for_update(no_key=True).get(pk=request.user.pk)
+            form = SavedSearchForm(
+                user=request.user,
+                project=project,
+                scope_choice=True,
+                data=request.POST,
+            )
+            if form.is_valid():
+                form.save()
+                return redirect_next(next_url, USER_SEARCHES_URL)
     else:
         form = SavedSearchForm(
             user=request.user,

@@ -58,10 +58,12 @@ def can_expire_account(user: User, timestamp: datetime) -> bool:
 
 def record_account_activity(user: User, *, record: bool = True) -> bool:
     """Record use and reject an account removed during the locked refresh."""
-    if not account_expiry_days():
+    if user.is_anonymous or user.is_bot:
         return True
     timestamp = now()
-    if not can_expire_account(user, timestamp):
+    if not record and not (
+        account_expiry_days() and can_expire_account(user, timestamp)
+    ):
         return True
     cache_key = f"account-activity:{user.pk}"
     if cache.get(cache_key):
@@ -72,7 +74,7 @@ def record_account_activity(user: User, *, record: bool = True) -> bool:
         current = User.objects.select_for_update(no_key=True).filter(pk=user.pk).first()
         if current is None or not current.is_active:
             return False
-        if not record or not can_expire_account(current, timestamp):
+        if not record:
             return True
         state, _created = AccountActivity.objects.get_or_create(user=current)
         last_activity = state.last_activity

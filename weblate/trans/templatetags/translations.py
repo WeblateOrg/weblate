@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any, NamedTuple
+from time import thread_time
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from django import template
 from django.contrib.auth.models import AnonymousUser
@@ -59,7 +60,7 @@ from weblate.trans.models import (
 from weblate.trans.models.alert import filter_visible_alerts
 from weblate.trans.models.project import CommitPolicyChoices
 from weblate.trans.models.translation import GhostTranslation
-from weblate.trans.util import translation_percent
+from weblate.trans.util import sort_unicode, translation_percent
 from weblate.utils.docs import get_doc_url
 from weblate.utils.formatting import (
     format_json,
@@ -99,6 +100,7 @@ if TYPE_CHECKING:
         Change,
         ComponentList,
     )
+    from weblate.trans.models.suggestion import Suggestion
     from weblate.utils.stats import (
         GhostCategoryLanguageStats,
         GhostProjectLanguageStats,
@@ -421,6 +423,21 @@ def chars_progress(obj):
 
 unit_state_class = register.simple_tag(unit_state_class)
 unit_state_title = register.simple_tag(unit_state_title)
+
+
+SUGGESTION_CHECK_DISPLAY_CPU_SECONDS = 0.5
+
+
+@register.simple_tag(takes_context=True)
+def suggestion_display_checks(context: Context, suggestion: Suggestion):
+    """Share one CPU budget across suggestion check badges on a page."""
+    # Include nodes push their own render-context scope. The root survives all
+    # unit includes on a Zen page and is discarded after the response renders.
+    render_context = cast("dict[str, Any]", context.render_context.dicts[0])
+    key = "suggestion_check_deadline"
+    if key not in render_context:
+        render_context[key] = thread_time() + SUGGESTION_CHECK_DISPLAY_CPU_SECONDS
+    return suggestion.get_display_checks(render_context[key])
 
 
 def get_location_links(user: User | None, unit, series: RenderSeries | None = None):
@@ -930,6 +947,11 @@ def hash_text(name: str) -> str:
 
 
 @register.filter
+def sort_languages(languages: Iterable[Language]) -> list[Language]:
+    return sort_unicode(languages, str)
+
+
+@register.filter
 def toggle_sort(column: str, current: str | None) -> str:
     """Reverse an ascending column, or select a column in ascending order."""
     return f"-{column}" if current == column else column
@@ -976,21 +998,32 @@ def urlize_ugc(value: str, autoescape: bool = True) -> str:
 get_glossary_badge = register.simple_tag(get_glossary_badge)
 
 
+@register.filter
+def object_display_name(obj):
+    return obj.get_display_name() if isinstance(obj, Workspace) else obj
+
+
 @register.simple_tag
-def path_object_breadcrumbs(path_object, flags: bool = True):
+def path_object_breadcrumbs(
+    path_object, flags: bool = True, resolve_workspace: bool = True
+) -> SafeString:
     return format_html_join(
         "\n",
         '<li class="breadcrumb-item"><a href="{}">{}</a></li>',
-        get_breadcrumbs(path_object, flags=flags),
+        get_breadcrumbs(
+            path_object,
+            flags=flags,
+            resolve_workspace=resolve_workspace,
+        ),
     )
 
 
 @register.simple_tag
-def path_object_links(path_object, flags: bool = True):
+def path_object_links(path_object, flags: bool = True, resolve_workspace: bool = True):
     return format_html_join(
         "/",
         '<a href="{}">{}</a>',
-        get_breadcrumbs(path_object, flags=flags),
+        get_breadcrumbs(path_object, flags=flags, resolve_workspace=resolve_workspace),
     )
 
 

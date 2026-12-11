@@ -53,7 +53,7 @@ from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.vcs import (
-    REPOSITORY_DIVERGENCE_ALERTS,
+    RepositoryChanges,
     RepositoryDivergenceAlert,
 )
 from weblate.trans.autotranslate import BatchAutoTranslate
@@ -110,6 +110,7 @@ from weblate.utils.data import data_dir
 from weblate.utils.errors import log_handled_exception, report_error
 from weblate.utils.files import MANAGED_VCS_METADATA_DIRS, remove_tree
 from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED
 from weblate.utils.stats import ProjectLanguage, prefetch_stats
 from weblate.utils.task_log import (
@@ -920,14 +921,23 @@ def bulk_edit_task(
                 changed_unit_ids=changed,
                 **get_bulk_edit_options(form, context),
             )
-        except (ValidationError, PermissionDenied, Http404) as error:
+        except (
+            ValidationError,
+            PermissionDenied,
+            Http404,
+            SearchBudgetExceededError,
+        ) as error:
+            if isinstance(error, ValidationError):
+                detail = "; ".join(error.messages)
+            elif isinstance(error, SearchBudgetExceededError):
+                detail = error.get_message()
+            else:
+                detail = gettext("The target or permissions changed.")
             message = gettext(
                 "Bulk edit failed after processing %(count)d strings: %(error)s"
             ) % {
                 "count": processed,
-                "error": "; ".join(error.messages)
-                if isinstance(error, ValidationError)
-                else gettext("The target or permissions changed."),
+                "error": detail,
             }
             return {
                 "message": message,
@@ -1373,6 +1383,10 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
     for component in non_linked.iterator():
         try:
             update_repository_alerts(component, threshold)
+        except WeblateLockTimeoutError:
+            component.log_info(
+                "Repository diagnostics skipped while repository is busy"
+            )
         except RepositoryError as error:
             report_error("Could not check repository status", project=component.project)
             component.add_alert(
@@ -1382,25 +1396,21 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
 
 def update_repository_alerts(component: Component, threshold: int) -> None:
     if not RepositoryDivergenceAlert.is_relevant(component):
-        for name in REPOSITORY_DIVERGENCE_ALERTS:
-            component.delete_alert(name)
-        return
-    missing = component.repository.count_missing()
-    if missing > threshold:
-        component.add_alert(
-            "RepositoryOutdated", commit_count=missing, repository_owner_id=component.pk
-        )
-    else:
         component.delete_alert("RepositoryOutdated")
-    outgoing = component.repository.count_outgoing()
-    if outgoing > threshold:
-        component.add_alert(
-            "RepositoryChanges",
-            commit_count=len(component.repository.get_tracked_outgoing_revisions()),
-            repository_owner_id=component.pk,
-        )
-    else:
-        component.delete_alert("RepositoryChanges")
+        RepositoryChanges.clear(component)
+        return
+    lock = component.repository.lock
+    with lock.without_recovery(), lock:
+        missing = component.repository.count_missing()
+        if missing > threshold:
+            component.add_alert(
+                "RepositoryOutdated",
+                commit_count=missing,
+                repository_owner_id=component.pk,
+            )
+        else:
+            component.delete_alert("RepositoryOutdated")
+        RepositoryChanges.update_backlog(component)
 
 
 @app.task(trail=False)
@@ -1541,6 +1551,7 @@ class ComponentMemoryCleanup:
     """Component identifiers retained across component deletion."""
 
     component_ids: frozenset[int]
+    project_ids: frozenset[int]
     origins: frozenset[str]
 
 
@@ -1558,6 +1569,7 @@ def collect_component_memory_cleanup(batch: RemovalBatch) -> ComponentMemoryClea
     )
     return ComponentMemoryCleanup(
         component_ids=frozenset(component.id for component in components),
+        project_ids=frozenset(component.project_id for component in components),
         origins=frozenset(component.full_slug for component in components),
     )
 
@@ -1581,14 +1593,26 @@ def delete_collected_component_memory(cleanup: ComponentMemoryCleanup) -> None:
             automatic_scopes & Q(source_component_id__in=component_ids),
             delete_legacy=False,
         )
+    # The origin does not identify the component on its own: entries keep the
+    # old path when a project or category is renamed and the path can be reused
+    # later, even by another project. Match it only for unattributed scopes
+    # owned by the projects of the removed components.
+    unattributed_scopes = Q(source_component__isnull=True) & (
+        Q(scope=MemoryScope.SCOPE_PROJECT, project_id__in=cleanup.project_ids)
+        | Q(
+            scope__in=(MemoryScope.SCOPE_SHARED, MemoryScope.SCOPE_WORKSPACE),
+            source_project_id__in=cleanup.project_ids,
+        )
+    )
     for origins in batched(cleanup.origins, COMPONENT_MEMORY_CLEANUP_BATCH_SIZE):
         Memory.objects.delete_scope(
-            automatic_scopes & Q(memory__origin__in=origins),
+            unattributed_scopes & Q(memory__origin__in=origins),
             delete_legacy=False,
         )
         # TODO(2028.1): Remove legacy unscoped cleanup once Weblate no longer
         # supports direct upgrades from 2026 releases.
         Memory.objects.filter(
+            legacy_project_id__in=cleanup.project_ids,
             scopes__isnull=True,
             origin__in=origins,
             legacy_user__isnull=True,
@@ -1947,7 +1971,7 @@ def auto_translate(
                     [source_component_id] if source_component_id is not None else None
                 ),
             )
-        except PermissionDenied as error:
+        except (PermissionDenied, SearchBudgetExceededError) as error:
             result.update(
                 {
                     "message": auto.get_message() if auto.errors else str(error),

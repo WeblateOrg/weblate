@@ -182,7 +182,8 @@ class WeblateAccountsConf(AppConf):
 
 # This is essentially a part for django.core.validators.EmailValidator
 DOT_ATOM_RE = re.compile(
-    r"^[-!#$%&'*+/=?^_`{}|~0-9A-Z]+(\.[-!#$%&'*+/=?^_`{}|~0-9A-Z]+)*\Z", re.IGNORECASE
+    r"^[-!#$%&'*+/=?^_`{}|~0-9A-Z]+(\.[-!#$%&'*+/=?^_`{}|~0-9A-Z]+)*\Z",
+    re.IGNORECASE | re.ASCII,
 )
 
 
@@ -1574,8 +1575,8 @@ class Profile(models.Model):
 
     def fixup_profile(self, request: AuthenticatedHttpRequest) -> None:
         fields = set()
-        if not self.language:
-            self.language = get_language()
+        if not self.language and (interface_language := get_language()) is not None:
+            self.language = interface_language
             fields.add("language")
 
         allowed = {clist.pk for clist in self.allowed_dashboard_component_lists}
@@ -1658,7 +1659,7 @@ class Profile(models.Model):
             default_label = gettext_lazy("Use anonymous account name")
         else:
             default_label = gettext_lazy("Use account name")
-        name_choices = [
+        name_choices: list[tuple[Profile.CommitNameChoices, StrOrPromise]] = [
             (Profile.CommitNameChoices.DEFAULT, default_label),
             (Profile.CommitNameChoices.PUBLIC, self.user.get_visible_name()),
         ]
@@ -1674,7 +1675,9 @@ class Profile(models.Model):
         if self.commit_email:
             # Preserve explicit choices after template or username changes.
             commit_emails.add(self.commit_email)
-        choices = [("", gettext_lazy("Use account e-mail address"))]
+        choices: list[tuple[str, StrOrPromise]] = [
+            ("", gettext_lazy("Use account e-mail address"))
+        ]
 
         if site_commit_email := self.get_site_commit_email():
             if not settings.PRIVATE_COMMIT_EMAIL_OPT_IN:
@@ -1689,7 +1692,7 @@ class Profile(models.Model):
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.utils import get_all_user_mails
 
-        choices = [
+        choices: list[tuple[str, StrOrPromise]] = [
             ("", gettext_lazy("Hide e-mail address from public view")),
         ]
         choices.extend(

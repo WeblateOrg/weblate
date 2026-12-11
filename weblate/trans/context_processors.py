@@ -132,8 +132,9 @@ def weblate_context(request: AuthenticatedHttpRequest):
         watched_projects = user.watched_projects
         navigation_workspaces = list(
             Workspace.objects.relevant_to(user)
+            .with_display_names()
             .only("id", "name")
-            .order_by("name", "pk")[:WORKSPACE_NAVIGATION_LIMIT]
+            .order_by_display_name()[:WORKSPACE_NAVIGATION_LIMIT]
         )
         theme = user.profile.theme
 
