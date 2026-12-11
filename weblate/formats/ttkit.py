@@ -2890,6 +2890,42 @@ class CMPFormat(AndroidFormat):
     loader = ("aresource", "CMPResourceFile")
 
 
+class ContextIdIndex:
+    """
+    Tree of hierarchical keys to look up conflicts with new keys.
+
+    The result matches ContextIdValidationMixin.is_context_conflict applied to
+    every indexed key, without iterating over all of them for each new key.
+    """
+
+    def __init__(self) -> None:
+        self.is_key = False
+        # Children grouped by element type, mixing the types is a conflict
+        self.children: dict[str, dict[str | int, ContextIdIndex]] = {}
+
+    def add(self, parts: list[tuple[str, str | int]]) -> None:
+        node = self
+        for element, name in parts:
+            siblings = node.children.setdefault(element, {})
+            if name not in siblings:
+                siblings[name] = ContextIdIndex()
+            node = siblings[name]
+        node.is_key = True
+
+    def has_conflict(self, parts: list[tuple[str, str | int]]) -> bool:
+        node = self
+        for element, name in parts:
+            # Child of an indexed key or element type differing from siblings
+            if node.is_key or any(other != element for other in node.children):
+                return True
+            try:
+                node = node.children[element][name]
+            except KeyError:
+                return False
+        # Parent of an indexed key
+        return bool(node.children)
+
+
 class ContextIdValidationMixin:
     has_hierarchical_contexts: ClassVar[bool] = False
 
@@ -2973,6 +3009,44 @@ class ContextIdValidationMixin:
                 raise ValidationError(
                     gettext("This key conflicts with an existing hierarchical key.")
                 )
+
+    def get_context_index(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> ContextIdIndex:
+        """Index keys of the parsed file and of the pending additions."""
+        ttkit_format = cast("TTKitFormat", self)
+        unit_class = ttkit_format.get_unit_class(ttkit_format.file_format_params)
+        index = ContextIdIndex()
+        parsed_store_contexts: set[str] = set()
+        for existing_unit in ttkit_format.all_store_units:
+            parsed_store_contexts.add(
+                unit_class(ttkit_format, None, existing_unit).context
+            )
+            index.add(existing_unit.get_unitid().parts)
+        # Same as in validate_new_context, the parsed file takes precedence
+        for existing_context in pending_contexts or ():
+            if existing_context not in parsed_store_contexts:
+                index.add(self.parse_new_context_id(existing_context).parts)
+        return index
+
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        ttkit_format = cast("TTKitFormat", self)
+        if not self.has_hierarchical_contexts:
+            return ttkit_format.validate_new_context
+        index = self.get_context_index(pending_contexts)
+
+        def validate_batch_context(context: str) -> None:
+            TTKitFormat.validate_new_context(ttkit_format, context)
+            context_parts = self.parse_new_context_id(context).parts
+            if index.has_conflict(context_parts):
+                raise ValidationError(
+                    gettext("This key conflicts with an existing hierarchical key.")
+                )
+            index.add(context_parts)
+
+        return validate_batch_context
 
 
 class DictStoreFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
@@ -3085,6 +3159,47 @@ class JSONNestedFormat(JSONFormat):
                 self.bounded_context_parts(pending_context), sizes, remaining
             )
         self.check_list_padding(parts, sizes, remaining)
+
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        """Apply nested JSON depth and list-gap limits to batched additions."""
+        pending = list(pending_contexts or ())
+        sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
+        for existing in self.all_store_units:
+            parts = existing.get_unitid().parts[: self.max_depth]
+            for position, (_element, index) in enumerate(parts):
+                if isinstance(index, int):
+                    path = tuple(parts[:position])
+                    sizes[path] = max(sizes.get(path, 0), index + 1)
+        remaining = self.max_list_padding
+        for context in pending:
+            remaining = self.check_list_padding(
+                self.bounded_context_parts(context), sizes, remaining
+            )
+        validate_hierarchy = super().get_new_context_validator(pending)
+
+        def validate_batch_context(context: str) -> None:
+            nonlocal remaining
+            parts = self.bounded_context_parts(context)
+            previous_sizes = {
+                tuple(parts[:position]): sizes.get(tuple(parts[:position]))
+                for position, (_element, index) in enumerate(parts)
+                if isinstance(index, int)
+            }
+            try:
+                new_remaining = self.check_list_padding(parts, sizes, remaining)
+                validate_hierarchy(context)
+            except ValidationError:
+                for path, old_size in previous_sizes.items():
+                    if old_size is None:
+                        sizes.pop(path, None)
+                    else:
+                        sizes[path] = old_size
+                raise
+            remaining = new_remaining
+
+        return validate_batch_context
 
 
 class WebExtensionJSONFormat(JSONFormat):
