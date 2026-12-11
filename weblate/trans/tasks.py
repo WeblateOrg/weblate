@@ -110,6 +110,7 @@ from weblate.utils.data import data_dir
 from weblate.utils.errors import log_handled_exception, report_error
 from weblate.utils.files import MANAGED_VCS_METADATA_DIRS, remove_tree
 from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED
 from weblate.utils.stats import ProjectLanguage, prefetch_stats
 from weblate.utils.task_log import (
@@ -920,14 +921,23 @@ def bulk_edit_task(
                 changed_unit_ids=changed,
                 **get_bulk_edit_options(form, context),
             )
-        except (ValidationError, PermissionDenied, Http404) as error:
+        except (
+            ValidationError,
+            PermissionDenied,
+            Http404,
+            SearchBudgetExceededError,
+        ) as error:
+            if isinstance(error, ValidationError):
+                detail = "; ".join(error.messages)
+            elif isinstance(error, SearchBudgetExceededError):
+                detail = error.get_message()
+            else:
+                detail = gettext("The target or permissions changed.")
             message = gettext(
                 "Bulk edit failed after processing %(count)d strings: %(error)s"
             ) % {
                 "count": processed,
-                "error": "; ".join(error.messages)
-                if isinstance(error, ValidationError)
-                else gettext("The target or permissions changed."),
+                "error": detail,
             }
             return {
                 "message": message,
@@ -1961,7 +1971,7 @@ def auto_translate(
                     [source_component_id] if source_component_id is not None else None
                 ),
             )
-        except PermissionDenied as error:
+        except (PermissionDenied, SearchBudgetExceededError) as error:
             result.update(
                 {
                     "message": auto.get_message() if auto.errors else str(error),

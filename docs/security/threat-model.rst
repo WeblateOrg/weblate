@@ -675,9 +675,10 @@ Size and rate assumptions:
   the backend process group; if the host denies group signaling, it can stop
   only the backend process itself, not its descendants.
   *(documented)* (source: :ref:`git-exporter`)
-* User-supplied search regular expressions have one database execution budget
-  across a request or automation operation. This also bounds PostgreSQL regex
-  compilation and lazy result, count, and pagination queries. *(maintainer)*
+* User-supplied search regular expressions and unit searches whose related
+  predicates must remain in one combined join share a database execution
+  budget across a request or automation operation. This also bounds PostgreSQL
+  regex compilation and lazy result, count, and pagination queries. *(maintainer)*
 * Project backup imports are bounded by member count, aggregate uncompressed
   size, compressed entry size, minimum ratio size, and compression ratio
   settings. *(documented)* (source: :doc:`/admin/config`)

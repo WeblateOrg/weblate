@@ -48,6 +48,7 @@ Weblate 2026.12.2
 * Bounded :ref:`pseudolocale add-on <addon-weblate.generate.pseudolocale>` text expansion before allocating generated strings.
 * Limited repeated updates of the same string during translation-file uploads.
 * Applied the search database time limit to :guilabel:`has:glossary` queries.
+* Bounded related-row work when :ref:`searching strings <search-strings>` across comments and suggestions while preserving same-record matching.
 * Avoided duplicate checks when a string has many recorded changes.
 * Kept decoded surrogate escapes from breaking :ref:`Fluent inner HTML check <check-fluent-target-inner-html>` descriptions.
 * Rejected sparse and deeply nested new keys in :ref:`JSON nested structure files <download>` before writing them.
