@@ -26,7 +26,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "documentation/\n"
 "POT-Creation-Date: 2026-12-11 03:16+0100\n"
-"PO-Revision-Date: 2026-12-12 11:57+0000\n"
+"PO-Revision-Date: 2026-12-12 20:28+0000\n"
 "Last-Translator: VfBFan <vfbfan@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/weblate/"
 "documentation/de/>\n"
@@ -1317,15 +1317,6 @@ msgstr ""
 "nicht zum Erstellen einer Übersetzung und bleibt außerhalb der Sprachauswahl "
 "des Teams verfügbar."
 
-#, fuzzy
-#| msgid ""
-#| "Individual team memberships can further limit these permissions to "
-#| "selected languages. Leaving the per-member language limit empty applies "
-#| "no additional limit beyond the team language selection. The same language "
-#| "limit can be set when inviting new users to a project team. When a per-"
-#| "member language limit is set, the membership grants only permissions that "
-#| "can be evaluated for one of those languages. Project-wide, component-wide "
-#| "and global permissions from that team are not granted for that member."
 msgid ""
 "Individual team memberships can further limit these permissions to selected "
 "languages. Leaving the per-member language limit empty applies no additional "
@@ -1344,7 +1335,9 @@ msgstr ""
 "Sprachlimit pro Mitglied festgelegt ist, gewährt die Zugehörigkeit nur "
 "Berechtigungen, die für eine dieser Sprachen ausgewertet werden können. "
 "Projektweite, komponentenweite und globale Berechtigungen dieses Teams "
-"werden diesem Mitglied nicht gewährt."
+"werden diesem Mitglied nicht gewährt. Die Einschränkung bleibt bestehen und "
+"ist weiterhin auswählbar, auch wenn das Projekt diese Sprache nicht mehr "
+"enthält."
 
 msgid ""
 "Weblate blocks deleting a language that is the last language of a per-member "
@@ -13812,10 +13805,8 @@ msgstr ":pypi:`Sphinx`"
 msgid "Needed for :ref:`addon-weblate.gettext.sphinx`"
 msgstr "Erforderlich für :ref:`addon-weblate.gettext.sphinx`"
 
-#, fuzzy
-#| msgid ":ref:`report-source`, :ref:`user-comments`"
 msgid ":ref:`screenshot-storage`, :ref:`font-storage`"
-msgstr ":ref:`report-source`, :ref:`user-comments`"
+msgstr ":ref:`screenshot-storage`, :ref:`font-storage`"
 
 msgid "Hosted Weblate integration"
 msgstr "Hosted-Weblate-Integration"
@@ -13978,10 +13969,8 @@ msgstr ""
 msgid "Database setup for Weblate"
 msgstr "Datenbankeinrichtung für Weblate"
 
-#, fuzzy
-#| msgid "Weblate now requires Python 3.11 or newer."
 msgid "Weblate requires PostgreSQL 15 or later."
-msgstr "Weblate erfordert jetzt Python 3.11 oder neuer."
+msgstr "Weblate erfordert PostgreSQL 15 oder höher."
 
 msgid "Database connections"
 msgstr "Datenbankverbindungen"
@@ -14376,8 +14365,6 @@ msgstr ""
 "`Proxy-Umgebungsvariablen <https://everything.curl.dev/usingcurl/proxies/"
 "env.html>`_"
 
-#, fuzzy
-#| msgid "HTTPS repositories"
 msgid "HTTP response limits"
 msgstr "HTTPS-Repositorys"
 
@@ -17293,10 +17280,8 @@ msgstr "Konfiguriert :setting:`DEFAULT_COMMITER_NAME`."
 msgid "Configures :setting:`DEFAULT_SHARED_TM`."
 msgstr "Konfiguriert :setting:`DEFAULT_SHARED_TM`."
 
-#, fuzzy
-#| msgid "Configures :setting:`DEFAULT_SHARED_TM`."
 msgid "Configures :setting:`DEFAULT_WORKSPACE_TM`."
-msgstr "Konfiguriert :setting:`DEFAULT_SHARED_TM`."
+msgstr "Konfiguriert :setting:`DEFAULT_WORKSPACE_TM`."
 
 msgid "Configures :setting:`DEFAULT_AUTOCLEAN_TM`."
 msgstr "Konfiguriert :setting:`DEFAULT_AUTOCLEAN_TM`."
@@ -17574,7 +17559,7 @@ msgstr ""
 #, fuzzy
 #| msgid "Configures :setting:`TRANSLATION_UPLOAD_MAX_SIZE`."
 msgid "Configures :setting:`TRANSLATION_MAX_UNITS`. Defaults to 200,000."
-msgstr "Konfiguriert :setting:`TRANSLATION_UPLOAD_MAX_SIZE`."
+msgstr "Konfiguriert :setting:`TRANSLATION_MAX_UNITS`."
 
 msgid "Configures :setting:`TRANSLATION_UPLOAD_MAX_SIZE`."
 msgstr "Konfiguriert :setting:`TRANSLATION_UPLOAD_MAX_SIZE`."
@@ -17599,10 +17584,8 @@ msgstr ""
 msgid "Configures :setting:`PROJECT_BACKUP_IMPORT_MAX_MEMBERS`."
 msgstr "Konfiguriert :setting:`PROJECT_BACKUP_IMPORT_MAX_MEMBERS`."
 
-#, fuzzy
-#| msgid "Configures :setting:`PROJECT_BACKUP_IMPORT_MIN_RATIO_SIZE`."
 msgid "Configures :setting:`PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`."
-msgstr "Konfiguriert :setting:`PROJECT_BACKUP_IMPORT_MIN_RATIO_SIZE`."
+msgstr "Konfiguriert :setting:`PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`."
 
 msgid "Configures :setting:`PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE`."
 msgstr "Konfiguriert :setting:`PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE`."
@@ -19420,10 +19403,8 @@ msgid ""
 "``configOverride`` value is mounted as :ref:`docker-settings-override`."
 msgstr ""
 
-#, fuzzy
-#| msgid "Weblate to database/datastore"
 msgid "Database and datastore"
-msgstr "Weblate zu Datenbank/Datenspeicher"
+msgstr "Datenbank und Datenspeicher"
 
 msgid ""
 "The bundled PostgreSQL and Redis are convenient for testing. In production, "
@@ -19439,10 +19420,8 @@ msgid ""
 "Secrets holding them."
 msgstr ""
 
-#, fuzzy
-#| msgid "API secret key"
 msgid "Secret key"
-msgstr "Geheimer API-Schlüssel"
+msgstr "Geheimer Schlüssel"
 
 msgid ""
 "Weblate generates its :setting:`SECRET_KEY` on first start and stores it in "
@@ -19459,10 +19438,8 @@ msgid ""
 "Then pass the Secret to the container, see :envvar:`WEBLATE_SECRET_KEY`:"
 msgstr ""
 
-#, fuzzy
-#| msgid "Datastore"
 msgid "Data volume"
-msgstr "Datenspeicher"
+msgstr "Datenvolume"
 
 msgid ""
 "The pod keeps :setting:`DATA_DIR` in a persistent volume claim mounted "
@@ -19471,10 +19448,8 @@ msgid ""
 "backed up:"
 msgstr ""
 
-#, fuzzy
-#| msgid "Translation string checks"
 msgid "Translations are stored in the database."
-msgstr "Prüfung der Übersetzungszeichenketten"
+msgstr "Übersetzungen werden in der Datenbank gespeichert."
 
 msgid ""
 "Git repository checkouts in :file:`vcs` can be rebuilt from the upstream "
@@ -68021,15 +67996,11 @@ msgid ""
 "ordered by repository language code. Each item provides:"
 msgstr ""
 
-#, fuzzy
-#| msgid "Strings are changed in the repository."
 msgid "``language_code``: the language code used in the repository."
-msgstr "Zeichenketten werden im Repository geändert."
+msgstr "``language_code``: der im Repository verwendete Sprachcode."
 
-#, fuzzy
-#| msgid "``language`` -- Per language"
 msgid "``language_name``: the English language name."
-msgstr "``language`` -- Pro Sprache"
+msgstr "``language_name``: der englische Sprachenname."
 
 msgid ""
 "``language_native_name``: the name translated into its own language using "
@@ -68057,7 +68028,7 @@ msgid ""
 msgstr ""
 
 msgid "For example, generate :file:`locales.json` for a website:"
-msgstr ""
+msgstr "Erzeugen Sie beispielsweise :file:`locales.json` für eine Website:"
 
 #, fuzzy
 #| msgid "Add several languages for translation"
