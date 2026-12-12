@@ -2983,6 +2983,28 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 Path(TEST_SCREENSHOT).read_bytes(),
             )
 
+    def test_backup_inherited_flags_exceed_single_list_limit(self) -> None:
+        workspace = Workspace.objects.create(
+            name="Backup workspace", check_flags="placeholders" + ":word" * 600
+        )
+        project_flags = "replacements" + ":old:new" * 300
+        Project.objects.filter(pk=self.project.pk).update(
+            workspace=workspace, check_flags=project_flags
+        )
+        project = Project.objects.select_related("workspace").get(pk=self.project.pk)
+        backup = ProjectBackup()
+        backup.backup_project(project)
+        restore = ProjectBackup(backup.filename)
+        restore.validate()
+        restored = restore.restore(
+            project_name="Restored",
+            project_slug="restored",
+            user=self.user,
+            workspace=workspace,
+        )
+        self.assertEqual(restored.check_flags, project_flags)
+        self.assertEqual(restored.effective_check_flags, project.effective_check_flags)
+
     def test_backup_inherited_settings(self) -> None:
         workspace = Workspace.objects.create(
             name="Backup workspace",

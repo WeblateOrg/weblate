@@ -2761,7 +2761,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 note=attributes["note"],
                 location=attributes["location"],
                 explanation=attributes["source_explanation"],
-                flags=attributes["flags"].format(),
+                flags=attributes["flags"].format_for_storage(),
                 details={
                     "tbx_terms": {
                         side: deepcopy(attributes["tbx_terms"]["source"])

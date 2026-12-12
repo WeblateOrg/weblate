@@ -39,6 +39,7 @@ from weblate.auth.results import PermissionResult
 from weblate.auth.scope import get_permission_scope_query
 from weblate.checks.flags import Flags, FlagsValidator
 from weblate.checks.models import CHECKS, Check
+from weblate.checks.parser import FlagLimitError
 from weblate.formats.helpers import CONTROLCHARS, CONTROLCHARS_TRANS
 from weblate.memory.tasks import (
     get_unit_memory_update,
@@ -1705,7 +1706,7 @@ class Unit(models.Model, LoggerMixin):
                 "note": note,
                 "location": location,
                 "explanation": explanation,
-                "flags": flags.format(),
+                "flags": flags.format_for_storage(),
                 "details": {"tbx_terms": deepcopy(source_terms), "tbx_flags": tbx_flags}
                 if source_terms is not None
                 else {},
@@ -1763,7 +1764,7 @@ class Unit(models.Model, LoggerMixin):
             source_unit.source_updated = True
             source_unit.location = location
             source_unit.explanation = explanation
-            source_unit.flags = flags.format()
+            source_unit.flags = flags.format_for_storage()
             source_unit.note = note
             if (
                 same_flags
@@ -2066,7 +2067,7 @@ class Unit(models.Model, LoggerMixin):
         self.location = location
         if (not same_data and not preserve_pending_target) or not supports_explanation:
             self.explanation = explanation
-        self.flags = flags.format()
+        self.flags = flags.format_for_storage()
         self.source = source
         if not same_data and not preserve_pending_target:
             self.target = target
@@ -3834,7 +3835,10 @@ class Unit(models.Model, LoggerMixin):
         if extra_flags is None:
             flags = self.get_unit_flags()
             flags.merge(flag)
-            extra_flags = flags.format()
+            try:
+                extra_flags = flags.format_for_storage()
+            except FlagLimitError:
+                return FlagLimitError.get_message()
         if self.extra_flags != extra_flags and self._introduces_glossary_flag_conflict(
             extra_flags
         ):

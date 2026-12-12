@@ -31,6 +31,8 @@ Weblate 2027.1.0
 
 .. rubric:: Compatibility
 
+* Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading. The limit applies to each saved list separately, so combined inherited flags can exceed it.
+
 .. rubric:: Upgrading
 
 Source reports now preserve approval by default. To reopen reported strings,

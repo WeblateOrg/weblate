@@ -418,7 +418,7 @@ class PseudolocaleAddon(LocaleGenerateAddonBase):
             else:
                 flags = Flags(target_translation.check_flags)
                 flags.remove("ignore-all-checks")
-                target_translation.check_flags = flags.format()
+                target_translation.check_flags = flags.format_for_storage()
                 target_translation.save(update_fields=["check_flags"])
         super().post_uninstall()
 
@@ -434,7 +434,7 @@ class PseudolocaleAddon(LocaleGenerateAddonBase):
             else:
                 flags = Flags(target_translation.check_flags)
                 flags.merge("ignore-all-checks")
-                target_translation.check_flags = flags.format()
+                target_translation.check_flags = flags.format_for_storage()
                 target_translation.save(update_fields=["check_flags"])
 
 

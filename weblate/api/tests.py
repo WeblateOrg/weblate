@@ -198,6 +198,7 @@ from weblate.trans.validators import (
     MAX_NEW_TEXT_LENGTH,
     SUGGESTION_REJECTION_REASON_LENGTH,
     get_translation_text_max_length,
+    validate_check_flags,
 )
 from weblate.utils.celery import (
     TASK_METADATA_TTL,
@@ -455,6 +456,24 @@ class AuthenticationAPITest(APITestCase):
                         self.assertEqual(user, self.user)
                     else:
                         self.assertFalse(user.is_authenticated)
+
+
+class EffectiveFlagsTest(SimpleTestCase):
+    def test_component_inherited_flags_exceed_single_list_limit(self) -> None:
+        project_flags = "placeholders" + ":word" * 600
+        component_flags = "replacements" + ":old:new" * 300
+        validate_check_flags(project_flags)
+        validate_check_flags(component_flags)
+        component = Component(
+            project=Project(check_flags=project_flags),
+            source_language=Language(code="en"),
+            file_format="po",
+            check_flags=component_flags,
+        )
+        self.assertEqual(
+            ComponentSerializer().get_effective_check_flags(component),
+            f"{project_flags}, {component_flags}",
+        )
 
 
 class FlagAuthorizationOrderTest(SimpleTestCase):
