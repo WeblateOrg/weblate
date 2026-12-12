@@ -1197,6 +1197,32 @@ components whose repository was renamed or transferred on GitHub.
 
    :ref:`code-hosting-github-app-webhook`
 
+register_support
+----------------
+
+.. weblate-admin:: register_support <token>
+
+.. versionadded:: 2027.1.0
+
+Registers a :ref:`support package <activate-support>` using its activation token.
+This sends :ref:`instance information <support-data>` to Weblate.
+Using the same token refreshes the registration. A different token replaces
+the current registration.
+
+Pass ``-`` to read the token from standard input so it stays out of the process list.
+
+.. weblate-admin-option:: --enable-backup
+
+    Enable :ref:`cloudbackup` if registration creates a backup service.
+    New services are disabled by default. Existing services keep their settings.
+    This does not start a backup immediately.
+
+.. code-block:: sh
+
+    weblate register_support - --enable-backup < /run/secrets/weblate-support-token
+
+After enabling backups, save your :ref:`Borg credentials <borg-keys>`.
+
 unlock_translation
 ------------------
 

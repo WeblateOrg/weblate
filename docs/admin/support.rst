@@ -20,6 +20,8 @@ Purchased support packages can optionally be integrated into your Weblate
 `subscription management <https://weblate.org/user/>`_ interface, from where you will find a link to it.
 Basic instance details about your installation are also reported back to Weblate this way.
 
+For automated deployments, use :wladmin:`register_support` with your activation token.
+
 .. image:: /screenshots/support.webp
 
 .. _support-data:

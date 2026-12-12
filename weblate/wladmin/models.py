@@ -328,6 +328,10 @@ SUPPORT_NAMES = {
 
 
 class SupportStatusManager(models.Manager["SupportStatus"]):
+    def unlink(self) -> None:
+        self.filter(enabled=True).update(discoverable=False, enabled=False)
+        cache.delete(SUPPORT_STATUS_CACHE_KEY)
+
     def get_current(self, *, for_update: bool = False) -> SupportStatus:
         base = self.filter(enabled=True)
         if for_update:
@@ -364,7 +368,14 @@ class SupportStatus(models.Model):
             return gettext("Unpaid subscription")
         return SUPPORT_NAMES.get(self.name, self.name)
 
-    def refresh(self, *, site_url: str | None = None) -> None:
+    def save_registration(self) -> None:
+        if not self.pk:
+            SupportStatus.objects.unlink()
+        self.save()
+
+    def refresh(
+        self, *, site_url: str | None = None, enable_backup: bool = False
+    ) -> BackupService | None:
         stats = GlobalStats()
         metrics = MetricsWrapper(None, Metric.SCOPE_GLOBAL, 0)
         data = {
@@ -422,12 +433,16 @@ class SupportStatus(models.Model):
         self.limits = payload["limits"]
         self.has_subscription = payload["has_subscription"]
         self.backup_repository = payload["backup_repository"]
+        service = None
         if self.backup_repository:
-            BackupService.objects.get_or_create(
-                repository=self.backup_repository, defaults={"enabled": False}
+            if enable_backup:
+                validate_backup_path(self.backup_repository)
+            service, _ = BackupService.objects.get_or_create(
+                repository=self.backup_repository, defaults={"enabled": enable_backup}
             )
         # Invalidate support status cache
         cache.delete(SUPPORT_STATUS_CACHE_KEY)
+        return service
 
     def get_limits_details(self):
         stats = GlobalStats()
