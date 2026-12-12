@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import socket
-from threading import Event, Timer
-from time import monotonic
+from threading import Event
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -18,6 +17,7 @@ from asgiref.sync import async_to_sync
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 
+from weblate.utils.outbound import async_resolve_runtime_hostname
 from weblate.utils.requests import (
     RuntimeRedirectValidators,
     async_fetch_url,
@@ -336,29 +336,38 @@ class HTTPDeadlineTest(SimpleTestCase):
     def test_dns_completion_can_delay_sync_return(self) -> None:
         release = Event()
         finished = Event()
-        started = monotonic()
 
         def resolve(
             *args: object, **kwargs: object
         ) -> list[tuple[int, int, int, str, tuple[str, int]]]:
-            release.wait(1)
+            if not release.wait(5):
+                self.fail("DNS lookup was not cancelled")
             finished.set()
             return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
 
-        timer = Timer(0.3, release.set)
-        timer.start()
-        try:
-            with (
-                patch.dict("os.environ", {}, clear=True),
-                patch("weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve),
-                self.assertRaises(httpx2.TimeoutException),
-            ):
-                fetch_validated_url("GET", "https://example.com/", timeout=0.05)
-            self.assertTrue(finished.is_set())
-            self.assertGreaterEqual(monotonic() - started, 0.2)
-        finally:
-            release.set()
-            timer.join()
+        async def resolve_until_cancelled(
+            value: str, *, allow_private_targets: bool
+        ) -> tuple[str, ...]:
+            try:
+                return await async_resolve_runtime_hostname(
+                    value, allow_private_targets=allow_private_targets
+                )
+            except asyncio.CancelledError:
+                release.set()
+                raise
+
+        with (
+            patch.dict("os.environ", {}, clear=True),
+            patch("weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve),
+            patch(
+                "weblate.utils.requests.async_resolve_runtime_hostname",
+                resolve_until_cancelled,
+            ),
+            self.assertRaises(httpx2.TimeoutException),
+        ):
+            fetch_validated_url("GET", "https://example.com/", timeout=0.5)
+        # The sync bridge waits for the executor even after request cancellation.
+        self.assertTrue(finished.is_set())
 
     def test_real_network_cancellation_closes_connection(self) -> None:
         async def exchange(send_headers: bool) -> None:
