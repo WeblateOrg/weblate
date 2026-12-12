@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import ANY, patch
 from urllib.parse import urlsplit
 
+from crispy_forms.utils import render_crispy_form
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.http import QueryDict
@@ -1505,6 +1506,21 @@ class BulkEditTest(ReusableViewTestCase):
                 )
             ]
         )[0]
+
+    def test_source_language_hides_translation_flags(self) -> None:
+        for translation, selection, visible in (
+            (self.translation, False, True),
+            (self.translation, True, True),
+            (self.component.source_translation, False, False),
+            (self.component.source_translation, True, False),
+        ):
+            with self.subTest(translation=translation, selection=selection):
+                content = render_crispy_form(
+                    BulkEditForm(self.user, translation, selection=selection)
+                )
+                self.assertIn('name="add_flags"', content)
+                for name in ("add_translation_flags", "remove_translation_flags"):
+                    self.assertEqual(f'name="{name}"' in content, visible)
 
     def test_preview_is_read_only_and_confirmation_applies(self) -> None:
         url = reverse("bulk-edit", kwargs=self.kw_translation)
