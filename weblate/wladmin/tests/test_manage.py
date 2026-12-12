@@ -228,6 +228,96 @@ class BackupTaskTest(TestCase):
         service.cleanup.assert_called_once_with()
 
 
+class RegisterSupportCommandTest(DjangoTestCase):
+    def mock_support(self, repository: str = "/backup/support") -> None:
+        http_mock.register(
+            "POST",
+            get_support_url(),
+            json={
+                "name": "basic",
+                "backup_repository": repository,
+                "expiry": (timezone.now() + timedelta(days=30)).isoformat(),
+                "in_limits": True,
+                "has_subscription": True,
+                "limits": {},
+            },
+        )
+
+    @http_mock.activate
+    def test_register(self) -> None:
+        self.mock_support()
+        previous = SupportStatus.objects.create(secret="old", discoverable=True)
+        with patch("sys.stdin", StringIO("new-token\n")):
+            call_command("register_support", "-")
+        previous.refresh_from_db()
+        self.assertFalse(previous.enabled)
+        self.assertFalse(previous.discoverable)
+        self.assertEqual(SupportStatus.objects.get_current().secret, "new-token")
+        self.assertFalse(
+            BackupService.objects.get(repository="/backup/support").enabled
+        )
+
+    @http_mock.activate
+    def test_enable_new_backup_only(self) -> None:
+        self.mock_support()
+        call_command("register_support", "token", "--enable-backup")
+        service = BackupService.objects.get(repository="/backup/support")
+        self.assertTrue(service.enabled)
+        status = SupportStatus.objects.get_current()
+        status.discoverable = True
+        status.save()
+        service.enabled = False
+        service.save()
+
+        call_command("register_support", "token", "--enable-backup")
+        service.refresh_from_db()
+        self.assertFalse(service.enabled)
+        self.assertTrue(SupportStatus.objects.get(pk=status.pk).discoverable)
+        self.assertEqual(SupportStatus.objects.count(), 1)
+
+    @http_mock.activate
+    def test_preserve_enabled_backup(self) -> None:
+        self.mock_support()
+        service = BackupService.objects.create(repository="/backup/support")
+        call_command("register_support", "token")
+        service.refresh_from_db()
+        self.assertTrue(service.enabled)
+
+    def test_empty_token(self) -> None:
+        with (
+            patch("sys.stdin", StringIO("")),
+            self.assertRaisesRegex(CommandError, "Invalid activation token"),
+        ):
+            call_command("register_support", "-")
+        self.assertFalse(SupportStatus.objects.exists())
+
+    @http_mock.activate
+    def test_no_repository(self) -> None:
+        self.mock_support("")
+        output = StringIO()
+        call_command("register_support", "token", "--enable-backup", stdout=output)
+        self.assertIn("No backup repository", output.getvalue())
+        self.assertEqual(SupportStatus.objects.get_current().name, "basic")
+        self.assertFalse(BackupService.objects.exists())
+
+    @http_mock.activate
+    def test_invalid_token(self) -> None:
+        previous = SupportStatus.objects.create(secret="old")
+        http_mock.register("POST", get_support_url(), status_code=404)
+        with self.assertRaisesRegex(CommandError, "Invalid activation token"):
+            call_command("register_support", "invalid")
+        self.assertEqual(SupportStatus.objects.get_current(), previous)
+        self.assertFalse(BackupService.objects.exists())
+
+    @http_mock.activate
+    def test_invalid_repository(self) -> None:
+        self.mock_support("/backup/repo::archive")
+        with self.assertRaisesRegex(CommandError, "Could not register"):
+            call_command("register_support", "token", "--enable-backup")
+        self.assertFalse(SupportStatus.objects.exists())
+        self.assertFalse(BackupService.objects.exists())
+
+
 class BackupCommandTest(DjangoTestCase):
     def test_list_services(self) -> None:
         enabled = BackupService.objects.create(

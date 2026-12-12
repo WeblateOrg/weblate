@@ -215,7 +215,8 @@ This is how you get it running:
 
 .. hint::
 
-   The manual step of turning everything on is there for your safety.
+   To automate steps 2–4, use :wladmin:`register_support` with ``--enable-backup``.
+   This option only enables newly created backup services.
    Without your consent no data is sent to the backup repository obtained
    through the registration process.
 
