@@ -1325,7 +1325,7 @@ class AccountSecurityTest(TestCase):
         self.assertTrue(
             self.client.login(
                 username=self.user.username,
-                password="synthetic-secret",  # ruff: ignore[hardcoded-password-func-arg]
+                password="synthetic-secret",  # ruff: ignore[hardcoded-password-argument]
             )
         )
         self.user.refresh_from_db()

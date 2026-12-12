@@ -13,7 +13,7 @@ from weblate.utils.files import remove_tree
 
 
 # Lowercase name to be consistent with Django
-# ruff: ignore[invalid-class-name]
+# ruff: ignore[non-camel-case-class-name]
 class tempdir_setting(override_settings):
     def __init__(self, setting: str) -> None:
         kwargs = {setting: None}
