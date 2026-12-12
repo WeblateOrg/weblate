@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
-from time import sleep
 from unittest.mock import patch
 
 from django.db import connection, connections
@@ -76,7 +75,12 @@ class SearchBudgetTest(TransactionTestCase):
             "DISABLE_SERVER_SIDE_CURSORS"
         )
         with (
-            patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 0.2),
+            patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 2),
+            # Two 125 ms queries separated by more than the entire budget.
+            patch(
+                "weblate.utils.search_budget.monotonic",
+                side_effect=[0, 0.125, 3, 3.125],
+            ),
             search_budget_session() as budget,
         ):
             activate_search_budget()
@@ -84,16 +88,12 @@ class SearchBudgetTest(TransactionTestCase):
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 'hello' ~ 'h'")
                 self.assertTrue(cursor.fetchone()[0])
-            remaining = budget.remaining_ms
-            assert remaining is not None
-            sleep(0.3)
+            self.assertEqual(budget.remaining_ms, 1875)
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 'hello' ~ 'h'")
                 self.assertTrue(cursor.fetchone()[0])
             self.assertFalse(budget.expired)
-            assert budget.remaining_ms is not None
-            self.assertGreater(budget.remaining_ms, 0)
-            self.assertLess(budget.remaining_ms, remaining)
+            self.assertEqual(budget.remaining_ms, 1750)
         self.assertEqual(
             connection.settings_dict.get("DISABLE_SERVER_SIDE_CURSORS"),
             original_cursor_setting,

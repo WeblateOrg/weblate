@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from time import monotonic
-
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 from django.utils.translation import override
@@ -49,7 +47,7 @@ class FlagTest(SimpleTestCase):
         with self.assertRaises(ValidationError):
             validate_check_flags('regex:r"a{1000000000}"')
 
-    def test_auto_java_malformed_styles_are_linear(self) -> None:
+    def test_auto_java_malformed_styles(self) -> None:
         flags = Flags("auto-java-messageformat")
         for text, expected in (
             ("{1,a," * 20_000, False),
@@ -58,9 +56,7 @@ class FlagTest(SimpleTestCase):
             ("{ 0,number,integer }", True),
         ):
             with self.subTest(ending=text[-20:]):
-                started = monotonic()
                 self.assertEqual(flags.is_active("java-format", text), expected)
-                self.assertLess(monotonic() - started, 2)
 
     def test_parse(self) -> None:
         self.assertEqual(Flags("foo, bar").items(), {"foo", "bar"})

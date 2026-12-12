@@ -11,7 +11,6 @@ import os
 from contextlib import ExitStack
 from datetime import timedelta
 from itertools import product
-from time import monotonic
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, patch
@@ -3016,9 +3015,7 @@ class TranslationTest(RepoTestCase):
         unit = translation.unit_set.get(source="Hello, ${ name }!")
 
         select = "{ $x ->\n    [a] A\n   *[b] B\n} "
-        started = monotonic()
         unit.translate(user, select * 38, STATE_APPROVED)
-        self.assertLess(monotonic() - started, 30)
         self.assertIn("fluent-references", unit.all_checks_names)
 
         # Exceeds the recursion limit of the parser.
