@@ -7,13 +7,16 @@ from typing import TYPE_CHECKING, cast
 
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.forms import inlineformset_factory
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
+from django.views.decorators.http import require_http_methods
 from django.views.generic import DetailView, UpdateView
 
 from weblate.accounts.continuation import (
@@ -21,7 +24,7 @@ from weblate.accounts.continuation import (
     sensitive_operation,
     stage_sensitive_submission,
 )
-from weblate.accounts.forms import UserManageForm
+from weblate.accounts.forms import InvitedUserPasswordForm, UserManageForm
 from weblate.accounts.models import TeamAuditLog
 from weblate.accounts.utils import (
     has_recent_sensitive_verification,
@@ -29,11 +32,13 @@ from weblate.accounts.utils import (
 from weblate.auth.audit import audit_team_changes
 from weblate.auth.decorators import check_management_access
 from weblate.auth.forms import ProjectTeamForm, SitewideTeamForm, WorkspaceTeamForm
+from weblate.auth.invitations import address_has_account, register_invited_superuser
 from weblate.auth.models import (
     AutoGroup,
     Group,
     Invitation,
     InvitationBlockedAdminError,
+    InvitationError,
     InvitationExpiredError,
     InvitationRemovedError,
     InvitationUserMismatchError,
@@ -43,6 +48,7 @@ from weblate.auth.utils import prefetch_membership_limit_languages
 from weblate.trans.forms import UserAddTeamForm
 from weblate.trans.util import redirect_next, redirect_param
 from weblate.utils import messages
+from weblate.utils.ratelimit import session_ratelimit_post
 from weblate.utils.views import get_paginator, show_form_errors
 from weblate.wladmin.forms import ChangedCharField
 
@@ -336,12 +342,16 @@ def submit_team(
     return view.submit(request, submission)
 
 
-@method_decorator(login_not_required, name="dispatch")
+INVITATION_SIGNUP_SESSION = "local_password_invitation"
+
+
+@method_decorator([login_not_required, never_cache], name="dispatch")
 class InvitationView(DetailView):
     model = Invitation
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["local_password_signup"] = self.object.allow_local_password
         context["invitation_matches_user"] = (
             self.request.user.is_authenticated
             and self.object.matches_user(self.request.user)
@@ -381,6 +391,19 @@ class InvitationView(DetailView):
 
     def get(self, request: AuthenticatedHttpRequest, *args, **kwargs) -> HttpResponse:
         self.object = self.get_object()
+        if self.object.allow_local_password:
+            if request.user.is_authenticated:
+                raise PermissionDenied
+            if (
+                not self.object.permits_local_password_signup
+                or self.object.is_expired()
+            ):
+                raise Http404
+            response = self.render_to_response(
+                self.get_context_data(object=self.object)
+            )
+            response["Referrer-Policy"] = "no-referrer"
+            return response
         validation_result = self.validate_invitation(request)
         if validation_result is not None:
             return validation_result
@@ -438,6 +461,18 @@ class InvitationView(DetailView):
         if action in {"resend", "remove"}:
             return self.handle_admin_action(request, action)
 
+        if action == "accept-local-password":
+            if user.is_authenticated:
+                raise PermissionDenied
+            if not invitation.permits_local_password_signup or invitation.is_expired():
+                raise Http404
+            request.session.pop("invitation_link", None)
+            request.session.cycle_key()
+            request.session[INVITATION_SIGNUP_SESSION] = str(invitation.pk)
+            response = redirect("invitation-password")
+            response["Referrer-Policy"] = "no-referrer"
+            return response
+
         # Check if invitation can be accepted
         if not user.is_authenticated:
             raise PermissionDenied
@@ -467,6 +502,66 @@ class InvitationView(DetailView):
         if invitation.group.defining_workspace:
             return redirect(invitation.group.defining_workspace)
         return redirect("home")
+
+
+@login_not_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+@sensitive_post_parameters()
+@sensitive_variables("form")
+@session_ratelimit_post("registration", logout_user=False)
+def invitation_password(request: AuthenticatedHttpRequest) -> HttpResponse:
+    if request.user.is_authenticated:
+        raise PermissionDenied
+
+    invitation_id = request.session.get(INVITATION_SIGNUP_SESSION)
+    invitation = (
+        Invitation.objects.select_related("group").filter(pk=invitation_id).first()
+        if invitation_id
+        else None
+    )
+    if (
+        invitation is None
+        or not invitation.permits_local_password_signup
+        or invitation.is_expired()
+        or address_has_account(invitation.email)
+    ):
+        request.session.pop(INVITATION_SIGNUP_SESSION, None)
+        raise Http404
+
+    form = InvitedUserPasswordForm(
+        User(email=invitation.email),
+        request.POST if request.method == "POST" else None,
+        initial={"username": invitation.username, "full_name": invitation.full_name},
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            register_invited_superuser(request, invitation, form.save(commit=False))
+        except InvitationError as error:
+            request.session.pop(INVITATION_SIGNUP_SESSION, None)
+            raise Http404 from error
+        except IntegrityError as error:
+            # Another request can claim an address or username after validation.
+            if address_has_account(invitation.email):
+                request.session.pop(INVITATION_SIGNUP_SESSION, None)
+                raise Http404 from error
+            if not User.objects.filter(username__iexact=form.user.username).exists():
+                raise
+            form.add_error("username", gettext("This username is already taken."))
+        else:
+            request.session.pop(INVITATION_SIGNUP_SESSION, None)
+            messages.success(request, gettext("Your account is ready. Please sign in."))
+            return redirect("admin:login")
+
+    return render(
+        request,
+        "weblate_auth/invitation_password.html",
+        {
+            "form": form,
+            "invited_email": invitation.email,
+            "title": gettext("Set password"),
+        },
+    )
 
 
 @sensitive_operation("remove-invitation")

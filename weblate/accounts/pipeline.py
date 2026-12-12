@@ -920,7 +920,9 @@ def handle_invite(
                     ),
                 )
     # Merge possibly pending invitations for this e-mail address
-    Invitation.objects.filter(email=user.email).update(user=user, email="")
+    Invitation.objects.filter(email=user.email, allow_local_password=False).update(
+        user=user, email=""
+    )
 
 
 def notify_connect(

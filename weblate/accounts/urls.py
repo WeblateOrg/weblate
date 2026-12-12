@@ -114,6 +114,11 @@ urlpatterns = [
     path("register/", weblate.accounts.views.register, name="register"),
     path("email/", weblate.accounts.views.email_login, name="email_login"),
     path(
+        "invitation/password/",
+        weblate.auth.views.invitation_password,
+        name="invitation-password",
+    ),
+    path(
         "invitation/<uuid:pk>/",
         weblate.auth.views.InvitationView.as_view(),
         name="invitation",

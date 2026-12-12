@@ -299,6 +299,14 @@ bulk invites also apply the selected superuser flag.
 Use :wladmin:`inviteuser` to send a site-wide invitation from the command line,
 including an invitation for the first superuser on a new deployment.
 
+For an individual invitation to a new superuser, select :guilabel:`Superuser
+status` and :guilabel:`Allow local password setup`. The recipient opens the
+e-mailed invitation link, accepts the invitation, and chooses a password.
+They can then sign in at ``/admin/login/``, even when :ref:`regular password
+authentication is disabled <disable-email-auth>`. The invitation link serves
+as proof of control of the e-mail address and can be used to create the account
+once.
+
 .. _site-wide-user-management:
 
 Opening the :guilabel:`Users` page requires recent identity verification, including
