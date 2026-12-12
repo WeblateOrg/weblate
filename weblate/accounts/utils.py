@@ -107,6 +107,14 @@ def has_recent_sensitive_verification(request: AuthenticatedHttpRequest) -> bool
         return False
     if user.profile.has_2fa:
         return has_recent_second_factor(request)
+    return has_recent_first_factor_verification(request)
+
+
+def has_recent_first_factor_verification(
+    request: AuthenticatedHttpRequest, *, invitation: bool = False
+) -> bool:
+    """Check the account and lifetime of a first-factor verification."""
+    user = request.user
     grant = request.session.get(SESSION_SENSITIVE_FACTOR_GRANT)
     if not isinstance(grant, dict):
         return False
@@ -116,16 +124,21 @@ def has_recent_sensitive_verification(request: AuthenticatedHttpRequest) -> bool
         and not isinstance(timestamp, bool)
         and timestamp <= int(time.time())
         and timestamp + FIRST_FACTOR_VERIFY_SECONDS >= int(time.time())
+        and (not invitation or grant.get("invitation") is True)
         and grant.get("user") == user.pk
         and grant.get("hash") == user.get_session_auth_hash()
     )
 
 
 def grant_sensitive_verification(
-    request: AuthenticatedHttpRequest, *, user: User | None = None
+    request: AuthenticatedHttpRequest,
+    *,
+    user: User | None = None,
+    invitation: bool = False,
 ) -> None:
     user = user or request.user
     request.session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+        "invitation": invitation,
         "user": user.pk,
         "hash": user.get_session_auth_hash(),
         "time": int(time.time()),
