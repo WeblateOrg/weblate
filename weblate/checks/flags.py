@@ -20,6 +20,7 @@ from weblate.checks.parser import (
     FLAGS_PARSER,
     FLAGS_PARSER_LOCK,
     SYNTAXCHARS,
+    check_flag_separators,
     length_validation,
     multi_value_flag,
     single_value_flag,
@@ -223,12 +224,16 @@ def get_auto_flag_names(name: str) -> tuple[str, ...]:
     return (handler.auto_flag,)
 
 
+MAX_CACHED_FLAGS_LENGTH = 4096
+
+
 def _parse_flags_text(flags: str) -> Iterator[FlagItem]:
     """Parse comma separated list of flags."""
     state = 0
     name: str
     values: list[FlagValue] = []
 
+    check_flag_separators(flags)
     with FLAGS_PARSER_LOCK:
         tokens = list(FLAGS_PARSER.parse_string(flags, parse_all=True))
 
@@ -295,8 +300,14 @@ def _parse_flags_text(flags: str) -> Iterator[FlagItem]:
 
 
 @lru_cache(maxsize=512)
+def _cached_parse_flags_text(flags: str) -> tuple[FlagItem, ...]:
+    return tuple(_parse_flags_text(flags))
+
+
 def parse_flags_text(flags: str) -> tuple[FlagItem, ...]:
-    """Parse comma separated list of flags."""
+    """Avoid retaining large inputs and results, even if validation fails later."""
+    if len(flags) <= MAX_CACHED_FLAGS_LENGTH:
+        return _cached_parse_flags_text(flags)
     return tuple(_parse_flags_text(flags))
 
 
@@ -447,7 +458,10 @@ class Flags:
         return (self.format_flag(item) for item in self._items.values())
 
     def format(self) -> str:
-        return ", ".join(sorted(self._format_values()))
+        text = ", ".join(sorted(self._format_values()))
+        # Merging individually valid lists can exceed the parser limit.
+        check_flag_separators(text)
+        return text
 
     def validate(self) -> None:
         for item in self._items.values():

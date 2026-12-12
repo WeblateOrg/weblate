@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from time import monotonic
+from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
@@ -12,16 +13,22 @@ from django.utils.translation import override
 from lxml import etree
 
 from weblate.checks.flags import (
+    MAX_CACHED_FLAGS_LENGTH,
     TYPED_FLAGS,
     TYPED_FLAGS_ARGS,
     Flags,
     FlagsValidator,
+    _cached_parse_flags_text,
     get_auto_flag_names,
     get_flag_choices,
+    parse_flags_text,
 )
+from weblate.checks.parser import MAX_FLAG_SEPARATORS
 from weblate.formats.helpers import NamedBytesIO
 from weblate.formats.ttkit import PoFormat
 from weblate.trans.defines import VARIANT_KEY_LENGTH
+from weblate.trans.exceptions import FileParseError
+from weblate.trans.models.translation import Translation
 from weblate.trans.validators import validate_check_flags
 
 PO_HEADER = r"""
@@ -45,6 +52,67 @@ msgstr ""
 
 
 class FlagTest(SimpleTestCase):
+    def test_separator_limit(self) -> None:
+        limit = MAX_FLAG_SEPARATORS
+        self.assertEqual(parse_flags_text("," * limit), ())
+        self.assertEqual(Flags("foo" + ":" * limit).get_value_raw("foo"), ("",) * limit)
+        with (
+            patch("weblate.checks.flags.FLAGS_PARSER_LOCK") as lock,
+            patch("weblate.checks.flags.FLAGS_PARSER.parse_string") as parse,
+        ):
+            for text in (
+                "," * (limit + 1),
+                "foo" + ":" * (limit + 1),
+                "foo:," * (limit // 2) + ",",
+                "c-format," * (limit + 1),
+                r'foo:"a\\"' + "," * limit,
+            ):
+                with self.subTest(prefix=text[:10]), self.assertRaises(ValueError):
+                    parse_flags_text(text)
+            lock.__enter__.assert_not_called()
+            parse.assert_not_called()
+        with self.assertRaises(ValidationError):
+            validate_check_flags("," * (limit + 1))
+
+    def test_quoted_separators(self) -> None:
+        value = ",:" * MAX_FLAG_SEPARATORS
+        for quote in ("'", '"'):
+            text = f"font-family:{quote}a\\{quote}{value}{quote}"
+            self.assertEqual(Flags(text).get_value("font-family"), f"a{quote}{value}")
+        text = 'regex:r"a{1,2}"' + "," * (MAX_FLAG_SEPARATORS - 1)
+        self.assertEqual(Flags(text).get_value("regex").pattern, "a{1,2}")
+
+    def test_merged_separator_limit(self) -> None:
+        flags = Flags("foo" + ":" * MAX_FLAG_SEPARATORS, "bar")
+        self.assertIn("bar", flags)
+        with self.assertRaises(ValueError):
+            flags.format()
+
+    def test_flag_cache_limit(self) -> None:
+        _cached_parse_flags_text.cache_clear()
+        self.addCleanup(_cached_parse_flags_text.cache_clear)
+        prefix = "font-family:"
+        text = prefix + "x" * (MAX_CACHED_FLAGS_LENGTH - len(prefix))
+        parse_flags_text(text)
+        parse_flags_text(text)
+        info = _cached_parse_flags_text.cache_info()
+        self.assertEqual(info.hits, 1)
+        self.assertEqual(info.currsize, 1)
+        validate_check_flags(text + "x")
+        value = "x" * 65_536
+        self.assertEqual(Flags(prefix + value).get_value("font-family"), value)
+        with self.assertRaises(ValidationError):
+            validate_check_flags("unknown:" + value)
+        self.assertEqual(_cached_parse_flags_text.cache_info(), info)
+
+    def test_source_upload_separator_limit(self) -> None:
+        flags = "foo" + ":" * (MAX_FLAG_SEPARATORS + 1)
+        content = f'{PO_HEADER}#, {flags}\nmsgid "Hello"\nmsgstr "Ahoj"\n'
+        fileformat = PoFormat(NamedBytesIO("", content.encode()))
+        unit = next(unit for unit in fileformat.all_units if unit.source == "Hello")
+        with self.assertRaises(FileParseError):
+            Translation().get_upload_unit_too_long_texts(unit)
+
     def test_regex_compile_limit_is_validation_error(self) -> None:
         with self.assertRaises(ValidationError):
             validate_check_flags('regex:r"a{1000000000}"')

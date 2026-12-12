@@ -18,6 +18,8 @@ Weblate 2027.1.0
 
 .. rubric:: Compatibility
 
+* Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading.
+
 .. rubric:: Upgrading
 
 Please follow :ref:`generic-upgrade-instructions` in order to perform update.
