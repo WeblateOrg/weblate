@@ -9,6 +9,7 @@ import threading
 from math import isfinite
 from typing import TYPE_CHECKING
 
+from django.utils.translation import gettext
 from pyparsing import Optional, QuotedString, Regex, ZeroOrMore
 
 if TYPE_CHECKING:
@@ -79,6 +80,35 @@ class RawQuotedString(QuotedString):
 
 
 SYNTAXCHARS = {",", ":", '"', "'", "\\"}
+MAX_FLAG_SEPARATORS = 1024
+
+
+def check_flag_separators(text: str) -> None:
+    """Bound grammar repetitions, including empty flags and parameters."""
+    if len(text) <= MAX_FLAG_SEPARATORS:
+        return
+
+    quote = None
+    separators = 0
+    chars = iter(text)
+    for char in chars:
+        if quote is not None:
+            if char == "\\":
+                next(chars, None)
+            elif char == quote:
+                quote = None
+        elif char in {'"', "'"}:
+            quote = char
+        elif char in {",", ":"}:
+            separators += 1
+            if separators > MAX_FLAG_SEPARATORS:
+                msg = (
+                    gettext(
+                        "Translation flags can contain at most %d unquoted commas and colons in total."
+                    )
+                    % MAX_FLAG_SEPARATORS
+                )
+                raise ValueError(msg)
 
 
 def get_flags_parser() -> ParserElement:
