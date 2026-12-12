@@ -670,7 +670,7 @@ def format_language_string(
     )
 
 
-def format_translation(  # ruff: ignore[too-many-arguments]
+def format_translation(  # ruff: ignore[too-many-parameters]
     plurals: list[str],
     language=None,
     *,

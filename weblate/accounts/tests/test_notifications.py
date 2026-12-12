@@ -2037,7 +2037,7 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
                 TranslationActivitySummaryNotification,
                 "get_activity_change_rows",
                 return_value=SimpleNamespace(
-                    # ruff: ignore[unused-lambda-argument]
+                    # ruff: ignore[unused-lambda-parameter]
                     iterator=lambda chunk_size: iter(rows)
                 ),
             ),

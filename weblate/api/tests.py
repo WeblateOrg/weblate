@@ -612,7 +612,7 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
         headers=None,
         skip: set[str] | None = None,
         # pylint: disable-next=redefined-builtin
-        format: str = "multipart",  # ruff: ignore[builtin-argument-shadowing]
+        format: str = "multipart",  # ruff: ignore[builtin-parameter-shadowing]
     ):
         if authenticated:
             self.authenticate(superuser)
@@ -7251,7 +7251,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
 
     # pylint: disable-next=redefined-builtin
-    def test_create_with_source_language_string(self, format="json") -> None:  # ruff: ignore[builtin-argument-shadowing]
+    def test_create_with_source_language_string(self, format="json") -> None:  # ruff: ignore[builtin-parameter-shadowing]
         payload = {
             "name": "API project",
             "slug": "api-project",
@@ -19704,7 +19704,7 @@ class TranslationAPITest(APIBaseTest):
         self.assertEqual(request.data["count"], 4)
 
     # pylint: disable-next=redefined-builtin
-    def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-argument-shadowing]
+    def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-parameter-shadowing]
         self.configure_mt()
         self.do_request(
             "api:translation-autotranslate",

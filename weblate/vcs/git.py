@@ -4436,7 +4436,7 @@ class LocalRepository(GitRepository):
         return
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_remote_branch(cls, repo: str):
         return cls.default_branch
 
