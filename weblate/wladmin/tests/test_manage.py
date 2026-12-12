@@ -19,6 +19,7 @@ from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
 import httpx2
+from celery.signals import beat_init
 from django.apps import apps
 from django.conf import settings
 from django.contrib.sessions.backends.signed_cookies import SessionStore
@@ -84,7 +85,7 @@ from weblate.wladmin.models import (
     get_support_url,
 )
 from weblate.wladmin.tasks import backup as backup_task
-from weblate.wladmin.tasks import backup_service
+from weblate.wladmin.tasks import backup_service, support_status_update
 from weblate.wladmin.views import (
     DISCOVERY_REGISTRATION_SESSION,
     DISCOVERY_REGISTRATION_STATE_AGE,
@@ -126,6 +127,21 @@ class BackupFailureService:
 
     def create_backup_log(self, event: str, result: BorgResult) -> None:
         BackupService.create_backup_log(cast("BackupService", self), event, result)
+
+
+class SupportStatusTaskTest(DjangoTestCase):
+    def test_schedule_refresh_on_beat_startup(self) -> None:
+        with patch.object(support_status_update, "apply_async") as enqueue:
+            beat_init.send(sender=object())
+
+        enqueue.assert_called_once_with(countdown=120)
+
+    def test_skip_disabled_support(self) -> None:
+        SupportStatus.objects.create(name="hosted", secret="123456", enabled=False)
+        with patch.object(SupportStatus, "refresh") as refresh:
+            support_status_update()
+
+        refresh.assert_not_called()
 
 
 class BackupTaskTest(TestCase):
