@@ -902,6 +902,12 @@ Security properties Weblate provides
        token team membership, changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
+       The Django administration password sign-in is limited to superusers.
+       An explicitly opted-in invitation to a new superuser treats the
+       single-use e-mail link as proof of address ownership for registration
+       and initial sign-in. The resulting session can set the initial password
+       while verification is fresh. Existing accounts require their own sign-in
+       credentials. *(documented)* (source: :ref:`invite-user`)
        Protected Django administration pages and actions, including third-party
        admin views, require recent verification; admin login and logout remain
        available without it. The listed sensitive actions

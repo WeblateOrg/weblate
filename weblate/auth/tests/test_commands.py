@@ -22,6 +22,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from kombu.exceptions import OperationalError
 
+from weblate.accounts.models import VerifiedEmail
 from weblate.auth.models import Group, Invitation, TeamMembership, User
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Change, Project
@@ -214,6 +215,7 @@ class InviteUserCommandTest(TestCase):
         invitation = Invitation.objects.get(email=self.email, group=self.group)
         self.assertIsNone(invitation.user)
         self.assertTrue(invitation.is_superuser)
+        self.assertFalse(invitation.allow_local_password)
         self.assertEqual(invitation.username, "deploy-admin")
         self.assertEqual(invitation.full_name, "Site Admin")
         self.assertEqual(invitation.author.username, "weblate:deployment-invitation")
@@ -229,6 +231,40 @@ class InviteUserCommandTest(TestCase):
         self.assertEqual(mail.outbox[0].to, [self.email])
         self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
         self.assertEqual(output, f"Queued invitation for {self.email}.\n")
+
+    def test_enable_local_password_setup(self) -> None:
+        call_command(
+            "inviteuser",
+            self.email,
+            "--team",
+            self.team,
+            "--superuser",
+            "--allow-local-password",
+            stdout=StringIO(),
+        )
+        invitation = Invitation.objects.get(email=self.email, group=self.group)
+        self.assertTrue(invitation.allow_local_password)
+        self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
+
+    def test_local_password_setup_requires_superuser_status(self) -> None:
+        with self.assertRaisesMessage(CommandError, "requires superuser status"):
+            self.invite(allow_local_password=True)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertFalse(mail.outbox)
+
+    def test_local_password_setup_rejects_existing_account_addresses(self) -> None:
+        user = User.objects.create_user("deploy-admin", self.email.upper())
+        with self.assertRaisesMessage(CommandError, "only available for new accounts"):
+            self.invite(superuser=True, allow_local_password=True)
+
+        user.email = "primary@example.com"
+        user.save(update_fields=["email"])
+        social = user.social_auth.create(provider="github", uid="100", id_key="id")
+        VerifiedEmail.objects.create(social=social, email=self.email.upper())
+        with self.assertRaisesMessage(CommandError, "only available for new accounts"):
+            self.invite(superuser=True, allow_local_password=True)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertFalse(mail.outbox)
 
     def test_existing_user_receives_superuser_access_on_acceptance(self) -> None:
         user = User.objects.create_user("deploy-admin", self.email.upper())
