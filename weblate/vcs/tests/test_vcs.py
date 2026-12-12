@@ -1922,8 +1922,8 @@ class GitCrashRecoveryTest(TestCase, RepoTestMixin, TempDirMixin):
                 remote_op="none",
                 needs_lock=False,
             )
-            self.assertNotIn(str(worktree.checkout), registrations)
-            self.assertIn(str(other), registrations)
+            self.assertNotIn(str(worktree.checkout.resolve()), registrations)
+            self.assertIn(str(other.resolve()), registrations)
 
     @override_settings(DEBUG=False, SENTRY_DSN="https://public@example.com/1")
     def test_branch_update_recovers_registered_checkout_with_missing_pointer(
@@ -2182,7 +2182,9 @@ class GitCrashRecoveryTest(TestCase, RepoTestMixin, TempDirMixin):
                     if interrupted_write == "empty":
                         gitdir.touch()
                     elif interrupted_write == "truncated":
-                        gitdir.write_bytes(os.fsencode(worktree.checkout / ".git")[:-1])
+                        # Git resolves symlinked parents before writing the link.
+                        pointer = worktree.checkout.resolve() / ".git"
+                        gitdir.write_bytes(os.fsencode(pointer)[:-1])
                     elif interrupted_write == "reservation":
                         gitdir.mkdir()
                     self.assertFalse(worktree.is_registered())
@@ -2226,7 +2228,7 @@ class GitCrashRecoveryTest(TestCase, RepoTestMixin, TempDirMixin):
             registrations = self.repo.execute(
                 ["worktree", "list", "--porcelain"], remote_op="none"
             )
-            self.assertIn(str(other), registrations)
+            self.assertIn(str(other.resolve()), registrations)
 
     def test_branch_update_recovers_registered_checkout_with_malformed_pointer(
         self,
