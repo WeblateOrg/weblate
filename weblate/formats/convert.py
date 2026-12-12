@@ -188,7 +188,7 @@ class ConvertFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
         raise NotImplementedError
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def needs_target_sync(template_store: TranslationFormat | None) -> bool:
         return False
 
@@ -217,12 +217,12 @@ class ConvertFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     def create_new_file(
         cls,
         filename: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         language: Language,
         base: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         callback: Callable | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         file_format_params: FileFormatParams | None = None,
     ) -> None:
         """Handle creation of new translation file."""
@@ -241,11 +241,11 @@ class ConvertFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     def is_valid_base_for_new(
         cls,
         base: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         monolingual: bool,
         errors: list[Exception] | None = None,
         fast: bool = False,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         file_format_params: FileFormatParams | None = None,
         file_validator: Callable[[str], str] | None = None,
     ) -> bool:
@@ -612,7 +612,7 @@ class OpenDocumentFormat[S: Xliff1File, U: Xliff1Unit, T: ConvertXliffUnit](
         return "odt"
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def needs_target_sync(template_store: TranslationFormat | None) -> bool:
         return True
 
@@ -676,7 +676,7 @@ class IDMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
         return "idml"
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def needs_target_sync(template_store: TranslationFormat | None) -> bool:
         return True
 

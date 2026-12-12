@@ -379,7 +379,7 @@ def operation_sql(units: UnitQuerySet, operation: str) -> tuple[str, tuple]:
     sql, params = units.order_by().values(field).query.sql_with_params()
     aggregate = "COUNT(*)" if operation == "count" else 'SUM("num_words")'
     # Both fragments are compiler-generated or fixed; values remain bound.
-    return f"SELECT {aggregate} FROM ({sql}) search_matches", params  # ruff: ignore[hardcoded-sql-expression]
+    return f"SELECT {aggregate} FROM ({sql}) search_matches", params  # ruff: ignore[suspicious-sql-string-construction]
 
 
 def correctness(user: User, case: Case, output: Path) -> dict[str, Any]:

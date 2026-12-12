@@ -1242,7 +1242,7 @@ def list_objects_percent(
 
 
 @register.inclusion_tag("snippets/info.html", takes_context=True)
-def show_info(  # ruff: ignore[too-many-arguments]
+def show_info(  # ruff: ignore[too-many-parameters]
     context: Context,
     *,
     workspace: Workspace | None = None,

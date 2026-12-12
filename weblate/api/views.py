@@ -2063,7 +2063,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["delete"], url_path="roles/(?P<role_id>[0-9]+)")
     # pylint: disable-next=redefined-builtin
-    def delete_roles(self, request: AuthenticatedRequest, id, role_id) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def delete_roles(self, request: AuthenticatedRequest, id, role_id) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         obj = self.get_object()
         self.perm_check(request, obj)
 
@@ -2129,7 +2129,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         language_code: str,
     ) -> Response:
         obj = self.get_object()
@@ -2190,7 +2190,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         project_id: str,
     ) -> Response:
         obj = self.get_object()
@@ -2254,7 +2254,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id,  # ruff: ignore[builtin-argument-shadowing]
+        id,  # ruff: ignore[builtin-parameter-shadowing]
         component_list_id,
     ):
         obj = self.get_object()
@@ -2327,7 +2327,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         component_id: str,
     ) -> Response:
         obj = self.get_object()
@@ -2357,7 +2357,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["post"], url_path="admins")
     # pylint: disable-next=redefined-builtin
-    def grant_admin(self, request: AuthenticatedRequest, id) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def grant_admin(self, request: AuthenticatedRequest, id) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         group = self.get_object()
         if not request.user.has_perm("meta:team.users", group):
             self.perm_check(request, group)
@@ -2390,7 +2390,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["delete"], url_path="admins/(?P<user_pk>[0-9]+)")
     # pylint: disable-next=redefined-builtin
-    def revoke_admin(self, request: AuthenticatedRequest, id, user_pk) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def revoke_admin(self, request: AuthenticatedRequest, id, user_pk) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         group = self.get_object()
         if not request.user.has_perm("meta:team.users", group):
             self.perm_check(request, group)
@@ -6483,7 +6483,7 @@ class Metrics(APIView):
     serializer_class = MetricsSerializer
 
     # pylint: disable-next=redefined-builtin
-    def get(self, request: Request, format=None):  # ruff: ignore[builtin-argument-shadowing]
+    def get(self, request: Request, format=None):  # ruff: ignore[builtin-parameter-shadowing]
         """Return server metrics."""
         data = get_server_metrics_data()
         if request.accepted_renderer.format == "openmetrics":
@@ -6513,7 +6513,7 @@ class Search(APIView):
         responses=SearchResultSerializer(many=True),
     )
     # pylint: disable-next=redefined-builtin
-    def get(self, request: Request, format=None):  # ruff: ignore[builtin-argument-shadowing]
+    def get(self, request: Request, format=None):  # ruff: ignore[builtin-parameter-shadowing]
         """Return site-wide search results as a list."""
         user = self.request.user
         projects = user.allowed_projects

@@ -922,7 +922,7 @@ def zip_download(
 @contextmanager
 def zip_download_archive(name: str) -> Generator[tuple[FileResponse, ZipFile]]:
     """Build a disk-backed ZIP before streaming the completed archive."""
-    snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-with-context-handler]
+    snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-without-context-manager]
     try:
         response = FileResponse(
             snapshot,
@@ -986,7 +986,7 @@ def snapshot_file_response(
     as_attachment: bool = False,
 ) -> FileResponse:
     """Copy a file into a stable disk-backed download response."""
-    snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-with-context-handler]
+    snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-without-context-manager]
     try:
         with open(filename, "rb") as source:
             copyfileobj(source, snapshot)

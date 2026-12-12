@@ -84,7 +84,7 @@ def history(
     cte, parameters = target_cte(ids)
     if pairs:
         cte = (
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             "requested(id, language_id) AS (VALUES "
             + ", ".join(["(%s, %s)"] * len(pairs))
             + "), targets AS (SELECT DISTINCT id FROM requested)"
@@ -93,10 +93,10 @@ def history(
     fields = "c.id, c.user_id, c.timestamp, c.translation_id"
     if scope in {"category", "component_list"}:
         cte += f", members AS ({membership(scope)})"
-        # ruff: ignore[hardcoded-sql-expression]
+        # ruff: ignore[suspicious-sql-string-construction]
         source = f"SELECT m.target, {fields} FROM members m JOIN trans_change c ON c.component_id = m.component_id"
         if scope == "category":
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             source += f""" UNION ALL SELECT t.id, {fields}
                 FROM targets t JOIN trans_change c ON c.category_id = t.id
                 WHERE NOT EXISTS (SELECT 1 FROM members m
@@ -110,7 +110,7 @@ def history(
             "translation": "translation_id",
             "language": "language_id",
         }[scope]
-        # ruff: ignore[hardcoded-sql-expression]
+        # ruff: ignore[suspicious-sql-string-construction]
         source = f"SELECT t.id AS target, {fields} FROM targets t JOIN trans_change c ON c.{column} = t.id"
     cte += f", history AS ({source})"
     group = "h.target"
@@ -124,7 +124,7 @@ def history(
     result = {}
     with connections[using].cursor() as cursor:
         cursor.execute(
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             f"""WITH {cte} SELECT {group},
                 COUNT(h.id) FILTER (WHERE h.timestamp BETWEEN %s AND %s),
                 COUNT(DISTINCT h.user_id) FILTER (WHERE u.is_active AND NOT u.is_bot)
@@ -140,7 +140,7 @@ def history(
                 "contributors_total": 0,
             }
         cursor.execute(
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             f"""WITH {cte} SELECT {group}, COUNT(DISTINCT h.user_id)
                 FROM history h JOIN weblate_auth_user u ON u.id = h.user_id
                 {join} WHERE u.is_active AND NOT u.is_bot GROUP BY {group}""",
@@ -232,7 +232,7 @@ def language_pairs(
     # A server-side cursor keeps even a large project's language pairs bounded.
     with connection.chunked_cursor() as cursor:
         cursor.execute(
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             f"""WITH {cte}, members AS ({membership(scope, linked=True)})
                 SELECT DISTINCT m.target, tr.language_id FROM members m
                 JOIN trans_translation tr ON tr.component_id = m.component_id
@@ -270,7 +270,7 @@ def counters(scope: str, ids: Sequence[Identity], using: str) -> dict:
             Profile.languages.through._meta.db_table  # ruff: ignore[private-member-access]
         )
         queries["users"] = (
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             f"SELECT t.id, COUNT(*) FROM targets t JOIN {table} p ON p.language_id = t.id GROUP BY t.id"
         )
     if scope == "workspace":
@@ -284,7 +284,7 @@ def counters(scope: str, ids: Sequence[Identity], using: str) -> dict:
         )
         # These are fixed integer model constants, never external SQL input.
         scope_sql = ", ".join(str(value) for value in scopes)
-        # ruff: ignore[hardcoded-sql-expression]
+        # ruff: ignore[suspicious-sql-string-construction]
         queries["memory"] = f"""SELECT t.id, COUNT(DISTINCT m.memory_id) FROM targets t
             JOIN memory_memoryscope m ON m.{scope}_id = t.id
             WHERE m.scope IN ({scope_sql}) GROUP BY t.id"""

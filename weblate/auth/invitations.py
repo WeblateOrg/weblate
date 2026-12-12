@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 
 @transaction.atomic
-def create_team_invitation(  # ruff: ignore[too-many-arguments]
+def create_team_invitation(  # ruff: ignore[too-many-parameters]
     *,
     author: User,
     group: Group,
