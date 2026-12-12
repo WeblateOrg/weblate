@@ -19,7 +19,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-10 20:14-0600\n"
-"PO-Revision-Date: 2026-12-12 07:25+0000\n"
+"PO-Revision-Date: 2026-12-12 20:28+0000\n"
 "Last-Translator: Jim Kats <jimkats1@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Greek <https://hosted.weblate.org/projects/weblate/"
 "application/el/>\n"
@@ -120,7 +120,7 @@ msgid "The uploaded file contains too many settings."
 msgstr "Το αρχείο ZIP περιέχει πάρα πολλές καταχωρίσεις."
 
 msgid "Commit e-mail"
-msgstr "Δήλωση ηλεκτρονικής διευθυνσης"
+msgstr "Ηλεκτρονική διεύθυνση υποβολής"
 
 msgid "Use account e-mail address"
 msgstr "Χρήση ηλεκτρονικής διεύθυνσης λογαριασμού"
@@ -129,7 +129,7 @@ msgid ""
 "Used in version-control commits. The address stays in the repository forever "
 "once changes are committed by Weblate."
 msgstr ""
-"Χρησιμοποιείται σε δεσμεύσεις ελέγχου έκδοσης. Η διεύθυνση παραμένει στο "
+"Χρησιμοποιείται σε υποβολές ελέγχου έκδοσης. Η διεύθυνση παραμένει στο "
 "αποθετήριο για πάντα μόλις πραγματοποιηθούν αλλαγές από το Weblate."
 
 msgid "Commit name"
@@ -164,7 +164,7 @@ msgstr "Κεντρικός πίνακας"
 
 #, python-format
 msgid "Component list: %s"
-msgstr "Λίστα περιεχομένου: %s"
+msgstr "Λίστα στοιχείων: %s"
 
 msgid "Account e-mail"
 msgstr "Ηλεκτρονικό ταχυδρομείο λογαριασμού"
@@ -240,12 +240,8 @@ msgstr "Ο κωδικός πρόσβασής σας έχει αλλάξει."
 msgid "User to add"
 msgstr "Χρήστης για προσθήκη"
 
-#, fuzzy
-#| msgid "Please type in an existing Weblate account name or e-mail address."
 msgid "Please type in an existing Weblate account name."
-msgstr ""
-"Πληκτρολογήστε ένα υπάρχον όνομα λογαριασμού Weblate ή μια διεύθυνση "
-"ηλεκτρονικού ταχυδρομείου."
+msgstr "Πληκτρολογήστε ένα υπάρχον όνομα λογαριασμού Weblate."
 
 msgid "Current password"
 msgstr "Τρέχων κωδικός"
@@ -269,7 +265,7 @@ msgid "This account is inactive."
 msgstr "Αυτός ο λογαριασμός είναι ανενεργός."
 
 msgid "Component wide notifications"
-msgstr "Ευρείες ειδοποιήσεις περιεχομένου"
+msgstr "Ειδοποιήσεις σε επίπεδο στοιχείου"
 
 msgid "Translation notifications"
 msgstr "Ειδοποιήσεις μετάφρασης"
@@ -290,7 +286,7 @@ msgid "Project: {}"
 msgstr "Έργο: {}"
 
 msgid "Component: {}"
-msgstr "Περιεχόμενο: {}"
+msgstr "Στοιχείο: {}"
 
 msgid ""
 "You will receive a notification for every such event in non-watched projects."
@@ -421,12 +417,10 @@ msgid "Enter the code from the app"
 msgstr "Εισαγάγετε τον κωδικό από την εφαρμογή"
 
 msgid "Authentication app"
-msgstr "Εφαρμογής πιστοποίησης"
+msgstr "Εφαρμογή ταυτοποίησης"
 
-#, fuzzy
-#| msgid "Subproject is now open for translation updates."
 msgid "Project, category, component, or translation path"
-msgstr "Το υποέργο είναι τώρα ανοιχτό για μεταφραστικές ενημερώσεις."
+msgstr "Διαδρομή έργου, κατηγορίας, στοιχείου ή μετάφρασης"
 
 msgid ""
 "Enter slash-separated slugs, for example project/category/component/cs. "
@@ -434,10 +428,8 @@ msgid ""
 "exceptions."
 msgstr ""
 
-#, fuzzy
-#| msgid "Invalid language chosen!"
 msgid "Enter a valid object path."
-msgstr "Επιλέχθηκε μη έγκυρη γλώσσα!"
+msgstr "Εισάγετε μια έγκυρη διαδρομή αντικειμένου."
 
 msgid "The target does not exist or you cannot access it."
 msgstr ""
@@ -468,7 +460,7 @@ msgstr "Ο κωδικός πρόσβασης άλλαξε."
 #. Translators: Audit log entry
 #, python-brace-format
 msgid "Rate limit exceeded for {scope} at {path}."
-msgstr ""
+msgstr "Το όριο αιτημάτων ξεπεράστηκε για {scope} σε {path}."
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -977,7 +969,7 @@ msgid "All component lists"
 msgstr "Όλες οι λίστες στοιχείων"
 
 msgid "Component list"
-msgstr "Λίστα περιεχομένου"
+msgstr "Λίστα στοιχείων"
 
 msgid "Suggested translations"
 msgstr "Προτεινόμενες μεταφράσεις"
@@ -986,7 +978,7 @@ msgid "Default dashboard view"
 msgstr "Προεπιλεγμένη προβολή κεντρικού πίνακα"
 
 msgid "Default component list"
-msgstr "Προεπιλεγμένη λίστα περιεχομένου"
+msgstr "Προεπιλεγμένη λίστα στοιχείων"
 
 msgid ""
 "You can receive notifications for watched projects and they are shown on the "
@@ -1235,7 +1227,7 @@ msgid "Comments were added"
 msgstr "Προστέθηκαν σχόλια"
 
 msgid "The comment must mention this user."
-msgstr ""
+msgstr "Το σχόλιο πρέπει να επισημαίνει αυτόν τον χρήστη."
 
 msgctxt "Notification name"
 msgid "You were mentioned in a comment"
@@ -1273,19 +1265,19 @@ msgstr "Κείμενα επεξεργάστηκαν από χρήστη"
 
 msgctxt "Notification name"
 msgid "String was approved"
-msgstr "Το κείμενο εγκρίθηκε"
+msgstr "Κείμενο εγκρίθηκε"
 
 msgctxt "Notification name"
 msgid "Strings were approved"
-msgstr "Τα κείμενα εγκρίθηκαν"
+msgstr "Κείμενα εγκρίθηκαν"
 
 msgctxt "Notification name"
 msgid "String was changed"
-msgstr "Το κείμενο άλλαξε"
+msgstr "Κείμενο άλλαξε"
 
 msgctxt "Notification name"
 msgid "Strings were changed"
-msgstr "Τα κείμενα άλλαξαν"
+msgstr "Κείμενα άλλαξαν"
 
 msgctxt "Notification name"
 msgid "New language was added or requested"
@@ -2577,10 +2569,8 @@ msgstr ""
 "προγραμματιστές και χρησιμοποιείται κατά τη δημιουργία των πραγματικών "
 "πηγαίων κειμένων."
 
-#, fuzzy
-#| msgid "Duplicated file mask."
 msgid "Define the file mask"
-msgstr "Διπλότυπη μάσκα αρχείου."
+msgstr "Ορίστε τη μάσκα αρχείου"
 
 msgid ""
 "Leave empty to match translation files directly. When set, discovery matches "
@@ -2601,7 +2591,7 @@ msgstr ""
 
 msgid "Clone add-ons from the main component to the newly created ones"
 msgstr ""
-"Κλωνοποίηση προσθέτων από το κύριο συστατικό στα νεοδημιουργημένα πρόσθετα"
+"Κλωνοποίηση προσθέτων από το κύριο στοιχείο στα νεοδημιουργημένα πρόσθετα"
 
 msgid "Remove components for inexistent files"
 msgstr "Κατάργηση στοιχείων για ανυπόστατα αρχεία"
@@ -2614,15 +2604,11 @@ msgstr "Επιβεβαιώνω ότι οι παραπάνω αντιστοιχί
 msgid "File matching"
 msgstr "Κωδικοποίηση ονομάτων αρχείων"
 
-#, fuzzy
-#| msgid "Component renamed"
 msgid "Component naming and file templates"
-msgstr "Το στοιχείο μετονομάστηκε"
+msgstr "Πρότυπα αρχείου και ονομασίας στοιχείου"
 
-#, fuzzy
-#| msgid "Component locked"
 msgid "Component lifecycle"
-msgstr "Το περιεχόμενο κλειδώθηκε"
+msgstr "Κύκλος ζωής στοιχείου"
 
 #, python-format
 msgid "Generic preset: %(name)s [%(details)s]"
@@ -2646,10 +2632,8 @@ msgstr "Ορισμός του ονόματος του αρχείου της μο
 msgid "%(format)s; %(base)s"
 msgstr "%(format)s; %(base)s"
 
-#, fuzzy
-#| msgid "Secondary language"
 msgid "One folder per language"
-msgstr "Δευτερεύουσα γλώσσα"
+msgstr "Ένας φάκελος ανά γλώσσα"
 
 msgid "Matches files like cs/application.po."
 msgstr ""
@@ -2672,10 +2656,8 @@ msgstr ""
 msgid "Matches files like news_en.md."
 msgstr ""
 
-#, fuzzy
-#| msgid "Aliased language codes"
 msgid "Repeated language code"
-msgstr "Κωδικοί γλώσσας με ψευδώνυμο"
+msgstr "Επαναλαμβανόμενος κωδικός γλώσσας"
 
 msgid "Matches files like locale/cs/application/cs.po."
 msgstr ""
@@ -2700,12 +2682,10 @@ msgstr ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
-msgstr ""
+msgstr "Εντοπίσθηκε: %(pattern)s [%(details)s]"
 
-#, fuzzy
-#| msgid "Merged repository"
 msgid "Detected from repository"
-msgstr "Ενωμένο αποθετήριο"
+msgstr "Εντοπίσθηκε από αποθετήριο"
 
 msgid "Generic presets"
 msgstr "Γενικές προεπιλογές"
@@ -3441,10 +3421,8 @@ msgstr "Υπολειπόμενο όριο αιτημάτων"
 msgid "Number of seconds until the rate-limit window resets"
 msgstr "Αριθμός δευτερολέπτων μέχρι την επαναφορά του παραθύρου ορίου ρυθμού"
 
-#, fuzzy
-#| msgid "Restricted component"
 msgid "Invalid component path."
-msgstr "Περιορισμένο στοιχείο"
+msgstr "Μη έγκυρη διαδρομή στοιχείου"
 
 msgid "URL slug"
 msgstr "Σφαίρα URL"
@@ -3460,15 +3438,11 @@ msgstr ""
 msgid "Invalid workspace."
 msgstr "Διαχείριση χρηστών"
 
-#, fuzzy
-#| msgid "Invalid request."
 msgid "Invalid project."
-msgstr "Μη έγκυρο αίτημα."
+msgstr "Μη έγκυρο έργο."
 
-#, fuzzy
-#| msgid "Invalid date!"
 msgid "Invalid category."
-msgstr "Μη έγκυρη ημερομηνία!"
+msgstr "Μη έγκυρη κατηγορία."
 
 #, fuzzy
 #| msgid "Do not specify both component and project!"
@@ -4076,14 +4050,12 @@ msgid "Manage translation memory"
 msgstr "Διαχείριση μεταφραστικής μνήμης"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Machine translation suggestions"
 msgid "Manage translation services"
-msgstr "Προτάσεις μεταφραστικής μηχανής"
+msgstr "Διαχείριση μεταφραστικών υπηρεσιών"
 
 #. Translators: Permission name
 msgid "Manage component lists"
-msgstr "Διαχείριση λιστών των στοιχείων"
+msgstr "Διαχείριση λιστών στοιχείων"
 
 #. Translators: Permission name
 msgid "Manage billing"
@@ -4093,17 +4065,13 @@ msgstr "Διαχείριση χρέωσης"
 msgid "Manage site-wide add-ons"
 msgstr "Διαχείριση πρόσθετων ιστότοπου"
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgctxt "Access-control role"
 msgid "Discover users"
-msgstr "Ανακαλύψτε το Weblate"
+msgstr "Ανακάλυψη χρηστών"
 
-#, fuzzy
-#| msgid "User profile"
 msgctxt "Access-control role"
 msgid "View user profiles"
-msgstr "Προφίλ χρήστη"
+msgstr "Προβολή προφίλ χρηστών"
 
 msgctxt "Access-control role"
 msgid "Administration"
@@ -4165,17 +4133,13 @@ msgctxt "Access-control role"
 msgid "Manage repository"
 msgstr "Διαχείριση αποθετηρίου"
 
-#, fuzzy
-#| msgid "Revoke administration"
 msgctxt "Access-control role"
 msgid "Workspace administration"
-msgstr "Ανάκληση της διαχείρισης"
+msgstr "Διαχείριση χώρου εργασίας"
 
-#, fuzzy
-#| msgid "Add new projects"
 msgctxt "Access-control role"
 msgid "Add workspace projects"
-msgstr "Προσθήκη νέων έργων"
+msgstr "Προσθήκη έργων χώρου εργασίας"
 
 msgctxt "Access-control role"
 msgid "Add new projects"
@@ -4365,7 +4329,7 @@ msgid "Projects"
 msgstr "Έργα"
 
 msgid "Components"
-msgstr "Περιεχόμενα"
+msgstr "Στοιχεία"
 
 msgid "Empty selection grants access to all components in project scope."
 msgstr ""
@@ -4373,7 +4337,7 @@ msgstr ""
 "έργου."
 
 msgid "Component lists"
-msgstr "Λίστες περιεχομένου"
+msgstr "Λίστες στοιχείων"
 
 msgid "Language selection"
 msgstr "Επιλογή γλώσσας"
@@ -4407,10 +4371,8 @@ msgstr ""
 msgid "A team with this name already exists in this project."
 msgstr "Ένας χρήστης με αυτό το όνομα χρήστη υπάρχει ήδη."
 
-#, fuzzy
-#| msgid "Bihari languages"
 msgid "Limit languages"
-msgstr "Γλώσσες Μπιχαρι"
+msgstr "Περιορισμός γλωσσών"
 
 msgid ""
 "Limit permissions from this team to these languages. Project-wide, component-"
@@ -4435,7 +4397,7 @@ msgid "A user with that username already exists."
 msgstr "Ένας χρήστης με αυτό το όνομα χρήστη υπάρχει ήδη."
 
 msgid "Active"
-msgstr "Ενεργό"
+msgstr "Ενεργή"
 
 msgid "Mark user as inactive instead of removing."
 msgstr "Επισήμανση χρήστη ως ανενεργού αντί για αφαίρεση."
@@ -4837,10 +4799,9 @@ msgstr "Αυτόματη συσχέτιση λίστας περιεχομένο�
 msgid "CEL validation or evaluation failed or exceeded its resource limit."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Invalid repository branch: %s"
+#, python-format
 msgid "Invalid CEL condition: %s"
-msgstr "Μη έγκυρος κλάδος αποθετηρίου: %s"
+msgstr "Μη έγκυρη συνθήκη CEL: %s"
 
 msgid "Workflow"
 msgstr "Ροή εργασίας"
@@ -4848,51 +4809,39 @@ msgstr "Ροή εργασίας"
 msgid "Enter an automation definition as YAML or JSON."
 msgstr ""
 
-#, fuzzy
-#| msgid "Component"
 msgid "Component ID"
-msgstr "Στοιχείο"
+msgstr "ID στοιχείου"
 
 msgid "Required for inherited automations."
 msgstr ""
 
-#, fuzzy
-#| msgid "Change"
 msgid "Change ID"
-msgstr "Αλλαγή"
+msgstr "ID αλλαγής"
 
 msgid "Required for workflows using only change triggers."
 msgstr ""
 
-#, fuzzy
-#| msgid "Recent changes"
 msgid "Preview without changes"
-msgstr "Πρόσφατες Αλλαγές"
+msgstr "Προεπισκόπηση χωρός αλλαγές"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "Change events"
-msgstr "Αλλαγή συμβάντων"
+msgstr "Συμβάντα αλλαγών"
 
 #, fuzzy
 #| msgid "Category does not belong to this project."
 msgid "The workflow runs for each of the selected events."
 msgstr "Η κατηγορία δεν ανήκει σε αυτό το έργο."
 
-#, fuzzy
-#| msgid "Regular expression"
 msgid "CEL expression"
-msgstr "Κανονική έκφραση"
+msgstr "Έκφραση CEL"
 
 #, fuzzy
 #| msgid "The translation has come to an end."
 msgid "The expression has to evaluate to a boolean."
 msgstr "Η μετάφραση έφτασε στο τέλος της."
 
-#, fuzzy
-#| msgid "Category name"
 msgid "Category path"
-msgstr "Όνομα κατηγορίας"
+msgstr "Διαδρομή κατηγορίας"
 
 msgid "Slash-separated category path inside the project."
 msgstr ""
@@ -4900,26 +4849,20 @@ msgstr ""
 msgid "Language code"
 msgstr "Κωδικός γλώσσας"
 
-#, fuzzy
-#| msgid "Change events"
 msgid "Change event"
-msgstr "Αλλαγή συμβάντων"
+msgstr "Συμβάν αλλαγής"
 
 msgid "String state"
 msgstr "Κατάσταση κειμένου"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Action ID"
-msgstr "Ενέργεια"
+msgstr "ID ενέργειας"
 
 msgid "Optional identifier so that later actions can use its results."
 msgstr ""
 
-#, fuzzy
-#| msgid "Move component"
 msgid "Whole component"
-msgstr "Μετακίνηση στοιχείου"
+msgstr "Όλο το στοιχείο"
 
 #, fuzzy
 #| msgctxt "Notification name"
@@ -4932,10 +4875,8 @@ msgstr "Τα κείμενα άλλαξαν"
 msgid "String scope"
 msgstr "Κατάσταση κειμένου"
 
-#, fuzzy
-#| msgid "Default component list"
 msgid "Default (whole component)"
-msgstr "Προεπιλεγμένη λίστα περιεχομένου"
+msgstr "Προεπιλογή (όλο το στοιχείο)"
 
 #, fuzzy
 #| msgid "Delete string"
@@ -4951,15 +4892,11 @@ msgstr "Μαζική επεξεργασία"
 msgid "Component update"
 msgstr "Ενημέρωση στοιχείου"
 
-#, fuzzy
-#| msgid "Repository outdated."
 msgid "Repository update"
-msgstr "Παρωχημένο αποθετήριο."
+msgstr "Ενημέρωση αποθετηρίου"
 
-#, fuzzy
-#| msgid "Repository merged"
 msgid "Repository commit"
-msgstr "Το αποθετήριο συγχωνεύθηκε"
+msgstr "Υποβολή αποθετηρίου"
 
 #, fuzzy
 #| msgid "Repository push URL"
@@ -4967,17 +4904,13 @@ msgid "Repository push"
 msgstr "URL προώθησης αποθετηρίου"
 
 msgid "Manual run"
-msgstr ""
+msgstr "Χειροκίνητη εκτέλεση"
 
-#, fuzzy
-#| msgid "Regular expression"
 msgid "Expression"
-msgstr "Κανονική έκφραση"
+msgstr "Έκφραση"
 
-#, fuzzy
-#| msgid "Component created"
 msgid "Component category"
-msgstr "Στοιχείο δημιουργήθηκε"
+msgstr "Κατηγορία στοιχείου"
 
 #, fuzzy
 #| msgid "Manage strings"
@@ -4985,20 +4918,16 @@ msgid "Matching strings"
 msgstr "Διαχείριση κειμένων"
 
 msgid "All of"
-msgstr ""
+msgstr "Όλα από"
 
 msgid "Any of"
-msgstr ""
+msgstr "Οτιδήποτε από"
 
-#, fuzzy
-#| msgid "Note"
 msgid "Not"
-msgstr "Σημείωση"
+msgstr "Όχι"
 
-#, fuzzy
-#| msgid "Frequency"
 msgid "Sequence"
-msgstr "Συχνότητα"
+msgstr "Ακολουθία"
 
 msgid "Choose"
 msgstr "Επιλέξτε"
@@ -5013,34 +4942,26 @@ msgstr "Ενεργοποίηση δημιουργίας αντίγραφου α�
 msgid "Add trigger"
 msgstr "Προσθήκη νέου κειμένου"
 
-#, fuzzy
-#| msgid "Configuration"
 msgid "Condition"
-msgstr "Διαμόρφωση"
+msgstr "Συνθήκη"
 
-#, fuzzy
-#| msgid "Bad configuration"
 msgid "Add condition"
-msgstr "Κακή ρύθμιση"
+msgstr "Προσθήκη συνθήκης"
 
 msgid "Action"
 msgstr "Ενέργεια"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Add action"
-msgstr "Ενέργεια"
+msgstr "Προσθήκη ενέργειας"
 
-#, fuzzy
-#| msgid "Configuration"
 msgid "Conditions"
-msgstr "Διαμόρφωση"
+msgstr "Συνθήκες"
 
 msgid "Actions"
 msgstr "Ενέργειες"
 
 msgid "Branches"
-msgstr ""
+msgstr "Παρακλάδια"
 
 #, fuzzy
 #| msgid "Additional branch"
@@ -5082,17 +5003,14 @@ msgstr ""
 msgid "No valid billing found or limit exceeded."
 msgstr ""
 
-#, fuzzy
-#| msgctxt "OpenAI model selection"
-#| msgid "Custom model name"
 msgid "Customer name"
-msgstr "Προσαρμοσμένο όνομα μοντέλου"
+msgstr "Όνομα πελάτη"
 
 msgid "Trial"
-msgstr "Δοκιμή"
+msgstr "Δοκιμαστική"
 
 msgid "Terminated"
-msgstr "Τερματίστηκε"
+msgstr "Τερματισμένη"
 
 msgid "Billing state"
 msgstr "Κατάσταση χρέωσης"
@@ -5104,7 +5022,7 @@ msgid "Scheduled removal"
 msgstr "Προγραμματισμένη αφαίρεση"
 
 msgid "Paid"
-msgstr "Πληρώθηκε"
+msgstr "Πληρωμένη"
 
 msgid "In limits"
 msgstr "Εντός ορίων"
@@ -5183,10 +5101,8 @@ msgstr[1] "Περιέχει %d έργα"
 msgid "Project website missing!"
 msgstr "Λείπει η ιστοσελίδα του έργου!"
 
-#, fuzzy
-#| msgid "All public projects"
 msgid "Only public projects are allowed"
-msgstr "Όλα τα δημόσια έργα"
+msgstr "Μόνο δημόσια έργα επιτρέπονται"
 
 #, python-format
 msgid "Contains %d component"
@@ -5200,10 +5116,8 @@ msgstr ""
 msgid "Missing license"
 msgstr "Λείπει η άδεια"
 
-#, fuzzy
-#| msgid "Source strings"
 msgid "Not a libre license"
-msgstr "Κείμενα προέλευσης"
+msgstr "Όχι ελεύθερη άδεια"
 
 msgid "Billing"
 msgstr "Χρέωση"
@@ -5211,48 +5125,38 @@ msgstr "Χρέωση"
 msgid "Billing event"
 msgstr "Συμβάν χρέωσης"
 
-#, fuzzy
-#| msgid "Projects without components"
 msgid "Workspace has no components."
-msgstr "Έργα χωρίς εξαρτήματα"
+msgstr "Ο χώρος εργασίας δεν περιέχει στοιχεία."
 
-#, fuzzy
-#| msgid "Monthly"
 msgid "monthly"
-msgstr "Μηνιαία"
+msgstr "μηνιαία"
 
 msgid "yearly"
-msgstr ""
+msgstr "ετήσια"
 
-#, fuzzy
-#| msgid "Unknown error"
 msgid "unknown period"
-msgstr "Άγνωστο σφάλμα"
+msgstr "άγνωστη περίοδος"
 
-#, fuzzy
-#| msgid "E-mail changed from {old} to {new}."
 msgid "Changed from \"{}\" to \"{}\"."
-msgstr "Το e-mail άλλαξε από {old} σε {new}."
+msgstr "Άλλαξε από \"{}\" σε \"{}\"."
 
 msgid "Payment \"{}\" initiated for \"{}\" ({})."
-msgstr ""
+msgstr "Πληρωμή \"{}\" ξεκίνησε για \"{}\" ({})."
 
 msgid "Payment \"{}\" for \"{}\" ({}) was rejected: {}."
-msgstr ""
+msgstr "Πληρωμή \"{}\" για \"{}\" ({}) απορρίφθηκε: {}."
 
 msgid "Payment \"{}\" for \"{}\" ({}) was rejected."
-msgstr ""
+msgstr "Πληρωμή \"{}\" για \"{}\" ({}) απορρίφθηκε."
 
 msgid "Automatic payment \"{}\" received for \"{}\" ({})."
-msgstr ""
+msgstr "Αυτόματη πληρωμή \"{}\" ελήφθει για \"{}\" ({})."
 
 msgid "Payment \"{}\" received for \"{}\" ({})."
-msgstr ""
+msgstr "Πληρωμή \"{}\" ελήφθει για \"{}\" ({})."
 
-#, fuzzy
-#| msgid "E-mail changed from {old} to {new}."
 msgid "Merged billing \"{}\" into \"{}\"."
-msgstr "Το e-mail άλλαξε από {old} σε {new}."
+msgstr "Συγχωνεύθηκε χρέωση \"{}\" σε \"{}\"."
 
 msgid ""
 "You will stop receiving this notification once you pay the bills or the "
@@ -5292,41 +5196,35 @@ msgid "Critical"
 msgstr ""
 
 msgid "AI: Accuracy"
-msgstr ""
+msgstr "AI: Ακρίβεια"
 
 msgid "The evaluation detected a change in meaning."
 msgstr ""
 
-#, fuzzy
-#| msgid "Frequency"
 msgid "AI: Fluency"
-msgstr "Συχνότητα"
+msgstr "AI: Ευφράδεια"
 
 #, fuzzy
 #| msgid "The translation base language is editable."
 msgid "The evaluation detected a language quality issue."
 msgstr "Η γλώσσα βάσης της μετάφρασης είναι επεξεργάσιμη."
 
-#, fuzzy
-#| msgid "Terminology"
 msgid "AI: Terminology"
-msgstr "Ορολογία"
+msgstr "AI: Ορολογία"
 
 msgid "The evaluation detected incorrect terminology."
 msgstr ""
 
 msgid "AI: Style"
-msgstr ""
+msgstr "AI: Στυλ"
 
 #, fuzzy
 #| msgid "The documentation has detailed instructions"
 msgid "The evaluation detected a style or instruction mismatch."
 msgstr "Η τεκμηρίωση έχει λεπτομερείς οδηγίες"
 
-#, fuzzy
-#| msgid "Vue I18n formatting"
 msgid "AI: Formatting"
-msgstr "Μορφοποίηση Vue I18n"
+msgstr "AI: Μορφοποίηση"
 
 #, fuzzy
 #| msgid "Translation is missing some placeholders"
@@ -7051,7 +6949,7 @@ msgstr "Αρχείο γλώσσας @draggable/i18n"
 
 #. Translators: File format name
 msgid "Haiku catkeys"
-msgstr "Catkey Haiku"
+msgstr "Haiku catkeys"
 
 #. Translators: File format name
 msgid "Stringsdict file"
@@ -8845,7 +8743,7 @@ msgid "CSRF failure reason: %(reason)s"
 msgstr "Λόγος αποτυχίας CSRF: %(reason)s"
 
 msgid "Page Not Found"
-msgstr "Η Σελίδα Δεν Βρέθηκε"
+msgstr "Δεν Βρέθηκε Η Σελίδα"
 
 msgid "The page you are looking for was not found."
 msgstr "Η σελίδα που αναζητάτε δεν βρέθηκε."
@@ -10530,10 +10428,10 @@ msgid "No add-on activity logs available."
 msgstr "Δεν υπάρχουν διαθέσιμες καταγραφές δραστηριότητας προσθέτου."
 
 msgid "Previous"
-msgstr "Προηγούμενο"
+msgstr "Προηγούμενη"
 
 msgid "Next"
-msgstr "Επόμενο"
+msgstr "Επόμενη"
 
 #, fuzzy
 #| msgid "Workflow customization"
@@ -11139,21 +11037,14 @@ msgstr "Άνοιγμα σε λειτουργία Ζεν"
 msgid "Terminate billing plan"
 msgstr "Τερματισμός προγράμματος χρέωσης"
 
-#, fuzzy
-#| msgid "Manage billing"
 msgid "Merge billing"
-msgstr "Διαχείριση χρέωσης"
+msgstr "Συγχώνευση χρέωσης"
 
-#, fuzzy
-#| msgctxt "Access-control team name"
-#| msgid "Reviewers"
 msgid "Review merge"
-msgstr "Αναθεωρητές"
+msgstr "Έλεγχος συγχώνευσης"
 
-#, fuzzy
-#| msgid "Change plan"
 msgid "Change billing plan"
-msgstr "Αλλαγή προγράμματος"
+msgstr "Αλλαγή προγράμματος χρέωσης"
 
 msgid "Change plan"
 msgstr "Αλλαγή προγράμματος"
@@ -11176,10 +11067,8 @@ msgstr "Μη διαθέσιμο"
 msgid "No invoices found."
 msgstr "Δεν βρέθηκαν τιμολόγια."
 
-#, fuzzy
-#| msgid "View details"
 msgid "View all"
-msgstr "Προβολή λεπτομερειών"
+msgstr "Προβολή όλων"
 
 msgid "Libre hosting"
 msgstr "Ελεύθερη φιλοξενία"
@@ -11257,10 +11146,8 @@ msgstr "Δεν βρέθηκαν κείμενα που να ταιριάζουν.
 msgid "Audit log pagination"
 msgstr "Αρχικοποίηση αποθετηρίου"
 
-#, fuzzy
-#| msgid "Confirm"
 msgid "Confirm merge"
-msgstr "Επιβεβαίωση"
+msgstr "Επιβεβαίωση συγχώνευσης"
 
 msgid "No subscriptions or due payments."
 msgstr "Δεν υπάρχουν συνδρομές ή οφειλόμενες πληρωμές."
@@ -11609,10 +11496,8 @@ msgstr "Προβολή τεκμηρίωσης ελέγχου"
 msgid "Progress"
 msgstr "Πρόοδος"
 
-#, fuzzy
-#| msgid "Repository changes"
 msgid "Repository changes are being processed…"
-msgstr "Αλλαγές αποθετηρίου"
+msgstr "Γίνεται επεξεργασία των αλλαγών αποθετηρίου…"
 
 #, python-format
 msgid "Continue to %(return_target)s"
@@ -11624,12 +11509,10 @@ msgstr "Ματαίωση της ενημέρωσης"
 msgid "Continue after completion"
 msgstr "Συνέχεια μετά την ολοκλήρωση"
 
-#, fuzzy
-#| msgid "Error"
 msgid "error"
 msgid_plural "errors"
-msgstr[0] "Σφάλμα"
-msgstr[1] "Σφάλμα"
+msgstr[0] "σφάλμα"
+msgstr[1] "σφάλματα"
 
 msgid "Download language statistics (CSV)"
 msgstr "Λήψη στατιστικών γλώσσας (CSV)"
@@ -11664,38 +11547,32 @@ msgid "dismissed"
 msgstr "παραβλέφθηκε"
 
 #. Translators: Component alert footer, first contain localized human readable time span, for example 5 days ago
-#, fuzzy, python-format
-#| msgid "Appeared %(first)s, last seen %(last)s"
+#, python-format
 msgid "Appeared %(first)s"
-msgstr "Εμφανίστηκε %(first)s, τελευταία φορά εθεάθη %(last)s"
+msgstr "Εμφανίστηκε %(first)s"
 
 #. Translators: Component alert footer, first and last contain localized human readable time span, for example 5 days ago
 #, python-format
 msgid "Appeared %(first)s, last seen %(last)s"
 msgstr "Εμφανίστηκε %(first)s, τελευταία φορά εθεάθη %(last)s"
 
-#, fuzzy, python-format
-#| msgid "Used %(used)s of %(total)s"
+#, python-format
 msgid "Dismissed by %(user)s %(timestamp)s"
-msgstr "Χρησιμοποιήθηκαν %(used)s από %(total)s"
+msgstr "Παραβλέφθηκε από %(user)s %(timestamp)s"
 
-#, fuzzy, python-format
-#| msgid "Generated on %(timestamp)s."
+#, python-format
 msgid "Dismissed %(timestamp)s"
-msgstr "Δημιουργήθηκε στις %(timestamp)s."
+msgstr "Παραβλέφθηκε %(timestamp)s."
 
-#, fuzzy, python-format
-#| msgid "CSRF failure reason: %(reason)s"
+#, python-format
 msgid "Reason: %(reason)s"
-msgstr "Λόγος αποτυχίας CSRF: %(reason)s"
+msgstr "Λόγος: %(reason)s"
 
-#, fuzzy
-#| msgid "Dismissed"
 msgid "Dismissal reason"
-msgstr "Παραβλέφθηκαν"
+msgstr "Λόγος παράβλεψης"
 
 msgid "Optional dismissal reason"
-msgstr ""
+msgstr "Προαιρετικός λόγος παράβλεψης"
 
 msgid "Dismiss"
 msgstr "Παράβλεψη"
@@ -11704,7 +11581,7 @@ msgid "Please sign in to see the alerts."
 msgstr "Συνδεθείτε για να δείτε τις ειδοποιήσεις."
 
 msgid "Browse all component changes"
-msgstr "Αναζήτηση όλων των αλλαγών περιεχομένου"
+msgstr "Περιήγηση όλων των αλλαγών στοιχείου"
 
 msgid ""
 "The message is shown for all translations within the component, until its "
@@ -12369,11 +12246,8 @@ msgstr "Αλλαγές αποθετηρίου"
 msgid "Browse all repository changes"
 msgstr "Περιηγηθείτε σε όλες τις αλλαγές στο αποθετήριο"
 
-#, fuzzy
-#| msgctxt "Number of strings"
-#| msgid "Waiting for review"
 msgid "Nothing to preview."
-msgstr "Αναμονή για έλεγχο"
+msgstr "Τίποτα για προεπισκόπηση."
 
 msgid "Shortcut"
 msgstr "Συντόμευση"
@@ -13378,23 +13252,17 @@ msgstr "Οι μεταφράσεις σε όλες τις γλώσσες έχου
 msgid "%(translation)s has been completed"
 msgstr "%(translation)s έχουν ολοκληρωθεί"
 
-#, fuzzy
-#| msgid "Translation quality filter"
 msgid "Translation activity in this period:"
-msgstr "Φίλτρο ποιότητας μετάφρασης"
+msgstr "Δραστηριότητα μετάφρασης αυτήν την περίοδο:"
 
-#, fuzzy
-#| msgid "Added user"
 msgid "Added"
-msgstr "Προστέθηκε χρήστης"
+msgstr "Προστέθηκε"
 
-#, fuzzy
-#| msgid "Update"
 msgid "Updated"
-msgstr "Ενημέρωση"
+msgstr "Ενημερώθηκε"
 
 msgid "Approved"
-msgstr "Εγκεκριμένα"
+msgstr "Εγκρίθηκε"
 
 msgid "Needs editing"
 msgstr "Χρειάζεται επεξεργασία"
@@ -13403,10 +13271,8 @@ msgid "Unfinished"
 msgstr "Ημιτελή"
 
 #. Translators: e-mail subject
-#, fuzzy
-#| msgid "Translation summary:"
 msgid "Translation activity summary"
-msgstr "Περίληψη μετάφρασης:"
+msgstr "Περίληψη δραστηριότητας μετάφρασης"
 
 #, fuzzy, python-format
 #| msgid "Activity on your account at %(site_title)s"
@@ -13419,10 +13285,8 @@ msgstr "Δραστηριότητα στον λογαριασμό σας στο %
 msgid "Verify your e-mail address on %(site_title)s"
 msgstr "Διαγραφή λογαριασμού στο %(site_title)s"
 
-#, fuzzy
-#| msgid "Component lists"
 msgid "Component diagnostics"
-msgstr "Λίστες περιεχομένου"
+msgstr "Διαγνωστικά στοιχείου"
 
 msgid "Projects without components"
 msgstr "Έργα χωρίς εξαρτήματα"
@@ -13501,10 +13365,8 @@ msgstr ""
 msgid "Manage your subscription"
 msgstr "Διαχειριστείτε τη συνδρομή σας"
 
-#, fuzzy
-#| msgid "Failures"
 msgid "Failed"
-msgstr "Αποτυχίες"
+msgstr "Απέτυχε"
 
 msgid "Warnings"
 msgstr "Προειδοποιήσεις"
@@ -13533,7 +13395,7 @@ msgstr ""
 "παρακάτω διαπιστευτήρια."
 
 msgid "Cloud backups for self-hosted Weblate"
-msgstr ""
+msgstr "Αντίγραφα ασφαλείας στο cloud για αυτοφιλοξενούμενο Weblate"
 
 msgid ""
 "Back up Weblate running in your own environment. No hosting or separate "
@@ -15345,7 +15207,7 @@ msgid "Project reviewers"
 msgstr "Αναθεωρητές έργου"
 
 msgid "Automatic component list assignment"
-msgstr "Αυτόματη συσχέτιση λίστας περιεχομένου"
+msgstr "Αυτόματη συσχέτιση λίστας στοιχείων"
 
 msgid "Translation license"
 msgstr "Άδεια μετάφρασης"
@@ -15743,7 +15605,7 @@ msgid "No integer examples found"
 msgstr "Δεν βρέθηκαν κείμενα!"
 
 msgid "First"
-msgstr "Πρώτο"
+msgstr "Πρώτη"
 
 msgid "Previous section"
 msgstr "Προηγούμενη ενότητα"
@@ -15760,7 +15622,7 @@ msgid "Next section"
 msgstr "Επόμενη ενότητα"
 
 msgid "Last"
-msgstr "Τελευταίο"
+msgstr "Τελευταία"
 
 msgid ""
 "Version control or files to translate are configured on individual "
@@ -16192,8 +16054,7 @@ msgstr "Χαρακτήρες"
 
 msgid "This translation is being used as source strings within this component."
 msgstr ""
-"Αυτή η μετάφραση χρησιμοποιήθηκε ως πηγαία κείμενα εντός αυτού του "
-"περιεχομένου."
+"Αυτή η μετάφραση χρησιμοποιήθηκε ως πηγαία κείμενα εντός αυτού του στοιχείου."
 
 msgid "Strings status"
 msgstr "Κατάσταση κειμένων"
@@ -18742,17 +18603,13 @@ msgid "Edit in single string mode"
 msgstr "Επεξεργασία σε λειτουργία μονού κειμένου"
 
 msgid "Exit Zen"
-msgstr "Έξοδος Ζεν"
+msgstr "Έξοδος από Ζεν"
 
-#, fuzzy
-#| msgid "Suggestions"
 msgid "Show suggestions"
-msgstr "Προτάσεις"
+msgstr "Εμφάνιση προτάσεων"
 
-#, fuzzy
-#| msgid "Rescan all translation files in the Weblate repository"
 msgid "A translation file was synchronized with its repository."
-msgstr "Επανέλεγχος όλων των αρχείων μετάφρασης στο αποθετήριο του Weblate"
+msgstr "Ένα αρχείο μετάφρασης συγχρονίστηκε με το αποθετήριό του."
 
 msgid "Resource updated"
 msgstr "Ενημερωμένος πόρος"
@@ -18763,30 +18620,22 @@ msgid ""
 msgstr ""
 
 msgid "Translation completed"
-msgstr "Η μετάφραση ολοκληρώθηκε"
+msgstr "Ολοκληρώθηκε μετάφραση"
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "String was edited by user"
 msgid "An existing translation was edited by a user."
-msgstr "Κείμενο επεξεργάστηκε από χρήστη"
+msgstr "Υπάρχουσα μετάφραση επεξεργάστηκε από χρήστη."
 
 msgid "Translation changed"
-msgstr "Η μετάφραση άλλαξε"
+msgstr "Άλλαξε μετάφραση"
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Comment was added"
 msgid "A comment was added to a string."
-msgstr "Προστέθηκε σχόλιο"
+msgstr "Προστέθηκε σχόλιο σε κείμενο."
 
 msgid "Comment added"
 msgstr "Προστέθηκε σχόλιο"
 
-#, fuzzy
-#| msgid "Translation suggestions can be made."
 msgid "A translation suggestion was added."
-msgstr "Μπορούν να γίνουν προτάσεις μετάφρασης."
+msgstr "Προστέθηκε πρόταση μετάφρασης."
 
 #, fuzzy
 #| msgid "All untranslated strings added the past month"
@@ -18825,7 +18674,7 @@ msgid ""
 msgstr ""
 
 msgid "Translation uploaded"
-msgstr "Η μετάφραση απεστάλει"
+msgstr "Μεταφορτώθηκε μετάφραση"
 
 #, fuzzy
 #| msgid "Source string added in the repository"
@@ -18841,7 +18690,7 @@ msgid "A component was locked for translation."
 msgstr "Όλα τα εξαρτήματα είναι τώρα κλειδωμένα για μεταφραστικές ενημερώσεις!"
 
 msgid "Component locked"
-msgstr "Το περιεχόμενο κλειδώθηκε"
+msgstr "Το στοιχείο κλειδώθηκε"
 
 #, fuzzy
 #| msgid "All components are now locked for translation updates!"
@@ -18849,7 +18698,7 @@ msgid "A component was unlocked for translation."
 msgstr "Όλα τα εξαρτήματα είναι τώρα κλειδωμένα για μεταφραστικές ενημερώσεις!"
 
 msgid "Component unlocked"
-msgstr "Το περιεχόμενο ξεκλειδώθηκε"
+msgstr "Ξεκλειδώθηκε στοιχείο"
 
 #, fuzzy
 #| msgid "All pending translations were committed."
@@ -19075,10 +18924,8 @@ msgstr "Αναρτήθηκε ανακοίνωση"
 msgid "Announcement posted"
 msgstr "Αναρτήθηκε ανακοίνωση"
 
-#, fuzzy
-#| msgid "Component list"
 msgid "A component alert was triggered."
-msgstr "Λίστα περιεχομένου"
+msgstr "Πυροδοτήθηκε ειδοποίηση στοιχείου."
 
 msgid "Alert triggered"
 msgstr ""
@@ -19481,7 +19328,7 @@ msgid "A workspace was created."
 msgstr "Στοιχείο δημιουργήθηκε"
 
 msgid "Workspace created"
-msgstr "Δημιουργία χώρου εργασίας"
+msgstr "Δημιουργήθηκε χώρος εργασίας"
 
 #, fuzzy
 #| msgid "Workspace setting changed"
@@ -19519,15 +19366,11 @@ msgstr "Η αλλαγή βάσης του αποθετηρίου απέτυχε"
 msgid "Remote repository update failed"
 msgstr "Η αλλαγή βάσης του αποθετηρίου απέτυχε"
 
-#, fuzzy
-#| msgid "Component list"
 msgid "A component alert was dismissed."
-msgstr "Λίστα περιεχομένου"
+msgstr "Παραβλέφθηκε μια ειδοποίηση στοιχείου."
 
-#, fuzzy
-#| msgid "dismissed"
 msgid "Alert dismissed"
-msgstr "παραβλέφθηκε"
+msgstr "Παραβλέφθηκε ειδοποίηση"
 
 #, fuzzy
 #| msgid "Component list"
@@ -19535,7 +19378,7 @@ msgid "A component alert was reopened after its context changed."
 msgstr "Λίστα περιεχομένου"
 
 msgid "Alert reopened"
-msgstr ""
+msgstr "Ξανάνοιξε ειδοποίηση"
 
 msgid "Commit pending changes"
 msgstr "Υποβολή εκκρεμών αλλαγών"
@@ -20590,19 +20433,14 @@ msgstr ""
 msgid "XML declaration encoding case"
 msgstr ""
 
-#, fuzzy
-#| msgid "Use global default"
 msgid "Format default"
-msgstr "Χρήση καθολικής προεπιλογής"
+msgstr "Προεπιλογή μορφής"
 
 msgid "Uppercase"
-msgstr ""
+msgstr "Κεφαλαία"
 
-#, fuzzy
-#| msgctxt "Access-control role"
-#| msgid "Power user"
 msgid "Lowercase"
-msgstr "Προχωρημένος χρήστης"
+msgstr "Πεζά"
 
 msgid ""
 "Controls encoding names in the XML declaration, for example \"UTF-8\" or "
@@ -21059,7 +20897,7 @@ msgid "Other translation components"
 msgstr "Άλλα στοιχεία μετάφρασης"
 
 msgid "Machine translation"
-msgstr "Μεταφραστική μηχανή"
+msgstr "Μηχανική μετάφραση"
 
 msgid "Score threshold"
 msgstr "Κατώφλι βαθμολογίας"
@@ -21309,10 +21147,9 @@ msgstr "Επιλέξτε μια υπάρχουσα διαμόρφωση στοι
 msgid "Too many branch requests. Please try again later."
 msgstr "Πάρα πολλές αιτήσεις αναζήτησης, δοκιμάστε ξανά αργότερα."
 
-#, fuzzy
-#| msgid "Could not open a ticket, please try again later."
 msgid "Could not load repository branches. Please try again."
-msgstr "Δεν ήταν δυνατό το άνοιγμα ενός αιτήματος, δοκιμάστε ξανά αργότερα."
+msgstr ""
+"Δεν ήταν δυνατή η φόρτωση παρακλαδιών αποθετηρίου. Δοκιμάστε ξανά αργότερα."
 
 #, fuzzy
 #| msgid "You do not have permission to accept suggestions."
@@ -22169,7 +22006,7 @@ msgid "Source needs review"
 msgstr "Η πηγή χρειάζεται αναθεώρηση"
 
 msgid "Merge"
-msgstr "Ένωση"
+msgstr "Συγχώνευση"
 
 msgid "Rebase"
 msgstr "Αλλαγή βάσης"
@@ -22448,7 +22285,7 @@ msgstr ""
 "εξωτερικά, πιθανόν να θέλετε να το διατηρήσετε απενεργοποιημένο."
 
 msgid "Merge style"
-msgstr "Ένωση στυλ"
+msgstr "Συγχώνευση στυλ"
 
 msgid ""
 "Define whether Weblate should merge the upstream repository or rebase "
@@ -22989,7 +22826,7 @@ msgid "File path is in a restricted location in the repository."
 msgstr "Αρχείο στην αρχική του μορφή όπως μεταφράστηκε στο αποθετήριο"
 
 msgid "Component list name"
-msgstr "Όνομα λίστας περιεχομένου"
+msgstr "Όνομα λίστας στοιχείων"
 
 msgid "Show on dashboard"
 msgstr "Εμφάνιση στον πίνακα εργαλείων"
@@ -23007,13 +22844,13 @@ msgid "Regular expression which is used to match project slug."
 msgstr "Κανονική έκφραση που χρησιμοποιείται για ταίριασμα έργου."
 
 msgid "Component regular expression"
-msgstr "Κανονική έκφραση περιεχομένου"
+msgstr "Κανονική έκφραση στοιχείου"
 
 msgid "Regular expression which is used to match component slug."
 msgstr "Κανονική έκφραση που χρησιμοποιείται για ταίριασμα περιεχομένου."
 
 msgid "Component list to assign"
-msgstr "Λίστα περιεχομένου για συσχέτιση"
+msgstr "Λίστα στοιχείων για συσχέτιση"
 
 msgid "Label description"
 msgstr "Περιγραφή ετικέτας"
@@ -24299,22 +24136,18 @@ msgstr "Δεν ήταν δυνατή η εύρεση της αλλαγής πο�
 msgid "You do not have privilege to delete suggestions!"
 msgstr "Δεν έχετε δικαίωμα να διαγράψετε προτάσεις!"
 
-#, fuzzy
-#| msgid "You do not have permission to accept suggestions."
 msgid "You do not have permission to vote for suggestions."
-msgstr "Δεν έχετε άδεια να αποδεχτείτε προτάσεις."
+msgstr "Δεν έχετε άδεια να ψηφίσετε προτάσεις."
 
 msgid "Invalid suggestion!"
 msgstr "Μη έγκυρη πρόταση!"
 
-#, fuzzy
-#| msgid "Rejection reason"
 msgid "Rejection reason is too long!"
-msgstr "Λόγος απόρριψης"
+msgstr "Ο λόγος απόρριψης είναι πολύ μεγάλος!"
 
 #, python-format
 msgid "You have shifted from %(previous)s to %(current)s."
-msgstr ""
+msgstr "Αλλάξατε από %(previous)s σε %(current)s."
 
 msgid "Invalid search string!"
 msgstr "Μη έγκυρη αναζήτηση κειμένου!"
@@ -24353,10 +24186,8 @@ msgstr "Προστέθηκε νέο κείμενο."
 msgid "The component is busy. Please try again."
 msgstr "Αυτή η μετάφραση είναι προς το παρόν κλειδωμένη."
 
-#, fuzzy
-#| msgid "Source string added"
 msgid "Source string updated."
-msgstr "Προστέθηκε κείμενο πηγής"
+msgstr "Ενημερώθηκε κείμενο πηγής."
 
 #, python-format
 msgid "Could not remove the string: %s"
@@ -24366,7 +24197,7 @@ msgid "String was removed."
 msgstr "Η συμβολοσειρά αφαιρέθηκε."
 
 msgid "Bad Request"
-msgstr "Κακή αίτηση"
+msgstr "Εσφαλμένο Αίτημα"
 
 msgid "Access denied."
 msgstr "Η πρόσβαση δεν επιτρέπεται."
@@ -24433,7 +24264,7 @@ msgid "Too many preview requests, try again later."
 msgstr "Πάρα πολλές αιτήσεις αναζήτησης, δοκιμάστε ξανά αργότερα."
 
 msgid "Component is now locked for translation updates!"
-msgstr "Το περιεχόμενο είναι τώρα κλειδωμένο για μεταφραστικές ενημερώσεις!"
+msgstr "Το στοιχείο είναι τώρα κλειδωμένο για μεταφραστικές ενημερώσεις!"
 
 msgid "All components are now locked for translation updates!"
 msgstr "Όλα τα εξαρτήματα είναι τώρα κλειδωμένα για μεταφραστικές ενημερώσεις!"
@@ -24444,7 +24275,7 @@ msgid "Allowed components are now locked for translation updates!"
 msgstr "Όλα τα εξαρτήματα είναι τώρα κλειδωμένα για μεταφραστικές ενημερώσεις!"
 
 msgid "Component is now open for translation updates."
-msgstr "Το περιεχόμενο είναι τώρα ανοιχτό για μεταφραστικές ενημερώσεις."
+msgstr "Το στοιχείο είναι τώρα ανοιχτό για μεταφραστικές ενημερώσεις."
 
 msgid "All components are now open for translation updates."
 msgstr "Όλα τα στοιχεία είναι τώρα ανοιχτά για μεταφραστικές ενημερώσεις."
@@ -25719,10 +25550,8 @@ msgstr "Το όνομα περιέχει μη επιτρεπόμενους χα�
 msgid "Fetching VCS repository using %s is not allowed."
 msgstr ""
 
-#, fuzzy
-#| msgid "Could not parse JSON: %s"
 msgid "Could not parse URL: {}"
-msgstr "Δεν ήταν δυνατή η ανάλυση του JSON: %s"
+msgstr "Δεν ήταν δυνατή η ανάλυση του URL: {}"
 
 #, python-format
 msgid "Fetching VCS repository from %s is not allowed."
@@ -25768,15 +25597,11 @@ msgstr ""
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Το αρχείο ZIP περιέχει μη έγκυρη διαδρομή: {path}"
 
-#, fuzzy
-#| msgid "Whether component is locked for translation updates."
 msgid "ZIP file contains unsupported symbolic links."
-msgstr "Αν το περιεχόμενο είναι κλειδωμένο για μεταφραστικές ενημερώσεις."
+msgstr "Το αρχείο ZIP περιέχει μη υποστηριζόμενους συμβολικούς συνδέσμους."
 
-#, fuzzy
-#| msgid "Whether component is locked for translation updates."
 msgid "ZIP file contains unsupported special files."
-msgstr "Αν το περιεχόμενο είναι κλειδωμένο για μεταφραστικές ενημερώσεις."
+msgstr "Το αρχείο ZIP περιέχει μη υποστηριζόμενα ειδικά αρχεία."
 
 msgid "The ZIP file contains too many entries."
 msgstr "Το αρχείο ZIP περιέχει πάρα πολλές καταχωρίσεις."
@@ -26472,12 +26297,10 @@ msgid ""
 msgstr ""
 
 msgid "Merge method"
-msgstr "Μέθοδος ένωσης"
+msgstr "Μέθοδος συγχώνευσης"
 
-#, fuzzy
-#| msgid "Create an account using:"
 msgid "Create a merge commit"
-msgstr "Δημιουργείστε ένα λογαριασμό χρησιμοποιώντας:"
+msgstr "Δημιουργία υποβολής συγχώνευσης"
 
 msgid "Squash and merge"
 msgstr ""
