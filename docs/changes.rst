@@ -162,6 +162,7 @@ Weblate 2026.12.1
 
 .. rubric:: Bug fixes
 
+* Kept valid :ref:`LLM translation suggestions <llm-translation-context>` when other strings in the same batch fail validation.
 * Prevented duplicate :ref:`notifications` from one-time subscriptions in a batch.
 * Cleared repository divergence alerts when switching a component to :ref:`local files <vcs-local>`.
 * Fixed a :ref:`Weblate upgrade <generic-upgrade-instructions>` failure caused by a missing slug constraint after upgrading from PostgreSQL 14 or earlier.

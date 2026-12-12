@@ -725,9 +725,11 @@ class AutoTranslate(BaseAutoTranslate):
                 if (
                     unit.state == STATE_READONLY
                     or unit.edit_content_hash != self.mt_source_hashes[unit.pk]
+                    or translation.get("incomplete")
                 ):
                     # A provider response must still belong to the source the
-                    # translator will see after this operation commits.
+                    # translator will see after this operation commits, and all
+                    # non-empty plural forms need a translation before writing.
                     continue
                 # Use first existing origin for user
                 # (there can be blanks for missing plurals)
