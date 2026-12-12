@@ -19,7 +19,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-11-13 10:38+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -113,6 +113,11 @@ msgstr ""
 #| msgid "The entered token is not valid."
 msgid "The user data file is too large."
 msgstr "Den angitte token er ikke gyldig."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "ZIP-fil inneholdende oversettelser"
 
 #, fuzzy, python-format
 #| msgid "The translation is not valid XML"
@@ -253,7 +258,9 @@ msgstr "Passordet er endret."
 msgid "User to add"
 msgstr "Bruker å legge til"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Skriv inn eksisterende Weblate-kontonavn eller e-postadresse."
 
 msgid "Current password"
@@ -2978,6 +2985,12 @@ msgstr "Udefinert variabel: «%s»"
 msgid "Text expansion"
 msgstr "Tekstretning"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
+
 msgid "The source and target have to be different languages."
 msgstr "Kilde og mål må være forskjellige språk."
 
@@ -4644,6 +4657,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Skriv inn eksisterende Weblate-kontonavn eller e-postadresse."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Foreslå brukernavn for brukeren. Kan endes senere."
 
@@ -4796,6 +4812,11 @@ msgstr "Legg til strengen i kildespråket istedenfor."
 #| msgid "Unsupported component configuration"
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Ustøttet komponentoppsett"
+
+#, fuzzy
+#| msgid "Add as approved translation"
+msgid "Only reviewers can change approved strings."
+msgstr "Legg til som godkjent oversettelse"
 
 #, fuzzy
 #| msgid "Unsupported component configuration"
@@ -6232,6 +6253,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6607,6 +6631,11 @@ msgid "The reStructuredText is too long to check."
 msgstr "Kildestrengen trenger å gjennomgås."
 
 #, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Kildestrengen trenger å gjennomgås."
+
+#, fuzzy
 #| msgid "reStructuredText"
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText"
@@ -6786,6 +6815,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Kildestrengen kan ikke redigeres."
 
 msgid "Font style"
 msgstr "Skriftstil"
@@ -7131,6 +7165,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "JSON-fil"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ZIP-fil inneholdende oversettelser"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON-fil"
@@ -7287,6 +7329,14 @@ msgstr ""
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict-fil"
+
+#, fuzzy
+#| msgid "Automatic component list assignment"
+msgid "The value is too complex or nested too deeply"
+msgstr "Automatisk komponentlistetildeling"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -11278,6 +11328,11 @@ msgstr ""
 #| msgid "Resolve comment"
 msgid "Response content"
 msgstr "Løs kommentar"
+
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "Alle komponenter er nå låst for oversettelsesoppdateringer!"
 
 #, fuzzy
 #| msgid "Requested by:"
@@ -15303,6 +15358,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translation files as ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16806,6 +16865,14 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Feilende kontroller:"
 
+#, fuzzy
+#| msgid ""
+#| "Contribution to this translation requires you to agree with a contributor "
+#| "agreement."
+msgid "Some suggestion checks could not be completed."
+msgstr ""
+"Bidrag til denne oversettelsen krever at du samtykker til bidragsyteravtalen."
+
 msgid "Accept"
 msgstr "Aksepter"
 
@@ -17482,6 +17549,19 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate kunne ikke flette oppstrømsendringer under oppdatering av "
 "kodelageret."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Rydd opp i oversettelsesfiler"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Utforsk %(count)s prosjekt"
+msgstr[1] "Utforsk alle %(count)s prosjekter"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -20695,6 +20775,11 @@ msgstr ""
 "Oversetter strenger automatisk ved hjelp av maskinoversettelse eller andre "
 "komponenter."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "ZIP-fil inneholdende oversettelser"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20985,6 +21070,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -22622,6 +22714,10 @@ msgstr "Del i prosjekter"
 msgid "A saved search with this name already exists."
 msgstr "En bruker med det brukernavnet finnes allerede."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage users"
 msgid "Limit languages for %(team)s"
@@ -23693,6 +23789,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr "Ugyldig lenke til et Weblate-prosjekt. Kan ikke lenke til seg selv!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -23771,6 +23872,11 @@ msgstr "Bruk av .pot-fil som basefil støttes ikke."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Kunne ikke tolke oversettelsesbasefil: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Kunne ikke legge til ny oversettelsesfil."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -24976,6 +25082,11 @@ msgstr "Du kan endre dette senere, som med enhver annen streng i kildespråket."
 msgid "Update source strings upload is not supported with this format."
 msgstr "Redigeringsmal er ikke støttet med dette filformatet."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Filmasken inneholder ikke * som en plassholder for språk!"
 
@@ -25613,6 +25724,14 @@ msgstr "Språket for prosjektet ble fjernet."
 msgid "A language in the category was removed."
 msgstr "Språket for prosjektet ble fjernet."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Rediger komponentinnstillinger"
+
 #, fuzzy, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -25779,6 +25898,12 @@ msgstr "Du har ikke rettigheter til å endre tilgangskontroll for prosjektet."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -26785,6 +26910,11 @@ msgstr "Posisjon og prioritet"
 msgid "Customer care is currently unavailable."
 msgstr "Tjenesten er for øyeblikket ikke tilgjengelig."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing translations"
 msgid "ZIP file contains invalid path: {path}"
@@ -27591,6 +27721,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Ikke tilgjengelig"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 msgid "Could not read stored host keys."
 msgstr "Klarte ikke lese lagrede vertsnøkler."
 
@@ -27609,6 +27742,11 @@ msgid ""
 msgstr ""
 "Lagt til vertsnøkkel for %(host)s med fingeravtrykk %(fingerprint)s "
 "(%(keytype)s). Kontroller at det er korrekt."
+
+#, fuzzy
+#| msgid "Could not create project directory: %s"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Kunne ikke lage prosjektmappe: %s"
 
 #, fuzzy, python-format
 #| msgid "Failed to remove the string: %s"
@@ -28405,6 +28543,11 @@ msgid "Workspace created."
 msgstr "Komponent låst"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Workspace name"
+msgstr "Visningsnavn"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Weblate-nøkler"
@@ -28420,14 +28563,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Betegnelsen stemmer ikke overens med det merket for sletting!"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Name workspace automatically"
+msgstr "Visningsnavn"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Created component"
 msgid "Inherited component defaults"
 msgstr "Begrenset komponent"
-
-#, fuzzy
-#| msgid "Display name"
-msgid "Workspace name"
-msgstr "Visningsnavn"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

@@ -23,7 +23,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 17:37+0000\n"
 "Last-Translator: Ulrik <ulrik@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Danish <https://hosted.weblate.org/projects/weblate/"
@@ -106,6 +106,11 @@ msgstr "Importér valg af identitet til commits"
 
 msgid "The user data file is too large."
 msgstr "Filen med brugerdata er for stor."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Den uploadede fil indeholder for mange indstillinger."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -237,7 +242,9 @@ msgstr "Din adgangskode er blevet ændret."
 msgid "User to add"
 msgstr "Bruger at tilføje"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Indtast et eksisterende Weblate-kontonavn eller email-adresse."
 
 msgid "Current password"
@@ -2687,6 +2694,16 @@ msgstr "Tekst, der tilføjes sidst"
 msgid "Text expansion"
 msgstr "Tekstudvidelse"
 
+#, fuzzy
+#| msgid "Format must be a string of at most 128 characters."
+msgid "Ensure this value has at most 100 characters."
+msgstr "Formatet skal være en streng på højst 128 tegn."
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Vægtværdien skal være mellem 0 og 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Kilden og målet skal være forskellige sprog."
 
@@ -4145,6 +4162,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "Interne noter om blokeringen. Brugeren kan ikke se dem."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Indtast et eksisterende Weblate-kontonavn eller email-adresse."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Foreslå brugernavn til brugeren. Det kan ændres senere."
 
@@ -4263,6 +4283,11 @@ msgstr "Føj strengen til kildesproget i stedet."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Tilføjelse af strenge er deaktiveret i komponentkonfigurationen."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Medtag kun godkendte oversættelser"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Redigering af kildestrenge er slået fra i komponentens indstillinger."
@@ -5496,6 +5521,9 @@ msgstr "Fluent-værdien kunne ikke kontrolleres, fordi den er for kompleks."
 msgid "the value is too complex or nested too deeply"
 msgstr "værdien er for kompleks eller indlejret for dybt"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr "Kontrollen af formatet overskred tidsgrænsen."
 
@@ -5776,6 +5804,11 @@ msgstr "Følgende reStructuredText-markup er ekstra: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "reStructuredText-teksten er for lang til at blive kontrolleret."
 
+#, fuzzy
+#| msgid "The reStructuredText is too long to check."
+msgid "The reStructuredText is too complex to check."
+msgstr "reStructuredText-teksten er for lang til at blive kontrolleret."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText-syntaksfejl"
 
@@ -5926,6 +5959,11 @@ msgstr ""
 "Grænserne for tekstvisning er overskredet. Brug højst 16.000 tegn, 64 "
 "linjer, en skriftstørrelse på 256 px og en forhåndsvisning på højst 2.048 px "
 "i hver retning."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Kildestrengen kan ikke redigeres."
 
 msgid "Font style"
 msgstr "Skrifttypestil"
@@ -6231,6 +6269,14 @@ msgstr "Denne nøgle er i konflikt med en eksisterende nøgle i hierarkiet."
 msgid "JSON file"
 msgstr "JSON-fil"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ZIP-filen indeholder for mange poster."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON-fil"
@@ -6364,6 +6410,14 @@ msgstr "Haiku-catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict-fil"
+
+#, fuzzy
+#| msgid "the value is too complex or nested too deeply"
+msgid "The value is too complex or nested too deeply"
+msgstr "værdien er for kompleks eller indlejret for dybt"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -9956,6 +10010,11 @@ msgstr "HTTP-headere"
 msgid "Response content"
 msgstr "Svarindhold"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "En komponent blev låst op for oversættelse."
+
 msgid "Request payload"
 msgstr "Anmodningens indhold"
 
@@ -13464,6 +13523,10 @@ msgstr ""
 "søgefiltrene."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Download oversættelser som %(format_name)s i en ZIP-fil"
 
@@ -14714,6 +14777,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Fejlslagne tjek:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Nogle indstillinger kunne ikke importeres: %s"
+
 msgid "Accept"
 msgstr "Acceptér"
 
@@ -15422,6 +15490,19 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate kunne ikke indarbejde ændringerne fra upstream i sit lokale "
 "repositorium."
+
+#, fuzzy
+#| msgid "Conflicting translation files"
+msgid "Conflicting files"
+msgstr "Oversættelsesfiler i konflikt"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Yderligere %(count)s projekt er berørt."
+msgstr[1] "Yderligere %(count)s projekter er berørt."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18138,6 +18219,11 @@ msgstr ""
 "Automatisk oversættelse sprang nogle oversættelser over, fordi ingen andre "
 "kildekomponenter var tilgængelige."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "ZIP-filen indeholder for mange poster."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Kontrolsummen skal bestå af præcis 16 hexadecimale tegn."
 
@@ -18409,6 +18495,19 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+"%d streng blev ikke ændret, fordi den redigerede tekst ville blive for lang."
+msgstr[1] ""
+"%d strenge blev ikke ændret, fordi den redigerede tekst ville blive for lang."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "%d string was left unchanged because the edited text would be too long."
+#| msgid_plural ""
+#| "%d strings were left unchanged because the edited text would be too long."
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 "%d streng blev ikke ændret, fordi den redigerede tekst ville blive for lang."
 msgstr[1] ""
@@ -19843,6 +19942,10 @@ msgid "A saved search with this name already exists."
 msgstr "Der findes allerede en gemt søgning med dette navn."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Begræns sprog for %(team)s"
 
@@ -20820,6 +20923,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Ugyldigt link til et Weblate-projekt; kan ikke knytte det til sig selv!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 msgid "Repository path for this component is not valid."
 msgstr "Komponentens sti i repositoriet er ugyldig."
 
@@ -20886,6 +20994,11 @@ msgstr "Brug af en .pot-fil som basisfil understøttes ikke."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Kunne ikke analysere oversættelsesbasisfilen: %s"
+
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Kunne ikke finde strengen i oversættelsesfilen."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -21884,6 +21997,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "Dette format understøtter ikke opdatering af kildestrenge ved upload."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Filmaske indeholder ikke * som sprogpladsholder!"
 
@@ -22384,6 +22502,14 @@ msgstr "Et sprog i projektet blev fjernet."
 msgid "A language in the category was removed."
 msgstr "Et sprog i kategorien blev fjernet."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Redigere komponentindstillinger"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22516,6 +22642,12 @@ msgid ""
 msgstr ""
 "Post %(index)d i ADMINS er ikke en gyldig SMTP-modtager. Angiv email-"
 "adressen alene, eller sæt anførselstegn om visningsnavnet."
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg afsluttede med advarsler uden at give yderligere oplysninger."
@@ -23444,6 +23576,11 @@ msgstr "Komponent og prioritet"
 msgid "Customer care is currently unavailable."
 msgstr "Kundeservice er ikke tilgængelig i øjeblikket."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP-filen indeholder en ugyldig sti: {path}"
@@ -24186,6 +24323,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Der er ingen validerede SSH-adresser tilgængelige."
 
+#, fuzzy
+#| msgid "Git export backend timed out."
+msgid "SSH host key scan timed out."
+msgstr "Tidsfristen for Git-eksporttjenesten blev overskredet."
+
 msgid "Could not read stored host keys."
 msgstr "Kunne ikke læse de gemte værtsnøgler."
 
@@ -24201,6 +24343,11 @@ msgid ""
 msgstr ""
 "Fjernede værtsnøglen for %(host)s med fingeraftrykket %(fingerprint)s "
 "(%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Kunne ikke bestemme den faktiske SSH-destination."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -24875,6 +25022,9 @@ msgstr "API-tokenet til hele webstedet er blevet fjernet."
 msgid "Workspace created."
 msgstr "Arbejdsområdet er oprettet."
 
+msgid "Workspace name"
+msgstr "Arbejdsområdets navn"
+
 msgid "Weblate workspaces"
 msgstr "Weblate-arbejdsområder"
 
@@ -24884,11 +25034,21 @@ msgstr "Indtast arbejdsområdets navn for at bekræfte, at det skal fjernes."
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Navnet stemmer ikke med det arbejdsområde, der skal fjernes!"
 
+#, fuzzy
+#| msgid "CSV format (detected automatically)"
+msgid "Name workspace automatically"
+msgstr "CSV-format (registreres automatisk)"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Nedarvede standardindstillinger for komponenter"
-
-msgid "Workspace name"
-msgstr "Arbejdsområdets navn"
 
 msgid "Translation propagation scope"
 msgstr "Område for overførsel af oversættelser"

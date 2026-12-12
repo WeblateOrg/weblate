@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:43+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -97,6 +97,11 @@ msgstr "Import Identit"
 
 msgid "The user data file is too large."
 msgstr "Kartela e të dhënave të përdoruesit është shumë e madhe."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Kartela e ngarkuar përmban shumë rregullime."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -228,7 +233,9 @@ msgstr "Fjalëkalimi juaj është ndryshuar."
 msgid "User to add"
 msgstr "Përdorues për t’u shtuar"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 "Ju lutemi, shtypni një emër ose adresë email llogarie ekzistuese Weblate."
 
@@ -2664,6 +2671,14 @@ msgstr "U shtua tekst statik në fund"
 msgid "Text expansion"
 msgstr "Zgjerim i Udhëheqjes"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Vlera e peshës duhet të jetë mes 0 dhe 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Burimi dhe synimi duhet të jenë në gjuhë të ndryshme."
 
@@ -4111,6 +4126,10 @@ msgstr ""
 "Shënime të brendshme lidhur me bllokimin e përdoruesit, që s’janë të dukshme "
 "për përdoruesin."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+"Ju lutemi, shtypni një emër ose adresë email llogarie ekzistuese Weblate."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Sugjero emër përdoruesi për përdoruesin. Mund të ndryshohet më vonë."
 
@@ -4221,6 +4240,11 @@ msgstr "Në vend të kësaj shtoje vargun te gjuha burim."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Shtimi i vargjeve është i çaktivizuar te formësimi i përbërësit."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Përfshi vetëm përkthime të miratuar"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Shtimi i vargjeve është i çaktivizuar te formësimi i përbërësit."
@@ -5456,6 +5480,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5742,6 +5769,11 @@ msgstr "Ka një element markup-i reStructuredText ekstra: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "U mohua: Mesazh tekst shumë i gjatë."
 
+#, fuzzy
+#| msgid "The text is too long to preview."
+msgid "The reStructuredText is too complex to check."
+msgstr "U mohua: Mesazh tekst shumë i gjatë."
+
 msgid "reStructuredText syntax error"
 msgstr "Gabim sintakse reStructuredText"
 
@@ -5885,6 +5917,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Vargu burim s’mund të përpunohet."
 
 msgid "Font style"
 msgstr "Stil shkronjash"
@@ -6199,6 +6236,14 @@ msgstr "Ky tast përplaset me një tast ekzistues hierarkik."
 msgid "JSON file"
 msgstr "Kartelë JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Kartela ZIP përmban shumë zëra."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Kartelë WebExtension JSON"
@@ -6332,6 +6377,14 @@ msgstr ""
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Kartelë Stringsdict"
+
+#, fuzzy
+#| msgid "Automation context is too large."
+msgid "The value is too complex or nested too deeply"
+msgstr "Kartela e përzgjedhur është shumë e madhe"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -9856,6 +9909,11 @@ msgstr "Krye HTTP"
 msgid "Response content"
 msgstr "Lëndë përgjigjeje"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Një përbërës u shkyç për përkthim."
+
 msgid "Request payload"
 msgstr "Formati i kërkuar për ngarkesën nuk mbulohet."
 
@@ -13298,6 +13356,10 @@ msgid ""
 msgstr ""
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Shkarkojini përkthimet si %(format_name)s në një kartelë ZIP"
 
@@ -14560,6 +14622,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Kontrolle me dështim:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "S’u importuan dot disa rregullime: %s"
+
 msgid "Accept"
 msgstr "Pranojeni"
 
@@ -15194,6 +15261,19 @@ msgstr "Gjedhe për përkthime të reja"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate-i s’përzjeu dot ndryshime nga upstream-i, teksa përditësohej depoja."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Spastro kartela përkthimi"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s projekt tjetër i prekur."
+msgstr[1] "%(count)s projekte të tjerë të prekur."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -17864,6 +17944,11 @@ msgstr ""
 "Përkthimi i automatizuar anashkaloi disa përkthime, ngaqë s’pati përbërës të "
 "tjerë burim."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "Kartela ZIP përmban shumë zëra."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -18100,6 +18185,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -19478,6 +19570,10 @@ msgid "A saved search with this name already exists."
 msgstr "Ka tashmë një luajlistë me atë emër"
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Kufizo gjuhë për %(team)s"
 
@@ -20464,6 +20560,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr "Lidhje e pavlefshme te një projekt Weblate, s’mund të lidhet vetvetja!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -20533,6 +20634,11 @@ msgstr "Nuk mbulohet përdorimi i një kartele .pot si kartelë bazë."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "S’u përtyp dot kartela bazë e përkthimit: %s"
+
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "S’u gjet dot vargu te kartela e përkthimeve."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -21555,6 +21661,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "Ngarkimi për përditësim vargjesh burim s’mbulohet me këtë format."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "File mask-a s’përmban * si vendmbajtëse gjuhe!"
 
@@ -22059,6 +22170,14 @@ msgstr "Te projekti u hoq një gjuhë."
 msgid "A language in the category was removed."
 msgstr "Te kategoria u hoq një gjuhë."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Të përpunojë rregullime përbërësi"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22187,6 +22306,12 @@ msgstr "S’keni leje të shtoni projekte te hapësira e synuar e punës."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -23139,6 +23264,11 @@ msgstr "Përbërës dhe përparësi"
 msgid "Customer care is currently unavailable."
 msgstr "Na ndjeni, Assist-i është aktualisht i pakapshëm."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Kartela ZIP përmban një shteg të pavlefshëm: {path}"
@@ -23819,6 +23949,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "S’ka adresa SSH të vlerësuara."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Eksportimi git dështoi."
+
 msgid "Could not read stored host keys."
 msgstr "S’u lexuan dot kyçe të depozituar strehe."
 
@@ -23834,6 +23969,11 @@ msgid ""
 msgstr ""
 "U hoq kyç strehe për %(host)s me shenja gishtash %(fingerprint)s "
 "(%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "S’u përcaktua dot drejtori burim Sphinx."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -24479,6 +24619,9 @@ msgstr "Burimi u hoq."
 msgid "Workspace created."
 msgstr "U krijua hapësirë pune."
 
+msgid "Workspace name"
+msgstr "Emër hapësire pune"
+
 msgid "Weblate workspaces"
 msgstr "Hapësira pune Weblate"
 
@@ -24488,11 +24631,21 @@ msgstr "Ju lutemi, që ta ripohoni, shtypni identifikuesin e kategorisë."
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Identifikuesi nuk përputhet me atë me shenjë për fshirje!"
 
+#, fuzzy
+#| msgid "CSV format (detected automatically)"
+msgid "Name workspace automatically"
+msgstr "Format CSV (pikasur në mënyrë të automatizuar)"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Parazgjedhje të trashëguara projekti"
-
-msgid "Workspace name"
-msgstr "Emër hapësire pune"
 
 msgid "Translation propagation scope"
 msgstr "Fushëveprim përhapjeje përkthimesh"

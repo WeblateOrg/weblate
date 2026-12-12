@@ -16,10 +16,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-09 14:44+0000\n"
-"Last-Translator: GitHub webhook <noreply-webhook-github-"
-"integration@weblate.org>\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"PO-Revision-Date: 2026-12-10 19:52+0000\n"
+"Last-Translator: Любомир Василев "
+"<lyubomirv@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Bulgarian <https://hosted.weblate.org/projects/weblate/"
 "application/bg/>\n"
 "Language: bg\n"
@@ -99,6 +99,11 @@ msgstr "Внасяне на изборите за самоличност при 
 
 msgid "The user data file is too large."
 msgstr "Файлът с потребителски данни е твърде голям."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Каченият файл съдържа твърде много настройки."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -229,7 +234,9 @@ msgstr "Вашата парола е променена."
 msgid "User to add"
 msgstr "Потребител, който да бъде добавен"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 "Въведете име или адрес на електронна поща на съществуващ акаунт в Weblate."
 
@@ -2724,6 +2731,16 @@ msgstr "Наставка – текст"
 msgid "Text expansion"
 msgstr "Разширяване на текста"
 
+#, fuzzy
+#| msgid "Format must be a string of at most 128 characters."
+msgid "Ensure this value has at most 100 characters."
+msgstr "Форматът трябва да бъде низ с дължина до 128 знака."
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Стойността за теглото трябва да е между 0 и 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Изходният и целевият език трябва да бъдат различни езици."
 
@@ -4215,6 +4232,10 @@ msgid ""
 msgstr ""
 "Вътрешни бележки относно блокирането на потребителя. Те не са видими за него."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+"Въведете име или адрес на електронна поща на съществуващ акаунт в Weblate."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 "Предложете потребителско име за потребителя. То може да бъде променено по-"
@@ -4336,6 +4357,11 @@ msgstr "Вместо това добавете низа към изходния 
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Добавянето на низове е изключено в настройките на компонента."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Включване само на одобрените преводи"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
@@ -4871,14 +4897,10 @@ msgstr "Външно управляваните платежни планове 
 msgid "Cannot merge such a billing."
 msgstr "Такова таксуване не може да бъде обединено."
 
-#, fuzzy
-#| msgid "Minor"
 msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr "Незначително"
 
-#, fuzzy
-#| msgid "Major"
 msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr "Значително"
@@ -5591,6 +5613,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr "стойността е твърде сложна или е вложена твърде дълбоко"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr "Съпоставянето на формати превиши времевото ограничение."
 
@@ -5874,6 +5899,11 @@ msgstr "Следните елементи на reStructuredText са излиш�
 msgid "The reStructuredText is too long to check."
 msgstr "Този reStructuredText е твърде дълъг за проверка."
 
+#, fuzzy
+#| msgid "The reStructuredText is too long to check."
+msgid "The reStructuredText is too complex to check."
+msgstr "Този reStructuredText е твърде дълъг за проверка."
+
 msgid "reStructuredText syntax error"
 msgstr "Синтактична грешка на reStructuredText"
 
@@ -6023,6 +6053,11 @@ msgstr ""
 "Превишени са ограниченията за изчертаване на шрифтове: използвайте не повече "
 "от 16 000 знака, 64 реда, 256-пикселови шрифтове и размер за предварителен "
 "преглед до 2 048 пиксела."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Изходният низ не може да бъде редактиран."
 
 msgid "Font style"
 msgstr "Стил на шрифта"
@@ -6338,6 +6373,14 @@ msgstr "Този ключ е в конфликт с вече съществув�
 msgid "JSON file"
 msgstr "Файл JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Файлът ZIP съдържа твърде много записи."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Файл JSON – WebExtension"
@@ -6476,6 +6519,14 @@ msgstr "Файл Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Файл Stringsdict"
+
+#, fuzzy
+#| msgid "the value is too complex or nested too deeply"
+msgid "The value is too complex or nested too deeply"
+msgstr "стойността е твърде сложна или е вложена твърде дълбоко"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10139,6 +10190,11 @@ msgstr "HTTP заглавки"
 msgid "Response content"
 msgstr "Съдържание на отговора"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Компонент беше отключен за преводи."
+
 msgid "Request payload"
 msgstr "Данни на заявката"
 
@@ -13672,6 +13728,10 @@ msgstr ""
 "всички, които го превеждат."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Сваляне на преводите като %(format_name)s в архивиран файл ZIP"
 
@@ -14941,6 +15001,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Неуспешни проверки:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Някои настройки не могат да бъдат внесени: %s"
+
 msgid "Accept"
 msgstr "Приемане"
 
@@ -15665,6 +15730,19 @@ msgstr "Шаблон за новите преводи"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate не може да интегрира отдалечените промени в локалното си хранилище."
+
+#, fuzzy
+#| msgid "Conflicting translation files"
+msgid "Conflicting files"
+msgstr "Конфликт в преводните файлове"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Още %(count)s засегнат проект."
+msgstr[1] "Още %(count)s засегнати проекта."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18414,6 +18492,11 @@ msgstr ""
 "Автоматичният превод пропусна някои преводи, тъй като не бяха налични други "
 "изходни компоненти."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "Файлът ZIP съдържа твърде много записи."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 "Контролната сума трябва да бъде число с точно 16 шестнадесетични цифри."
@@ -18687,6 +18770,21 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+"%d низ остана непроменен, тъй като редактираният текст щеше да бъде твърде "
+"дълъг."
+msgstr[1] ""
+"%d низа останаха непроменени, тъй като редактираните текстове щяха да бъдат "
+"твърде дълги."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "%d string was left unchanged because the edited text would be too long."
+#| msgid_plural ""
+#| "%d strings were left unchanged because the edited text would be too long."
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 "%d низ остана непроменен, тъй като редактираният текст щеше да бъде твърде "
 "дълъг."
@@ -20147,6 +20245,10 @@ msgid "A saved search with this name already exists."
 msgstr "Вече съществува запазено търсене с това име."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Ограничаване на езиците за %(team)s"
 
@@ -21157,6 +21259,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Грешна връзка към проект в Weblate. Не може да се създаде връзка към себе си!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 msgid "Repository path for this component is not valid."
 msgstr "Пътят в хранилището за този компонент не е правилен."
 
@@ -21225,6 +21332,11 @@ msgstr "Използването на файлове с формат „.pot“ 
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Неуспешен анализ на базовия файл за превод: %s"
+
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Низът не може да бъде намерен във файла за превод."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22260,6 +22372,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "Качването на обновени изходни низове не се поддържа с този формат."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
 "Файловата маска не съдържа знака * като показател на мястото за заместване "
@@ -22773,6 +22890,14 @@ msgstr "От проекта е премахнат език."
 msgid "A language in the category was removed."
 msgstr "От категорията е премахнат език."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Редактиране на настройките на компонента"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22902,6 +23027,12 @@ msgid ""
 msgstr ""
 "Записът ADMINS %(index)d не е правилен получател за SMTP. Използвайте "
 "обикновен адрес на е-поща или екранното име поставено в кавички."
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg завърши с предупредителни съобщения и без никакъв изход."
@@ -23849,6 +23980,11 @@ msgstr "Компонент и приоритет"
 msgid "Customer care is currently unavailable."
 msgstr "Поддръжката за клиенти е недостъпна в момента."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Файлът ZIP съдържа грешен път: {path}"
@@ -24600,6 +24736,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Няма налични потвърдени адреси за връзка чрез SSH."
 
+#, fuzzy
+#| msgid "Git export backend timed out."
+msgid "SSH host key scan timed out."
+msgstr "Времето за изчакване на сървъра за изнасяне от Git изтече."
+
 msgid "Could not read stored host keys."
 msgstr "Не могат да бъдат прочетени съхранените сървърни ключове."
 
@@ -24614,6 +24755,11 @@ msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
 "Премахнат е ключ на хост %(host)s с отпечатък %(fingerprint)s (%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Не може да се определи реалната цел на връзката чрез SSH."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -25313,6 +25459,9 @@ msgstr "Идентификаторът за ППИ за целия уеб сай
 msgid "Workspace created."
 msgstr "Работното пространство е създадено."
 
+msgid "Workspace name"
+msgstr "Име на работното пространство"
+
 msgid "Weblate workspaces"
 msgstr "Работни пространства на Weblate"
 
@@ -25325,11 +25474,21 @@ msgstr ""
 "Името на работното пространство не съвпада с това, което е отбелязано за "
 "премахване!"
 
+#, fuzzy
+#| msgid "CSV format (detected automatically)"
+msgid "Name workspace automatically"
+msgstr "Формат на CSV (разпознава се автоматично)"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Наследени стандартни настройки на компонента"
-
-msgid "Workspace name"
-msgstr "Име на работното пространство"
 
 msgid "Translation propagation scope"
 msgstr "Обхват на разпространение на превода"

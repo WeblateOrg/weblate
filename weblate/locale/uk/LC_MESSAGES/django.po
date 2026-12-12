@@ -29,7 +29,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:42+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -39,8 +39,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=n==1 ? 3 : n%10==1 && n%100!=11 ? 0 : n%10>"
-"=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"Plural-Forms: nplurals=4; plural=n==1 ? 3 : n%10==1 && n%100!=11 ? 0 : "
+"n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgctxt "No known user"
@@ -120,6 +120,11 @@ msgstr ""
 #| msgid "Uploaded file is too big."
 msgid "The user data file is too large."
 msgstr "Завантажений файл занадто великий."
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The uploaded file contains too many saved searches."
+msgstr "У ZIP-файлі занадто багато записів."
 
 #, fuzzy, python-format
 #| msgid "The uploaded image was invalid."
@@ -260,7 +265,9 @@ msgstr "Ваш пароль змінено."
 msgid "User to add"
 msgstr "Додати користувача"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 "Будь ласка, введіть назву або адресу е-пошти наявного облікового запису "
 "Weblate."
@@ -2819,6 +2826,14 @@ msgstr "Додано статичний текст"
 msgid "Text expansion"
 msgstr "Напрямок тексту"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Значенням ваги має бути число у діапазоні від 0 до 1: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "Мови початкового повідомлення і перекладу мають бути різними."
 
@@ -4350,6 +4365,11 @@ msgid ""
 msgstr ""
 "Внутрішні нотатки щодо блокування користувача, які не видно користувачеві."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+"Будь ласка, введіть назву або адресу е-пошти наявного облікового запису "
+"Weblate."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Запропонувати ім'я користувача. Його можна буде змінити пізніше."
 
@@ -4471,6 +4491,11 @@ msgstr "Замість цього, додати рядок до початков
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Додавання рядків вимкнено у налаштуваннях складника."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Включати лише затверджені переклади"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -5843,6 +5868,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6127,6 +6155,11 @@ msgstr "Наступна розмітка reStructuredText є зайвою: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Початковий рядок потребує розгляду."
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Початковий рядок потребує розгляду."
+
 msgid "reStructuredText syntax error"
 msgstr "Синтаксична помилка reStructuredText"
 
@@ -6277,6 +6310,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Початковий рядок не можна редагувати."
 
 msgid "Font style"
 msgstr "Стиль шрифту"
@@ -6598,6 +6636,14 @@ msgstr "Цей ключ суперечить існуючому ієрархіч
 msgid "JSON file"
 msgstr "Файл JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "У ZIP-файлі занадто багато записів."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Файл JSON для WebExtension"
@@ -6734,6 +6780,14 @@ msgstr "Ключі від котів хайку"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Файл Stringsdict"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "Теґ HTML {tag} не має відповідного завершального теґу: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10591,6 +10645,11 @@ msgstr "HTTP-заголовки"
 msgid "Response content"
 msgstr "Зміст відповіді"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Складник було розблоковано для перекладу."
+
 msgid "Request payload"
 msgstr "Запит корисного навантаження"
 
@@ -14376,6 +14435,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15755,6 +15818,12 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Непройдені перевірки:"
 
+#, fuzzy
+#| msgid "String could not be propagated to %d component."
+#| msgid_plural "String could not be propagated to %d components."
+msgid "Some suggestion checks could not be completed."
+msgstr "Рядок не може бути розповсюджений на %d компонент."
+
 msgid "Accept"
 msgstr "Затвердити"
 
@@ -16427,6 +16496,21 @@ msgstr "Шаблон для нових перекладів"
 #| "Weblate could not merge upstream changes while updating the repository."
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Weblate не зумів обʼєднати зміни при оновленні репозиторію."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Очищення файлів перекладу"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "ще %(count)s задіяний проєкт."
+msgstr[1] "ще %(count)s задіяні проєкти."
+msgstr[2] "ще %(count)s задіяних проєктів."
+msgstr[3] "ще %(count)s задіяний проєкт."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -19307,6 +19391,11 @@ msgstr ""
 "Під час автоматичного перекладу деякі фрагменти не були перекладені, "
 "оскільки не було інших вихідних компонентів."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "У ZIP-файлі занадто багато записів."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Контрольна сума має складатися точно з 16 шістнадцяткових символів."
 
@@ -19564,6 +19653,15 @@ msgstr[3] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -21070,6 +21168,10 @@ msgid "A saved search with this name already exists."
 msgstr "Користувач із таким іменем вже існує."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Обмежити мови для %(team)s"
 
@@ -22140,6 +22242,11 @@ msgstr ""
 "Неправильне посилання на проєкт Weblate, неможливо створити посилання на "
 "самого себе!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -22211,6 +22318,11 @@ msgstr "Використання *.pot файлу в якості основно
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Не вдалося розібрати основний файл перекладу: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Не вдалося розібрати файли перекладу."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23363,6 +23475,11 @@ msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "Завантаження вихідних рядків оновлення не підтримується в цьому форматі."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Маска файлу не містить * як заповнювач для мови!"
 
@@ -23923,6 +24040,14 @@ msgstr "Мову проєкту було вилучено."
 msgid "A language in the category was removed."
 msgstr "Мову категорії було вилучено."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Змінити налаштування складників"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24060,6 +24185,12 @@ msgstr "У вас немає права додавати проєкти до ц�
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25058,6 +25189,11 @@ msgstr "Компонент та пріоритет"
 msgid "Customer care is currently unavailable."
 msgstr "Служба підтримки клієнтів зараз недоступна."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP-файл містить недійсний шлях: {path}"
@@ -25835,6 +25971,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Немає перевірених адрес SSH."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Не вдалося експортувати дані до Git."
+
 msgid "Could not read stored host keys."
 msgstr "Не вдалося прочитати збережені ключі хостів."
 
@@ -25849,6 +25990,11 @@ msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
 "Вилучено ключ хоста для %(host)s з відбитком %(fingerprint)s (%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Не вдалося визначити ефективне призначення SSH."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -26641,6 +26787,9 @@ msgstr "Ваше джерело вилучено."
 msgid "Workspace created."
 msgstr "Створено робочий простір."
 
+msgid "Workspace name"
+msgstr "Назва робочого простору"
+
 msgid "Weblate workspaces"
 msgstr "Робочі простори Weblate"
 
@@ -26651,11 +26800,21 @@ msgstr ""
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Назва робочого простору не відповідає назві простору для вилучення!"
 
+#, fuzzy
+#| msgid "Workspace name"
+msgid "Name workspace automatically"
+msgstr "Назва робочого простору"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Успадковані типові параметри складника"
-
-msgid "Workspace name"
-msgstr "Назва робочого простору"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

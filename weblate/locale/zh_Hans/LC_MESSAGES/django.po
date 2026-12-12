@@ -37,10 +37,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-09 14:44+0000\n"
-"Last-Translator: Automatic translation add-on <noreply-addon-"
-"autotranslate@weblate.org>\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"PO-Revision-Date: 2026-12-11 08:47+0000\n"
+"Last-Translator: Hosted Weblate user 54392 "
+"<hamburger2048@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
 "projects/weblate/application/zh_Hans/>\n"
 "Language: zh_Hans\n"
@@ -117,6 +117,9 @@ msgstr "导入提交身份选项"
 
 msgid "The user data file is too large."
 msgstr "用户数据文件太大。"
+
+msgid "The uploaded file contains too many saved searches."
+msgstr "上传的文件包含太多已保存的搜索。"
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -241,8 +244,8 @@ msgstr "您的密码已更改。"
 msgid "User to add"
 msgstr "要添加的用户"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
-msgstr "请输入一个已存在的 Weblate 用户名或电子邮件地址。"
+msgid "Please type in an existing Weblate account name."
+msgstr "请输入一个已存在的 Weblate 账户名。"
 
 msgid "Current password"
 msgstr "当前密码"
@@ -2494,6 +2497,12 @@ msgstr "后置文本"
 msgid "Text expansion"
 msgstr "文字扩展"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr "确保这个值最多有 100 个字符。"
+
+msgid "Ensure this value is between 0 and 10."
+msgstr "确保这个值在 0 到 10 之间。"
+
 msgid "The source and target have to be different languages."
 msgstr "原文和目标必须是不同的语言。"
 
@@ -3902,6 +3911,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "用户不可见的有关封禁用户的内部附注。"
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "请输入一个已存在的 Weblate 用户名或电子邮件地址。"
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "给用户提供用户名建议。用户名之后可以更改。"
 
@@ -4009,6 +4021,9 @@ msgstr "将字符串添加到源语言。"
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "部件配置中禁用了添加字符串。"
+
+msgid "Only reviewers can change approved strings."
+msgstr "仅审核者可更改已批准的字符串。"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "部件配置中禁用了编辑源字符串。"
@@ -4508,21 +4523,17 @@ msgstr "无法合并外部管理的账单。"
 msgid "Cannot merge such a billing."
 msgstr "无法合并这样的账单。"
 
-#, fuzzy
-#| msgid "Minor"
 msgctxt "AI evaluation issue severity"
 msgid "Minor"
-msgstr "次要"
+msgstr "轻微"
 
-#, fuzzy
-#| msgid "Major"
 msgctxt "AI evaluation issue severity"
 msgid "Major"
-msgstr "主要"
+msgstr "严重"
 
 msgctxt "AI evaluation issue severity"
 msgid "Critical"
-msgstr "严重"
+msgstr "重大"
 
 msgid "AI: Accuracy"
 msgstr "AI：准确性"
@@ -5184,6 +5195,9 @@ msgstr "无法检查此 Fluent 值，因为它太复杂。"
 msgid "the value is too complex or nested too deeply"
 msgstr "值太复杂或嵌套太深"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr "值包含太多空的 Fluent 模式"
+
 msgid "Format matching exceeded its time limit."
 msgstr "格式匹配超出了时间限制。"
 
@@ -5458,6 +5472,9 @@ msgstr "多出了以下 reStructuredText 标记：{}"
 msgid "The reStructuredText is too long to check."
 msgstr "reStructuredText过长，无法检查。"
 
+msgid "The reStructuredText is too complex to check."
+msgstr "reStructuredText 过于复杂无法检查。"
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText 语法错误"
 
@@ -5600,6 +5617,9 @@ msgid ""
 msgstr ""
 "超出了字体渲染限制：最多使用 16,000 个字符，64 行，256 px 字体和 2,048 px 预"
 "览维度。"
+
+msgid "The selected font cannot be rendered."
+msgstr "无法渲染所选字体。"
 
 msgid "Font style"
 msgstr "字体样式"
@@ -5895,6 +5915,12 @@ msgstr "此键和现有的层级键冲突。"
 msgid "JSON file"
 msgstr "JSON 文件"
 
+msgid "The JSON key is too deeply nested."
+msgstr "JSON 键嵌套过深。"
+
+msgid "The JSON key leaves too many empty list entries."
+msgstr "JSON 键留了太多空的列表条目。"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON 文件"
@@ -6028,6 +6054,12 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict 文件"
+
+msgid "The value is too complex or nested too deeply"
+msgstr "值太复杂或嵌套太深"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr "值包含一个空的 Fluent 模式"
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -9330,6 +9362,9 @@ msgstr "HTTP 标头"
 msgid "Response content"
 msgstr "响应的内容"
 
+msgid "Response content was truncated for display."
+msgstr "为了显示截断了响应内容。"
+
 msgid "Request payload"
 msgstr "请求的载荷"
 
@@ -12576,6 +12611,10 @@ msgid ""
 msgstr "在搜索筛选器中向所有翻译这个项目的人提供该项目的已保存的搜索。"
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr "当前自动名称：%(name)s"
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "将译文下载为 ZIP 文件内的 %(format_name)s"
 
@@ -13748,6 +13787,9 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "未通过的检查："
 
+msgid "Some suggestion checks could not be completed."
+msgstr "无法完成一些建议检查。"
+
 msgid "Accept"
 msgstr "接受"
 
@@ -14367,6 +14409,14 @@ msgstr "新语种的翻译模版"
 
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Weblate 无法将上游更改集成到其本地仓库中。"
+
+msgid "Conflicting files"
+msgstr "有冲突的文件"
+
+#, python-format
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "另外 %(count)s 个冲突的文件"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -16868,6 +16918,9 @@ msgid ""
 "components were available."
 msgstr "自动翻译跳过了一些翻译，因为没有其他原文部件可用。"
 
+msgid "The backup contains too many saved searches."
+msgstr "备份包含太多已保存的搜索。"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "校验和只能是 16 个十六进制字符。"
 
@@ -17107,6 +17160,12 @@ msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
 msgstr[0] "未更改 %d 条字符串，因为编辑过的文本会太长。"
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
+msgstr[0] "未更改 %d 条字符串，因为它们在预览后发生变化。"
 
 msgid "Invalid target state."
 msgstr "无效的目标状态。"
@@ -18429,6 +18488,10 @@ msgid "A saved search with this name already exists."
 msgstr "已存在该名称的已保存的搜索。"
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr "你在每个作用域中最多可以保存 %d 个搜索。"
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "限制 %(team)s 的语言"
 
@@ -19283,6 +19346,11 @@ msgstr "无效的 Weblate 项目链接，无法链接到已链接的仓库！"
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr "无效的 Weblate 项目链接，不能链接自身！"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr "其他部件已经关联到这个仓库。关联这个部件前更新那些链接。"
+
 msgid "Repository path for this component is not valid."
 msgstr "这个部件的仓库路径无效。"
 
@@ -19343,6 +19411,9 @@ msgstr "不支持使用 .pot 文件作为译文模版。"
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "无法解析翻译基文件：%s"
+
+msgid "Could not validate the file mask against the base file."
+msgstr "无法对照基文件验证文件掩码。"
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -20251,6 +20322,11 @@ msgstr "仅双语翻译支持原文上传，您可能需要使用替换上传。
 msgid "Update source strings upload is not supported with this format."
 msgstr "此格式不支持上传更新源字符串。"
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr "正则表达式变体只支持字面文本、非重叠的圆括号替代、可选的开头或结尾锚点。"
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "文件掩码中必须使用 * 来表示语言！"
 
@@ -20713,6 +20789,12 @@ msgstr "项目的语言已被删除。"
 msgid "A language in the category was removed."
 msgstr "删除了此类别中的一种语言。"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr "无法组织这个部件，因其设置无效。"
+
+msgid "Open component settings"
+msgstr "打开部件设置"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -20837,6 +20919,14 @@ msgid ""
 msgstr ""
 "ADMINS 条目 %(index)d 不是有效的 SMTP 收件人。使用纯电子邮件地址或引用显示名"
 "称。"
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
+"uWSGI 被配置为随 uWSGI 可执行文件一同启动 Weblate 的 Python 助手程序。将 py-"
+"executable 设为虚拟环境的 bin/python 的绝对路径并重启 uWSGI。"
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg 已完成，但有没有任何输出的警告。"
@@ -21690,6 +21780,11 @@ msgstr "部件和优先级"
 msgid "Customer care is currently unavailable."
 msgstr "客户服务当前不可用。"
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr "客服拒绝了这个电子邮件地址。请检查它或输入别的地址。"
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP 文件包含无效路径：{path}"
@@ -22345,6 +22440,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "没有经过验证的SSH地址。"
 
+msgid "SSH host key scan timed out."
+msgstr "SSH 主机密钥扫描超时。"
+
 msgid "Could not read stored host keys."
 msgstr "无法读取存储的主机密钥。"
 
@@ -22358,6 +22456,9 @@ msgstr "无法上传存储的主机密钥。"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr "删除了 %(host)s 指纹为 %(fingerprint)s 的主机密钥 (%(keytype)s)。"
+
+msgid "Could not determine the effective SSH destination in time."
+msgstr "无法及时确定有效的 SSH 目的地。"
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -22982,6 +23083,9 @@ msgstr "已删除全站 API 令牌。"
 msgid "Workspace created."
 msgstr "创建了工作区。"
 
+msgid "Workspace name"
+msgstr "工作区名"
+
 msgid "Weblate workspaces"
 msgstr "Weblate 工作区"
 
@@ -22991,11 +23095,19 @@ msgstr "请输入工作区名称确认删除。"
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "输入的工作区名称和被标记为删除的工作区名称不匹配！"
 
+msgid "Name workspace automatically"
+msgstr "自动命名工作区"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr "使用账单客户名或工作区唯一项目的名称（如果公开）。"
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr "手动模式下，留空展示工作区的 UUID。"
+
 msgid "Inherited component defaults"
 msgstr "继承的部件默认值"
-
-msgid "Workspace name"
-msgstr "工作区名"
 
 msgid "Translation propagation scope"
 msgstr "翻译传播范围"

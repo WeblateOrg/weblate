@@ -25,8 +25,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-09 17:37+0000\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"PO-Revision-Date: 2026-12-11 08:23+0000\n"
 "Last-Translator: VfBFan <vfbfan@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/weblate/"
 "application/de/>\n"
@@ -111,6 +111,9 @@ msgstr "Auswahl der Commit-Kennungen importieren"
 
 msgid "The user data file is too large."
 msgstr "Die Benutzerdatendatei ist zu groß."
+
+msgid "The uploaded file contains too many saved searches."
+msgstr "Die hochgeladene Datei enthält zu viele gespeicherte Suchanfragen."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -242,10 +245,8 @@ msgstr "Ihr Passwort wurde geändert."
 msgid "User to add"
 msgstr "Hinzuzufügender Nutzer"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
-msgstr ""
-"Bitte geben Sie ein bestehendes Weblate-Benutzerkonto oder eine E-Mail-"
-"Adresse ein."
+msgid "Please type in an existing Weblate account name."
+msgstr "Bitte geben Sie ein bestehendes Weblate-Benutzerkonto ein."
 
 msgid "Current password"
 msgstr "Aktuelles Passwort"
@@ -2788,6 +2789,12 @@ msgstr "Angehängter Text"
 msgid "Text expansion"
 msgstr "Texterweiterung"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr "Dieser Wert darf höchstens 100 Zeichen lang sein."
+
+msgid "Ensure this value is between 0 and 10."
+msgstr "Dieser Wert muss zwischen 0 und 10 liegen."
+
 msgid "The source and target have to be different languages."
 msgstr "Die Quelle und das Ziel müssen unterschiedliche Sprachen sein."
 
@@ -4299,6 +4306,11 @@ msgstr ""
 "Interne Hinweise zur Sperrung des Benutzers, die für den Benutzer nicht "
 "sichtbar sind."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+"Bitte geben Sie ein bestehendes Weblate-Benutzerkonto oder eine E-Mail-"
+"Adresse ein."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 "Benutzernamen für den Benutzer vorschlagen. Er kann später geändert werden."
@@ -4429,6 +4441,9 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr ""
 "Das Hinzufügen von Zeichenketten ist in der Komponentenkonfiguration "
 "deaktiviert."
+
+msgid "Only reviewers can change approved strings."
+msgstr "Nur Prüfer können genehmigte Zeichenketten ändern."
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
@@ -5708,6 +5723,9 @@ msgstr "Der Fluent-Wert konnte nicht überprüft werden, da er zu komplex ist."
 msgid "the value is too complex or nested too deeply"
 msgstr "der Wert ist zu komplex oder zu tief verschachtelt"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr "der Wert enthält ein leeres Fluent-Muster"
+
 msgid "Format matching exceeded its time limit."
 msgstr "Formatabgleich hat das Zeitlimit überschritten."
 
@@ -5997,6 +6015,9 @@ msgstr "Die folgende reStructuredText-Auszeichnung ist zu viel: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Der reStructuredText ist zu lang für eine Prüfung."
 
+msgid "The reStructuredText is too complex to check."
+msgstr "Der reStructuredText ist zu komplex für eine Prüfung."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText-Syntaxfehler"
 
@@ -6151,6 +6172,9 @@ msgid ""
 msgstr ""
 "Schriftrendering-Grenzen wurden überschritten: Verwenden Sie maximal 16.000 "
 "Zeichen, 64 Zeilen, Schriftgrößen von 256 px und Vorschaugrößen von 2.048 px."
+
+msgid "The selected font cannot be rendered."
+msgstr "Die ausgewählte Schriftart kann nicht gerendert werden."
 
 msgid "Font style"
 msgstr "Schriftstil"
@@ -6475,6 +6499,12 @@ msgstr ""
 msgid "JSON file"
 msgstr "JSON-Datei"
 
+msgid "The JSON key is too deeply nested."
+msgstr "Der JSON-Schlüssel ist zu tief verschachtelt."
+
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Der JSON-Schlüssel hinterlässt zu viele leere Listeneinträge."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "JSON-Datei WebExtension"
@@ -6608,6 +6638,12 @@ msgstr "Haiku Catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict-Datei"
+
+msgid "The value is too complex or nested too deeply"
+msgstr "Der Wert ist zu komplex oder zu tief verschachtelt"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr "Der Wert enthält ein leeres Fluent-Muster"
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10328,6 +10364,9 @@ msgstr "HTTP-Header"
 msgid "Response content"
 msgstr "Inhalt der Antwort"
 
+msgid "Response content was truncated for display."
+msgstr "Der Inhalt der Antwort wurde für die Anzeige gekürzt."
+
 msgid "Request payload"
 msgstr "Nutzdaten anfordern"
 
@@ -13918,6 +13957,10 @@ msgstr ""
 "den Suchfiltern verfügbar."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr "Aktueller automatischer Name: %(name)s"
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Übersetzungen als %(format_name)s in einer ZIP-Datei herunterladen"
 
@@ -15201,6 +15244,9 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Fehlgeschlagene Qualitätsprüfungen:"
 
+msgid "Some suggestion checks could not be completed."
+msgstr "Einige Vorschlagsprüfungen konnten nicht abgeschlossen werden."
+
 msgid "Accept"
 msgstr "Annehmen"
 
@@ -15941,6 +15987,15 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate konnte Upstream-Änderungen nicht in sein lokales Repository "
 "integrieren."
+
+msgid "Conflicting files"
+msgstr "Dateikonflikte"
+
+#, python-format
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s weiterer Dateikonflikt"
+msgstr[1] "%(count)s weitere Dateikonflikte"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18769,6 +18824,9 @@ msgstr ""
 "Automatische Übersetzung hat einige Übersetzungen übersprungen, weil keine "
 "anderen Ausgangskomponenten verfügbar waren."
 
+msgid "The backup contains too many saved searches."
+msgstr "Die Sicherung enthält zu viele gespeicherte Suchanfragen."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Die Prüfsumme muss genau 16 Hexadezimalzeichen lang sein."
 
@@ -19050,6 +19108,17 @@ msgstr[0] ""
 msgstr[1] ""
 "%d Zeichenketten wurden unverändert belassen, da der bearbeitete Text zu "
 "lang geworden wäre."
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
+msgstr[0] ""
+"%d Zeichenkette wurde unverändert belassen, da sie sich nach der Vorschau "
+"geändert hat."
+msgstr[1] ""
+"%d Zeichenketten wurden unverändert belassen, da sie sich nach der Vorschau "
+"geändert haben."
 
 msgid "Invalid target state."
 msgstr "Ungültiger Zielzustand."
@@ -20532,6 +20601,10 @@ msgid "A saved search with this name already exists."
 msgstr "Eine gespeicherte Suche mit diesem Namen existiert bereits."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr "Sie können in jedem Bereich höchstens %d Suchanfragen speichern."
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Sprachen begrenzen für %(team)s"
 
@@ -21573,6 +21646,13 @@ msgstr ""
 "Ungültiger Verweis zu einem Weblate-Projekt, kann nicht auf sich selbst "
 "verweisen!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+"Andere Komponenten verweisen bereits auf dieses Repository. Aktualisieren "
+"Sie diese Links, bevor Sie diese Komponente verlinken."
+
 msgid "Repository path for this component is not valid."
 msgstr "Der Repository-Pfad für diese Komponente ist ungültig."
 
@@ -21645,6 +21725,9 @@ msgstr "Die Verwendung einer .pot-Datei als Basisdatei wird nicht unterstützt."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Übersetzungsbasisdatei konnte nicht analysiert werden: %s"
+
+msgid "Could not validate the file mask against the base file."
+msgstr "Die Dateimaske konnte nicht anhand der Basisdatei validiert werden."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22718,6 +22801,13 @@ msgstr ""
 "Das Aktualisieren von Ausgangszeichenketten wird bei diesem Format nicht "
 "unterstützt."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+"Varianten regulärer Ausdrücke unterstützen nur wörtlichen Text, nicht "
+"überlappende Alternativen in Klammern sowie optionale Start- oder Endanker."
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Dateimaske enthält kein * als Sprachplatzhalter!"
 
@@ -23244,6 +23334,14 @@ msgstr "Eine Sprache im Projekt wurde entfernt."
 msgid "A language in the category was removed."
 msgstr "Eine Sprache in der Kategorie wurde entfernt."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+"Diese Komponente konnte nicht organisiert werden, da ihre Einstellungen "
+"ungültig sind."
+
+msgid "Open component settings"
+msgstr "Komponenteneinstellungen öffnen"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23376,6 +23474,16 @@ msgid ""
 msgstr ""
 "ADMINS-Eintrag %(index)d ist kein gültiger SMTP-Empfänger. Verwenden Sie "
 "eine einfache E-Mail-Adresse oder geben Sie den Anzeigenamen an."
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
+"uWSGI ist so konfiguriert, dass die Python-Helper von Weblate über die "
+"ausführbare Datei von uWSGI gestartet werden. Setzen Sie py-executable auf "
+"den absoluten Pfad zu bin/python Ihrer virtuellen Einsatzumgebung und "
+"starten Sie uWSGI neu."
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg wurde mit Warnungen ohne jegliche Ausgabe abgeschlossen."
@@ -24353,6 +24461,13 @@ msgstr "Komponente und Priorität"
 msgid "Customer care is currently unavailable."
 msgstr "Kundenbetreuung ist derzeit nicht verfügbar."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+"Kundenbetreuung hat diese E-Mail-Adresse abgelehnt. Bitte überprüfen oder "
+"eine andere Adresse eingeben."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP-Datei enthält ungültigen Pfad: {path}"
@@ -25110,6 +25225,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Es sind keine validierten SSH-Adressen verfügbar."
 
+msgid "SSH host key scan timed out."
+msgstr "Zeitüberschreitung beim Scannen des SSH-Hostschlüssels."
+
 msgid "Could not read stored host keys."
 msgstr "Die gespeicherten Hostschlüssel konnten nicht gelesen werden."
 
@@ -25125,6 +25243,9 @@ msgid ""
 msgstr ""
 "Hostschlüssel für %(host)s mit Fingerabdruck %(fingerprint)s (%(keytype)s) "
 "entfernt."
+
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Das tatsächliche SSH-Ziel konnte nicht rechtzeitig ermittelt werden."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -25832,6 +25953,9 @@ msgstr "Plattformweites API-Token wurde entfernt."
 msgid "Workspace created."
 msgstr "Arbeitsbereich erstellt."
 
+msgid "Workspace name"
+msgstr "Arbeitsbereichsname"
+
 msgid "Weblate workspaces"
 msgstr "Weblate-Arbeitsbereiche"
 
@@ -25845,11 +25969,23 @@ msgstr ""
 "Der Arbeitsbereichsname stimmt nicht mit demjenigen überein, der zum "
 "Entfernen markiert wurde!"
 
+msgid "Name workspace automatically"
+msgstr "Arbeitsbereich automatisch benennen"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+"Verwenden Sie Namen des Rechnungskunden oder des einzigen Projekts im "
+"Arbeitsbereich, sofern dieser öffentlich ist."
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+"Lassen Sie im manuellen Modus das Feld leer, um die UUID des Arbeitsbereichs "
+"anzuzeigen."
+
 msgid "Inherited component defaults"
 msgstr "Vererbte Komponenten-Standardwerte"
-
-msgid "Workspace name"
-msgstr "Arbeitsbereichsname"
 
 msgid "Translation propagation scope"
 msgstr "Umfang der Übersetzungsweitergabe"

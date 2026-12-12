@@ -24,7 +24,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:44+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -110,6 +110,11 @@ msgstr "커밋 신원 선택 불러오기"
 #| msgid "Uploaded file is too big."
 msgid "The user data file is too large."
 msgstr "업로드된 파일이 너무 큽니다."
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The uploaded file contains too many saved searches."
+msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
 
 #, fuzzy, python-format
 #| msgid "The uploaded image was invalid."
@@ -241,7 +246,9 @@ msgstr "비밀번호가 변경되었습니다."
 msgid "User to add"
 msgstr "추가할 사용자"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "기존 Weblate 계정 이름 또는 이메일 주소를 입력하세요."
 
 msgid "Current password"
@@ -2681,6 +2688,14 @@ msgstr "뒤에 추가되는 고정 텍스트"
 msgid "Text expansion"
 msgstr "텍스트 방향"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "가중치 값은 0과 1 사이여야 합니다: %s"
+
 msgid "The source and target have to be different languages."
 msgstr "원문과 대상은 다른 언어여야 합니다."
 
@@ -4187,6 +4202,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "사용자 차단에 대한 내부 메모로, 당사자에게는 보이지 않습니다."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "기존 Weblate 계정 이름 또는 이메일 주소를 입력하세요."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "사용자의 사용자 이름을 제안하세요. 나중에 변경할 수 있습니다."
 
@@ -4311,6 +4329,11 @@ msgstr "대신 원문 언어에 문자열을 추가하세요."
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "구성요소 설정에서 문자열 추가가 비활성화되어 있습니다."
+
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "승인된 번역만 포함"
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -5622,6 +5645,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5903,6 +5929,11 @@ msgstr "다음 reStructuredText 마크업이 불필요하게 추가되었습니�
 msgid "The reStructuredText is too long to check."
 msgstr "원문 문자열을 검토해야 합니다."
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "원문 문자열을 검토해야 합니다."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText 구문 오류"
 
@@ -6061,6 +6092,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "원문 문자열을 편집할 수 없습니다."
 
 msgid "Font style"
 msgstr "글꼴 스타일"
@@ -6382,6 +6418,14 @@ msgstr "이 키는 기존의 계층형 키와 충돌합니다."
 msgid "JSON file"
 msgstr "JSON 파일"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON 파일"
@@ -6515,6 +6559,14 @@ msgstr "Haiku catkeys"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "Stringsdict 파일"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "HTML {tag} 태그에 일치하는 종료 태그 {end}가 없습니다."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10099,6 +10151,11 @@ msgstr "HTTP 헤더"
 
 msgid "Response content"
 msgstr "응답 내용"
+
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "모든 구성요소가 번역 업데이트를 위해 잠겼습니다!"
 
 msgid "Request payload"
 msgstr "요청 페이로드"
@@ -13751,6 +13808,10 @@ msgstr ""
 "다."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "번역을 ZIP 파일의 %(format_name)s(으)로 다운로드"
 
@@ -15039,6 +15100,12 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "실패한 검사:"
 
+#, fuzzy
+#| msgid "String could not be propagated to %d component."
+#| msgid_plural "String could not be propagated to %d components."
+msgid "Some suggestion checks could not be completed."
+msgstr "문자열을 %d개 구성요소로 전파할 수 없습니다."
+
 msgid "Accept"
 msgstr "수락"
 
@@ -15678,6 +15745,18 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "저장소를 업데이트하는 동안 Weblate에서 업스트림 변경사항을 병합할 수 없었습니"
 "다."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "번역 파일 정리"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "영향을 받는 프로젝트가 %(count)s개 더 있습니다."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -18503,6 +18582,11 @@ msgstr ""
 "사용할 수 있는 다른 원본 구성요소가 없어 자동 번역이 일부 번역을 건너뛰었습니"
 "다."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -18784,6 +18868,12 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 
 #, fuzzy
@@ -20214,6 +20304,10 @@ msgid "A saved search with this name already exists."
 msgstr "해당 이름의 저장된 검색이 이미 존재합니다."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "%(team)s의 언어 제한"
 
@@ -21148,6 +21242,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Weblate 프로젝트에 대한 잘못된 링크입니다. 자기 자신에게 연결할 수 없습니다!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -21211,6 +21310,11 @@ msgstr ".pot 파일을 기본 파일로 사용하는 것은 지원되지 않습�
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "번역 기본 파일을 파싱할 수 없습니다: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "새 번역 파일을 추가할 수 없습니다."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22264,6 +22368,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr "이 형식에서는 원문 문자열 업데이트 업로드가 지원되지 않습니다."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "파일 마스크에 언어 자리 표시자 *가 포함되어 있지 않습니다!"
 
@@ -22812,6 +22921,14 @@ msgstr "프로젝트의 언어가 제거되었습니다."
 msgid "A language in the category was removed."
 msgstr "카테고리의 언어가 제거되었습니다."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "구성 요소 설정 편집"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22944,6 +23061,12 @@ msgstr "대상 작업공간에 프로젝트를 추가할 권한이 없습니다.
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -23947,6 +24070,11 @@ msgstr "구성요소 및 우선순위"
 msgid "Customer care is currently unavailable."
 msgstr "서비스를 현재 사용할 수 없습니다."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP 파일에 잘못된 경로가 포함되어 있습니다: {path}"
@@ -24697,6 +24825,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "선택 가능한 팀이 없습니다."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Git 내보내기에 실패했습니다."
+
 msgid "Could not read stored host keys."
 msgstr "저장된 호스트 키를 읽을 수 없습니다."
 
@@ -24712,6 +24845,11 @@ msgid ""
 msgstr ""
 "지문 %(fingerprint)s (%(keytype)s)로 %(host)s에 대한 호스트 키가 제거되었습니"
 "다."
+
+#, fuzzy
+#| msgid "Could not determine Sphinx source directory."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Sphinx 소스 디렉터리를 확인할 수 없습니다."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -25470,6 +25608,9 @@ msgstr "원문이 제거되었습니다."
 msgid "Workspace created."
 msgstr "작업공간 생성됨."
 
+msgid "Workspace name"
+msgstr "작업공간 이름"
+
 msgid "Weblate workspaces"
 msgstr "Weblate 작업공간"
 
@@ -25483,11 +25624,21 @@ msgstr "확인하려면 카테고리의 슬러그를 입력하세요."
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "슬러그가 삭제 대상과 일치하지 않습니다!"
 
+#, fuzzy
+#| msgid "Workspace name"
+msgid "Name workspace automatically"
+msgstr "작업공간 이름"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "상속된 구성요소 기본값"
-
-msgid "Workspace name"
-msgstr "작업공간 이름"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
