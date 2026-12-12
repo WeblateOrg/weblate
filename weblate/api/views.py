@@ -30,7 +30,7 @@ from django.db import (
     transaction,
 )
 from django.db.models import Exists, OuterRef, Prefetch, Q
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
 from django.utils.datastructures import MultiValueDictKeyError
@@ -273,6 +273,7 @@ from weblate.utils.docs import get_doc_url
 from weblate.utils.errors import report_error
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.messages import store_task_completion_message
+from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.search import SearchQueryError, parse_query
 from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.similarity import Comparer
@@ -827,7 +828,7 @@ class DownloadViewSet(viewsets.ReadOnlyModelViewSet):
             raise Http404(msg)
         if repository is not None:
             return snapshot_file_response(filename, content_type, as_attachment=True)
-        return FileResponse(
+        return IncrementalFileResponse(
             open(filename, "rb"),
             content_type=content_type,
             as_attachment=True,
@@ -5856,7 +5857,7 @@ class ScreenshotViewSet(DownloadViewSet, viewsets.ModelViewSet):
             except FileNotFoundError as error:
                 msg = "File not found"
                 raise Http404(msg) from error
-            return FileResponse(
+            return IncrementalFileResponse(
                 handle,
                 content_type="application/binary",
                 as_attachment=True,

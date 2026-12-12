@@ -24,7 +24,6 @@ from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.core.paginator import EmptyPage, Paginator
 from django.http import (
-    FileResponse,
     Http404,
     HttpResponse,
     HttpResponseRedirect,
@@ -50,6 +49,7 @@ from weblate.utils.files import (
     resolve_path,
 )
 from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.stats import (
     CategoryLanguage,
     ProjectLanguage,
@@ -909,7 +909,7 @@ def zip_download(
     name: str = "translations",
     extra: dict[str, bytes | str] | None = None,
     allowed_roots: list[str] | None = None,
-) -> FileResponse:
+) -> IncrementalFileResponse:
     with zip_download_archive(name) as (response, zipfile):
         write_zip_files(zipfile, root, filenames, allowed_roots)
         if extra:
@@ -920,11 +920,13 @@ def zip_download(
 
 
 @contextmanager
-def zip_download_archive(name: str) -> Generator[tuple[FileResponse, ZipFile]]:
+def zip_download_archive(
+    name: str,
+) -> Generator[tuple[IncrementalFileResponse, ZipFile]]:
     """Build a disk-backed ZIP before streaming the completed archive."""
     snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-without-context-manager]
     try:
-        response = FileResponse(
+        response = IncrementalFileResponse(
             snapshot,
             content_type="application/zip",
             as_attachment=True,
@@ -984,14 +986,14 @@ def snapshot_file_response(
     content_type: str,
     *,
     as_attachment: bool = False,
-) -> FileResponse:
+) -> IncrementalFileResponse:
     """Copy a file into a stable disk-backed download response."""
     snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-without-context-manager]
     try:
         with open(filename, "rb") as source:
             copyfileobj(source, snapshot)
         snapshot.seek(0)
-        return FileResponse(
+        return IncrementalFileResponse(
             snapshot,
             content_type=content_type,
             as_attachment=as_attachment,
