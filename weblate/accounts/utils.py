@@ -25,11 +25,11 @@ from django_otp import DEVICE_ID_SESSION_KEY
 from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from django_otp_webauthn.helpers import WebAuthnHelper
-from django_otp_webauthn.models import WebAuthnCredential
+from django_otp_webauthn.models import WebAuthnCredential, WebAuthnUserHandle
 from rest_framework.authtoken.models import Token
 from social_django.models import Code
 
-from weblate.accounts.models import AccountActivity, AuditLog, VerifiedEmail
+from weblate.accounts.models import AccountActivity, AuditLog, Profile, VerifiedEmail
 from weblate.auth.audit import audit_actor, lock_teams_for_audit
 from weblate.auth.models import (
     BOT_NOREPLY_EMAIL_SUFFIX,
@@ -417,33 +417,41 @@ def _anonymize_user(
     ).delete_scope(scope_query, delete_legacy=False)
     Memory.objects.filter(legacy_user=user, scopes__isnull=True).delete()
 
-    # Clear subscriptions
+    # Anonymization retains the user, so these relations do not cascade.
     user.subscription_set.all().delete()
-    user.profile.watched.clear()
+    user.savedsearch_set.all().delete()
+    user.invitation_set.all().delete()
+    clear_private_profile(user)
 
-    # Cleanup profile
+    delete_api_tokens(user)
+    StaticDevice.objects.filter(user=user).delete()
+    TOTPDevice.objects.filter(user=user).delete()
+    WebAuthnCredential.objects.filter(user=user).delete()
+    WebAuthnUserHandle.objects.filter(user=user).delete()
+    AccountActivity.objects.filter(user=user).delete()
+
+
+def clear_private_profile(user: User) -> None:
     try:
         profile = user.profile
     except ObjectDoesNotExist:
-        pass
-    else:
-        profile.website = ""
-        profile.contact = ""
-        profile.liberapay = ""
-        profile.fediverse = ""
-        profile.codesite = ""
-        profile.github = ""
-        profile.twitter = ""
-        profile.linkedin = ""
-        profile.location = ""
-        profile.company = ""
-        profile.public_email = ""
-        profile.commit_email = ""
-        profile.save()
+        return
 
-    # Delete API tokens
-    delete_api_tokens(user)
-    AccountActivity.objects.filter(user=user).delete()
+    profile.watched.clear()
+    profile.languages.clear()
+    profile.secondary_languages.clear()
+
+    # Retain contribution statistics and the profile linked to historical work.
+    defaults = Profile()
+    retained = {"user", "suggested", "translated", "uploaded", "commented"}
+    fields = [
+        field.attname
+        for field in Profile._meta.concrete_fields  # ruff: ignore[private-member-access]
+        if not field.primary_key and field.name not in retained
+    ]
+    for name in fields:
+        setattr(profile, name, getattr(defaults, name))
+    profile.save(update_fields=fields)
 
 
 def lock_user(

@@ -43,6 +43,16 @@ For application-developer workflows and broader product integration guidance, us
   and model or form rules; import portable settings only, never counters, audit
   history, credentials, or source account identifiers. Represent exported
   project and component references with slugs or slug paths, never database IDs.
+- Review account removal whenever adding user data, including settings covered
+  by export or import. Removal anonymizes the user and retains the profile, so
+  ``on_delete=CASCADE`` on either model does not erase private data. Reset private
+  fields and explicitly clear personal relations and credentials in the shared
+  anonymization transaction. Preserve shared project data, contribution history,
+  and audit records subject to retention policies. Clear the inactivity schedule
+  (`AccountActivity`) on removal and keep the removal event in `AuditLog` until
+  `AUDITLOG_EXPIRY`. Document intentional retention and test both cleanup and
+  preservation. For existing omissions, backfill using
+  the strict deleted-account identity checks in the account cleanup migrations.
 - Do not add tests that duplicate OpenAPI schema expectations covered by the
   tracked snapshot in `docs/specs/openapi.yaml`; schema changes are visible
   during review. Allow focused tests of configuration-dependent behavior that
