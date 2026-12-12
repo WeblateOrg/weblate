@@ -13,7 +13,7 @@
 
 {% block content %}
 
-  {% if not invitation_matches_user %}
+  {% if not invitation_matches_user and not local_password_signup %}
     <div class="container">
       <div class="card">
         <div class="card-header">
@@ -44,13 +44,23 @@
         <div class="card">
           <div class="card-header">
             <h4 class="card-title">
-              {% blocktranslate with project_name=object.group.defining_project %}Invitation to {{ project_name }}{% endblocktranslate %}
+              {% if local_password_signup %}
+                {% translate "Invitation to Weblate" %}
+              {% else %}
+                {% blocktranslate with project_name=object.group.defining_project %}Invitation to {{ project_name }}{% endblocktranslate %}
+              {% endif %}
             </h4>
           </div>
           <div class="card-body">
             {% include "snippets/invite-info.html" with invitation=object use_live_workspace_label=True %}
+            {% if local_password_signup %}
+              <p>{% translate "This invitation grants superuser access. Accept it to set a password for the administration sign-in page." %}</p>
+            {% endif %}
           </div>
           <div class="card-footer">
+            {% if local_password_signup %}
+              <input type="hidden" name="action" value="accept-local-password" />
+            {% endif %}
             <input type="submit"
                    class="btn btn-primary"
                    value="{% translate "Accept invitation"|force_escape %}" />

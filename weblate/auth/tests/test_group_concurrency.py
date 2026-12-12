@@ -10,21 +10,23 @@ from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
 from threading import Barrier, Event
 from time import monotonic, sleep
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from django.core.exceptions import ValidationError
-from django.db import close_old_connections, connection, transaction
+from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.http import Http404
-from django.test import TransactionTestCase
+from django.test import RequestFactory, TransactionTestCase
 
 from weblate.accounts.utils import remove_user
 from weblate.auth.audit import audit_team_changes, lock_team_for_audit
+from weblate.auth.invitations import register_invited_superuser
 from weblate.auth.models import (
     Group,
     Invitation,
     InvitationRemovedError,
     TeamMembership,
     User,
+    get_anonymous,
 )
 from weblate.lang.models import Language
 from weblate.trans.models import Component, ComponentList, Project
@@ -33,6 +35,8 @@ from weblate.utils.change_origin import acting_user_context
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
+
+    from weblate.auth.models import AuthenticatedHttpRequest
 
 
 class GroupConcurrencyTest(TransactionTestCase):
@@ -252,6 +256,47 @@ class GroupConcurrencyTest(TransactionTestCase):
         first = Group.objects.create(name="First", defining_project=self.project)
         second = Group.objects.create(name="Second", defining_project=self.project)
         self.check_race((first.pk, second.pk))
+
+    def test_concurrent_local_password_signup(self) -> None:
+        author = User.objects.create_user("inviter", is_superuser=True)
+        team = Group.objects.create(name="Deployment team")
+        invitation = Invitation.objects.create(
+            author=author,
+            group=team,
+            email="new-admin@example.com",
+            is_superuser=True,
+            allow_local_password=True,
+        )
+        ready = Barrier(2)
+
+        def register(username: str) -> str:
+            try:
+                request = cast("AuthenticatedHttpRequest", RequestFactory().post("/"))
+                request.user = get_anonymous()
+                user = User(
+                    username=username, full_name=username, email=invitation.email
+                )
+                user.set_password("test-password")
+                ready.wait(timeout=10)
+                try:
+                    register_invited_superuser(request, invitation, user)
+                except IntegrityError:
+                    return "conflict"
+                return "registered"
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            first = executor.submit(register, "first-admin")
+            second = executor.submit(register, "second-admin")
+            self.assertCountEqual(
+                [first.result(timeout=10), second.result(timeout=10)],
+                ["conflict", "registered"],
+            )
+        user = User.objects.get(email=invitation.email)
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.groups.filter(pk=team.pk).exists())
+        self.assertFalse(Invitation.objects.filter(pk=invitation.pk).exists())
 
     def test_invitation_acceptance_waits_before_locking_invitation(self) -> None:
         actor = User.objects.create_user("invitation-manager", "manager@example.org")

@@ -909,7 +909,7 @@ class RegistrationForm(EmailForm):
         return self.cleaned_data
 
 
-class SetPasswordForm(DjangoSetPasswordForm):
+class NewPasswordForm(DjangoSetPasswordForm):
     new_password1 = PasswordField(
         label=gettext_lazy("New password"),
         help_text=password_validation.password_validators_help_text_html(),
@@ -919,6 +919,23 @@ class SetPasswordForm(DjangoSetPasswordForm):
         label=gettext_lazy("New password confirmation"),
         new_password=True,
     )
+
+
+class InvitedUserPasswordForm(NewPasswordForm):
+    username = UniqueUsernameField()
+    full_name = FullNameField()
+
+    field_order = ("username", "full_name", "new_password1", "new_password2")
+
+    def clean(self):
+        self.user.username = User.normalize_username(
+            self.cleaned_data.get("username", "")
+        )
+        self.user.full_name = self.cleaned_data.get("full_name", "")
+        return super().clean()
+
+
+class SetPasswordForm(NewPasswordForm):
     regenerate_api_key = forms.BooleanField(
         label=gettext_lazy("Regenerate API key"),
         help_text=gettext_lazy(
@@ -1093,6 +1110,8 @@ class LoginForm(forms.Form):
             "User | None",
             authenticate(self.request, username=username, password=password),
         )
+        if user is not None and not self.allows_login(user):
+            return None
         if user is None:
             for account in accounts:
                 audit = AuditLog.objects.create(
@@ -1109,18 +1128,16 @@ class LoginForm(forms.Form):
             )
         return user
 
+    def allows_login(self, user: User) -> bool:
+        return True
+
     def get_user(self):
         return self.user_cache
 
 
 class AdminLoginForm(LoginForm):
-    def clean(self):
-        data = super().clean()
-        if self.user_cache and not self.user_cache.is_superuser:
-            raise forms.ValidationError(
-                self.error_messages["inactive"], code="inactive"
-            )
-        return data
+    def allows_login(self, user: User) -> bool:
+        return user.is_superuser
 
 
 class NotificationForm(forms.Form):

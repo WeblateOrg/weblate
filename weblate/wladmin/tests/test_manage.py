@@ -2218,6 +2218,34 @@ class AdminTest(ReusableViewTestCase):
         self.assertContains(response, "User invitation e-mail was sent")
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_invite_new_superuser_with_local_password(self) -> None:
+        url = reverse("manage-users")
+        response = self.client.get(url)
+        self.assertContains(response, 'name="allow_local_password"', count=1)
+        self.assertFalse(
+            response.context["invite_form"]["allow_local_password"].value()
+        )
+        data = {
+            "email": "new-superuser@example.com",
+            "group": Group.objects.get(name="Users").pk,
+            "allow_local_password": "on",
+        }
+        response = self.client.post(url, data)
+        self.assertFormError(
+            response.context["invite_form"],
+            "allow_local_password",
+            "Local password setup requires superuser status.",
+        )
+        self.assertFalse(Invitation.objects.filter(email=data["email"]).exists())
+        self.assertFalse(mail.outbox)
+
+        response = self.client.post(url, {**data, "is_superuser": "on"})
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        invitation = Invitation.objects.get(email=data["email"])
+        self.assertTrue(invitation.allow_local_password)
+        self.assertTrue(invitation.is_superuser)
+        self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
+
     def test_manage_users_workspace_teams_avoid_workspace_fetches(self) -> None:
         workspace = Workspace.objects.create(name="User management workspace")
         groups = [

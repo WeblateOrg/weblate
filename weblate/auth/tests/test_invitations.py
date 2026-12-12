@@ -7,13 +7,19 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
 
+from django.conf import settings
+from django.contrib.auth import SESSION_KEY
 from django.template.loader import render_to_string
-from django.test import TestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from weblate.auth.invitations import create_team_invitation
+from weblate.accounts.models import VerifiedEmail
+from weblate.auth.invitations import create_team_invitation, register_invited_superuser
 from weblate.auth.models import (
     Group,
     Invitation,
@@ -23,10 +29,15 @@ from weblate.auth.models import (
     InvitationUserMismatchError,
     User,
     UserBlock,
+    get_anonymous,
 )
 from weblate.auth.tasks import cleanup_invitations
 from weblate.lang.models import Language
 from weblate.trans.models import Project
+from weblate.utils.ratelimit import reset_rate_limit
+
+if TYPE_CHECKING:
+    from weblate.auth.models import AuthenticatedHttpRequest
 
 
 class TeamAdminInvitationTest(TestCase):
@@ -208,3 +219,200 @@ class TeamAdminInvitationTest(TestCase):
         self.assertIn("sending notification invite on invitation for", logged)
         self.assertNotIn(str(invitation.uuid), logged)
         self.assertIn(str(invitation.uuid), queue.call_args.args[0][0]["body"])
+
+
+@override_settings(
+    AUTHENTICATION_BACKENDS=("weblate.accounts.auth.WeblateUserBackend",),
+    REGISTRATION_OPEN=False,
+    REQUIRE_LOGIN=True,
+    SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD=3600,
+)
+class LocalPasswordInvitationTest(TestCase):
+    email = "new-admin@example.com"
+    password = "new-admin-passphrase!123"
+
+    def setUp(self) -> None:
+        super().setUp()
+        request = cast("AuthenticatedHttpRequest", RequestFactory().post("/"))
+        request.user = get_anonymous()
+        reset_rate_limit("registration", request)
+        self.addCleanup(reset_rate_limit, "registration", request)
+        self.author = User.objects.create_user("inviter", is_superuser=True)
+        self.team = Group.objects.create(name="Deployment team")
+        self.invitation = Invitation.objects.create(
+            author=self.author,
+            group=self.team,
+            email=self.email,
+            username="new-admin",
+            full_name="New Administrator",
+            is_superuser=True,
+            allow_local_password=True,
+        )
+        self.setup_url = reverse("invitation-password")
+        self.login_url = reverse("admin:login")
+        self.enrollment_data = {
+            "username": "new-admin",
+            "full_name": "New Administrator",
+            "new_password1": self.password,
+            "new_password2": self.password,
+        }
+
+    def open_setup(self) -> None:
+        invitation_url = self.invitation.get_absolute_url()
+        self.assertContains(self.client.get(invitation_url), "Accept invitation")
+        self.assertFalse(User.objects.filter(email=self.email).exists())
+        self.assertRedirects(
+            self.client.post(invitation_url, {"action": "accept-local-password"}),
+            self.setup_url,
+            fetch_redirect_response=False,
+        )
+
+    def test_create_and_sign_in_without_email_auth(self) -> None:
+        with patch("weblate.accounts.notifications.queue_mails") as queue:
+            self.invitation.send_email()
+            self.open_setup()
+            response = self.client.get(self.setup_url)
+            self.assertContains(response, self.email)
+            self.assertContains(response, 'value="New Administrator"')
+            self.assertRedirects(
+                self.client.post(
+                    self.setup_url,
+                    {**self.enrollment_data, "email": "different@example.com"},
+                ),
+                self.login_url,
+                fetch_redirect_response=False,
+            )
+        queue.assert_called_once()
+        self.assertNotIn(SESSION_KEY, self.client.session)
+        user = User.objects.get(email=self.email)
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.groups.filter(pk=self.team.pk).exists())
+        self.assertTrue(user.check_password(self.password))
+        self.assertTrue(
+            VerifiedEmail.objects.filter(
+                social__user=user, social__provider="email", email=self.email
+            ).exists()
+        )
+        self.assertEqual(
+            user.auditlog_set.get(activity="superuser-granted").params["username"],
+            self.author.username,
+        )
+        self.assertFalse(Invitation.objects.filter(pk=self.invitation.pk).exists())
+        self.assertEqual(
+            self.client.post(self.setup_url, self.enrollment_data).status_code, 404
+        )
+        self.assertRedirects(
+            self.client.post(
+                self.login_url,
+                {"username": user.username, "password": self.password},
+            ),
+            reverse("home"),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(self.client.session[SESSION_KEY], str(user.pk))
+
+    def test_wrong_password_confirmation_keeps_invitation(self) -> None:
+        self.open_setup()
+        response = self.client.post(
+            self.setup_url, {**self.enrollment_data, "new_password2": "different"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            "new_password2",
+            "The two password fields didn’t match.",
+        )
+        self.assertFalse(User.objects.filter(email=self.email).exists())
+        self.assertTrue(Invitation.objects.filter(pk=self.invitation.pk).exists())
+
+    def test_setup_requires_invitation_session_and_csrf(self) -> None:
+        client = Client(enforce_csrf_checks=True)
+        self.assertEqual(client.get(self.setup_url).status_code, 404)
+        self.assertEqual(
+            client.post(
+                self.invitation.get_absolute_url(), {"action": "accept-local-password"}
+            ).status_code,
+            403,
+        )
+        old_session = self.client.session
+        assert old_session.session_key is not None
+        client.cookies[settings.SESSION_COOKIE_NAME] = old_session.session_key
+        self.open_setup()
+        self.assertEqual(client.get(self.setup_url).status_code, 404)
+
+    def test_unchecked_invitation_cannot_start_local_password_setup(self) -> None:
+        Invitation.objects.filter(pk=self.invitation.pk).update(
+            allow_local_password=False
+        )
+        response = self.client.post(
+            self.invitation.get_absolute_url(), {"action": "accept-local-password"}
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.client.get(self.setup_url).status_code, 404)
+
+    def test_expired_invitation_cannot_finish_setup(self) -> None:
+        self.open_setup()
+        Invitation.objects.filter(pk=self.invitation.pk).update(
+            timestamp=timezone.now() - timedelta(hours=2)
+        )
+        self.assertEqual(
+            self.client.post(self.setup_url, self.enrollment_data).status_code, 404
+        )
+        self.assertFalse(User.objects.filter(email=self.email).exists())
+
+    def test_revocation_during_setup_rolls_back_account(self) -> None:
+        self.open_setup()
+
+        def revoke_before_registration(
+            request: AuthenticatedHttpRequest, invitation: Invitation, user: User
+        ) -> None:
+            self.assertTrue(self.invitation.revoke())
+            register_invited_superuser(request, invitation, user)
+
+        with patch(
+            "weblate.auth.views.register_invited_superuser",
+            side_effect=revoke_before_registration,
+        ):
+            response = self.client.post(self.setup_url, self.enrollment_data)
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(User.objects.filter(email=self.email).exists())
+
+    def test_existing_account_cannot_redeem_link(self) -> None:
+        self.open_setup()
+        existing = User.objects.create_user("existing", self.email, self.password)
+        self.assertEqual(
+            self.client.post(self.setup_url, self.enrollment_data).status_code, 404
+        )
+        self.client.force_login(existing)
+        self.assertEqual(
+            self.client.post(self.invitation.get_absolute_url()).status_code, 404
+        )
+        existing.refresh_from_db()
+        self.assertFalse(existing.is_superuser)
+        self.assertTrue(existing.check_password(self.password))
+
+    def test_admin_login_rejects_regular_user_without_success_audit(self) -> None:
+        user = User.objects.create_user("regular", password=self.password)
+        response = self.client.post(
+            self.login_url, {"username": user.username, "password": self.password}
+        )
+        self.assertContains(response, "Please enter the correct username and password.")
+        self.assertNotIn(SESSION_KEY, self.client.session)
+        self.assertFalse(
+            user.auditlog_set.filter(activity__in=("login", "login-new")).exists()
+        )
+
+    def test_admin_login_keeps_second_factor(self) -> None:
+        admin = User.objects.create_user(
+            "existing-admin", password=self.password, is_superuser=True
+        )
+        TOTPDevice.objects.create(user=admin, name="Authenticator")
+        response = self.client.post(
+            self.login_url, {"username": admin.username, "password": self.password}
+        )
+        self.assertRedirects(
+            response,
+            reverse("2fa-login", kwargs={"backend": "totp"}),
+            fetch_redirect_response=False,
+        )
+        self.assertNotIn(SESSION_KEY, self.client.session)
