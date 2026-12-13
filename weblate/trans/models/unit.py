@@ -3812,8 +3812,14 @@ class Unit(models.Model, LoggerMixin):
             flags = self.get_unit_flags()
             flags.merge(flag)
             extra_flags = flags.format()
-        if self.extra_flags != extra_flags and self._introduces_glossary_flag_conflict(
-            extra_flags
+        return self.get_glossary_flags_error(extra_flags)
+
+    def get_glossary_flags_error(self, extra_flags: str) -> str:
+        """Explain why storing these flags on this unit would create a glossary conflict."""
+        if (
+            self.translation.component.is_glossary
+            and self.extra_flags != extra_flags
+            and self._introduces_glossary_flag_conflict(extra_flags)
         ):
             return gettext(
                 "A glossary entry cannot be both untranslatable and forbidden in the same language."

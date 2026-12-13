@@ -158,7 +158,9 @@ moves that flag to the source. Terminology applies to all languages.
 The :guilabel:`Tools` menu prevents marking an entry as both untranslatable and
 forbidden in the same language. An action for all languages is unavailable if
 it would create a conflict in any language. Unmark the conflicting flag in its
-own scope before applying the new flag.
+own scope before applying the new flag. Adding a term follows the same rule,
+also when the term already exists and the new flags would be combined with its
+current ones.
 
 The ``read-only`` flag is enough when the glossary entry already exists in the
 languages where it should be shown. Add the :ref:`glossary-terminology` flag as

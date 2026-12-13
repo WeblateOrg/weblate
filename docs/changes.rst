@@ -18,6 +18,7 @@ Weblate 2027.1.0
 
 .. rubric:: Bug fixes
 
+* Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
 
 .. rubric:: Compatibility

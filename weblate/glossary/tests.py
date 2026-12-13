@@ -1128,7 +1128,7 @@ class GlossaryTest(ReusableViewTestCase):
 
     def do_add_unit(
         self, language: str = "cs", expected_status: int = 200, **kwargs
-    ) -> None:
+    ) -> dict:
         unit = self.get_unit("Thank you for using Weblate.", language=language)
         glossary = self.glossary_component.translation_set.get(
             language=unit.translation.language
@@ -1147,6 +1147,7 @@ class GlossaryTest(ReusableViewTestCase):
         )
         content = response.json()
         self.assertEqual(content["responseCode"], expected_status, content)
+        return content
 
     def test_add(self) -> None:
         """Test for adding term from translate page."""
@@ -1332,6 +1333,75 @@ class GlossaryTest(ReusableViewTestCase):
         unit = Unit.objects.get(source="source", translation__language__code="cs")
         self.assertEqual(unit.state, STATE_READONLY)
         self.assertEqual(unit.target, "")
+
+    def test_add_untranslatable_forbidden(self) -> None:
+        content = self.do_add_unit(expected_status=403, read_only=1, forbidden=1)
+        self.assertIn(
+            "cannot be both untranslatable and forbidden", content["responseDetails"]
+        )
+        self.assertFalse(Unit.objects.filter(source="source").exists())
+
+        # The form for adding a string in the glossary rejects it as well
+        self.make_manager()
+        url = reverse("new-unit", kwargs={"path": self.glossary.get_url_path()})
+        response = self.client.post(
+            url,
+            {
+                "context": "context",
+                "source_0": "source",
+                "target_0": "překlad",
+                "read_only": "1",
+                "forbidden": "1",
+            },
+            follow=True,
+        )
+        self.assertContains(response, "cannot be both untranslatable and forbidden")
+        self.assertFalse(Unit.objects.filter(source="source").exists())
+
+    def test_add_existing_untranslatable_forbidden(self) -> None:
+        self.do_add_unit(language="de", read_only=1)
+        source = self.glossary_component.source_translation.unit_set.get(
+            source="source"
+        )
+        self.make_manager()
+
+        # Flags are shared by all languages of the entry
+        for status, flags in (
+            (400, {"forbidden": 1}),
+            (403, {"read_only": 1, "forbidden": 1}),
+        ):
+            content = self.do_add_unit(language="it", expected_status=status, **flags)
+            self.assertIn(
+                "cannot be both untranslatable and forbidden",
+                content["responseDetails"],
+            )
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "read-only")
+        self.assertFalse(
+            source.unit_set.filter(translation__language__code="it").exists()
+        )
+
+    def test_add_existing_untranslatable_to_forbidden_translation(self) -> None:
+        self.do_add_unit(language="de")
+        source = self.glossary_component.source_translation.unit_set.get(
+            source="source"
+        )
+        source.unit_set.filter(translation__language__code="de").update(
+            extra_flags="forbidden"
+        )
+        self.make_manager()
+
+        content = self.do_add_unit(language="it", expected_status=400, read_only=1)
+        self.assertIn(
+            "cannot be both untranslatable and forbidden", content["responseDetails"]
+        )
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "")
+
+        # Flags that do not conflict can still be added
+        self.do_add_unit(language="it", forbidden=1)
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "forbidden")
 
     def test_add_terminology_existing(self) -> None:
         self.make_manager()
