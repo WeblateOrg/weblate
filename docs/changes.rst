@@ -5,13 +5,21 @@ Weblate 2027.1.0
 
 .. rubric:: New features
 
+* Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
+* Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
+
 .. rubric:: Improvements
+
+* Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
+* Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` for source files in nested directories, including components that have no translations yet.
+* Added confirmation before running destructive :ref:`repository maintenance <repository-maintenance>` actions.
 
 .. rubric:: Security fixes
 
 .. rubric:: Bug fixes
 
 * Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
+* Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
 
 .. rubric:: Compatibility
 

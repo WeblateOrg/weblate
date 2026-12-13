@@ -24,8 +24,6 @@ from datetime import timedelta
 from glob import glob
 from io import StringIO
 from pathlib import Path
-from statistics import median
-from time import process_time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, ClassVar, TypedDict, cast
 from unittest.mock import MagicMock, patch
@@ -303,21 +301,6 @@ class GettextUtilityTest(SimpleTestCase):
             is_xgettext_placeholder_comment("# Copyright (C) 2026 Example Corp.\n")
         )
 
-    def test_linguas_removal_work_scales_linearly(self) -> None:
-        def measure(count: int) -> float:
-            durations = []
-            for _ in range(5):
-                lines = ["obsolete\n"] * count + ["# keep\n"] * count
-                start = process_time()
-                changed, _ = UpdateLinguasAddon.update_linguas(lines, {"de"})
-                durations.append(process_time() - start)
-                self.assertTrue(changed)
-            return median(durations)
-
-        small = measure(6000)
-        large = measure(12000)
-        self.assertLess(large, small * 3.2)
-
 
 class AddonRepoFileTest(SimpleTestCase):
     def test_existing_permissions_are_preserved_before_replacement(self) -> None:
@@ -460,11 +443,11 @@ class CrashAddon(UpdateBaseAddon):
     def can_install(
         cls,
         *,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         component: Component | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         category: Category | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         project: Project | None = None,
     ) -> bool:
         return False

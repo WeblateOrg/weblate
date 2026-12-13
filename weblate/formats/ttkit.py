@@ -2261,7 +2261,7 @@ class PoFormat(BasePoFormat, BilingualUpdateMixin):
     unit_class = PoUnit
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_new_file_content(cls, encoding: str | None = None) -> bytes:
         """Empty PO file content."""
         return b""
@@ -2506,7 +2506,7 @@ class TS1Format(TranslationFormat[TS1Store, TS1Item, TS1Unit]):
         cls.save_atomic(filename, storage.save_content)
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def is_valid_base_for_new(
         cls,
         base: str,

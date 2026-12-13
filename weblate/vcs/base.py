@@ -997,7 +997,7 @@ class Repository:
         return param.get_value(None if component is None else component.vcs_params)
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_push_label(cls, component: Component | None = None) -> StrOrPromise:
         """Describe what pushing does, possibly depending on VCS parameters."""
         return cls.push_label
@@ -1032,7 +1032,7 @@ class Repository:
             SSH_WRAPPER.create()
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_remote_branch(cls, repo: str) -> str:
         return cls.default_branch
 
@@ -1092,7 +1092,7 @@ class Repository:
         return metadata_dir
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def is_safe_backup_metadata_path(cls, parts: tuple[str, ...]) -> bool:
         """Return whether repository metadata can be restored from a backup."""
         return False
@@ -1299,7 +1299,7 @@ class Repository:
         return errormessage
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def should_retry_popen(errormessage: str, *, cwd: str | None = None) -> bool:
         return False
 
@@ -1546,7 +1546,7 @@ class Repository:
         return None
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def prepare_remote_command(
         cls,
         args: list[str],

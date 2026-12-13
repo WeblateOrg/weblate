@@ -322,7 +322,7 @@ class WeblateUserAdmin(WeblateAuthAdmin, UserAdmin):
     def user_change_password(
         self,
         request: HttpRequest,
-        id: str,  # ruff: ignore[builtin-argument-shadowing]  # Django's URL keyword.
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]  # Django's URL keyword.
         form_url: str = "",
     ):
         # Django opens its own transaction for the regular change form.

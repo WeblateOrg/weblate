@@ -605,7 +605,7 @@ def revoke_mail_code(strategy, details, **kwargs) -> None:
             pass
 
 
-# ruff: ignore[too-many-positional-arguments]
+# ruff: ignore[too-many-positional-parameters]
 def ensure_valid(
     strategy,
     backend,

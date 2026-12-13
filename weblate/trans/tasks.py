@@ -1883,7 +1883,7 @@ def get_auto_translate_target(
 
 @app.task(trail=False, max_retries=None)
 @translation_task
-# ruff: ignore[too-many-arguments]
+# ruff: ignore[too-many-parameters]
 def auto_translate(
     *,
     user_id: int | None,

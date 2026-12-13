@@ -483,7 +483,7 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         return cls.format_id
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_unit_class_variant(
         cls, file_format_params: FileFormatParams | None = None
     ) -> str | None:
@@ -951,12 +951,12 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         )
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_new_file_content(cls, encoding: str | None = None) -> bytes:
         return b""
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_new_translation(cls, encoding: str | None = None) -> str | bytes | None:
         return cls.empty_file_template
 
@@ -1143,7 +1143,7 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         return result
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def validate_context(context: str) -> None:
         return
 
@@ -1174,7 +1174,7 @@ class EmptyFormat(TranslationFormat):
 
     @classmethod
     # pylint: disable-next=arguments-differ
-    def load(cls, storefile, template_store):  # ruff: ignore[unused-class-method-argument]
+    def load(cls, storefile, template_store):  # ruff: ignore[unused-class-method-parameter]
         return type("", (object,), {"units": []})()
 
     def save(self) -> None:

@@ -153,7 +153,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         accessible_ids: tuple[str, ...] = ("12345",),
         managed_installation_ids: tuple[str, ...] | None = None,
         installations: list[dict] | None = None,
-        token: str = "ghu_user",  # ruff: ignore[hardcoded-password-default]
+        token: str = "ghu_user",  # ruff: ignore[hardcoded-password-parameter-default]
     ) -> None:
         """Mock the install-time user-authorization (OAuth) verification."""
         oauth_base = (

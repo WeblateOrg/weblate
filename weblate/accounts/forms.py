@@ -1511,7 +1511,7 @@ class OTPTokenForm(DjangoOTPTokenForm):
         return None
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def device_choices(user):
         # Not needed as we do not support challenge/response devices
         # Also this is incompatible with WebAuthn

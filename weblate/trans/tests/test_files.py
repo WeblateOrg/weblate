@@ -2030,14 +2030,14 @@ class ExportTest(ViewTestCase):
 
         from weblate.utils import views  # ruff: ignore[import-outside-top-level]
 
-        file_response = views.FileResponse
+        file_response = views.IncrementalFileResponse
 
         def check_lock(*args, **kwargs) -> FileResponse:
             self.assertTrue(repository.lock.is_read_locked)
             return file_response(*args, **kwargs)
 
         with (
-            patch.object(views, "FileResponse", side_effect=check_lock),
+            patch.object(views, "IncrementalFileResponse", side_effect=check_lock),
         ):
             response = download_translation_file(request, translation)
 
@@ -2055,7 +2055,7 @@ class ExportTest(ViewTestCase):
 
         from weblate.utils import views  # ruff: ignore[import-outside-top-level]
 
-        file_response = views.FileResponse
+        file_response = views.IncrementalFileResponse
         expected = b""
         response = None
 
@@ -2066,7 +2066,9 @@ class ExportTest(ViewTestCase):
             return file_response(*args, **kwargs)
 
         try:
-            with patch.object(views, "FileResponse", side_effect=rewrite_source):
+            with patch.object(
+                views, "IncrementalFileResponse", side_effect=rewrite_source
+            ):
                 response = download_translation_file(request, translation)
             self.assertEqual(b"".join(response.streaming_content), expected)
         finally:

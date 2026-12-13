@@ -318,13 +318,13 @@ class DummyBilingualUpdate(BilingualUpdateMixin):
     @classmethod
     def do_bilingual_update(
         cls,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         in_file: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         out_file: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         template: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         **kwargs,
     ) -> None:
         return

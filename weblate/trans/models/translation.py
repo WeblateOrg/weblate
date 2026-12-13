@@ -3494,7 +3494,7 @@ class Translation(
         author: User,
         validate_length: bool = True,
     ) -> Unit | None: ...
-    def add_unit(  # ruff: ignore[too-many-arguments]
+    def add_unit(  # ruff: ignore[too-many-parameters]
         self,
         request: AuthenticatedHttpRequest | None,
         context: str,
@@ -3537,7 +3537,7 @@ class Translation(
                 raise
 
     @source_operation_method
-    def _add_unit_locked(  # ruff: ignore[complex-structure, too-many-locals, too-many-statements, too-many-branches, too-many-arguments]
+    def _add_unit_locked(  # ruff: ignore[complex-structure, too-many-locals, too-many-statements, too-many-branches, too-many-parameters]
         self,
         request: AuthenticatedHttpRequest | None,
         context: str,

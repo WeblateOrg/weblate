@@ -545,7 +545,7 @@ def apply_bulk_translation_flags(
 
 @regex_session()
 @with_search_budget
-# ruff: ignore[complex-structure, too-many-arguments, too-many-statements, too-many-locals, too-many-branches]
+# ruff: ignore[complex-structure, too-many-parameters, too-many-statements, too-many-locals, too-many-branches]
 def bulk_perform(
     user: User | None,
     unit_set: UnitQuerySet,
