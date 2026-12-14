@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 import re
+from codecs import BOM_UTF8
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 from django.core.exceptions import ValidationError
@@ -38,7 +40,7 @@ def validate_rule_file_size(filename: Path) -> None:
         raise ValidationError(gettext("ITS rule file is too large."))
 
 
-def validate_rule_encoding(filename: Path) -> None:
+def validate_rule_encoding(content: bytes) -> None:
     """
     Reject rules declaring an encoding other than UTF-8.
 
@@ -47,7 +49,7 @@ def validate_rule_encoding(filename: Path) -> None:
     and xgettext, which may use different libxml2 builds, resolving the
     conflict the same way.
     """
-    declared = RULE_ENCODING_RE.match(filename.read_bytes())
+    declared = RULE_ENCODING_RE.match(content)
     if declared and declared[1].lower() not in {b"utf-8", b"utf8"}:
         raise ValidationError(gettext("ITS rules must be encoded in UTF-8."))
 
@@ -105,7 +107,8 @@ def validate_data_dirs(value: object) -> list[str]:
 def validate_rule_file(filename: Path) -> None:
     """Check rules without loading DTDs, entities, or external resources."""
     validate_rule_file_size(filename)
-    validate_rule_encoding(filename)
+    content = filename.read_bytes()
+    validate_rule_encoding(content)
     parser = etree.XMLParser(
         # Decode the rules the same way as xgettext does
         encoding="utf-8",
@@ -115,7 +118,8 @@ def validate_rule_file(filename: Path) -> None:
         remove_comments=True,
         remove_pis=True,
     )
-    tree = etree.parse(str(filename), parser)
+    # libxml2 on macOS rejects a UTF-8 BOM when its encoding is forced.
+    tree = etree.parse(BytesIO(content.removeprefix(BOM_UTF8)), parser)
     if tree.docinfo.doctype:
         raise ValidationError(gettext("ITS rules must not contain a document type."))
     root = tree.getroot()

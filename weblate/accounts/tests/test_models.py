@@ -270,6 +270,19 @@ class RemovedAccountAuditTestCase(TestCase):
             ).exists()
         )
 
+    def test_removed_profile_drops_contact_and_commit_email(self) -> None:
+        profile = self.user.profile
+        profile.contact = "https://example.org/contact"
+        profile.commit_email = "private@example.org"
+        profile.save(update_fields=["contact", "commit_email"])
+
+        remove_user(self.user, None)
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.contact, "")
+        self.assertEqual(profile.commit_email, "")
+        self.assertNotEqual(profile.get_commit_email(), "private@example.org")
+
     def test_other_removal_activity_does_not_retain_email(self) -> None:
         remove_user(self.user, None, activity="token-removed", project="Test")
 

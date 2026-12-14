@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
+import tracemalloc
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from importlib.resources import files
@@ -41,6 +42,7 @@ from weblate.automation.addon import AutomationAddon
 from weblate.automation.context import automation_origin
 from weblate.automation.definition import (
     MAX_LIST_ITEMS,
+    MAX_NESTING_DEPTH,
     WorkflowValidator,
     parse_workflow,
 )
@@ -258,6 +260,38 @@ class DefinitionTest(SimpleTestCase):
             ):
                 parse_workflow(value)
 
+    def test_flow_nesting_rejected_before_loading(self) -> None:
+        for opener, closer in (("[", "]"), ("{", "}")):
+            with (
+                self.subTest(opener=opener),
+                patch("weblate.automation.definition.YAML.load") as load,
+                self.assertRaisesMessage(
+                    ValidationError, "Automation nesting is too deep."
+                ),
+            ):
+                parse_workflow(
+                    opener * (MAX_NESTING_DEPTH + 1) + closer * (MAX_NESTING_DEPTH + 1)
+                )
+            load.assert_not_called()
+
+    def test_flow_nesting_at_limit_reaches_loader(self) -> None:
+        with patch(
+            "weblate.automation.definition.YAML.load", return_value=WORKFLOW
+        ) as load:
+            parse_workflow("[" * MAX_NESTING_DEPTH + "]" * MAX_NESTING_DEPTH)
+        load.assert_called_once()
+
+    def test_unmatched_flow_closers_do_not_offset_depth_limit(self) -> None:
+        value = "]" * MAX_NESTING_DEPTH + "[" * (MAX_NESTING_DEPTH + 1)
+        with (
+            patch("weblate.automation.definition.YAML.load") as load,
+            self.assertRaisesMessage(
+                ValidationError, "Automation nesting is too deep."
+            ),
+        ):
+            parse_workflow(value)
+        load.assert_not_called()
+
     def test_list_limit_precedes_schema_validation(self) -> None:
         for path, workflow in (
             ("workflow.triggers", WORKFLOW | {"triggers": list(range(8000))}),
@@ -296,6 +330,18 @@ class DefinitionTest(SimpleTestCase):
         ):
             parse_workflow(workflow)
         self.assertEqual(error.call_count, 2)
+
+    def test_long_key_does_not_accumulate_node_paths(self) -> None:
+        key = "\U0001f600" + "k" * 55000
+        yaml = f'? "{key}"\n: [{",".join(["{}"] * 100)}]\n'
+        tracemalloc.start()
+        try:
+            with self.assertRaisesMessage(ValidationError, "workflow: "):
+                parse_workflow(yaml)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertLess(peak, 8 * 1024 * 1024)
 
     @patch("weblate.automation.runner.execute_operation")
     def test_runs_can_overlap_without_sharing_results(self, operation: Mock) -> None:

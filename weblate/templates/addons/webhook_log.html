@@ -24,7 +24,10 @@
       <pre>{{ details.response.headers|format_headers }}</pre>
 
       <h5>{% translate "Response content" %}</h5>
-      <pre>{{ details.response.content }}</pre>
+      <pre>{{ details.response.content|truncatechars:2048 }}</pre>
+      {% if details.response.content|length > 2048 %}
+        <p>{% translate "Response content was truncated for display." %}</p>
+      {% endif %}
     </div>
     <div class="tab-pane" id="request-{{ activity.id }}">
       <h5>{% translate "HTTP headers" %}</h5>

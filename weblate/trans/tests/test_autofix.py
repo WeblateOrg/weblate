@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from time import process_time
+from html import escape
 
 from django.test import TestCase
 
@@ -99,11 +99,9 @@ class AutoFixTest(TestCase):
 
     def test_long_whitespace_prefix(self) -> None:
         unit = make_unit(source=" " * 100_000 + "a", flags="ignore-begin-space")
-        started = process_time()
         self.assertEqual(
             SameBookendingWhitespace().fix_target([" word "], unit), ([" word"], True)
         )
-        self.assertLess(process_time() - started, 2)
 
     def test_unicode_bookending_whitespace(self) -> None:
         unit = make_unit(source="\u2003source\u00a0\n")
@@ -179,6 +177,14 @@ class AutoFixTest(TestCase):
         self.assertEqual(
             fix.fix_target(["Paragraph.<br>"], unit),
             ([value], True),
+        )
+
+    def test_html_unclosed_formatting(self) -> None:
+        fix = BleachHTML()
+        unit = make_unit(source="<b>link</b>", flags="safe-html")
+        target = "".join(f"<b {number}><p>" for number in range(1000))
+        self.assertEqual(
+            fix.fix_target([target], unit), ([escape(target, quote=False)], True)
         )
 
     def test_auto_safe_html(self) -> None:

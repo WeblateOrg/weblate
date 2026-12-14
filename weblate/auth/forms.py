@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from crispy_forms.helper import FormHelper
 from django import forms
@@ -29,7 +29,12 @@ from weblate.auth.utils import validate_team_assignable_user
 from weblate.lang.forms import LimitLanguagesField, get_language_code_choices
 from weblate.utils import messages
 from weblate.utils.email import email_key, email_key_expression
-from weblate.utils.forms import EmailField, UserField, WeblateDateInput
+from weblate.utils.forms import (
+    EmailField,
+    SortedSelectMultiple,
+    UserField,
+    WeblateDateInput,
+)
 
 if TYPE_CHECKING:
     from weblate.auth.models import (
@@ -234,6 +239,7 @@ class BaseInviteForm:
 
 class InviteUserForm(BaseInviteForm, forms.ModelForm):
     support_limit_languages = True
+    user_selected = forms.CharField(required=False, widget=forms.HiddenInput)
 
     class Meta:
         model = Invitation
@@ -249,6 +255,12 @@ class InviteUserForm(BaseInviteForm, forms.ModelForm):
     ) -> None:
         super().__init__(data=data, files=files, **kwargs)
         self.setup_group_field(project)
+        if "user" in self.fields:
+            cast("UserField", self.fields["user"]).allow_email = (
+                self.data.get("user_selected") != "1"
+            )
+        else:
+            self.fields.pop("user_selected", None)
         for field in ("user", "email"):
             if field in self.fields:
                 self.fields[field].required = True
@@ -472,7 +484,8 @@ class BaseTeamForm(forms.ModelForm):
 
     class Meta:
         model = Group
-        fields = (
+        widgets = {"languages": SortedSelectMultiple}  # ruff: ignore[mutable-class-default]
+        fields: tuple[str, ...] = (
             "name",
             "roles",
             "all_languages",
@@ -596,8 +609,7 @@ class WorkspaceTeamForm(BaseTeamForm):
 
 
 class SitewideTeamForm(BaseTeamForm):
-    class Meta:
-        model = Group
+    class Meta(BaseTeamForm.Meta):
         fields = (
             "name",
             "roles",

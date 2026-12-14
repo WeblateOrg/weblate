@@ -189,6 +189,11 @@ with a rendering-limit message instead of being measured at a different
 threshold. New previews are clipped to 2,048 × 2,048 pixels. Existing cached
 previews can still be served.
 
+Font checks measure and draw without hinting, so widths can differ slightly
+from hinted rendering on another device. Fonts for which FreeType ignores the
+no-hinting setting are rejected at upload and when loading previously stored
+files for rendering.
+
 
 .. _own-checks:
 

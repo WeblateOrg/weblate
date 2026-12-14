@@ -322,7 +322,7 @@ class WeblateUserAdmin(WeblateAuthAdmin, UserAdmin):
     def user_change_password(
         self,
         request: HttpRequest,
-        id: str,  # ruff: ignore[builtin-argument-shadowing]  # Django's URL keyword.
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]  # Django's URL keyword.
         form_url: str = "",
     ):
         # Django opens its own transaction for the regular change form.
@@ -425,6 +425,7 @@ class GroupChangeForm(forms.ModelForm):
 
 @admin.register(Group)
 class WeblateGroupAdmin(WeblateAuthAdmin):
+    workspace_display_field = "defining_workspace"
     save_as = True
     model = Group
     form = GroupChangeForm
@@ -450,7 +451,7 @@ class WeblateGroupAdmin(WeblateAuthAdmin):
         "roles",
         "languages",
     )
-    list_display = ("name", "defining_project", "defining_workspace")
+    list_display = ("name", "defining_project", "workspace_label")
 
     def action_checkbox(self, obj):
         if obj.internal:

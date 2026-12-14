@@ -399,6 +399,11 @@
           "title": "Use as a glossary",
           "type": "boolean"
         },
+        "glossary_term_review": {
+          "title": "Review new source terms",
+          "type": "boolean",
+          "default": false
+        },
         "glossary_color": {
           "title": "Glossary color",
           "type": "string"
@@ -412,6 +417,58 @@
           "title": "Local revision",
           "type": "string",
           "pattern": "^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})?$(?![\\s\\S])"
+        }
+      }
+    },
+    "glossary_term_proposals": {
+      "title": "Pending glossary term proposals",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "context",
+          "explanation",
+          "target",
+          "translation_language",
+          "another_meaning",
+          "user",
+          "timestamp"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "context": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "translation_language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "another_meaning": {
+            "type": "boolean"
+          },
+          "user": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       }
     },

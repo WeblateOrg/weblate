@@ -63,6 +63,7 @@ from weblate.trans.tests.utils import create_test_user, get_test_file
 from weblate.utils.celery import delete_task_metadata, get_task_metadata
 from weblate.utils.db import adjust_similarity_threshold
 from weblate.utils.docs import get_doc_url
+from weblate.utils.forms import AssetImageField
 from weblate.utils.hash import calculate_hash
 from weblate.utils.tests import http_mock
 
@@ -74,6 +75,18 @@ PRIVATE_GETADDRINFO = [(0, 0, 0, "", (PRIVATE_TEST_ADDRESS, 443))]
 
 
 class ScreenshotImageValidationTest(SimpleTestCase):
+    def test_unsupported_image_plugin_is_not_opened(self) -> None:
+        ico = BytesIO()
+        Image.new("RGBA", (16, 16)).save(ico, format="ICO")
+        image = SimpleUploadedFile("screenshot.png", ico.getvalue())
+
+        with (
+            patch("PIL.IcoImagePlugin.IcoImageFile._open") as open_ico,
+            self.assertRaises(ValidationError),
+        ):
+            AssetImageField().clean(image)
+        open_ico.assert_not_called()
+
     def test_normalize_filename(self) -> None:
         for image_format, names in (
             ("PNG", ("test.pngrawtrue", "test.html", "test", "test.jpg")),
@@ -1398,6 +1411,37 @@ class ViewTest(LanguageScopedScreenshotMixin, FixtureTestCase):
         self.assertContains(response, "Assigned login")
         self.assertNotContains(response, "Unassigned help")
 
+    def test_assigned_search_counts_all_units_without_duplicate_join(self) -> None:
+        self.make_manager()
+        source = self.component.source_translation.unit_set.search("hello").get()
+        other = (
+            self.component.source_translation.unit_set.exclude(pk=source.pk)
+            .order_by("pk")
+            .first()
+        )
+        assert other is not None
+        self.do_upload(name="Assigned", source=source.pk)
+        screenshot = Screenshot.objects.get(name="Assigned")
+        screenshot.units.add(other)
+
+        response = self.client.get(
+            reverse("screenshots", kwargs=self.kw_component), {"q": "has:string"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["object_list"][0].strings_count, 2)
+        query = str(response.context["paginator"].object_list.query)
+        self.assertEqual(query.count('JOIN "screenshots_screenshot_units"'), 1)
+
+        response = self.client.get(
+            reverse("screenshots", kwargs=self.kw_component),
+            {"q": "has:string AND strings:2"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["object_list"][0].pk, screenshot.pk)
+        query = str(response.context["paginator"].object_list.query)
+        self.assertEqual(query.count('JOIN "screenshots_screenshot_units"'), 1)
+
     def test_list_search_invalid(self) -> None:
         self.make_manager()
         response = self.client.get(
@@ -2635,6 +2679,44 @@ class ScreenshotVCSTest(APITestCase, RepoTestCase):
         )
         self.assertNotEqual(existing_ss_size, screenshot.image.size)
         self.assertNotEqual(existing_view_url, screenshot.get_view_url())
+
+    def test_update_duplicate_repository_screenshot_paths(self) -> None:
+        repository = self.component.repository
+        last_revision = repository.last_revision
+        original = Screenshot.objects.get(
+            translation__component=self.component,
+            repository_filename="test-update.png",
+        )
+        duplicate = Screenshot.objects.create(
+            name="another screenshot",
+            translation=self.component.source_translation,
+            repository_filename="test-update.png",
+        )
+        previous_url = original.get_view_url()
+        copyfile(TEST_SCREENSHOT, os.path.join(repository.path, "test-update.png"))
+
+        with repository.lock:
+            repository.commit(
+                "Test commit",
+                "Foo Bar <foo@bar.com>",
+                timezone.now(),
+                ["test-update.png"],
+            )
+            self.component.trigger_post_update(
+                previous_head=last_revision, skip_push=True, user=None
+            )
+
+        original.refresh_from_db()
+        duplicate.refresh_from_db()
+        self.assertNotEqual(original.get_view_url(), previous_url)
+        self.assertTrue(duplicate.image)
+        self.assertEqual(
+            Screenshot.objects.filter(
+                translation__component=self.component,
+                repository_filename="test-update.png",
+            ).count(),
+            2,
+        )
 
     def test_linked_screenshots_reuse_changed_files(self) -> None:
         repository = self.component.repository

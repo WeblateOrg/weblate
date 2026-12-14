@@ -47,7 +47,9 @@
               {% blocktranslate with project_name=object.group.defining_project %}Invitation to {{ project_name }}{% endblocktranslate %}
             </h4>
           </div>
-          <div class="card-body">{% include "snippets/invite-info.html" with invitation=object %}</div>
+          <div class="card-body">
+            {% include "snippets/invite-info.html" with invitation=object use_live_workspace_label=True %}
+          </div>
           <div class="card-footer">
             <input type="submit"
                    class="btn btn-primary"

@@ -10,9 +10,11 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar, cast
+from zipfile import ZipFile
 
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
+from lxml import etree
 
 from weblate.formats.convert import (
     AsciiDocFormat,
@@ -728,6 +730,51 @@ class IDMLFormatTest(ConvertFormatTest):
     BASE = IDML_FILE
     EXPECTED_FLAGS = ""
     EDIT_OFFSET = 1
+    EDIT_TARGET = '<g id="0"><g id="1">TITULEK</g></g>'
+
+    def test_edit(self) -> None:
+        original = self.parse_file(self.FILE).all_units[self.EDIT_OFFSET]
+        self.assertEqual(original.source, self.FIND)
+        locations = original.unit.getlocations()
+        content = self._test_save(self.EDIT_TARGET)
+        reloaded = self.format_class(NamedBytesIO("test.idml", content))
+        self.assertEqual(
+            [
+                unit.source
+                for unit in reloaded.content_units
+                if unit.unit.getlocations() == locations
+            ],
+            [self.EDIT_TARGET],
+        )
+
+    def test_write_target_text(self) -> None:
+        testfile = Path(self.tempdir) / "target.idml"
+        original = Path(self.FILE).read_bytes()
+        for target, expected_text in (
+            (
+                '<g id="0"><g id="1">Trade &amp; sales < 10 & rising</g></g>',
+                "Trade & sales < 10 & rising",
+            ),
+            ("   ", "THE HEADLINE HERE"),
+            ('<g id="0"><g id="1"></g></g>', ""),
+        ):
+            with self.subTest(target=target):
+                testfile.write_bytes(original)
+                storage = self.parse_file(str(testfile), self.FILE)
+                unit = storage.all_units[self.EDIT_OFFSET]
+                _, story = unit.unit.getlocations()
+                storage.validate_pending_target(unit.source, target)
+                unit.set_target(target)
+                storage.save()
+
+                with ZipFile(testfile) as archive:
+                    root = etree.fromstring(archive.read(story))
+                self.assertEqual(
+                    root.findtext(
+                        "./Story/XMLElement/ParagraphStyleRange/CharacterStyleRange/Content"
+                    ),
+                    expected_text,
+                )
 
     def extract_document(self, content: bytes) -> str:
         document: pofile = cast(

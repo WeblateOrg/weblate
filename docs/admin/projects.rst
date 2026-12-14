@@ -163,9 +163,10 @@ URL where translators can find more info about the project.
 
 This is a required parameter unless turned off by :setting:`WEBSITE_REQUIRED`.
 
-By default, Weblate raises an alert for HTTP 5xx responses after three days of
-repeated failures. Set :setting:`WEBSITE_ALERTS_ENABLED` to ``False`` to disable
-project website checks.
+Weblate checks the website with a 10-second HTTP timeout across redirects. It
+raises an alert for timeouts and HTTP 5xx responses after three days of repeated
+failures. Set :setting:`WEBSITE_ALERTS_ENABLED` to ``False`` to disable project
+website checks.
 
 .. seealso::
 
@@ -675,8 +676,9 @@ Repository browser
 URL of repository browser used to display source files (location of used messages).
 When empty, no such links will be generated. You can use :ref:`markup`.
 
-For source and translation file links, Weblate raises an alert for HTTP 5xx
-responses after three days of repeated failures.
+Weblate checks source and translation file links with a 10-second HTTP timeout
+across redirects. It raises an alert for timeouts and HTTP 5xx responses after
+three days of repeated failures.
 
 For example on GitHub, use something like:
 ``https://github.com/WeblateOrg/hello/blob/{{branch}}/{{filename}}#L{{line}}``
@@ -1291,9 +1293,9 @@ during the update are still pushed.
 
 Commits made by the update, such as merge commits with the
 :ref:`component-merge_style` set to merge, are then pushed with the next
-translation commit. On quiet projects they can accumulate and trigger the
-alert about unpushed changes, see :setting:`REPOSITORY_ALERT_THRESHOLD`.
-Using rebase avoids most of them.
+translation commit. On quiet projects they can trigger the :ref:`repository
+diagnostic <alerts>` if they wait to be pushed for at least three days. Using
+rebase avoids most of these merge commits.
 
 .. include:: /snippets/linked-repository-setting.rst
 
@@ -1421,6 +1423,14 @@ Variants regular expression
 
 Regular expression used to determine the variants of a string, see
 :ref:`variants`.
+
+Matching and variant-key extraction run in PostgreSQL. New and changed
+expressions accept literal text, parentheses and ``|`` for non-overlapping
+alternatives, and optional ``^`` and ``$`` anchors at the beginning and end.
+For example, ``(Min|Short)$`` matches two suffixes. Wildcards, character
+classes, quantifiers, escapes, and lookarounds are not accepted. Existing
+expressions using those features must be changed to the supported syntax
+before their variant links can be updated.
 
 .. note::
 
@@ -1653,7 +1663,10 @@ to help you find the error. Runtime diagnostics omit raw template fragments
 and context values.
 
 If a saved repository browser or editor link template fails to render, Weblate
-displays the filename without a link. Failed commit, merge, and pull request
+displays the filename without a link. The links to all source string locations
+displayed on a page or in a notification share the work budget and deadline of
+a single render; the remaining locations are displayed without a link once it
+is exhausted. Failed commit, merge, and pull request
 message templates stop the operation with an error. A failure in the
 :ref:`delete message <component-delete_message>` template stops translation
 deletion. Correct the template before retrying the operation.
@@ -1733,7 +1746,8 @@ The following variables are available in the component templates:
     are unchanged.
 ``{{ component_linked_children }}``
     Linked repository components. Each entry provides ``full_name`` (including
-    project and categories), ``project_name``, ``name``, and ``url``.
+    project and categories), ``project_name``, ``name``, and ``url``. This list
+    is empty in repository browser links.
 ``{{ component_slug }}``
     Component slug
 ``{{ project_name }}``

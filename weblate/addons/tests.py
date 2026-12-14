@@ -59,6 +59,9 @@ from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 from weblate_schemas import validate_schema
 
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
+from weblate.addons.extractors.django.command import (
+    Command as WeblateDjangoMakemessagesCommand,
+)
 from weblate.addons.fedora_messaging import (
     FedoraMessagingConfigurationError,
     WeblateMessage,
@@ -76,6 +79,7 @@ from weblate.formats.base import UpdateError
 from weblate.formats.helpers import NamedBytesIO
 from weblate.lang.models import Language
 from weblate.memory.models import Memory, MemoryScope
+from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ACTIONS_CONTENT, ActionEvents
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.defaults import DEFAULT_ADDON_MESSAGE
@@ -113,6 +117,7 @@ from weblate.trans.tests.utils import (
 from weblate.trans.validators import MAX_NEW_TEXT_LENGTH
 from weblate.utils.celery import handle_task_failure
 from weblate.utils.change_origin import acting_user_context, get_acting_user
+from weblate.utils.commands import CommandOutputLimitError
 from weblate.utils.forms import FormFieldGroup
 from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.render import render_template
@@ -131,6 +136,7 @@ from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
 from weblate.utils.unittest import tempdir_setting
 from weblate.vcs.base import Repository, RepositoryError
+from weblate.vcs.git import GitRepository
 
 from .autotranslate import DEFAULT_AUTO_TRANSLATE_THRESHOLD, AutoTranslateAddon
 from .base import (
@@ -210,13 +216,17 @@ from .removal import RemoveComments, RemoveSuggestions
 from .resx import ResxUpdateAddon
 from .scripts import BaseScriptAddon
 from .tasks import (
+    CDNProcessingLimitError,
     addon_change,
+    cdn_input_limit,
     cdn_parse_html,
     cleanup_addon_activity_log,
     daily_addons,
+    extract_cdn_strings,
     language_consistency,
     parse_cdn_html,
     publish_cdn_files,
+    read_cdn_file,
     read_component_file,
     run_addon_manually,
     update_addon_activity_log,
@@ -234,6 +244,7 @@ if TYPE_CHECKING:
     from unittest.mock import Mock
 
     from weblate.trans.discovery import DetectedDiscoveryPreset
+    from weblate.trans.file_format_params import FileFormatParams
 
 
 def get_webhook_request_data(
@@ -432,11 +443,11 @@ class CrashAddon(UpdateBaseAddon):
     def can_install(
         cls,
         *,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         component: Component | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         category: Category | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         project: Project | None = None,
     ) -> bool:
         return False
@@ -1164,6 +1175,29 @@ class DjangoExtractPotFormTest(SimpleTestCase):
                 self.assertFalse(form.is_valid())
                 self.assertIn("excluded_source_directories", form.errors)
 
+    @override_settings(LOCALE_FILTER_FILES=False)
+    def test_rejects_newline_source_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "ordinary.py").write_text("", encoding="utf-8")
+            (source / "crafted\npath.py").write_text("", encoding="utf-8")
+            for exclusions in ([], [str(source / "excluded")]):
+                with self.subTest(exclusions=exclusions):
+                    command = WeblateDjangoMakemessagesCommand()
+                    command.source_prefix = "."
+                    command.excluded_directories = exclusions
+                    command.symlinks = False
+                    command.ignore_patterns = []
+                    command.extensions = {".py"}
+                    command.settings_available = False
+                    command.locale_paths = [directory]
+                    command.default_locale_path = directory
+                    command.verbosity = 0
+                    with self.assertRaisesRegex(
+                        CommandError, "Unsupported newline in source file path"
+                    ):
+                        command.find_files(directory)
+
 
 class XgettextExtractPotFormTest(SimpleTestCase):
     def test_rejects_potfiles_symlink_outside_repository_before_stat(self) -> None:
@@ -1817,6 +1851,28 @@ class IntegrationTest(TestAddonMixin, ViewTestCase):
         change = self.component.change_set.get(action=ActionEvents.ADDON_REMOVE)
         self.assertEqual(change.user, self.component.get_update_user(None))
 
+    def test_scoped_addon_survives_component_handler_failure(self) -> None:
+        for scope in ("project", "sitewide"):
+            with self.subTest(scope=scope):
+                addon = NoOpAddon.create(
+                    acting_user=get_test_actor(self),
+                    project=self.project if scope == "project" else None,
+                    run=False,
+                ).instance
+                with (
+                    patch.object(NoOpAddon, "post_update", side_effect=RuntimeError),
+                    patch.object(NoOpAddon, "can_process", side_effect=(True, False)),
+                ):
+                    handle_addon_event(
+                        AddonEvent.EVENT_POST_UPDATE,
+                        "post_update",
+                        args=(self.component, "head", False, []),
+                        component=self.component,
+                        addon_queryset=[addon],
+                    )
+                self.assertTrue(Addon.objects.filter(pk=addon.pk).exists())
+                addon.delete()
+
     def test_process_error(self) -> None:
         addon = NoOpAddon.create(
             acting_user=get_test_actor(self), component=self.component
@@ -1916,6 +1972,24 @@ class GettextAddonTest(ReusableViewTestCase):
             response = self.client.get(url)
             self.assertContains(response, "Could not update translation")
             self.assertNotContains(response, "/private/")
+
+    def test_msgmerge_deadline_stops_after_first_timeout(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        with (
+            patch("weblate.addons.gettext.monotonic", side_effect=[0, 0, 301]),
+            patch.object(
+                self.component.file_format_cls,
+                "update_bilingual",
+                side_effect=UpdateError("msgmerge", "timed out"),
+            ) as update,
+        ):
+            result = addon.update_translations(self.component, "", [])
+
+        update.assert_called_once()
+        self.assertEqual(update.call_args.kwargs["timeout"], 300)
+        self.assertEqual(result, AddonEventOutcome.error())
 
     def test_gettext_mo(self) -> None:
         translation = self.get_translation()
@@ -2103,6 +2177,15 @@ class GettextAddonTest(ReusableViewTestCase):
             ["de # German\n", "it # Italian\n", "cs\n"],
             ["it # Italian\n", "cs\n"],
         )
+
+    def test_linguas_many_removed_entries_keep_comments(self) -> None:
+        lines = ["obsolete\n"] * 4096 + ["# keep\n"] * 4096
+
+        changed, result = UpdateLinguasAddon.update_linguas(lines, {"de"})
+
+        self.assertTrue(changed)
+        self.assertIs(result, lines)
+        self.assertEqual(lines, ["# keep\n"] * 4096 + ["de\n"])
 
     def test_update_configure(self) -> None:
         translation = self.get_translation()
@@ -3014,6 +3097,59 @@ class GettextAddonTest(ReusableViewTestCase):
 
         self.assertEqual(
             addon.resolve_potfiles_entries(self.component), ["src/messages.py"]
+        )
+
+    def test_xgettext_rejects_oversized_manifest_entries(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "input_mode": "potfiles",
+                "potfiles_path": "po/POTFILES.in",
+                "language": "Python",
+                "source_patterns": [],
+            },
+        )
+        manifest_dir = Path(self.component.full_path) / "po"
+        manifest_dir.mkdir(parents=True, exist_ok=True)
+        manifest = manifest_dir / "POTFILES.in"
+        manifest.write_text("src/messages.py\n", encoding="utf-8")
+        skip_manifest = manifest_dir / "POTFILES.skip"
+
+        for invalid_manifest in (manifest, skip_manifest):
+            invalid_manifest.write_text("a/" * 2049 + "file.py\n", encoding="utf-8")
+            with self.subTest(manifest=invalid_manifest.name):
+                self.assertIsNone(
+                    addon.resolve_manifest_entries(
+                        self.component,
+                        invalid_manifest,
+                        require_exists=False,
+                    )
+                )
+                self.assertEqual(
+                    addon.alerts[-1]["error"], "POTFILES entry exceeds 4096 bytes"
+                )
+            invalid_manifest.write_text("", encoding="utf-8")
+
+        manifest.write_bytes(b"#" + b"x" * (1024 * 1024))
+        self.assertIsNone(
+            addon.resolve_manifest_entries(
+                self.component, manifest, require_exists=False
+            )
+        )
+        self.assertEqual(addon.alerts[-1]["error"], "POTFILES manifest exceeds 1 MiB")
+
+        manifest.write_text(
+            "\u2003# comment\n\u2003src/messages.py\u2003\n", encoding="utf-8"
+        )
+        self.assertEqual(
+            addon.resolve_manifest_entries(
+                self.component, manifest, require_exists=False
+            ),
+            {"src/messages.py"},
         )
 
     def test_xgettext_rejects_potfiles_directory_at_runtime(self) -> None:
@@ -5244,9 +5380,10 @@ msgstr ""
             (-1, f'msgid "{escaped_source}"'),
         ):
             with self.subTest(width=width):
-                self.component.file_format_params = (
+                params: FileFormatParams = (
                     {} if width == 77 else {"po_line_wrap": width}
                 )
+                self.component.file_format_params = params
                 template.write_text(
                     f"#: {source_dir / 'index.rst'}:1\n"
                     f'msgid "{escaped_source}"\n'
@@ -5262,7 +5399,7 @@ msgstr ""
                 self.assertIn(expected, content)
                 self.assertIn("#: index.rst:1", content)
                 parsed = self.component.file_format_cls(
-                    template, file_format_params=self.component.file_format_params
+                    template, file_format_params=params
                 )
                 self.assertEqual(parsed.content_units[0].source, source)
 
@@ -6031,7 +6168,7 @@ msgstr ""
         )
 
         with patch(
-            "weblate.addons.gettext.subprocess.check_output",
+            "weblate.addons.gettext.run_bounded_process_group",
             side_effect=subprocess.TimeoutExpired(
                 ["/private/bin/xgettext"],
                 timeout=addon.PROCESS_TIMEOUT,
@@ -6047,6 +6184,27 @@ msgstr ""
         self.assertIsNone(output)
         self.assertEqual(len(addon.alerts), 1)
         self.assertIn("timed out", addon.alerts[0]["error"].lower())
+
+    def test_extract_pot_output_limit(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "language": "Python",
+                "source_patterns": ["src/*.py"],
+            },
+        )
+        with patch(
+            "weblate.addons.gettext.run_bounded_process_group",
+            side_effect=CommandOutputLimitError(1024),
+        ):
+            output = addon.run_process(self.component, ["/usr/bin/xgettext"])
+
+        self.assertIsNone(output)
+        self.assertIn("1024", addon.alerts[0]["error"])
 
     def test_extract_pot_uses_runtime_interpreter_path_for_commands(self) -> None:
         addon = XgettextAddon.create(
@@ -6942,6 +7100,30 @@ class ViewTests(ViewTestCase):
         )
         self.assertContains(response, "Skipped")
         self.assertContains(response, "The add-on does not apply to this event.")
+
+    def test_addon_logs_cap_requested_page_size(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        ).instance
+        AddonActivityLog.objects.bulk_create(
+            [
+                AddonActivityLog(
+                    addon=addon,
+                    component=self.component,
+                    event=AddonEvent.EVENT_PRE_COMMIT,
+                )
+                for _ in range(30)
+            ]
+        )
+
+        response = self.client.get(
+            reverse("addon-logs", kwargs={"pk": addon.pk}), {"limit": "2000"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        logs = response.context["addon_activity_log"]
+        self.assertEqual(len(logs), 25)
+        self.assertTrue(logs.has_next())
 
     def test_manual_run_button(self) -> None:
         addon = XgettextAddon.create(
@@ -8036,6 +8218,98 @@ class CommandTest(ComponentTestCase):
 
 
 class DiscoveryTest(ReusableViewTestCase):
+    def prepare_linked_translation_update(self) -> tuple[Component, Component]:
+        DiscoveryAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "file_format": "po",
+                "match": r"(?P<component>[^/]*)/(?P<language>[^/]*)\.po",
+                "name_template": "{{ component|title }}",
+                "language_regex": "^(?!xx).+$",
+                "base_file_template": "",
+                "remove": True,
+            },
+        )
+        self.component.store_local_revision()
+        self.component.create_translations(force=True)
+
+        owner = Component.objects.get(pk=self.component.pk)
+        child = owner.component_set.get(filemask="po-mono/*.po")
+        translation = child.translation_set.get(language_code="cs")
+        self.assertEqual(
+            child.processed_revision, child.versioned_revision(owner.local_revision)
+        )
+        with tempfile.TemporaryDirectory() as workdir:
+            upstream = GitRepository.clone(
+                self.format_test_repo_url(self.git_repo_path), workdir, owner.branch
+            )
+            filename = translation.filename
+            with Path(workdir, filename).open("a", encoding="utf-8") as handle:
+                handle.write(
+                    '\nmsgid "New linked source"\nmsgstr "New linked target"\n'
+                )
+            with upstream.lock:
+                upstream.commit(
+                    "Update linked translation",
+                    "Test <test@example.com>",
+                    timezone.now(),
+                    [filename],
+                )
+                upstream.push("")
+        return owner, child
+
+    def assert_linked_translation_updated(
+        self, owner: Component, child: Component
+    ) -> None:
+        child.refresh_from_db()
+        revision = owner.repository.last_revision
+        self.assertEqual(child.local_revision, revision)
+        self.assertEqual(child.processed_revision, child.versioned_revision(revision))
+        unit = child.translation_set.get(language_code="cs").unit_set.get(
+            source="New linked source"
+        )
+        self.assertEqual(unit.target, "New linked target")
+
+    def test_pull_imports_changed_discovered_component(self) -> None:
+        owner, child = self.prepare_linked_translation_update()
+        self.assertTrue(owner.do_update())
+        self.assert_linked_translation_updated(owner, child)
+
+    def test_pull_recovers_skipped_discovered_component(self) -> None:
+        owner, child = self.prepare_linked_translation_update()
+        previous_revision = child.processed_revision
+        with patch.object(owner, "finish_update"):
+            self.assertTrue(owner.do_update())
+
+        # Simulate the former behavior where the owner completed the import and
+        # left the linked component on its previous processed revision.
+        revision = owner.repository.last_revision
+        Component.objects.filter(pk=owner.pk).update(
+            processed_revision=owner.versioned_revision(revision)
+        )
+        owner = Component.objects.get(pk=owner.pk)
+        child.refresh_from_db()
+        self.assertEqual(child.local_revision, revision)
+        self.assertEqual(child.processed_revision, previous_revision)
+        self.assertFalse(
+            child.translation_set.get(language_code="cs")
+            .unit_set.filter(source="New linked source")
+            .exists()
+        )
+
+        with patch.object(owner, "push_if_needed") as push:
+            self.assertTrue(owner.do_update())
+        push.assert_not_called()
+        self.assert_linked_translation_updated(owner, child)
+
+        with self.assertNumQueries(1):
+            self.assertFalse(owner.needs_branch_update_scan())
+
+        with patch.object(owner, "finish_update") as finish_update:
+            self.assertTrue(owner.do_update())
+        finish_update.assert_not_called()
+
     def test_template_failure_is_reported(self) -> None:
         addon = DiscoveryAddon.create(
             acting_user=get_test_actor(self),
@@ -9284,8 +9558,13 @@ class LanguageConsistencyTest(ComponentTestCase):
         addon_instance = Addon.objects.get(name="weblate.consistency.languages")
         new_lang = Language.objects.get(code="it")
 
-        # Remove "it" from comp_nested so we can verify it gets re-added
-        Translation.objects.filter(component=comp_nested, language=new_lang).delete()
+        # Remove both the translation and its file so language creation can
+        # legitimately re-add it. An occupied path must remain untouched.
+        nested_italian = Translation.objects.get(
+            component=comp_nested, language=new_lang
+        )
+        os.unlink(nested_italian.get_filename())
+        nested_italian.delete()
 
         outside_langs_before_post_add = set(
             Translation.objects.filter(component=outside_component).values_list(
@@ -9633,7 +9912,13 @@ class GitSquashAddonTest(ViewTestCase):
 
         self.assertIs(context.exception, error)
         execute.assert_called_once_with(
-            ["log", "--no-merges", "--format=%H %aE", "origin/main..HEAD"],
+            [
+                "log",
+                "-z",
+                "--no-merges",
+                "--format=%H%x00%an%x00%ae",
+                "origin/main..HEAD",
+            ],
             remote_op="none",
         )
 
@@ -9655,6 +9940,127 @@ class GitSquashAddonTest(ViewTestCase):
         self.change_unit("Diky za pouzivani Weblate.", "Thank you for using Weblate.")
         self.component.commit_pending("test", None)
         self.assertEqual(self.component.repository.count_outgoing(), 3)
+
+    def assert_squash_preserves_full_identity(self, mode: str) -> None:
+        author_email = self.user.profile.get_commit_email()
+        self.anotheruser.full_name = author_email
+        self.anotheruser.save(update_fields=["full_name"])
+        self.create(mode)
+
+        self.edit()
+
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            fields = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        identities = set(zip(fields[::2], fields[1::2], strict=True))
+        self.assertEqual(
+            identities,
+            {
+                (self.user.profile.get_commit_name(), author_email),
+                (
+                    self.anotheruser.profile.get_commit_name(),
+                    self.anotheruser.profile.get_commit_email(),
+                ),
+            },
+        )
+
+    def test_author_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author")
+
+    def test_author_language_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author-language")
+
+    def test_author_squash_preserves_backslash_in_name(self) -> None:
+        self.user.full_name = r"A\B"
+        self.user.save(update_fields=["full_name"])
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def outgoing_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = outgoing_authors()
+        self.create("author").post_commit(self.component, True)
+
+        self.assertEqual(outgoing_authors(), before)
+
+    def test_author_squash_preserves_email_when_name_has_angle_brackets(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            repository.execute(
+                ["commit", "--amend", "--no-edit", "--reset-author"],
+                remote_op="none",
+                environment={
+                    "GIT_AUTHOR_NAME": "A <B> C",
+                    "GIT_AUTHOR_EMAIL": "real@example.org",
+                },
+            )
+            repository.clean_revision_cache()
+            before = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+
+        self.create("author").post_commit(self.component, True)
+
+        with repository.lock:
+            after = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        self.assertEqual(
+            set(zip(before[::2], before[1::2], strict=True)),
+            set(zip(after[::2], after[1::2], strict=True)),
+        )
+        self.assertIn("real@example.org", after)
+
+    def test_author_squash_uses_raw_identity_with_mailmap(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def raw_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%an%x00%ae", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = raw_authors()
+        with tempfile.TemporaryDirectory() as directory:
+            mailmap = Path(directory) / ".mailmap"
+            mailmap.write_text(
+                f"Mapped Author <mapped@example.org> <{self.user.profile.get_commit_email()}>\n"
+            )
+            with repository.lock:
+                repository.execute(
+                    ["config", "mailmap.file", str(mailmap)], remote_op="none"
+                )
+                mapped = repository.execute(
+                    ["log", "--format=%aN", f"{remote}..HEAD"], remote_op="none"
+                )
+            self.assertIn("Mapped Author", mapped)
+            try:
+                self.create("author").post_commit(self.component, True)
+                self.assertEqual(raw_authors(), before)
+            finally:
+                with repository.lock:
+                    repository.execute(
+                        ["config", "--unset", "mailmap.file"], remote_op="none"
+                    )
 
     def test_author_language(self) -> None:
         self.test_squash("author-language", 4)
@@ -9691,6 +10097,29 @@ class GitSquashAddonTest(ViewTestCase):
 
     def test_multiple_authors_on_same_file(self) -> None:
         self.test_squash("author", 3, repeated=True)
+
+    def test_author_revert(self, *, partial: bool = False) -> None:
+        self.create("author")
+        repository = self.component.repository
+        self.change_unit("Nazdar svete!\n")
+        self.component.commit_pending("test", self.user)
+        self.change_unit("Ahoj svete!\n", user=self.anotheruser)
+        self.component.commit_pending("test", self.anotheruser)
+        # Restore the translation changed by anotheruser
+        self.change_unit("Nazdar svete!\n")
+        if partial:
+            self.change_unit("Diky za pouziti Weblate.", "Thank you for using Weblate.")
+        self.component.commit_pending("test", self.user)
+        # The restoring commit can not be squashed with the first one
+        self.assertEqual(repository.count_outgoing(), 3)
+        content = repository.get_file("po/cs.po", repository.last_revision)
+        self.assertIn("Nazdar svete!", content)
+        self.assertNotIn("Ahoj svete!", content)
+        if partial:
+            self.assertIn("Diky za pouziti Weblate.", content)
+
+    def test_author_partial_revert(self) -> None:
+        self.test_author_revert(partial=True)
 
     def test_commit_message(self) -> None:
         commit_message = "Squashed commit message"
@@ -10237,6 +10666,63 @@ class TestRemoval(ComponentTestCase):
 
 
 class AutoTranslateAddonTest(ComponentTestCase):
+    def test_screenshot_change_event_scopes_strings(self) -> None:
+        addon = AutoTranslateAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "component": None,
+                "q": "state:<translated",
+                "auto_source": "others",
+                "engines": [],
+                "threshold": 80,
+                "mode": "translate",
+            },
+        )
+        first, second = self.component.source_translation.unit_set.order_by("pk")[:2]
+        screenshot = Screenshot.objects.create(
+            name="Example", translation=self.component.source_translation
+        )
+        screenshot.units.add(first, second)
+
+        for action in (ActionEvents.SCREENSHOT_ADDED, ActionEvents.SCREENSHOT_REMOVED):
+            with (
+                self.subTest(action=action),
+                patch.object(addon, "trigger_autotranslate") as trigger,
+            ):
+                addon.change_event(
+                    Change(
+                        action=action,
+                        screenshot=screenshot,
+                        unit=first,
+                        user=self.user,
+                    )
+                )
+                unit_ids = {
+                    unit_id
+                    for call in trigger.call_args_list
+                    for unit_id in call.kwargs["unit_ids"]
+                }
+                self.assertIn(first.pk, unit_ids)
+                self.assertNotIn(second.pk, unit_ids)
+
+        with patch.object(addon, "trigger_autotranslate") as trigger:
+            addon.change_event(
+                Change(
+                    action=ActionEvents.SCREENSHOT_UPLOADED,
+                    screenshot=screenshot,
+                    user=self.user,
+                )
+            )
+        unit_ids = {
+            unit_id
+            for call in trigger.call_args_list
+            for unit_id in call.kwargs["unit_ids"]
+        }
+        self.assertIn(first.pk, unit_ids)
+        self.assertIn(second.pk, unit_ids)
+
     def test_change_history_redacts_source_component(self) -> None:
         source = self.create_link_existing(
             name="Restricted automatic translation source",
@@ -11434,6 +11920,37 @@ class BulkEditAddonTest(ViewTestCase):
         self.assertTrue(unit.readonly)
         self.assertEqual(unit.source_unit.extra_flags, "")
 
+    def test_flags_history(self) -> None:
+        unit = self.get_unit()
+        addon = BulkEditAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "q": f"id:{unit.pk}",
+                "state": -1,
+                "add_labels": [],
+                "remove_labels": [],
+                "add_flags": "read-only",
+                "remove_flags": "",
+            },
+        )
+        addon.component_update(self.component)
+        unit.refresh_from_db()
+        self.assertTrue(unit.readonly)
+        change = unit.change_set.get(action=ActionEvents.EXTRA_FLAGS)
+        self.assertEqual(
+            (change.user, change.author, change.old, change.target),
+            (addon.user, addon.user, "", "read-only"),
+        )
+        self.assertEqual(
+            list(
+                unit.translation.unit_set.search(
+                    "change_action:extra-flags-updated", user=self.user
+                )
+            ),
+            [unit],
+        )
+
     def test_create(self) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -11464,6 +11981,83 @@ class BulkEditAddonTest(ViewTestCase):
 class CDNJSAddonTest(ViewTestCase):
     def create_component(self):
         return self.create_json_mono()
+
+    def test_selector_is_bounded_in_worker(self) -> None:
+        self.assertEqual(
+            extract_cdn_strings("<p class='l10n'>Hello</p>", ".l10n", 5),
+            ["Hello"],
+        )
+        with (
+            patch(
+                "weblate.addons.tasks.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["cdn_worker"], 5),
+            ) as run,
+            self.assertRaises(subprocess.TimeoutExpired),
+        ):
+            extract_cdn_strings("<p>Hello</p>", "p ~ p", 5)
+        self.assertEqual(run.call_args.kwargs["timeout"], 5)
+        self.assertEqual(run.call_args.kwargs["env"], {"PYTHONUTF8": "1"})
+
+    def test_macos_worker_rejects_large_input_before_parsing(self) -> None:
+        with (
+            patch("weblate.addons.tasks.cdn_input_limit", return_value=256 * 1024),
+            patch("weblate.addons.tasks.subprocess.run") as run,
+            patch("weblate.addons.tasks.json.dumps") as dumps,
+            self.assertRaises(CDNProcessingLimitError),
+        ):
+            extract_cdn_strings("x" * (256 * 1024), ".l10n", 5)
+        run.assert_not_called()
+        dumps.assert_not_called()
+
+    def test_macos_worker_uses_smaller_input_limit(self) -> None:
+        with patch("weblate.addons.tasks.sys.platform", "darwin"):
+            self.assertEqual(cdn_input_limit(), 256 * 1024)
+
+    def test_large_local_html_is_rejected_before_reading(self) -> None:
+        with (
+            patch("weblate.addons.tasks.cdn_input_limit", return_value=1),
+            patch.object(Path, "read_text") as read,
+            self.assertRaises(CDNProcessingLimitError),
+        ):
+            read_component_file(self.component, "html/en.html")
+        read.assert_not_called()
+
+    @override_settings(ALLOWED_ASSET_SIZE=17)
+    def test_remote_html_respects_asset_size_limit(self) -> None:
+        with patch(
+            "weblate.addons.tasks.fetch_restricted_asset_url",
+            return_value=SimpleNamespace(text="<p>Hello</p>"),
+        ) as fetch:
+            self.assertEqual(
+                read_cdn_file(self.component, "https://example.com/index.html"),
+                "<p>Hello</p>",
+            )
+        self.assertEqual(fetch.call_args.kwargs["max_response_size"], 17)
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_selector_timeout_records_alert(self) -> None:
+        addon = self.create_addon(
+            component=self.component,
+            configuration={
+                "threshold": 0,
+                "files": "page.html",
+                "cookie_name": "django_languages",
+                "css_selector": ".l10n",
+            },
+            run=False,
+        )
+        with (
+            patch("weblate.addons.tasks.read_cdn_file", return_value="<p>Hello</p>"),
+            patch(
+                "weblate.addons.tasks.extract_cdn_strings",
+                side_effect=subprocess.TimeoutExpired(["cdn_worker"], 20),
+            ),
+        ):
+            errors = parse_cdn_html(addon.instance, self.component)
+
+        self.assertEqual(len(errors), 1)
+        self.assertIn("resource limit", errors[0]["error"])
 
     def test_sanitize_legacy_remote_alerts(self) -> None:
         migration = importlib.import_module(
@@ -11616,11 +12210,10 @@ class CDNJSAddonTest(ViewTestCase):
                 throw=False,
             )
 
-        self.assertTrue(task_result.failed())
-        self.assertIn("Document is empty", str(task_result.result))
+        self.assertTrue(task_result.successful())
         activity.refresh_from_db()
         self.assertEqual(activity.status, AddonActivityLog.Status.ERROR)
-        self.assertIn("Document is empty", activity.details["result"])
+        self.assertIn("HTML processing failed", str(activity.details["result"]))
 
     @override_settings(
         ALLOWED_ASSET_DOMAINS=["*"],
@@ -12274,6 +12867,7 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                     content.index('id="addon-form"'),
                 )
 
+    @mock_dns("example.com")
     def test_instructions_with_invalid_settings(self) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -13128,6 +13722,24 @@ class WebhookActivityLogTest(SimpleTestCase):
                     if headers:
                         self.assertIn("<b>X-Header</b>: &lt;unsafe&gt;", rendered)
 
+    def test_long_response_is_truncated_before_escaping(self) -> None:
+        rendered = self.render_result(
+            WebhookAddon,
+            {
+                "result": {
+                    "request": {"headers": {}, "payload": {}},
+                    "response": {
+                        "status_code": 200,
+                        "headers": {},
+                        "content": "<" * 100_000,
+                    },
+                }
+            },
+        )
+
+        self.assertLess(len(rendered), 10_000)
+        self.assertIn("Response content was truncated for display.", rendered)
+
     def test_pending_and_errors(self) -> None:
         for addon_class in (WebhookAddon, SlackWebhookAddon):
             for details, expected in (
@@ -13178,6 +13790,27 @@ class WebhookDeliveryTest(SimpleTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.enterContext(mock_dns("example.com"))
+
+    @http_mock.activate
+    def test_response_charset(self) -> None:
+        storage = MagicMock()
+        storage.configuration = {"webhook_url": "https://example.com/webhooks"}
+        for content_type, body, expected in (
+            ("text/plain; charset=punycode", b"9" * 1024, "9" * 1024),
+            ("text/plain; charset=iso-8859-2", "čaj".encode("iso-8859-2"), "čaj"),
+        ):
+            with self.subTest(content_type=content_type):
+                http_mock.reset()
+                http_mock.register(
+                    "POST",
+                    storage.configuration["webhook_url"],
+                    content=body,
+                    headers={"Content-Type": content_type},
+                )
+                result = WebhookAddon(storage).send_message(
+                    MagicMock(spec=Change), {}, {}
+                )
+                self.assertEqual(result["content"], expected)
 
     def test_transport_errors(self) -> None:
         storage = MagicMock()

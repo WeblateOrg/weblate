@@ -29,9 +29,9 @@
                 {% if change.author %}{% user_display change.author resource=change %}:{% endif %}
                 <a href="{{ current_site_url }}">{{ site_title }}</a>
                 {% if component %}
-                  / {% path_object_links component %}
+                  / {% path_object_links component resolve_workspace=False %}
                 {% elif project %}
-                  / {% path_object_links project %}
+                  / {% path_object_links project resolve_workspace=False %}
                 {% endif %}
                 {% if translation %}/ <a href="{{ translation.get_absolute_url }}">{{ translation.language.name }}</a>{% endif %}
               </div>

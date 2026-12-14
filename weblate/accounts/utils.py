@@ -415,6 +415,7 @@ def _anonymize_user(
         pass
     else:
         profile.website = ""
+        profile.contact = ""
         profile.liberapay = ""
         profile.fediverse = ""
         profile.codesite = ""
@@ -424,6 +425,7 @@ def _anonymize_user(
         profile.location = ""
         profile.company = ""
         profile.public_email = ""
+        profile.commit_email = ""
         profile.save()
 
     # Delete API tokens

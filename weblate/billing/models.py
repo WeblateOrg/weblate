@@ -19,7 +19,7 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
-from django.db.models import Min, Prefetch, Q
+from django.db.models import Exists, Min, OuterRef, Prefetch, Q
 from django.db.models.signals import (
     post_delete,
     post_save,
@@ -44,6 +44,7 @@ from weblate.trans.alerts.base import AlertSeverity
 from weblate.trans.alerts.registry import get_alert_class
 from weblate.trans.models import (
     Alert,
+    Change,
     Component,
     PendingUnitChange,
     Project,
@@ -55,6 +56,8 @@ from weblate.utils.change_origin import capture_change_origin, get_acting_user
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.html import format_html_join_comma, list_to_tuples
 from weblate.utils.stats import prefetch_stats
+
+WORKSPACE_OWNER_ACTIVITY_PERIOD = timedelta(days=90)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -258,7 +261,10 @@ class BillingQuerySet(models.QuerySet["Billing", "Billing"]):
         return Billing.objects.filter(pk__in=pks).prefetch()
 
     def prefetch(self):
-        return self.select_related("plan", "workspace").prefetch_related(
+        from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+        return self.select_related("plan").prefetch_related(
+            Prefetch("workspace", queryset=Workspace.objects.with_display_names()),
             Prefetch(
                 "workspace__projects",
                 queryset=Project.objects.order(),
@@ -448,10 +454,8 @@ class Billing(models.Model):
     def __str__(self) -> str:
         if self.customer_name:
             base = self.customer_name
-        elif projects := self.projects_display:
-            base = projects
         elif self.workspace_id:
-            base = self.workspace.name
+            base = str(self.workspace_id)
         else:
             base = "Unassigned"
         trial = ", trial" if self.is_trial else ""
@@ -589,33 +593,7 @@ class Billing(models.Model):
         # ruff: ignore[import-outside-top-level]
         from weblate.workspaces.models import WORKSPACE_NAME_LENGTH
 
-        if self.customer_name:
-            name = self.customer_name
-        elif project_name := self.get_single_project_workspace_name(using=using):
-            name = project_name
-        elif self.workspace_id:
-            name = self.workspace.name
-        else:
-            name = "Billing"
-        return name[:WORKSPACE_NAME_LENGTH]
-
-    def get_single_project_workspace_name(self, using=None) -> str | None:
-        if not self.workspace_id:
-            return None
-
-        project_objects = Project.objects
-        database = using or self._state.db
-        if database is not None:
-            project_objects = project_objects.db_manager(database)
-
-        project_names = list(
-            project_objects.filter(workspace_id=self.workspace_id)
-            .order_by("id")
-            .values_list("name", flat=True)[:2]
-        )
-        if len(project_names) != 1:
-            return None
-        return project_names[0]
+        return self.customer_name[:WORKSPACE_NAME_LENGTH]
 
     def update_workspace_name(self, using=None) -> None:
         # ruff: ignore[import-outside-top-level]
@@ -1423,9 +1401,14 @@ class Invoice(models.Model):
         full_path = invoice_path / (self.filename or "")
         return full_path.as_posix()
 
-    @cached_property
+    @property
     def filename_valid(self) -> bool:
-        return self.full_filename and os.path.exists(self.full_filename)
+        return bool(self.full_filename)
+
+    @cached_property
+    def filename_exists(self) -> bool:
+        filename = self.full_filename
+        return bool(filename) and os.path.exists(filename)
 
     def clean(self) -> None:
         if self.end is None or self.start is None:
@@ -1765,8 +1748,26 @@ def record_project_bill(
             # Do the owners sync only for the last project
             if billing.get_projects_queryset().exclude(pk=instance.pk).exists():
                 continue
-            # Keep workspace access when the last project in a billing is removed.
+            # Keep the ownership handoff when no owner has used Weblate in the
+            # last three months, even if another manager can manage billing.
             owners_group = billing.workspace.get_owners_group()
+            cutoff = timezone.now() - WORKSPACE_OWNER_ACTIVITY_PERIOD
+            recent_change = Change.objects.filter(
+                user_id=OuterRef("pk"), timestamp__gt=cutoff
+            )
+            if (
+                owners_group.user_set.filter(is_active=True, is_bot=False)
+                .alias(has_recent_change=Exists(recent_change))
+                .filter(
+                    Q(last_login__gt=cutoff)
+                    | Q(last_login__isnull=True, date_joined__gt=cutoff)
+                    | Q(activity_state__last_activity__gt=cutoff)
+                    | Q(has_recent_change=True)
+                )
+                .exists()
+            ):
+                continue
+            # Keep workspace access when the last project in a billing is removed.
             existing_owners = set(owners_group.user_set.values_list("id", flat=True))
             for user in users:
                 if user.id in existing_owners or not user.has_perm(

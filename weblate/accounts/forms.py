@@ -69,6 +69,7 @@ from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.defines import FULLNAME_LENGTH
 from weblate.trans.models import Category, Component, Project, Translation
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.utils import messages
 from weblate.utils.forms import (
     ContextDiv,
@@ -213,6 +214,14 @@ class UserDataImportForm(forms.Form):
             raise forms.ValidationError(gettext("The user data file is too large."))
         try:
             data = json.load(uploaded)
+            if (
+                isinstance(data, dict)
+                and isinstance(searches := data.get("saved_searches"), list)
+                and len(searches) > MAX_SAVED_SEARCHES
+            ):
+                raise forms.ValidationError(
+                    gettext("The uploaded file contains too many saved searches.")
+                )
             validate_schema(data, "weblate-userdata.schema.json")
         except (ValueError, UnicodeError, SchemaValidationError) as error:
             detail = (
@@ -567,9 +576,17 @@ class UserForm(forms.ModelForm):
             )
         )
 
+    def save(self, commit: bool = True) -> User:
+        user = super().save(commit=False)
+        if commit and self.changed_data:
+            user.save(update_fields=set(self.changed_data) & set(self.Meta.fields))
+        return user
+
     def audit(self, request: AuthenticatedHttpRequest) -> None:
         orig = User.objects.get(pk=self.instance.pk)
         for attr in ("username", "full_name", "email"):
+            if attr not in self.changed_data:
+                continue
             orig_attr = getattr(orig, attr)
             new_attr = getattr(self.instance, attr)
             if orig_attr != new_attr:
@@ -916,13 +933,17 @@ class SetPasswordForm(DjangoSetPasswordForm):
     @transaction.atomic
     # pylint: disable-next=arguments-renamed
     def save(self, request: AuthenticatedHttpRequest, delete_session=False) -> None:
-        AuditLog.objects.create(
-            self.user,
-            request,
-            "password",
-            password=self.user.password,
-            method="changed" if self.user.has_usable_password() else "configured",
-        )
+        usable_password = self.user.has_usable_password()
+        if usable_password:
+            AuditLog.objects.create(
+                self.user,
+                request,
+                "password",
+                method="changed",
+                password=self.user.password,
+            )
+        else:
+            AuditLog.objects.create(self.user, request, "password", method="configured")
         # Change the password
         password = self.cleaned_data["new_password1"]
         self.user.set_password(password)
@@ -948,9 +969,8 @@ class UserManageForm(forms.Form):
     user = UserField(
         label=gettext_lazy("User to add"),
         required=True,
-        help_text=gettext_lazy(
-            "Please type in an existing Weblate account name or e-mail address."
-        ),
+        allow_email=False,
+        help_text=gettext_lazy("Please type in an existing Weblate account name."),
     )
 
 
@@ -1491,7 +1511,7 @@ class OTPTokenForm(DjangoOTPTokenForm):
         return None
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def device_choices(user):
         # Not needed as we do not support challenge/response devices
         # Also this is incompatible with WebAuthn

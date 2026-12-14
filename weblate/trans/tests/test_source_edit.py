@@ -8,10 +8,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import connection, transaction
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from weblate.auth.models import Group, Role
+from weblate.auth.permissions import check_affected_approved_units
 from weblate.formats.base import UnitNotFoundError
 from weblate.formats.source_edit import edit_identity, find_identity
 from weblate.lang.models import Language
@@ -656,6 +658,25 @@ class MonolingualSourceEditTest(SourceEditTest):
     def create_component(self) -> Component:
         return self.create_json_mono()
 
+    def test_approved_source_permission_loads_workflows_in_batch(self) -> None:
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        self.component.add_new_language(
+            Language.objects.get(code="fr"), None, show_messages=False
+        )
+        source = self.source_unit()
+        approved = source.unit_set.exclude(pk=source.pk)
+        self.assertGreaterEqual(approved.values("translation_id").distinct().count(), 2)
+        approved.update(state=STATE_APPROVED)
+
+        with CaptureQueriesContext(connection) as queries:
+            self.assertIsNone(check_affected_approved_units(self.user, source))
+
+        workflow_queries = [
+            query for query in queries if '"trans_workflowsetting"' in query["sql"]
+        ]
+        self.assertEqual(len(workflow_queries), 1)
+
     def test_approved_key_rename(self) -> None:
         self.project.source_review = True
         self.project.commit_policy = CommitPolicyChoices.APPROVED_ONLY
@@ -680,6 +701,55 @@ class MonolingualSourceEditTest(SourceEditTest):
                 {"source": source.source, "context": "approved-key"},
             ).target,
             source.target,
+        )
+
+    def test_nonreviewer_cannot_edit_or_delete_approved_source(self) -> None:
+        self.project.source_review = True
+        self.project.save(update_fields=["source_review"])
+        source = self.source_unit()
+        source.translate(self.user, source.target, STATE_APPROVED)
+        source.refresh_from_db()
+        group = Group.objects.create(name="Power users", defining_project=self.project)
+        group.projects.add(self.project)
+        group.roles.add(Role.objects.get(name="Power user"))
+        self.anotheruser.groups.add(group)
+        self.anotheruser.clear_permissions_cache()
+        self.client.force_login(self.anotheruser)
+
+        self.assertFalse(self.anotheruser.has_perm("unit.review", source))
+        self.assertEqual(
+            self.client.post(
+                f"/api/units/{source.pk}/source/",
+                {"content_hash": source.content_hash, "source": ["Unreviewed"]},
+                content_type="application/json",
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("edit-source-unit", kwargs={"unit_id": source.pk}),
+                {"content_hash": source.content_hash, "source_0": "Unreviewed"},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.delete(f"/api/units/{source.pk}/").status_code, 403
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("delete-unit", kwargs={"unit_id": source.pk})
+            ).status_code,
+            403,
+        )
+        source.refresh_from_db()
+        self.assertNotEqual(source.source, "Unreviewed")
+        self.assertTrue(source.approved)
+        Unit.objects.filter(pk=source.pk).update(
+            state=STATE_READONLY, original_state=STATE_APPROVED
+        )
+        source.refresh_from_db()
+        self.assertEqual(
+            self.client.delete(f"/api/units/{source.pk}/").status_code, 403
         )
 
     def test_approved_source_text_requires_review(self) -> None:
@@ -900,6 +970,71 @@ class SourceKeyValidationTest(ViewTestCase):
 class GlossarySourceEditTest(ViewTestCase):
     def create_component(self) -> Component:
         return self.create_tbx(is_glossary=True, manage_units=True)
+
+    def test_nonreviewer_cannot_delete_approved_glossary_entry(self) -> None:
+        self.make_manager()
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        group = Group.objects.create(name="Power users", defining_project=self.project)
+        group.projects.add(self.project)
+        group.roles.add(Role.objects.get(name="Power user"))
+        self.anotheruser.groups.add(group)
+        self.anotheruser.clear_permissions_cache()
+        source = self.component.source_translation.unit_set.order_by("pk").first()
+        assert source is not None
+        target = (
+            source.unit_set.exclude(pk=source.pk)
+            .exclude(target="")
+            .order_by("pk")
+            .first()
+        )
+        assert target is not None
+        target.translate(self.user, target.target, STATE_APPROVED)
+        target.refresh_from_db()
+        self.client.force_login(self.anotheruser)
+
+        self.assertFalse(self.anotheruser.has_perm("unit.review", target))
+        self.assertEqual(
+            self.client.post(
+                f"/api/units/{source.pk}/source/",
+                {
+                    "content_hash": source.content_hash,
+                    "source": [source.source + " changed"],
+                },
+                content_type="application/json",
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("edit-source-unit", kwargs={"unit_id": source.pk}),
+                {"content_hash": source.content_hash},
+            ).status_code,
+            403,
+        )
+        for unit in (target, source):
+            with self.subTest(unit=unit.pk):
+                self.assertEqual(
+                    self.client.delete(f"/api/units/{unit.pk}/").status_code,
+                    403,
+                )
+                self.assertEqual(
+                    self.client.post(
+                        reverse("delete-unit", kwargs={"unit_id": unit.pk})
+                    ).status_code,
+                    403,
+                )
+        self.assertTrue(Unit.objects.filter(pk=target.pk).exists())
+        Unit.objects.filter(pk=target.pk).update(
+            state=STATE_READONLY, original_state=STATE_APPROVED
+        )
+        target.refresh_from_db()
+        self.assertEqual(
+            self.client.delete(f"/api/units/{target.pk}/").status_code, 403
+        )
+        self.assertEqual(
+            self.client.delete(f"/api/units/{source.pk}/").status_code, 403
+        )
 
     def test_glossary_source_and_definition(self) -> None:
         self.make_manager()

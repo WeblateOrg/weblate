@@ -450,6 +450,8 @@ Build-time and configuration variants
        without connection binding require an explicit trusted-host exemption.
        Mercurial subrepositories are disabled, so tracked subrepository sources
        cannot introduce unchecked filesystem or network destinations.
+       The tracked :file:`.hgignore` is not evaluated, so its include directives
+       cannot make Mercurial read files outside the checkout.
        *(maintainer)*
      - Allowlist settings and privileged configuration can intentionally expand
        reachability. A non-empty :setting:`VCS_ALLOW_HOSTS` also restricts all
@@ -669,11 +671,14 @@ Size and rate assumptions:
   negotiation packets, and 64 shallow-exclusion requests before invoking Git.
   A backend that stops producing output for 30 seconds is terminated, and its
   initial HTTP headers must arrive within two minutes. Valid requests within
-  those limits still consume backend capacity.
+  those limits still consume backend capacity. Weblate attempts to terminate
+  the backend process group; if the host denies group signaling, it can stop
+  only the backend process itself, not its descendants.
   *(documented)* (source: :ref:`git-exporter`)
-* User-supplied search regular expressions have one database execution budget
-  across a request or automation operation. This also bounds PostgreSQL regex
-  compilation and lazy result, count, and pagination queries. *(maintainer)*
+* User-supplied search regular expressions and unit searches whose related
+  predicates must remain in one combined join share a database execution
+  budget across a request or automation operation. This also bounds PostgreSQL
+  regex compilation and lazy result, count, and pagination queries. *(maintainer)*
 * Project backup imports are bounded by member count, aggregate uncompressed
   size, compressed entry size, minimum ratio size, and compression ratio
   settings. *(documented)* (source: :doc:`/admin/config`)
@@ -803,6 +808,10 @@ Security properties Weblate provides
        separate permissions for translation, review, and download actions.
        Component restrictions protect other users' direct access and are not an
        isolation boundary against these documented administrative capabilities.
+       Removing the last billed project grants its administrators workspace
+       ownership only if no active workspace owner has recorded activity in the
+       past 90 days; other workspace and site-wide billing managers do not
+       suppress this handoff.
        Users with management rights for a workspace are trusted to connect and
        remove its GitHub App installations; removing the final workspace
        connection can uninstall the App from GitHub. GitHub App component
@@ -829,6 +838,10 @@ Security properties Weblate provides
        restricted components below it. Complete workspace-level report access
        requires two-factor authentication for regular users if any project in
        the workspace enforces it. Superusers and bot accounts are exempt.
+       Workspace permissions and billing access are independent of project
+       access. Project-derived workspace labels use the current name of a
+       sole Public project. Project moves and team audit records identify
+       workspaces by UUID. Notifications use the stored workspace name or UUID.
        Workspace :ref:`translation propagation <workspace-propagation-scope>`
        checks destination edit permissions and requires destination review
        permission and enabled reviews to propagate an approved state. Otherwise,
@@ -889,9 +902,12 @@ Security properties Weblate provides
        token team membership, changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
-       This includes changes through Django administration and
-       session-authenticated API requests. Reading protected integration
-       configuration or infrastructure credentials, downloading backup archives,
+       Protected Django administration pages and actions, including third-party
+       admin views, require recent verification; admin login and logout remain
+       available without it. The listed sensitive actions
+       also require it through session-authenticated API requests. Reading
+       protected integration configuration or infrastructure credentials,
+       downloading backup archives,
        exporting personal data, changing SSH host trust, and configuring
        protected integrations also require recent verification. Continued GitHub
        App registration requires a current grant and the original signed
@@ -944,8 +960,10 @@ Security properties Weblate provides
        repository trust boundary. Project repository permission diagnostics
        identify accessible repository owners where an operation requires
        permission, but do not expose inaccessible component identities or
-       blocked repository content or status. Custom add-ons list only
-       non-sensitive fields as public configuration; unlisted values are
+       blocked repository content or status. Viewer-controlled editor links do
+       not inherit hidden repository-owner or linked-component metadata.
+       Custom add-ons list only non-sensitive fields as public configuration;
+       unlisted values are
        redacted from public change history. Installing the
        :ref:`addon-weblate.cdn.kotlin` add-on explicitly publishes translations,
        application package names and version codes, and the names and submitted

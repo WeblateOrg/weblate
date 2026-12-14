@@ -496,6 +496,36 @@ class OIDCProviderTest(TestCase):
         response = self.client.get(self.authorize_url, self.params)
         self.assertEqual(response.status_code, 400)
 
+    def test_missing_grant_type(self) -> None:
+        response = self.client.post(
+            self.token_url, {"client_id": self.application.client_id}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"error": "invalid_request"})
+
+    def test_password_grant_does_not_check_user_password(self) -> None:
+        self.application.client_type = Application.CLIENT_PUBLIC
+        self.application.save(update_fields=["client_type"])
+        with patch(
+            "weblate.oidc.validator.WeblateOAuth2Validator.validate_user"
+        ) as validate_user:
+            for password in ("wrong", "testpassword"):
+                with self.subTest(password=password):
+                    response = self.client.post(
+                        self.token_url,
+                        {
+                            "grant_type": "password",
+                            "client_id": self.application.client_id,
+                            "username": self.user.username,
+                            "password": password,
+                        },
+                    )
+                    self.assertEqual(response.status_code, 400)
+                    self.assertEqual(
+                        response.json(), {"error": "unsupported_grant_type"}
+                    )
+        validate_user.assert_not_called()
+
     def test_public_client(self) -> None:
         self.application.client_type = Application.CLIENT_PUBLIC
         self.application.save()

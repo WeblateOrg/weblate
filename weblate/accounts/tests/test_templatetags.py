@@ -20,11 +20,33 @@ from weblate.accounts.templatetags.authnames import (
     get_auth_name,
     get_auth_params,
 )
+from weblate.accounts.templatetags.site_url import add_site_url
 from weblate.accounts.templatetags.urlformat import urlformat
 from weblate.utils.static import WeblateManifestStaticFilesStorage
 
 
 class TemplateTagsTestCase(SimpleTestCase):
+    def test_add_site_url_invalid_characters(self) -> None:
+        for char, encoded in (
+            ("\x01", "%01"),
+            ("\x0b", "%0B"),
+            ("\ufffe", "%EF%BF%BE"),
+        ):
+            with self.subTest(char=char):
+                self.assertHTMLEqual(
+                    add_site_url(
+                        f'<a href="/foo{char}">Foo</a><img src="/bar{char}" />'
+                    ),
+                    f'<a href="http://example.com/foo{encoded}">Foo</a>'
+                    f'<img src="http://example.com/bar{encoded}">',
+                )
+
+        # libxml2 versions differ on whether they preserve invalid numeric
+        # character references. Either outcome must leave a safe absolute URL.
+        rendered = add_site_url('<a href="/foo&#1;">Foo</a>')
+        self.assertIn('href="http://example.com/foo', rendered)
+        self.assertNotIn("&#1;", rendered)
+
     def test_add_site_url_filter(self) -> None:
         template = Template("""
                 {% load site_url %}

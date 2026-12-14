@@ -23,6 +23,10 @@ class ZammadError(Exception):
     pass
 
 
+class ZammadInvalidEmailError(ZammadError):
+    """The ticket form rejected the submitted email address."""
+
+
 def _raise_zammad_error(
     cause: str,
     *,
@@ -47,7 +51,10 @@ def _get_zammad_error_details(response: httpx2.Response) -> str | None:
 
 
 def process_zammad_response(
-    response: httpx2.Response, *, context: str = "Zammad"
+    response: httpx2.Response,
+    *,
+    context: str = "Zammad",
+    ticket_submission: bool = False,
 ) -> dict[str, object]:
     try:
         response.raise_for_status()
@@ -69,6 +76,14 @@ def process_zammad_response(
             extra_log=f"Expected an object, got {type(data).__name__}",
         )
 
+    if ticket_submission and data == {"errors": {"email": "invalid"}}:
+        raise ZammadInvalidEmailError(
+            gettext_lazy(
+                "Customer care rejected this e-mail address. "
+                "Please check it or enter another address."
+            )
+        )
+
     if "errors" in data:
         _raise_zammad_error(
             f"{context} API error",
@@ -79,7 +94,7 @@ def process_zammad_response(
 
 
 def _fetch_zammad_response(
-    url: str, *, data: dict[str, str], context: str
+    url: str, *, data: dict[str, str], context: str, ticket_submission: bool = False
 ) -> dict[str, object]:
     try:
         response = fetch_url(
@@ -91,7 +106,9 @@ def _fetch_zammad_response(
         )
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
         _raise_zammad_error(f"{context} request", error=error)
-    return process_zammad_response(response, context=context)
+    return process_zammad_response(
+        response, context=context, ticket_submission=ticket_submission
+    )
 
 
 def _get_zammad_configuration(data: dict[str, object]) -> tuple[str, str]:
@@ -161,6 +178,7 @@ def submit_zammad_ticket(
             "email": email,
         },
         context="Zammad ticket submission",
+        ticket_submission=True,
     )
     ticket_id, ticket_number = _get_zammad_ticket(data)
 

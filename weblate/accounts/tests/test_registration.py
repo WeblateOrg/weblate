@@ -20,9 +20,11 @@ import responses
 from bs4 import BeautifulSoup, Tag
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY
+from django.contrib.auth.hashers import make_password
 from django.contrib.messages import get_messages
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
+from django.core.management import call_command
 from django.http import HttpResponse
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.test.utils import modify_settings, override_settings
@@ -38,6 +40,7 @@ from social_django.models import Code, DjangoStorage, Partial, UserSocialAuth
 
 from weblate.accounts.captcha import solve_altcha
 from weblate.accounts.flows import (
+    PASSWORD_RESET_AUTH_HASH_SESSION,
     PASSWORD_RESET_EMAIL_SESSION,
     PASSWORD_RESET_SCOPE_TOKEN_PARAM,
     PASSWORD_RESET_SCOPE_WEBLATE_SERVICES,
@@ -788,6 +791,31 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
             VerifiedEmail.objects.filter(email="unused@example.net").exists()
         )
 
+    def test_signed_out_browser_cannot_confirm_passwordless_addition(self) -> None:
+        self.user.set_unusable_password()
+        self.user.save(update_fields=["password"])
+        self.client.force_login(
+            self.user, backend="social_core.backends.email.EmailAuth"
+        )
+        url = self.start_addition()
+
+        other_client = Client()
+        response = self.confirm_registration_url(url, other_client)
+        self.assertRedirects(response, reverse("login"))
+        self.assertNotIn(SESSION_KEY, other_client.session)
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.confirm_registration_url(url)
+        self.assertRedirects(response, f"{reverse('profile')}#account")
+        self.assertTrue(
+            VerifiedEmail.objects.filter(
+                social__user=self.user, email="unused@example.net"
+            ).exists()
+        )
+
     def test_password_confirmation_cannot_authorize_other_association(self) -> None:
         backend = EmailAuth(WeblateStrategy(DjangoStorage))
         session = {
@@ -1231,10 +1259,10 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
 
     def test_conflict_delivery_waits_for_commit(self) -> None:
         self.client.post(reverse("social:begin", args=("email",)))
-        with self.captureOnCommitCallbacks() as callbacks:
+        with self.captureOnCommitCallbacks(execute=True):
             self.client.post(reverse("email_login"), {"email": self.owner.email})
-        self.assertEqual(len(callbacks), 1)
-        self.assertEqual(mail.outbox, [])
+            self.assertEqual(mail.outbox, [])
+        self.assertEqual([message.to for message in mail.outbox], [[self.owner.email]])
 
     @override_settings(PASSWORD_RESET_URL="https://identity.example.org/recover")
     def test_external_recovery(self) -> None:
@@ -2302,6 +2330,87 @@ class RegistrationTest(BaseRegistrationTest):
             {i.subject for i in mail.outbox},
         )
         mail.outbox.clear()
+
+    @override_settings(
+        REGISTRATION_CAPTCHA=False,
+        RATELIMIT_PASSWORD_RESET_ATTEMPTS=2,
+        RATELIMIT_PASSWORD_RESET_WINDOW=300,
+        RATELIMIT_PASSWORD_RESET_LOCKOUT=600,
+    )
+    def test_confirmed_reset_posts_are_limited_per_account(self) -> None:
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        user.set_unusable_password()
+        user.save(update_fields=["password"])
+        session = self.client.session
+        session["perform_reset"] = user.pk
+        session[PASSWORD_RESET_AUTH_HASH_SESSION] = user.get_session_auth_hash()
+        session.save()
+        reset_rate_limit("password_reset", user=user)
+        self.addCleanup(reset_rate_limit, "password_reset", user=user)
+        url = reverse("password_reset")
+
+        with patch(
+            "weblate.accounts.views.SetPasswordForm", wraps=SetPasswordForm
+        ) as forms:
+            for _ in range(2):
+                self.assertEqual(self.client.post(url, {}).status_code, 200)
+            response = self.client.post(url, {}, REMOTE_ADDR="192.0.2.1")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(urlparse(response["Location"]).path, url)
+        self.assertEqual(forms.call_count, 2)
+        self.assertEqual(self.client.session["perform_reset"], user.pk)
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_can_complete_with_more_passwords_than_history_limit(self) -> None:
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        old_hash = user.password
+        AuditLog.objects.bulk_create(
+            AuditLog(
+                user=user,
+                activity="password",
+                params={"password": make_password(f"historical-password-{index}")},
+            )
+            for index in range(17)
+        )
+
+        self.confirm_password_reset(self.client)
+        user.refresh_from_db()
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual(
+            AuditLog.objects.get(user=user, activity="reset").params["password"],
+            old_hash,
+        )
+
+        password = "new-unique-password-123"
+        response = self.client.post(
+            reverse("password_reset"),
+            {"new_password1": password, "new_password2": password},
+        )
+        self.assertRedirects(response, reverse("login"))
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(password))
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_repeated_confirmations_do_not_store_unusable_hashes(self) -> None:
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        self.confirm_password_reset(self.client)
+        self.confirm_password_reset(Client())
+
+        logs = list(AuditLog.objects.filter(user=user, activity="reset"))
+        self.assertEqual(len(logs), 2)
+        self.assertEqual(sum("password" in log.params for log in logs), 1)
+
+        response = self.client.post(
+            reverse("password_reset"),
+            {
+                "new_password1": "new-unique-password-123",
+                "new_password2": "new-unique-password-123",
+            },
+        )
+        self.assertRedirects(response, reverse("login"))
+        log = AuditLog.objects.get(user=user, activity="password")
+        self.assertNotIn("password", log.params)
 
     @override_settings(REGISTRATION_CAPTCHA=False)
     def test_reset_twice_can_open_first_link_last(self) -> None:
@@ -3711,20 +3820,23 @@ class RegistrationLegalTestCase(RegistrationLoginRequiredTestCase):
         SOCIAL_AUTH_PIPELINE=tuple(LEGAL_PIPELINE),
     )
     def test_invitation_grants_applied_before_tos(self) -> None:
-        author = User.objects.create_user("author", "author@example.com", "x")
         invited_group = Group.objects.create(name="Invited")
-        invitation = Invitation.objects.create(
-            author=author,
-            email=REGISTRATION_DATA["email"],
+        call_command(
+            "inviteuser",
+            REGISTRATION_DATA["email"],
+            team=invited_group.name,
             username=REGISTRATION_DATA["username"],
-            full_name=REGISTRATION_DATA["fullname"],
-            group=invited_group,
-            is_superuser=True,
+            name=REGISTRATION_DATA["fullname"],
+            superuser=True,
         )
-
-        session = self.client.session
-        session["invitation_link"] = str(invitation.pk)
-        session.save()
+        invitation = Invitation.objects.get(
+            group=invited_group, email=REGISTRATION_DATA["email"]
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
+        mail.outbox.clear()
+        response = self.client.get(invitation.get_absolute_url())
+        self.assertRedirects(response, reverse("register"))
 
         response = self.do_register()
         self.assertContains(response, REGISTRATION_SUCCESS)
@@ -3741,7 +3853,7 @@ class RegistrationLegalTestCase(RegistrationLoginRequiredTestCase):
         self.assertTrue(user.groups.filter(pk=invited_group.pk).exists())
         self.assertFalse(Invitation.objects.filter(pk=invitation.pk).exists())
         audit = user.auditlog_set.get(activity="superuser-granted")
-        self.assertEqual(audit.params["username"], author.username)
+        self.assertEqual(audit.params["username"], invitation.author.username)
 
 
 class InvitationRaceTest(TestCase):

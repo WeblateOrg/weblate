@@ -427,17 +427,23 @@ def password_reset(
 ):
     """Set unusable password on reset."""
     if strategy.request is not None and user is not None and weblate_action == "reset":
-        AuditLog.objects.create(
-            user,
-            strategy.request,
-            "reset",
-            method=backend.name,
-            name=social.uid,
-            password=user.password,
-        )
+        usable_password = user.has_usable_password()
+        if usable_password:
+            AuditLog.objects.create(
+                user,
+                strategy.request,
+                "reset",
+                method=backend.name,
+                name=social.uid,
+                password=user.password,
+            )
+        else:
+            AuditLog.objects.create(
+                user, strategy.request, "reset", method=backend.name, name=social.uid
+            )
         # Keep already unusable passwords, so parallel confirmed resets share
         # one state until one of them completes.
-        if user.has_usable_password():
+        if usable_password:
             user.set_unusable_password()
             user.save(update_fields=["password"])
         # Remove partial pipeline, we do not need it
@@ -599,7 +605,7 @@ def revoke_mail_code(strategy, details, **kwargs) -> None:
             pass
 
 
-# ruff: ignore[too-many-positional-arguments]
+# ruff: ignore[too-many-positional-parameters]
 def ensure_valid(
     strategy,
     backend,
@@ -634,6 +640,16 @@ def ensure_valid(
     # Preserve Weblate action ownership in addition to core's external-partial
     # binding. This also covers non-partial registration and account workflows.
     current_user = user.pk if user and user.is_authenticated else None
+
+    if (
+        new_association
+        and registering_user is not None
+        and weblate_action == "activation"
+    ):
+        # A resumed pipeline restores its saved user, who may differ from the
+        # person opening the confirmation link.
+        request_user = strategy.request.user
+        current_user = request_user.pk if request_user.is_authenticated else None
 
     if current_user != registering_user:
         if registering_user is None:

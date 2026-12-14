@@ -1296,7 +1296,7 @@ real_patterns = [
     ),
     path(
         "favicon.ico",
-        redirect_static,
+        cache_control(max_age=86400)(redirect_static),
         {"filename": "favicon.ico"},
     ),
     path(

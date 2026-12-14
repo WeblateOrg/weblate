@@ -132,6 +132,35 @@ class PlaceholdersTest(CheckTestCase):
             )
         )
 
+    def test_literal_placeholders_without_regex_worker(self) -> None:
+        unit = make_unit(
+            source="Ab [ä]",
+            flags='placeholders:A:Ab:"[Ä]",case-insensitive',
+        )
+        with patch("weblate.utils.bulk_regex.RegexSession._start") as start_worker:
+            pattern = self.check.get_value(unit)
+            self.assertEqual(
+                list(self.check.get_matches(pattern, unit.source)), ["A", "[ä]"]
+            )
+            self.assertEqual(
+                highlight_spans(self.check.check_highlight(unit.source, unit)),
+                [(0, 2, "Ab"), (3, 6, "[ä]")],
+            )
+        start_worker.assert_not_called()
+
+    def test_regex_placeholders_use_preflight(self) -> None:
+        for flags, expression in (
+            (r'placeholders:r"only_[a-z]+"', r"only_[a-z]+"),
+            (r'placeholders:literal:r"mixed_[a-z]+"', r"literal|mixed_[a-z]+"),
+        ):
+            with (
+                self.subTest(flags=flags),
+                patch("weblate.utils.regex._check_compile") as preflight,
+            ):
+                unit = make_unit(source="literal", flags=flags)
+                self.assertEqual(self.check.get_value(unit).pattern, expression)
+                preflight.assert_any_call(expression, 0)
+
     def test_escaped_markup(self) -> None:
         unit = make_unit(
             None,

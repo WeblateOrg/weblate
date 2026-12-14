@@ -170,12 +170,11 @@
             <p class="mb-1"><strong>{% translate "Use when:" %}</strong> {% translate "Upstream has the translations you want to keep." %}</p>
             <p class="mb-0"><strong>{% translate "Result:" %}</strong> {% translate "Reset the configured branch to upstream." %} <strong>{% translate "Data loss:" %}</strong> {% translate "Local commits and pending translation changes are discarded." %}</p>
           </div>
-          <a href="#"
-             class="link-post btn btn-danger flex-shrink-0"
-             data-href="{% url "reset" path=object.get_url_path %}">
-            {# Translators: Discard means losing local commits and pending translation changes, not cancelling the operation. The repository is reset to upstream. #}
-            {% translate "Discard local changes" %}
-          </a>
+          {# Translators: Discard means losing local commits and pending translation changes, not cancelling the operation. The repository is reset to upstream. #}
+          {% translate "Discard local changes" as action_label %}
+          {% translate "Local commits and pending translation changes are discarded." as action_data_loss %}
+          {% url "reset" path=object.get_url_path as action_url %}
+          {% include "snippets/repository-action-confirm.html" with modal_id="repository-confirm-reset" action=action_url label=action_label data_loss=action_data_loss %}
         </div>
       </li>
       <li class="list-group-item">
@@ -185,13 +184,10 @@
             <p class="mb-1"><strong>{% translate "Use when:" %}</strong> {% translate "Weblate has the translations you want to keep, or its checkout is missing." %}</p>
             <p class="mb-0"><strong>{% translate "Result:" %}</strong> {% translate "Reset the configured branch to upstream, then write Weblate translations again." %} {% translate "Supported Git checkouts can be rebuilt if missing; damaged Git metadata needs administrator repair." %}</p>
           </div>
-          <a href="#"
-             class="link-post btn btn-danger flex-shrink-0"
-             data-href="{% url "reset" path=object.get_url_path %}"
-             data-params='{"keep_changes": "1"}'>
-            {# Translators: Reapply means writing Weblate’s translations onto the repository after resetting it to upstream. #}
-            {% translate "Reset and reapply translations" %}
-          </a>
+          {# Translators: Reapply means writing Weblate’s translations onto the repository after resetting it to upstream. #}
+          {% translate "Reset and reapply translations" as action_label %}
+          {% url "reset" path=object.get_url_path as action_url %}
+          {% include "snippets/repository-action-confirm.html" with modal_id="repository-confirm-reset-keep" action=action_url label=action_label keep_changes=True %}
         </div>
       </li>
       <li class="list-group-item bg-body-tertiary">
@@ -204,9 +200,9 @@
             <p class="mb-1"><strong>{% translate "Use when:" %}</strong> {% translate "Repository files are out of sync with Weblate." %}</p>
             <p class="mb-0"><strong>{% translate "Result:" %}</strong> {% translate "Write all Weblate translations to the files." %}</p>
           </div>
-          <a href="#"
-             class="link-post btn btn-danger flex-shrink-0"
-             data-href="{% url "file_sync" path=object.get_url_path %}">{% translate "Synchronize" %}</a>
+          {% translate "Synchronize" as action_label %}
+          {% url "file_sync" path=object.get_url_path as action_url %}
+          {% include "snippets/repository-action-confirm.html" with modal_id="repository-confirm-file-sync" action=action_url label=action_label %}
         </div>
       </li>
       <li class="list-group-item">
@@ -216,9 +212,10 @@
             <p class="mb-1"><strong>{% translate "Use when:" %}</strong> {% translate "Files contain strings Weblate has not loaded." %}</p>
             <p class="mb-0"><strong>{% translate "Result:" %}</strong> {% translate "Load translations from the files into Weblate." %} <strong>{% translate "Data loss:" %}</strong> {% translate "Edits blocked by the commit policy may be discarded." %}</p>
           </div>
-          <a href="#"
-             class="link-post btn btn-danger flex-shrink-0"
-             data-href="{% url "file_scan" path=object.get_url_path %}">{% translate "Rescan" %}</a>
+          {% translate "Rescan" as action_label %}
+          {% translate "Edits blocked by the commit policy may be discarded." as action_data_loss %}
+          {% url "file_scan" path=object.get_url_path as action_url %}
+          {% include "snippets/repository-action-confirm.html" with modal_id="repository-confirm-file-scan" action=action_url label=action_label data_loss=action_data_loss %}
         </div>
       </li>
       <li class="list-group-item bg-body-tertiary">
@@ -231,9 +228,10 @@
             <p class="mb-1"><strong>{% translate "Use when:" %}</strong> {% translate "Untracked files or unused local branches need removal." %}</p>
             <p class="mb-0"><strong>{% translate "Result:" %}</strong> {% translate "Remove untracked files and other local Git branches." %} <strong>{% translate "Data loss:" %}</strong> {% translate "Unpushed commits on those branches are deleted." %}</p>
           </div>
-          <a href="#"
-             class="link-post btn btn-danger flex-shrink-0"
-             data-href="{% url "cleanup" path=object.get_url_path %}">{% translate "Cleanup" %}</a>
+          {% translate "Cleanup" as action_label %}
+          {% translate "Unpushed commits on those branches are deleted." as action_data_loss %}
+          {% url "cleanup" path=object.get_url_path as action_url %}
+          {% include "snippets/repository-action-confirm.html" with modal_id="repository-confirm-cleanup" action=action_url label=action_label data_loss=action_data_loss %}
         </div>
       </li>
     </ul>
@@ -256,9 +254,9 @@
               <h6 class="mb-1 fw-bold">{% translate "Remove duplicates" %}</h6>
               <p class="mb-0"><strong>{% translate "Use when:" %}</strong> {% translate "A translation file has repeated strings absent from Weblate." %} <strong>{% translate "Result:" %}</strong> {% translate "Remove repeated identifiers from the file." %}</p>
             </div>
-            <a href="#"
-               class="link-post btn btn-danger flex-shrink-0"
-               data-href="{% url "remove_duplicate_units" path=object.get_url_path %}">{% translate "Remove duplicates" %}</a>
+            {% translate "Remove duplicates" as action_label %}
+            {% url "remove_duplicate_units" path=object.get_url_path as action_url %}
+            {% include "snippets/repository-action-confirm.html" with modal_id="repository-confirm-remove-duplicate-units" action=action_url label=action_label %}
           </div>
         </li>
       {% endif %}
@@ -269,9 +267,9 @@
               <h6 class="mb-1 fw-bold">{% translate "Cleanup unused" %}</h6>
               <p class="mb-0"><strong>{% translate "Use when:" %}</strong> {% translate "Translations still contain strings removed from the base file." %} <strong>{% translate "Result:" %}</strong> {% translate "Remove those strings from the translation file." %}</p>
             </div>
-            <a href="#"
-               class="link-post btn btn-danger flex-shrink-0"
-               data-href="{% url "cleanup_unused" path=object.get_url_path %}">{% translate "Cleanup unused" %}</a>
+            {% translate "Cleanup unused" as action_label %}
+            {% url "cleanup_unused" path=object.get_url_path as action_url %}
+            {% include "snippets/repository-action-confirm.html" with modal_id="repository-confirm-cleanup-unused" action=action_url label=action_label %}
           </div>
         </li>
       {% endif %}
@@ -282,9 +280,9 @@
               <h6 class="mb-1 fw-bold">{% translate "Remove obsolete" %}</h6>
               <p class="mb-0"><strong>{% translate "Use when:" %}</strong> {% translate "Obsolete PO entries should be removed now." %} <strong>{% translate "Result:" %}</strong> {% translate "Remove obsolete strings from the PO file." %}</p>
             </div>
-            <a href="#"
-               class="link-post btn btn-danger flex-shrink-0"
-               data-href="{% url "remove_obsolete_units" path=object.get_url_path %}">{% translate "Remove obsolete" %}</a>
+            {% translate "Remove obsolete" as action_label %}
+            {% url "remove_obsolete_units" path=object.get_url_path as action_url %}
+            {% include "snippets/repository-action-confirm.html" with modal_id="repository-confirm-remove-obsolete-units" action=action_url label=action_label %}
           </div>
         </li>
       {% endif %}

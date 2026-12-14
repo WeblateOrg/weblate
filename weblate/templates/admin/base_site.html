@@ -1,0 +1,8 @@
+{% extends "admin/base_site.html" %}
+
+{% load static %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <link rel="icon" href="{% static 'favicon.ico' %}">
+{% endblock extrahead %}
