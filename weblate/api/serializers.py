@@ -70,6 +70,7 @@ from weblate.trans.alerts.vcs import (
     REPOSITORY_DIVERGENCE_ALERTS,
     REPOSITORY_DIVERGENCE_DETAILS,
 )
+from weblate.trans.branch_discovery import BRANCH_DISCOVERY_VCS
 from weblate.trans.component_copy import (
     get_inherited_component_fields,
     should_copy_component_field,
@@ -1888,9 +1889,29 @@ class ProjectWorkspaceField(serializers.PrimaryKeyRelatedField):
             raise
 
 
+class BranchDiscoveryComponentField(serializers.PrimaryKeyRelatedField):
+    def get_queryset(self):
+        # Only components of the edited project can be used as discovery source
+        project = self.parent.instance
+        if isinstance(project, Project):
+            return project.component_set.filter(vcs__in=BRANCH_DISCOVERY_VCS).exclude(
+                repo__startswith="weblate://"
+            )
+        return Component.objects.none()
+
+
 class ProjectSerializer(serializers.ModelSerializer[Project]):
     workspace = ProjectWorkspaceField(
         queryset=Workspace.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    branch_discovery_component = BranchDiscoveryComponentField(
+        label=gettext_lazy("Branch discovery source"),
+        help_text=gettext_lazy(
+            "Component whose settings are copied when a GitHub branch is discovered. "
+            "Leave empty to disable branch discovery."
+        ),
         required=False,
         allow_null=True,
     )
@@ -1979,6 +2000,8 @@ class ProjectSerializer(serializers.ModelSerializer[Project]):
             "workspace",
             "instructions",
             "enable_hooks",
+            "branch_discovery_component",
+            "branch_discovery_exclude",
             "language_aliases",
             "access_control",
             "public_sharing",

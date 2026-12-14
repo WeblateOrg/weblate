@@ -57,6 +57,7 @@ from weblate.trans.alerts.vcs import (
     RepositoryDivergenceAlert,
 )
 from weblate.trans.autotranslate import BatchAutoTranslate
+from weblate.trans.branch_discovery import BranchDiscovery
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.coordination import translation_task
 from weblate.trans.exceptions import FileParseError
@@ -2109,6 +2110,39 @@ def create_component(
         if in_task:
             return {"component": component.id}
         return component
+
+
+@app.task(
+    trail=False,
+    autoretry_for=(WeblateLockTimeoutError, RepositoryError),
+    retry_backoff=60,
+    retry_backoff_max=600,
+)
+def discover_component_branch(
+    source_component_id: int,
+    branch: str,
+    user_id: int,
+    *,
+    scope: str,
+    connection_id: int,
+) -> None:
+    """Discover a branch using the project source selected for the signed push."""
+    source = (
+        Component.objects.select_related("project")
+        .filter(pk=source_component_id)
+        .first()
+    )
+    if source is None:
+        return
+    user = User.objects.get(pk=user_id)
+    with acting_user_context(user):
+        outcome = BranchDiscovery(user).discover(
+            source, scope, branch, connection_id=connection_id
+        )
+    if outcome.status == AddonActivityLogStatus.ERROR:
+        LOGGER.warning(
+            "Could not discover branch %s from %s: %s", branch, source, outcome.result
+        )
 
 
 @app.task(trail=False)

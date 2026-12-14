@@ -100,6 +100,7 @@ COMPONENT_ORIGINS = {
     "vcs": gettext_lazy("Component created from version control"),
     "zip": gettext_lazy("Component created via ZIP upload"),
     "document": gettext_lazy("Component created via document upload"),
+    "branch-discovery": gettext_lazy("Component created for a discovered branch"),
 }
 
 

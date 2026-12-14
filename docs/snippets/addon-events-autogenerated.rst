@@ -43,6 +43,13 @@ Manual trigger
 
 Triggered when an add-on is run manually from add-on management or the API.
 
+.. _addon-event-remote-branch-creation:
+
+Remote branch creation
+----------------------
+
+Triggered on GitHub App repository components when the registered App receives a signed push notification for a new branch.
+
 .. _addon-event-repository-post-add:
 
 Repository post-add

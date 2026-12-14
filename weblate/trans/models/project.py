@@ -28,6 +28,7 @@ from weblate.memory.tasks import import_memory
 from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.base import AlertSeverity
 from weblate.trans.defines import PROJECT_NAME_LENGTH
+from weblate.trans.fields import RegexField
 from weblate.trans.inherited_settings import (
     HUGE_INHERITABLE_SETTINGS,
     INHERITABLE_COMPONENT_SETTINGS,
@@ -283,6 +284,8 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
         "source_review",
         "commit_policy",
         "enable_hooks",
+        "branch_discovery_component",
+        "branch_discovery_exclude",
         "use_shared_tm",
         "contribute_shared_tm",
         "use_workspace_tm",
@@ -432,6 +435,27 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
         help_text=gettext_lazy(
             "Whether to allow updating this repository by remote hooks."
         ),
+    )
+    branch_discovery_component = models.ForeignKey(
+        "Component",
+        verbose_name=gettext_lazy("Branch discovery source"),
+        help_text=gettext_lazy(
+            "Component whose settings are copied when a GitHub branch is discovered. "
+            "Leave empty to disable branch discovery."
+        ),
+        related_name="+",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    branch_discovery_exclude = RegexField(
+        verbose_name=gettext_lazy("Excluded branches"),
+        help_text=gettext_lazy(
+            "Regular expression matching GitHub branches that should not be discovered."
+        ),
+        max_length=200,
+        default="",
+        blank=True,
     )
     language_aliases = models.TextField(
         verbose_name=gettext_lazy("Language aliases"),
@@ -680,6 +704,9 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
             "translation_review", models.DEFERRED
         )
         self.old_source_review = self.__dict__.get("source_review", models.DEFERRED)
+        self.old_branch_discovery_component_id = self.__dict__.get(
+            "branch_discovery_component_id", models.DEFERRED
+        )
         self.stats = ProjectStats(self)
         self.project_languages = ProjectLanguageFactory(self)
         self.label_cleanups: set[int] = set()
@@ -1085,8 +1112,42 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
         if errors:
             raise ValidationError(errors)
 
+    def clean_branch_discovery_component(self) -> None:
+        # Only validate a changed source, so that a source which became
+        # ineligible does not block saving unrelated settings
+        if (
+            self.branch_discovery_component_id is None
+            or self.branch_discovery_component_id
+            == self.old_branch_discovery_component_id
+        ):
+            return
+        # ruff: ignore[import-outside-top-level]
+        from weblate.trans.branch_discovery import is_branch_discovery_source
+
+        source = self.branch_discovery_component
+        if source is None:
+            return
+        if source.project_id != self.pk:
+            raise ValidationError(
+                {
+                    "branch_discovery_component": gettext(
+                        "Branch discovery source must belong to this project."
+                    )
+                }
+            )
+        if not is_branch_discovery_source(source):
+            raise ValidationError(
+                {
+                    "branch_discovery_component": gettext(
+                        "Branch discovery source must use the GitHub App version "
+                        "control system and its own repository."
+                    )
+                }
+            )
+
     def clean(self) -> None:
         super().clean()
+        self.clean_branch_discovery_component()
         if (
             settings.OFFER_HOSTING
             and self.use_shared_tm

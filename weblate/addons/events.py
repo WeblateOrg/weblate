@@ -27,6 +27,7 @@ class AddonEvent(IntegerChoices):
     EVENT_INSTALL = 15, "Add-on installation"
     EVENT_POST_REMOVE = 16, "Repository post-remove"
     EVENT_MANUAL = 17, "Manual trigger"
+    EVENT_BRANCH_CREATE = 18, "Remote branch creation"
 
     @classmethod
     def descriptions(cls) -> dict[AddonEvent, str]:
@@ -51,6 +52,7 @@ class AddonEvent(IntegerChoices):
             cls.EVENT_INSTALL: "Triggered when add-on is being installed.",
             cls.EVENT_POST_REMOVE: "Triggered just after a translation is removed.",
             cls.EVENT_MANUAL: "Triggered when an add-on is run manually from add-on management or the API.",
+            cls.EVENT_BRANCH_CREATE: "Triggered on GitHub App repository components when the registered App receives a signed push notification for a new branch.",
         }
 
 
