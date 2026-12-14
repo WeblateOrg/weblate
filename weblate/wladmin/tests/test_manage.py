@@ -1955,10 +1955,16 @@ class AdminTest(ReusableViewTestCase):
     def test_performance_filesystem_latency(self, measure_mock: Mock) -> None:
         response = self.client.get(reverse("manage-performance"))
 
-        self.assertContains(response, "Data directory latency")
-        self.assertContains(response, "Cache directory latency")
-        self.assertContains(response, "1.5 ms")
-        self.assertContains(response, "0.0 ms")
+        self.assertContains(
+            response,
+            '<tr><td>Data directory latency</td><td class="number">2 ms</td></tr>',
+            html=True,
+        )
+        self.assertContains(
+            response,
+            '<tr><td>Cache directory latency</td><td class="number">0 ms</td></tr>',
+            html=True,
+        )
         self.assertEqual(response.context["data_dir_latency"], 1.5)
         self.assertEqual(response.context["cache_dir_latency"], 0.0)
         measure_mock.assert_called_once_with()
