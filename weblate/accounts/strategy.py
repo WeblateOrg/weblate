@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils.crypto import constant_time_compare
 from django.utils.functional import cached_property
 from django.utils.http import url_has_allowed_host_and_scheme
+from social_core.backends.email import EmailAuth
 from social_core.exceptions import AuthConfigurationError, AuthSessionError
 from social_core.groups import group_sync_targets
 from social_django.strategy import DjangoStrategy
@@ -197,3 +198,36 @@ class WeblateStrategy(DjangoStrategy):
 
     def request_host(self):
         return self._site_url.hostname
+
+
+class InvitationStrategy(WeblateStrategy):
+    """Run email registration only for a server-validated invitation."""
+
+    registration_data: dict[str, str] | None = None
+    invitation_id: str | None = None
+    accepted_user: User | None = None
+
+    def get_request_data(self, merge=True):
+        if self.registration_data is not None:
+            return self.registration_data.copy()
+        return super().get_request_data(merge)
+
+    def get_backend_class(self, name):
+        if name == "email":
+            return EmailAuth
+        return super().get_backend_class(name)
+
+    def get_pipeline(self, backend=None) -> list[str]:
+        # Only the email challenge is satisfied by the invitation itself.
+        return [
+            "weblate.accounts.pipeline.validate_invited_address"
+            if step == "social_core.pipeline.mail.mail_validation"
+            else step
+            for step in super().get_pipeline(backend)
+        ]
+
+    def authenticate(self, backend, **kwargs: object):
+        # Django's backend registry may deliberately omit EmailAuth.
+        return backend.run_authentication(
+            self.request, strategy=self, storage=self.storage, backend=backend, **kwargs
+        )

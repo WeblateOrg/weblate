@@ -126,7 +126,9 @@ class CreateProject(BaseCreateView):
         form = super().get_form(form_class)
         if "workspace" in form.fields:
             workspace_field = form.fields["workspace"]
-            workspace_field.queryset = self.workspaces
+            workspace_field.queryset = (
+                self.workspaces.with_display_names().order_by_display_name()
+            )
             with suppress(ValueError, KeyError):
                 workspace_field.initial = self.request.GET["workspace"]
             workspace_field.required = False

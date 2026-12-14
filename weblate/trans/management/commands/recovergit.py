@@ -12,7 +12,7 @@ from weblate.utils.management.base import WeblateComponentCommand
 
 
 class Command(WeblateComponentCommand):
-    help = "queues reset and reapply for components with missing Git checkout"
+    help = "queues reset and reapply for components with missing Git metadata"
     needs_repo = True
 
     def handle(self, *args: object, **options: object) -> None:

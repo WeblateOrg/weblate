@@ -326,6 +326,8 @@ class RenderProjectMove(BaseDetailsRenderStrategy):
 
     def render_details(self, change: Change) -> StrOrPromise:
         no_workspace = gettext("No workspace")
+        # History can be visible without access to either workspace.
+        # Keep the recorded labels, including UUIDs on new moves.
         details = change.details
         old = details.get("old_workspace_name") or no_workspace
         target = details.get("workspace_name") or no_workspace

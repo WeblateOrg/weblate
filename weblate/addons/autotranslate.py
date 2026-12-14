@@ -230,7 +230,11 @@ class AutoTranslateAddon(
             ActionEvents.SCREENSHOT_ADDED,
             ActionEvents.SCREENSHOT_REMOVED,
         }:
-            if change.screenshot is not None:
+            if change.unit is not None:
+                # Assignment and removal are recorded for one string.
+                units.append(change.unit)
+            elif change.screenshot is not None:
+                # Replacing the image affects all assigned strings.
                 units.extend(change.screenshot.units.all())
         elif change.action in {
             ActionEvents.SUGGESTION,

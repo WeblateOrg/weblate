@@ -483,7 +483,7 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         return cls.format_id
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_unit_class_variant(
         cls, file_format_params: FileFormatParams | None = None
     ) -> str | None:
@@ -657,6 +657,9 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         if self.has_template:
             return self._find_unit_monolingual(context, source)
         return self._find_unit_bilingual(context, source)
+
+    def validate_pending_target(self, source: str, target: str) -> None:
+        """Validate a pending target before touching the store."""
 
     def ensure_index(self):
         return self._unit_index
@@ -948,12 +951,12 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         )
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_new_file_content(cls, encoding: str | None = None) -> bytes:
         return b""
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_new_translation(cls, encoding: str | None = None) -> str | bytes | None:
         return cls.empty_file_template
 
@@ -1140,7 +1143,7 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         return result
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def validate_context(context: str) -> None:
         return
 
@@ -1153,13 +1156,25 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
     ) -> None:
         self.validate_context(context)
 
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        """
+        Return validator for keys of strings added in a batch.
+
+        It gives the same result as calling validate_new_context for each key
+        with the previously validated keys included in the pending ones, but
+        the existing keys are loaded only once.
+        """
+        return self.validate_new_context
+
 
 class EmptyFormat(TranslationFormat):
     """For testing purposes."""
 
     @classmethod
     # pylint: disable-next=arguments-differ
-    def load(cls, storefile, template_store):  # ruff: ignore[unused-class-method-argument]
+    def load(cls, storefile, template_store):  # ruff: ignore[unused-class-method-parameter]
         return type("", (object,), {"units": []})()
 
     def save(self) -> None:

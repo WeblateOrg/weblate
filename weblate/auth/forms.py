@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from crispy_forms.helper import FormHelper
 from django import forms
@@ -18,7 +18,7 @@ from django.utils.translation import gettext, gettext_lazy, ngettext
 from weblate.accounts.forms import UniqueEmailMixin
 from weblate.accounts.models import VerifiedEmail
 from weblate.auth.data import SELECTION_ALL, SELECTION_COMPONENT_LIST, SELECTION_MANUAL
-from weblate.auth.invitations import create_team_invitation
+from weblate.auth.invitations import address_has_account, create_team_invitation
 from weblate.auth.models import (
     Group,
     Invitation,
@@ -29,7 +29,12 @@ from weblate.auth.utils import validate_team_assignable_user
 from weblate.lang.forms import LimitLanguagesField, get_language_code_choices
 from weblate.utils import messages
 from weblate.utils.email import email_key, email_key_expression
-from weblate.utils.forms import EmailField, UserField, WeblateDateInput
+from weblate.utils.forms import (
+    EmailField,
+    SortedSelectMultiple,
+    UserField,
+    WeblateDateInput,
+)
 
 if TYPE_CHECKING:
     from weblate.auth.models import (
@@ -174,6 +179,7 @@ def create_invitation(
     username: str = "",
     full_name: str = "",
     is_superuser: bool = False,
+    allow_local_password: bool = False,
     limit_languages=None,
     success_message: bool = True,
 ) -> Invitation:
@@ -181,7 +187,7 @@ def create_invitation(
     resolved_user = user
     resolved_email = email
 
-    if resolved_email and resolved_user is None:
+    if resolved_email and resolved_user is None and not allow_local_password:
         resolved_user = lookup_invited_user(resolved_email)
     if resolved_user is not None:
         resolved_email = ""
@@ -196,6 +202,7 @@ def create_invitation(
         username=username,
         full_name=full_name,
         is_superuser=is_superuser,
+        allow_local_password=allow_local_password,
         limit_languages=limit_languages,
     )
     if success_message:
@@ -234,6 +241,7 @@ class BaseInviteForm:
 
 class InviteUserForm(BaseInviteForm, forms.ModelForm):
     support_limit_languages = True
+    user_selected = forms.CharField(required=False, widget=forms.HiddenInput)
 
     class Meta:
         model = Invitation
@@ -249,6 +257,12 @@ class InviteUserForm(BaseInviteForm, forms.ModelForm):
     ) -> None:
         super().__init__(data=data, files=files, **kwargs)
         self.setup_group_field(project)
+        if "user" in self.fields:
+            cast("UserField", self.fields["user"]).allow_email = (
+                self.data.get("user_selected") != "1"
+            )
+        else:
+            self.fields.pop("user_selected", None)
         for field in ("user", "email"):
             if field in self.fields:
                 self.fields[field].required = True
@@ -275,6 +289,7 @@ class InviteUserForm(BaseInviteForm, forms.ModelForm):
             username=self.cleaned_data.get("username", ""),
             full_name=self.cleaned_data.get("full_name", ""),
             is_superuser=self.cleaned_data.get("is_superuser", False),
+            allow_local_password=self.cleaned_data.get("allow_local_password", False),
             limit_languages=self.get_limit_languages(),
         )
         return
@@ -289,7 +304,30 @@ class InviteEmailForm(InviteUserForm, UniqueEmailMixin):
 class AdminInviteUserForm(InviteUserForm):
     class Meta:
         model = Invitation
-        fields = ("email", "username", "full_name", "group", "is_superuser")
+        fields = (
+            "email",
+            "username",
+            "full_name",
+            "group",
+            "is_superuser",
+            "allow_local_password",
+        )
+
+    def clean(self):
+        super().clean()
+        data = self.cleaned_data
+        if data.get("allow_local_password"):
+            if not data.get("is_superuser"):
+                self.add_error(
+                    "allow_local_password",
+                    gettext("Local password setup requires superuser status."),
+                )
+            elif (email := data.get("email")) and address_has_account(email):
+                self.add_error(
+                    "allow_local_password",
+                    gettext("Local password setup is only available for new accounts."),
+                )
+        return data
 
 
 class BulkInviteForm(BaseInviteForm, forms.Form):
@@ -472,7 +510,8 @@ class BaseTeamForm(forms.ModelForm):
 
     class Meta:
         model = Group
-        fields = (
+        widgets = {"languages": SortedSelectMultiple}  # ruff: ignore[mutable-class-default]
+        fields: tuple[str, ...] = (
             "name",
             "roles",
             "all_languages",
@@ -596,8 +635,7 @@ class WorkspaceTeamForm(BaseTeamForm):
 
 
 class SitewideTeamForm(BaseTeamForm):
-    class Meta:
-        model = Group
+    class Meta(BaseTeamForm.Meta):
         fields = (
             "name",
             "roles",

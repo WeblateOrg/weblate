@@ -14,7 +14,7 @@ from crispy_forms.layout import Field, Layout
 from django import forms
 from django.http import QueryDict
 from django.utils.functional import cached_property
-from django.utils.translation import gettext, gettext_lazy, pgettext_lazy
+from django.utils.translation import gettext, gettext_lazy, ngettext, pgettext_lazy
 from lxml.cssselect import CSSSelector
 
 from weblate.addons.base import (
@@ -51,7 +51,13 @@ from weblate.utils.forms import (
     SortedSelectMultiple,
     WeblateServiceURLField,
 )
-from weblate.utils.regex import compile_regex, regex_match, regex_sub
+from weblate.utils.regex import (
+    DEFAULT_LANGUAGE_REGEX,
+    compile_generated_regex,
+    compile_regex,
+    regex_match,
+    regex_sub,
+)
 from weblate.utils.render import (
     validate_render,
     validate_render_mock,
@@ -954,6 +960,9 @@ class BranchDiscoveryForm(BaseAddonForm):
     )
 
 
+DISCOVERY_COMPONENT_PLACEHOLDER = regex.compile(r"{{\s*component\s*}}")
+
+
 class DiscoveryForm(BaseAddonForm):
     public_configuration_fields = frozenset(
         {
@@ -1003,7 +1012,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_GETTEXT_LOCALES: {
             "match": r"locale/(?P<language>[^/.]*)/LC_MESSAGES/(?P<component>[^/]*)\.po",
@@ -1013,7 +1022,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_COMPLEX_FILENAMES: {
             "match": r"src/locale/(?P<component>[^/]*)\.(?P<language>[^/.]*)\.po",
@@ -1023,7 +1032,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_FILENAME_LANGUAGE: {
             "match": r"(?:(?P<path>.*/))?(?P<component>.+?)_(?P<language>[A-Za-z]{2,3}(?:[_-][A-Za-z0-9]+)*)\.(?P<extension>[^/.]+)",
@@ -1033,7 +1042,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_REPEATED_LANGUAGE: {
             "match": r"locale/(?P<language>[^/.]*)/(?P<component>[^/]*)/(?P=language)\.po",
@@ -1043,7 +1052,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_SPLIT_ANDROID: {
             "match": r"res/values-(?P<language>[^/.]*)/strings-(?P<component>[^/]*)\.xml",
@@ -1053,7 +1062,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_MULTIPLE_PATHS: {
             "match": r"(?P<originalHierarchy>.+/)(?P<component>[^/]*)/src/main/resources/ApplicationResources_(?P<language>[^/.]*)\.properties",
@@ -1063,7 +1072,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
     }
 
@@ -1134,7 +1143,7 @@ class DiscoveryForm(BaseAddonForm):
     language_regex = forms.CharField(
         label=gettext_lazy("Language filter"),
         max_length=200,
-        initial="^[^.]+$",
+        initial=DEFAULT_LANGUAGE_REGEX,
         validators=[validate_re_nonempty],
         help_text=gettext_lazy(
             "Regular expression to filter "
@@ -1274,7 +1283,7 @@ class DiscoveryForm(BaseAddonForm):
 
     @staticmethod
     def render_preset_template_label(value: str) -> str:
-        return regex_sub(r"{{\s*component\s*}}", "*", value)
+        return regex_sub(DISCOVERY_COMPONENT_PLACEHOLDER, "*", value)
 
     @classmethod
     def render_preset_label_details(cls, values: DetectedDiscoveryPresetValues) -> str:
@@ -1334,8 +1343,22 @@ class DiscoveryForm(BaseAddonForm):
     def render_detected_ui_preset(
         self, preset: DetectedDiscoveryPreset, index: int
     ) -> dict[str, object]:
-        examples = self.render_detected_ui_examples(preset)
-        sample = examples[0]
+        if source_count := preset.get("source_count"):
+            sample = ngettext(
+                "%(count)s detected source file",
+                "%(count)s detected source files",
+                source_count,
+            ) % {"count": source_count}
+            examples = preset["examples"]
+            description = (
+                gettext("Also matches new source files with this layout.")
+                if preset.get("reusable")
+                else gettext("Matches the source files found during detection.")
+            )
+        else:
+            sample = self.render_detected_ui_examples(preset)[0]
+            examples = ()
+            description = ""
         values = preset["values"]
         file_format_label = self.render_preset_file_format_label(values)
         base_file_label = self.render_preset_base_file_label(values)
@@ -1347,19 +1370,19 @@ class DiscoveryForm(BaseAddonForm):
             "details": details,
             "file_format_label": file_format_label,
             "base_file_label": base_file_label,
-            "examples": (),
+            "examples": examples,
             "label": gettext("Detected: %(pattern)s [%(details)s]")
             % {
                 "pattern": sample,
                 "details": details,
             },
-            "description": "",
+            "description": description,
             "values": values,
         }
 
     @staticmethod
-    def render_detected_ui_example(example: str, match: str) -> str:
-        detected = regex_match(f"^{match}$", example)
+    def render_detected_ui_example(example: str, match: regex.Pattern) -> str:
+        detected = regex_match(match, example)
         if detected is None or "component" not in detected.re.groupindex:
             return example
 
@@ -1372,7 +1395,8 @@ class DiscoveryForm(BaseAddonForm):
     def render_detected_ui_examples(
         cls, preset: DetectedDiscoveryPreset
     ) -> tuple[str, ...]:
-        match = preset["values"]["match"]
+        # Detected presets contain escaped literals and fixed capture groups.
+        match = compile_generated_regex(f"^{preset['values']['match']}$")
         rendered: list[str] = []
         seen: set[str] = set()
         for example in preset["examples"]:
@@ -1867,6 +1891,26 @@ class PseudolocaleAddonForm(BaseAddonForm):
         ]
 
     def clean(self) -> None:
+        stored = self._addon.instance.configuration
+        for field in ("var_prefix", "var_suffix"):
+            value = self.cleaned_data.get(field)
+            if (
+                value is not None
+                and value != stored.get(field, "")
+                and len(value) > 100
+            ):
+                self.add_error(
+                    field, gettext("Ensure this value has at most 100 characters.")
+                )
+        multiplier = self.cleaned_data.get("var_multiplier")
+        if (
+            multiplier is not None
+            and multiplier != stored.get("var_multiplier", 0.1)
+            and not 0 <= multiplier <= 10
+        ):
+            self.add_error(
+                "var_multiplier", gettext("Ensure this value is between 0 and 10.")
+            )
         if "source" not in self.cleaned_data or "target" not in self.cleaned_data:
             return
         if self.cleaned_data["source"] == self.cleaned_data["target"]:

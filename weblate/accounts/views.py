@@ -30,12 +30,13 @@ from django.contrib.messages.storage.base import BaseStorage
 from django.core.exceptions import (
     ImproperlyConfigured,
     ObjectDoesNotExist,
+    PermissionDenied,
     ValidationError,
 )
 from django.core.mail.message import EmailMessage
 from django.core.signing import BadSignature, SignatureExpired
 from django.db import transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.http import (
     Http404,
     HttpResponse,
@@ -94,7 +95,8 @@ from social_core.exceptions import (
     AuthConfigurationError,
     SocialAuthBaseException,
 )
-from social_django.utils import load_backend, load_strategy
+from social_core.utils import PARTIAL_TOKEN_SESSION_NAME, partial_pipeline_result
+from social_django.utils import Storage, load_backend, load_strategy
 from social_django.views import complete, disconnect
 
 from weblate.accounts.auth import WeblateUserBackend
@@ -165,7 +167,7 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.oidc import prepare_oidc_login
 from weblate.accounts.pipeline import adjust_primary_mail
-from weblate.accounts.strategy import WeblateStrategy
+from weblate.accounts.strategy import InvitationStrategy, WeblateStrategy
 from weblate.accounts.tasks import notify_email_conflict
 from weblate.accounts.templatetags.authnames import get_auth_name
 from weblate.accounts.utils import (
@@ -178,6 +180,7 @@ from weblate.accounts.utils import (
     SESSION_SECOND_FACTOR_TIMESTAMP,
     SESSION_SECOND_FACTOR_TOTP,
     SESSION_SECOND_FACTOR_USER,
+    SESSION_SENSITIVE_FACTOR_GRANT,
     SESSION_WEBAUTHN_AUDIT,
     TOTP_ENROLLMENT_SECONDS,
     adjust_session_expiry,
@@ -188,6 +191,7 @@ from weblate.accounts.utils import (
     grant_first_factor,
     grant_sensitive_verification,
     has_first_factor_grant,
+    has_recent_first_factor_verification,
     has_recent_second_factor,
     has_recent_sensitive_verification,
     invalidate_reset_codes,
@@ -221,6 +225,7 @@ from weblate.auth.utils import (
 )
 from weblate.billing.defines import TRIAL_DAYS, TRIAL_PLAN_SLUG
 from weblate.logger import LOGGER
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.models import Change, Component, Project, Suggestion, Translation
 from weblate.trans.models.component import translation_prefetch_tasks
 from weblate.trans.models.project import prefetch_project_flags
@@ -230,7 +235,7 @@ from weblate.trans.tasks import (
 from weblate.trans.tasks import (
     revert_user_edits as revert_user_edits_task,
 )
-from weblate.trans.util import redirect_next
+from weblate.trans.util import redirect_next, sort_unicode
 from weblate.utils import messages
 from weblate.utils.errors import add_breadcrumb, log_handled_exception, report_error
 from weblate.utils.ratelimit import check_rate_limit, session_ratelimit_post
@@ -245,7 +250,11 @@ from weblate.utils.validators import (
 )
 from weblate.utils.version import USER_AGENT
 from weblate.utils.views import aparse_path, get_paginator
-from weblate.utils.zammad import ZammadError, submit_zammad_ticket
+from weblate.utils.zammad import (
+    ZammadError,
+    ZammadInvalidEmailError,
+    submit_zammad_ticket,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -357,6 +366,7 @@ def mail_admins_contact(
     name: str,
     email: str,
     to: list[str],
+    raise_invalid_email: bool = False,
 ) -> None:
     """Send a message to the admins, as defined by the ADMINS setting."""
     LOGGER.info("contact form from %s", email)
@@ -384,6 +394,8 @@ def mail_admins_contact(
                 email=email,
             )
         except ZammadError as error:
+            if raise_invalid_email and isinstance(error, ZammadInvalidEmailError):
+                raise
             messages.error(request, str(error))
         else:
             messages.success(
@@ -634,6 +646,26 @@ def profile_settings(
         key=lambda component: component.effective_license,
     )
 
+    from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+    agreements = (
+        user.contributoragreement_set.order()
+        .select_related(
+            "project",
+            *(
+                "__".join([scope] + ["category"] * depth + ["project"])
+                for scope, max_depth in (
+                    ("component", CATEGORY_DEPTH),
+                    ("category", CATEGORY_DEPTH - 1),
+                )
+                for depth in range(max_depth + 1)
+            ),
+        )
+        .prefetch_related(
+            Prefetch("workspace", queryset=Workspace.objects.with_display_names())
+        )
+    )
+
     return render(
         request,
         "accounts/profile.html",
@@ -658,6 +690,7 @@ def profile_settings(
             "profile": profile,
             "title": gettext("User profile"),
             "licenses": license_components,
+            "agreements": agreements,
             "associated": social,
             "new_backends": new_backends,
             "has_email_auth": "email" in all_backends,
@@ -773,16 +806,28 @@ def contact(request: AuthenticatedHttpRequest):
                 request, gettext("Too many messages sent, please try again later.")
             )
         elif form.is_valid():
-            mail_admins_contact(
-                request,
-                subject=form.cleaned_data["subject"],
-                message=CONTACT_TEMPLATE,
-                context=form.cleaned_data,
-                name=form.cleaned_data["name"],
-                email=form.cleaned_data["email"],
-                to=settings.ADMINS_CONTACT,
-            )
-            return redirect("home")
+            try:
+                mail_admins_contact(
+                    request,
+                    subject=form.cleaned_data["subject"],
+                    message=CONTACT_TEMPLATE,
+                    context=form.cleaned_data,
+                    name=form.cleaned_data["name"],
+                    email=form.cleaned_data["email"],
+                    to=settings.ADMINS_CONTACT,
+                    raise_invalid_email=True,
+                )
+            except ZammadInvalidEmailError as error:
+                form.add_error("email", str(error))
+                # Successful validation consumed the submitted CAPTCHA challenges.
+                if form.fields["captcha"].required:
+                    form.data = form.data.copy()
+                    form.data.pop("captcha", None)
+                    form.generate_captcha()
+                if form.fields["altcha"].required:
+                    form.store_challenge()
+            else:
+                return redirect("home")
     else:
         initial = get_initial_contact(request)
         if request.GET.get("t") in CONTACT_SUBJECTS:
@@ -815,6 +860,7 @@ def hosting(request: AuthenticatedHttpRequest):
     billings = (
         Billing.objects.for_user(request.user)
         .filter(state=Billing.STATE_TRIAL)
+        .prefetch()
         .order_by("-payment", "expiry")
     )
 
@@ -949,7 +995,7 @@ class UserNotifications(DetailView):
         watched_projects = (
             user.profile.watched.all() & request.user.allowed_projects
         ).order()
-        languages = user.profile.languages.all().order()
+        languages = user.profile.languages.all()
         watched_count = watched_projects.count()
         language_count = languages.count()
         context = {
@@ -963,7 +1009,9 @@ class UserNotifications(DetailView):
             )
             if watched_count <= NOTIFICATION_DETAIL_LIMIT
             else [],
-            "notification_languages": list(languages[:NOTIFICATION_DETAIL_LIMIT])
+            "notification_languages": sort_unicode(
+                languages[:NOTIFICATION_DETAIL_LIMIT], str
+            )
             if language_count <= NOTIFICATION_DETAIL_LIMIT
             else [],
         }
@@ -996,23 +1044,31 @@ def team_search(request: AuthenticatedHttpRequest) -> JsonResponse:
     if page < 1 or page > 10000:
         return JsonResponse({"error": "Invalid page."}, status=400)
     query = request.GET.get("q", "").strip()[:200]
-    groups = Group.objects.select_related("defining_project", "defining_workspace")
+    from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+    groups = Group.objects.select_related("defining_project").annotate(
+        workspace_label=Workspace.objects.display_name_for("defining_workspace_id")
+    )
     if query:
         groups = groups.filter(
             Q(name__icontains=query)
             | Q(defining_project__name__icontains=query)
-            | Q(defining_workspace__name__icontains=query)
+            | Q(workspace_label__icontains=query)
         )
     offset = (page - 1) * 25
     matches = list(
-        groups.order_by(
-            "defining_project__name", "defining_workspace__name", "name", "pk"
-        )[offset : offset + 26]
+        groups.order_by("defining_project__name", "workspace_label", "name", "pk")[
+            offset : offset + 26
+        ]
     )
     return JsonResponse(
         {
             "results": [
-                {"id": group.pk, "text": group.long_name()} for group in matches[:25]
+                {
+                    "id": group.pk,
+                    "text": group.long_name(workspace_label=group.workspace_label),
+                }
+                for group in matches[:25]
             ],
             "more": len(matches) > 25,
         }
@@ -1215,7 +1271,7 @@ class UserPage(UpdateView):
         context["page_watched_projects"] = prefetch_project_flags(
             prefetch_stats(watched[:10]), user=request.user
         )
-        context["user_languages"] = user.profile.all_languages[:7]
+        context["user_languages"] = sort_unicode(user.profile.all_languages, str)[:7]
         context["page_user_billings"] = []
         if not request.user.has_perm("user.edit"):
             return context
@@ -1682,7 +1738,12 @@ def password(request: AuthenticatedHttpRequest):
     if not has_recent_sensitive_verification(request):
         return sensitive_verification_redirect(request, request.path)
 
-    if "email" not in get_auth_keys() and not usable:
+    invitation_setup = (
+        not usable
+        and user.is_superuser
+        and has_recent_first_factor_verification(request, invitation=True)
+    )
+    if "email" not in get_auth_keys() and not usable and not invitation_setup:
         messages.error(
             request,
             gettext("Cannot reset password, e-mail authentication is turned off."),
@@ -1698,8 +1759,12 @@ def password(request: AuthenticatedHttpRequest):
             do_change = False
 
     if request.method == "POST":
-        form = SetPasswordForm(request.user, request.POST)
-        if form.is_valid() and do_change:
+        form = SetPasswordForm(
+            request.user,
+            request.POST if do_change else None,
+            initial={"regenerate_api_key": "regenerate_api_key" in request.POST},
+        )
+        if do_change and form.is_valid():
             # Clear flag forcing user to set password
             redirect_page = "#security"
             if "show_set_password" in request.session:
@@ -1708,6 +1773,8 @@ def password(request: AuthenticatedHttpRequest):
 
             # Change the password
             form.save(request)
+            if invitation_setup:
+                request.session.pop(SESSION_SENSITIVE_FACTOR_GRANT, None)
 
             return redirect_profile(redirect_page)
     else:
@@ -1745,6 +1812,13 @@ def reset_password_set(request: AuthenticatedHttpRequest):
         messages.error(request, gettext("Password reset has been already completed."))
         return redirect("login")
     if request.method == "POST":
+        if not check_rate_limit("password_reset", request, user=user):
+            rotate_token(request)
+            messages.error(
+                request,
+                gettext("Too many password reset attempts. Please try again later."),
+            )
+            return redirect("password_reset")
         form = SetPasswordForm(user, request.POST)
         if form.is_valid():
             # Validation can take time. Lock and recheck the account state in
@@ -2510,6 +2584,81 @@ def handle_auth_error(
     raise error
 
 
+INVITATION_PARTIAL_SESSION = "invitation_registration_partial"
+
+
+@transaction.atomic
+def register_invited_superuser(
+    request: AuthenticatedHttpRequest,
+    invitation: Invitation | None = None,
+    *,
+    username: str = "",
+    full_name: str = "",
+) -> HttpResponseBase:
+    """Complete invitation-bound email registration, including a paused pipeline."""
+    if request.user.is_authenticated:
+        raise PermissionDenied
+    strategy = InvitationStrategy(Storage, request)
+    request.social_strategy = strategy
+    if invitation is not None:
+        store_userid(request)
+        request.weblate_email_confirmation = True
+        strategy.invitation_id = str(invitation.pk)
+        strategy.registration_data = {
+            "email": invitation.email,
+            "username": username,
+            "fullname": full_name,
+        }
+        request.session.pop(INVITATION_PARTIAL_SESSION, None)
+        request.session.pop(PARTIAL_TOKEN_SESSION_NAME, None)
+    backend = strategy.get_backend(
+        "email", redirect_uri=reverse("social:complete", args=("email",))
+    )
+    request.backend = backend
+    if invitation is not None:
+        result = backend.complete(user=None)
+    else:
+        pending = request.session.pop(INVITATION_PARTIAL_SESSION)
+        partial = partial_pipeline_result(backend).partial
+        if not partial or partial.token != pending["token"]:
+            raise Http404
+        user = partial.kwargs.get("user")
+        if (
+            not user
+            or user.pk != pending["user"]
+            or not constant_time_compare(user.get_session_auth_hash(), pending["hash"])
+        ):
+            raise Http404
+        strategy.accepted_user = user
+        result = backend.continue_pipeline(partial)
+        strategy.clean_partial_pipeline(partial.token)
+
+    accepted = strategy.accepted_user
+    if accepted is None:
+        raise Http404
+    if isinstance(result, HttpResponseBase):
+        token = request.session.get(PARTIAL_TOKEN_SESSION_NAME)
+        if not token:
+            raise Http404
+        request.session[INVITATION_PARTIAL_SESSION] = {
+            "token": token,
+            "user": accepted.pk,
+            "hash": accepted.get_session_auth_hash(),
+        }
+        return result
+
+    if not isinstance(result, User) or result.pk != accepted.pk:
+        raise Http404
+    result.refresh_from_db(from_queryset=User.objects.select_for_update())
+    if not result.is_active or not result.is_superuser or result.has_usable_password():
+        raise Http404
+    result.backend = "weblate.accounts.auth.WeblateUserBackend"
+    auth_login(request, result, backend=result.backend)
+    grant_sensitive_verification(request, user=result, invitation=True)
+    adjust_session_expiry(request=request, user=result, is_login=False, force=True)
+    return redirect("password")
+
+
 def send_email_confirmation(request: AuthenticatedHttpRequest) -> HttpResponse:
     """Start e-mail authentication after a Weblate form has validated the request."""
     request.weblate_email_confirmation = True
@@ -2532,6 +2681,14 @@ def social_complete(request: AuthenticatedHttpRequest, backend: str):
     ):
         return response
     try:
+        pending = request.session.get(INVITATION_PARTIAL_SESSION)
+        if (
+            backend == "email"
+            and pending
+            and request.GET.get("partial_token") == pending["token"]
+            and request.session.get(PARTIAL_TOKEN_SESSION_NAME) == pending["token"]
+        ):
+            return register_invited_superuser(request)
         # Keep recovery ownership checks locked through identity association
         # and password reset, including resumed e-mail pipelines.
         with transaction.atomic() if backend == "email" else nullcontext():

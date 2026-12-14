@@ -458,7 +458,7 @@ class PendingUnitChange(BackupAuthorshipMixin):
         return User.objects.filter(pk=actor_id).first()
 
     @classmethod
-    def store_unit_change(  # ruff: ignore[too-many-arguments]
+    def store_unit_change(  # ruff: ignore[too-many-parameters]
         cls,
         unit: Unit,
         *,

@@ -600,9 +600,9 @@ class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
         cls,
         *,
         component: Component | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         category: Category | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         project: Project | None = None,
     ) -> bool:
         """Check whether add-on is compatible with given component."""

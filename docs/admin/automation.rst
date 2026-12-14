@@ -1182,9 +1182,10 @@ Clearing cannot be combined with replacement.
 
 The visual editor offers the same search-type choices, replacement fields, and
 Empty state as the add-on. Automated runs process the full eligible scope without
-interactive preview. Invalid patterns or replacement references are rejected;
-a regex timeout fails the operation and rolls back changes to the current
-component. Earlier component changes in a project-wide add-on run remain applied.
+interactive preview. Invalid patterns or replacement references are rejected.
+Strings are processed in batches. A regex timeout fails the operation and rolls
+back the current batch. Changes from completed batches remain applied,
+including those in earlier components of a project-wide add-on run.
 
 Regex replacement uses the fixed :ref:`bulk-edit` resource limits. Workflow
 validation shares one helper across action settings; execution shares the regex

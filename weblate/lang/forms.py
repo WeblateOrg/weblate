@@ -13,6 +13,7 @@ from django.conf import settings
 from django.utils.translation import gettext_lazy
 
 from weblate.lang.models import Language, Plural
+from weblate.trans.util import sort_choices
 from weblate.utils.forms import ContextDiv
 
 if TYPE_CHECKING:
@@ -63,9 +64,9 @@ def get_language_code_label(language: Language) -> str:
 def get_language_code_choices(
     languages: Iterable[Language],
 ) -> list[tuple[str, str]]:
-    return [
-        (language.code, get_language_code_label(language)) for language in languages
-    ]
+    return sort_choices(
+        [(language.code, get_language_code_label(language)) for language in languages]
+    )
 
 
 LIMIT_LANGUAGES_HELP_TEXT: StrOrPromise = gettext_lazy(

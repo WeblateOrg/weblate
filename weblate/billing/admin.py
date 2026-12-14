@@ -51,9 +51,10 @@ class PlanAdmin(WeblateModelAdmin):
 
 @admin.register(Billing)
 class BillingAdmin(WeblateModelAdmin):
+    workspace_display_field = "workspace"
     list_display = (
         "list_projects",
-        "workspace",
+        "workspace_label",
         "plan",
         "state",
         "removal",

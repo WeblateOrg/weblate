@@ -24,6 +24,8 @@ from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.request import get_ip_address
 
 NOTIFY_RATE_LIMIT_LOCK_WAIT = 5
+# Login guesses can target other accounts even from a signed-in session.
+ADDRESS_RATE_LIMIT_SCOPES = frozenset({"login"})
 
 if TYPE_CHECKING:
     from django.http import HttpResponse
@@ -52,16 +54,20 @@ def revert_rate_limit(scope, request: AuthenticatedHttpRequest) -> None:
 
     This can be used when rate limiting POST, but ignoring some events.
     """
+    if request.user.is_superuser:
+        return
     limiter = RateLimitHttpRequest(scope, request)
     limiter.revert()
 
 
-def check_rate_limit(scope: str, request: AuthenticatedHttpRequest) -> bool:
+def check_rate_limit(
+    scope: str, request: AuthenticatedHttpRequest, *, user: User | None = None
+) -> bool:
     """Check authentication rate limit."""
     if request.user.is_superuser:
         return True
 
-    limiter = RateLimitHttpRequest(scope, request)
+    limiter = RateLimitHttpRequest(scope, request, user=user)
     is_exceeded, _ = limiter.is_limit_exceeded()
 
     if is_exceeded:
@@ -217,7 +223,12 @@ class RateLimitHttpRequest(RateLimitBase):
         address: str | None = None,
         user: User | None = None,
     ) -> None:
-        if request is not None and request.user.is_authenticated and user is None:
+        if (
+            request is not None
+            and request.user.is_authenticated
+            and user is None
+            and scope not in ADDRESS_RATE_LIMIT_SCOPES
+        ):
             user = request.user
         key: int | str
         if user is not None:

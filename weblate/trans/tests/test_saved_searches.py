@@ -9,15 +9,32 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from crispy_forms.utils import render_crispy_form
+from django.test import SimpleTestCase
 from django.urls import reverse
+from weblate_schemas import load_schema
 
 from weblate.trans.forms import AutoForm, BulkEditForm, DownloadForm
 from weblate.trans.models import Project, SavedSearch
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.utils.search import MAX_SEARCH_QUERY_LENGTH
 
 if TYPE_CHECKING:
     from weblate.auth.models import User
+
+
+class SavedSearchLimitTest(SimpleTestCase):
+    def test_limit_matches_packaged_schemas(self) -> None:
+        for schema_name in (
+            "weblate-userdata.schema.json",
+            "weblate-backup.schema.json",
+        ):
+            with self.subTest(schema=schema_name):
+                schema = load_schema(schema_name)
+                self.assertEqual(
+                    schema["properties"]["saved_searches"]["maxItems"],
+                    MAX_SAVED_SEARCHES,
+                )
 
 
 class SavedSearchTestCase(FixtureTestCase):
@@ -77,6 +94,32 @@ class ProjectSavedSearchTest(SavedSearchTestCase):
         )
         self.assertContains(response, "A saved search with this name already exists.")
         self.assertEqual(SavedSearch.objects.count(), 2)
+
+    def test_create_limit(self) -> None:
+        self.make_manager()
+        SavedSearch.objects.bulk_create(
+            SavedSearch(project=self.project, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES - 1)
+        )
+        response = self.client.post(
+            self.list_url, {"name": "Last", "query": "has:comment"}
+        )
+        self.assertRedirects(response, self.list_url)
+        response = self.client.post(
+            self.list_url, {"name": "Extra", "query": "has:comment"}
+        )
+        self.assertContains(response, "You can save at most 50 searches")
+        self.assertEqual(self.project.savedsearch_set.count(), MAX_SAVED_SEARCHES)
+
+        last = self.project.savedsearch_set.get(name="Last")
+        response = self.client.post(
+            reverse(
+                "project-saved-search-edit",
+                kwargs={"project": self.project.slug, "pk": last.pk},
+            ),
+            {"name": "Last", "query": "has:check"},
+        )
+        self.assertRedirects(response, self.list_url)
 
     def test_create_invalid_query(self) -> None:
         self.make_manager()
@@ -143,6 +186,28 @@ class UserSavedSearchTest(SavedSearchTestCase):
         saved_search = SavedSearch.objects.get()
         self.assertEqual(saved_search.user, self.user)
         self.assertIsNone(saved_search.project)
+
+    def test_create_limit(self) -> None:
+        SavedSearch.objects.bulk_create(
+            SavedSearch(user=self.user, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES - 1)
+        )
+        response = self.client.post(
+            self.create_url, {"name": "Last", "query": "has:comment"}
+        )
+        self.assertRedirects(response, self.list_url)
+        response = self.client.post(
+            self.create_url, {"name": "Extra", "query": "has:comment"}
+        )
+        self.assertContains(response, "You can save at most 50 searches")
+        self.assertEqual(self.user.savedsearch_set.count(), MAX_SAVED_SEARCHES)
+
+        last = self.user.savedsearch_set.get(name="Last")
+        response = self.client.post(
+            reverse("saved-search-edit", kwargs={"pk": last.pk}),
+            {"name": "Last", "query": "has:check"},
+        )
+        self.assertRedirects(response, self.list_url)
 
     def test_profile_tab(self) -> None:
         self.create_user_search(name="Mine")

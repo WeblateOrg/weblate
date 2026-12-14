@@ -18,7 +18,7 @@
 
       {% if invitation %}
         <div class="alert alert-info">
-          {% include "snippets/invite-info.html" %}
+          {% include "snippets/invite-info.html" with use_live_workspace_label=True %}
           {% translate "Please complete the registration to accept the invitation." %}
         </div>
       {% endif %}

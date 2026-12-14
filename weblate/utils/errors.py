@@ -9,6 +9,7 @@ import re
 import sys
 from contextlib import suppress
 from copy import deepcopy
+from hashlib import blake2s
 from importlib import import_module
 from json import JSONDecodeError
 from traceback import format_exception
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from weblate.auth.models import AuthenticatedHttpRequest
 
 ERROR_LOGGER = "weblate.errors"
+LOCAL_DIAGNOSTICS_LOGGER = "weblate.local_diagnostics"
 SENTRY_SECRET_DENYLIST = (
     # Keep the SDK 2 event scrubber's credential coverage on serialized data.
     "password",
@@ -103,6 +105,40 @@ SENTRY_WIDGET_IMAGE_PATH = re.compile(
     r"/(?:widget/(?:[^/]+/)+|widgets/(?:[^/]+/){2,3})[^/-]+-[^/-]+\.(?:png|svg)"
 )
 SENTRY_AVATAR_PATH = re.compile(r"/avatar/[0-9]+/[^/]+\.png")
+SENTRY_EDITOR_TRACE_PREFIXES = (
+    "/translate/",
+    "/zen/",
+    "/js/translate/",
+    "/js/zen/",
+    "/js/save-zen/",
+    "/js/zen-suggestion/",
+    "/js/zen-unit/",
+)
+SENTRY_MAINTENANCE_TRACE_TASKS = frozenset(
+    {
+        "weblate.trans.tasks.cleanup_suggestions",
+        "weblate.utils.tasks.update_language_stats_parents",
+    }
+)
+SENTRY_LIMIT_INHERITED_TRACE_TASKS = frozenset(
+    {
+        "weblate.addons.tasks.language_consistency",
+        "weblate.checks.tasks.finalize_component_checks",
+        "weblate.trans.tasks.auto_translate_component",
+        "weblate.trans.tasks.perform_load",
+        "weblate.trans.tasks.perform_push",
+        "weblate.trans.tasks.perform_update",
+    }
+)
+SENTRY_COMPONENT_TRACE_TASKS = SENTRY_LIMIT_INHERITED_TRACE_TASKS | {
+    "weblate.trans.tasks.update_checks",
+}
+SENTRY_BEAT_POLL_QUERY = (
+    'SELECT "django_celery_beat_periodictasks"."ident", '
+    '"django_celery_beat_periodictasks"."last_update" '
+    'FROM "django_celery_beat_periodictasks" '
+    'WHERE "django_celery_beat_periodictasks"."ident" = %s LIMIT 21'
+)
 
 LOGGER = logging.getLogger(ERROR_LOGGER)
 _STATE: dict[str, Any] = {
@@ -140,6 +176,25 @@ def get_rollbar():
         raise ImproperlyConfigured(msg) from error
 
 
+def scrub_repository_operation_event(event: Event, _hint: Hint) -> Event:
+    """Keep the operation's stack without attaching raw command data."""
+    for exception in event.get("exception", {}).get("values", []):
+        for frame in exception.get("stacktrace", {}).get("frames", []):
+            frame.pop("vars", None)
+    breadcrumbs = event.get("breadcrumbs")
+    if isinstance(breadcrumbs, dict):
+        breadcrumbs["values"] = [
+            crumb
+            for crumb in breadcrumbs.get("values", [])
+            if crumb.get("category") not in {"vcs", "subprocess", ERROR_LOGGER}
+        ]
+    return event
+
+
+def log_local_diagnostics(message: str, *args: object) -> None:
+    logging.getLogger(LOCAL_DIAGNOSTICS_LOGGER).warning(message, *args)
+
+
 def report_error(
     cause: str,
     *,
@@ -151,6 +206,7 @@ def report_error(
     extra_log: str | None = None,
     project=None,
     exception: BaseException | None = None,
+    sentry_context: dict[str, Any] | None = None,
 ) -> None:
     """Report an active or explicitly supplied exception."""
     # pylint: disable-next=unused-variable
@@ -175,7 +231,13 @@ def report_error(
                 sentry_sdk.set_tag("project", project.slug)
             sentry_sdk.set_tag("user.locale", locale)
             sentry_sdk.set_level(level)
-            sentry_sdk.capture_exception(error)
+            if sentry_context is None:
+                sentry_sdk.capture_exception(error)
+            else:
+                with sentry_sdk.new_scope() as scope:
+                    scope.set_context("repository_operation", sentry_context)
+                    scope.add_event_processor(scrub_repository_operation_event)
+                    sentry_sdk.capture_exception(error)
 
         google_client = _STATE["google_cloud_error_reporting_client"]
         if google_client is not None:
@@ -502,17 +564,7 @@ def celery_base_data_hook(request: AuthenticatedHttpRequest, data) -> None:
     data["framework"] = "celery"
 
 
-def sample_sentry_traces(sampling_context: dict[str, Any]) -> float | bool:
-    """Sample routine requests and standalone statistics tasks at reduced rates."""
-    parent_sampled = sampling_context.get("parent_sampled")
-    if isinstance(parent_sampled, bool):
-        return parent_sampled
-
-    sample_rate = settings.SENTRY_TRACES_SAMPLE_RATE
-    celery_job = sampling_context.get("celery_job", {})
-    if celery_job.get("task") == "weblate.utils.tasks.update_translation_stats_parents":
-        return sample_rate * 0.25
-
+def sentry_request_path(sampling_context: dict[str, Any]) -> str:
     wsgi_environ = sampling_context.get("wsgi_environ", {})
     asgi_scope = sampling_context.get("asgi_scope", {})
     path = wsgi_environ.get("PATH_INFO", "")
@@ -527,16 +579,45 @@ def sample_sentry_traces(sampling_context: dict[str, Any]) -> float | bool:
     if url_prefix:
         prefix = f"/{url_prefix}"
         if not path.startswith(f"{prefix}/"):
-            return sample_rate
+            return ""
         path = path[len(prefix) :]
+    return path
 
+
+def sample_sentry_traces(sampling_context: dict[str, Any]) -> float | bool:
+    """Sample new traces and limit costly worker segments of sampled traces."""
+    parent_sampled = sampling_context.get("parent_sampled")
+    task = sampling_context.get("celery_job", {}).get("task")
+    if isinstance(parent_sampled, bool):
+        if parent_sampled and task in SENTRY_LIMIT_INHERITED_TRACE_TASKS:
+            trace_id = sampling_context["transaction_context"]["trace_id"]
+            # Use a separate bucket from the SDK's head-sampling decision. Keep
+            # the same decision for retries and chained tasks within this trace.
+            bucket = blake2s(trace_id.encode(), person=b"wlcelery", digest_size=1)
+            return bucket.digest()[0] < 64
+        return parent_sampled
+
+    sample_rate = settings.SENTRY_TRACES_SAMPLE_RATE
+    path = sentry_request_path(sampling_context)
+    if path.startswith(SENTRY_EDITOR_TRACE_PREFIXES):
+        return sample_rate
+    if task in SENTRY_COMPONENT_TRACE_TASKS:
+        return sample_rate * 0.25
+    if task == "weblate.utils.tasks.update_translation_stats_parents":
+        return sample_rate * 0.0125
+    if (
+        task in SENTRY_MAINTENANCE_TRACE_TASKS
+        or path == "/api/metrics/"
+        or path.startswith("/exports/rss/")
+    ):
+        return sample_rate * 0.05
     if (
         path in SENTRY_ROUTINE_TRACE_PATHS
         or SENTRY_WIDGET_IMAGE_PATH.fullmatch(path)
         or SENTRY_AVATAR_PATH.fullmatch(path)
     ):
-        return sample_rate * 0.1
-    return sample_rate
+        return sample_rate * 0.02
+    return sample_rate * 0.2
 
 
 def sentry_beat_monitor_mode(value: object) -> Literal["none", "heartbeat", "all"]:
@@ -574,6 +655,7 @@ def init_sentry() -> None:
     # ruff: ignore[import-outside-top-level]
     from sentry_sdk.integrations.logging import (
         LoggingIntegration,
+        ignore_logger,
         ignore_logger_for_events,
     )
 
@@ -620,6 +702,23 @@ def init_sentry() -> None:
     traces_sample_rate = settings.SENTRY_TRACES_SAMPLE_RATE
     if traces_sample_rate:
         sentry_extra_args.setdefault("traces_sampler", sample_sentry_traces)
+    sentry_extra_args["ignore_spans"] = [
+        *(sentry_extra_args.get("ignore_spans") or ()),
+        {
+            "name": SENTRY_BEAT_POLL_QUERY,
+            "attributes": {"sentry.op": "db", "sentry.origin": "auto.db.django"},
+        },
+        *(
+            {
+                "name": name,
+                "attributes": {
+                    "sentry.op": "function",
+                    "sentry.origin": "auto.http.django",
+                },
+            }
+            for name in ("django.db.close_old_connections", "django.db.reset_queries")
+        ),
+    ]
     sentry_extra_args.setdefault(
         "profile_session_sample_rate", settings.SENTRY_PROFILES_SAMPLE_RATE
     )
@@ -658,6 +757,8 @@ def init_sentry() -> None:
     # Ignore Weblate logging, those should trigger proper errors
     ignore_logger_for_events("weblate")
     ignore_logger_for_events("weblate.*")
+    ignore_logger_for_events(LOCAL_DIAGNOSTICS_LOGGER)
+    ignore_logger(LOCAL_DIAGNOSTICS_LOGGER)
     # Python Social Auth logs provider failures before Weblate classifies them.
     ignore_logger_for_events("social")
     ignore_logger_for_events("social.*")

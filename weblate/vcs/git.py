@@ -19,6 +19,7 @@ import tempfile
 import urllib.parse
 from configparser import NoOptionError, NoSectionError, RawConfigParser
 from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 from dataclasses import dataclass
 from ipaddress import ip_address
 from json import dumps
@@ -440,6 +441,10 @@ class GitRepository(Repository):
     isolates_branch_updates: ClassVar[bool] = True
     """Repository implementation for Git."""
 
+    _deferred_reset_lock: ClassVar[ContextVar[str | None]] = ContextVar(
+        "deferred_git_worktree_reset_lock", default=None
+    )
+
     metadata_dir_name: ClassVar[str] = ".git"
     _repo_temp_cleanup_excludes: ClassVar[frozenset[str]] = frozenset(
         {BRANCH_UPDATE_DIR}
@@ -802,10 +807,13 @@ class GitRepository(Repository):
                         f"[{address}]" if ":" in address else address
                         for address in target.addresses
                     )
-                    config.append(
+                    config.extend(
                         (
-                            "http.curloptResolve",
-                            f"{resolve_hostname}:{target.port}:{addresses}",
+                            ("http.curloptResolve", f"*:{target.port}:{addresses}"),
+                            (
+                                "http.curloptResolve",
+                                f"{resolve_hostname}:{target.port}:{addresses}",
+                            ),
                         )
                     )
             return args, with_git_config(environment, *config)
@@ -1211,21 +1219,30 @@ class GitRepository(Repository):
         self.clean_revision_cache()
 
     def read_needs_recovery(self) -> bool:
-        return super().read_needs_recovery() or (
-            self.is_valid()
-            and (
-                self.get_interrupted_operation() is not None
-                or self.get_current_branch() in TEMPORARY_BRANCHES
+        return (
+            GitUpdateWorktree(self).pending()
+            or super().read_needs_recovery()
+            or (
+                self.is_valid()
+                and (
+                    self.get_interrupted_operation() is not None
+                    or self.get_current_branch() in TEMPORARY_BRANCHES
+                )
             )
         )
 
-    def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
+    def check_storage_move(self) -> None:
         worktree = GitUpdateWorktree(self)
-        recovery_events = []
-        if worktree.directory.exists() or worktree.directory.is_symlink():
-            if event := worktree.recover_publication():
-                recovery_events.append(event)
-            worktree.remove()
+        if worktree.pending() or (
+            (worktree.directory.exists() or worktree.directory.is_symlink())
+            and worktree.legacy_present()
+        ):
+            raise worktree.recovery_error()
+
+    def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
+        # A pending cleanup can coexist with a usable live checkout. Branch
+        # updates and storage moves check for pending state before proceeding.
+        recovery_events = GitUpdateWorktree(self).recover()
         recovery_events.extend(super().recover_lock_session())
         if not self.is_valid():
             return recovery_events
@@ -1490,6 +1507,17 @@ class GitRepository(Repository):
             with suppress(OSError):
                 self.get_git_file_path(filename).unlink()
 
+    @contextmanager
+    def defer_worktree_reset(self) -> Generator[None]:
+        token = self._deferred_reset_lock.set(self.lock.name)
+        try:
+            yield
+        finally:
+            self._deferred_reset_lock.reset(token)
+
+    def supersede_worktree_publication_on_commit(self) -> None:
+        GitUpdateWorktree(self).supersede_publication_on_commit()
+
     def reset(self) -> None:
         """Reset working copy to match remote branch."""
         self.clear_interrupted_operation()
@@ -1506,10 +1534,11 @@ class GitRepository(Repository):
         )
         self.clear_interrupted_operation()
         self.clean_revision_cache()
-        worktree = GitUpdateWorktree(self)
-        if worktree.directory.exists() or worktree.directory.is_symlink():
-            worktree.complete_publication()
-            worktree.remove()
+        if self._deferred_reset_lock.get() != self.lock.name:
+            self.finish_worktree_reset()
+
+    def finish_worktree_reset(self) -> None:
+        GitUpdateWorktree(self).recover(reset=True)
 
     def reset_to_revision(self, revision: str) -> None:
         """Reset working copy to a local revision."""
@@ -1746,6 +1775,8 @@ class GitRepository(Repository):
         author: str | None = None,
         timestamp: datetime | None = None,
         files: list[str] | None = None,
+        *,
+        author_identity: tuple[str, str] | None = None,
     ) -> bool:
         """Create new revision."""
         if files == []:
@@ -1772,14 +1803,22 @@ class GitRepository(Repository):
 
         # Build the commit command
         cmd = ["commit", "--file", "-"]
-        if author:
+        if author and author_identity is None:
             cmd.extend(["--author", author])
         if timestamp is not None:
             cmd.extend(["--date", timestamp.isoformat()])
         cmd.extend(self.get_gpg_sign_args())
 
         # Execute it
-        self.execute(cmd, remote_op="none", stdin=message)
+        environment = (
+            {
+                "GIT_AUTHOR_NAME": author_identity[0],
+                "GIT_AUTHOR_EMAIL": author_identity[1],
+            }
+            if author_identity is not None
+            else None
+        )
+        self.execute(cmd, remote_op="none", stdin=message, environment=environment)
         # Clean cache
         self.clean_revision_cache()
 
@@ -2742,8 +2781,11 @@ class GitMergeRequestBase(GitRepository):
             push_url = ssh_url
         else:
             push_url = self.authenticate_url(http_url, credentials)
+        # The HTTP(S) push URL carries the forge token; the log must not.
+        safe_push_url = _strip_url_credentials(push_url)
         self.log(
-            f"Configuring fork remote '{remote_name}': {push_url}", level=logging.INFO
+            f"Configuring fork remote '{remote_name}': {safe_push_url}",
+            level=logging.INFO,
         )
         self.config_update(
             # Push url
@@ -4410,7 +4452,7 @@ class LocalRepository(GitRepository):
         return
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_remote_branch(cls, repo: str):
         return cls.default_branch
 
@@ -4918,6 +4960,8 @@ class BitbucketServerRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("Bitbucket Data Center pull request")
     api_service_name: ClassVar[str] = "Bitbucket Data Center"
     identifier: ClassVar[str] = "bitbucketserver"
+    # Reconfigure remotes saved before fork ownership was checked.
+    fork_configuration_version: ClassVar[int | None] = 1
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/rest/api/1.0/projects/{owner}/repos/{slug}"
     )
@@ -4949,11 +4993,21 @@ class BitbucketServerRepository(GitMergeRequestBase):
         headers["Authorization"] = f"Bearer {credentials['token']}"
         return headers
 
+    @staticmethod
+    def is_owned_fork(fork: dict, credentials: GitCredentials) -> bool:
+        """Bitbucket personal projects use ``~userSlug`` as their project key."""
+        project = fork.get("project")
+        return (
+            isinstance(project, dict)
+            and isinstance(project.get("key"), str)
+            and project["key"].casefold() == f"~{credentials['username']}".casefold()
+        )
+
     def create_fork(self, credentials: GitCredentials) -> None:
         bb_fork, response, error_message = self.request(
             "post", credentials, credentials["url"], json={}
         )
-        self.bb_fork = bb_fork
+        self.bb_fork = bb_fork if self.is_owned_fork(bb_fork, credentials) else {}
 
         # If A fork already exists, get forks from origin and find the user's fork.
         # Since Bitbucket uses projectKey which can be any string (that is not
@@ -4974,6 +5028,7 @@ class BitbucketServerRepository(GitMergeRequestBase):
                     if (
                         fork_slug == credentials["slug"]
                         and fork_project_key.upper() == credentials["owner"].upper()
+                        and self.is_owned_fork(fork, credentials)
                     ):
                         self.bb_fork = fork
                         break
@@ -4981,7 +5036,14 @@ class BitbucketServerRepository(GitMergeRequestBase):
                 if self.bb_fork or forks.get("isLastPage", True) or not values:
                     break
 
-                page += 1
+                next_page = forks.get("nextPageStart")
+                if (
+                    not isinstance(next_page, int)
+                    or isinstance(next_page, bool)
+                    or next_page <= page
+                ):
+                    break
+                page = next_page
 
         ssh_url = http_url = None
         if "links" in self.bb_fork:

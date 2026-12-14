@@ -50,6 +50,7 @@
     <script defer src="{% static 'prism-weblatesearch.js' %}"></script>
     <script defer src="{% static 'js/date-range-picker.js' %}"></script>
     <script defer src="{% static 'loader-bootstrap.js' %}"></script>
+    <script defer src="{% static 'js/screenshots/manage.js' %}"></script>
     <script defer src="{% static 'js/flag-editor.js' %}"></script>
     <script defer src="{% static 'js/keyboard-shortcuts.js' %}"></script>
     <script defer src="{% static 'js/urls.js' %}"></script>
@@ -72,7 +73,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta property="og:site_name" content="{{ site_title }}" />
     <meta property="og:title"
-          content="{% if title %}{{ title }}{% elif object %}{{ object }}{% elif page_user %}{{ page_user }}{% else %}{{ site_title }}{% endif %}" />
+          content="{% if title %}{{ title }}{% elif object %}{{ object|object_display_name }}{% elif page_user %}{{ page_user }}{% else %}{{ site_title }}{% endif %}" />
     <meta property="og:description" content="{{ description }}" />
 
     {% block extra_meta %}{% endblock %}
@@ -157,7 +158,8 @@
                   <ul class="dropdown-menu shadow" aria-labelledby="workspaces-menu">
                     {% for workspace in navigation_workspaces %}
                       <li>
-                        <a class="dropdown-item" href="{{ workspace.get_absolute_url }}">{{ workspace }}</a>
+                        <a class="dropdown-item"
+                           href="{{ workspace.get_absolute_url }}">{{ workspace.display_name }}</a>
                       </li>
                     {% endfor %}
                     <li>

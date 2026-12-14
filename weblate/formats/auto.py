@@ -7,20 +7,28 @@
 from __future__ import annotations
 
 import os.path
+from contextlib import nullcontext
 from fnmatch import fnmatch
 from typing import TYPE_CHECKING, Any, cast
 
+from django.conf import settings
 from translate.storage import factory
 from translate.storage.base import TranslationStore
 from translate.storage.base import TranslationUnit as TranslateToolkitUnit
 from translate.storage.csvl10n import csvfile
+from translate.storage.flatxml import FlatXMLFile
+from translate.storage.jsonl10n import JsonFile
 
 from weblate.formats.extraction_limits import (
     MAX_EXTRACTED_BYTES,
     MAX_EXTRACTED_UNITS,
 )
 from weblate.formats.helpers import NamedBytesIO
-from weblate.formats.limits import TranslationLimitError, check_translation_size
+from weblate.formats.limits import (
+    TranslationLimitError,
+    check_translation_size,
+    toolkit_unit_limit,
+)
 from weblate.formats.models import FILE_FORMATS
 from weblate.formats.ttkit import (
     BaseTTKitFormat,
@@ -199,10 +207,19 @@ class AutodetectFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUni
         """Directly loads using translate-toolkit."""
         filename = str(getattr(storefile, "name", storefile)).lower()
         compressed = filename.endswith((".gz", ".bz2"))
-        if not compressed and issubclass(factory.getclass(storefile), csvfile):
-            return cast("S", WeblateCSVFile.parsefile(storefile))
-        return factory.getobject(
-            storefile,
-            max_decompressed_bytes=MAX_EXTRACTED_BYTES if compressed else None,
-            max_units=MAX_EXTRACTED_UNITS if compressed else None,
-        )  # type: ignore[return-value]
+        limit_parser = False
+        if not compressed:
+            store_class = factory.getclass(storefile)
+            if issubclass(store_class, csvfile):
+                return cast("S", WeblateCSVFile.parsefile(storefile))
+            limit_parser = issubclass(store_class, (JsonFile, FlatXMLFile))
+        with toolkit_unit_limit() if limit_parser else nullcontext():
+            return factory.getobject(
+                storefile,
+                max_decompressed_bytes=MAX_EXTRACTED_BYTES if compressed else None,
+                max_units=(
+                    min(MAX_EXTRACTED_UNITS, settings.TRANSLATION_MAX_UNITS)
+                    if compressed
+                    else None
+                ),
+            )  # type: ignore[return-value]

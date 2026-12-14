@@ -50,6 +50,12 @@ parenthesis to define a precedence of your own.
 Omitting the operator will make the query behave like the ``AND`` operator was
 used.
 
+When combined with ``AND``, filters on the same relation can describe one
+record. For example, ``comment:hello AND comment_author:alice`` matches an
+unresolved comment by Alice containing ``hello``. You can combine that with
+a filter on a different relation, such as ``suggestion:welcome``, to find
+strings that also have a matching suggestion.
+
 .. list-table:: Equivalent expressions
 
    * - ``(state:translated AND source:hello) OR source:bar``
@@ -126,6 +132,8 @@ Search rejects regular expressions longer than 256 characters, nested more than
 32 groups deep, or containing a counted repetition above 1,000.
 Searches with regular expressions also have a database execution limit; searches
 whose database execution exceeds it return an error.
+The :guilabel:`has:glossary` filter uses the same limit because it builds a
+regular expression from glossary terms.
 
 .. hint::
 
@@ -324,6 +332,8 @@ Personal searches
 
 Project searches
    Offered to everybody searching within the project, for example a filter for important strings. They are managed by users who can edit the project, in :guilabel:`Manage` › :guilabel:`Saved searches`, or through :http:get:`/api/projects/(string:project)/saved-searches/`.
+
+You can keep up to 50 personal searches and 50 searches in each project.
 
 Ordering the results
 --------------------

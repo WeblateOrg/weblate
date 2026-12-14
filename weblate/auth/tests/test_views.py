@@ -2,9 +2,13 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from unittest.mock import patch
+
 from django.conf import settings
+from django.db.models import Prefetch
 from django.template.loader import render_to_string
 from django.urls import reverse
+from lxml import html
 
 from weblate.auth.data import (
     SELECTION_ALL,
@@ -21,6 +25,26 @@ from weblate.workspaces.models import Workspace
 
 
 class TeamsTest(FixtureTestCase):
+    def test_team_language_badges_sort_prefetched_languages(self) -> None:
+        group = Group.objects.create(
+            name="Language badges", language_selection=SELECTION_MANUAL
+        )
+        group.languages.set(Language.objects.filter(code__in=["cs", "de"]))
+        group = Group.objects.prefetch_related(
+            Prefetch("languages", queryset=Language.objects.order())
+        ).get(pk=group.pk)
+
+        translated_names = {"Czech": "Zulu label", "German": "Alpha label"}
+        with (
+            patch(
+                "weblate.lang.models.gettext", side_effect=translated_names.__getitem__
+            ),
+            self.assertNumQueries(0),
+        ):
+            badges = render_to_string("auth/teams-languages.html", {"group": group})
+
+        self.assertEqual(html.fromstring(badges).xpath("//span/@title"), ["de", "cs"])
+
     def make_superuser(self, superuser: bool = True) -> None:
         self.user.is_superuser = superuser
         self.user.save()

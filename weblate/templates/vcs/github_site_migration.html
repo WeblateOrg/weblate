@@ -28,7 +28,7 @@
       <ul>
         {% for workspace, url in destinations %}
           <li>
-            <a href="{% url 'workspace-integrations' workspace.pk %}">{{ workspace }}</a>
+            <a href="{% url 'workspace-integrations' workspace.pk %}">{{ workspace.display_name }}</a>
             <a href="{{ url }}" class="btn btn-outline-primary btn-sm">{% translate "Connect GitHub account" %}</a>
           </li>
         {% endfor %}
@@ -86,7 +86,7 @@
         <ul class="list-group list-group-flush mb-3">
           {% for workspace, url in unconnected %}
             <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <a href="{% url 'workspace-integrations' workspace.pk %}">{{ workspace }}</a>
+              <a href="{% url 'workspace-integrations' workspace.pk %}">{{ workspace.display_name }}</a>
               <a href="{{ url }}" class="btn btn-outline-primary">{% translate "Connect GitHub account" %}</a>
             </li>
           {% endfor %}
@@ -107,7 +107,7 @@
         <ul class="list-group list-group-flush mb-3">
           {% for workspace, url in connected %}
             <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <a href="{% url 'workspace-integrations' workspace.pk %}">{{ workspace }}</a>
+              <a href="{% url 'workspace-integrations' workspace.pk %}">{{ workspace.display_name }}</a>
               <div class="d-flex flex-wrap gap-2">
                 {% url 'github-app-migration' workspace.pk as migration_url %}
                 <a href="{{ migration_url }}?host={{ config.hostname|urlencode }}"

@@ -18,6 +18,7 @@ from time import monotonic
 # pylint: disable-next=unused-import
 from typing import TYPE_CHECKING, BinaryIO, cast
 
+from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
@@ -41,7 +42,7 @@ from weblate.vcs.base import RepositoryError
 from weblate.vcs.models import VCS_REGISTRY
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import AsyncIterator, Iterator
 
     from django.http import HttpRequest
     from django.http.response import HttpResponseBase
@@ -503,6 +504,26 @@ class GitStreamingHttpResponse(StreamingHttpResponse):
         self.wrapper.close()
         super().close()
 
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        """Read one backend chunk at a time instead of buffering the whole pack."""
+        stream = cast("Iterator[bytes]", self.streaming_content)
+
+        def next_chunk() -> bytes | None:
+            try:
+                return next(stream)
+            except StopIteration:
+                return None
+
+        try:
+            while (
+                chunk := await sync_to_async(next_chunk, thread_sensitive=True)()
+            ) is not None:
+                yield chunk
+        finally:
+            # Django closes the response after ASGI iteration; stop the backend
+            # now without blocking the event loop or emitting a second signal.
+            await sync_to_async(self.wrapper.close, thread_sensitive=False)()
+
 
 class GitHTTPBackendWrapper:
     def __init__(
@@ -717,8 +738,15 @@ class GitHTTPBackendWrapper:
         self.selector.close()
         # git-http-backend can run upload-pack as a child; stop the whole group
         # when the response ends or the client disconnects.
-        with suppress(ProcessLookupError):
+        try:
             os.killpg(self.process.pid, SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            # macOS can deny signaling an exited process group. If the leader
+            # is still running, stop it directly before waiting for it. This
+            # fallback cannot stop descendants when group signaling is denied.
+            if self.process.poll() is None:
+                with suppress(ProcessLookupError):
+                    self.process.kill()
         self.process.wait()
         if self._writer is not None:
             self._writer.join(timeout=1)

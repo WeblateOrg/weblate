@@ -55,6 +55,10 @@ from weblate.trans.validators import (
 )
 from weblate.utils.celery import get_task_metadata, get_task_metadata_key
 from weblate.utils.change_origin import acting_user_context
+from weblate.utils.search_budget import (
+    SearchBudgetExceededError,
+    search_budget_session,
+)
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -1033,6 +1037,89 @@ class AutoTranslationTest(ReusableViewTestCase):
         activity_log.refresh_from_db()
         self.assertEqual(activity_log.status, AddonActivityLog.Status.ERROR)
         self.assertEqual(activity_log.details["result"], result)
+
+    def test_batch_parse_time_budget_exhaustion_records_result(self) -> None:
+        activity_log = self.create_autotranslate_activity_log()
+        original_process = AutoTranslate.process_others
+        calls = 0
+
+        def process_others(
+            auto: AutoTranslate, source_component_ids: list[int] | None
+        ) -> None:
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                with search_budget_session() as budget:
+                    budget.expired = True
+                raise SearchBudgetExceededError(related=True)
+            original_process(auto, source_component_ids)
+
+        with patch.object(AutoTranslate, "process_others", process_others):
+            result = auto_translate(
+                component_id=self.component2.pk,
+                user_id=self.user.pk,
+                mode="translate",
+                q="(comment:alpha OR suggestion:beta) AND comment_author:alice",
+                auto_source="others",
+                source_component_id=self.component.pk,
+                engines=[],
+                threshold=100,
+                activity_log_id=activity_log.pk,
+            )
+
+        self.assertEqual(calls, 2)
+        self.assertTrue(result["_automatic_translation_failed"])
+        self.assertEqual(result["errors"], ["Search query is too complex."])
+        activity_log.refresh_from_db()
+        self.assertEqual(activity_log.status, AddonActivityLog.Status.ERROR)
+        self.assertEqual(activity_log.details["result"]["errors"], result["errors"])
+
+    def test_batch_budget_exhaustion_preserves_prior_errors(self) -> None:
+        translation = self.component2.translation_set.get(language_code="cs")
+        expected_errors = ["Earlier translation failed", "Search query is too complex."]
+
+        for prior_errors in (
+            ("Earlier translation failed",),
+            ("Earlier translation failed", "Search query is too complex."),
+        ):
+            with self.subTest(prior_errors=prior_errors):
+                activity_log = self.create_autotranslate_activity_log()
+
+                def fail_after_prior_error(
+                    batch: BatchAutoTranslate,
+                    *,
+                    prior_errors: tuple[str, ...] = prior_errors,
+                    **kwargs,
+                ) -> None:
+                    batch.errors.extend(prior_errors)
+                    batch.updated = 1
+                    raise SearchBudgetExceededError(related=True)
+
+                with patch.object(
+                    BatchAutoTranslate, "perform", fail_after_prior_error
+                ):
+                    result = auto_translate(
+                        translation_id=translation.pk,
+                        user_id=self.user.pk,
+                        mode="translate",
+                        q="state:<translated",
+                        auto_source="others",
+                        source_component_id=self.component.pk,
+                        engines=[],
+                        threshold=100,
+                        activity_log_id=activity_log.pk,
+                    )
+
+                self.assertEqual(
+                    result["message"],
+                    "Automatic translation completed with errors, 1 string was updated.",
+                )
+                self.assertEqual(result["errors"], expected_errors)
+                activity_log.refresh_from_db()
+                self.assertEqual(activity_log.status, AddonActivityLog.Status.ERROR)
+                self.assertEqual(
+                    activity_log.details["result"]["errors"], result["errors"]
+                )
 
     def test_activity_summary_is_not_localized(self) -> None:
         activity = self.create_autotranslate_activity_log()

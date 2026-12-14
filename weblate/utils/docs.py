@@ -20,7 +20,8 @@ if TYPE_CHECKING:
 
 def build_doc_url(page: str, doc_version: str, anchor: str = "") -> str:
     """Build a documentation URL for the given docs version."""
-    code = DOCUMENTATION_LANGUAGES.get(get_language(), "en")
+    language = get_language()
+    code = "en" if language is None else DOCUMENTATION_LANGUAGES.get(language, "en")
     if anchor:
         anchor = f"#{anchor}"
     return f"https://docs.weblate.org/{code}/{doc_version}/{page}.html{anchor}"

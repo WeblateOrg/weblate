@@ -114,12 +114,14 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.models.alert import conflict_component_ids
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.models.translation import NewUnitParams
 from weblate.trans.util import check_upload_method_permissions, cleanup_repo_url
 from weblate.trans.validators import (
     SUGGESTION_REJECTION_REASON_LENGTH,
     validate_changed_text_length,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     get_project_move_billing_error,
@@ -128,7 +130,7 @@ from weblate.trans.workspace_move import (
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.files import remove_tree
-from weblate.utils.forms import QueryField
+from weblate.utils.forms import AssetImageField, QueryField
 from weblate.utils.pii import mask_email
 from weblate.utils.search import MAX_SEARCH_QUERY_LENGTH
 from weblate.utils.site import get_site_url
@@ -669,7 +671,7 @@ class MultiFieldHyperlinkedIdentityField(serializers.HyperlinkedIdentityField):
         self.lookup_field = lookup_field
 
     # pylint: disable-next=redefined-builtin
-    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-argument-shadowing]
+    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-parameter-shadowing]
         """
         Given an object, return the URL that hyperlinks to the object.
 
@@ -1133,7 +1135,15 @@ class ProfileSerializer(serializers.ModelSerializer[Profile]):
             raise serializers.ValidationError(errors)
 
     def update(self, instance, validated_data):
-        instance = super().update(instance, validated_data)
+        changed_data = {
+            field: value
+            for field, value in validated_data.items()
+            if getattr(instance, field) != value
+        }
+        for field, value in changed_data.items():
+            setattr(instance, field, value)
+        if changed_data:
+            instance.save(update_fields=changed_data)
         if isinstance(self.initial_data, dict):
             for field, (model, lookup) in PROFILE_M2M_FIELDS.items():
                 if field not in self.initial_data:
@@ -1193,9 +1203,21 @@ class ProfileUpdateMixin:
 
     def update(self, instance, validated_data):
         with transaction.atomic():
-            instance = super().update(instance, validated_data)
+            changed_data = {
+                field: value
+                for field, value in validated_data.items()
+                if getattr(instance, field) != value
+            }
+            for field, value in changed_data.items():
+                setattr(instance, field, value)
+            if changed_data:
+                update_fields = set(changed_data)
+                if "is_active" in update_fields and not instance.is_active:
+                    update_fields.add("date_expires")
+                instance.save(update_fields=update_fields)
             if self._profile_serializer is not None:
                 self._profile_serializer.save()
+            instance.refresh_from_db()
         return instance
 
 
@@ -2284,7 +2306,7 @@ class RelatedTaskField(serializers.HyperlinkedRelatedField):
         return instance
 
     # pylint: disable-next=redefined-builtin
-    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-argument-shadowing]
+    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-parameter-shadowing]
         if not obj.in_progress():
             return None
         return super().get_url(obj, view_name, request, format)
@@ -2727,6 +2749,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         ):
             attrs["repo"] = instance.repo = repo
             attrs["branch"] = instance.branch = ""
+            attrs["push"] = instance.push = ""
+            attrs["push_branch"] = instance.push_branch = ""
 
     def validate_enforced_checks(self, value):
         if not isinstance(value, list):
@@ -2736,6 +2760,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
             if not isinstance(item, str) or item not in CHECKS:
                 msg = f"Unsupported enforced check: {item}"
                 raise serializers.ValidationError(msg)
+        return value
+
+    def validate_variant_regex(self, value: str) -> str:
+        if self.instance is not None and value == self.instance.variant_regex:
+            return value
+        try:
+            validate_variant_regex(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
         return value
 
     def to_representation(self, instance):
@@ -2754,6 +2787,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         if linked_component is not None:
             can_view_repository = (
                 can_view_repository
+                and linked_component.linked_component_id is None
                 and user.can_access_component(linked_component)
                 and user.has_perm("vcs.view", linked_component)
             )
@@ -2958,7 +2992,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         project = attrs.get("project") or self.context.get("project")
 
         for field in self.duplicated_component_fields:
-            if field in attrs:
+            # Form input validates omitted booleans to False.
+            if field in attrs and field in self.initial_data:
                 continue
             if not should_copy_component_field(field, self.initial_data):
                 continue
@@ -4284,6 +4319,12 @@ class SavedSearchSerializer(serializers.ModelSerializer[SavedSearch]):
         if existing.exists():
             msg = "A saved search with this name already exists."
             raise serializers.ValidationError(msg)
+        if (
+            self.instance is None
+            and project.savedsearch_set.count() >= MAX_SAVED_SEARCHES
+        ):
+            msg = f"A project can have at most {MAX_SAVED_SEARCHES} saved searches."
+            raise serializers.ValidationError(msg)
         return value
 
 
@@ -4837,13 +4878,16 @@ class ScreenshotCreateSerializer(ScreenshotSerializer):
             "image",
         )
         extra_kwargs: ClassVar[dict[str, Any]] = {
-            "url": {"view_name": "api:screenshot-detail"}
+            "url": {"view_name": "api:screenshot-detail"},
+            "image": {"_DjangoImageField": AssetImageField},
         }
 
 
 @extend_schema_field(OpenApiTypes.BINARY)
 class ScreenshotImageUploadField(serializers.ImageField):
-    pass
+    def __init__(self, *args, **kwargs) -> None:
+        kwargs.setdefault("_DjangoImageField", AssetImageField)
+        super().__init__(*args, **kwargs)
 
 
 class ScreenshotFileSerializer(serializers.ModelSerializer[Screenshot]):
