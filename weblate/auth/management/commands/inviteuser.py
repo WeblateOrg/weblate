@@ -37,6 +37,11 @@ class Command(BaseCommand):
             action="store_true",
             help="Grant superuser status when the invitation is accepted",
         )
+        parser.add_argument(
+            "--allow-local-password",
+            action="store_true",
+            help="Let a new superuser set a local password using the invitation link",
+        )
 
     @staticmethod
     def get_team(name: str) -> Group:
@@ -54,7 +59,14 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def invite(
-        self, *, email: str, team: str, username: str, name: str, superuser: bool
+        self,
+        *,
+        email: str,
+        team: str,
+        username: str,
+        name: str,
+        superuser: bool,
+        allow_local_password: bool,
     ) -> str:
         group = self.get_team(team)
         form = AdminInviteUserForm(
@@ -64,13 +76,14 @@ class Command(BaseCommand):
                 "username": username,
                 "full_name": name,
                 "is_superuser": superuser,
+                "allow_local_password": allow_local_password,
             }
         )
         if not form.is_valid():
             raise CommandError(form.errors.as_text())
 
         email = form.cleaned_data["email"]
-        user = lookup_invited_user(email)
+        user = None if allow_local_password else lookup_invited_user(email)
         recipient = Q(normalized_email=email_key(email))
         if user is not None:
             if (
@@ -98,6 +111,7 @@ class Command(BaseCommand):
             username=form.cleaned_data["username"],
             full_name=form.cleaned_data["full_name"],
             is_superuser=superuser,
+            allow_local_password=allow_local_password,
         )
         return email
 
@@ -109,6 +123,7 @@ class Command(BaseCommand):
                 username=cast("str", options["username"]),
                 name=cast("str", options["name"]),
                 superuser=cast("bool", options["superuser"]),
+                allow_local_password=cast("bool", options["allow_local_password"]),
             )
         except OperationalError as error:
             msg = "Could not queue the invitation e-mail."

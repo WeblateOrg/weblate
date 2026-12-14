@@ -30,6 +30,7 @@ from django.contrib.messages.storage.base import BaseStorage
 from django.core.exceptions import (
     ImproperlyConfigured,
     ObjectDoesNotExist,
+    PermissionDenied,
     ValidationError,
 )
 from django.core.mail.message import EmailMessage
@@ -94,7 +95,8 @@ from social_core.exceptions import (
     AuthConfigurationError,
     SocialAuthBaseException,
 )
-from social_django.utils import load_backend, load_strategy
+from social_core.utils import PARTIAL_TOKEN_SESSION_NAME, partial_pipeline_result
+from social_django.utils import Storage, load_backend, load_strategy
 from social_django.views import complete, disconnect
 
 from weblate.accounts.auth import WeblateUserBackend
@@ -165,7 +167,7 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.oidc import prepare_oidc_login
 from weblate.accounts.pipeline import adjust_primary_mail
-from weblate.accounts.strategy import WeblateStrategy
+from weblate.accounts.strategy import InvitationStrategy, WeblateStrategy
 from weblate.accounts.tasks import notify_email_conflict
 from weblate.accounts.templatetags.authnames import get_auth_name
 from weblate.accounts.utils import (
@@ -178,6 +180,7 @@ from weblate.accounts.utils import (
     SESSION_SECOND_FACTOR_TIMESTAMP,
     SESSION_SECOND_FACTOR_TOTP,
     SESSION_SECOND_FACTOR_USER,
+    SESSION_SENSITIVE_FACTOR_GRANT,
     SESSION_WEBAUTHN_AUDIT,
     TOTP_ENROLLMENT_SECONDS,
     adjust_session_expiry,
@@ -188,6 +191,7 @@ from weblate.accounts.utils import (
     grant_first_factor,
     grant_sensitive_verification,
     has_first_factor_grant,
+    has_recent_first_factor_verification,
     has_recent_second_factor,
     has_recent_sensitive_verification,
     invalidate_reset_codes,
@@ -1734,7 +1738,12 @@ def password(request: AuthenticatedHttpRequest):
     if not has_recent_sensitive_verification(request):
         return sensitive_verification_redirect(request, request.path)
 
-    if "email" not in get_auth_keys() and not usable:
+    invitation_setup = (
+        not usable
+        and user.is_superuser
+        and has_recent_first_factor_verification(request, invitation=True)
+    )
+    if "email" not in get_auth_keys() and not usable and not invitation_setup:
         messages.error(
             request,
             gettext("Cannot reset password, e-mail authentication is turned off."),
@@ -1764,6 +1773,8 @@ def password(request: AuthenticatedHttpRequest):
 
             # Change the password
             form.save(request)
+            if invitation_setup:
+                request.session.pop(SESSION_SENSITIVE_FACTOR_GRANT, None)
 
             return redirect_profile(redirect_page)
     else:
@@ -2573,6 +2584,81 @@ def handle_auth_error(
     raise error
 
 
+INVITATION_PARTIAL_SESSION = "invitation_registration_partial"
+
+
+@transaction.atomic
+def register_invited_superuser(
+    request: AuthenticatedHttpRequest,
+    invitation: Invitation | None = None,
+    *,
+    username: str = "",
+    full_name: str = "",
+) -> HttpResponseBase:
+    """Complete invitation-bound email registration, including a paused pipeline."""
+    if request.user.is_authenticated:
+        raise PermissionDenied
+    strategy = InvitationStrategy(Storage, request)
+    request.social_strategy = strategy
+    if invitation is not None:
+        store_userid(request)
+        request.weblate_email_confirmation = True
+        strategy.invitation_id = str(invitation.pk)
+        strategy.registration_data = {
+            "email": invitation.email,
+            "username": username,
+            "fullname": full_name,
+        }
+        request.session.pop(INVITATION_PARTIAL_SESSION, None)
+        request.session.pop(PARTIAL_TOKEN_SESSION_NAME, None)
+    backend = strategy.get_backend(
+        "email", redirect_uri=reverse("social:complete", args=("email",))
+    )
+    request.backend = backend
+    if invitation is not None:
+        result = backend.complete(user=None)
+    else:
+        pending = request.session.pop(INVITATION_PARTIAL_SESSION)
+        partial = partial_pipeline_result(backend).partial
+        if not partial or partial.token != pending["token"]:
+            raise Http404
+        user = partial.kwargs.get("user")
+        if (
+            not user
+            or user.pk != pending["user"]
+            or not constant_time_compare(user.get_session_auth_hash(), pending["hash"])
+        ):
+            raise Http404
+        strategy.accepted_user = user
+        result = backend.continue_pipeline(partial)
+        strategy.clean_partial_pipeline(partial.token)
+
+    accepted = strategy.accepted_user
+    if accepted is None:
+        raise Http404
+    if isinstance(result, HttpResponseBase):
+        token = request.session.get(PARTIAL_TOKEN_SESSION_NAME)
+        if not token:
+            raise Http404
+        request.session[INVITATION_PARTIAL_SESSION] = {
+            "token": token,
+            "user": accepted.pk,
+            "hash": accepted.get_session_auth_hash(),
+        }
+        return result
+
+    if not isinstance(result, User) or result.pk != accepted.pk:
+        raise Http404
+    result.refresh_from_db(from_queryset=User.objects.select_for_update())
+    if not result.is_active or not result.is_superuser or result.has_usable_password():
+        raise Http404
+    result.backend = "weblate.accounts.auth.WeblateUserBackend"
+    auth_login(request, result, backend=result.backend)
+    grant_sensitive_verification(request, user=result, invitation=True)
+    adjust_session_expiry(request=request, user=result, is_login=False, force=True)
+    return redirect("password")
+
+
 def send_email_confirmation(request: AuthenticatedHttpRequest) -> HttpResponse:
     """Start e-mail authentication after a Weblate form has validated the request."""
     request.weblate_email_confirmation = True
@@ -2595,6 +2681,14 @@ def social_complete(request: AuthenticatedHttpRequest, backend: str):
     ):
         return response
     try:
+        pending = request.session.get(INVITATION_PARTIAL_SESSION)
+        if (
+            backend == "email"
+            and pending
+            and request.GET.get("partial_token") == pending["token"]
+            and request.session.get(PARTIAL_TOKEN_SESSION_NAME) == pending["token"]
+        ):
+            return register_invited_superuser(request)
         # Keep recovery ownership checks locked through identity association
         # and password reset, including resumed e-mail pipelines.
         with transaction.atomic() if backend == "email" else nullcontext():

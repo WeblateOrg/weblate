@@ -526,7 +526,9 @@ The following operations are subject to rate limiting:
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Screenshot image text suggestions  | ``OCR``                | 6                | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
-| Translating                        | ``TRANSLATE``          | 30               | 60               | 600            |
+| Translating                        | ``TRANSLATE``          | 60               | 60               | 60             |
++------------------------------------+------------------------+------------------+------------------+----------------+
+| Interactive machine translation    | ``MACHINERY``          | 120              | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Adding to glossary                 | ``GLOSSARY``           | 30               | 60               | 600            |
 +------------------------------------+------------------------+------------------+------------------+----------------+
@@ -542,7 +544,7 @@ The following operations are subject to rate limiting:
 | Rendering a Markdown preview       | ``MARKDOWN_PREVIEW``   | 60               | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 
-Within each scope, the rate limiting is based on sessions when user is signed in
+Within each scope, rate limiting is based on the user account when signed in
 and on IP address if not. The ``LOGIN`` scope is always based on IP address,
 because attempts can target any account.
 

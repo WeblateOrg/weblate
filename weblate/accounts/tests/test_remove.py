@@ -18,6 +18,7 @@ from weblate.accounts.utils import (
     SESSION_SECOND_FACTOR_TIMESTAMP,
 )
 from weblate.auth.models import User
+from weblate.trans.models import SavedSearch
 from weblate.trans.tests.test_views import RegistrationTestMixin, ViewTestCase
 
 if TYPE_CHECKING:
@@ -58,17 +59,30 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
         self.assertFalse(User.objects.filter(username="testuser").exists())
 
     def test_removal(self) -> None:
+        personal = self.user.savedsearch_set.create(
+            name="Private", description="My notes", query="state:empty"
+        )
+        other = User.objects.create_user("other-search-owner")
+        shared = self.project.savedsearch_set.create(
+            name="Private", query="state:empty"
+        )
+        unrelated = other.savedsearch_set.create(name="Private", query="state:empty")
         response = self.client.post(
             reverse("remove"), {"password": "testpassword"}, follow=True
         )
         self.verify_removal(response)
+        self.assertFalse(SavedSearch.objects.filter(pk=personal.pk).exists())
+        shared.refresh_from_db()
+        unrelated.refresh_from_db()
 
     def test_removal_failed(self) -> None:
+        search = self.user.savedsearch_set.create(name="Private", query="state:empty")
         response = self.client.post(
             reverse("remove"), {"password": "invalidpassword"}, follow=True
         )
         self.assertContains(response, "You have entered an invalid password.")
         self.assertTrue(User.objects.filter(username="testuser").exists())
+        search.refresh_from_db()
 
     def test_removal_nopass(self) -> None:
         # Set unusable password for test user.

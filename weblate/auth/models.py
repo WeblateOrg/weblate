@@ -2919,6 +2919,14 @@ class Invitation(models.Model):
         default=False,
         help_text=gettext_lazy("User has all possible permissions."),
     )
+    allow_local_password = models.BooleanField(
+        gettext_lazy("Allow local password setup"),
+        default=False,
+        help_text=gettext_lazy(
+            "Let a new superuser set a password for the administration sign-in page "
+            "using the invitation link."
+        ),
+    )
     limit_languages = models.ManyToManyField(
         "lang.Language",
         verbose_name=gettext_lazy("Limit languages"),
@@ -2933,12 +2941,29 @@ class Invitation(models.Model):
 
     class Meta:
         required_db_vendor = "postgresql"
+        constraints = [  # ruff: ignore[mutable-class-default]
+            models.CheckConstraint(
+                condition=Q(allow_local_password=False) | Q(is_superuser=True),
+                name="weblate_auth_invitation_password_superuser",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"invitation for {self.user or self.email} to {self.group}"
 
     def get_absolute_url(self) -> str:
         return reverse("invitation", kwargs={"pk": self.uuid})
+
+    @property
+    def permits_local_password_signup(self) -> bool:
+        return bool(
+            self.allow_local_password
+            and self.is_superuser
+            and self.user_id is None
+            and self.email
+            and self.group.defining_project_id is None
+            and self.group.defining_workspace_id is None
+        )
 
     def is_expired(self) -> bool:
         lifetime = settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
@@ -2991,7 +3016,13 @@ class Invitation(models.Model):
         return True
 
     @transaction.atomic
-    def accept(self, request: AuthenticatedHttpRequest | None, user: User) -> None:
+    def accept(
+        self,
+        request: AuthenticatedHttpRequest | None,
+        user: User,
+        *,
+        local_password_signup: bool = False,
+    ) -> None:
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.models import AuditLog
         from weblate.auth.audit import audit_team_changes, lock_team_for_audit  # ruff: ignore[import-outside-top-level]
@@ -3016,6 +3047,23 @@ class Invitation(models.Model):
         if current.is_expired():
             msg = "Invitation expired on accept!"
             raise InvitationExpiredError(msg)
+
+        if current.allow_local_password != local_password_signup or (
+            local_password_signup
+            and (
+                not current.permits_local_password_signup
+                or not current.matches_email(user.email or "")
+            )
+        ):
+            msg = "Invitation cannot be accepted by this signup flow!"
+            raise InvitationUserMismatchError(msg)
+
+        if local_password_signup:
+            from weblate.auth.invitations import address_has_account  # ruff: ignore[import-outside-top-level]
+
+            if address_has_account(current.email, exclude_user=user):
+                msg = "Invitation address already belongs to an account!"
+                raise InvitationUserMismatchError(msg)
 
         # An account removal can commit while this request waits for the team.
         was_active = user.is_active
