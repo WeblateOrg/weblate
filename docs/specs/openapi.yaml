@@ -41874,6 +41874,19 @@ components:
         enable_hooks:
           type: boolean
           description: Whether to allow updating this repository by remote hooks.
+        branch_discovery_component:
+          type:
+          - integer
+          - 'null'
+          title: Branch discovery source
+          description: Component whose settings are copied when a GitHub branch is
+            discovered. Leave empty to disable branch discovery.
+        branch_discovery_exclude:
+          type: string
+          title: Excluded branches
+          description: Regular expression matching GitHub branches that should not
+            be discovered.
+          maxLength: 200
         language_aliases:
           type: string
           description: 'Comma-separated list of language code mappings, for example:
@@ -42845,6 +42858,19 @@ components:
         enable_hooks:
           type: boolean
           description: Whether to allow updating this repository by remote hooks.
+        branch_discovery_component:
+          type:
+          - integer
+          - 'null'
+          title: Branch discovery source
+          description: Component whose settings are copied when a GitHub branch is
+            discovered. Leave empty to disable branch discovery.
+        branch_discovery_exclude:
+          type: string
+          title: Excluded branches
+          description: Regular expression matching GitHub branches that should not
+            be discovered.
+          maxLength: 200
         language_aliases:
           type: string
           description: 'Comma-separated list of language code mappings, for example:

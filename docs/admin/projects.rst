@@ -420,6 +420,38 @@ Whether unauthenticated :ref:`hooks` are to be used for this repository.
    * :ref:`bimono`
    * :ref:`languages`
 
+.. _project-branch_discovery_component:
+
+Branch discovery source
++++++++++++++++++++++++
+
+Automatically creates a component when a signed GitHub App webhook reports a
+new branch. The selected component supplies the repository, component settings,
+eligible component add-ons, and manually maintained component lists for each
+discovered branch. Leave this empty to disable project-level discovery.
+You can also configure branch creation per component with :ref:`addon-weblate.discovery.branch`.
+
+The source component has to belong to this project and use the GitHub App
+version control system with its own repository, and the project has to have
+:ref:`project-enable_hooks` turned on. The following pushes are ignored:
+
+* Pushes to tags and branch deletions.
+* Branches that already have a component in the project.
+* Branches Weblate pushes translations to, see :ref:`component-push_branch`.
+* Branches matching :ref:`project-branch_discovery_exclude`.
+
+Components for deleted branches are not removed automatically.
+
+.. _project-branch_discovery_exclude:
+
+Excluded branches
++++++++++++++++++
+
+Optional regular expression matching branch names excluded from both project
+discovery and :ref:`addon-weblate.discovery.branch`. The expression is matched
+from the start of the branch name, so ``release/`` excludes all branches below
+``release/``.
+
 .. _project-language_aliases:
 
 Language aliases

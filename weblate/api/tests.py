@@ -8277,6 +8277,44 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(project.instructions, "Updated instructions")
         self.assertEqual(project.workspace, target_workspace)
 
+    def test_patch_branch_discovery(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(vcs="github-app")
+        response = self.do_request(
+            "api:project-detail",
+            self.project_kwargs,
+            method="patch",
+            superuser=True,
+            code=200,
+            format="json",
+            request={
+                "branch_discovery_component": self.component.pk,
+                "branch_discovery_exclude": r"^release/",
+            },
+        )
+
+        self.project.refresh_from_db()
+        self.assertEqual(response.data["branch_discovery_component"], self.component.pk)
+        self.assertEqual(self.project.branch_discovery_component, self.component)
+        self.assertEqual(self.project.branch_discovery_exclude, r"^release/")
+
+    def test_patch_branch_discovery_rejects_invalid_source(self) -> None:
+        other = self.create_project(name="Other", slug="other")
+        other_component = self.create_po(project=other, name="Other")
+        Component.objects.filter(pk=other_component.pk).update(vcs="github-app")
+        for component in (self.component, other_component):
+            self.do_request(
+                "api:project-detail",
+                self.project_kwargs,
+                method="patch",
+                superuser=True,
+                code=400,
+                format="json",
+                request={"branch_discovery_component": component.pk},
+            )
+
+        self.project.refresh_from_db()
+        self.assertIsNone(self.project.branch_discovery_component)
+
     def test_patch_translation_memory_settings(self) -> None:
         response = self.do_request(
             "api:project-detail",

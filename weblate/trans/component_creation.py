@@ -7,8 +7,11 @@ from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.forms import model_to_dict
+from django.utils.text import slugify
 from django.utils.translation import gettext
 
+from weblate.trans.defines import COMPONENT_NAME_LENGTH
 from weblate.trans.models import Component, Project
 from weblate.trans.util import is_repo_link
 
@@ -60,6 +63,42 @@ def get_component_branches(component: Component) -> list[str]:
         for branch in branches
         if branch != component.branch and branch not in existing
     ]
+
+
+def branch_component_settings(source: Component) -> dict:
+    """Return the settings inherited by a branch component."""
+    fields = model_to_dict(
+        source,
+        exclude=(
+            "id",
+            "links",
+            "locked",
+            "remote_revision",
+            "local_revision",
+            "processed_revision",
+        ),
+    )
+    for field in ("project", "category", "source_language", "secondary_language"):
+        fields[f"{field}_id"] = fields.pop(field)
+    return fields
+
+
+def build_branch_component(
+    source: Component,
+    *,
+    branch: str,
+    name: str | None = None,
+    slug: str | None = None,
+    locked: bool = False,
+) -> Component:
+    """Build an unsaved component using the source's translation settings."""
+    fields = branch_component_settings(source)
+    name = name or f"{source.name} ({branch})"[:COMPONENT_NAME_LENGTH]
+    slug = slug or slugify(f"{source.slug}-{branch.replace('/', '-')}")[
+        :COMPONENT_NAME_LENGTH
+    ].rstrip("-")
+    fields.update(branch=branch, name=name, slug=slug, locked=locked, push_branch="")
+    return Component(**fields)
 
 
 def get_accessible_repository_link(user: User, repo: str | None) -> Component | None:
