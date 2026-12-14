@@ -1730,6 +1730,49 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
                 self.notify_branch(f"refs/heads/{branch}")
             remote.assert_not_called()
 
+    def test_outgoing_branch_of_other_project(self) -> None:
+        branch = "release/l10n"
+        other_project = self.create_project(name="Other", slug="other")
+        other = self.create_po(project=other_project)
+        Component.objects.filter(pk=other.pk).update(
+            repo="git@github.com:Example/Example.git", push="", push_branch=branch
+        )
+        self.install(match="release/*")
+        with patch.object(
+            GitRepository, "has_remote_branch", return_value=False
+        ) as remote:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.notify_branch(f"refs/heads/{branch}")
+            remote.assert_not_called()
+
+            # The same branch name pushed to another repository stays eligible.
+            Component.objects.filter(pk=other.pk).update(
+                repo="https://github.com/other/other.git"
+            )
+            with self.captureOnCommitCallbacks(execute=True):
+                self.notify_branch(f"refs/heads/{branch}")
+            remote.assert_called_once_with(branch, timeout=15)
+
+    def test_unscheduled_branch_is_not_reported_as_created(self) -> None:
+        response = self.notify_branch()
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.json()["status"], "failure")
+
+        # The installation does not cover the repository.
+        self.install()
+        self.installation.repositories = [
+            {
+                "full_name": "example/other",
+                "clone_url": "https://github.com/example/other.git",
+            }
+        ]
+        self.installation.save(update_fields=["repositories"])
+        with patch.object(dispatch_branch_create, "delay_on_commit") as schedule:
+            response = self.notify_branch()
+        schedule.assert_not_called()
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.json()["status"], "failure")
+
     def test_enterprise_repository_identity_for_existing_translation(self) -> None:
         self.component.repo = "https://enterprise.example.com/Org/Repo.git"
         other = self.create_android(project=self.project, name="Other")
@@ -1787,7 +1830,7 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
             patch.object(
                 GitRepository,
                 "has_remote_branch",
-                side_effect=[RepositoryCommandError(0, "Timed out"), True],
+                side_effect=[RepositoryCommandError(128, "Connection timed out"), True],
             ) as remote,
             self.captureOnCommitCallbacks(execute=True),
         ):
@@ -1855,7 +1898,7 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
             patch.object(
                 GitRepository,
                 "has_remote_branch",
-                side_effect=RepositoryCommandError(0, "Timed out"),
+                side_effect=RepositoryCommandError(128, "Connection timed out"),
             ) as remote,
             self.captureOnCommitCallbacks(execute=True),
         ):
@@ -1865,7 +1908,46 @@ class GitHubBranchDiscoveryTest(ReusableViewTestCase):
         self.assertEqual(activity.status, AddonActivityLogStatus.ERROR)
         self.assertIn("translations", activity.details["result"])
         self.assertIn("4 attempts", activity.details["result"])
-        self.assertIn("Timed out", activity.details["result"])
+        self.assertIn("Connection timed out", activity.details["result"])
+
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
+    def test_permanent_remote_error_is_not_retried(self) -> None:
+        addon = self.install()
+        with (
+            patch.object(
+                GitRepository,
+                "has_remote_branch",
+                side_effect=RepositoryCommandError(
+                    128, "remote: Repository not found."
+                ),
+            ) as remote,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        remote.assert_called_once_with("translations", timeout=15)
+        activity = addon.instance.get_addon_activity_logs().get()
+        self.assertEqual(activity.status, AddonActivityLogStatus.ERROR)
+        self.assertNotIn("attempts", activity.details["result"])
+        self.assertIn("Repository not found", activity.details["result"])
+
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
+    def test_unexpected_error_is_recorded(self) -> None:
+        addon = self.install()
+        with (
+            patch.object(
+                GitRepository,
+                "has_remote_branch",
+                side_effect=OSError("Disk quota exceeded"),
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.notify_branch()
+        activity = addon.instance.get_addon_activity_logs().get()
+        self.assertEqual(activity.status, AddonActivityLogStatus.ERROR)
+        self.assertEqual(
+            activity.details["reason"], AddonActivityLogReason.EXECUTION_FAILED
+        )
+        self.assertEqual(activity.details["result"], "Disk quota exceeded")
 
     @override_settings(
         WEBLATE_ADDONS=(*settings.WEBLATE_ADDONS, "weblate.addons.tests.NoOpAddon")

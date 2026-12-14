@@ -632,7 +632,8 @@ def branch_subscribers(component: Component, branch: str) -> list[Addon]:
     ]
 
 
-def schedule_branch_create(repositories: QuerySet[Component], branch: str) -> None:
+def schedule_branch_create(repositories: QuerySet[Component], branch: str) -> bool:
+    """Schedule branch creation handlers, reporting whether any was scheduled."""
     from weblate.addons.tasks import dispatch_branch_create  # ruff: ignore[import-outside-top-level]
 
     subscribers = Addon.objects.filter(
@@ -643,19 +644,22 @@ def schedule_branch_create(repositories: QuerySet[Component], branch: str) -> No
         or "\0" in branch
         or not subscribers.exists()
     ):
-        return
+        return False
     components = list(
         repositories.filter(project__enable_hooks=True).select_related(
             "project", "category__category__category"
         )
     )
     subscribers.prefetch_for_components(components)
+    scheduled = False
     for component in components:
         ids = [addon.pk for addon in branch_subscribers(component, branch)]
         if ids:
             dispatch_branch_create.delay_on_commit(
                 component.pk, branch_repository_scope(component), branch, ids
             )
+            scheduled = True
+    return scheduled
 
 
 def _project_for_error(

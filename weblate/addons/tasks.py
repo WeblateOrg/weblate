@@ -55,7 +55,7 @@ from weblate.utils.requests import (
 )
 from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.validators import validate_filename
-from weblate.vcs.base import RepositoryError
+from weblate.vcs.base import RepositoryError, get_repository_error_diagnoses
 
 if TYPE_CHECKING:
     from celery import Celery, Task
@@ -65,6 +65,19 @@ if TYPE_CHECKING:
 
 IGNORED_TAGS = {"script", "style"}
 BRANCH_DISCOVERY_RETRIES = 3
+
+
+def is_transient_repository_error(error: RepositoryError) -> bool:
+    """Retry only failures likely to go away, not configuration or access errors."""
+    if isinstance(error.__cause__, subprocess.TimeoutExpired):
+        return True
+    return any(
+        diagnosis["code"] == "temporary_failure"
+        for diagnosis in (
+            *error.diagnoses,
+            *get_repository_error_diagnoses(str(error)),
+        )
+    )
 
 
 @app.task(trail=False)
@@ -113,16 +126,21 @@ def discover_branch(
                 with acting_user_context(addon.user):
                     outcome = addon.discover(component, scope, branch)
             except RepositoryError as error:
-                if self.request.retries < BRANCH_DISCOVERY_RETRIES:
+                transient = is_transient_repository_error(error)
+                if transient and self.request.retries < BRANCH_DISCOVERY_RETRIES:
                     raise self.retry(countdown=15 * 2**self.request.retries) from None
                 detail = component.error_text(error, localize=False)
-                outcome = AddonEventOutcome.error(
-                    result=f"Could not load branch {branch} from the configured remote after {self.request.retries + 1} attempts. {detail}"
+                attempts = (
+                    f" after {self.request.retries + 1} attempts" if transient else ""
                 )
-            except Exception:
+                outcome = AddonEventOutcome.error(
+                    result=f"Could not load branch {branch} from the configured remote{attempts}. {detail}"
+                )
+            except Exception as error:
                 if activity_log_id is not None:
                     update_addon_activity_log(
                         activity_log_id,
+                        result=str(error),
                         status=AddonActivityLogStatus.ERROR,
                         reason=AddonActivityLogReason.EXECUTION_FAILED,
                     )

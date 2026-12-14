@@ -131,15 +131,20 @@ class BranchDiscoveryAddon(BaseAddon):
 
     @classmethod
     def already_translated_or_outgoing(cls, source: Component, branch: str) -> bool:
+        # Weblate output is never a translation source, whichever project
+        # pushes it. Only repository owners carry push settings.
+        pushers = Component.objects.filter(linked_component=None).filter(
+            Q(push_branch=branch) | (Q(push_branch="", branch=branch) & ~Q(push=""))
+        )
+        if any(cls.is_outgoing_branch(owner, source.repo, branch) for owner in pushers):
+            return True
+        # Other projects may translate the same branch independently.
         candidates = source.project.component_set.filter(
-            Q(branch=branch)
-            | Q(linked_component__branch=branch)
-            | Q(push_branch=branch)
-            | Q(linked_component__push_branch=branch)
+            Q(branch=branch) | Q(linked_component__branch=branch)
         ).select_related("linked_component")
         for candidate in candidates:
             owner = candidate.linked_component or candidate
-            if cls.is_outgoing_branch(owner, source.repo, branch) or (
+            if (
                 candidate.filemask == source.filemask
                 and owner.branch == branch
                 and repository_identity(owner.repo) == repository_identity(source.repo)

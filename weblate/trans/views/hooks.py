@@ -1045,8 +1045,7 @@ def github_integration_hook_helper(
         repositories = get_hook_components(
             [repo_url], exact_match=True, component_vcs="github-app"
         ).filter(project__workspace_id__in=owners.values("workspace_id"))
-        schedule_branch_create(repositories, branch)
-        response["branch_created"] = True
+        response["branch_created"] = schedule_branch_create(repositories, branch)
     return response
 
 

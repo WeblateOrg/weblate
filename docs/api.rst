@@ -4348,8 +4348,9 @@ implications.
 
 For a signed push reporting a new branch to the
 :ref:`code-hosting-github-app-webhook`, HTTP 202 also acknowledges receipt
-when no existing component needs an update. Check the
-:ref:`addon-weblate.discovery.branch` activity log for the discovery result.
+when no existing component needs an update and a
+:ref:`addon-weblate.discovery.branch` add-on accepted the branch for
+discovery. Check that add-on's activity log for the discovery result.
 
 You can use repository endpoints for projects, components and translations to
 update individual repositories; see
