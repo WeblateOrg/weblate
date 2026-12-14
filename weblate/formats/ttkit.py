@@ -1984,6 +1984,16 @@ class AndroidUnit(MonolingualIDUnit):
 
     def clone_template(self) -> None:
         super().clone_template()
+        target_unit = cast("AndroidResourceUnit", self.unit)
+        if target_unit.xmlelement.tag == target_unit.PLURAL_TAG:
+            new_element = etree.Element(
+                target_unit.PLURAL_TAG,
+                attrib=dict(target_unit.xmlelement.attrib),
+                nsmap=target_unit.xmlelement.nsmap,
+            )
+            new_element.text = target_unit.xmlelement.text
+            new_element.tail = target_unit.xmlelement.tail
+            target_unit.xmlelement = new_element
         self.apply_template_target_markup()
 
     def set_target(self, target: str | list[str]) -> None:
