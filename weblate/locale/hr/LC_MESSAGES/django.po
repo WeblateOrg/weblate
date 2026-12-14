@@ -13,7 +13,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-10 20:14-0600\n"
-"PO-Revision-Date: 2026-12-12 20:28+0000\n"
+"PO-Revision-Date: 2026-12-14 08:53+0000\n"
 "Last-Translator: Milo Ivir <milotype@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/weblate/"
 "application/hr/>\n"
@@ -98,10 +98,8 @@ msgstr "Uvezi izbore identiteta promjena"
 msgid "The user data file is too large."
 msgstr "Datoteka korisničkih podataka je prevelika."
 
-#, fuzzy
-#| msgid "The uploaded file contains too many settings."
 msgid "The uploaded file contains too many saved searches."
-msgstr "Prenesena datoteka sadrži previše postavki."
+msgstr "Prenesena datoteka sadrži previše spremljenih pretraga."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -2413,7 +2411,7 @@ msgstr ""
 "{{ component }}."
 
 msgid "Define the monolingual base filename"
-msgstr "Odredi jednojezično osnovno ime datoteke"
+msgstr "Definiraj ime osnovne jednojezične datoteke"
 
 msgid ""
 "Leave empty for bilingual translation files. When set, this template must "
@@ -2423,7 +2421,7 @@ msgstr ""
 "predložak mora sadržavati {{ component }}."
 
 msgid "Define the base file for new translations"
-msgstr "Odredi osnovnu datoteku za nove prijevode"
+msgstr "Definiraj osnovnu datoteku za nove prijevode"
 
 msgid ""
 "Filename of file used for creating new translations. For gettext choose .pot "
@@ -2578,14 +2576,14 @@ msgid ""
 "Define the base file for new translations when creating components from a "
 "template."
 msgstr ""
-"Odredi osnovnu datoteku za nove prijevode prilikom izrade komponenata iz "
+"Definiraj osnovnu datoteku za nove prijevode prilikom izrade komponenata iz "
 "predloška."
 
 msgid ""
 "Define a monolingual base or new base filename when creating components from "
 "a template."
 msgstr ""
-"Definiraj jednojezičnu osnovu ili novi osnovno ime datoteke prilikom "
+"Definiraj ime osnovne ili nove osnovne jednojezične datoteke prilikom "
 "stvaranja komponenata iz predloška."
 
 msgid "The file mask must include a language wildcard (*)."
@@ -3304,10 +3302,8 @@ msgstr "Ovo se ne može promijeniti za jedan postojeći tim."
 msgid "Choose either a project or a workspace."
 msgstr ""
 
-#, fuzzy
-#| msgid "A user with that username already exists."
 msgid "A team with this name already exists in this workspace."
-msgstr "Korisnik s tim korisničkim imenom već postoji."
+msgstr "Jedan tim s tim imenom već postoji u ovom radnom prostoru."
 
 #, fuzzy
 #| msgid "Cannot change this on an existing team."
@@ -3681,7 +3677,7 @@ msgstr "Dodaj nekoliko jezika za prijevod"
 
 #. Translators: Permission name
 msgid "Define author of uploaded translation"
-msgstr "Odredi autora prenesenog prijevoda"
+msgstr "Definiraj autora prenesenog prijevoda"
 
 #. Translators: Permission name
 msgid "Overwrite existing strings with upload"
@@ -4671,7 +4667,7 @@ msgstr ""
 "Opiši projekt i tvoju ulogu u projektu, po mogućnosti na engleskom jeziku."
 
 msgid "Billing plan"
-msgstr "Tarifa"
+msgstr "Plan naplate"
 
 msgid "Reset trial period"
 msgstr "Resetiraj probno razdoblje"
@@ -5628,10 +5624,8 @@ msgstr ""
 msgid "the value contains an empty Fluent pattern"
 msgstr ""
 
-#, fuzzy
-#| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
-msgstr "Tvoja tarifa je prekoračila ograničenja."
+msgstr ""
 
 msgid "The following format strings are in the wrong order:"
 msgstr "Sljedeći znakovni nizovi formata su krivo poredani:"
@@ -9075,7 +9069,7 @@ msgid "API key copied to clipboard."
 msgstr "API ključ je kopiran u međuspremnik."
 
 msgid "Verify your identity to view your API key"
-msgstr ""
+msgstr "Potvrdi svoj identitet za prikaz tvog API ključa"
 
 msgid "API root URL:"
 msgstr "Glavni URL API-a:"
@@ -9261,10 +9255,8 @@ msgstr ""
 msgid "Reset my password"
 msgstr "Ponovo postavi moju lozinku"
 
-#, fuzzy
-#| msgid "Edit user"
 msgid "Edit saved search"
-msgstr "Uredi korisnika"
+msgstr "Uredi spremljenu pretragu"
 
 msgid "Web-based <strong>continuous</strong> localization"
 msgstr "<strong>Kontinuirana</strong> lokalizacija putem interneta"
@@ -10471,7 +10463,7 @@ msgid "Open in Django admin"
 msgstr "Otvori u Zen modusu"
 
 msgid "Terminate billing plan"
-msgstr "Prekini tarifu"
+msgstr "Prekini plan naplate"
 
 msgid "Merge billing"
 msgstr "Spoji naplatu"
@@ -10479,10 +10471,8 @@ msgstr "Spoji naplatu"
 msgid "Review merge"
 msgstr "Pregledaj sjedinjavanje"
 
-#, fuzzy
-#| msgid "Change plan"
 msgid "Change billing plan"
-msgstr "Promijeni tarifu"
+msgstr "Promijeni plan naplate"
 
 msgid "Change plan"
 msgstr "Promijeni tarifu"
@@ -11116,21 +11106,23 @@ msgstr ""
 "Preuzmi statistiku za sve prijevode jedne komponente na sljedeći način:"
 
 msgid "Metrics"
-msgstr "Metrični podaci"
+msgstr "Metrički podaci"
 
 msgid ""
 "Project translation metrics provide statistics for all visible components "
 "and languages in a single request."
 msgstr ""
+"Metrički podaci prijevoda projekta pružaju statistiku za sve vidljive "
+"komponente i jezike u jednom zahtjevu."
 
 msgid "JSON metrics"
-msgstr ""
+msgstr "Metrički podaci u JSON formatu"
 
 msgid "CSV metrics"
-msgstr ""
+msgstr "Metrički podaci u CSV formatu"
 
 msgid "OpenMetrics metrics"
-msgstr ""
+msgstr "Metrički podaci u OpenMetrics formatu"
 
 msgid "Notification hooks"
 msgstr "Pokretači obavijesti"
@@ -12068,7 +12060,7 @@ msgid ""
 msgstr ""
 
 msgid "Your billing plan has expired and all its projects have been removed."
-msgstr "Tvoja je tarifa istekla i svi projekti u njoj su uklonjeni."
+msgstr "Tvoj je plan naplate istekao i svi njegovi projekti su uklonjeni."
 
 msgid "Your trial period is going to expire in less than a week."
 msgstr "Tvoje probno razdoblje će isteči za manje od tjedan dana."
@@ -12089,10 +12081,11 @@ msgstr ""
 
 msgid ""
 "Your billing plan has expired. Please renew it to continue using the service."
-msgstr "Tvoja je tarifa istekla. Obnovi je ako i dalje želiš koristiti uslugu."
+msgstr ""
+"Tvoj je plan naplate istekao. Obnovi ga ako i dalje želiš koristiti uslugu."
 
 msgid "This billing plan covers the following projects:"
-msgstr "Ova tarifa pokriva sljedeće projekte:"
+msgstr "Ovaj plan naplate pokriva sljedeće projekte:"
 
 msgid "Remove the project"
 msgstr "Ukloni projekt"
@@ -12102,24 +12095,26 @@ msgid ""
 "projects in other billing plans of yours.)"
 msgstr ""
 "Nijedan projekt nije povezan s ovom tarifom. (Možda postoje projekti u nekim "
-"od tvojih drugih tarifa.)"
+"od tvojih drugih planova naplate.)"
 
 msgid "All projects covered by this billing plan have been removed."
-msgstr "Svi projekti koji su pokriveni ovom tarifom su uklonjeni."
+msgstr "Svi projekti koji su pokriveni ovim planom naplate su uklonjeni."
 
 #, python-format
 msgid ""
 "If you don't issue the payment, all projects within this billing plan will "
 "be removed on %(date)s."
-msgstr "Ako ne platiš, svi projekti unutar ove tarife će se ukloniti %(date)s."
+msgstr ""
+"Ako ne platiš, svi projekti unutar ovog plana naplate će se ukloniti %(date)"
+"s."
 
 #, python-format
 msgid ""
 "If your Libre hosting is not approved for it, all projects within this "
 "billing plan will be removed on %(date)s."
 msgstr ""
-"Ako se tvoj slobodni hosting ne odobri, svi projekti unutar ove tarife će se "
-"ukloniti %(date)s."
+"Ako se tvoj slobodni hosting ne odobri, svi projekti unutar ovog plana "
+"naplate će se ukloniti %(date)s."
 
 #. Translators: e-mail subject
 msgid "Your translation project was removed"
@@ -12135,7 +12130,7 @@ msgstr "Tvoje probno razdoblje će uskoro isteći"
 
 #. Translators: e-mail subject
 msgid "Your billing plan has expired"
-msgstr "Tvoja je tarifa istekla"
+msgstr "Tvoja je plan naplate istekao"
 
 #, python-format
 msgid ""
@@ -13929,7 +13924,7 @@ msgid "Download reStructuredText"
 msgstr "reStructuredText"
 
 msgid "Saved searches are offered in the search filters."
-msgstr ""
+msgstr "Spremljene pretrage se nude u filtrima pretrage."
 
 msgid "Save search"
 msgstr "Spremi pretragu"
@@ -14491,10 +14486,8 @@ msgstr "Velika/mala slova"
 msgid "Most active translators"
 msgstr "Najaktivniji prevoditelji"
 
-#, fuzzy
-#| msgid "New contributor"
 msgid "Browse contributors"
-msgstr "Novi doprinositelj"
+msgstr "Pregledaj doprinositelje"
 
 msgid "Browse all users"
 msgstr "Pregledaj sve korisnike"
@@ -14628,7 +14621,7 @@ msgid ""
 "Additional labels can be defined in the <a href=\"%(url)s\">project "
 "settings</a>."
 msgstr ""
-"Dodatne etikete mogu se definirati u <a href=\"%(url)s\">postavkama "
+"Dodatne etikete se mogu definirati u <a href=\"%(url)s\">postavkama "
 "projekta</a>."
 
 msgid "Additional labels can be defined by project administrators."
@@ -14924,10 +14917,8 @@ msgstr "Automatski prevedeni izrazi"
 msgid "Translated strings in a certain language"
 msgstr "Prevedeni izrazi u određenom jeziku"
 
-#, fuzzy
-#| msgid "Search for…"
 msgid "Save search…"
-msgstr "Traži …"
+msgstr "Spremi pretragu …"
 
 msgid "Query"
 msgstr "Upit"
@@ -15057,7 +15048,7 @@ msgid "Configure translation workflow"
 msgstr "Tvoj prijevod je foo"
 
 msgid "Saved search name"
-msgstr "Spremljeno ime pretrage"
+msgstr "Ime spremljene pretrage"
 
 msgid "No saved searches yet."
 msgstr "Još nema spremljenih pretraga."
@@ -15452,8 +15443,8 @@ msgid ""
 "Your billing plan has exceeded its limits. You can still use the service, "
 "but are recommended to upgrade the billing plan."
 msgstr ""
-"Tvoja tarifa je prekoračila ograničenja. Uslugu možeš i dalje koristiti, ali "
-"preporučujemo da nadogradiš tarifu."
+"Tvoj plan naplate je prekoračio ograničenja. Uslugu možeš i dalje koristiti, "
+"ali preporučujemo da nadogradiš plana naplate."
 
 msgid "Weblate could not validate the repository browser URL:"
 msgstr "Weblate nije mogao validirati URL preglednika repozitorija:"
@@ -18393,7 +18384,7 @@ msgstr "Aktiviraj dodatak:"
 
 #. Translators: Name of an alert
 msgid "Your billing plan has exceeded its limits."
-msgstr "Tvoja tarifa je prekoračila ograničenja."
+msgstr "Tvoj je plan naplate prekoračio ograničenja."
 
 #. Translators: Name of an alert
 msgid "License info missing."
@@ -20319,10 +20310,8 @@ msgstr ""
 msgid "Everybody in project {}"
 msgstr "Dijeli u projektima"
 
-#, fuzzy
-#| msgid "A user with that username already exists."
 msgid "A saved search with this name already exists."
-msgstr "Korisnik s tim korisničkim imenom već postoji."
+msgstr "Spremljena pretraga s tim imenom već postoji."
 
 #, python-format
 msgid "You can save at most %d searches in each scope."
@@ -20363,7 +20352,7 @@ msgstr "Obrati se održavateljima"
 
 #. Translators: Action when adding new translation
 msgid "Point to translation instructions URL"
-msgstr "Odredi URL s uputama za prijevod"
+msgstr "Ukaži na URL s uputama za prevođenje"
 
 #. Translators: Action when adding new translation
 msgid "Create new language file"
@@ -21047,7 +21036,7 @@ msgid ""
 "Define whether Weblate should merge the upstream repository or rebase "
 "changes onto it."
 msgstr ""
-"Odredi, treba li Weblate sjediniti izvorni repozitorij ili u njemu "
+"Definiraj, treba li Weblate sjediniti izvorni repozitorij ili u njemu "
 "presložiti promjene."
 
 msgid ""
@@ -24411,10 +24400,8 @@ msgid ""
 "Remote branch does not share common history with the existing repository."
 msgstr ""
 
-#, fuzzy
-#| msgid "Could not determine Sphinx source directory."
 msgid "Could not determine the effective SSH destination."
-msgstr "Nije bilo moguće odrediti izvorni direktorij Sphinxa."
+msgstr "Nije bilo moguće odrediti stvarno SSH odredište."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %(error)s"
@@ -24873,10 +24860,8 @@ msgstr ""
 "Ključ računala za %(host)s s digitalnim otiskom %(fingerprint)s %(keytype)s "
 "je dodan."
 
-#, fuzzy
-#| msgid "Could not determine Sphinx source directory."
 msgid "Could not determine the effective SSH destination in time."
-msgstr "Nije bilo moguće odrediti izvorni direktorij Sphinxa."
+msgstr "Nije bilo moguće odrediti stvarno SSH odredište na vrijeme."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -25351,10 +25336,8 @@ msgstr ""
 msgid "Choose a single delimiter character."
 msgstr ""
 
-#, fuzzy
-#| msgid "The uploaded file contains too many settings."
 msgid "The file contains malformed CSV quoting."
-msgstr "Prenesena datoteka sadrži previše postavki."
+msgstr "Datoteka sadrži neispravno formatiranje CSV navodnika."
 
 #, fuzzy
 #| msgid "The resource is locked."
