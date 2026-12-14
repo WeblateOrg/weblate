@@ -24630,7 +24630,9 @@ class SearchAPITest(APIBaseTest):
         bot = User.objects.create(
             username="bot-confidential-project-audit-token",
             full_name="Confidential audit token",
+            email="bot-confidential-project-audit-token@bots.noreply.weblate.org",
             is_bot=True,
+            kind=PROJECT_BOT,
         )
 
         response = self.do_request("api:search", request={"q": "confidential-project"})

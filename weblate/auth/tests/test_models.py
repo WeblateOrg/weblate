@@ -38,6 +38,7 @@ from weblate.auth.models import (
     bot_cache,
     format_internal_bot_email,
     get_anonymous,
+    kind_for_account,
     sync_internal_bot_emails,
 )
 from weblate.auth.utils import create_anonymous, format_membership_limit_language_codes
@@ -116,6 +117,40 @@ class InternalBotEmailTest(TestCase):
         self.assertEqual(user.email, "noreply-mt-addon@weblate.org")
         self.assertFalse(user.groups.exists())
         self.assertEqual(user.kind, INTERNAL_BOT)
+
+    def test_kind_for_account_heuristics(self) -> None:
+        self.assertEqual(
+            kind_for_account(
+                username="mt:kind-infer",
+                email="noreply-mt-kind-infer@weblate.org",
+                is_bot=True,
+            ),
+            INTERNAL_BOT,
+        )
+        self.assertEqual(
+            kind_for_account(
+                username="bot-kind-infer",
+                email="bot-kind-infer@bots.noreply.weblate.org",
+                is_bot=True,
+            ),
+            PROJECT_BOT,
+        )
+        self.assertEqual(
+            kind_for_account(
+                username="sitebot-kind-infer",
+                email="sitebot-kind-infer@bots.noreply.weblate.org",
+                is_bot=True,
+            ),
+            SITE_BOT,
+        )
+        self.assertEqual(
+            kind_for_account(
+                username="custom-kind-infer-bot",
+                email="custom-kind-infer-bot@example.org",
+                is_bot=True,
+            ),
+            REGULAR_USER,
+        )
 
     @override_settings(INTERNAL_BOT_EMAIL_TEMPLATE="weblate-{scope}-{name}@example.com")
     def test_get_or_create_bot_custom_email_template(self) -> None:

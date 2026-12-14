@@ -895,6 +895,22 @@ SITE_BOT_USERNAME_PREFIX = "sitebot-"
 validate_internal_bot_email = DjangoEmailValidator()
 
 
+def kind_for_account(*, username: str, email: str | None, is_bot: bool) -> int:
+    """Classify an account using the same heuristics as the kind backfill."""
+    if username == settings.ANONYMOUS_USER_NAME:
+        return ANONYMOUS_USER
+    email_lower = (email or "").lower()
+    if is_bot and email_lower.endswith(BOT_NOREPLY_EMAIL_SUFFIX.lower()):
+        username_lower = username.lower()
+        if username_lower.startswith(PROJECT_BOT_USERNAME_PREFIX):
+            return PROJECT_BOT
+        if username_lower.startswith(SITE_BOT_USERNAME_PREFIX):
+            return SITE_BOT
+    if is_bot and ":" in username:
+        return INTERNAL_BOT
+    return REGULAR_USER
+
+
 def format_internal_bot_email(scope: str, name: str) -> str:
     """Generate and validate internal bot e-mail address."""
     username = f"{scope}:{name}"

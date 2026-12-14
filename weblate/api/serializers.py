@@ -60,12 +60,11 @@ from weblate.addons.base import is_public_addon_change_details
 from weblate.addons.models import ADDONS, Addon
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL, SITE_BOT
 from weblate.auth.models import (
-    BOT_NOREPLY_EMAIL_SUFFIX,
-    SITE_BOT_USERNAME_PREFIX,
     Group,
     Permission,
     Role,
     User,
+    kind_for_account,
 )
 from weblate.auth.results import PermissionResult
 from weblate.checks.models import CHECKS
@@ -1290,12 +1289,15 @@ class FullUserSerializer(ProfileUpdateMixin, serializers.ModelSerializer[User]):
         return super().to_internal_value(data)
 
     def create(self, validated_data):
-        username = validated_data.get("username", "")
-        email = (validated_data.get("email") or "").lower()
+        # Only site tokens are auto-classified on API create; project-shaped
+        # bots stay regular unless a dedicated token flow sets kind.
         if (
-            validated_data.get("is_bot")
-            and username.lower().startswith(SITE_BOT_USERNAME_PREFIX)
-            and email.endswith(BOT_NOREPLY_EMAIL_SUFFIX.lower())
+            kind_for_account(
+                username=validated_data.get("username", ""),
+                email=validated_data.get("email"),
+                is_bot=bool(validated_data.get("is_bot")),
+            )
+            == SITE_BOT
         ):
             validated_data["kind"] = SITE_BOT
         return super().create(validated_data)

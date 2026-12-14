@@ -25,8 +25,18 @@ expected = {
     "bot-colon:kind": PROJECT_BOT,
 }
 
+missing: list[str] = []
 for username, kind in expected.items():
-    user = User.objects.get(username=username)
+    try:
+        user = User.objects.get(username=username)
+    except User.DoesNotExist:
+        missing.append(username)
+        continue
     assert user.kind == kind, (
         f"Unexpected kind for {username}: expected {kind!r}, got {user.kind!r}"
     )
+
+if missing:
+    present = list(User.objects.order_by("username").values_list("username", flat=True))
+    msg = f"Missing users {missing!r}; present usernames: {present!r}"
+    raise AssertionError(msg)
