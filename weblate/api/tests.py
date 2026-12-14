@@ -1868,7 +1868,10 @@ class UserAPITest(APIBaseTest):
         )
         self.do_request(
             "api:user-notifications-details",
-            kwargs={"username": user.username, "subscription_id": 1000},
+            kwargs={
+                "username": user.username,
+                "subscription_id": anonymous_subscription.id,
+            },
             method="get",
             code=404,
         )
