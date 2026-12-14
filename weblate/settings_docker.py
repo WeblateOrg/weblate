@@ -1806,4 +1806,4 @@ if ADDITIONAL_CONFIG.exists():
         ADDITIONAL_CONFIG.read_text(encoding="utf-8"), ADDITIONAL_CONFIG, "exec"
     )
     # pylint: disable-next=exec-used
-    exec(code)  # ruff: ignore[exec-builtin]
+    exec(code)  # ruff: ignore[exec]

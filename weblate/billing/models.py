@@ -261,7 +261,10 @@ class BillingQuerySet(models.QuerySet["Billing", "Billing"]):
         return Billing.objects.filter(pk__in=pks).prefetch()
 
     def prefetch(self):
-        return self.select_related("plan", "workspace").prefetch_related(
+        from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+        return self.select_related("plan").prefetch_related(
+            Prefetch("workspace", queryset=Workspace.objects.with_display_names()),
             Prefetch(
                 "workspace__projects",
                 queryset=Project.objects.order(),

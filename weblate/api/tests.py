@@ -612,7 +612,7 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
         headers=None,
         skip: set[str] | None = None,
         # pylint: disable-next=redefined-builtin
-        format: str = "multipart",  # ruff: ignore[builtin-argument-shadowing]
+        format: str = "multipart",  # ruff: ignore[builtin-parameter-shadowing]
     ):
         if authenticated:
             self.authenticate(superuser)
@@ -7251,7 +7251,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
 
     # pylint: disable-next=redefined-builtin
-    def test_create_with_source_language_string(self, format="json") -> None:  # ruff: ignore[builtin-argument-shadowing]
+    def test_create_with_source_language_string(self, format="json") -> None:  # ruff: ignore[builtin-parameter-shadowing]
         payload = {
             "name": "API project",
             "slug": "api-project",
@@ -8700,8 +8700,21 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(self.project.workspace_id, target_workspace.pk)
         change = self.project.change_set.get(action=ActionEvents.MOVE_PROJECT)
         self.assertEqual(change.user, self.user)
-        self.assertEqual(change.details["old_workspace_name"], "Current workspace")
-        self.assertEqual(change.details["workspace_name"], "Target workspace")
+        self.assertEqual(
+            change.details["old_workspace_name"], str(current_workspace.pk)
+        )
+        self.assertEqual(change.details["workspace_name"], str(target_workspace.pk))
+        with self.assertNumQueries(0):
+            self.assertEqual(
+                change.get_details_display(trusted=True),
+                f'Project moved from "{current_workspace.pk}" to "{target_workspace.pk}".',
+            )
+            change.details["old_workspace_name"] = "Former workspace label"
+            change.details["workspace_name"] = "Recorded workspace label"
+            self.assertEqual(
+                change.get_details_display(trusted=True),
+                'Project moved from "Former workspace label" to "Recorded workspace label".',
+            )
 
     def prepare_public_plan_move(self) -> tuple[Workspace, Workspace]:
         source = create_test_billing(self.user)
@@ -9559,6 +9572,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         self.assertIn("Could not parse uploaded ZIP file.", str(response.data))
 
+    @mock_dns("github.com")
     def test_create_component_zipfile_bad_params(self) -> None:
         with open(TEST_ZIP, "rb") as handle:
             self.do_request(
@@ -9612,6 +9626,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 },
             )
 
+    @mock_dns("github.com")
     def test_create_component_overwrite(self) -> None:
         translation = self.component.translation_set.get(language_code="cs")
         trasnslation_filename = translation.get_filename()
@@ -11456,6 +11471,7 @@ class ComponentAPITest(APIBaseTest):
             self.component.contribute_project_tm,
         )
 
+    @mock_dns("example.com")
     def test_patch_component_translation_settings(self) -> None:
         response = self.do_request(
             "api:component-detail",
@@ -19688,7 +19704,7 @@ class TranslationAPITest(APIBaseTest):
         self.assertEqual(request.data["count"], 4)
 
     # pylint: disable-next=redefined-builtin
-    def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-argument-shadowing]
+    def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-parameter-shadowing]
         self.configure_mt()
         self.do_request(
             "api:translation-autotranslate",
@@ -24219,7 +24235,10 @@ class ChangeAPITest(APIBaseTest):
     def test_repository_diagnostic_details_are_redacted(self) -> None:
         self.authenticate(superuser=True)
         self.component.add_alert(
-            "RepositoryChanges", commit_count=26, repository_owner_id=self.component.pk
+            "RepositoryChanges",
+            commit_count=26,
+            repository_owner_id=self.component.pk,
+            backlog_fingerprint="internal-fingerprint",
         )
         self.component.add_alert(
             "RepositoryOutdated", commit_count=27, repository_owner_id=self.component.pk

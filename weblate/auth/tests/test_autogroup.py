@@ -291,3 +291,28 @@ class AutoGroupTest(TestCase):
         self.assertIn("only if you accept", message["body"])
         invitation = Invitation.objects.get(group=team, user=user)
         self.assertIn(invitation.get_absolute_url(), message["body"])
+
+    def test_automatic_workspace_invitation_uses_live_label_in_browser(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        project = Project.objects.create(
+            name="Invited workspace project",
+            slug="invited-workspace-project",
+            workspace=workspace,
+            access_control=Project.ACCESS_PUBLIC,
+        )
+        team = Group.objects.create(name="Automatic team", defining_workspace=workspace)
+        AutoGroup.objects.create(group=team, match="^.*$")
+        with (
+            patch("weblate.accounts.notifications.queue_mails") as queue,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            user = self.create_user()
+        invitation = Invitation.objects.get(group=team, user=user)
+        queue.assert_called_once()
+        email_body = queue.call_args.args[0][0]["body"]
+        self.assertIn(f"in {workspace.pk}.", email_body)
+        self.assertNotIn(project.name, email_body)
+
+        self.client.force_login(user)
+        response = self.client.get(invitation.get_absolute_url())
+        self.assertContains(response, f"in {project.name}.")

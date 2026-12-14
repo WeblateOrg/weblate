@@ -1293,9 +1293,9 @@ during the update are still pushed.
 
 Commits made by the update, such as merge commits with the
 :ref:`component-merge_style` set to merge, are then pushed with the next
-translation commit. On quiet projects they can accumulate and trigger the
-alert about unpushed changes, see :setting:`REPOSITORY_ALERT_THRESHOLD`.
-Using rebase avoids most of them.
+translation commit. On quiet projects they can trigger the :ref:`repository
+diagnostic <alerts>` if they wait to be pushed for at least three days. Using
+rebase avoids most of these merge commits.
 
 .. include:: /snippets/linked-repository-setting.rst
 

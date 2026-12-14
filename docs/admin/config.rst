@@ -370,19 +370,25 @@ Confirmation links can expire sooner if the
 In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`.
 
 
+.. setting:: AUTH_PASSWORD_DAYS
+
 AUTH_PASSWORD_DAYS
 ------------------
 
-How many days Weblate rejects reusing a previously used password for a user.
+The number of days of password history Weblate checks for reuse. Weblate
+checks the current password if usable, then up to 16 of the most recent usable
+passwords from this period.
 
-The checking is based on the audit log, :setting:`AUDITLOG_EXPIRY` needs to be
-at least same as this.
+The check uses the audit log. Set :setting:`AUDITLOG_EXPIRY` to at least this
+many days to retain history for the full period.
 
 .. note::
 
     Password changes made prior to Weblate 2.15 will not be accounted for in this policy.
 
 Defaults to 180 days.
+
+Confirmed password-reset form submissions are rate-limited per account.
 
 .. setting:: AUTOFIX_LIST
 
@@ -2547,9 +2553,13 @@ RATELIMIT_MACHINERY_ATTEMPTS
 ----------------------------
 
 Maximum interactive machine-translation requests per user during
-:setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 30. The usual superuser
-rate-limit exemption applies. Translation memory searches in the editor count
-towards this limit.
+:setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 120. The usual superuser
+rate-limit exemption applies.
+
+The editor sends one request per service when loading automatic suggestions.
+For example, loading suggestions from three services for 30 strings uses 90
+requests. Translation memory searches in the editor also count towards this
+limit.
 
 Interactive requests also allow at most two concurrent calls per user per
 configured service installation. Other installations remain available. Excess
@@ -2573,6 +2583,34 @@ RATELIMIT_MACHINERY_LOCKOUT
 
 Lockout after exceeding the interactive machine-translation rate limit, in
 seconds. Defaults to 60.
+
+.. setting:: RATELIMIT_TRANSLATE_ATTEMPTS
+
+RATELIMIT_TRANSLATE_ATTEMPTS
+----------------------------
+
+Maximum number of translation or suggestion submissions per user during
+:setting:`RATELIMIT_TRANSLATE_WINDOW`. Defaults to 60. The classic and Zen
+editors share this limit.
+
+.. setting:: RATELIMIT_TRANSLATE_WINDOW
+
+RATELIMIT_TRANSLATE_WINDOW
+--------------------------
+
+Window for translation and suggestion submissions, in seconds. Defaults to 60.
+
+.. setting:: RATELIMIT_TRANSLATE_LOCKOUT
+
+RATELIMIT_TRANSLATE_LOCKOUT
+---------------------------
+
+Lockout after exceeding the translation submission limit, in seconds.
+Defaults to 60. Each rejected submission restarts the lockout.
+
+.. versionchanged:: 2027.1.0
+
+   The default no longer inherits :setting:`RATELIMIT_LOCKOUT`.
 
 .. setting:: RATELIMIT_OCR_ATTEMPTS
 
@@ -2735,8 +2773,9 @@ REPOSITORY_ALERT_THRESHOLD
 
 .. versionadded:: 4.0.2
 
-Threshold for triggering an alert for outdated repositories, or ones that
-contain too many changes. Defaults to 25.
+Threshold for triggering an alert when Weblate's checkout is missing upstream
+commits. The alert is raised when the number of missing commits exceeds this
+setting, which defaults to 25.
 
 .. seealso::
 

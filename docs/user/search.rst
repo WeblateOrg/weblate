@@ -50,6 +50,12 @@ parenthesis to define a precedence of your own.
 Omitting the operator will make the query behave like the ``AND`` operator was
 used.
 
+When combined with ``AND``, filters on the same relation can describe one
+record. For example, ``comment:hello AND comment_author:alice`` matches an
+unresolved comment by Alice containing ``hello``. You can combine that with
+a filter on a different relation, such as ``suggestion:welcome``, to find
+strings that also have a matching suggestion.
+
 .. list-table:: Equivalent expressions
 
    * - ``(state:translated AND source:hello) OR source:bar``

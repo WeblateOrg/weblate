@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import time
 from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -27,7 +28,11 @@ from weblate.accounts.inactivity import (
 )
 from weblate.accounts.models import AccountActivity, TeamAuditLog
 from weblate.accounts.tasks import cleanup_auditlog, cleanup_inactive_accounts
-from weblate.accounts.utils import SESSION_EXPIRY_SCOPE_2FA, remove_user
+from weblate.accounts.utils import (
+    SESSION_EXPIRY_SCOPE_2FA,
+    SESSION_SENSITIVE_FACTOR_GRANT,
+    remove_user,
+)
 from weblate.api.authentication import WeblateTokenAuthentication
 from weblate.auth.bots import InternalBot
 from weblate.auth.models import Group, Invitation, User
@@ -86,6 +91,7 @@ class InactiveAccountTest(TestCase):
         return change
 
     def test_removal(self) -> None:
+        self.user.savedsearch_set.create(name="Private", query="state:empty")
         original_email = self.user.email
         team = Group.objects.create(name="Account removal team")
         self.user.add_team(None, team)
@@ -128,10 +134,12 @@ class InactiveAccountTest(TestCase):
         self.run_check(29)
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_active)
+        self.assertTrue(self.user.savedsearch_set.exists())
         self.run_check(30)
         self.run_check(31)
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_active)
+        self.assertFalse(self.user.savedsearch_set.exists())
         self.assertEqual(self.user.username, f"deleted-{self.user.pk}")
         self.assertFalse(self.user.has_usable_password())
         self.assertFalse(AccountActivity.objects.filter(user=self.user).exists())
@@ -203,7 +211,19 @@ class InactiveAccountTest(TestCase):
         remove_user(self.user, None, skip_notify=True)
         self.run_check(30)
         self.assertFalse(AccountActivity.objects.filter(user=self.user).exists())
-        self.assertEqual(self.user.auditlog_set.filter(activity="removed").count(), 1)
+        removal = self.user.auditlog_set.get(activity="removed")
+        with patch(
+            "weblate.accounts.tasks.now",
+            return_value=removal.timestamp + timedelta(hours=23),
+        ):
+            cleanup_auditlog()
+        removal.refresh_from_db()
+        with patch(
+            "weblate.accounts.tasks.now",
+            return_value=removal.timestamp + timedelta(hours=25),
+        ):
+            cleanup_auditlog()
+        self.assertFalse(self.user.auditlog_set.filter(activity="removed").exists())
 
     def test_primary_email_change_restarts_inactivity_period(self) -> None:
         self.run_check()
@@ -652,6 +672,13 @@ class InactiveAccountConcurrencyTest(TransactionTestCase):
         else:
             url = reverse(view_name, args=[self.user.pk])
             self.client.force_login(admin)
+            session = self.client.session
+            session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+                "user": admin.pk,
+                "hash": admin.get_session_auth_hash(),
+                "time": int(time.time()),
+            }
+            session.save()
         lookup_started = Event()
 
         def report_locked_lookup(

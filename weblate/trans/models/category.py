@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import ExitStack
 from typing import TYPE_CHECKING, ClassVar, cast, overload
 
 from django.conf import settings
@@ -357,10 +358,10 @@ class Category(
 
     def save(self, *args, **kwargs) -> None:
         using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
-            self._save_locked(*args, **kwargs)
+        with ExitStack() as stack, transaction.atomic(using=using):
+            self._save_locked(stack, *args, **kwargs)
 
-    def _save_locked(self, *args, **kwargs) -> None:
+    def _save_locked(self, stack: ExitStack, *args, **kwargs) -> None:
         old = None
         project_changed = False
         old_effective_check_flags = ""
@@ -395,6 +396,9 @@ class Category(
             if update_fields_set is not None:
                 kwargs["update_fields"] = update_fields_set
                 update_fields = update_fields_set
+            self.prepare_storage_move(
+                old, stack, old.all_components.with_repo().order_by("pk")
+            )
             self.check_rename(old)
         else:
             self.validate_create_path()

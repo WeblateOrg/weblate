@@ -30,7 +30,7 @@ from django.db import (
     transaction,
 )
 from django.db.models import Exists, OuterRef, Prefetch, Q
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
 from django.utils.datastructures import MultiValueDictKeyError
@@ -210,6 +210,7 @@ from weblate.trans.exceptions import (
     PluralFormsMismatchError,
 )
 from weblate.trans.forms import AutoForm
+from weblate.trans.mixins import RepositoryStorageMoveError
 from weblate.trans.models import (
     Announcement,
     Category,
@@ -272,6 +273,7 @@ from weblate.utils.docs import get_doc_url
 from weblate.utils.errors import report_error
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.messages import store_task_completion_message
+from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.search import SearchQueryError, parse_query
 from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.similarity import Comparer
@@ -684,9 +686,11 @@ class NotSourceUnit(APIException):
 class WeblateExceptionHandler(ExceptionHandler):
     def convert_known_exceptions(self, exc: Exception) -> Exception:
         if isinstance(exc, SearchBudgetExceededError):
-            return ValidationError({"q": gettext("Regular expression is too complex.")})
+            return ValidationError({"q": exc.get_message()})
         if isinstance(exc, RepositoryTemplateError):
             return ValidationError(str(exc))
+        if isinstance(exc, RepositoryStorageMoveError):
+            return ValidationError(exc.messages)
         if isinstance(exc, WeblateLockTimeoutError):
             if exc.lock.scope == "repository":
                 return LockedError(
@@ -824,7 +828,7 @@ class DownloadViewSet(viewsets.ReadOnlyModelViewSet):
             raise Http404(msg)
         if repository is not None:
             return snapshot_file_response(filename, content_type, as_attachment=True)
-        return FileResponse(
+        return IncrementalFileResponse(
             open(filename, "rb"),
             content_type=content_type,
             as_attachment=True,
@@ -2060,7 +2064,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["delete"], url_path="roles/(?P<role_id>[0-9]+)")
     # pylint: disable-next=redefined-builtin
-    def delete_roles(self, request: AuthenticatedRequest, id, role_id) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def delete_roles(self, request: AuthenticatedRequest, id, role_id) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         obj = self.get_object()
         self.perm_check(request, obj)
 
@@ -2126,7 +2130,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         language_code: str,
     ) -> Response:
         obj = self.get_object()
@@ -2187,7 +2191,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         project_id: str,
     ) -> Response:
         obj = self.get_object()
@@ -2251,7 +2255,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id,  # ruff: ignore[builtin-argument-shadowing]
+        id,  # ruff: ignore[builtin-parameter-shadowing]
         component_list_id,
     ):
         obj = self.get_object()
@@ -2324,7 +2328,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         component_id: str,
     ) -> Response:
         obj = self.get_object()
@@ -2354,7 +2358,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["post"], url_path="admins")
     # pylint: disable-next=redefined-builtin
-    def grant_admin(self, request: AuthenticatedRequest, id) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def grant_admin(self, request: AuthenticatedRequest, id) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         group = self.get_object()
         if not request.user.has_perm("meta:team.users", group):
             self.perm_check(request, group)
@@ -2387,7 +2391,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["delete"], url_path="admins/(?P<user_pk>[0-9]+)")
     # pylint: disable-next=redefined-builtin
-    def revoke_admin(self, request: AuthenticatedRequest, id, user_pk) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def revoke_admin(self, request: AuthenticatedRequest, id, user_pk) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         group = self.get_object()
         if not request.user.has_perm("meta:team.users", group):
             self.perm_check(request, group)
@@ -5853,7 +5857,7 @@ class ScreenshotViewSet(DownloadViewSet, viewsets.ModelViewSet):
             except FileNotFoundError as error:
                 msg = "File not found"
                 raise Http404(msg) from error
-            return FileResponse(
+            return IncrementalFileResponse(
                 handle,
                 content_type="application/binary",
                 as_attachment=True,
@@ -6480,7 +6484,7 @@ class Metrics(APIView):
     serializer_class = MetricsSerializer
 
     # pylint: disable-next=redefined-builtin
-    def get(self, request: Request, format=None):  # ruff: ignore[builtin-argument-shadowing]
+    def get(self, request: Request, format=None):  # ruff: ignore[builtin-parameter-shadowing]
         """Return server metrics."""
         data = get_server_metrics_data()
         if request.accepted_renderer.format == "openmetrics":
@@ -6510,7 +6514,7 @@ class Search(APIView):
         responses=SearchResultSerializer(many=True),
     )
     # pylint: disable-next=redefined-builtin
-    def get(self, request: Request, format=None):  # ruff: ignore[builtin-argument-shadowing]
+    def get(self, request: Request, format=None):  # ruff: ignore[builtin-parameter-shadowing]
         """Return site-wide search results as a list."""
         user = self.request.user
         projects = user.allowed_projects

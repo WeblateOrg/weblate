@@ -184,7 +184,7 @@ class TBXExporter(XMLExporter):
     storage_class = tbxfile
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def supports(translation: Translation) -> bool:
         return True
 

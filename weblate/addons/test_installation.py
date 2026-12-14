@@ -24,6 +24,7 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Change, Component
 from weblate.trans.tests.test_views import ReusableComponentTestCase
 from weblate.utils.change_origin import acting_user_context
+from weblate.utils.tests.network import mock_dns
 from weblate.utils.unittest import tempdir_setting
 
 if TYPE_CHECKING:
@@ -344,10 +345,7 @@ class AddonInstallationTest(ReusableComponentTestCase):
     def test_installations(self) -> None:
         with (
             patch("weblate.addons.tasks.postconfigure_addon"),
-            patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
-                return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
-            ),
+            mock_dns("example.com", "cdn.example.com"),
             patch.object(OpenAITranslation, "fetch_llm_translations") as fetch,
         ):
             for name, case in INSTALLATION_CASES.items():

@@ -243,7 +243,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
         # unit content, including JSON, is passed through field preparation and
         # query parameters.
         sql = (
-            f"UPDATE {quote(model_meta.db_table)} AS existing SET {assignments} "  # ruff: ignore[hardcoded-sql-expression]
+            f"UPDATE {quote(model_meta.db_table)} AS existing SET {assignments} "  # ruff: ignore[suspicious-sql-string-construction]
             "FROM (VALUES "
             + ", ".join([row_sql] * len(units))
             + f") AS incoming ({', '.join(columns)}) "
@@ -335,7 +335,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             ),
             models.Prefetch(
                 "translation__component__project__workspace",
-                queryset=Workspace.objects.defer_huge(),
+                queryset=Workspace.objects.defer_huge().with_display_names(),
             ),
             "translation__component__source_language",
             "translation__component__category__project__workspace",
@@ -3394,7 +3394,7 @@ class Unit(models.Model, LoggerMixin):
 
     @transaction.atomic
     @source_operation_method
-    # ruff: ignore[too-many-arguments]
+    # ruff: ignore[too-many-parameters]
     def translate(
         self,
         user: User | None,

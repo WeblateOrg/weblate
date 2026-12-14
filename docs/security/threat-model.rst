@@ -675,9 +675,10 @@ Size and rate assumptions:
   the backend process group; if the host denies group signaling, it can stop
   only the backend process itself, not its descendants.
   *(documented)* (source: :ref:`git-exporter`)
-* User-supplied search regular expressions have one database execution budget
-  across a request or automation operation. This also bounds PostgreSQL regex
-  compilation and lazy result, count, and pagination queries. *(maintainer)*
+* User-supplied search regular expressions and unit searches whose related
+  predicates must remain in one combined join share a database execution
+  budget across a request or automation operation. This also bounds PostgreSQL
+  regex compilation and lazy result, count, and pagination queries. *(maintainer)*
 * Project backup imports are bounded by member count, aggregate uncompressed
   size, compressed entry size, minimum ratio size, and compression ratio
   settings. *(documented)* (source: :doc:`/admin/config`)
@@ -839,8 +840,8 @@ Security properties Weblate provides
        the workspace enforces it. Superusers and bot accounts are exempt.
        Workspace permissions and billing access are independent of project
        access. Project-derived workspace labels use the current name of a
-       sole Public project. Stored history and notifications use the explicit
-       or billing customer name, or the workspace UUID.
+       sole Public project. Project moves and team audit records identify
+       workspaces by UUID. Notifications use the stored workspace name or UUID.
        Workspace :ref:`translation propagation <workspace-propagation-scope>`
        checks destination edit permissions and requires destination review
        permission and enabled reviews to propagate an approved state. Otherwise,
@@ -901,9 +902,18 @@ Security properties Weblate provides
        token team membership, changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
-       This includes changes through Django administration and
-       session-authenticated API requests. Reading protected integration
-       configuration or infrastructure credentials, downloading backup archives,
+       The Django administration password sign-in is limited to superusers.
+       An explicitly opted-in invitation to a new superuser treats the
+       single-use e-mail link as proof of address ownership for registration
+       and initial sign-in. The resulting session can set the initial password
+       while verification is fresh. Existing accounts require their own sign-in
+       credentials. *(documented)* (source: :ref:`invite-user`)
+       Protected Django administration pages and actions, including third-party
+       admin views, require recent verification; admin login and logout remain
+       available without it. The listed sensitive actions
+       also require it through session-authenticated API requests. Reading
+       protected integration configuration or infrastructure credentials,
+       downloading backup archives,
        exporting personal data, changing SSH host trust, and configuring
        protected integrations also require recent verification. Continued GitHub
        App registration requires a current grant and the original signed

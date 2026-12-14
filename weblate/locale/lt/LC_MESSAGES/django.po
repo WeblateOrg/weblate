@@ -15,7 +15,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-11-13 10:38+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -102,6 +102,11 @@ msgstr ""
 
 msgid "The user data file is too large."
 msgstr "Naudotojo duomenų failas per didelis."
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Stebimi vertimai"
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -233,7 +238,7 @@ msgstr "Jūsų slaptažodis buvo pakeistas."
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -2864,6 +2869,12 @@ msgstr ""
 msgid "Text expansion"
 msgstr "Pridėti naują asociaciją"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
+
 msgid "The source and target have to be different languages."
 msgstr ""
 
@@ -4596,6 +4607,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
@@ -4736,6 +4750,11 @@ msgstr ""
 #| msgid "Information"
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Informacija"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Only reviewers can change approved strings."
+msgstr "Pridėti naują asociaciją"
 
 #, fuzzy
 #| msgid "Information"
@@ -6169,6 +6188,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6557,6 +6579,11 @@ msgstr "Jūsų paskyra pašalinta."
 msgid "The reStructuredText is too long to check."
 msgstr "Vertimų būsena"
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "The reStructuredText is too complex to check."
+msgstr "Vertimų būsena"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6752,6 +6779,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The selected font cannot be rendered."
+msgstr "Vertimų būsena"
 
 msgid "Font style"
 msgstr ""
@@ -7109,6 +7141,14 @@ msgstr ""
 msgid "JSON file"
 msgstr ""
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Stebimi vertimai"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr ""
@@ -7271,6 +7311,12 @@ msgstr ""
 #| msgid "Permissions"
 msgid "Stringsdict file"
 msgstr "Leidimai"
+
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 #, fuzzy
@@ -11180,6 +11226,11 @@ msgstr ""
 #| msgid "Project / Component"
 msgid "Response content"
 msgstr "Projektas / komponentas"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Response content was truncated for display."
+msgstr "Stebimi vertimai"
 
 #, fuzzy
 #| msgid "Translated languages"
@@ -15168,6 +15219,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -16644,6 +16699,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Nesutampami patikrinimai:"
 
+#, fuzzy
+#| msgid "Permissions"
+msgid "Some suggestion checks could not be completed."
+msgstr "Leidimai"
+
 msgid "Accept"
 msgstr "Priimti"
 
@@ -17282,6 +17342,20 @@ msgstr "Stebimi vertimai"
 #| msgid "Status of repositories"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Saugyklų būsena"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Conflicting files"
+msgstr "Stebimi vertimai"
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Stebimi vertimai"
+msgstr[1] "Stebimi vertimai"
+msgstr[2] "Stebimi vertimai"
+msgstr[3] "Stebimi vertimai"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -20484,6 +20558,11 @@ msgid ""
 "components were available."
 msgstr "Stebimi vertimai"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The backup contains too many saved searches."
+msgstr "Stebimi vertimai"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20777,6 +20856,15 @@ msgstr[3] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -22413,6 +22501,10 @@ msgstr "Stebimi projektai"
 msgid "A saved search with this name already exists."
 msgstr "Vertimų būsena"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage roles"
 msgid "Limit languages for %(team)s"
@@ -23399,6 +23491,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Permissions"
 msgid "Repository path for this component is not valid."
@@ -23468,6 +23565,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "Could not parse translation base file: %s"
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Could not validate the file mask against the base file."
 msgstr "Stebimi vertimai"
 
 #, python-brace-format
@@ -24634,6 +24736,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr ""
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
 
@@ -25239,6 +25346,14 @@ msgstr "Kalbos kodas"
 msgid "A language in the category was removed."
 msgstr "Kalbos kodas"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Information"
+msgid "Open component settings"
+msgstr "Informacija"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -25406,6 +25521,12 @@ msgstr "Stebimi vertimai"
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -26430,6 +26551,11 @@ msgstr "Komponentų atradimas"
 msgid "Customer care is currently unavailable."
 msgstr "Neprieinama"
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "Watched translations"
 msgid "ZIP file contains invalid path: {path}"
@@ -27193,6 +27319,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Neprieinama/-s"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Status of repositories"
 msgid "Could not read stored host keys."
@@ -27212,6 +27341,11 @@ msgstr "Saugyklų būsena"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Saugyklų būsena"
 
 #, fuzzy, python-format
 #| msgid "Add new association"
@@ -27955,6 +28089,11 @@ msgid "Workspace created."
 msgstr "Komponentų sąrašas"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Workspace name"
+msgstr "Kalbos, į kurias verčiate"
+
+#, fuzzy
 #| msgid "Weblate languages"
 msgid "Weblate workspaces"
 msgstr "Weblate kalbos"
@@ -27970,14 +28109,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Šis pažymėtojas nesutampa su pažymėtu pašalinimui!"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Name workspace automatically"
+msgstr "Kalbos, į kurias verčiate"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Project / Component"
 msgid "Inherited component defaults"
 msgstr "Projektas / komponentas"
-
-#, fuzzy
-#| msgid "Translated languages"
-msgid "Workspace name"
-msgstr "Kalbos, į kurias verčiate"
 
 #, fuzzy
 #| msgid "Translation notifications"

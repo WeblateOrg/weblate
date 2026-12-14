@@ -420,7 +420,7 @@ def show_workspace_language(
             "path_object": obj,
             "workspace": obj.workspace,
             "language": obj.language,
-            "title": str(obj),
+            "title": f"{obj.workspace.get_display_name()} - {obj.language}",
             "translations": translations,
             "show_review_columns": obj.enable_review,
             "search_form": SearchForm(

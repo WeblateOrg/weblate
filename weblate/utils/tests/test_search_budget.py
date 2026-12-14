@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
-from time import sleep
 from unittest.mock import patch
 
 from django.db import connection, connections
@@ -14,6 +13,7 @@ from django.test import SimpleTestCase, TransactionTestCase
 from django.urls import reverse
 
 from weblate.utils.search_budget import (
+    RELATED_SEARCH_SQL_MARKER,
     SearchBudget,
     SearchBudgetExceededError,
     activate_search_budget,
@@ -75,7 +75,12 @@ class SearchBudgetTest(TransactionTestCase):
             "DISABLE_SERVER_SIDE_CURSORS"
         )
         with (
-            patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 0.2),
+            patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 2),
+            # Two 125 ms queries separated by more than the entire budget.
+            patch(
+                "weblate.utils.search_budget.monotonic",
+                side_effect=[0, 0.125, 3, 3.125],
+            ),
             search_budget_session() as budget,
         ):
             activate_search_budget()
@@ -83,16 +88,12 @@ class SearchBudgetTest(TransactionTestCase):
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 'hello' ~ 'h'")
                 self.assertTrue(cursor.fetchone()[0])
-            remaining = budget.remaining_ms
-            assert remaining is not None
-            sleep(0.3)
+            self.assertEqual(budget.remaining_ms, 1875)
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 'hello' ~ 'h'")
                 self.assertTrue(cursor.fetchone()[0])
             self.assertFalse(budget.expired)
-            assert budget.remaining_ms is not None
-            self.assertGreater(budget.remaining_ms, 0)
-            self.assertLess(budget.remaining_ms, remaining)
+            self.assertEqual(budget.remaining_ms, 1750)
         self.assertEqual(
             connection.settings_dict.get("DISABLE_SERVER_SIDE_CURSORS"),
             original_cursor_setting,
@@ -114,6 +115,26 @@ class SearchBudgetTest(TransactionTestCase):
                 connection.cursor() as cursor,
             ):
                 cursor.execute("SELECT pg_sleep(1), 'a' ~ 'a'")
+
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            self.assertEqual(cursor.fetchone()[0], 1)
+            cursor.execute("SHOW statement_timeout")
+            self.assertEqual(cursor.fetchone()[0], "0")
+
+    def test_related_search_timeout_recovers_connection(self) -> None:
+        with (
+            patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 0.2),
+            search_budget_session(),
+        ):
+            activate_search_budget(related=True)
+            with (
+                self.assertRaisesMessage(
+                    SearchBudgetExceededError, "Search query is too complex."
+                ),
+                connection.cursor() as cursor,
+            ):
+                cursor.execute(f"SELECT pg_sleep(1) {RELATED_SEARCH_SQL_MARKER}")
 
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")

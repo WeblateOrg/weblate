@@ -26,7 +26,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-10 20:14-0600\n"
 "PO-Revision-Date: 2026-12-09 14:43+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -113,6 +113,11 @@ msgstr "استيراد خيارات هوية الالتزام (commit)"
 
 msgid "The user data file is too large."
 msgstr "ملف بيانات المستخدم كبير جدًا."
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The uploaded file contains too many saved searches."
+msgstr "ترجمة جديدة"
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -241,7 +246,9 @@ msgstr "تم تغيير كلمة السر."
 msgid "User to add"
 msgstr "المستخدِم الذي تريد إضافته"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "يرجى إدخال اسم حساب Weblate أو عنوان البريد الإلكتروني الحالي."
 
 msgid "Current password"
@@ -2664,6 +2671,12 @@ msgstr "نص ثابت مُلحق"
 msgid "Text expansion"
 msgstr "اتجاه النص"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
+
 msgid "The source and target have to be different languages."
 msgstr "لغة الهدف يجب ألا تكون لغة المصدر نفسها."
 
@@ -4169,6 +4182,9 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "ملاحظات داخلية بخصوص حظر المستخدم، وهي غير مرئية للمستخدم."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "يرجى إدخال اسم حساب Weblate أو عنوان البريد الإلكتروني الحالي."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "اقترح اسم مستخدم للمستخدم. يمكن تغييره لاحقاً."
 
@@ -4309,6 +4325,11 @@ msgstr "أضف السلسلة إلى اللغة الهدف بدلا من ذلك.
 
 msgid "Adding strings is disabled in the component configuration."
 msgstr "تم تعطيل إضافة السلاسل النصية في إعدادات المكوّن."
+
+#, fuzzy
+#| msgid "Add as approved translation"
+msgid "Only reviewers can change approved strings."
+msgstr "إضافة كترجمة تم التحقق منها"
 
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "تم تعطيل تحرير سلاسل النصوص المصدرية في إعدادات المكوّن."
@@ -5686,6 +5707,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6008,6 +6032,11 @@ msgstr "ترميز reStructuredText التالي زائد: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "لا يمكن تحرير السلسلة المصدر."
 
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The reStructuredText is too complex to check."
+msgstr "لا يمكن تحرير السلسلة المصدر."
+
 msgid "reStructuredText syntax error"
 msgstr "خطأ نسق reStructuredText"
 
@@ -6154,6 +6183,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "لا يمكن تحرير السلسلة المصدر."
 
 msgid "Font style"
 msgstr "أسلوب الخط"
@@ -6462,6 +6496,14 @@ msgstr "يتعارض هذا المفتاح مع مفتاح هرمي موجود."
 msgid "JSON file"
 msgstr "ملف JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ترجمة جديدة"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "ملف WebExtension JSON"
@@ -6595,6 +6637,14 @@ msgstr "مفاتيح \"هايكو\" بتصميم قطة"
 #. Translators: File format name
 msgid "Stringsdict file"
 msgstr "ملف Stringsdict"
+
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "وسم HTML الذي اسمه {tag} ليس له وسم نهاية مطابق: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 msgid "Fluent file"
@@ -10545,6 +10595,11 @@ msgstr ""
 #| msgid "Resolved comment"
 msgid "Response content"
 msgstr "تعليق تم حله"
+
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "جميع المكونات مقفلة الآن لتحديثات الترجمة!"
 
 #, fuzzy
 #| msgid "Requested by:"
@@ -14593,6 +14648,10 @@ msgstr ""
 "يترجمونه."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "تنزيل الترجمات كـ %(format_name)s في ملف ZIP"
 
@@ -15969,6 +16028,11 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "الفحوص الفاشلة:"
 
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "تعذّر استيراد بعض الإعدادات: %s"
+
 msgid "Accept"
 msgstr "قبول"
 
@@ -16624,6 +16688,23 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "تعذر على Weblate دمج التغييرات التي تتم في المراحل الأولى أثناء تحديث "
 "المستودع."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "تنظيف ملفات الترجمة"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s لا مشاريع أخرى متأثرة."
+msgstr[1] "%(count)s مشروع آخر متأثر."
+msgstr[2] "%(count)s مشروعان آخران متأثران."
+msgstr[3] "%(count)s مشاريع أخرى متأثرة."
+msgstr[4] "%(count)s مشروعًا آخر متأثرًا."
+msgstr[5] "%(count)s مشروع آخر متأثر."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -19772,6 +19853,11 @@ msgid ""
 "components were available."
 msgstr "ترجمة السلاسل آليا باستخدام ترجمة الآلة أو المكونات الأخرى."
 
+#, fuzzy
+#| msgid "New translation"
+msgid "The backup contains too many saved searches."
+msgstr "ترجمة جديدة"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20058,6 +20144,17 @@ msgstr[5] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -21678,6 +21775,10 @@ msgstr "المشاريع المُراقبة"
 msgid "A saved search with this name already exists."
 msgstr "يوجد بحث محفوظ بهذا الاسم بالفعل."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage users"
 msgid "Limit languages for %(team)s"
@@ -22695,6 +22796,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -22767,6 +22873,11 @@ msgstr "استخدام ملف .pot كملف أساسي غير مدعوم."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "تعذر تحليل الملف الأساسي للترجمة: %s"
+
+#, fuzzy
+#| msgid "Could not parse translation files."
+msgid "Could not validate the file mask against the base file."
+msgstr "تعذر تحليل ملفات الترجمة."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23978,6 +24089,11 @@ msgstr "يمكنك تعديل هذا لاحقا ، كما هو الأمر مع �
 msgid "Update source strings upload is not supported with this format."
 msgstr "لا يتم دعم تحميل سلاسل المصدر المحدثة بهذا التنسيق."
 
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
 
@@ -24624,6 +24740,14 @@ msgstr "تمت إزالة اللغة %s."
 msgid "A language in the category was removed."
 msgstr "تمت إزالة اللغة %s."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "تحرير إعدادات المكون"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24787,6 +24911,12 @@ msgstr "ليس لديك تصريح لتغيير إعدادت النفاذ إلى
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25789,6 +25919,11 @@ msgstr "المنصب والأولوية"
 msgid "Customer care is currently unavailable."
 msgstr "الخدمة غير متوفرة حاليا."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "يحتوي ملف ZIP على مسار غير صالح: {path}"
@@ -26582,6 +26717,11 @@ msgid "No validated SSH addresses available."
 msgstr "غير متوفر"
 
 #, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "فشلت عملية تصدير Git."
+
+#, fuzzy
 #| msgid "Failed to get host key: %s"
 msgid "Could not read stored host keys."
 msgstr "فشل الحصول على مفتاح المضيف: %s"
@@ -26605,6 +26745,11 @@ msgid ""
 msgstr ""
 "تمت إضافة مفتاح مضيف ل%(host)s ببصمة %(fingerprint)s (%(keytype)s) ، يرجى "
 "التحقق من صحته."
+
+#, fuzzy
+#| msgid "Could not create project directory: %s"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "لا يمكن إنشاء مجلد المشروع: %s"
 
 #, fuzzy, python-format
 #| msgid "Failed to remove the string: %s"
@@ -27366,6 +27511,11 @@ msgstr "حُذِف المصدر."
 msgid "Workspace created."
 msgstr "العنصر مغلق"
 
+#, fuzzy
+#| msgid "Displayed languages"
+msgid "Workspace name"
+msgstr "اللغات المعروضة"
+
 msgid "Weblate workspaces"
 msgstr "مساحات عمل Weblate"
 
@@ -27380,14 +27530,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "اسم الترجمة غير مطابِق مع الذي تود حذفت!"
 
 #, fuzzy
+#| msgid "Displayed languages"
+msgid "Name workspace automatically"
+msgstr "اللغات المعروضة"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Create component"
 msgid "Inherited component defaults"
 msgstr "إنشاء عنصر"
-
-#, fuzzy
-#| msgid "Displayed languages"
-msgid "Workspace name"
-msgstr "اللغات المعروضة"
 
 #, fuzzy
 #| msgid "Allow translation propagation"

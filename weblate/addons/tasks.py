@@ -48,6 +48,7 @@ from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.requests import (
     fetch_restricted_asset_url,
 )
+from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.validators import validate_filename
 
 if TYPE_CHECKING:
@@ -100,7 +101,11 @@ def evaluate_quality(
                     unit_ids,
                     scheduled=scheduled,
                 )
-            except (MachineTranslationError, httpx2.HTTPError) as error:
+            except (
+                MachineTranslationError,
+                httpx2.HTTPError,
+                SearchBudgetExceededError,
+            ) as error:
                 result = {
                     "evaluated": 0,
                     "failed": 0,

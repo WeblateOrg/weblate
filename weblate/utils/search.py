@@ -47,6 +47,7 @@ from weblate.trans.util import PLURAL_SEPARATOR
 from weblate.utils.db import RegexAnalysisLimitError, re_escape, validate_search_regex
 from weblate.utils.regex import REGEX_TIMEOUT
 from weblate.utils.search_budget import (
+    RELATED_SEARCH_SQL_MARKER,
     SearchBudgetExceededError,
     activate_search_budget,
     with_search_budget,
@@ -78,6 +79,12 @@ SearchParser = Literal["unit", "user", "superuser", "screenshot"]
 
 class ContributionScopeExists(Exists):
     """Mark a positive, concrete contribution scope for user discovery."""
+
+
+class BudgetedRelatedSearchExists(Exists):
+    """Mark a related search whose joins could multiply rows."""
+
+    template = f"EXISTS(%(subquery)s) {RELATED_SEARCH_SQL_MARKER}"
 
 
 # Helper parsing objects
@@ -1710,62 +1717,99 @@ def parse_highlight(text: str) -> SearchHighlight | None:
 
 
 @lru_cache(maxsize=128)
-def unit_lookup_spawns_duplicates(lookup: str) -> bool:
-    """Identify lookups which can match several related rows per unit."""
+def unit_lookup_multivalued_path(lookup: str) -> str | None:
+    """Identify the first multi-valued relation used by a unit lookup."""
     # ruff: ignore[import-outside-top-level]
     from weblate.trans.models import Unit
 
     model: type[Model] = Unit
-    for part in lookup.split("__"):
+    parts = lookup.split("__")
+    for index, part in enumerate(parts):
         try:
             field = model._meta.get_field(part)  # ruff: ignore[private-member-access]
         except FieldDoesNotExist:
             # The remainder is a lookup, transform, or annotation.
-            return False
+            return None
         if field.one_to_many or field.many_to_many:
-            return True
+            return "__".join(parts[: index + 1])
         related_model = field.related_model if field.is_relation else None
         if related_model is None:
-            return False
+            return None
         model = related_model
-    return False
+    return None
 
 
-def unit_query_spawns_duplicates(query: Q) -> bool:
-    """Check predicates without inspecting Django's compiled query joins."""
+def unit_query_related_paths(query: Q) -> set[str]:
+    paths: set[str] = set()
+    for child in query.children:
+        if isinstance(child, Q):
+            paths.update(unit_query_related_paths(child))
+        elif isinstance(child, tuple) and (
+            path := unit_lookup_multivalued_path(child[0])
+        ):
+            paths.add(path)
+    return paths
+
+
+def has_negated_related_query(query: Q) -> bool:
+    if query.negated:
+        return bool(unit_query_related_paths(query))
     return any(
-        unit_query_spawns_duplicates(child)
-        if isinstance(child, Q)
-        else isinstance(child, tuple) and unit_lookup_spawns_duplicates(child[0])
+        has_negated_related_query(child)
         for child in query.children
+        if isinstance(child, Q)
     )
 
 
 def unit_query_without_duplicates(query: Q, annotations: dict[str, Expression]) -> Q:
-    """Keep related-row matching inside a single correlated existence check."""
-    if not unit_query_spawns_duplicates(query):
+    """Avoid multiplying independent relations while preserving shared-row filters."""
+    paths = unit_query_related_paths(query)
+    if not paths:
         return query
 
     # ruff: ignore[import-outside-top-level]
     from weblate.trans.models import Unit
 
-    # Keep scalar predicates outside the subquery where AND permits it. Related
-    # predicates must stay together: separate EXISTS expressions would allow
-    # comment text and author, for example, to match different comments. Keeping
-    # the original Q tree also preserves Django's multivalued negation rules.
+    # An OR can match any branch. Split only here, after the complete predicate
+    # is known, so a sibling AND can still constrain the same related row.
+    split = len(paths) > 1 and not has_negated_related_query(query)
+    if split and query.connector == Q.OR:
+        alternatives = Q()
+        for child in query.children:
+            condition = child if isinstance(child, Q) else Q(child)
+            alternatives |= unit_query_without_duplicates(condition, annotations)
+        return alternatives
+
     scalar = Q()
     related = Q()
+    groups: dict[str, Q] = defaultdict(Q)
     if query.connector == Q.AND and not query.negated:
         for child in query.children:
             condition = child if isinstance(child, Q) else Q(child)
-            if unit_query_spawns_duplicates(condition):
-                related &= condition
-            else:
+            condition_paths = unit_query_related_paths(condition)
+            if not condition_paths:
                 scalar &= condition
+                continue
+            related &= condition
+            if len(condition_paths) == 1:
+                groups[next(iter(condition_paths))] &= condition
+            else:
+                split = False
     else:
         related = query
 
-    matches = Unit.objects.alias(**annotations).filter(related, pk=OuterRef("pk"))
+    candidates = Unit.objects.alias(**annotations)
+    if split and groups:
+        for condition in groups.values():
+            scalar &= Q(Exists(candidates.filter(condition, pk=OuterRef("pk"))))
+        return scalar
+    matches = candidates.filter(related, pk=OuterRef("pk"))
+    if len(paths) > 1:
+        # A nested disjunction can share related rows with another term.
+        # Activate before iterator() chooses its cursor; execution-time
+        # detection still covers lazy querysets evaluated in another session.
+        activate_search_budget(related=True)
+        return scalar & Q(BudgetedRelatedSearchExists(matches))
     return scalar & Q(Exists(matches))
 
 
@@ -1782,5 +1826,5 @@ def parse_query(
         if parser == "unit":
             filters = unit_query_without_duplicates(filters, annotations)
     except SearchBudgetExceededError as error:
-        raise SearchQueryError(gettext("Regular expression is too complex.")) from error
+        raise SearchQueryError(error.get_message()) from error
     return filters, annotations

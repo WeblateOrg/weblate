@@ -94,6 +94,13 @@ class WorkspaceQuerySet(models.QuerySet["Workspace", "Workspace"]):
     def order_by_display_name(self) -> Self:
         return self.order_by(models.F("_display_name"), "pk")
 
+    def display_name_for(self, workspace_id: str) -> models.Subquery:
+        return models.Subquery(
+            self.with_display_names()
+            .filter(pk=models.OuterRef(workspace_id))
+            .values_list(models.F("_display_name"), flat=True)[:1]
+        )
+
     def relevant_to(self, user: User) -> Self:
         """Workspaces with explicit permissions or watched projects worth grouping."""
         if not user.is_authenticated:
@@ -336,7 +343,7 @@ class Workspace(models.Model, CacheKeyMixin):
         self.stats = WorkspaceStats(self)
 
     def __str__(self) -> str:
-        return self.name or str(self.pk)
+        return str(self.pk)
 
     def save(self, *args, **kwargs) -> None:
         # ruff: ignore[import-outside-top-level]
@@ -430,9 +437,13 @@ class Workspace(models.Model, CacheKeyMixin):
         validate_enforced_checks(self.enforced_checks)
 
     @property
+    def stored_label(self) -> str:
+        return self.name or str(self.pk)
+
+    @property
     def display_name(self) -> str:
         """Name computed by the queryset, with a fallback for other instances."""
-        return getattr(self, "_display_name", None) or str(self)
+        return getattr(self, "_display_name", None) or self.stored_label
 
     def get_display_name(self) -> str:
         if hasattr(self, "_display_name") or self.name or not self.name_managed:
@@ -445,7 +456,7 @@ class Workspace(models.Model, CacheKeyMixin):
             .values_list(models.F("_display_name"), flat=True)
             .first()
         )
-        return name or str(self)
+        return name or self.stored_label
 
     @property
     def billing_or_none(self) -> Billing | None:

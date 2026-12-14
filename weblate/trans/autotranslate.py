@@ -42,6 +42,7 @@ from weblate.trans.models import (
 from weblate.trans.models.source import source_operation, source_operation_method
 from weblate.trans.util import is_plural, split_plural
 from weblate.trans.validators import TranslationTextTooLongError
+from weblate.utils.search_budget import SearchBudgetExceededError, with_search_budget
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_FUZZY,
@@ -747,6 +748,7 @@ class AutoTranslate(BaseAutoTranslate):
 
             self.post_process()
 
+    @with_search_budget
     def perform(
         self,
         *,
@@ -809,7 +811,11 @@ class AutoTranslate(BaseAutoTranslate):
                 self.process_mt(engines, threshold)
             else:
                 self.process_others(source_component_ids)
-        except (MachineTranslationError, Component.DoesNotExist) as error:
+        except (
+            MachineTranslationError,
+            Component.DoesNotExist,
+            SearchBudgetExceededError,
+        ) as error:
             translation.log_error("failed automatic translation: %s", error)
             self.add_error(str(error))
             self.failure_message = gettext("Automatic translation failed: %s") % error
@@ -1055,6 +1061,7 @@ class BatchAutoTranslate(BaseAutoTranslate):
             position = len(continuation.completed)
         self.set_progress(position)
 
+    @with_search_budget
     def perform(
         self,
         *,

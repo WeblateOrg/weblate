@@ -19,6 +19,7 @@ from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
 import httpx2
+from celery.signals import beat_init
 from django.apps import apps
 from django.conf import settings
 from django.contrib.sessions.backends.signed_cookies import SessionStore
@@ -84,7 +85,7 @@ from weblate.wladmin.models import (
     get_support_url,
 )
 from weblate.wladmin.tasks import backup as backup_task
-from weblate.wladmin.tasks import backup_service
+from weblate.wladmin.tasks import backup_service, support_status_update
 from weblate.wladmin.views import (
     DISCOVERY_REGISTRATION_SESSION,
     DISCOVERY_REGISTRATION_STATE_AGE,
@@ -126,6 +127,21 @@ class BackupFailureService:
 
     def create_backup_log(self, event: str, result: BorgResult) -> None:
         BackupService.create_backup_log(cast("BackupService", self), event, result)
+
+
+class SupportStatusTaskTest(DjangoTestCase):
+    def test_schedule_refresh_on_beat_startup(self) -> None:
+        with patch.object(support_status_update, "apply_async") as enqueue:
+            beat_init.send(sender=object())
+
+        enqueue.assert_called_once_with(countdown=120)
+
+    def test_skip_disabled_support(self) -> None:
+        SupportStatus.objects.create(name="hosted", secret="123456", enabled=False)
+        with patch.object(SupportStatus, "refresh") as refresh:
+            support_status_update()
+
+        refresh.assert_not_called()
 
 
 class BackupTaskTest(TestCase):
@@ -226,6 +242,96 @@ class BackupTaskTest(TestCase):
         service.backup.assert_called_once_with()
         service.prune.assert_called_once_with()
         service.cleanup.assert_called_once_with()
+
+
+class RegisterSupportCommandTest(DjangoTestCase):
+    def mock_support(self, repository: str = "/backup/support") -> None:
+        http_mock.register(
+            "POST",
+            get_support_url(),
+            json={
+                "name": "basic",
+                "backup_repository": repository,
+                "expiry": (timezone.now() + timedelta(days=30)).isoformat(),
+                "in_limits": True,
+                "has_subscription": True,
+                "limits": {},
+            },
+        )
+
+    @http_mock.activate
+    def test_register(self) -> None:
+        self.mock_support()
+        previous = SupportStatus.objects.create(secret="old", discoverable=True)
+        with patch("sys.stdin", StringIO("new-token\n")):
+            call_command("register_support", "-")
+        previous.refresh_from_db()
+        self.assertFalse(previous.enabled)
+        self.assertFalse(previous.discoverable)
+        self.assertEqual(SupportStatus.objects.get_current().secret, "new-token")
+        self.assertFalse(
+            BackupService.objects.get(repository="/backup/support").enabled
+        )
+
+    @http_mock.activate
+    def test_enable_new_backup_only(self) -> None:
+        self.mock_support()
+        call_command("register_support", "token", "--enable-backup")
+        service = BackupService.objects.get(repository="/backup/support")
+        self.assertTrue(service.enabled)
+        status = SupportStatus.objects.get_current()
+        status.discoverable = True
+        status.save()
+        service.enabled = False
+        service.save()
+
+        call_command("register_support", "token", "--enable-backup")
+        service.refresh_from_db()
+        self.assertFalse(service.enabled)
+        self.assertTrue(SupportStatus.objects.get(pk=status.pk).discoverable)
+        self.assertEqual(SupportStatus.objects.count(), 1)
+
+    @http_mock.activate
+    def test_preserve_enabled_backup(self) -> None:
+        self.mock_support()
+        service = BackupService.objects.create(repository="/backup/support")
+        call_command("register_support", "token")
+        service.refresh_from_db()
+        self.assertTrue(service.enabled)
+
+    def test_empty_token(self) -> None:
+        with (
+            patch("sys.stdin", StringIO("")),
+            self.assertRaisesRegex(CommandError, "Invalid activation token"),
+        ):
+            call_command("register_support", "-")
+        self.assertFalse(SupportStatus.objects.exists())
+
+    @http_mock.activate
+    def test_no_repository(self) -> None:
+        self.mock_support("")
+        output = StringIO()
+        call_command("register_support", "token", "--enable-backup", stdout=output)
+        self.assertIn("No backup repository", output.getvalue())
+        self.assertEqual(SupportStatus.objects.get_current().name, "basic")
+        self.assertFalse(BackupService.objects.exists())
+
+    @http_mock.activate
+    def test_invalid_token(self) -> None:
+        previous = SupportStatus.objects.create(secret="old")
+        http_mock.register("POST", get_support_url(), status_code=404)
+        with self.assertRaisesRegex(CommandError, "Invalid activation token"):
+            call_command("register_support", "invalid")
+        self.assertEqual(SupportStatus.objects.get_current(), previous)
+        self.assertFalse(BackupService.objects.exists())
+
+    @http_mock.activate
+    def test_invalid_repository(self) -> None:
+        self.mock_support("/backup/repo::archive")
+        with self.assertRaisesRegex(CommandError, "Could not register"):
+            call_command("register_support", "token", "--enable-backup")
+        self.assertFalse(SupportStatus.objects.exists())
+        self.assertFalse(BackupService.objects.exists())
 
 
 class BackupCommandTest(DjangoTestCase):
@@ -1300,6 +1406,13 @@ class AdminTest(ReusableViewTestCase):
         super().setUp()
         self.user.is_superuser = True
         self.user.save()
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+            "user": self.user.pk,
+            "hash": self.user.get_session_auth_hash(),
+            "time": int(time.time()),
+        }
+        session.save()
 
     def test_index(self) -> None:
         response = self.client.get(reverse("admin:index"))
@@ -1842,10 +1955,16 @@ class AdminTest(ReusableViewTestCase):
     def test_performance_filesystem_latency(self, measure_mock: Mock) -> None:
         response = self.client.get(reverse("manage-performance"))
 
-        self.assertContains(response, "Data directory latency")
-        self.assertContains(response, "Cache directory latency")
-        self.assertContains(response, "1.5 ms")
-        self.assertContains(response, "0.0 ms")
+        self.assertContains(
+            response,
+            '<tr><td>Data directory latency</td><td class="number">2 ms</td></tr>',
+            html=True,
+        )
+        self.assertContains(
+            response,
+            '<tr><td>Cache directory latency</td><td class="number">0 ms</td></tr>',
+            html=True,
+        )
         self.assertEqual(response.context["data_dir_latency"], 1.5)
         self.assertEqual(response.context["cache_dir_latency"], 0.0)
         measure_mock.assert_called_once_with()
@@ -2210,6 +2329,34 @@ class AdminTest(ReusableViewTestCase):
         )
         self.assertContains(response, "User invitation e-mail was sent")
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_invite_new_superuser_with_local_password(self) -> None:
+        url = reverse("manage-users")
+        response = self.client.get(url)
+        self.assertContains(response, 'name="allow_local_password"', count=1)
+        self.assertFalse(
+            response.context["invite_form"]["allow_local_password"].value()
+        )
+        data = {
+            "email": "new-superuser@example.com",
+            "group": Group.objects.get(name="Users").pk,
+            "allow_local_password": "on",
+        }
+        response = self.client.post(url, data)
+        self.assertFormError(
+            response.context["invite_form"],
+            "allow_local_password",
+            "Local password setup requires superuser status.",
+        )
+        self.assertFalse(Invitation.objects.filter(email=data["email"]).exists())
+        self.assertFalse(mail.outbox)
+
+        response = self.client.post(url, {**data, "is_superuser": "on"})
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        invitation = Invitation.objects.get(email=data["email"])
+        self.assertTrue(invitation.allow_local_password)
+        self.assertTrue(invitation.is_superuser)
+        self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
 
     def test_manage_users_workspace_teams_avoid_workspace_fetches(self) -> None:
         workspace = Workspace.objects.create(name="User management workspace")

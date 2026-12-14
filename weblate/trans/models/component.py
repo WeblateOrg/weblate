@@ -70,6 +70,7 @@ from weblate.trans.alerts.registry import (
     get_import_alerts,
     update_alerts,
 )
+from weblate.trans.alerts.vcs import RepositoryChanges
 from weblate.trans.defines import (
     BRANCH_LENGTH,
     CATEGORY_DEPTH,
@@ -454,7 +455,8 @@ def component_settings_lookups(*, defer: bool) -> list[str | models.Prefetch]:
             )
         lookups.append(
             models.Prefetch(
-                "project__workspace", queryset=Workspace.objects.defer_huge()
+                "project__workspace",
+                queryset=Workspace.objects.defer_huge().with_display_names(),
             )
         )
     else:
@@ -1374,8 +1376,14 @@ class Component(  # ruff: ignore[too-many-public-methods]
             and previous_project is not None
             and (previous_project != self.project_id or source_changed)
         ):
+            repository = self.repository
+            if previous_project != self.project_id:
+                # The pending journal describes the persisted checkout.
+                repository = Component.objects.get(pk=self.pk).build_repository(
+                    lock_override=repository.lock
+                )
             with (
-                self.repository.lock,
+                repository.lock,
                 source_project_gate(
                     [previous_project, self.project_id],
                     using=self._state.db or "default",
@@ -1393,6 +1401,14 @@ class Component(  # ruff: ignore[too-many-public-methods]
     def _save(self, *args, **kwargs) -> None:
         with ExitStack() as stack:
             self._save_component(stack, *args, **kwargs)
+
+    def prepare_component_storage_move(self, old: Component, stack: ExitStack) -> None:
+        self.prepare_storage_move(old, stack, (old,))
+        # Recovery or form validation may have reconciled the revision
+        # through a different instance while this instance was being edited.
+        self.local_revision = Component.objects.values_list(
+            "local_revision", flat=True
+        ).get(pk=self.pk)
 
     @contextmanager
     def _atomic_path_change(
@@ -1470,6 +1486,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         old_full_slug = None
         old_source_project_id = None
         old_workspace_id = None
+        old = self
         path_changed = False
         moved_paths: list[tuple[str, str]] = []
 
@@ -1559,6 +1576,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 and should_track_field(self, "slug", update_fields)
             )
             if path_changed:
+                self.prepare_component_storage_move(old, stack)
                 using = kwargs.get("using") or router.db_for_write(
                     type(self), instance=self
                 )
@@ -1640,6 +1658,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     "pk", flat=True
                 ).get(pk=self.pk)
             super().save(*args, **kwargs)
+            self.clear_changed_repository_backlog(old, update_fields)
             if project_changed:
                 history = Change.objects.using(using).filter(component=self)
                 history.exclude(project_id=self.project_id).update(
@@ -1943,6 +1962,21 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 return {*update_fields, "pull_request_url"}
         return update_fields
 
+    def clear_changed_repository_backlog(
+        self, old: Component, update_fields: Collection[str] | None
+    ) -> None:
+        if old is self:
+            return
+        previous = RepositoryChanges.push_configuration(old)
+        if any(
+            (update_fields is None or field in update_fields)
+            and value != previous[field]
+            for field, value in RepositoryChanges.push_configuration(self).items()
+        ):
+            self.clear_prefetched_alerts()
+            self.__dict__.pop("all_alerts", None)
+            RepositoryChanges.clear(self)
+
     def disable_inheritance_for_changed_settings(
         self, old: Component, update_fields: Collection[str] | None
     ) -> set[str] | None:
@@ -2098,6 +2132,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 error.original_url,
                 error.canonical_url,
             )
+            RepositoryChanges.clear(self)
         return True
 
     def apply_repository_redirect(
@@ -3428,6 +3463,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
         if self.id and not validate:
             self.delete_alert("UpdateFailure")
+            RepositoryChanges.clear_if_pushed(self)
             if remote_revision and previous_revision != remote_revision:
                 with transaction.atomic():
                     Component.objects.get_for_update(pk=self.pk)
@@ -3632,7 +3668,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 raise
 
         if not self.repo_needs_push():
-            self.delete_alert("RepositoryChanges")
+            RepositoryChanges.clear_if_pushed(self)
 
         self.progress_step(100)
         self.translations_count = None
@@ -3825,7 +3861,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     "PushFailure", **self.get_repository_alert_details(error)
                 )
                 return False
-            self.delete_alert("RepositoryChanges")
+            RepositoryChanges.clear_if_pushed(self)
             self.delete_alert("PushFailure")
             if pull_request_url:
                 try:
@@ -3972,6 +4008,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 request=request, user=user
             ):
                 return None
+
+            RepositoryChanges.clear(self)
 
             if not keep_changes:
                 self.trigger_post_update(
@@ -5076,12 +5114,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 )
             except RepositoryError as error:
                 # Report error
-                report_error(
-                    f"Failed {method}",
-                    project=self.project,
-                    skip_error_reporting=not settings.DEBUG
-                    or isinstance(error, RepositoryTemplateError),
-                )
+                if not error.reported:
+                    report_error(
+                        f"Failed {method}",
+                        project=self.project,
+                        skip_error_reporting=not settings.DEBUG
+                        or isinstance(error, RepositoryTemplateError),
+                    )
 
                 self.record_failed_branch_update(
                     action_failed, error, previous_head, user

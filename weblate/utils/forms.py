@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
     from weblate.auth.models import User
     from weblate.trans.models import Project
+    from weblate.workspaces.models import Workspace
 
 
 @dataclass(frozen=True)
@@ -511,6 +512,11 @@ class CachedQueryIterator(ModelChoiceIterator):
 
     def __bool__(self) -> bool:
         return self.field.empty_label is not None or bool(self.queryset)
+
+
+class WorkspaceChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj: Workspace) -> str:
+        return obj.display_name
 
 
 class CachedModelChoiceField(forms.ModelChoiceField):

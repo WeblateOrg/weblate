@@ -618,6 +618,13 @@ In that mode:
 * Keep using the other filename templates with any named groups from the match
   expression.
 
+Guided detection can group source files across directories when they use the
+same translation filename pattern. Reusable presets also match new source files
+that follow the same directory and filename pattern. Review the preview to
+confirm that the selected format applies to all matched files. Presets that
+list detected source paths only cover those paths. Run guided detection again
+from the add-on setup to include newly added paths.
+
 Worked example: ``news_<lang>.md``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

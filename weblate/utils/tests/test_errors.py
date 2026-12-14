@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from asyncio import run
 from base64 import b64encode
 from typing import TYPE_CHECKING, cast
@@ -19,6 +20,7 @@ from django.test import SimpleTestCase, override_settings
 from sentry_sdk import Client
 from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.httpx2 import Httpx2Integration
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.transport import Transport
 from sentry_sdk.utils import match_regex_list
 
@@ -869,7 +871,11 @@ class SentryTraceSamplingTest(SimpleTestCase):
 
 class SentryScrubberTest(SimpleTestCase):
     def create_client(
-        self, events: list[Event], spans: list[bytes] | None = None
+        self,
+        events: list[Event],
+        spans: list[bytes] | None = None,
+        *,
+        logging_breadcrumbs: bool = False,
     ) -> Client:
         class CollectingTransport(Transport):
             def capture_envelope(self, envelope: Envelope) -> None:
@@ -887,6 +893,14 @@ class SentryScrubberTest(SimpleTestCase):
         ):
             errors.init_sentry()
         options = mocked_sdk.init.call_args.kwargs
+        integrations = [
+            Httpx2Integration(),
+            *(
+                item
+                for item in options["integrations"]
+                if logging_breadcrumbs and isinstance(item, LoggingIntegration)
+            ),
+        ]
         client = Client(
             dsn="https://public@example.com/1",
             data_collection=options["data_collection"],
@@ -894,12 +908,31 @@ class SentryScrubberTest(SimpleTestCase):
             before_send_span=options["before_send_span"],
             default_integrations=False,
             auto_enabling_integrations=False,
-            integrations=[Httpx2Integration()],
+            integrations=integrations,
             transport=CollectingTransport,
             traces_sample_rate=1,
         )
         self.addCleanup(client.close)
         return client
+
+    def test_local_diagnostics_do_not_become_sentry_breadcrumbs(self) -> None:
+        events: list[Event] = []
+        client = self.create_client(events, logging_breadcrumbs=True)
+        sentry_sdk = errors.get_sentry_sdk()
+        with sentry_sdk.isolation_scope() as scope:
+            scope.set_client(client)
+            scope.clear_breadcrumbs()
+            with self.assertLogs(
+                errors.LOCAL_DIAGNOSTICS_LOGGER, level="WARNING"
+            ) as logs:
+                errors.log_local_diagnostics("private checkout %s", "/private/checkout")
+            logging.getLogger("test.sentry_breadcrumb").warning("public diagnostic")
+            sentry_sdk.capture_message("later event")
+        self.assertIn("/private/checkout", logs.output[0])
+        self.assertEqual(len(events), 1)
+        breadcrumbs = json.dumps(events[0].get("breadcrumbs"))
+        self.assertNotIn("/private/checkout", breadcrumbs)
+        self.assertIn("public diagnostic", breadcrumbs)
 
     def test_git_auth_environment_is_scrubbed_from_captured_exceptions(self) -> None:
         events: list[Event] = []

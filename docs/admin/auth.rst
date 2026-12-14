@@ -818,13 +818,14 @@ E-mail and password authentication can be turned off by removing
 ``weblate.accounts.auth.WeblateUserBackend`` there, it is needed for core
 Weblate functionality.
 
-Disabling e-mail authentication will disable all e-mail related functionality –
-user invitation or password reset feature.
+Disabling e-mail authentication disables standard e-mail registration and
+password reset. :ref:`Invitations to new superusers <invite-user>` can explicitly
+enable local password setup using the invitation link.
 
 .. tip::
 
-   You can still use password authentication for the admin interface, for users you
-   manually create there. Just navigate to ``/admin/login/``.
+   Superusers with a local password can sign in to the administration interface
+   at ``/admin/login/``.
 
 For example, to allow sign-in only through SUSEID, configure
 :ref:`opensuse-auth` and use the following backends:
