@@ -28,6 +28,7 @@ from django.utils.translation import get_language
 
 from weblate.auth.models import User
 from weblate.oidc.urls import urlpatterns as oidc_patterns
+from weblate.trans.models import Project
 from weblate.urls import real_patterns
 from weblate.utils.bot_protection import (
     FEATURE_TIPS,
@@ -855,6 +856,10 @@ class ProofTest(SimpleTestCase):
                 "/engage/test/",
                 "/sitemap.xml",
                 "/sitemap-project.xml",
+                "/sitemap-translation.xml?p=2",
+                "/static/styles/main.css",
+                "/js/i18n/",
+                "/css/custom.css?hash",
             ):
                 for method in ("GET", "HEAD"):
                     request = self.factory.generic(method, route)
@@ -862,8 +867,12 @@ class ProofTest(SimpleTestCase):
             for route in (
                 "/search/",
                 "/translate/project/component/en/",
+                "/zen/project/component/en/",
                 "/projects-other/",
                 "/sitemap.xml/extra",
+                "/sitemap-unknown.xml?p=2",
+                "/sitemap-project.xml/extra.xml?p=2",
+                "/sitemap-project.xml?other=2",
             ):
                 self.assertEqual(middleware.classify(self.request(route)), "challenge")
             request = self.factory.post("/projects/")
@@ -894,12 +903,60 @@ class ProofTest(SimpleTestCase):
                     "allow",
                 )
                 self.assertEqual(
+                    middleware.classify(self.request("/hosted/sitemap-engage.xml?p=2")),
+                    "allow",
+                )
+                self.assertEqual(
                     middleware.classify(self.request("/hosted/search/")), "challenge"
                 )
                 self.assertEqual(
                     middleware.classify(self.request("/hosted-other/projects/")),
                     "challenge",
                 )
+
+    def test_engage_exemption(self) -> None:
+        for prefix in ("", "/hosted"):
+            with override_settings(URL_PREFIX=prefix):
+                middleware = self.middleware()
+                with patch.object(middleware.crawlers, "verified", return_value=False):
+                    for method in ("GET", "HEAD"):
+                        request = self.factory.generic(
+                            method, f"{prefix}/engage/project/?lang=cs"
+                        )
+                        self.assertEqual(
+                            self.middleware_response(middleware, request).status_code,
+                            200,
+                        )
+                    for method, route in (
+                        ("POST", "/engage/project/"),
+                        ("GET", "/engage-other/project/"),
+                    ):
+                        request = self.factory.generic(method, prefix + route)
+                        self.assertEqual(
+                            self.middleware_response(middleware, request).status_code,
+                            403,
+                        )
+
+    @override_settings(
+        BOT_PROTECTION_UNWANTED_AGENTS=["UnwantedBot"],
+        BOT_PROTECTION_UNWANTED_ACTION="deny",
+    )
+    def test_engage_exemption_preserves_unwanted_agent_denial(self) -> None:
+        middleware = self.middleware()
+        for method in ("GET", "HEAD"):
+            with self.subTest(method=method):
+                request = self.factory.generic(
+                    method,
+                    "/engage/project/",
+                    HTTP_ACCEPT="text/html",
+                    HTTP_USER_AGENT="UnwantedBot",
+                )
+                response = self.middleware_response(middleware, request)
+                self.assertEqual(response.status_code, 403)
+                if method == "GET":
+                    self.assertEqual(
+                        json.loads(response.content)["error"], "bot_denied"
+                    )
 
     def test_legacy_widgets(self) -> None:
         for deployment_prefix in ("", "/hosted"):
@@ -1255,6 +1312,25 @@ urlpatterns = [path("", lambda _request: HttpResponse("allowed"))]
     ],
 )
 class SessionProofTest(TestCase):
+    @override_settings(ROOT_URLCONF="weblate.urls", REQUIRE_LOGIN=False)
+    def test_engage_exemption_preserves_project_access(self) -> None:
+        project = Project.objects.create(
+            name="Engage proof test",
+            slug="engage-proof-test",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        url = reverse("engage", kwargs={"path": project.get_url_path()})
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+        shared_project = Project.objects.create(
+            name="Shared Engage proof test",
+            slug="shared-engage-proof-test",
+            access_control=Project.ACCESS_PRIVATE,
+            public_sharing=True,
+        )
+        shared_url = reverse("engage", kwargs={"path": shared_project.get_url_path()})
+        self.assertContains(self.client.get(shared_url), shared_project.name)
+
     def test_login_logout_and_expiration(self) -> None:
         user = User.objects.create_user(
             username="pow-session-user", password="testpass"

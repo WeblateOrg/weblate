@@ -10,17 +10,22 @@ from typing import TYPE_CHECKING
 
 import regex
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext
+
+from weblate.utils.regex_worker import TEMPLATE_LIMIT
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 REGEX_TIMEOUT = 0.3
 MAX_BUILTIN_FLAG_PATTERN_LENGTH = 1024
+DEFAULT_LANGUAGE_REGEX = r"^[^.]+$"
+_DEFAULT_LANGUAGE_PATTERN = regex.compile(DEFAULT_LANGUAGE_REGEX)
 type RegexMatch = re.Match[str] | regex.Match
 
 
 class RegexCompileLimitError(regex.error, ValueError):
-    """The isolated worker rejected pattern compilation."""
+    """Pattern compilation failed validation or exceeded its limits."""
 
 
 @lru_cache(maxsize=512)
@@ -88,8 +93,23 @@ def builtin_regex_match(
 
 
 @lru_cache(maxsize=512)
+def compile_generated_regex(pattern: str, flags: int = 0) -> regex.Pattern:
+    """Compile an expression built from escaped literals and fixed regex syntax."""
+    if len(pattern) > TEMPLATE_LIMIT:
+        message = gettext(
+            "Regular expression processing failed or exceeded its resource limit."
+        )
+        detail = gettext("Pattern and replacement must not exceed 4096 characters.")
+        msg = f"{message} {detail}"
+        raise RegexCompileLimitError(msg)
+    return regex.compile(pattern, flags)
+
+
+@lru_cache(maxsize=512)
 def compile_regex(pattern: str, flags: int = 0) -> regex.Pattern:
-    """Compile a pattern after bounded work in an isolated process."""
+    """Compile a configurable pattern with isolated preflight."""
+    if flags == 0 and pattern == DEFAULT_LANGUAGE_REGEX:
+        return _DEFAULT_LANGUAGE_PATTERN
     _check_compile(pattern, flags)
     return regex.compile(pattern, flags)
 

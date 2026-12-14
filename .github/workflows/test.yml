@@ -50,7 +50,7 @@ jobs:
       PYTHONUNBUFFERED: 1
     services:
       database:
-        image: postgres:19.0-alpine@sha256:7e1430883aa83a8fa34fd30158f48fab1076276171a436fdb9743bb1c09ea889
+        image: postgres:19.0-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: weblate
@@ -62,7 +62,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       cache:
-        image: valkey/valkey:9.2.1-alpine@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
+        image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
         ports:
         - 6379:6379
         options: >-
@@ -88,7 +88,7 @@ jobs:
       with:
         enable-cache: false
         cache-local-path: ${{ runner.temp }}/weblate-uv-cache
-        version: 0.13.13
+        version: 0.13.15
     - name: Install apt dependencies
       uses: $/.github/actions/apt-install
       with:

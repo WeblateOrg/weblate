@@ -2133,9 +2133,13 @@ You can enable authentication using Linux vendors authentication services by
 setting following variables to any value.
 
 .. envvar:: WEBLATE_SOCIAL_AUTH_FEDORA
-.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE
 .. envvar:: WEBLATE_SOCIAL_AUTH_OPENINFRA
 .. envvar:: WEBLATE_SOCIAL_AUTH_UBUNTU
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE
+
+   Enables legacy openSUSE OpenID 2.0 authentication. For SUSEID, see
+   :ref:`docker-opensuse-auth`.
 
 Slack
 ~~~~~
@@ -2241,6 +2245,34 @@ Fedora OpenID Connect
    .. seealso::
 
       :doc:`psa:backends/fedora`
+
+.. _docker-opensuse-auth:
+
+openSUSE OpenID Connect
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 2026.12.2
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_KEY
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT
+
+   Set the client ID to enable SUSEID sign-in. The client secret and the
+   application's HTTPS discovery endpoint base are required. Follow
+   :ref:`opensuse-auth` for callback registration and account linking.
+
+   .. code-block:: yaml
+
+      environment:
+        WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_KEY: your-client-id
+        WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET_FILE: /run/secrets/suseid-client-secret
+        WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT: https://id.suse.com/application/o/your-application-slug
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_TITLE
+
+   Optional sign-in label. Defaults to :guilabel:`openSUSE`. Set this to a
+   distinct label such as :guilabel:`SUSEID` if you also enable legacy openSUSE
+   authentication.
 
 .. _docker-saml:
 

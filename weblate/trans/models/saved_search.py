@@ -15,6 +15,9 @@ if TYPE_CHECKING:
     from typing import Self
 
 
+MAX_SAVED_SEARCHES = 50
+
+
 class SavedSearchQuerySet(models.QuerySet["SavedSearch", "SavedSearch"]):
     def order(self) -> Self:
         return self.order_by("name")

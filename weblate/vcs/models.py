@@ -33,9 +33,28 @@ from .defaults import (
     DEFAULT_VCS_PRIVATE_ALLOWLIST,
     DEFAULT_VCS_RESTRICT_PRIVATE,
 )
+from .worktree import Phase
 
 if TYPE_CHECKING:
     from django_stubs_ext import StrOrPromise
+
+
+class GitWorktreeUpdate(models.Model):
+    """Recovery state for a branch update, keyed by its repository lock."""
+
+    lock_name = models.CharField(max_length=100, primary_key=True)
+    operation_id = models.UUIDField()
+    path_fingerprint = models.CharField(max_length=64)
+    branch = models.TextField()
+    original_revision = models.CharField(max_length=64)
+    result_revision = models.CharField(max_length=64, blank=True)
+    legacy_checkout = models.BooleanField(default=False)
+    phase = models.CharField(
+        max_length=10, choices=[(phase.value, phase.name.title()) for phase in Phase]
+    )
+
+    def __str__(self) -> str:
+        return str(self.operation_id)
 
 
 class InstallationProvider(models.TextChoices):

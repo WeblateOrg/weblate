@@ -336,6 +336,8 @@
                       {{ object.language }}
                     {% elif name_source == "project" %}
                       {{ object.project }}
+                    {% elif show_workspace_details %}
+                      {{ object.display_name }}
                     {% else %}
                       {{ object }}
                     {% endif %}

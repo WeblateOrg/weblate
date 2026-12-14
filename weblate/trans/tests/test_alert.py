@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 from django.apps import apps
 from django.conf import settings
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import connection
 from django.http import QueryDict
@@ -42,7 +43,9 @@ from weblate.trans.alerts.files import DuplicateString
 from weblate.trans.alerts.registry import update_alerts
 from weblate.trans.alerts.vcs import (
     REPOSITORY_DIVERGENCE_ALERTS,
+    MergeFailure,
     PushFailure,
+    RepositoryChanges,
     RepositoryErrorAlert,
     UpdateFailure,
 )
@@ -80,6 +83,7 @@ if TYPE_CHECKING:
     from unittest.mock import Mock
 
     from weblate.auth.models import User
+    from weblate.vcs.base import RepositoryConflicts
 
 
 class WebsiteAlertSettingTest(ViewTestCase):
@@ -1076,22 +1080,26 @@ class AlertTest(ReusableViewTestCase):
             self.user,
         )
 
-    def test_repository_diagnostics_refresh_counts_and_preserve_dismissal(self) -> None:
+    @patch("weblate.trans.alerts.vcs.now")
+    def test_repository_backlog_ages_across_rebases(self, clock: Mock) -> None:
         self.make_manager()
         self.user.clear_permissions_cache()
         component = self.component
-        component.add_alert("RepositoryChanges")
-        outgoing = component.alert_set.get(name="RepositoryChanges")
-        self.assertIn("has many changes", outgoing.render(self.user))
-        self.assertTrue(outgoing.dismiss(self.user))
+        linked = self.create_link_existing()
+        cache_key = RepositoryChanges.cache_key(component)
+        self.addCleanup(cache.delete, cache_key)
+        started = timezone.now()
+        clock.return_value = started
 
         with (
             patch.object(
                 component.repository, "count_missing", return_value=1
             ) as missing_count,
             patch.object(
-                component.repository, "count_outgoing", return_value=2
-            ) as outgoing_count,
+                component.repository,
+                "get_push_revisions",
+                return_value=[str(index) for index in range(140)],
+            ) as pending,
             patch.object(
                 component.repository,
                 "get_tracked_outgoing_revisions",
@@ -1100,28 +1108,151 @@ class AlertTest(ReusableViewTestCase):
         ):
             update_repository_alerts(component, threshold=0)
             missing_count.assert_called_once_with()
-            outgoing_count.assert_called_once_with()
+            pending.assert_called_once_with(component.push_branch)
             incoming = component.alert_set.get(name="RepositoryOutdated")
             self.assertIn("missing 1 commit from", incoming.render(self.user))
-            outgoing.refresh_from_db()
-            self.assertTrue(outgoing.is_dismissed)
-            self.assertIn("4 outgoing commits", outgoing.render(self.user))
+            self.assertFalse(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
 
-            outgoing_count.return_value = 3
-            tracked_outgoing.return_value.append("fifth")
+            pending.return_value = ["rebased"]
+            clock.return_value = started + timedelta(days=3, seconds=-1)
             update_repository_alerts(component, threshold=1)
             self.assertFalse(
                 component.alert_set.filter(name="RepositoryOutdated").exists()
             )
-            outgoing.refresh_from_db()
-            self.assertTrue(outgoing.is_dismissed)
-            self.assertIn("5 outgoing commits", outgoing.render(self.user))
-
-            update_repository_alerts(component, threshold=3)
             self.assertFalse(
                 component.alert_set.filter(name="RepositoryChanges").exists()
             )
-            self.assertEqual(tracked_outgoing.call_count, 2)
+            tracked_outgoing.assert_not_called()
+
+            clock.return_value += timedelta(seconds=1)
+            update_repository_alerts(component, threshold=1)
+            outgoing = component.alert_set.get(name="RepositoryChanges")
+            self.assertIn("at least three days", outgoing.render(self.user))
+            self.assertIn("4 outgoing commits", outgoing.render(self.user))
+            self.assertTrue(linked.alert_set.filter(name="RepositoryChanges").exists())
+            self.assertTrue(outgoing.dismiss(self.user))
+
+            component.local_revision = "new-head"
+            tracked_outgoing.return_value.append("fifth")
+            cache.delete(cache_key)
+            clock.return_value += timedelta(days=1)
+            update_repository_alerts(component, threshold=1)
+            outgoing.refresh_from_db()
+            self.assertTrue(outgoing.is_dismissed)
+            self.assertIn("5 outgoing commits", outgoing.render(self.user))
+            self.assertIsNotNone(cache.get(cache_key))
+
+    @patch("weblate.trans.alerts.vcs.now")
+    def test_repository_backlog_restarts_after_cache_loss_or_drain(
+        self, clock: Mock
+    ) -> None:
+        component = self.component
+        linked = self.create_link_existing()
+        cache_key = RepositoryChanges.cache_key(component)
+        self.addCleanup(cache.delete, cache_key)
+        clock.return_value = timezone.now()
+        component.add_alert("RepositoryChanges", commit_count=140)
+
+        with (
+            patch.object(
+                component.repository, "get_push_revisions", return_value=["a"]
+            ) as pending,
+            patch.object(component.repository, "push", return_value=None),
+        ):
+            update_repository_alerts(component, threshold=25)
+            self.assertFalse(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+            cache.delete(cache_key)
+            clock.return_value += timedelta(days=3)
+            update_repository_alerts(component, threshold=25)
+            self.assertFalse(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+
+            pending.side_effect = RepositoryError(1, "Status check failed")
+            with self.assertRaises(RepositoryError):
+                update_repository_alerts(component, threshold=25)
+            pending.side_effect = None
+
+            clock.return_value += timedelta(days=3)
+            update_repository_alerts(component, threshold=25)
+            self.assertTrue(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+
+            # A push that leaves work queued keeps the current diagnostic.
+            self.assertTrue(component.push_repo(None, self.user))
+            self.assertTrue(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+            pending.return_value = []
+            self.assertTrue(component.push_repo(None, self.user))
+            self.assertIsNone(cache.get(cache_key))
+            self.assertFalse(linked.alert_set.filter(name="RepositoryChanges").exists())
+
+            pending.return_value = ["b"]
+            update_repository_alerts(component, threshold=25)
+            self.assertFalse(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+
+    @patch("weblate.trans.alerts.vcs.now")
+    def test_repository_backlog_clears_after_destination_change(
+        self, clock: Mock
+    ) -> None:
+        component = self.component
+        cache_key = RepositoryChanges.cache_key(component)
+        self.addCleanup(cache.delete, cache_key)
+        clock.return_value = timezone.now()
+
+        with patch.object(
+            component.repository, "get_push_revisions", return_value=["a"]
+        ):
+            update_repository_alerts(component, threshold=25)
+            clock.return_value += timedelta(days=3)
+            update_repository_alerts(component, threshold=25)
+        self.assertTrue(component.alert_set.filter(name="RepositoryChanges").exists())
+
+        with acting_user_context(self.user):
+            component.push_branch = "translations"
+            component.save(update_fields=["push_branch"])
+        self.assertIsNone(cache.get(cache_key))
+        self.assertFalse(component.alert_set.filter(name="RepositoryChanges").exists())
+
+    @patch("weblate.trans.alerts.vcs.now")
+    def test_repository_backlog_ignores_commits_on_push_branch(
+        self, clock: Mock
+    ) -> None:
+        component = self.component
+        cache_key = RepositoryChanges.cache_key(component)
+        self.addCleanup(cache.delete, cache_key)
+        clock.return_value = timezone.now()
+        with acting_user_context(self.user):
+            component.push_branch = "translations"
+            component.save(update_fields=["push_branch"])
+        repository = component.repository
+        with repository.lock:
+            repository.execute(
+                ["commit", "--allow-empty", "-m", "New translation commit"],
+                remote_op="none",
+            )
+        self.assertTrue(repository.needs_push(component.push_branch))
+        update_repository_alerts(component, threshold=25)
+        self.assertIsNotNone(cache.get(cache_key))
+
+        with repository.lock:
+            repository.execute(
+                ["update-ref", "refs/remotes/origin/translations", "HEAD"],
+                remote_op="none",
+            )
+        self.assertEqual(len(repository.get_tracked_outgoing_revisions()), 1)
+        clock.return_value += timedelta(days=3)
+        update_repository_alerts(component, threshold=25)
+        self.assertIsNone(cache.get(cache_key))
+        self.assertFalse(component.alert_set.filter(name="RepositoryChanges").exists())
 
     def test_repository_divergence_alerts_clear_on_switch_to_local(self) -> None:
         component = self.component
@@ -2948,6 +3079,76 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
                     self.assertEqual(
                         "/projects/test/linked/#repository" in rendered, allowed
                     )
+
+    def test_merge_failure_renders_legacy_conflict_summary(self) -> None:
+        component = SimpleNamespace(get_export_url="")
+        user = cast("User", SimpleNamespace(has_perm=lambda *_args: False))
+        paths = [
+            "<conflict>.json",
+            *(f"conflict-{index:02}.json" for index in range(21)),
+        ]
+        for count in (0, 20, 21, 22):
+            with self.subTest(count=count):
+                error = "\n".join(
+                    (
+                        "Automatic merge failed.",
+                        "Changes to be committed:",
+                        "modified: staged.json",
+                        "Unmerged paths:",
+                        '(use "git add <file>..." to mark resolution)',
+                        *(f"both modified: {path}" for path in reversed(paths[:count])),
+                        "Untracked files:",
+                        "untracked.json",
+                    )
+                )
+                instance = cast(
+                    "Alert",
+                    SimpleNamespace(component=component, details={}, timestamp=None),
+                )
+                alert = MergeFailure(instance, error)
+                rendered = alert.render(user)
+                summary, details = rendered.split('<details class="mb-3">', 1)
+                self.assertIn("<summary>Repository details</summary>", details)
+                self.assertIn("modified: staged.json", details)
+                self.assertIn("untracked.json", details)
+                self.assertNotIn("staged.json", summary)
+                self.assertNotIn("untracked.json", summary)
+                self.assertEqual("Conflicting files" in summary, bool(count))
+                self.assertEqual(summary.count("<li>"), min(count, 20))
+                if count:
+                    self.assertIn("&lt;conflict&gt;.json", summary)
+                    self.assertNotIn("<conflict>.json", summary)
+                if count > 20:
+                    self.assertNotIn(paths[20], summary)
+                    label = (
+                        "1 more conflicting file"
+                        if count == 21
+                        else "2 more conflicting files"
+                    )
+                    self.assertIn(label, summary)
+                else:
+                    self.assertNotIn("more conflicting file", summary)
+
+    def test_merge_failure_prefers_captured_conflicts(self) -> None:
+        component = SimpleNamespace(get_export_url="")
+        user = cast("User", SimpleNamespace(has_perm=lambda *_args: False))
+        error = "Unmerged paths:\nboth modified: from-status.json"
+        instance = cast(
+            "Alert", SimpleNamespace(component=component, details={}, timestamp=None)
+        )
+        for paths in ([], ["from-index.json"]):
+            with self.subTest(paths=paths):
+                conflicts: RepositoryConflicts = {"paths": paths, "total": len(paths)}
+                alert = MergeFailure(instance, error, conflicts=conflicts)
+                summary = alert.render(user).split("<details", 1)[0]
+                self.assertNotIn("from-status.json", summary)
+                self.assertEqual("from-index.json" in summary, bool(paths))
+                self.assertEqual(
+                    MergeFailure.get_dismissal_fingerprint(
+                        component, {"error": error, "conflicts": conflicts}
+                    ),
+                    MergeFailure.get_dismissal_fingerprint(component, {"error": error}),
+                )
 
     def test_checkout_recovery_guidance_requires_git_backend(self) -> None:
         error = RepositoryInternalError(

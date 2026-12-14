@@ -5,7 +5,7 @@
 {% block breadcrumbs %}
   {% if workspace %}
     <li class="breadcrumb-item">
-      <a href="{{ workspace.get_absolute_url }}">{{ workspace }}</a>
+      <a href="{{ workspace.get_absolute_url }}">{{ workspace.get_display_name }}</a>
     </li>
     <li class="breadcrumb-item">
       <a href="{% url 'memory' workspace=workspace.pk %}">{% translate "Translation memory" %}</a>
@@ -45,7 +45,7 @@
       <tr>
         <th>
           {% if workspace %}
-            {% blocktranslate %}Number of entries for {{ workspace }}{% endblocktranslate %}
+            {% blocktranslate with workspace_name=workspace.get_display_name %}Number of entries for {{ workspace_name }}{% endblocktranslate %}
           {% elif project %}
             {% blocktranslate %}Number of entries for {{ project }}{% endblocktranslate %}
           {% elif from_file %}

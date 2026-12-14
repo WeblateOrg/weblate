@@ -618,6 +618,13 @@ In that mode:
 * Keep using the other filename templates with any named groups from the match
   expression.
 
+Guided detection can group source files across directories when they use the
+same translation filename pattern. Reusable presets also match new source files
+that follow the same directory and filename pattern. Review the preview to
+confirm that the selected format applies to all matched files. Presets that
+list detected source paths only cover those paths. Run guided detection again
+from the add-on setup to include newly added paths.
+
 Worked example: ``news_<lang>.md``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1971,6 +1978,8 @@ repository root. They must be relative paths, stay inside the repository, and
 point to existing files. Blank lines and lines starting with ``#`` are ignored.
 If a :file:`POTFILES.skip` file exists next to the manifest, its entries are
 excluded from extraction.
+Each manifest, including :file:`POTFILES.skip`, must be at most 1 MiB, and each
+non-comment entry must be at most 4096 bytes in UTF-8.
 
 Automatic repository refresh runs are skipped unless the changed files match
 the configured source patterns, match files listed in the manifest, change a

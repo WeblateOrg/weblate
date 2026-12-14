@@ -296,6 +296,9 @@ users at once by pasting whitespace-separated e-mail addresses. All
 invitations created in one bulk action use the selected team, and site-wide
 bulk invites also apply the selected superuser flag.
 
+Use :wladmin:`inviteuser` to send a site-wide invitation from the command line,
+including an invitation for the first superuser on a new deployment.
+
 .. _site-wide-user-management:
 
 Opening the :guilabel:`Users` page requires recent identity verification, including

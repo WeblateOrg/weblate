@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING
 
 from django.conf import settings
@@ -15,26 +14,33 @@ from django.template.loader import get_template
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
 
+from weblate.sitemaps import SITEMAPS
 from weblate.utils.site import get_site_url
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
 
-# A trailing $ marks an exact path; * matches a variable part of a path.
+# A trailing $ marks an exact URL. Other rules match a URL prefix.
 CRAWL_RULES = (
     "/engage/",
     "/projects/",
     "/languages/",
     "/widget/",
     "/exports/",
+    "/static/",
+    "/js/i18n/$",
+    "/css/custom.css$",
+    "/css/custom.css?",
     "/$",
     "/sitemap.xml$",
-    "/sitemap-*.xml$",
+    *(
+        f"/sitemap-{section}.xml{suffix}"
+        for section in SITEMAPS
+        for suffix in ("$", "?p=")
+    ),
 )
-CRAWL_PATTERNS = tuple(
-    re.compile(re.escape(rule).replace(r"\*", ".*").replace(r"\$", r"\Z"))
-    for rule in CRAWL_RULES
-)
+CRAWL_EXACT = frozenset(rule[:-1] for rule in CRAWL_RULES if rule.endswith("$"))
+CRAWL_PREFIXES = tuple(rule for rule in CRAWL_RULES if not rule.endswith("$"))
 
 
 def deployment_prefix() -> str:
@@ -42,9 +48,9 @@ def deployment_prefix() -> str:
     return "/" + value if value else ""
 
 
-def crawl_allowed(path: str) -> bool:
-    """Match a deployment-relative path, without its query string."""
-    return any(pattern.match(path) for pattern in CRAWL_PATTERNS)
+def crawl_allowed(target: str) -> bool:
+    """Match a deployment-relative path and its query string."""
+    return target in CRAWL_EXACT or target.startswith(CRAWL_PREFIXES)
 
 
 @cache_control(max_age=86400)

@@ -60,12 +60,14 @@ def revert_rate_limit(scope, request: AuthenticatedHttpRequest) -> None:
     limiter.revert()
 
 
-def check_rate_limit(scope: str, request: AuthenticatedHttpRequest) -> bool:
+def check_rate_limit(
+    scope: str, request: AuthenticatedHttpRequest, *, user: User | None = None
+) -> bool:
     """Check authentication rate limit."""
     if request.user.is_superuser:
         return True
 
-    limiter = RateLimitHttpRequest(scope, request)
+    limiter = RateLimitHttpRequest(scope, request, user=user)
     is_exceeded, _ = limiter.is_limit_exceeded()
 
     if is_exceeded:

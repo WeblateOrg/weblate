@@ -155,7 +155,7 @@ class RateLimitTest(SimpleTestCase):
         request = self.get_request()
 
         limiter = session_ratelimit_post("test")(
-            # ruff: ignore[unused-lambda-argument]
+            # ruff: ignore[unused-lambda-parameter]
             lambda request: "RESPONSE"
         )
 

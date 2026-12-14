@@ -12,7 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Prefetch, prefetch_related_objects
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -31,6 +31,7 @@ from weblate.trans.models import Project
 from weblate.trans.models.project import prefetch_project_flags
 from weblate.utils import messages
 from weblate.utils.data import data_path
+from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.views import get_paginator, show_form_errors
 
 from .defines import REMOVAL_EXTENSION_DAYS, TRIAL_DAYS
@@ -49,7 +50,7 @@ from .models import (
 )
 
 if TYPE_CHECKING:
-    from django.http import HttpResponse
+    from django.http import HttpResponse, HttpResponseBase
 
     from weblate.auth.models import AuthenticatedHttpRequest, User
 
@@ -100,7 +101,9 @@ def merge_workspace_access(billing: Billing, other: Billing) -> None:
 
 
 @login_required
-def download_invoice(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
+def download_invoice(
+    request: AuthenticatedHttpRequest, pk: int
+) -> IncrementalFileResponse:
     """Download invoice PDF."""
     invoice = get_object_or_404(Invoice, pk=pk)
 
@@ -117,10 +120,10 @@ def download_invoice(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse
         msg = f"File {invoice.filename} does not exist!"
         raise Http404(msg)
 
-    return FileResponse(
+    return IncrementalFileResponse(
         open(filename, "rb"),
         as_attachment=True,
-        filename=invoice.filename,
+        filename=invoice.filename or "",
         content_type="application/pdf",
     )
 
@@ -130,7 +133,7 @@ BACKUP_RE = re.compile(r"^[0-9]+/[0-9]+.zip$")
 
 @login_required
 @never_cache
-def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponse:
+def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponseBase:
     if not request.user.is_superuser:
         raise PermissionDenied
     path = request.GET.get("path")
@@ -145,7 +148,7 @@ def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponse:
     if not backup_path.exists():
         msg = "File not found!"
         raise Http404(msg)
-    return FileResponse(
+    return IncrementalFileResponse(
         backup_path.open("rb"),
         as_attachment=True,
         filename=backup_path.name,

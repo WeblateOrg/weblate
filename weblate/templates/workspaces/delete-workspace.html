@@ -1,7 +1,7 @@
 {% load i18n icons %}
 
 <p>
-  {% blocktranslate %}This action cannot be undone. This will permanently delete the {{ object }} workspace and all related workspace data.{% endblocktranslate %}
+  {% blocktranslate %}This action cannot be undone. This will permanently delete the {{ workspace_label }} workspace and all related workspace data.{% endblocktranslate %}
   {% translate "This includes workspace access-control teams, translation memory, and code-hosting connections." %}
 </p>
 
@@ -12,10 +12,10 @@
       <div class="list-group-item-text">
         <button type="button"
                 class="btn btn-link btn-xs float-end"
-                data-clipboard-value="{{ object }}"
+                data-clipboard-value="{{ workspace_label }}"
                 title="{% translate "Copy to clipboard"|force_escape %}">{% icon "copy.svg" %}</button>
 
-        {{ object }}
+        {{ workspace_label }}
       </div>
     </div>
   </div>

@@ -28,7 +28,7 @@ class WeblateCommandLiteral(literal):
         super().__init__(rawsource, text, *children, **attributes)
 
 
-# ruff: ignore[mutable-argument-default]
+# ruff: ignore[mutable-parameter-default]
 def ghsa_link(name, rawtext, text, lineno, inliner, options={}, content=[]):
     fullname = f"GHSA-{text}"
     if not GHSA_RE.fullmatch(fullname):

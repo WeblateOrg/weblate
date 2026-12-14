@@ -97,6 +97,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.models.backup import backup_author_context
 from weblate.trans.models.project import CommitPolicyChoices
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.tasks import (
     cleanup_project_backup_download,
     cleanup_project_backups,
@@ -116,11 +117,13 @@ from weblate.utils.data import data_path
 from weblate.utils.files import remove_tree
 from weblate.utils.hash import calculate_hash, hash_to_checksum
 from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
+from weblate.utils.tests.network import mock_dns
 from weblate.vcs.base import RepositoryCommandError, RepositoryInternalError
 from weblate.vcs.git import GitRepository, SubversionRepository
 from weblate.vcs.github import GitHubInstallation
 from weblate.vcs.mercurial import HgRepository
-from weblate.vcs.worktree import GitUpdateWorktree, Publication
+from weblate.vcs.models import GitWorktreeUpdate
+from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
 if TYPE_CHECKING:
@@ -1676,6 +1679,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         restored_component = restored.component_set.get(slug=self.component.slug)
         self.assertIs(restored_component.push_on_update, False)
 
+    @mock_dns("example.com")
     def test_backup_restore_repoweb_translations(self) -> None:
         repoweb_translations = (
             "https://example.com/{{branch}}/{{filename|parentdir}}#L{{line}}"
@@ -3353,9 +3357,31 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 backup.validate_project_objects()
             self.assertIn(path, error.exception.message_dict)
 
+        backup.data["saved_searches"] = [
+            {**valid, "name": f"Search {index}"} for index in range(MAX_SAVED_SEARCHES)
+        ]
+        backup.validate_data()
+        backup.data["saved_searches"].append({**valid, "name": "Extra"})
+        with (
+            patch("weblate.trans.backups.validate_schema") as validate_schema,
+            self.assertRaises(ValidationError) as error,
+        ):
+            backup.validate_data()
+        validate_schema.assert_not_called()
+        self.assertIn("saved_searches", error.exception.message_dict)
+
         # Backups created before saved searches existed
         del backup.data["saved_searches"]
         backup.validate_project_objects()
+
+    def test_backup_rejects_legacy_saved_search_excess(self) -> None:
+        SavedSearch.objects.bulk_create(
+            SavedSearch(project=self.project, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES + 1)
+        )
+        with self.assertRaises(ValidationError) as error:
+            ProjectBackup().backup_data(self.project)
+        self.assertIn("saved_searches", error.exception.message_dict)
 
     def test_restore_rejects_invalid_autogroup_expression(self) -> None:
         with self.assertRaises(ValidationError):
@@ -6081,14 +6107,50 @@ class GitWorktreeBackupTest(ReusableViewTestCase):
             )
 
     def test_backup_rejects_interrupted_git_publication(self) -> None:
-        repository = self.component.repository
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+
+        def cleanup() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repository.lock.name
+                ).delete()
+
+        self.addCleanup(cleanup)
+        with repository.lock:
+            revision = repository.get_last_revision().strip()
+            worktree.create_journal(repository.get_current_branch(), revision)
+        for phase in (Phase.PUBLISHING, Phase.VERIFIED):
+            with self.subTest(phase=phase):
+                with repository.lock.without_recovery(), repository.lock:
+                    worktree.advance_journal(phase, result=revision)
+                backup = ProjectBackup()
+                with self.assertRaisesRegex(
+                    RepositoryInternalError, "interrupted Git update"
+                ):
+                    backup.backup_project(self.project)
+                self.assertEqual(
+                    GitWorktreeUpdate.objects.get(pk=repository.lock.name).phase,
+                    phase,
+                )
+                self.assertFalse(Path(backup.filename).exists())
+                self.assertFalse(Path(f"{backup.filename}.part").exists())
+
+    def test_backup_rejects_legacy_git_publication(self) -> None:
+        repository = cast("GitRepository", self.component.repository)
         worktree = GitUpdateWorktree(repository)
         with repository.lock:
             worktree.directory.mkdir(parents=True)
-            revision = repository.get_last_revision()
-            worktree.record_publication(
-                Publication(repository.get_current_branch(), revision)
+            worktree.marker.write_text(
+                json.dumps(
+                    {
+                        "branch": repository.get_current_branch(),
+                        "result": repository.get_last_revision().strip(),
+                    }
+                ),
+                encoding="utf-8",
             )
+        self.addCleanup(worktree.marker.unlink, missing_ok=True)
         backup = ProjectBackup()
         with self.assertRaisesRegex(RepositoryInternalError, "interrupted Git update"):
             backup.backup_project(self.project)

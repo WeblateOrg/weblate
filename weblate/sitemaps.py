@@ -21,11 +21,7 @@ if TYPE_CHECKING:
 
 class PagesSitemap(Sitemap):
     def items(self) -> tuple[tuple[str, float, str], ...]:
-        return (
-            ("/", 1.0, "daily"),
-            ("/about/", 0.4, "weekly"),
-            ("/keys/", 0.4, "weekly"),
-        )
+        return (("/", 1.0, "daily"),)
 
     def location(self, item):
         return item[0]

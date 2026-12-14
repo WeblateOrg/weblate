@@ -627,7 +627,7 @@ class BotProtectionMiddleware(MiddlewareMixin):
         """Policy seam for future behavioral signals; never changes authentication."""
         if (
             request.method in {"GET", "HEAD"}
-            and crawl_allowed(request.path_info.removeprefix(prefix()))
+            and crawl_allowed(request.get_full_path_info().removeprefix(prefix()))
             and self.crawlers.verified(request)
         ):
             return "allow"
@@ -681,9 +681,13 @@ class BotProtectionMiddleware(MiddlewareMixin):
                 auth.logout(request)
                 request.__dict__["pow_authenticated_user"] = get_anonymous()
         decision = self.classify(request)
-        if decision == "allow":
-            return None
         denied = decision == "deny"
+        if decision == "allow" or (
+            not denied
+            and request.method in {"GET", "HEAD"}
+            and path.startswith("/engage/")
+        ):
+            return None
         if not denied and request.method == "GET" and accepts_html(request):
             return challenge_page(request)
         if not denied:

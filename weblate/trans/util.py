@@ -198,6 +198,7 @@ def sanitize_backend_error_message(
     repo_urls: Iterable[str | None] = (),
     extra_paths: Iterable[os.PathLike[str] | str | None] = (),
     url_placeholder: str | None = None,
+    normalize_whitespace: bool = True,
 ) -> str:
     """Strip internal transport and filesystem details from backend errors."""
     result = str(text)
@@ -228,6 +229,9 @@ def sanitize_backend_error_message(
 
     for pattern, replacement in BACKEND_HOST_PATTERNS:
         result = pattern.sub(replacement, result)
+
+    if not normalize_whitespace:
+        return result
 
     lines: list[str] = []
     seen_lines: set[str] = set()

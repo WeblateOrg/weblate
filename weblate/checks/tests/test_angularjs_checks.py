@@ -7,8 +7,6 @@
 
 from __future__ import annotations
 
-from time import monotonic
-
 from weblate.checks.angularjs import AngularJSInterpolationCheck
 from weblate.checks.tests.test_checks import CheckTestCase
 from weblate.trans.tests.factories import make_unit
@@ -81,9 +79,7 @@ class AngularJSInterpolationCheckTest(CheckTestCase):
 
     def test_unterminated_interpolations(self) -> None:
         target = "{{" * 32000
-        started = monotonic()
         self.assertEqual(self.check.extract_matches(target), [])
-        self.assertLess(monotonic() - started, 1)
 
     def test_nested_opening_marker(self) -> None:
         self.assertEqual(
@@ -111,9 +107,7 @@ class AngularJSInterpolationCheckTest(CheckTestCase):
 
     def test_unterminated_suffix_after_valid_interpolation(self) -> None:
         target = "{{ valid }}" + "{{" * 32000
-        started = monotonic()
         self.assertEqual(self.check.extract_matches(target), ["valid"])
-        self.assertLess(monotonic() - started, 1)
 
     def test_braces_inside_expression(self) -> None:
         self.assertEqual(

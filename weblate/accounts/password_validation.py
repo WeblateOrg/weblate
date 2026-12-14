@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.conf import settings
-from django.contrib.auth.hashers import check_password
+from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX, check_password
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext, ngettext
 
@@ -15,6 +15,8 @@ from weblate.accounts.models import AuditLog
 
 if TYPE_CHECKING:
     from weblate.auth.models import User
+
+MAX_RECENT_PASSWORD_HASHES = 16
 
 
 class CharsPasswordValidator:
@@ -67,29 +69,27 @@ class MaximalLengthValidator:
 
 
 class PastPasswordsValidator:
-    """Validate whether the password was not used before."""
+    """Reject passwords that match the recent password history."""
 
     def validate(self, password: str, user: User | None = None) -> None:
-        if user is not None:
-            passwords = []
-            if user.has_usable_password():
-                passwords.append(user.password)
+        if user is None:
+            return
 
-            if user.pk:
-                passwords.extend(
-                    log.params["password"]
-                    for log in AuditLog.objects.get_past_passwords(user=user)
-                    if "password" in log.params
-                )
+        passwords = [user.password] if user.has_usable_password() else []
+        if user.pk:
+            passwords.extend(
+                AuditLog.objects.get_past_passwords(user=user)
+                .filter(params__has_key="password")
+                .exclude(params__password__startswith=UNUSABLE_PASSWORD_PREFIX)
+                .order_by("-timestamp", "-pk")
+                .values_list("params__password", flat=True)[:MAX_RECENT_PASSWORD_HASHES]
+            )
 
-            for old in passwords:
-                if check_password(password, old):
-                    raise ValidationError(
-                        gettext("Can not reuse previously used password."),
-                        code="password-past",
-                    )
+        if any(check_password(password, old) for old in passwords):
+            raise ValidationError(
+                gettext("Can not reuse previously used password."),
+                code="password-past",
+            )
 
     def get_help_text(self) -> str:
-        return gettext(
-            "Your password can't match a password you have used in the past."
-        )
+        return gettext("Your password can't match one of your recent passwords.")

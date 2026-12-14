@@ -91,7 +91,7 @@ INLINE_PATHS = {
 
 
 class SearchBudgetMiddleware:
-    """Bound database execution once a request parses a search regex."""
+    """Bound database execution for expensive searches in a request."""
 
     async_capable = False
 
@@ -106,7 +106,7 @@ class SearchBudgetMiddleware:
         self, _request: HttpRequest, exception: Exception
     ) -> HttpResponseBadRequest | None:
         if isinstance(exception, SearchBudgetExceededError):
-            return HttpResponseBadRequest(gettext("Regular expression is too complex."))
+            return HttpResponseBadRequest(exception.get_message())
         return None
 
 

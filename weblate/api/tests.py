@@ -178,6 +178,7 @@ from weblate.trans.models import (
 from weblate.trans.models.alert import Alert
 from weblate.trans.models.component import ComponentQuerySet
 from weblate.trans.models.project import ProjectQuerySet
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.repository import (
     QueuedRepositoryOperation,
     RepositoryOperationConflictError,
@@ -616,7 +617,7 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
         headers=None,
         skip: set[str] | None = None,
         # pylint: disable-next=redefined-builtin
-        format: str = "multipart",  # ruff: ignore[builtin-argument-shadowing]
+        format: str = "multipart",  # ruff: ignore[builtin-parameter-shadowing]
     ):
         if authenticated:
             self.authenticate(superuser)
@@ -7315,7 +7316,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
 
     # pylint: disable-next=redefined-builtin
-    def test_create_with_source_language_string(self, format="json") -> None:  # ruff: ignore[builtin-argument-shadowing]
+    def test_create_with_source_language_string(self, format="json") -> None:  # ruff: ignore[builtin-parameter-shadowing]
         payload = {
             "name": "API project",
             "slug": "api-project",
@@ -7523,6 +7524,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(response.data["branch"], branch)
         component = Component.objects.get(slug="c-1")
         self.assertEqual(component.repo, link_repo)
+
         response = self.do_request(
             "api:project-components",
             self.project_kwargs,
@@ -7564,6 +7566,34 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(response.data["branch"], branch)
         component = Component.objects.get(slug="c-3")
         self.assertEqual(component.repo, repo)
+
+    def test_create_component_autoshare_clears_push_settings(self) -> None:
+        repo = self.component.repo
+        self.component.push = repo
+        self.component.save(update_fields=["push"])
+
+        self.do_request(
+            "api:project-components",
+            self.project_kwargs,
+            method="post",
+            code=201,
+            superuser=True,
+            request={
+                "name": "Autoshared push",
+                "slug": "autoshared-push",
+                "repo": repo,
+                "branch": self.component.branch,
+                "push": repo,
+                "push_branch": "main",
+                "filemask": "po/*.po",
+                "file_format": "po",
+                "new_lang": "none",
+            },
+        )
+
+        component = Component.objects.get(slug="autoshared-push")
+        self.assertEqual(component.repo, self.component.get_repo_link_url())
+        self.assertEqual((component.push, component.push_branch), ("", ""))
 
     def test_project_admin_creation_autoshares_restricted_component(self) -> None:
         repo = self.component.repo
@@ -8203,6 +8233,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         self.assertEqual(response.data["slug"], "new-slug")
 
+    @mock_dns("example.com")
     def test_patch_slug_repository_locked(self) -> None:
         lock_error = WeblateLockTimeoutError(
             "repository locked", lock=self.component.repository.lock.lock_object
@@ -8734,8 +8765,21 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(self.project.workspace_id, target_workspace.pk)
         change = self.project.change_set.get(action=ActionEvents.MOVE_PROJECT)
         self.assertEqual(change.user, self.user)
-        self.assertEqual(change.details["old_workspace_name"], "Current workspace")
-        self.assertEqual(change.details["workspace_name"], "Target workspace")
+        self.assertEqual(
+            change.details["old_workspace_name"], str(current_workspace.pk)
+        )
+        self.assertEqual(change.details["workspace_name"], str(target_workspace.pk))
+        with self.assertNumQueries(0):
+            self.assertEqual(
+                change.get_details_display(trusted=True),
+                f'Project moved from "{current_workspace.pk}" to "{target_workspace.pk}".',
+            )
+            change.details["old_workspace_name"] = "Former workspace label"
+            change.details["workspace_name"] = "Recorded workspace label"
+            self.assertEqual(
+                change.get_details_display(trusted=True),
+                'Project moved from "Former workspace label" to "Recorded workspace label".',
+            )
 
     def prepare_public_plan_move(self) -> tuple[Workspace, Workspace]:
         source = create_test_billing(self.user)
@@ -9593,6 +9637,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
         self.assertIn("Could not parse uploaded ZIP file.", str(response.data))
 
+    @mock_dns("github.com")
     def test_create_component_zipfile_bad_params(self) -> None:
         with open(TEST_ZIP, "rb") as handle:
             self.do_request(
@@ -9646,6 +9691,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 },
             )
 
+    @mock_dns("github.com")
     def test_create_component_overwrite(self) -> None:
         translation = self.component.translation_set.get(language_code="cs")
         trasnslation_filename = translation.get_filename()
@@ -11490,6 +11536,7 @@ class ComponentAPITest(APIBaseTest):
             self.component.contribute_project_tm,
         )
 
+    @mock_dns("example.com")
     def test_patch_component_translation_settings(self) -> None:
         response = self.do_request(
             "api:component-detail",
@@ -11746,6 +11793,29 @@ class ComponentAPITest(APIBaseTest):
         self.assertTrue(detail["push_on_commit"])
         self.assertFalse(detail["push_on_update"])
         self.assertTrue(detail["auto_lock_error"])
+
+    def test_existing_link_chain_hides_private_repository_settings(self) -> None:
+        private = self.create_acl()
+        Component.objects.filter(pk=private.pk).update(
+            repo="https://private-chain.example/repository.git",
+            branch="private-chain-branch",
+            git_export="https://private-chain.example/export.git",
+        )
+        linked = self.create_link_existing(
+            name="Chained linked component", slug="chained-linked-component"
+        )
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=private.get_repo_link_url(), linked_component=private
+        )
+        linked.refresh_from_db()
+        linked_kwargs = {"project__slug": self.project.slug, "slug": linked.slug}
+
+        self.assertFalse(get_anonymous().has_perm("meta:vcs.view", linked))
+        detail = self.client.get(reverse("api:component-detail", kwargs=linked_kwargs))
+        self.assertEqual(detail.status_code, 200)
+        for field in ("repo", "branch", "git_export", "linked_component"):
+            self.assertIsNone(detail.data[field], field)
+        self.assertNotIn("private-chain.example", str(detail.data))
 
     def test_get_lock(self) -> None:
         response = self.client.get(
@@ -19699,7 +19769,7 @@ class TranslationAPITest(APIBaseTest):
         self.assertEqual(request.data["count"], 4)
 
     # pylint: disable-next=redefined-builtin
-    def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-argument-shadowing]
+    def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-parameter-shadowing]
         self.configure_mt()
         self.do_request(
             "api:translation-autotranslate",
@@ -24230,7 +24300,10 @@ class ChangeAPITest(APIBaseTest):
     def test_repository_diagnostic_details_are_redacted(self) -> None:
         self.authenticate(superuser=True)
         self.component.add_alert(
-            "RepositoryChanges", commit_count=26, repository_owner_id=self.component.pk
+            "RepositoryChanges",
+            commit_count=26,
+            repository_owner_id=self.component.pk,
+            backlog_fingerprint="internal-fingerprint",
         )
         self.component.add_alert(
             "RepositoryOutdated", commit_count=27, repository_owner_id=self.component.pk
@@ -26086,6 +26159,32 @@ class CategoryAPITest(APIBaseTest):
         category = Category.objects.get(pk=child_response.data["id"])
         self.assertIsNone(category.category_id)
 
+    def test_patch_concurrent_cycle(self) -> None:
+        first = self.api_create_category()
+        second = self.api_create_category(
+            name="Second Category", slug="second-category"
+        )
+        self.do_request(
+            first.data["url"],
+            method="patch",
+            superuser=True,
+            request={"category": second.data["url"]},
+        )
+
+        # The request was validated before the other move was stored
+        with patch.object(Category, "clean"):
+            response = self.do_request(
+                second.data["url"],
+                method="patch",
+                superuser=True,
+                request={"category": first.data["url"]},
+                code=400,
+            )
+
+        self.assertEqual(response.data["errors"][0]["attr"], "category")
+        category = Category.objects.get(pk=second.data["id"])
+        self.assertIsNone(category.category_id)
+
     def test_create_nested(self) -> None:
         self.api_create_category()
         self.api_create_category(
@@ -26551,6 +26650,23 @@ class SavedSearchAPITest(APIBaseTest):
         )
         self.assertEqual(response.data["errors"][0]["attr"], "query")
         self.assertFalse(project.savedsearch_set.exists())
+
+    def test_create_limit(self) -> None:
+        project = self.component.project
+        SavedSearch.objects.bulk_create(
+            SavedSearch(project=project, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES)
+        )
+        response = self.do_request(
+            "api:project-saved-searches",
+            kwargs={"slug": project.slug},
+            method="post",
+            superuser=True,
+            request={"name": "Extra", "query": "has:comment"},
+            code=400,
+        )
+        self.assertEqual(response.data["errors"][0]["attr"], "name")
+        self.assertEqual(project.savedsearch_set.count(), MAX_SAVED_SEARCHES)
 
     def test_delete(self) -> None:
         project = self.component.project

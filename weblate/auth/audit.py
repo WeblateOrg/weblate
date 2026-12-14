@@ -48,14 +48,13 @@ def team_state(team: Group) -> dict[str, Any] | None:
         return None
     current = (
         Group.objects.using(router.db_for_write(Group, instance=team))
-        .select_related("defining_project", "defining_workspace")
+        .select_related("defining_project")
         .filter(pk=team.pk)
         .first()
     )
     if current is None:
         return None
     project = current.defining_project
-    workspace = current.defining_workspace
     components: list[dict[str, Any]] = [
         dict(value)
         for value in current.components.order_by("pk").values(
@@ -69,7 +68,7 @@ def team_state(team: Group) -> dict[str, Any] | None:
         dict(value)
         for value in current.componentlists.order_by("pk").values("id", "slug")
     ]
-    if project is not None or workspace is not None:
+    if project is not None or current.defining_workspace_id is not None:
         # Historical stale assignments must not reveal another tenant's names.
         components = [
             value
@@ -90,7 +89,7 @@ def team_state(team: Group) -> dict[str, Any] | None:
         "name": current.name,
         "project_id": current.defining_project_id,
         "project_slug": project.slug if project is not None else "",
-        "workspace_name": str(workspace) if workspace is not None else "",
+        "workspace_name": str(current.defining_workspace_id or ""),
         "workspace_id": str(current.defining_workspace_id)
         if current.defining_workspace_id
         else None,
@@ -121,12 +120,11 @@ def record_team_event(
     """Write only to the permission-restricted log, preserving deleted scopes."""
     if state is None:
         project = team.defining_project
-        workspace = team.defining_workspace
         scope: dict[str, Any] = {
             "name": team.name,
             "project_id": team.defining_project_id,
             "project_slug": project.slug if project is not None else "",
-            "workspace_name": str(workspace) if workspace is not None else "",
+            "workspace_name": str(team.defining_workspace_id or ""),
             "workspace_id": team.defining_workspace_id,
         }
     else:
@@ -137,7 +135,7 @@ def record_team_event(
         scope="project"
         if scope["project_id"]
         else ("workspace" if scope["workspace_id"] else "site"),
-        scope_label=scope["project_slug"] or scope["workspace_name"],
+        scope_label=scope["project_slug"] or str(scope["workspace_id"] or ""),
         project_id=scope["project_id"],
         workspace_id=scope["workspace_id"],
         actor=actor,

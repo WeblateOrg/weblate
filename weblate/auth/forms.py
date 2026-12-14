@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from crispy_forms.helper import FormHelper
 from django import forms
@@ -239,6 +239,7 @@ class BaseInviteForm:
 
 class InviteUserForm(BaseInviteForm, forms.ModelForm):
     support_limit_languages = True
+    user_selected = forms.CharField(required=False, widget=forms.HiddenInput)
 
     class Meta:
         model = Invitation
@@ -254,6 +255,12 @@ class InviteUserForm(BaseInviteForm, forms.ModelForm):
     ) -> None:
         super().__init__(data=data, files=files, **kwargs)
         self.setup_group_field(project)
+        if "user" in self.fields:
+            cast("UserField", self.fields["user"]).allow_email = (
+                self.data.get("user_selected") != "1"
+            )
+        else:
+            self.fields.pop("user_selected", None)
         for field in ("user", "email"):
             if field in self.fields:
                 self.fields[field].required = True

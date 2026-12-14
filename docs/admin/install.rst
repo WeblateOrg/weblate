@@ -1576,12 +1576,16 @@ Configuration for uWSGI (:file:`weblate/examples/weblate.uwsgi.ini` in the sourc
 
 Set ``py-executable`` to the absolute path of :file:`bin/python` inside the
 environment configured by ``virtualenv``. Weblate uses Python's
-``sys.executable`` to launch helper processes, including the SSH connection
-proxy used for Git repositories. uWSGI can otherwise set this value to its own
-executable, causing repository operations to fail with an error such as
-``/usr/bin/uwsgi-core: invalid option -- 'I'``. Setting ``virtualenv`` alone does
-not ensure that ``sys.executable`` points to Python. Restart uWSGI after updating
-the configuration.
+``sys.executable`` to launch helper processes, including the regular expression
+worker and the SSH connection proxy used for Git repositories. With only
+``virtualenv`` configured, uWSGI can still set ``sys.executable`` to its own
+executable. The helpers can then fail with an error such as
+``/usr/bin/uwsgi-core: invalid option -- 'I'``. Restart uWSGI after updating the
+configuration.
+
+Open the :ref:`manage-performance` to check for warning ``weblate.W055`` in the
+running web process. Running :command:`weblate check --deploy` from a shell
+checks the command-line process's interpreter.
 
 .. seealso::
 

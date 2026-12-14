@@ -9,7 +9,8 @@ from __future__ import annotations
 import os
 import pathlib
 import sys
-from typing import TYPE_CHECKING
+from io import BytesIO
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
@@ -18,6 +19,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 
 from weblate.auth.models import User
+from weblate.formats.ttkit import PoFormat
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import (
@@ -28,8 +30,17 @@ from weblate.trans.models import (
     Unit,
 )
 from weblate.trans.tasks import component_after_save, perform_update
-from weblate.trans.tests.test_views import ReusableViewTestCase, ViewTestCase
-from weblate.trans.tests.utils import REPOWEB_URL, TEST_VCS_ALLOW_SCHEMES
+from weblate.trans.tests.github import TEST_URL, github_fixture_repositories
+from weblate.trans.tests.test_views import (
+    ComponentTestCase,
+    ReusableViewTestCase,
+    ViewTestCase,
+)
+from weblate.trans.tests.utils import (
+    REPOWEB_URL,
+    TEST_VCS_ALLOW_SCHEMES,
+    create_another_user,
+)
 from weblate.utils.change_origin import (
     acting_user_context,
     change_origin_context,
@@ -42,11 +53,11 @@ from weblate.utils.state import (
     STATE_FUZZY,
     STATE_TRANSLATED,
 )
+from weblate.utils.tests import http_mock
+from weblate.utils.tests.network import mock_dns
 from weblate.vcs.base import RepositoryError
+from weblate.vcs.git import GitRepository
 from weblate.vcs.models import VCS_REGISTRY
-
-if TYPE_CHECKING:
-    from weblate.trans.tests.test_views import ComponentTestCase
 
 EXTRA_PO = """
 #: accounts/models.py:319 trans/views/basic.py:104 weblate/html/index.html:21
@@ -1110,6 +1121,204 @@ class MultiRepoTest(ReusableViewTestCase):
             )
         )
         self.assertEqual(response.status_code, 200)
+
+
+@override_settings(
+    GITHUB_CREDENTIALS={"api.github.com": {"username": "test", "token": "token"}}
+)
+class GitHubPullRequestSyncTest(ComponentTestCase):
+    def create_component(self) -> Component:
+        self.enterContext(github_fixture_repositories())
+        self.enterContext(mock_dns("api.github.com"))
+        with self.fixture_actor_context():
+            return Component.objects.create(
+                name="Test",
+                slug="test",
+                project=self.create_project(),
+                vcs="github",
+                repo=TEST_URL,
+                push=TEST_URL,
+                branch="main",
+                push_branch="weblate-translations",
+                filemask="po/*.po",
+                file_format="po",
+                merge_style="merge",
+                push_on_commit=False,
+            )
+
+    def publish_translation_pull_request(self, target: str) -> str:
+        component = self.component
+        self.project.commit_policy = CommitPolicyChoices.APPROVED_ONLY
+        self.project.translation_review = True
+        self.project.save()
+
+        pull_request_api = "https://api.github.com/repos/WeblateOrg/test/pulls"
+        pull_request_url = "https://github.com/WeblateOrg/test/pull/1"
+        http_mock.register(
+            "POST",
+            pull_request_api,
+            match=[
+                http_mock.json_params_matcher(
+                    {"head": component.push_branch, "base": component.branch},
+                    strict_match=False,
+                )
+            ],
+            json={"url": f"{pull_request_api}/1", "html_url": pull_request_url},
+            status_code=201,
+        )
+
+        unit = self.change_unit(target, state=STATE_APPROVED)
+        self.assertTrue(component.do_push(self.get_request()))
+        http_mock.assert_call_count(pull_request_api, 1)
+        component.refresh_from_db()
+        self.assertEqual(component.pull_request_url, pull_request_url)
+        self.assertFalse(unit.pending_changes.exists())
+        return component.repository.get_last_revision()
+
+    @http_mock.activate
+    def test_pending_gettext_edit_survives_pull_request_merge_and_rescan(self) -> None:
+        component = self.component
+        request = self.get_request()
+        published_target = "Nazdar světe!\n"
+        pull_request_head = self.publish_translation_pull_request(published_target)
+
+        pending_target = "Ahoj světe!\n"
+        unit = self.change_unit(pending_target)
+        pending = unit.pending_changes.get()
+        self.assertEqual(pending.target, pending_target)
+        self.assertEqual(unit.details["disk_state"]["target"], published_target)
+
+        with TemporaryDirectory() as upstream_path:
+            upstream = GitRepository.clone(TEST_URL, upstream_path, component.branch)
+            with upstream.lock:
+                # Advance main independently in the same PO file so sync must reparse it.
+                filename = self.get_translation().filename
+                with pathlib.Path(upstream_path, filename).open(
+                    "a", encoding="utf-8"
+                ) as handle:
+                    handle.write(EXTRA_PO)
+                self.assertTrue(
+                    upstream.commit("Add a gettext entry", files=[filename])
+                )
+                upstream_head = upstream.get_last_revision()
+                upstream.execute(
+                    ["fetch", "origin", component.push_branch], remote_op="pull"
+                )
+                upstream.execute(
+                    ["merge", "--no-ff", "--no-edit", "FETCH_HEAD"], remote_op="none"
+                )
+                merge_head, *parents = upstream.execute(
+                    ["rev-list", "--parents", "-1", "HEAD"], remote_op="none"
+                ).split()
+                self.assertEqual(parents, [upstream_head, pull_request_head])
+                upstream.push(component.branch)
+
+        self.assertTrue(component.do_update(request))
+        self.assertEqual(component.repository.get_last_revision(), merge_head)
+        self.assertEqual(self.get_unit("Languages").target, "Jazyky")
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, pending_target)
+
+        self.assertTrue(component.do_file_scan(request))
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, pending_target)
+        self.assertEqual(unit.state, STATE_TRANSLATED)
+        self.assertEqual(unit.details["disk_state"]["target"], published_target)
+        self.assertEqual(unit.pending_changes.get(pk=pending.pk).target, pending_target)
+
+    @http_mock.activate
+    def test_gettext_edit_is_recoverable_after_conflicting_pull_request_merge(
+        self,
+    ) -> None:
+        component = self.component
+        published_target = "Nazdar světe!\n"
+        pull_request_head = self.publish_translation_pull_request(published_target)
+        pending_target = "Ahoj světe!\n"
+        unit = self.change_unit(pending_target)
+        self.assertEqual(unit.pending_changes.get().target, pending_target)
+        self.assertEqual(unit.details["disk_state"]["target"], published_target)
+        self.assertEqual(component.repository.get_last_revision(), pull_request_head)
+
+        filename = unit.translation.filename
+        maintainer_target = "Zdravím svět!\n"
+        with TemporaryDirectory() as upstream_path:
+            upstream = GitRepository.clone(TEST_URL, upstream_path, component.branch)
+            with upstream.lock:
+                store = PoFormat(str(pathlib.Path(upstream_path, filename)))
+                po_unit, _ = store.find_unit(unit.context, unit.source)
+                po_unit.set_target(maintainer_target)
+                store.save()
+                self.assertTrue(
+                    upstream.commit(
+                        "Translate the same gettext entry", files=[filename]
+                    )
+                )
+                upstream_head = upstream.get_last_revision()
+                upstream.execute(
+                    ["fetch", "origin", component.push_branch], remote_op="pull"
+                )
+                published_po = upstream.execute(
+                    ["show", f"FETCH_HEAD:{filename}"], remote_op="none"
+                )
+                published_store = PoFormat(BytesIO(published_po.encode("utf-8")))
+                published_unit, _ = published_store.find_unit(unit.context, unit.source)
+                self.assertEqual(published_unit.target, published_target)
+                with self.assertRaises(RepositoryError):
+                    upstream.execute(
+                        ["merge", "--no-ff", "--no-edit", "FETCH_HEAD"],
+                        remote_op="none",
+                    )
+                self.assertEqual(
+                    upstream.execute(
+                        ["diff", "--name-only", "--diff-filter=U"], remote_op="none"
+                    ).splitlines(),
+                    [filename],
+                )
+                upstream.execute(
+                    ["checkout", "--ours", "--", filename], remote_op="none"
+                )
+                upstream.execute(["add", "--", filename], remote_op="none")
+                upstream.execute(["commit", "--no-edit"], remote_op="none")
+                merge_head, *parents = upstream.execute(
+                    ["rev-list", "--parents", "-1", "HEAD"], remote_op="none"
+                ).split()
+                self.assertEqual(parents, [upstream_head, pull_request_head])
+                upstream.push(component.branch)
+
+        maintainer = create_another_user()
+        self.project.add_user(maintainer, "Administration")
+        request = self.get_request(maintainer)
+        self.assertTrue(component.do_update(request))
+        self.assertEqual(component.repository.get_last_revision(), merge_head)
+        self.assertTrue(component.do_file_scan(request))
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, maintainer_target)
+        self.assertFalse(unit.pending_changes.exists())
+        update = unit.change_set.get(
+            action=ActionEvents.STRING_REPO_UPDATE, target=maintainer_target
+        )
+        self.assertEqual(update.old, pending_target)
+        self.assertEqual(update.get_revert_state(), STATE_TRANSLATED)
+
+        self.client.force_login(maintainer)
+        response = self.client.post(
+            unit.translation.get_translate_url(),
+            {"checksum": unit.checksum, "revert": update.pk},
+        )
+        self.assertEqual(response.status_code, 302)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, pending_target)
+        self.assertEqual(unit.state, STATE_TRANSLATED)
+        pending = unit.pending_changes.get()
+        self.assertEqual(pending.target, pending_target)
+        revert = unit.change_set.get(action=ActionEvents.REVERT, target=pending_target)
+        self.assertEqual(revert.user, maintainer)
+
+        self.assertTrue(component.do_file_scan(request))
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, pending_target)
+        self.assertEqual(unit.state, STATE_TRANSLATED)
+        self.assertEqual(unit.pending_changes.get(pk=pending.pk).target, pending_target)
 
 
 class FileScanTest(ViewTestCase):

@@ -99,6 +99,7 @@ from weblate.trans.models import (
     Unit,
     WorkflowSetting,
 )
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.specialchars import RTL_CHARS_DATA, get_special_chars
 from weblate.trans.util import (
     check_upload_method_permissions,
@@ -111,6 +112,7 @@ from weblate.trans.validators import (
     validate_changed_text_length,
     validate_check_flags,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     PROJECT_MOVE_WORKSPACE_SELECT_LIMIT,
@@ -136,6 +138,7 @@ from weblate.utils.forms import (
     SortedSelectMultiple,
     UserField,
     WeblateDateInput,
+    WorkspaceChoiceField,
 )
 from weblate.utils.hash import checksum_to_hash, hash_to_checksum
 from weblate.utils.html import (
@@ -2039,6 +2042,7 @@ class UserContributionCleanupForm(UserManageForm):
 
 
 class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
+    user_selected = forms.CharField(required=False, widget=forms.HiddenInput)
     make_admin = forms.BooleanField(
         required=False,
         initial=False,
@@ -2050,6 +2054,16 @@ class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
     def __init__(self, *args, team: Group | None = None, **kwargs) -> None:
         self.team = team
         super().__init__(*args, **kwargs)
+        # The typed add form accepts a verified e-mail. Inline administration
+        # controls post an existing member's user name, including names with @.
+        user_field = cast("UserField", self.fields["user"])
+        user_field.allow_email = (
+            self.data.get("add_user") != "1" and self.data.get("user_selected") != "1"
+        )
+        if user_field.allow_email:
+            user_field.help_text = gettext_lazy(
+                "Please type in an existing Weblate account name or e-mail address."
+            )
         limit_field = self.fields["limit_languages"]
         if team and team.defining_project_id:
             project = team.defining_project
@@ -2091,9 +2105,8 @@ class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
 class UserBlockForm(UserContributionCleanupForm):
     user = UserField(
         label=gettext_lazy("User to block"),
-        help_text=gettext_lazy(
-            "Please type in an existing Weblate account name or e-mail address."
-        ),
+        allow_email=False,
+        help_text=gettext_lazy("Please type in an existing Weblate account name."),
     )
     expiry = forms.ChoiceField(
         label=gettext_lazy("Block duration"),
@@ -2972,6 +2985,12 @@ class ComponentSettingsForm(
 
     def changes_sensitive_access(self) -> bool:
         return changes_component_sensitive_access(self, self.request.user)
+
+    def clean_variant_regex(self) -> str:
+        value = self.cleaned_data["variant_regex"]
+        if value != self.instance.variant_regex:
+            validate_variant_regex(value)
+        return value
 
     def get_linked_repository_component(self) -> Component | None:
         repo = self.data.get("repo") if self.is_bound else self.instance.repo
@@ -4317,9 +4336,11 @@ class ProjectMoveForm(forms.Form):
                 help_text=help_text,
             )
         else:
-            self.fields["workspace"] = forms.ModelChoiceField(
+            self.fields["workspace"] = WorkspaceChoiceField(
                 label=gettext_lazy("Workspace"),
-                queryset=self.target_workspaces,
+                queryset=(
+                    self.target_workspaces.with_display_names().order_by_display_name()
+                ),
                 required=not self.allow_standalone,
                 empty_label=gettext("No workspace") if self.allow_standalone else None,
             )
@@ -4350,7 +4371,7 @@ class ProjectMoveForm(forms.Form):
 class WorkspaceMixin(forms.Form):
     # This is fake field with is either hidden or configured
     # in the view
-    workspace = forms.ModelChoiceField(
+    workspace = WorkspaceChoiceField(
         label=gettext_lazy("Workspace"),
         queryset=Workspace.objects.none(),
         required=False,
@@ -5230,6 +5251,7 @@ class ChangesForm(forms.Form):
         label=gettext_lazy("Author username"),
         required=False,
         allow_email=False,
+        username_first=True,
         help_text=None,
         widget=forms.TextInput(attrs={"data-contributor-autocomplete": "1"}),
     )
@@ -5237,6 +5259,7 @@ class ChangesForm(forms.Form):
         label=gettext_lazy("Exclude author (username)"),
         required=False,
         allow_email=False,
+        username_first=True,
         help_text=None,
         widget=forms.TextInput(attrs={"data-contributor-autocomplete": "1"}),
     )
@@ -5363,6 +5386,12 @@ class SavedSearchForm(forms.ModelForm):
             if existing.filter(name=name).exclude(pk=self.instance.pk).exists():
                 self.add_error(
                     "name", gettext("A saved search with this name already exists.")
+                )
+            elif self.instance.pk is None and existing.count() >= MAX_SAVED_SEARCHES:
+                self.add_error(
+                    "name",
+                    gettext("You can save at most %d searches in each scope.")
+                    % MAX_SAVED_SEARCHES,
                 )
         return cleaned_data
 
@@ -5523,8 +5552,8 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
 
 
 class ProjectFilterForm(forms.Form):
-    owned = UserField(required=False, allow_email=False)
-    watched = UserField(required=False, allow_email=False)
+    owned = UserField(required=False, allow_email=False, username_first=True)
+    watched = UserField(required=False, allow_email=False, username_first=True)
 
     def __init__(self, user: User, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)

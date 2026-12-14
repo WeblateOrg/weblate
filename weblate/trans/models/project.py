@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import time
 from collections import UserDict
+from contextlib import ExitStack
 from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, overload
 
 from django.conf import settings
@@ -39,7 +40,11 @@ from weblate.trans.inherited_settings import (
     get_inherit_field_name,
     should_disable_inheritance,
 )
-from weblate.trans.mixins import CacheKeyMixin, LockMixin, PathMixin
+from weblate.trans.mixins import (
+    CacheKeyMixin,
+    LockMixin,
+    PathMixin,
+)
 from weblate.trans.models.audit import log_setting_changes, should_track_field
 from weblate.trans.validators import validate_check_flags, validate_enforced_checks
 from weblate.utils.change_origin import (
@@ -715,38 +720,43 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
         ):
             self.validate_machinery_workspace_change()
 
-        try:
-            with transaction.atomic(using=using):
-                # Register first: a later commit callback failing must not undo
-                # a filesystem move after the database has already committed.
-                transaction.on_commit(
-                    capture_change_origin(mark_committed), using=using
-                )
-                old = Project.objects.using(using).get(pk=self.pk) if self.pk else None
-                self._save_project_with_checks(
-                    old, created_paths, moved_paths, *args, **kwargs
-                )
-        except Exception:
-            if committed:
-                raise
+        with ExitStack() as stack:
             try:
-                for path in created_paths:
-                    remove_tree(path, ignore_errors=True)
-                for old_path, new_path in moved_paths:
-                    if not os.path.lexists(old_path) and os.path.exists(new_path):
-                        os.rename(new_path, old_path)
-            finally:
-                # Database rollback does not restore attributes or paths.
-                (
-                    self.old_access_control,
-                    self.old_translation_review,
-                    self.old_source_review,
-                    self.billing_original_workspace_id,
-                ) = save_trackers
-                self.pk, self._state.adding, self._state.db = original_state
-                self.renamed_teams.clear()
-                self.invalidate_path_cache()
-            raise
+                with transaction.atomic(using=using):
+                    # Register first so a later callback failure cannot undo
+                    # a filesystem move after the database has committed.
+                    transaction.on_commit(
+                        capture_change_origin(mark_committed), using=using
+                    )
+                    old = (
+                        Project.objects.using(using).get(pk=self.pk)
+                        if self.pk
+                        else None
+                    )
+                    self._save_project_with_checks(
+                        old, stack, created_paths, moved_paths, *args, **kwargs
+                    )
+            except Exception:
+                if committed:
+                    raise
+                try:
+                    for path in created_paths:
+                        remove_tree(path, ignore_errors=True)
+                    for old_path, new_path in moved_paths:
+                        if not os.path.lexists(old_path) and os.path.exists(new_path):
+                            os.rename(new_path, old_path)
+                finally:
+                    # Database rollback does not restore attributes or paths.
+                    (
+                        self.old_access_control,
+                        self.old_translation_review,
+                        self.old_source_review,
+                        self.billing_original_workspace_id,
+                    ) = save_trackers
+                    self.pk, self._state.adding, self._state.db = original_state
+                    self.renamed_teams.clear()
+                    self.invalidate_path_cache()
+                raise
 
     def validate_machinery_workspace_change(self) -> None:
         """Validate suggestion installations for this project's proposed workspace."""
@@ -777,12 +787,21 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
     def _save_project_with_checks(
         self,
         old: Project | None,
+        stack: ExitStack,
         created_paths: list[str],
         moved_paths: list[tuple[str, str]],
         *args,
         **kwargs,
     ) -> None:
         update_fields = kwargs.get("update_fields")
+        if (
+            old is not None
+            and old.slug != self.slug
+            and should_track_field(self, "slug", update_fields)
+        ):
+            self.prepare_storage_move(
+                old, stack, old.component_set.with_repo().order_by("pk")
+            )
         boundary_changed = old is not None and any(
             (
                 update_fields is None
@@ -1192,12 +1211,6 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
             should_track_field(self, "workspace", update_fields)
             and old.workspace_id != self.workspace_id
         ):
-            old_workspace_name = ""
-            if old.workspace is not None:
-                old_workspace_name = str(old.workspace)
-            workspace_name = ""
-            if self.workspace is not None:
-                workspace_name = str(self.workspace)
             self.change_set.create(
                 action=ActionEvents.MOVE_PROJECT,
                 old=str(old.workspace_id or ""),
@@ -1208,9 +1221,9 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
                     "old_workspace": (
                         str(old.workspace_id) if old.workspace_id else None
                     ),
-                    "old_workspace_name": old_workspace_name,
+                    "old_workspace_name": str(old.workspace_id or ""),
                     "workspace": str(self.workspace_id) if self.workspace_id else None,
-                    "workspace_name": workspace_name,
+                    "workspace_name": str(self.workspace_id or ""),
                 },
             )
         log_setting_changes(

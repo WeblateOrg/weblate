@@ -68,7 +68,7 @@ class SecurityUploadHandler(MemoryFileUploadHandler):
     def handle_raw_input(
         self,
         input_data: IO[bytes],
-        META: dict[str, str],  # ruff: ignore[invalid-argument-name]
+        META: dict[str, str],  # ruff: ignore[non-lowercase-parameter-name]
         content_length: int,
         boundary: str,
         encoding: str | None = None,

@@ -16,7 +16,12 @@ from weblate.checks.base import Highlight, TargetCheckParametrized, check_altern
 from weblate.checks.parser import multi_value_flag, single_value_flag
 from weblate.checks.utils import merge_highlight_spans, pair_markup_highlights
 from weblate.utils.errors import report_error
-from weblate.utils.regex import compile_regex, regex_findall, regex_finditer
+from weblate.utils.regex import (
+    compile_generated_regex,
+    compile_regex,
+    regex_findall,
+    regex_finditer,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -70,14 +75,20 @@ class PlaceholderCheck(TargetCheckParametrized):
         return parse_placeholders
 
     def get_value(self, unit: Unit):
+        values = unit.all_flags.get_value_raw(self.enable_string)
         placeholders = (
             regex.escape(param) if isinstance(param, str) else param.pattern
-            for param in unit.all_flags.get_value_raw(self.enable_string)
+            for param in values
         )
         placeholder_regex = "|".join(param for param in placeholders if param)
         if not placeholder_regex:
             return regex.compile(r"(?!)")
-        return compile_regex(
+        compiler = (
+            compile_generated_regex
+            if all(isinstance(param, str) for param in values)
+            else compile_regex
+        )
+        return compiler(
             placeholder_regex,
             regex.IGNORECASE if "case-insensitive" in unit.all_flags else 0,
         )
@@ -185,7 +196,7 @@ class PlaceholderCheck(TargetCheckParametrized):
                 if not param:
                     continue
                 try:
-                    pattern = compile_regex(regex.escape(param), regex_flags)
+                    pattern = compile_generated_regex(regex.escape(param), regex_flags)
                 except ValueError:
                     return
             else:
