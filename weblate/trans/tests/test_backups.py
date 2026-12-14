@@ -55,6 +55,7 @@ from weblate.auth.models import (
 from weblate.checks.models import Check
 from weblate.formats.base import UnitNotFoundError
 from weblate.formats.ttkit import ZeroCLDRPluralMixin
+from weblate.glossary.models import GlossaryTermProposal
 from weblate.lang.data import PLURAL_ZERO_ONE_OTHER
 from weblate.lang.models import Language, Plural
 from weblate.memory.models import Memory, MemoryScope
@@ -6244,6 +6245,10 @@ class BackupCompatibilityTest(ReusableViewTestCase):
                             filename=original["filename"].replace("cs.", "cs_CZ."),
                         )
                         rows.insert(0, duplicate)
+                        for proposal in data.get("glossary_term_proposals", []):
+                            proposal["translation_language"] = duplicate[
+                                "language_code"
+                            ]
                         units = [
                             dict(unit, translation_id=duplicate["id"])
                             for unit in data["units"]
@@ -6268,6 +6273,19 @@ class BackupCompatibilityTest(ReusableViewTestCase):
         return ProjectBackup(output.name)
 
     def test_restore_skips_confirmed_populated_target(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            is_glossary=True, glossary_term_review=True
+        )
+        GlossaryTermProposal.objects.create(
+            component=self.component,
+            target_translation=self.component.translation_set.get(language_code="cs"),
+            source="Proposed term",
+            target="Navržený výraz",
+            id_hash=self.component.source_translation.get_new_unit_id_hash(
+                "Proposed term", ""
+            ),
+            user=self.user,
+        )
         backup = self.populated_duplicate_backup()
         with self.assertRaisesRegex(ValidationError, "SIMPLIFY_LANGUAGES"):
             backup.validate()
@@ -6301,6 +6319,11 @@ class BackupCompatibilityTest(ReusableViewTestCase):
         self.assertIn(skipped["filename"], stderr.getvalue())
         component = Component.objects.get(
             project__slug="duplicate", slug=self.component.slug
+        )
+        proposal = GlossaryTermProposal.objects.get(component=component)
+        self.assertEqual(
+            proposal.target_translation,
+            component.translation_set.get(language_code="cs"),
         )
         self.assertFalse(
             PendingUnitChange.objects.filter(
