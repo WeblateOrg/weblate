@@ -74,7 +74,7 @@
         <td colspan="3" class="loading-icon">
           {% loading_icon "next" %}
           <a href="{% url 'load_zen' path=object.get_url_path %}{% querystring query_params %}"
-             class="hidden"
+             hidden
              id="zen-load"
              data-offset="{{ offset }}"></a>
         </td>

@@ -38,9 +38,50 @@
           <td>
             <a href="{% url 'label_edit' project=object.slug pk=label.pk %}"
                class="btn btn-primary">{% translate "Edit" %}</a>
-            <a href=""
-               class="btn btn-danger link-post"
-               data-href="{% url 'label_delete' project=object.slug pk=label.pk %}">{% translate "Delete" %}</a>
+            <button type="button"
+                    class="btn btn-danger"
+                    data-bs-toggle="modal"
+                    data-bs-target="#delete-label-{{ label.pk }}">{% translate "Delete" %}</button>
+            <form action="{% url 'label_delete' project=object.slug pk=label.pk %}"
+                  method="post"
+                  class="inlineform">
+              {% csrf_token %}
+              <div class="modal fade"
+                   tabindex="-1"
+                   role="dialog"
+                   id="delete-label-{{ label.pk }}"
+                   aria-labelledby="delete-label-{{ label.pk }}-title">
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h4 class="modal-title" id="delete-label-{{ label.pk }}-title">
+                        {% translate "Are you absolutely sure?" %}
+                      </h4>
+                      <button type="button"
+                              class="btn-close"
+                              data-bs-dismiss="modal"
+                              aria-label="{% translate "Close"|force_escape %}"></button>
+                    </div>
+                    <div class="modal-body">
+                      <p>
+                        {% blocktranslate with name=label.name %}This will permanently delete the label “{{ name }}”.{% endblocktranslate %}
+                      </p>
+                      {% if label.string_count %}
+                        <p>
+                          {% blocktranslate count count=label.string_count %}The label will be removed from {{ count }} string.{% plural %}The label will be removed from {{ count }} strings.{% endblocktranslate %}
+                        </p>
+                      {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button"
+                              class="btn btn-outline-secondary"
+                              data-bs-dismiss="modal">{% translate "Cancel" %}</button>
+                      <button type="submit" class="btn btn-danger">{% translate "Delete" %}</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </form>
           </td>
         </tr>
       {% endfor %}

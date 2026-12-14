@@ -13,9 +13,9 @@ from django.contrib.postgres.search import TrigramSimilarity
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import DatabaseError, connection, transaction
-from django.db.models import Count, F, OuterRef, Q, Subquery, TextField, Value
+from django.db.models import F, OuterRef, Q, Subquery, TextField, Value
 from django.db.models.functions import Coalesce, Length, Replace
-from django.http import FileResponse, JsonResponse, QueryDict
+from django.http import JsonResponse, QueryDict
 from django.shortcuts import aget_object_or_404, get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -44,14 +44,15 @@ from weblate.trans.util import redirect_next
 from weblate.utils import messages
 from weblate.utils.db import adjust_similarity_threshold
 from weblate.utils.ratelimit import check_rate_limit
-from weblate.utils.search import parse_query
+from weblate.utils.responses import IncrementalFileResponse
+from weblate.utils.search import parse_query, screenshot_unit_count
 from weblate.utils.validators import PIL_FORMATS
 from weblate.utils.views import PathViewMixin
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from django.http import HttpResponse
+    from django.http import FileResponse, HttpResponse
 
     from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.trans.models import Translation
@@ -227,7 +228,7 @@ class ScreenshotList(PathViewMixin, ListView):  # type: ignore[misc]
                 "translation__component__project",
                 "translation__language",
             )
-            .annotate(strings_count=Count("units", distinct=True))
+            .annotate(strings_count=screenshot_unit_count())
             .order()
         )
         if self.search_form.is_valid():
@@ -359,7 +360,7 @@ class ScreenshotView(ScreenshotBaseView):
         obj = self.get_object()
         with Image.open(obj.image.open(), formats=PIL_FORMATS) as image:
             content_type = Image.MIME[cast("str", image.format)]
-        return FileResponse(
+        return IncrementalFileResponse(
             obj.image.open(),
             as_attachment=False,
             filename=os.path.basename(obj.image.name),

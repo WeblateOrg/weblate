@@ -10,7 +10,11 @@ Git exporter
 
 Provides you read-only access to the underlying Git repository using HTTP(S).
 Git fetch request bodies can use gzip compression; Weblate limits the decoded
-request body to 10 MiB before passing it to Git.
+request body to 10 MiB before passing it to Git. Weblate also limits each fetch
+negotiation to 8,192 packets and 64 shallow-exclusion requests. A Git backend
+that stops producing output for 30 seconds is terminated; large fetches can
+continue as long as the backend keeps producing output. The initial HTTP
+headers must arrive within two minutes.
 
 Installation
 ++++++++++++
@@ -522,7 +526,9 @@ The following operations are subject to rate limiting:
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Screenshot image text suggestions  | ``OCR``                | 6                | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
-| Translating                        | ``TRANSLATE``          | 30               | 60               | 600            |
+| Translating                        | ``TRANSLATE``          | 60               | 60               | 60             |
++------------------------------------+------------------------+------------------+------------------+----------------+
+| Interactive machine translation    | ``MACHINERY``          | 120              | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Adding to glossary                 | ``GLOSSARY``           | 30               | 60               | 600            |
 +------------------------------------+------------------------+------------------+------------------+----------------+
@@ -538,8 +544,9 @@ The following operations are subject to rate limiting:
 | Rendering a Markdown preview       | ``MARKDOWN_PREVIEW``   | 60               | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 
-Within each scope, the rate limiting is based on sessions when user is signed in
-and on IP address if not.
+Within each scope, rate limiting is based on the user account when signed in
+and on IP address if not. The ``LOGIN`` scope is always based on IP address,
+because attempts can target any account.
 
 Strict enforcement across concurrent workers requires a cache backend with
 atomic increment and decrement operations. The standard :ref:`production-cache`

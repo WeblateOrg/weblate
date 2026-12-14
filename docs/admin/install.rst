@@ -247,10 +247,6 @@ Django REST Framework
        - | :pypi:`django-oauth-toolkit`
        - :ref:`oidc-provider`
 
-     * - ``postgres``
-       - | :pypi:`psycopg`
-       - PostgreSQL, see :ref:`database-setup`
-
      * - ``rollbar``
        - | :pypi:`rollbar`
        - :ref:`collecting-errors`
@@ -1580,12 +1576,16 @@ Configuration for uWSGI (:file:`weblate/examples/weblate.uwsgi.ini` in the sourc
 
 Set ``py-executable`` to the absolute path of :file:`bin/python` inside the
 environment configured by ``virtualenv``. Weblate uses Python's
-``sys.executable`` to launch helper processes, including the SSH connection
-proxy used for Git repositories. uWSGI can otherwise set this value to its own
-executable, causing repository operations to fail with an error such as
-``/usr/bin/uwsgi-core: invalid option -- 'I'``. Setting ``virtualenv`` alone does
-not ensure that ``sys.executable`` points to Python. Restart uWSGI after updating
-the configuration.
+``sys.executable`` to launch helper processes, including the regular expression
+worker and the SSH connection proxy used for Git repositories. With only
+``virtualenv`` configured, uWSGI can still set ``sys.executable`` to its own
+executable. The helpers can then fail with an error such as
+``/usr/bin/uwsgi-core: invalid option -- 'I'``. Restart uWSGI after updating the
+configuration.
+
+Open the :ref:`manage-performance` to check for warning ``weblate.W055`` in the
+running web process. Running :command:`weblate check --deploy` from a shell
+checks the command-line process's interpreter.
 
 .. seealso::
 
@@ -1970,14 +1970,29 @@ Sentry can be also used to monitor performance of Weblate by collecting traces
 and profiles for defined percentage of operations. This can be configured using
 :setting:`SENTRY_TRACES_SAMPLE_RATE` and :setting:`SENTRY_PROFILES_SAMPLE_RATE`.
 
-Weblate's default sampler uses one-tenth of :setting:`SENTRY_TRACES_SAMPLE_RATE`
-for widget images and their redirects, avatars, JavaScript localization
-catalogs, flags, and proof-of-work verification. It uses one-quarter of the
-rate for standalone translation statistics parent updates. Other operations
-use the configured rate, and distributed traces inherit the parent's sampling
-decision. Exception reporting uses its own sampling settings. An existing
-``traces_sampler`` in ``SENTRY_EXTRA_ARGS`` takes precedence over Weblate's
-default sampler.
+Distributed traces inherit their parent's sampling decision. For repository
+load, update, and push, component auto-translation, check finalization, and
+language consistency tasks, Weblate records the worker spans in one quarter
+of sampled parent traces. A sampled HTTP request retains its request and
+queue-publish spans even when Weblate skips the worker spans.
+
+For new traces, Weblate's default sampler uses a share of
+:setting:`SENTRY_TRACES_SAMPLE_RATE` depending on the operation:
+
+* 100% for the translation editor, including Zen and machine translation requests from the editor.
+* 25% for repository load, update, and push, component auto-translation,
+  translation check updates and finalization, and language consistency tasks.
+* 5% for suggestion cleanup, language statistics parent updates, server metrics requests, and RSS feeds.
+* 2% for widget images and their redirects, avatars, JavaScript localization
+  catalogs, flags, and proof-of-work verification.
+* 1.25% for translation statistics parent updates.
+* 20% for all other operations.
+
+An existing ``traces_sampler`` in ``SENTRY_EXTRA_ARGS`` takes precedence over
+Weblate's default sampler. Weblate adds span filters for the Celery Beat
+scheduler poll and two Django database housekeeping signals to any
+``ignore_spans`` rules in ``SENTRY_EXTRA_ARGS``. Exception reporting and
+Celery Beat check-ins use their own settings.
 
 Weblate redacts known credential fields, authentication headers, sensitive URL
 query parameters, and tokens in invitation and callback URLs. Redaction covers

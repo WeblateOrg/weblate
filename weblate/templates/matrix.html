@@ -34,7 +34,7 @@
           <td colspan="3" class="loading-icon">
             {% loading_icon "next" %}
             <a href="{% url 'matrix-load' path=object.get_url_path %}?{{ language_codes_url }}"
-               class="hidden"
+               hidden
                id="matrix-load"
                data-offset="0"
                data-last="0"></a>

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import TYPE_CHECKING, cast
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from asgiref.sync import async_to_sync
 from django.conf import settings
@@ -17,6 +17,7 @@ from django.http import HttpResponse
 from django.test import (
     AsyncClient,
     RequestFactory,
+    SimpleTestCase,
     TestCase,
     modify_settings,
     override_settings,
@@ -24,11 +25,12 @@ from django.test import (
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.module_loading import import_string
+from django.utils.translation import override
 from sentry_sdk.integrations.django.middleware import (
     _wrap_middleware,  # ruff: ignore[import-private-name]
 )
 
-from weblate.accounts.middleware import AuthenticationMiddleware
+from weblate.accounts.middleware import AuthenticationMiddleware, get_user
 from weblate.auth.models import User, get_anonymous
 from weblate.legal.models import Agreement
 from weblate.utils.change_origin import acting_user_context, get_acting_user
@@ -37,6 +39,17 @@ if TYPE_CHECKING:
     from django.http import HttpRequest
 
     from weblate.auth.models import AuthenticatedHttpRequest
+
+
+class MiddlewareUserTest(SimpleTestCase):
+    def test_inactive_anonymous_user_is_not_logged_out_again(self) -> None:
+        """Bot protection already logged out the inactive session."""
+        request = cast("AuthenticatedHttpRequest", RequestFactory().get("/"))
+        anonymous = Mock(is_authenticated=False, is_active=False)
+        request.__dict__["pow_authenticated_user"] = anonymous
+        with patch("weblate.accounts.middleware.auth.logout") as logout:
+            self.assertIs(get_user(request), anonymous)
+        logout.assert_not_called()
 
 
 class MiddlewareTest(TestCase):
@@ -88,6 +101,27 @@ class MiddlewareTest(TestCase):
         response = self.client.get("/admin/login/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Sign in")
+
+    @override_settings(
+        AUTHENTICATION_BACKENDS=[
+            "django.contrib.auth.backends.AllowAllUsersModelBackend",
+            "weblate.accounts.auth.WeblateUserBackend",
+        ],
+    )
+    def test_inactive_session_from_permissive_backend(self) -> None:
+        """An inactive account loses its session even if the backend returns it."""
+        user = User.objects.create_user(username="testuser", password="testpass")
+        self.client.force_login(
+            user, backend="django.contrib.auth.backends.AllowAllUsersModelBackend"
+        )
+        self.assertTrue(self.client.get("/healthz/").wsgi_request.user.is_authenticated)
+
+        User.objects.filter(pk=user.pk).update(is_active=False)
+        response = self.client.get("/projects/")
+        request = cast("AuthenticatedHttpRequest", response.wsgi_request)
+        self.assertEqual(request.user, get_anonymous())
+        self.assertFalse(request.user.is_authenticated)
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_no_login_required(self) -> None:
         """Test that views are accessible without authentication when REQUIRE_LOGIN is False."""
@@ -223,6 +257,19 @@ class AuthenticationActorTest(TestCase):
         request.session = self.client.session
         request.weblate_cached_user = user
         return request
+
+    def test_request_language_without_active_translation(self) -> None:
+        user = User.objects.create_user(username="actor", password="testpass")
+        user.profile.language = "cs"
+        request = self.make_request(user)
+
+        with (
+            override("en"),
+            patch("weblate.accounts.middleware.get_language", return_value=None),
+        ):
+            AuthenticationMiddleware(lambda _request: HttpResponse())(request)
+
+        self.assertEqual(request.LANGUAGE_CODE, "cs")
 
     def test_actor_and_exception_cleanup(self) -> None:
         user = User.objects.create_user(username="actor", password="testpass")

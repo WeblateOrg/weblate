@@ -18,15 +18,18 @@
           <p class="help-block">{% translate "Suggested change:" %}</p>
           {% format_unit_target suggestion.unit value=suggestion.target diff=suggestion.unit.target %}
 
-          {% with suggestion_checks=suggestion.get_checks %}
+          {% suggestion_display_checks suggestion as display_checks %}
+          {% with suggestion_checks=display_checks.checks %}
             {% if suggestion_checks %}
               <p class="help-block">{% translate "Failing checks:" context "String state" %}</p>
               {% for check in suggestion_checks %}
-                <span class="badge badge-danger"
-                      title="{{ check.get_plain_description|force_escape }}">{{ check.get_name }}</span>
+                <span class="badge badge-danger" title="{{ check.description|force_escape }}">{{ check.name }}</span>
               {% endfor %}
             {% endif %}
           {% endwith %}
+          {% if display_checks.incomplete %}
+            <p class="help-block">{% translate "Some suggestion checks could not be completed." %}</p>
+          {% endif %}
 
           <span class="float-end text-muted">{{ suggestion.timestamp|naturaltime }}</span>
           <div class="clearfix"></div>

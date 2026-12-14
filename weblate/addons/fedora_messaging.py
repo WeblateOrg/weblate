@@ -339,11 +339,11 @@ class FedoraMessagingAddon(ChangeBaseAddon):
     def can_process(
         cls,
         *,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         component: Component | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         category: Category | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         project: Project | None = None,
     ) -> bool:
         return True

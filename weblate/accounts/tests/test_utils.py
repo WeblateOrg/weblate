@@ -330,3 +330,5 @@ class FormatPrivateMainTestCase(SimpleTestCase):
 
     def test_format_private_email_unicode(self) -> None:
         self.validate_email("zkouška", "zkouska@users.noreply.example.com")
+        self.validate_email("ırmak", "irmak@users.noreply.example.com")
+        self.validate_email("İrmak", "irmak@users.noreply.example.com")

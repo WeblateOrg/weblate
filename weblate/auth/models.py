@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from functools import cache as functools_cache
 from functools import partial
+from time import monotonic
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypedDict, cast
 
 import regex
@@ -23,7 +24,7 @@ from django.contrib.auth.models import Group as DjangoGroup
 from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator as DjangoEmailValidator
 from django.core.validators import MinValueValidator
-from django.db import connections, models, router, transaction
+from django.db import IntegrityError, connections, models, router, transaction
 from django.db.models import Count, Exists, F, OuterRef, Q, UniqueConstraint
 from django.db.models.functions import Upper
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
@@ -69,7 +70,7 @@ from weblate.trans.models import Category, Component, ComponentList, Project
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.email import email_key, email_key_expression
 from weblate.utils.fields import EmailField, UsernameField
-from weblate.utils.regex import regex_match
+from weblate.utils.regex import REGEX_TIMEOUT, compile_regex, regex_match
 from weblate.utils.search import parse_query
 from weblate.utils.tracing import start_span
 from weblate.utils.validators import (
@@ -672,9 +673,9 @@ class Group(models.Model):
         ]
 
     def __str__(self) -> str:
-        if self.defining_project:
+        if self.defining_project_id is not None:
             return pgettext("Per-project access-control team name", self.name)
-        if self.defining_workspace:
+        if self.defining_workspace_id is not None:
             return pgettext("Per-workspace access-control team name", self.name)
         return pgettext("Access-control team name", self.name)
 
@@ -761,11 +762,13 @@ class Group(models.Model):
                 }
             )
 
-    def long_name(self):
+    def long_name(self, *, workspace_label: str | None = None) -> str:
         if self.defining_project:
             return f"{self.defining_project} / {self}"
-        if self.defining_workspace:
-            return f"{self.defining_workspace} / {self}"
+        if workspace_label:
+            return f"{workspace_label} / {self}"
+        if self.defining_workspace is not None:
+            return f"{self.defining_workspace.get_display_name()} / {self}"
         return str(self)
 
 
@@ -1054,13 +1057,33 @@ class UserQuerySet(models.QuerySet["User", "User"]):
         from weblate.accounts.models import AuditLog
 
         if author_email and (fallback is None or not fallback.has_email(author_email)):
-            author, created = User.objects.get_or_create(
-                email=author_email,
-                defaults={
-                    "username": author_email,
-                    "full_name": author_name or author_email,
-                },
-            )
+            try:
+                validate_username(author_email)
+            except ValidationError:
+                # Valid e-mail addresses can contain characters forbidden in URLs.
+                username = f"import-author-{uuid.uuid4().hex}"
+            else:
+                username = (
+                    author_email
+                    if len(author_email) <= USERNAME_LENGTH
+                    else f"import-author-{uuid.uuid4().hex}"
+                )
+            defaults = {
+                "username": username,
+                "full_name": author_name or author_email,
+            }
+            try:
+                author, created = User.objects.get_or_create(
+                    email=author_email, defaults=defaults
+                )
+            except IntegrityError:
+                # Another account may already use this e-mail as its username.
+                if username != author_email:
+                    raise
+                defaults["username"] = f"import-author-{uuid.uuid4().hex}"
+                author, created = User.objects.get_or_create(
+                    email=author_email, defaults=defaults
+                )
             if created:
                 AuditLog.objects.create(author, request, "autocreated")
             if fallback is None and author.is_anonymous:
@@ -2506,7 +2529,19 @@ def sync_create_groups(sender, **kwargs) -> None:
     create_groups(False)
 
 
-def auto_assign_group(user: User) -> None:
+AUTO_GROUP_SCOPE_TIMEOUT = REGEX_TIMEOUT
+AUTO_GROUP_TIMEOUT = 10 * REGEX_TIMEOUT
+
+
+def _auto_group_scope(group: Group) -> tuple[str, int | uuid.UUID] | None:
+    if group.defining_project_id is not None:
+        return ("project", group.defining_project_id)
+    if group.defining_workspace_id is not None:
+        return ("workspace", group.defining_workspace_id)
+    return None
+
+
+def auto_assign_group(user: User) -> None:  # ruff: ignore[complex-structure]
     """Automatic group assignment based on user e-mail address."""
     if user.is_anonymous or user.is_bot:
         return
@@ -2522,14 +2557,57 @@ def auto_assign_group(user: User) -> None:
     if user.email:
         pending = Invitation.objects.filter(Q(user=user) | Q(email__iexact=user.email))
     invited = set(pending.values_list("group_id", flat=True))
+    scope_spent: dict[tuple[str, int | uuid.UUID], float] = defaultdict(float)
+    exhausted_scopes: set[tuple[str, int | uuid.UUID]] = set()
+    overall_spent = 0.0
+    overall_exhausted = False
     for auto in AutoGroup.objects.select_related("group", "group__defining_project"):
         if auto.group_id in assigned:
             continue
-        try:
-            matches = regex_match(auto.match, user.email or "")
+        group = auto.group
+        scope = _auto_group_scope(group)
+        timeout = REGEX_TIMEOUT
+        if scope is not None:
+            timeout = min(
+                timeout,
+                AUTO_GROUP_SCOPE_TIMEOUT - scope_spent[scope],
+                AUTO_GROUP_TIMEOUT - overall_spent,
+            )
+            if timeout <= 0:
+                if overall_spent >= AUTO_GROUP_TIMEOUT:
+                    if not overall_exhausted:
+                        LOGGER.warning(
+                            "Automatic team assignment time budget exhausted"
+                        )
+                        overall_exhausted = True
+                elif scope not in exhausted_scopes:
+                    LOGGER.warning(
+                        "Automatic team assignment time budget exhausted for %s", scope
+                    )
+                    exhausted_scopes.add(scope)
+                continue
+        started = monotonic()
+        match_started: float | None = None
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            compiled = compile_regex(auto.match)
+            if scope is not None:
+                timeout = min(
+                    timeout,
+                    AUTO_GROUP_TIMEOUT - overall_spent - (monotonic() - started),
+                )
+                if timeout <= 0:
+                    continue
+            match_started = monotonic()
+            matches = regex_match(compiled, user.email or "", timeout=timeout)
         except (regex.error, TimeoutError):
             LOGGER.error("Invalid automatic group rule %s", auto.pk)
             continue
+        finally:
+            if scope is not None:
+                elapsed = monotonic() - started
+                overall_spent += elapsed
+                if match_started is not None:
+                    scope_spent[scope] += monotonic() - match_started
         if not matches:
             continue
         if auto.group.defining_project_id or auto.group.defining_workspace_id:
@@ -2841,6 +2919,14 @@ class Invitation(models.Model):
         default=False,
         help_text=gettext_lazy("User has all possible permissions."),
     )
+    allow_local_password = models.BooleanField(
+        gettext_lazy("Allow local password setup"),
+        default=False,
+        help_text=gettext_lazy(
+            "Let a new superuser set a password for the administration sign-in page "
+            "using the invitation link."
+        ),
+    )
     limit_languages = models.ManyToManyField(
         "lang.Language",
         verbose_name=gettext_lazy("Limit languages"),
@@ -2855,12 +2941,29 @@ class Invitation(models.Model):
 
     class Meta:
         required_db_vendor = "postgresql"
+        constraints = [  # ruff: ignore[mutable-class-default]
+            models.CheckConstraint(
+                condition=Q(allow_local_password=False) | Q(is_superuser=True),
+                name="weblate_auth_invitation_password_superuser",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"invitation for {self.user or self.email} to {self.group}"
 
     def get_absolute_url(self) -> str:
         return reverse("invitation", kwargs={"pk": self.uuid})
+
+    @property
+    def permits_local_password_signup(self) -> bool:
+        return bool(
+            self.allow_local_password
+            and self.is_superuser
+            and self.user_id is None
+            and self.email
+            and self.group.defining_project_id is None
+            and self.group.defining_workspace_id is None
+        )
 
     def is_expired(self) -> bool:
         lifetime = settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
@@ -2913,7 +3016,13 @@ class Invitation(models.Model):
         return True
 
     @transaction.atomic
-    def accept(self, request: AuthenticatedHttpRequest | None, user: User) -> None:
+    def accept(
+        self,
+        request: AuthenticatedHttpRequest | None,
+        user: User,
+        *,
+        local_password_signup: bool = False,
+    ) -> None:
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.models import AuditLog
         from weblate.auth.audit import audit_team_changes, lock_team_for_audit  # ruff: ignore[import-outside-top-level]
@@ -2938,6 +3047,23 @@ class Invitation(models.Model):
         if current.is_expired():
             msg = "Invitation expired on accept!"
             raise InvitationExpiredError(msg)
+
+        if current.allow_local_password != local_password_signup or (
+            local_password_signup
+            and (
+                not current.permits_local_password_signup
+                or not current.matches_email(user.email or "")
+            )
+        ):
+            msg = "Invitation cannot be accepted by this signup flow!"
+            raise InvitationUserMismatchError(msg)
+
+        if local_password_signup:
+            from weblate.auth.invitations import address_has_account  # ruff: ignore[import-outside-top-level]
+
+            if address_has_account(current.email, exclude_user=user):
+                msg = "Invitation address already belongs to an account!"
+                raise InvitationUserMismatchError(msg)
 
         # An account removal can commit while this request waits for the team.
         was_active = user.is_active

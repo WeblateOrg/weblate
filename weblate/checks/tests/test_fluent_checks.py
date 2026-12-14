@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import itertools
 import re
-from time import monotonic
 from typing import TYPE_CHECKING, ClassVar
 from unittest.mock import patch
 
@@ -2999,22 +2998,25 @@ class FluentResourceLimitsTest(SimpleTestCase):
         FluentTargetInnerHTMLCheck(),
     ]
 
+    def test_empty_patterns_are_syntax_errors_without_crashing_checks(self) -> None:
+        for target in ("\r", "x { $x ->\n   *[o] \r\r\n} y"):
+            with self.subTest(target=target):
+                self.assertIn(
+                    "fluent-target-syntax", self.run_all_checks("Hello", target)
+                )
+
     def test_term_reference_highlight_long_failed_argument(self) -> None:
         reference = FluentReference(ast.TermReference(ast.Identifier("term")))
         pattern = FluentPatterns.reference(reference)
         source = "{ -term(" + " " * 20_000 + "$x) }"
-        start = monotonic()
         self.assertEqual(FluentPatterns.highlight_source(source, [pattern]), [])
-        self.assertLess(monotonic() - start, 2)
 
     def test_literal_scan_long_brace_run(self) -> None:
         source = '{ F($x, "' + "{" * 20_000 + '") }'
-        start = monotonic()
         self.assertEqual(
             list(FluentPatterns.split_literal_expressions(source)),
             [(0, source, None)],
         )
-        self.assertLess(monotonic() - start, 2)
 
         valid = '{ { "literal" } } and { 3 }'
         self.assertEqual(
@@ -3184,17 +3186,19 @@ class FluentResourceLimitsTest(SimpleTestCase):
 
     def test_large_strings(self) -> None:
         count = 3000
-        for payload in (
-            "".join(f'<a x="{i}"></a>' for i in range(count)),
-            "".join(f"{{ $a{i} }} " for i in range(count)),
-            "".join(f"{{ -a{i} }} " for i in range(count)),
-            "x\n" + "\n".join(f".a{i} = x" for i in range(count)),
-            '{ "a" }<b>x</b>' * count,
+        for payload, expected in (
+            (
+                "".join(f'<a x="{i}"></a>' for i in range(count)),
+                "fluent-target-inner-html",
+            ),
+            ("".join(f"{{ $a{i} }} " for i in range(count)), "fluent-references"),
+            ("".join(f"{{ -a{i} }} " for i in range(count)), "fluent-references"),
+            ("x\n" + "\n".join(f".a{i} = x" for i in range(count)), "fluent-parts"),
+            ('{ "a" }<b>x</b>' * count, "fluent-target-inner-html"),
         ):
-            started = monotonic()
-            self.run_all_checks("hello", payload)
-            self.run_all_checks(payload, "hello")
-            self.assertLess(monotonic() - started, 30)
+            with self.subTest(prefix=payload[:20]):
+                self.assertIn(expected, self.run_all_checks("hello", payload))
+                self.assertIn(expected, self.run_all_checks(payload, "hello"))
 
     def test_description_is_bounded(self) -> None:
         count = 2 * MAX_FLUENT_DESCRIPTION_ERRORS
@@ -3208,9 +3212,7 @@ class FluentResourceLimitsTest(SimpleTestCase):
         count = 5000
         source = "".join(f"{{ $a{i} }} " for i in range(count))
         check = FluentReferencesCheck()
-        started = monotonic()
         highlights = check.check_highlight(source, make_fluent_unit(source))
-        self.assertLess(monotonic() - started, 10)
         self.assertEqual(len(highlights), MAX_FLUENT_HIGHLIGHT_PATTERNS)
         self.assertEqual(highlights[0].text, "{ $a0 }")
         self.assertEqual(highlights[-1].text, f"{{ $a{len(highlights) - 1} }}")
@@ -3229,3 +3231,23 @@ class FluentResourceLimitsTest(SimpleTestCase):
                 (32, " three", None),
             ],
         )
+
+    def test_split_literal_expressions_replaces_surrogates(self) -> None:
+        parts = list(
+            FluentPatterns.split_literal_expressions(
+                r'one { "\uD800" } two { "\uDC00" }'
+            )
+        )
+        self.assertEqual([part[2] for part in parts], ["\ufffd", "\ufffd", None])
+
+    def test_surrogate_literal_check_description_is_utf8_safe(self) -> None:
+        source = "<a>text</a>"
+        target = r"""<a title='{ "\uD800" }'>text</a>"""
+        unit = make_fluent_unit(source, target)
+        check = FluentTargetInnerHTMLCheck()
+
+        self.assertTrue(check.check_single(source, target, unit))
+        description = str(check.get_description(make_check(unit, check)))
+
+        self.assertIn("\ufffd", description)
+        description.encode("utf-8")

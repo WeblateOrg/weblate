@@ -21,7 +21,7 @@
     {% for object in objects %}
       <tr>
         <td>
-          <a href="{{ object.workspace.get_absolute_url }}">{{ object.workspace }}</a>
+          <a href="{{ object.workspace.get_absolute_url }}">{{ object.workspace.display_name }}</a>
         </td>
         <td>{{ object.customer_name }}</td>
         <td>

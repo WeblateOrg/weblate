@@ -11,16 +11,43 @@ import regex
 from django.test import SimpleTestCase
 
 from weblate.utils.regex import (
+    DEFAULT_LANGUAGE_REGEX,
     RegexCompileLimitError,
     _preflight_compile,
     builtin_regex_finditer,
     compile_builtin_regex,
+    compile_generated_regex,
     compile_regex,
     regex_match,
 )
+from weblate.utils.regex_worker import TEMPLATE_LIMIT
+from weblate.utils.validators import validate_re_nonempty
 
 
 class RegexCompilationTest(SimpleTestCase):
+    def test_default_language_filter_needs_no_preflight(self) -> None:
+        compile_regex.cache_clear()
+        with patch("weblate.utils.regex._check_compile") as preflight:
+            validate_re_nonempty(DEFAULT_LANGUAGE_REGEX)
+            self.assertIsNotNone(regex_match(DEFAULT_LANGUAGE_REGEX, "pt_BR"))
+            self.assertIsNone(regex_match(DEFAULT_LANGUAGE_REGEX, "pt.UTF8"))
+            preflight.assert_not_called()
+
+            validate_re_nonempty(r"^test-language-filter$")
+            preflight.assert_called_once_with(r"^test-language-filter$", 0)
+            compile_regex(DEFAULT_LANGUAGE_REGEX, regex.IGNORECASE)
+            preflight.assert_called_with(DEFAULT_LANGUAGE_REGEX, regex.IGNORECASE)
+
+    def test_generated_compiler_preserves_pattern_limit(self) -> None:
+        with patch("weblate.utils.regex._check_compile") as preflight:
+            self.assertEqual(
+                len(compile_generated_regex("z" * TEMPLATE_LIMIT).pattern),
+                TEMPLATE_LIMIT,
+            )
+            with self.assertRaisesMessage(RegexCompileLimitError, "4096 characters"):
+                compile_generated_regex("z" * (TEMPLATE_LIMIT + 1))
+        preflight.assert_not_called()
+
     def test_invalid_pattern_preserves_regex_error_handling(self) -> None:
         with self.assertRaises(regex.error):
             regex_match("[", "user@example.com")

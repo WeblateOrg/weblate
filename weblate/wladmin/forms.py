@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from crispy_forms.helper import FormHelper
+from crispy_forms.layout import Hidden, Layout
 from django import forms
 from django.core.exceptions import ValidationError
 from django.forms.widgets import MultiWidget
@@ -24,6 +25,7 @@ from weblate.lang.forms import LimitLanguagesField, get_language_code_choices
 from weblate.lang.models import Language
 from weblate.utils.validators import DomainOrIPValidator
 from weblate.wladmin.models import BackupService
+from weblate.workspaces.forms import WorkspaceNamingForm
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -94,7 +96,7 @@ class BackupForm(forms.ModelForm):
         fields = ("repository",)
 
 
-class WorkspaceCreateForm(forms.ModelForm):
+class WorkspaceCreateForm(WorkspaceNamingForm):
     class Meta:
         model = Workspace
         fields = ("name",)
@@ -103,6 +105,9 @@ class WorkspaceCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.helper = FormHelper(self)
         self.helper.form_tag = False
+        self.helper.layout = Layout(
+            Hidden("name_managed_present", "1"), "name_managed", "name"
+        )
 
 
 class BackupSelectionForm(forms.Form):

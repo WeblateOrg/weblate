@@ -296,6 +296,19 @@ users at once by pasting whitespace-separated e-mail addresses. All
 invitations created in one bulk action use the selected team, and site-wide
 bulk invites also apply the selected superuser flag.
 
+Use :wladmin:`inviteuser` to send a site-wide invitation from the command line,
+including an invitation for the first superuser on a new deployment.
+
+For an individual invitation to a new superuser, select :guilabel:`Superuser
+status` and :guilabel:`Allow local password setup`. The recipient opens the
+e-mailed invitation link and accepts the invitation. Weblate runs the e-mail
+registration pipeline, including any required terms confirmation, and signs
+the recipient in to set their initial password. They can then sign in at
+``/admin/login/``, even when :ref:`regular password authentication is disabled
+<disable-email-auth>`. The invitation link serves
+as proof of control of the e-mail address and can be used to create the account
+once.
+
 .. _site-wide-user-management:
 
 Opening the :guilabel:`Users` page requires recent identity verification, including
@@ -734,7 +747,8 @@ the following rules:
   when inviting new users to a project team. When a per-member language limit is
   set, the membership grants only permissions that can be evaluated for one of
   those languages. Project-wide, component-wide and global permissions from that
-  team are not granted for that member.
+  team are not granted for that member. The limit stays in place and remains
+  selectable when the project no longer contains that language.
 
   Weblate blocks deleting a language that is the last language of a per-member
   or invitation language limit, because an empty limit applies no additional
@@ -856,6 +870,10 @@ While editing the :guilabel:`Team`, you can specify
 used to automatically assign newly created users to a team based on their
 e-mail addresses. Rules are evaluated only upon account creation, for every
 new user on the instance.
+
+Project and workspace rules share a short matching-time budget for each project
+or workspace and for the whole instance. Rules skipped after a budget is used up
+are logged. Site-wide rules are evaluated independently.
 
 For project and workspace teams, matching rules create invitations. Users
 receive an e-mail identifying automatic team assignment as the source and must

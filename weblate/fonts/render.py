@@ -10,8 +10,7 @@
 
 from __future__ import annotations
 
-import os
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from dataclasses import replace
 from functools import cache, lru_cache
 from hashlib import sha256
@@ -24,8 +23,9 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from unicode_segmentation_rs import graphemes, line_break_units
 
-from weblate.fonts.limits import RenderLimitError
-from weblate.utils.data import data_path
+from weblate.fonts.limits import FontRenderError, RenderLimitError
+from weblate.fonts.matplotlib_config import prepare_matplotlib_environment
+from weblate.fonts.utils import UnsupportedFontError, check_font_hinting
 from weblate.utils.icons import find_static_file
 
 if TYPE_CHECKING:
@@ -37,26 +37,14 @@ if TYPE_CHECKING:
     from matplotlib.transforms import Bbox
 
 
-# Matplotlib reads these variables while importing. Weblate installations often
-# run with a read-only home directory, so keep its generated cache alongside the
-# other application caches and always select a noninteractive backend.
-_matplotlib_cache = data_path("cache") / "matplotlib"
-
-# Matplotlib also attempts this while importing, but doing it explicitly avoids
-# its temporary-directory fallback on fresh installations. Permission and stale
-# path errors remain non-fatal here so Django's system check can report them.
-with suppress(OSError):
-    _matplotlib_cache.mkdir(parents=True, exist_ok=True)
-
-os.environ.setdefault("MPLCONFIGDIR", str(_matplotlib_cache))
-os.environ.setdefault("MPLBACKEND", "Agg")
+prepare_matplotlib_environment()
 
 try:
     _text_helpers: Any = import_module("matplotlib._text_helpers")
 except ImportError:
     _text_helpers = None
 
-from matplotlib import font_manager, patheffects
+from matplotlib import font_manager, patheffects, rcParams
 from matplotlib import (
     image as matplotlib_image,
 )
@@ -86,6 +74,10 @@ from matplotlib.transforms import (
     Bbox,
     IdentityTransform,
 )
+
+# Agg uses this global setting to load glyphs. Uploaded fonts must not run
+# TrueType hinting programs in a web worker.
+rcParams["text.hinting"] = "no_hinting"
 
 RENDER_DPI = 72
 
@@ -226,8 +218,22 @@ def _load_uploaded_font_files(
     with rendering_lock():
         for filename, _mtime, _size in signature:
             try:
+                check_font_hinting(filename)
+            except UnsupportedFontError as error:
+                if filename == font:
+                    raise FontRenderError from error
+                continue
+            except OSError:
+                if filename == font:
+                    raise
+                continue
+            try:
                 entries = tuple(_add_font(Path(filename)))
-            except (OSError, RuntimeError):
+            except RuntimeError as error:
+                if filename == font:
+                    raise FontRenderError from error
+                continue
+            except OSError:
                 if filename == font:
                     raise
                 continue

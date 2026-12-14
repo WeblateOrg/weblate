@@ -115,8 +115,18 @@ class Command(BaseCommand):
         if root == "." and self.source_prefix not in {"", "."}:
             root = os.path.join(".", self.source_prefix)
         if not self.excluded_directories:
-            return super().find_files(root)
+            files = super().find_files(root)
+        else:
+            files = self.find_files_with_exclusions(root)
+        for source in files:
+            # Django sends paths to xgettext as newline-separated --files-from
+            # entries. A newline would turn one repository file into other paths.
+            if "\n" in source.path or "\r" in source.path:
+                msg = f"Unsupported newline in source file path: {source.path!r}"
+                raise CommandError(msg)
+        return files
 
+    def find_files_with_exclusions(self, root: str) -> list[TranslatableFile]:
         source_root = Path(os.path.abspath(root))
         exclusions = [
             Path(os.path.abspath(directory)) for directory in self.excluded_directories

@@ -10,6 +10,10 @@ Weblate can translate various subtitle files:
 * Advanced Substation Alpha subtitles file (``*.ass``)
 * Substation Alpha subtitle file (``*.ssa``)
 
+Line endings in translated text are normalized when saving subtitle files.
+SubRip translations cannot contain timing lines, and empty text lines are
+removed to keep the translation within its cue.
+
 .. seealso::
 
    :doc:`tt:formats/subtitles`

@@ -76,16 +76,34 @@ def check_text(value: str, limit: int = OUTPUT_LIMIT) -> int:
     return size
 
 
+class RenderSeries:
+    """Work and time shared by repeated renders, such as a link per location."""
+
+    def __init__(self) -> None:
+        self.work = 0
+        self.timeout: float = RENDER_TIMEOUT
+
+    @property
+    def exhausted(self) -> bool:
+        return self.timeout <= 0 or self.work > render_policy.WORK_LIMIT
+
+
 class RenderBudget:
-    def __init__(self, *, for_validation: bool = False) -> None:
+    def __init__(
+        self, *, for_validation: bool = False, series: RenderSeries | None = None
+    ) -> None:
         self.for_validation = for_validation
         self.compiling = False
         self.iterations = 0
         self.operations = 0
         self.filters = 0
-        self.work = 0
+        # A series is bounded as a single render, continue where it stopped.
+        self.series = series
+        self.work = 0 if series is None else series.work
         self.failure: Exception | None = None
-        self.deadline = monotonic() + RENDER_TIMEOUT
+        self.deadline = monotonic() + (
+            RENDER_TIMEOUT if series is None else series.timeout
+        )
         self.location: tuple[int | None, str | None] = (None, None)
 
     def annotate(self, error: Exception) -> None:
@@ -254,8 +272,30 @@ class RenderBudget:
             msg = gettext("Template rendering exceeded its loop limit.")
             self.fail(TemplateDiagnosticError(msg))
 
+    def settle(self) -> None:
+        if self.series is not None:
+            self.series.work = self.work
+            self.series.timeout = self.deadline - monotonic()
+
 
 _budget: ContextVar[RenderBudget] = ContextVar("template_render_budget")
+_series: ContextVar[RenderSeries | None] = ContextVar(
+    "template_render_series", default=None
+)
+
+
+@contextmanager
+def render_series(
+    series: RenderSeries | None = None,
+) -> Generator[RenderSeries, None, None]:
+    """Charge all renders in the block to one budget instead of one each."""
+    if series is None:
+        series = RenderSeries()
+    token = _series.set(series)
+    try:
+        yield series
+    finally:
+        _series.reset(token)
 
 
 class PolicyVariable(Variable):
@@ -687,7 +727,7 @@ def render_bounded(
     check_text(source, SOURCE_LIMIT)
     if not any(delimiter in source for delimiter in ("{{", "{%", "{#")):
         return source
-    budget = RenderBudget(for_validation=for_validation)
+    budget = RenderBudget(for_validation=for_validation, series=_series.get())
     token = _budget.set(budget)
     try:
         result = evaluate_template(source, values, budget)
@@ -706,6 +746,7 @@ def render_bounded(
         return result
     finally:
         _budget.reset(token)
+        budget.settle()
         # Abort tracebacks reference this budget. Release the reverse reference
         # promptly after failed renders instead of retaining a cycle.
         budget.failure = None

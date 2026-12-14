@@ -26,11 +26,12 @@ from weblate.utils.render import (
     validate_render_mock,
 )
 from weblate.utils.render_context import validate_context
-from weblate.utils.render_engine import render_bounded
+from weblate.utils.render_engine import render_bounded, render_series
 from weblate.utils.render_limits import (
     CONTEXT_LIMIT,
     LOOP_LIMIT,
     OUTPUT_LIMIT,
+    RENDER_TIMEOUT,
     SOURCE_LIMIT,
 )
 from weblate.utils.tests.render_reference import render_reference
@@ -506,6 +507,35 @@ class RenderTest(SimpleTestCase):
             self.assertRaisesMessage(TemplateSyntaxError, "time limit"),
         ):
             render_template("{{ value|upper }}", value="text")
+        self.assertEqual(render_template("{{ value|upper }}", value="text"), "TEXT")
+
+    def test_series_shares_work(self) -> None:
+        with render_series() as series:
+            render_template("{{ value|upper }}", value="text")
+            work = series.work
+            self.assertGreater(work, 0)
+            with patch("weblate.utils.render_policy.WORK_LIMIT", 2 * work):
+                render_template("{{ value|upper }}", value="text")
+                self.assertFalse(series.exhausted)
+                with self.assertRaisesMessage(TemplateSyntaxError, "work limit"):
+                    render_template("{{ value|upper }}", value="text")
+                self.assertTrue(series.exhausted)
+        # Renders outside of a series do not share anything
+        with patch("weblate.utils.render_policy.WORK_LIMIT", 2 * work):
+            for _unused in range(3):
+                self.assertEqual(
+                    render_template("{{ value|upper }}", value="text"), "TEXT"
+                )
+
+    def test_series_shares_time(self) -> None:
+        with render_series() as series:
+            render_template("{{ value|upper }}", value="text")
+            self.assertLess(series.timeout, RENDER_TIMEOUT)
+            self.assertFalse(series.exhausted)
+            series.timeout = 0
+            self.assertTrue(series.exhausted)
+            with self.assertRaisesMessage(TemplateSyntaxError, "time limit"):
+                render_template("{{ value|upper }}", value="text")
         self.assertEqual(render_template("{{ value|upper }}", value="text"), "TEXT")
 
     def test_current_timezone(self) -> None:

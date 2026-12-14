@@ -193,8 +193,19 @@ class ComponentFileFormatsParamsTest(BaseFileFormatsTest):
             follow=True,
         )
 
-        create_url = f"{reverse('create-component-vcs')}?source_component={self.component.pk}#existing"
-        data = response.context["form"].initial
+        create_url = response.request["PATH_INFO"]
+        if query_string := response.request["QUERY_STRING"]:
+            create_url = f"{create_url}?{query_string}"
+        create_url = f"{create_url}&source_component={self.component.pk}"
+        self.assertEqual(response.context["stage"], "init")
+        data = get_form_data(response.context["form"].initial)
+        data.pop("category", None)
+        data["project"] = self.component.project_id
+        data["source_language"] = self.component.source_language_id
+        response = self.client.post(create_url, data, follow=True)
+
+        self.assertEqual(response.context["stage"], "discover")
+        data = get_form_data(response.context["form"].initial)
         data.pop("category", None)
         data["project"] = self.component.project_id
         data["source_language"] = self.component.source_language_id
@@ -209,6 +220,7 @@ class ComponentFileFormatsParamsTest(BaseFileFormatsTest):
             follow=True,
         )
 
+        self.assertEqual(response.context["stage"], "create")
         data = response.context["form"].initial
         data.pop("category", None)
         data["project"] = self.component.project_id

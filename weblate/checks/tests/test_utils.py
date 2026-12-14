@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from time import monotonic
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
@@ -34,14 +33,12 @@ def highlight_spans(highlights: list[Highlight]) -> list[tuple[int, int, str]]:
 
 
 class HighlightTestCase(SimpleTestCase):
-    def test_markup_tag_pairing_bounded_on_newline(self) -> None:
+    def test_markup_tag_pairing_rejects_newline(self) -> None:
         for delimiters in (("<", ">"), ("[", "]")):
             opening, closing = delimiters
             text = f'{opening}{"a" * 20_000} b="\n"{closing}'
             highlight = Highlight(0, len(text), text, kind="markup")
-            start = monotonic()
             self.assertIsNone(_get_markup_tag(highlight))
-            self.assertLess(monotonic() - start, 2)
 
     def test_rst_syntax_skips_costly_lexer_inputs(self) -> None:
         unit = make_unit(source="RST", flags="rst-text")

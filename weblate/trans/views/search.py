@@ -21,7 +21,9 @@ from weblate.lang.models import Language
 from weblate.trans.bulk import (
     BULK_EDIT_PREVIEW_LIMIT,
     bulk_perform,
+    get_bulk_changed_message,
     get_bulk_too_long_message,
+    preview_fingerprint,
 )
 from weblate.trans.forms import (
     BulkEditForm,
@@ -209,6 +211,7 @@ def bulk_edit(
 
     data = request.POST.copy() if data is None else data
     confirmation = None
+    candidates: dict[int, str] = {}
     if token := data.get("bulk_confirmation"):
         try:
             confirmation = signing.loads(
@@ -219,6 +222,7 @@ def bulk_edit(
             data = QueryDict(mutable=True)
             for key, values in confirmation["data"].items():
                 data.setlist(key, values)
+            candidates = dict(confirmation["candidates"])
         except (signing.BadSignature, KeyError, TypeError):
             messages.error(
                 request,
@@ -242,14 +246,17 @@ def bulk_edit(
         return redirect_next(next_url, obj)
     options = get_bulk_edit_options(form, context)
     selected = None
+    fingerprints: dict[int, str] | None = None
     if confirmation is not None and request.POST.get("apply_all") != "1":
         try:
             selected = {int(pk) for pk in request.POST.getlist("preview_units")}
         except ValueError:
             raise PermissionDenied from None
-        if not selected <= set(confirmation["candidates"]):
+        if not selected <= candidates.keys():
             raise PermissionDenied
         unit_set = unit_set.filter(pk__in=selected)
+        # Apply only to the strings as they were shown in the preview
+        fingerprints = {pk: candidates[pk] for pk in selected}
     preview: list[BulkUnitEdit] | None = (
         [] if confirmation is None and form.cleaned_data["preview"] else None
     )
@@ -268,6 +275,9 @@ def bulk_edit(
                 if key not in {"csrfmiddlewaretoken", "bulk_confirmation", "next"}
             },
             selected_ids=sorted(selected) if selected is not None else None,
+            preview_fingerprints=(
+                sorted(fingerprints.items()) if fingerprints is not None else None
+            ),
         )
         from weblate.utils.celery import store_task_metadata  # ruff: ignore[import-outside-top-level]
 
@@ -277,12 +287,15 @@ def bulk_edit(
         messages.success(request, gettext("Bulk edit in progress."), f"task:{task.id}")
         return redirect_next(next_url, obj)
     too_long: set[int] = set()
+    changed: set[int] = set()
     try:
         updated = bulk_perform(
             request.user,
             unit_set,
             preview=preview,
             too_long_unit_ids=too_long,
+            preview_fingerprints=fingerprints,
+            changed_unit_ids=changed,
             **options,
         )
     except ValidationError as error:
@@ -296,6 +309,9 @@ def bulk_edit(
             request,
             get_bulk_too_long_message(len(too_long), preview=preview is not None),
         )
+
+    if changed:
+        messages.warning(request, get_bulk_changed_message(len(changed)))
 
     if preview is not None:
         return render_bulk_preview(request, obj, data, form, context, preview, updated)
@@ -380,7 +396,10 @@ def render_bulk_preview(
                         for key, values in data.lists()
                         if key != "csrfmiddlewaretoken"
                     },
-                    "candidates": [edit.unit.pk for edit in preview],
+                    "candidates": [
+                        (edit.unit.pk, preview_fingerprint(edit.unit))
+                        for edit in preview
+                    ],
                 },
                 salt=f"bulk-edit:{request.user.pk}:{request.path}",
                 compress=True,

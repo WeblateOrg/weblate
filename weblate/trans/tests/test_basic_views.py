@@ -20,10 +20,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from weblate.accounts.models import AuditLog, post_login_handler
-from weblate.auth.models import User
+from weblate.auth.models import Group, Role, User
 from weblate.trans.context_processors import weblate_context
-from weblate.trans.models import Change
+from weblate.trans.models import Change, Project
 from weblate.trans.tests.test_views import FixtureTestCase
+from weblate.trans.tests.utils import clear_users_cache
 from weblate.trans.views.about import FALLBACK_STATS, AboutView, DonateView
 from weblate.trans.views.error import server_error
 from weblate.utils.version import GIT_VERSION, VERSION
@@ -56,6 +57,52 @@ class BasicViewTest(FixtureTestCase):
         self.client.force_login(self.user)
         response = self.client.get(url, {"owned": owner.email})
         self.assertNotContains(response, "Could not find any such user.")
+
+    def test_project_user_filter_requires_profile_access(self) -> None:
+        owner = User.objects.create_user("hidden-owner", "owner@example.org", "x")
+        owner.profile.watched.add(self.project)
+        self.project.add_user(owner, "Administration")
+        other = Project.objects.create(name="Unrelated", slug="unrelated")
+        for name in ("Guests", "Users"):
+            Group.objects.get(name=name).roles.remove(
+                Role.objects.get(name="View user profiles")
+            )
+        clear_users_cache()
+        url = reverse("projects")
+        missing = "Could not find any such user."
+
+        for key in ("owned", "watched"):
+            with self.subTest(key=key):
+                # Signed-in user without profile access gets the unfiltered list
+                self.client.force_login(self.user)
+                response = self.client.get(url, {key: owner.username})
+                self.assertContains(response, missing)
+                self.assertContains(response, other.get_absolute_url())
+                # Own lists remain available
+                response = self.client.get(url, {key: self.user.username})
+                self.assertNotContains(response, missing)
+                self.assertNotContains(response, other.get_absolute_url())
+                # Anonymous visitor
+                self.client.logout()
+                response = self.client.get(url, {key: owner.username})
+                self.assertContains(response, missing)
+                self.assertContains(response, other.get_absolute_url())
+                # Hidden user sees own lists
+                self.client.force_login(owner)
+                response = self.client.get(url, {key: owner.username})
+                self.assertNotContains(response, missing)
+                self.assertContains(response, self.project.get_absolute_url())
+                self.assertNotContains(response, other.get_absolute_url())
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        self.client.force_login(self.user)
+        for key in ("owned", "watched"):
+            with self.subTest(key=key, superuser=True):
+                response = self.client.get(url, {key: owner.username})
+                self.assertNotContains(response, missing)
+                self.assertContains(response, self.project.get_absolute_url())
+                self.assertNotContains(response, other.get_absolute_url())
 
     def test_about(self) -> None:
         response = self.client.get(reverse("about"))

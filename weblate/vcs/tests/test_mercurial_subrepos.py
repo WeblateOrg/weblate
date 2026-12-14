@@ -17,7 +17,7 @@ from unittest.mock import patch
 from django.test import TestCase, override_settings
 
 from weblate.vcs.base import RepositoryError, RepositoryInternalError
-from weblate.vcs.mercurial import HgRepository
+from weblate.vcs.mercurial import NO_IGNORE_EXTENSION, HgRepository
 
 
 class MercurialSubrepositoryTest(TestCase):
@@ -28,13 +28,13 @@ class MercurialSubrepositoryTest(TestCase):
                 with (
                     self.subTest(command=command),
                     patch(
-                        "weblate.vcs.base.subprocess.run",
+                        "weblate.vcs.base.run_bounded_process_group",
                         return_value=subprocess.CompletedProcess([], 0, "", ""),
                     ) as run,
                 ):
                     repository.execute([command], remote_op="none", needs_lock=False)
                     self.assertEqual(
-                        run.call_args.kwargs["args"][1:],
+                        run.call_args.args[0][1:],
                         [
                             "--config",
                             "subrepos.allowed=false",
@@ -44,6 +44,10 @@ class MercurialSubrepositoryTest(TestCase):
                             "extensions.largefiles=!",
                             "--config",
                             "extensions.lfs=!",
+                            "--config",
+                            f"extensions.weblate_no_ignore={NO_IGNORE_EXTENSION}",
+                            "--config",
+                            "extensions.weblate_no_ignore:required=yes",
                             command,
                         ],
                     )

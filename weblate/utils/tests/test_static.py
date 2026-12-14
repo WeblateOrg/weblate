@@ -13,7 +13,8 @@ from tempfile import TemporaryDirectory
 from django.core.files.storage import storages
 from django.core.management import call_command
 from django.http import Http404
-from django.test import SimpleTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.urls import resolve
 
 from weblate.urls import redirect_static
 
@@ -160,11 +161,14 @@ class ManifestStaticFilesTest(SimpleTestCase):
             )
 
     @override_settings(STATIC_URL="/assets/")
-    def test_permanent_static_redirect_uses_stable_url(self) -> None:
-        response = redirect_static(None, "favicon.ico")
+    def test_favicon_redirect_is_cacheable_and_uses_stable_url(self) -> None:
+        request = RequestFactory().get("/favicon.ico")
+        match = resolve(request.path_info)
+        response = match.func(request, **match.kwargs)
 
         self.assertEqual(response.status_code, 301)
-        self.assertEqual(response.url, "/assets/favicon.ico")
+        self.assertEqual(response["Location"], "/assets/favicon.ico")
+        self.assertIn("max-age=86400", response["Cache-Control"])
 
     @override_settings(STATIC_URL="/assets/")
     def test_permanent_static_redirect_uses_allowed_size(self) -> None:

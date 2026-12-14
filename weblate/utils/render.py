@@ -78,7 +78,11 @@ def prepare_template_context(
                 },
             )
         )
-        if component.pk and "component_linked_children" in template:
+        if (
+            component.pk
+            and "component_linked_children" in template
+            and "component_linked_children" not in kwargs
+        ):
             kwargs["component_linked_children"] = (
                 component.get_linked_children_for_template()
             )

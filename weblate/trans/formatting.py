@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
+from functools import partial
 from html import escape as html_escape
 from typing import TYPE_CHECKING
 
@@ -44,6 +45,8 @@ SPACE_END = "</span></span>"
 SPACE_NL_END = "</span></span><br>"
 
 GLOSSARY_TEMPLATE = """<span class="glossary-term" title="{}">"""
+MAX_GLOSSARY_HIGHLIGHT_COVERAGE = 200_000
+MAX_GLOSSARY_TOOLTIP_SIZE = 2_000_000
 
 # This should match whitespace_regex in weblate/static/loader-bootstrap.js
 WHITESPACE_REGEX = (
@@ -350,18 +353,35 @@ class Formatter:
         """Highlights glossary entries."""
         # Annotate string with glossary terms
         locations = defaultdict(list)
+        coverage = 0
         for term in self.glossary:
             for start, end in term.glossary_positions:
                 # Skip terms whose parts belong to placeholders
                 if self.cleaned_value[start:end].lower() != term.source.lower():
                     continue
 
+                coverage += end - start
+                if coverage > MAX_GLOSSARY_HIGHLIGHT_COVERAGE:
+                    return
                 for i in range(start, end):
                     locations[i].append(term)
                 locations[end].extend([])
 
+        # Bound the HTML before formatting potentially repeated, long tooltip text.
+        # Escape can expand each source and target character to at most six bytes.
+        tooltip_size = 0
+        last_entries: list[Unit] = []
+        for entries in (locations[position] for position in sorted(locations)):
+            if entries and entries != last_entries:
+                tooltip_size += sum(
+                    6 * (len(term.source) + len(term.target)) + 128 for term in entries
+                )
+                if tooltip_size > MAX_GLOSSARY_TOOLTIP_SIZE:
+                    return
+            last_entries = entries
+
         # Render span tags for each glossary term match
-        last_entries: list[str] = []
+        last_entries = []
         for position, entries in sorted(locations.items()):
             if last_entries and entries != last_entries:
                 self.tags[position].insert(0, "</span>")
@@ -650,7 +670,7 @@ def format_language_string(
     )
 
 
-def format_translation(  # ruff: ignore[too-many-arguments]
+def format_translation(  # ruff: ignore[too-many-parameters]
     plurals: list[str],
     language=None,
     *,
@@ -787,6 +807,7 @@ def try_linkify_filename(
             user.profile.editor_link,
             user=user,
             is_translation=is_translation,
+            editor_template=True,
         )
     if link:
         return format_html(SOURCE_LINK, link, text, link_class)
@@ -804,7 +825,12 @@ def get_glossary_badge(component: Component | GhostStats) -> StrOrPromise:
 
 
 def get_breadcrumbs(  # ruff: ignore[complex-structure]
-    path_object, *, flags: bool = True, only_names: bool = False
+    path_object,
+    *,
+    flags: bool = True,
+    only_names: bool = False,
+    resolve_workspace: bool = False,
+    project: Project | None = None,
 ) -> Generator[str | tuple[str, str]]:
     def with_url(
         name: Model | int | str, url: str | None = None
@@ -817,68 +843,68 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
             url = path_object.get_absolute_url()
         return url, name
 
-    if isinstance(path_object, Unit):
-        yield from get_breadcrumbs(
-            path_object.translation, flags=flags, only_names=only_names
+    def workspace_name(workspace: Workspace) -> str:
+        return (
+            workspace.get_display_name()
+            if resolve_workspace
+            else workspace.stored_label
         )
+
+    parent_breadcrumbs = partial(
+        get_breadcrumbs,
+        flags=flags,
+        only_names=only_names,
+        resolve_workspace=resolve_workspace,
+    )
+
+    if isinstance(path_object, Unit):
+        yield from parent_breadcrumbs(path_object.translation)
         yield with_url(path_object.pk)
     elif isinstance(path_object, Translation):
-        yield from get_breadcrumbs(
-            path_object.component, flags=flags, only_names=only_names
-        )
+        yield from parent_breadcrumbs(path_object.component)
         yield with_url(path_object.language)
     elif isinstance(path_object, Component):
         if path_object.category:
-            yield from get_breadcrumbs(
-                path_object.category, flags=flags, only_names=only_names
+            yield from parent_breadcrumbs(
+                path_object.category, project=path_object.project
             )
         else:
-            yield from get_breadcrumbs(
-                path_object.project, flags=flags, only_names=only_names
-            )
+            yield from parent_breadcrumbs(path_object.project)
         name = path_object.name
         if flags:
             name = format_html("{}{}", name, get_glossary_badge(path_object))
         yield with_url(name)
     elif isinstance(path_object, Category):
+        project = project if project is not None else path_object.project
         if path_object.category:
-            yield from get_breadcrumbs(
-                path_object.category, flags=flags, only_names=only_names
-            )
+            yield from parent_breadcrumbs(path_object.category, project=project)
         else:
-            yield from get_breadcrumbs(
-                path_object.project, flags=flags, only_names=only_names
-            )
+            yield from parent_breadcrumbs(project)
         yield with_url(path_object.name)
     elif isinstance(path_object, Project):
         workspace = path_object.workspace
         if workspace is not None:
-            yield with_url(workspace.name, workspace.get_absolute_url())
+            yield with_url(workspace_name(workspace), workspace.get_absolute_url())
         yield with_url(path_object.name)
     elif isinstance(path_object, WorkspaceLanguage):
-        yield from get_breadcrumbs(
-            path_object.workspace, flags=flags, only_names=only_names
-        )
+        yield from parent_breadcrumbs(path_object.workspace)
         yield with_url(path_object.language)
     elif isinstance(path_object, Workspace):
-        yield with_url(path_object.name)
+        yield with_url(workspace_name(path_object))
     elif isinstance(path_object, Language):
         yield with_url(gettext("Languages"), url=reverse("languages"))
         yield with_url(path_object)
     elif isinstance(path_object, ProjectLanguage):
-        yield from get_breadcrumbs(
-            path_object.project, flags=flags, only_names=only_names
-        )
+        yield from parent_breadcrumbs(path_object.project)
         yield with_url(path_object.language)
     elif isinstance(path_object, CategoryLanguage):
+        project = path_object.category.project
         if path_object.category.category:
-            yield from get_breadcrumbs(
-                path_object.category.category, flags=flags, only_names=only_names
+            yield from parent_breadcrumbs(
+                path_object.category.category, project=project
             )
         else:
-            yield from get_breadcrumbs(
-                path_object.category.project, flags=flags, only_names=only_names
-            )
+            yield from parent_breadcrumbs(project)
         yield (
             path_object.category.get_absolute_url(),
             path_object.category.name,

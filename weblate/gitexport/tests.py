@@ -10,21 +10,30 @@ import pathlib
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import tempfile
 from base64 import b64encode
+from shutil import which
+from threading import get_ident
+from time import sleep
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from asgiref.sync import async_to_sync
 from django.db import connection
 from django.http.request import HttpRequest
-from django.http.response import HttpResponse
+from django.http.response import HttpResponse, StreamingHttpResponse
+from django.test import SimpleTestCase
 from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 
 from weblate.auth.models import Permission, Role
 from weblate.gitexport.models import get_export_url, update_all_components
 from weblate.gitexport.views import (
+    MAX_GIT_DEEPEN_NOT_LINES,
+    MAX_GIT_NEGOTIATION_LINES,
     MAX_PRECHECK_PKT_LINES,
+    GitBackendTimeoutError,
     GitHTTPBackendWrapper,
+    GitStreamingHttpResponse,
     authenticate,
     decode_request_body,
     format_backend_error,
@@ -38,11 +47,56 @@ from weblate.trans.tests.utils import RepoTestMixin, create_test_user
 from weblate.utils.commands import get_clean_env
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator, Iterator
+
     from weblate.auth.models import AuthenticatedHttpRequest
 
 
 def pkt_line(payload: bytes) -> bytes:
     return f"{len(payload) + 4:04x}".encode("ascii") + payload
+
+
+class GitAsyncStreamingTest(SimpleTestCase):
+    def test_first_chunk_does_not_consume_backend(self) -> None:
+        produced = []
+        close_threads = []
+        event_loop_thread = None
+
+        def stream() -> Iterator[bytes]:
+            for chunk in (b"first", b"second", b"third"):
+                produced.append(chunk)
+                yield chunk
+
+        wrapper = Mock()
+        wrapper.stream.side_effect = stream
+        wrapper.close.side_effect = lambda: close_threads.append(get_ident())
+        response = GitStreamingHttpResponse(wrapper)
+
+        async def consume() -> None:
+            nonlocal event_loop_thread
+            event_loop_thread = get_ident()
+            iterator = aiter(response)
+            self.assertEqual(await anext(iterator), b"first")
+            self.assertEqual(produced, [b"first"])
+            await cast("AsyncGenerator[bytes, None]", iterator).aclose()
+
+        async_to_sync(consume)()
+        wrapper.close.assert_called()
+        self.assertNotEqual(close_threads[0], event_loop_thread)
+
+    def test_completed_stream_closes_backend(self) -> None:
+        wrapper = Mock()
+        wrapper.stream.return_value = iter((b"first", b"second"))
+        response = GitStreamingHttpResponse(wrapper)
+
+        async def consume() -> list[bytes]:
+            return [chunk async for chunk in response]
+
+        with patch("django.http.response.signals.request_finished.send") as finished:
+            self.assertEqual(async_to_sync(consume)(), [b"first", b"second"])
+            finished.assert_not_called()
+            response.close()
+        finished.assert_called_once()
 
 
 class GitExportTest(ReusableViewTestCase):
@@ -441,6 +495,38 @@ class GitExportTest(ReusableViewTestCase):
         self.assertEqual(response.status_code, 400)
         wrapper_class.assert_not_called()
 
+    def test_upload_pack_bounds_backend_negotiation_work(self) -> None:
+        want = pkt_line(b"want " + b"1" * 40 + b"\n")
+        have = pkt_line(b"have " + b"2" * 40 + b"\n")
+        deepen_not = pkt_line(b"deepen-not HEAD\n")
+        cases = (
+            (want + have * (MAX_GIT_NEGOTIATION_LINES - 1), 204),
+            (want + have * MAX_GIT_NEGOTIATION_LINES, 413),
+            (want + deepen_not * MAX_GIT_DEEPEN_NOT_LINES, 204),
+            (want + deepen_not * (MAX_GIT_DEEPEN_NOT_LINES + 1), 413),
+            (b"0000" * (MAX_GIT_NEGOTIATION_LINES + 1), 413),
+        )
+        for body, expected_status in cases:
+            with (
+                self.subTest(expected_status=expected_status, size=len(body)),
+                patch(
+                    "weblate.gitexport.views.is_shallow_checkout", return_value=False
+                ),
+                patch("weblate.gitexport.views.GitHTTPBackendWrapper") as backend,
+            ):
+                backend.return_value.get_response.return_value = HttpResponse(
+                    status=204
+                )
+                response = self.client.generic(
+                    "POST",
+                    self.get_git_url(path="git-upload-pack"),
+                    gzip.compress(body),
+                    CONTENT_TYPE="application/x-git-upload-pack-request",
+                    HTTP_CONTENT_ENCODING="gzip",
+                )
+                self.assertEqual(response.status_code, expected_status)
+                self.assertEqual(backend.called, expected_status == 204)
+
     def test_request_decoder_preserves_plain_and_gzip_data(self) -> None:
         payload = b"0000"
         self.assertEqual(decode_request_body(payload, ""), payload)
@@ -489,10 +575,13 @@ class GitExportTest(ReusableViewTestCase):
                 return None
 
         class FakeSelector:
-            def select(self, timeout: int) -> list[tuple[SimpleNamespace, None]]:
-                if timeout != 1:
+            def __init__(self, events: tuple[bool, ...] = (True, True)) -> None:
+                self.events = iter(events)
+
+            def select(self, timeout: float) -> list[tuple[SimpleNamespace, None]]:
+                if not 0 < timeout <= 1:
                     raise AssertionError(timeout)
-                return [(SimpleNamespace(data=True), None)]
+                return [(SimpleNamespace(data=next(self.events)), None)]
 
         request = self.get_request()
         request.method = "GET"
@@ -514,6 +603,148 @@ class GitExportTest(ReusableViewTestCase):
         )
         # ruff: ignore[private-member-access]
         self.assertEqual(wrapper._stdout, [b"body"])
+
+        process.stdout = ChunkReader([b"Content-Type: text/plain\r\n\r\nbody"])
+        process.stderr = ChunkReader([b"progress"])
+        wrapper.selector = FakeSelector((False, True))  # type: ignore[assignment]
+        wrapper._headers = None  # ruff: ignore[private-member-access]
+        wrapper._stdout = []  # ruff: ignore[private-member-access]
+        with (
+            patch("weblate.gitexport.views.MAX_GIT_BACKEND_IDLE_SECONDS", 0.1),
+            patch("weblate.gitexport.views.MAX_GIT_BACKEND_HEADER_SECONDS", 1),
+            patch(
+                "weblate.gitexport.views.monotonic",
+                side_effect=[0, 0.08, 0.16, 0.24, 0.25],
+            ),
+        ):
+            wrapper.fetch_headers()
+        self.assertEqual(wrapper._stdout, [b"body"])  # ruff: ignore[private-member-access]
+
+        process.stderr = ChunkReader([b"progress", b"progress"])
+        wrapper.selector = FakeSelector((False, False))  # type: ignore[assignment]
+        wrapper._headers = None  # ruff: ignore[private-member-access]
+        wrapper._stdout = []  # ruff: ignore[private-member-access]
+        with (
+            patch("weblate.gitexport.views.MAX_GIT_BACKEND_IDLE_SECONDS", 0.1),
+            patch("weblate.gitexport.views.MAX_GIT_BACKEND_HEADER_SECONDS", 0.2),
+            patch(
+                "weblate.gitexport.views.monotonic",
+                side_effect=[0, 0.05, 0.06, 0.12, 0.13, 0.21],
+            ),
+            self.assertRaises(GitBackendTimeoutError),
+        ):
+            wrapper.fetch_headers()
+
+    def test_git_backend_idle_timeout_stops_child(self) -> None:
+        for headers in (False, True):
+            with (
+                self.subTest(headers=headers),
+                tempfile.TemporaryDirectory() as testdir,
+            ):
+                script = pathlib.Path(testdir) / "backend"
+                header_output = (
+                    "printf 'Content-Type: text/plain\\r\\n\\r\\n'\n" if headers else ""
+                )
+                script.write_text(
+                    "#!/bin/sh\n"
+                    "sleep 10 &\n"
+                    'echo "$!" > "$(dirname "$0")/child.pid"\n'
+                    f"{header_output}wait\n"
+                    'touch "$(dirname "$0")/completed"\n',
+                    encoding="ascii",
+                )
+                script.chmod(0o755)
+                request = self.get_request()
+                request.method = "GET"
+                with (
+                    patch(
+                        "weblate.gitexport.views.find_git_http_backend",
+                        return_value=str(script),
+                    ),
+                    patch("weblate.gitexport.views.MAX_GIT_BACKEND_IDLE_SECONDS", 1),
+                ):
+                    wrapper = GitHTTPBackendWrapper(
+                        self.component, request, "info/refs"
+                    )
+                    response = wrapper.get_response()
+                    if headers:
+                        self.assertEqual(response.status_code, 200)
+                        if not isinstance(response, StreamingHttpResponse):
+                            self.fail("Expected a streaming Git response")
+                        self.assertEqual(b"".join(response), b"")
+                    else:
+                        self.assertEqual(response.status_code, 504)
+                    self.assertIsNotNone(wrapper.process.poll())
+                    self.assertFalse((pathlib.Path(testdir) / "completed").exists())
+                child_pid = int((pathlib.Path(testdir) / "child.pid").read_text())
+                ps_executable = which("ps")
+                if ps_executable is None:
+                    self.fail("ps is needed to verify Git backend descendants")
+                for _ in range(50):
+                    state = subprocess.run(
+                        [ps_executable, "-o", "stat=", "-p", str(child_pid)],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                        timeout=2,
+                    ).stdout.strip()
+                    # A zombie has already stopped; reaping belongs to its parent.
+                    if not state or state.startswith("Z"):
+                        break
+                    sleep(0.02)
+                else:
+                    self.fail(f"Git backend descendant {child_pid} survived timeout")
+
+    def test_git_backend_drains_output_while_writing_request(self) -> None:
+        with tempfile.TemporaryDirectory() as testdir:
+            script = pathlib.Path(testdir) / "backend"
+            script.write_text(
+                "#!/bin/sh\n"
+                "printf 'Content-Type: application/octet-stream\\r\\n\\r\\n'\n"
+                "dd if=/dev/zero bs=1024 count=256 2>/dev/null\n"
+                "dd of=/dev/null bs=1024 count=256 2>/dev/null\n",
+                encoding="ascii",
+            )
+            script.chmod(0o755)
+            request = self.get_request()
+            request.method = "POST"
+            with (
+                patch(
+                    "weblate.gitexport.views.find_git_http_backend",
+                    return_value=str(script),
+                ),
+                patch("weblate.gitexport.views.MAX_GIT_BACKEND_IDLE_SECONDS", 2),
+            ):
+                wrapper = GitHTTPBackendWrapper(
+                    self.component, request, "git-upload-pack", body=b"x" * 262144
+                )
+                response = wrapper.get_response()
+                if not isinstance(response, StreamingHttpResponse):
+                    self.fail("Expected a streaming Git response")
+                self.assertEqual(len(b"".join(response)), 262144)
+                self.assertIsNotNone(wrapper.process.poll())
+
+    def test_git_backend_close_handles_group_signal_denial(self) -> None:
+        for returncode in (None, 0):
+            with (
+                self.subTest(returncode=returncode),
+                patch(
+                    "weblate.gitexport.views.find_git_http_backend", return_value="git"
+                ),
+                patch("weblate.gitexport.views.subprocess.Popen") as popen,
+                patch("weblate.gitexport.views.os.killpg", side_effect=PermissionError),
+            ):
+                popen.return_value.poll.return_value = returncode
+                wrapper = GitHTTPBackendWrapper(
+                    self.component, self.get_request(), "info/refs"
+                )
+                wrapper.close()
+                wrapper.close()
+                popen.return_value.wait.assert_called_once()
+                if returncode is None:
+                    popen.return_value.kill.assert_called_once()
+                else:
+                    popen.return_value.kill.assert_not_called()
 
     def test_git_backend_receives_body_only_for_post(self) -> None:
         for method in ("GET", "HEAD", "POST"):
@@ -541,10 +772,16 @@ class GitExportTest(ReusableViewTestCase):
                         "info/refs" if method != "POST" else "git-upload-pack",
                         body=b"decoded" if method == "POST" else None,
                     )
+                popen.return_value.stdin.write.return_value = len(b"decoded")
                 wrapper.send_body()
-                popen.return_value.stdin.write.assert_called_once_with(
-                    b"decoded" if method == "POST" else b""
-                )
+                if method == "POST":
+                    popen.return_value.stdin.write.assert_called_once()
+                    self.assertEqual(
+                        bytes(popen.return_value.stdin.write.call_args.args[0]),
+                        b"decoded",
+                    )
+                else:
+                    popen.return_value.stdin.write.assert_not_called()
                 popen.return_value.stdin.close.assert_called_once_with()
 
     def enable_acl(self) -> None:
@@ -741,8 +978,9 @@ class GitExportTest(ReusableViewTestCase):
 
     def test_missing_revision_precheck_response(self) -> None:
         self.mark_component_shallow()
-        self.component.repo = "https://user:secret@example.com/upstream.git"
-        self.component.save(update_fields=["repo"])
+        Component.objects.filter(pk=self.component.pk).update(
+            repo="https://user:secret@example.com/upstream.git"
+        )
         body = (
             pkt_line(
                 b"want deadbeefdeadbeefdeadbeefdeadbeefdeadbeef multi_ack_detailed\n"

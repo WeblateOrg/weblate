@@ -26,7 +26,7 @@ from weblate.addons.base import ChangeBaseAddon
 from weblate.addons.forms import BaseWebhooksAddonForm, WebhooksAddonForm
 from weblate.trans.util import split_plural
 from weblate.utils.const import WEBHOOKS_SECRET_PREFIX
-from weblate.utils.requests import async_open_validated_url
+from weblate.utils.requests import async_open_validated_url, restrict_response_charset
 from weblate.utils.site import get_site_url
 from weblate.utils.views import key_name
 
@@ -99,6 +99,7 @@ async def read_webhook_response(response: httpx2.Response) -> WebhookResponse:
         content=bytes(content),
         headers={"Content-Type": response.headers.get("Content-Type", "")},
     )
+    restrict_response_charset(decoded)
     return {
         "status_code": response.status_code,
         "content": decoded.text,

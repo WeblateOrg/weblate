@@ -759,6 +759,8 @@ request.
 
 To create pull requests, select :guilabel:`Bitbucket Data Center` as
 :ref:`component-vcs` and configure :setting:`BITBUCKETSERVER_CREDENTIALS`.
+The configured username must match the Bitbucket user slug that owns Weblate's
+fork. Omit the leading ``~``; Weblate adds it to form the personal project key.
 
 .. _Bitbucket Data Center API: https://developer.atlassian.com/server/bitbucket/
 

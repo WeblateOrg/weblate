@@ -395,6 +395,8 @@ limits are configurable. Limit manifest caching as described below.
 
 Compilation stages one locale at a time on disk. A per-locale conservative
 encoded text and styling estimate exceeding 64 MiB fails publication.
+Styled string markup is also limited to :setting:`TRANSLATION_MAX_SIZE` during
+extraction to prevent repeated XML namespace declarations from expanding it.
 
 Preparation additionally requires up to 5 GiB of temporary disk space per
 publication job, separate from the published artifact allowance. Temporary
@@ -615,6 +617,13 @@ In that mode:
   ``locale/*/{{ component }}.po`` or ``docs/{{ component }}_*.md``.
 * Keep using the other filename templates with any named groups from the match
   expression.
+
+Guided detection can group source files across directories when they use the
+same translation filename pattern. Reusable presets also match new source files
+that follow the same directory and filename pattern. Review the preview to
+confirm that the selected format applies to all matched files. Presets that
+list detected source paths only cover those paths. Run guided detection again
+from the add-on setup to include newly added paths.
 
 Worked example: ``news_<lang>.md``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1441,6 +1450,10 @@ text multiplied by the multiplier. For example ``Hello world`` with variable
 text ``_`` and variable multiplier of 1 becomes ``Hello world___________`` -
 the text is repeated once for each character in the source string.
 
+The multiplier can be at most 10, and each variable text at most 100
+characters. Generated strings exceeding the translation length limit are
+skipped before they are built.
+
 The strings will be generated using following pattern:
 
 :guilabel:`Prepended static text`
@@ -1554,6 +1567,7 @@ The template for new translations must use the ``django`` or ``djangojs``
 domain. Supported template names are :file:`django.pot`, :file:`djangojs.pot`,
 :file:`django.po`, and :file:`djangojs.po`. Weblate infers the source directory
 from the template path and skips repository locale directories while extracting.
+Newline characters in source paths are rejected before extraction.
 
 Use :guilabel:`Excluded source directories` to split translations across
 components. For example, exclude ``apps/crm`` from a component with the
@@ -1964,6 +1978,8 @@ repository root. They must be relative paths, stay inside the repository, and
 point to existing files. Blank lines and lines starting with ``#`` are ignored.
 If a :file:`POTFILES.skip` file exists next to the manifest, its entries are
 excluded from extraction.
+Each manifest, including :file:`POTFILES.skip`, must be at most 1 MiB, and each
+non-comment entry must be at most 4096 bytes in UTF-8.
 
 Automatic repository refresh runs are skipped unless the changed files match
 the configured source patterns, match files listed in the manifest, change a

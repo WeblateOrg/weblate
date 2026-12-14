@@ -42,6 +42,8 @@ The backups include project-scoped teams and their memberships, and project
 :ref:`saved-searches`, but do not include history. Restored
 :ref:`automatic team assignment rules <autoteam>` invite matching new users
 to project teams and require acceptance before granting membership.
+Project backups can contain up to 50 saved searches. If an older project exceeds
+this limit, remove excess searches before creating its backup.
 
 When restoring backups with duplicate team names, all teams are preserved.
 Additional teams with the same name receive a numeric suffix, and the import
@@ -213,7 +215,8 @@ This is how you get it running:
 
 .. hint::
 
-   The manual step of turning everything on is there for your safety.
+   To automate steps 2–4, use :wladmin:`register_support` with ``--enable-backup``.
+   This option only enables newly created backup services.
    Without your consent no data is sent to the backup repository obtained
    through the registration process.
 

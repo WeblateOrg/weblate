@@ -241,6 +241,7 @@ AUTHENTICATION_BACKENDS: tuple[str, ...] = (
     # "social_core.backends.github.GithubOAuth2",
     # "social_core.backends.github_enterprise.GithubEnterpriseOAuth2",
     # "social_core.backends.bitbucket.BitbucketOAuth2",
+    # "social_core.backends.suse.OpenSUSEOpenIdConnect",
     # "social_core.backends.suse.OpenSUSEOpenId",
     # "social_core.backends.ubuntu.UbuntuOpenId",
     # "social_core.backends.fedora.FedoraOpenId",
@@ -288,6 +289,11 @@ SOCIAL_AUTH_FACEBOOK_PROFILE_EXTRA_PARAMS = {"fields": "id,name,email"}
 
 SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = ""
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = ""
+
+# SUSEID application discovery URL without /.well-known/openid-configuration.
+SOCIAL_AUTH_OPENSUSE_OIDC_KEY = ""
+SOCIAL_AUTH_OPENSUSE_OIDC_SECRET = ""
+SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT = ""
 
 # Social auth settings
 SOCIAL_AUTH_PIPELINE = (
