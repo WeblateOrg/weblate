@@ -474,6 +474,8 @@ class Billing(models.Model):
         using=None,
         update_fields=None,
         skip_limits=False,
+        *,
+        termination_user: User | None = None,
     ) -> None:
         self.validate_workspace()
         create_workspace = self.workspace_id is None
@@ -484,7 +486,16 @@ class Billing(models.Model):
             and customer_name_saved
             and self.customer_name != self.billing_original_customer_name
         )
-        context = transaction.atomic(using=using) if create_workspace else nullcontext()
+        terminating = self.is_terminated and (
+            update_fields is None
+            or "state" in update_fields
+            or "payment" in update_fields
+        )
+        context = (
+            transaction.atomic(using=using)
+            if create_workspace or terminating
+            else nullcontext()
+        )
 
         with context:
             if not self.pk and self.payment_mode == self.PaymentMode.EXTERNAL:
@@ -511,12 +522,33 @@ class Billing(models.Model):
                 if update_fields is not None:
                     update_fields = {*update_fields, "libre_request_pending"}
 
+            disable_recurring = terminating and "recurring" in self.payment
+            if terminating:
+                if disable_recurring:
+                    self.payment = self.payment.copy()
+                    del self.payment["recurring"]
+                cleared = self.clear_inactive_recurring_status(save=False, log=False)
+                if update_fields is not None and (disable_recurring or cleared):
+                    update_fields = {
+                        *update_fields,
+                        "payment",
+                        *self.INACTIVE_RECURRING_FIELDS,
+                    }
+
             super().save(
                 force_insert=force_insert,
                 force_update=force_update,
                 using=using,
                 update_fields=update_fields,
             )
+            if disable_recurring:
+                self.billinglog_set.create(
+                    event=BillingEvent.DISABLED_RECURRING,
+                    summary="Disabled recurring payment on termination",
+                    user=termination_user
+                    or get_acting_user()
+                    or InternalBot.ALERTS.get_user(),
+                )
             self.billing_original_workspace_id = self.workspace_id
             if workspace_name_changed:
                 self.update_workspace_name(using=using)

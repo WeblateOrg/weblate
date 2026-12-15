@@ -382,7 +382,7 @@ def remove_single_billing(billing_id: int) -> None:
         project_removal.delay(prj.id, None, backup=False)
     bill.removal = None
     bill.state = Billing.STATE_TERMINATED
-    bill.save()
+    bill.save(termination_user=InternalBot.ALERTS.get_user())
     bill.billinglog_set.create(event=BillingEvent.REMOVED, summary="Terminated billing")
 
 
