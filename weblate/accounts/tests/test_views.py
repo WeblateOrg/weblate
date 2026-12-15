@@ -3272,7 +3272,9 @@ class EditUserTest(FixtureTestCase):
 
     def test_remove_user_audits_administrator(self) -> None:
         target = User.objects.create_user("remove-target", "target@example.com", "x")
+        target.savedsearch_set.create(name="Private", query="state:empty")
         self.client.post(target.get_absolute_url(), {"remove_user": "1"})
+        self.assertFalse(target.savedsearch_set.exists())
         audit = target.auditlog_set.get(activity="removed")
         self.assertEqual(audit.params["username"], self.user.username)
         self.assertIsNone(audit.address)

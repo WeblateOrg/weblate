@@ -140,8 +140,8 @@ if [ "$customerless_workspace_audit_migrate" -eq 0 ]; then
     check
 fi
 
-# Exercise removal of contact details retained on anonymized profiles.
-semver_compare "2026.12" "<=" "$1" && semver_compare "$1" "<" "2026.12.2"
+# Exercise cleanup of private data retained on anonymized accounts.
+semver_compare "2026.12" "<=" "$1" && semver_compare "$1" "<" "2027.1.0"
 removed_profile_contact_migrate=$?
 if [ "$removed_profile_contact_migrate" -eq 0 ]; then
     ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-removed-profile-contact.py"

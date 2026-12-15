@@ -2531,6 +2531,7 @@ class SettingsTest(ReusableViewTestCase):
         self.component.suggestion_autoaccept = 1
         self.component.new_lang = "none"
         self.component.manage_units = True
+        self.component.glossary_term_review = True
         self.component.allow_translation_propagation = False
         self.component.contribute_project_tm = False
         self.component.check_flags = "strict-same"

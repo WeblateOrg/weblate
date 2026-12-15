@@ -909,6 +909,11 @@ class RegistrationForm(EmailForm):
         return self.cleaned_data
 
 
+class InvitedUserForm(forms.Form):
+    username = UniqueUsernameField()
+    full_name = FullNameField()
+
+
 class SetPasswordForm(DjangoSetPasswordForm):
     new_password1 = PasswordField(
         label=gettext_lazy("New password"),
@@ -1093,6 +1098,8 @@ class LoginForm(forms.Form):
             "User | None",
             authenticate(self.request, username=username, password=password),
         )
+        if user is not None and not self.allows_login(user):
+            return None
         if user is None:
             for account in accounts:
                 audit = AuditLog.objects.create(
@@ -1109,18 +1116,16 @@ class LoginForm(forms.Form):
             )
         return user
 
+    def allows_login(self, user: User) -> bool:
+        return True
+
     def get_user(self):
         return self.user_cache
 
 
 class AdminLoginForm(LoginForm):
-    def clean(self):
-        data = super().clean()
-        if self.user_cache and not self.user_cache.is_superuser:
-            raise forms.ValidationError(
-                self.error_messages["inactive"], code="inactive"
-            )
-        return data
+    def allows_login(self, user: User) -> bool:
+        return user.is_superuser
 
 
 class NotificationForm(forms.Form):

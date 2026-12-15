@@ -73,6 +73,8 @@ class SuggestionManager(models.Manager["Suggestion"]):
         vote: bool = False,
         user: User | None = None,
         raise_exception: bool = True,
+        *,
+        actor: User | None = None,
     ) -> tuple[Suggestion | None, SuggestionAddResult]:
         """Create new suggestion for this unit."""
         # ruff: ignore[import-outside-top-level]
@@ -130,7 +132,7 @@ class SuggestionManager(models.Manager["Suggestion"]):
 
         # Record in change
         change = unit.generate_change(
-            user, user, ActionEvents.SUGGESTION, check_new=False, save=False
+            actor or user, user, ActionEvents.SUGGESTION, check_new=False, save=False
         )
         change.suggestion = suggestion
         change.target = target_merged

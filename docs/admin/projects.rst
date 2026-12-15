@@ -1586,6 +1586,21 @@ order to allow adding new words to them.
 
    :ref:`glossary`
 
+.. _component-glossary_term_review:
+
+Review new source terms
++++++++++++++++++++++++
+
+When enabled on a glossary component, contributors with the
+:guilabel:`Add suggestion` permission can propose new source terms. Reviewers need both
+permission to add glossary entries and the :guilabel:`Add glossary terminology`
+permission in the source language. Direct entry creation and source or
+replacement file uploads that can introduce source terms require the terminology
+permission. Contributors can still translate existing terms.
+
+The setting defaults to off and applies wherever the glossary is shared.
+See :ref:`glossary-term-review` for the review workflow.
+
 .. _component-glossary_color:
 
 Glossary color

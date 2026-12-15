@@ -14,14 +14,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 from django.views.generic import DetailView, UpdateView
+from social_core.exceptions import AuthAssociationError, SocialAuthBaseException
 
 from weblate.accounts.continuation import (
     Submission,
     sensitive_operation,
     stage_sensitive_submission,
 )
-from weblate.accounts.forms import UserManageForm
+from weblate.accounts.forms import InvitedUserForm, UserManageForm
 from weblate.accounts.models import TeamAuditLog
 from weblate.accounts.utils import (
     has_recent_sensitive_verification,
@@ -29,11 +32,13 @@ from weblate.accounts.utils import (
 from weblate.auth.audit import audit_team_changes
 from weblate.auth.decorators import check_management_access
 from weblate.auth.forms import ProjectTeamForm, SitewideTeamForm, WorkspaceTeamForm
+from weblate.auth.invitations import address_has_account
 from weblate.auth.models import (
     AutoGroup,
     Group,
     Invitation,
     InvitationBlockedAdminError,
+    InvitationError,
     InvitationExpiredError,
     InvitationRemovedError,
     InvitationUserMismatchError,
@@ -43,6 +48,7 @@ from weblate.auth.utils import prefetch_membership_limit_languages
 from weblate.trans.forms import UserAddTeamForm
 from weblate.trans.util import redirect_next, redirect_param
 from weblate.utils import messages
+from weblate.utils.ratelimit import session_ratelimit_post
 from weblate.utils.views import get_paginator, show_form_errors
 from weblate.wladmin.forms import ChangedCharField
 
@@ -50,7 +56,7 @@ if TYPE_CHECKING:
     from typing import Any
 
     from django.forms.models import BaseInlineFormSet
-    from django.http import HttpRequest, HttpResponse
+    from django.http import HttpRequest, HttpResponse, HttpResponseBase
 
     from weblate.auth.models import (
         AuthenticatedHttpRequest,
@@ -336,12 +342,16 @@ def submit_team(
     return view.submit(request, submission)
 
 
-@method_decorator(login_not_required, name="dispatch")
+INVITATION_SIGNUP_SESSION = "local_password_invitation"
+
+
+@method_decorator([login_not_required, never_cache], name="dispatch")
 class InvitationView(DetailView):
     model = Invitation
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["local_password_signup"] = self.object.allow_local_password
         context["invitation_matches_user"] = (
             self.request.user.is_authenticated
             and self.object.matches_user(self.request.user)
@@ -381,6 +391,19 @@ class InvitationView(DetailView):
 
     def get(self, request: AuthenticatedHttpRequest, *args, **kwargs) -> HttpResponse:
         self.object = self.get_object()
+        if self.object.allow_local_password:
+            if request.user.is_authenticated:
+                raise PermissionDenied
+            if (
+                not self.object.permits_local_password_signup
+                or self.object.is_expired()
+            ):
+                raise Http404
+            response = self.render_to_response(
+                self.get_context_data(object=self.object)
+            )
+            response["Referrer-Policy"] = "no-referrer"
+            return response
         validation_result = self.validate_invitation(request)
         if validation_result is not None:
             return validation_result
@@ -438,6 +461,18 @@ class InvitationView(DetailView):
         if action in {"resend", "remove"}:
             return self.handle_admin_action(request, action)
 
+        if action == "accept-local-password":
+            if user.is_authenticated:
+                raise PermissionDenied
+            if not invitation.permits_local_password_signup or invitation.is_expired():
+                raise Http404
+            request.session.pop("invitation_link", None)
+            request.session.cycle_key()
+            request.session[INVITATION_SIGNUP_SESSION] = str(invitation.pk)
+            response = redirect("invitation-password")
+            response["Referrer-Policy"] = "no-referrer"
+            return response
+
         # Check if invitation can be accepted
         if not user.is_authenticated:
             raise PermissionDenied
@@ -467,6 +502,71 @@ class InvitationView(DetailView):
         if invitation.group.defining_workspace:
             return redirect(invitation.group.defining_workspace)
         return redirect("home")
+
+
+@login_not_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+@session_ratelimit_post("registration", logout_user=False)
+def invitation_password(request: AuthenticatedHttpRequest) -> HttpResponseBase:
+    if request.user.is_authenticated:
+        raise PermissionDenied
+
+    invitation_id = request.session.get(INVITATION_SIGNUP_SESSION)
+    invitation = (
+        Invitation.objects.select_related("group").filter(pk=invitation_id).first()
+        if invitation_id
+        else None
+    )
+    if (
+        invitation is None
+        or not invitation.permits_local_password_signup
+        or invitation.is_expired()
+        or address_has_account(invitation.email)
+    ):
+        request.session.pop(INVITATION_SIGNUP_SESSION, None)
+        raise Http404
+
+    form = InvitedUserForm(
+        request.POST if request.method == "POST" else None,
+        initial={"username": invitation.username, "full_name": invitation.full_name},
+    )
+    if request.method == "POST" and form.is_valid():
+        from weblate.accounts.views import (  # ruff: ignore[import-outside-top-level]
+            handle_auth_error,
+            register_invited_superuser,
+        )
+
+        try:
+            response = register_invited_superuser(
+                request, invitation, **form.cleaned_data
+            )
+        except InvitationError as error:
+            request.session.pop(INVITATION_SIGNUP_SESSION, None)
+            raise Http404 from error
+        except (SocialAuthBaseException, ValidationError) as error:
+            if (
+                not isinstance(error, AuthAssociationError)
+                or error.code != "username_in_use"
+            ):
+                return handle_auth_error(request, "email", error)
+            form.add_error(
+                "username",
+                gettext("This username is already taken. Please pick something else."),
+            )
+        else:
+            request.session.pop(INVITATION_SIGNUP_SESSION, None)
+            return response
+
+    return render(
+        request,
+        "weblate_auth/invitation_password.html",
+        {
+            "form": form,
+            "invited_email": invitation.email,
+            "title": gettext("Create account"),
+        },
+    )
 
 
 @sensitive_operation("remove-invitation")

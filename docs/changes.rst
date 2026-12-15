@@ -7,6 +7,8 @@ Weblate 2027.1.0
 
 * Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
 * Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
+* Added optional :ref:`review of new glossary terms <glossary-term-review>` and made adding a second meaning an explicit action.
+* Added optional :ref:`local password setup for invited new superusers <invite-user>` from the management interface or command line.
 
 .. rubric:: Improvements
 
@@ -17,6 +19,7 @@ Weblate 2027.1.0
 * Reduced database queries when displaying categorized components in :ref:`change history <translation-history>` and the :http:get:`project changes API </api/projects/(string:project)/changes/>`.
 * Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
 * Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
+* Raised the default :ref:`rate limits <rate-limit>` to 120 interactive translation service requests and 60 editor submissions per minute. Reduced the default submission lockout to 60 seconds.
 * Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
 * Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` for source files in nested directories, including components that have no translations yet.
 * Added confirmation before running destructive :ref:`repository maintenance <repository-maintenance>` actions.
@@ -25,6 +28,7 @@ Weblate 2027.1.0
 
 .. rubric:: Bug fixes
 
+* Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
 
 .. rubric:: Compatibility

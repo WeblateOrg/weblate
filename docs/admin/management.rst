@@ -852,7 +852,7 @@ To install :ref:`mt-deepl`:
 inviteuser
 ----------
 
-.. weblate-admin:: inviteuser --team TEAM [--superuser] [--username USERNAME] [--name NAME] EMAIL
+.. weblate-admin:: inviteuser --team TEAM [--superuser] [--allow-local-password] [--username USERNAME] [--name NAME] EMAIL
 
 Queues a :ref:`site-wide invitation <invite-user>` to one e-mail address. The
 recipient joins the selected team and receives any requested superuser status
@@ -877,6 +877,12 @@ access or has an unexpired invitation for the same team and superuser status.
 .. weblate-admin-option:: --superuser
 
    Grant superuser status when the invitation is accepted.
+
+.. weblate-admin-option:: --allow-local-password
+
+   Let the recipient set a local password using the invitation link. Requires
+   ``--superuser`` and an e-mail address that does not belong to an existing
+   account. The recipient can then sign in at ``/admin/login/``.
 
 .. weblate-admin-option:: --username USERNAME
 
