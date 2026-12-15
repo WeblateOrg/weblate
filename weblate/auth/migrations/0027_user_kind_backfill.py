@@ -75,7 +75,7 @@ def set_user_kind(apps: StateApps, schema_editor: BaseDatabaseSchemaEditor) -> N
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("weblate_auth", "0024_user_kind"),
+        ("weblate_auth", "0026_user_kind"),
     ]
 
     operations = [

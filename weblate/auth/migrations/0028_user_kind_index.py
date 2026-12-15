@@ -10,7 +10,7 @@ class Migration(migrations.Migration):
     atomic = False
 
     dependencies = [
-        ("weblate_auth", "0025_user_kind_backfill"),
+        ("weblate_auth", "0027_user_kind_backfill"),
     ]
 
     operations = [

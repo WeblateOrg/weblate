@@ -7,7 +7,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("weblate_auth", "0023_cleanup_anonymous_team_memberships"),
+        ("weblate_auth", "0025_invitation_allow_local_password"),
     ]
 
     operations = [
