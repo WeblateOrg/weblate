@@ -20,6 +20,9 @@ from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from weblate.addons.discovery import BranchDiscoveryAddon
+from weblate.addons.models import branch_repository_scope
+from weblate.addons.tasks import dispatch_branch_create
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Component
 from weblate.trans.tests.test_views import ViewTestCase
@@ -690,6 +693,113 @@ class TestGitHubAppHooks(ViewTestCase):
         self.assertTrue(
             self.component.change_set.filter(action=ActionEvents.HOOK).exists()
         )
+
+    def test_branch_discovery_only_for_matching_installation(self) -> None:
+        self.project.workspace = self.workspace
+        self.project.save(update_fields=["workspace"])
+        self._create_installation(repositories=[{"full_name": "test-org/example"}])
+        self._create_installation(
+            installation_id="67890", repositories=[{"full_name": "test-org/other"}]
+        )
+        _make_credentials(
+            "github.example.com", ENTERPRISE_TOKEN, webhook_secret="enterprise-secret"
+        )
+        self._create_installation(
+            hostname="github.example.com",
+            repositories=[{"full_name": "test-org/example"}],
+        )
+        repo = "https://github.com/test-org/example.git"
+        Component.objects.filter(pk=self.component.pk).update(
+            vcs="github-app", repo=repo
+        )
+        self.component.refresh_from_db()
+        addon = BranchDiscoveryAddon.create(
+            component=self.component,
+            configuration={"match": "release/*"},
+            acting_user=self.user,
+        )
+        payload = {
+            "ref": "refs/heads/release/v1",
+            "created": True,
+            "repository": {
+                "name": "example",
+                "owner": {"login": "test-org"},
+                "url": repo,
+                "clone_url": repo,
+            },
+        }
+        with patch.object(dispatch_branch_create, "delay_on_commit") as schedule:
+            response = self._post("push", payload, url=self.LEGACY_WEBHOOK_URL)
+            self.assertEqual(response.status_code, 202)
+            response = self._post("push", {**payload, "installation": {"id": 999}})
+            self.assertEqual(response.status_code, 202)
+            response = self._post("push", {**payload, "installation": {"id": 67890}})
+            self.assertEqual(response.status_code, 202)
+            response = self._post(
+                "push",
+                {**payload, "installation": {"id": 12345}},
+                url=_integration_url(ENTERPRISE_TOKEN),
+                secret="enterprise-secret",
+            )
+            self.assertEqual(response.status_code, 202)
+            for secret in (None, "wrong-secret"):
+                with self.subTest(secret=secret):
+                    response = self._post(
+                        "push",
+                        {**payload, "installation": {"id": 12345}},
+                        secret=secret,
+                    )
+                    self.assertEqual(response.status_code, 403)
+            schedule.assert_not_called()
+            response = self._post("push", {**payload, "installation": {"id": 12345}})
+            self.assertEqual(response.status_code, 202)
+            schedule.assert_called_once_with(
+                self.component.pk,
+                branch_repository_scope(self.component),
+                "release/v1",
+                [addon.instance.pk],
+            )
+
+    @override_settings(GITHUB_LEGACY_APP_WEBHOOK_SECRET="legacy-secret")
+    def test_generic_and_legacy_hooks_only_update_existing_components(self) -> None:
+        self.assertFalse(BranchDiscoveryAddon.can_install(component=self.component))
+        payload = {
+            "ref": "refs/heads/translations",
+            "created": True,
+            "repository": {
+                "name": "example",
+                "owner": {"login": "test-org"},
+                "url": self.component.repo,
+                "clone_url": self.component.repo,
+            },
+        }
+        app_payload = {**payload, "installation": {"id": 12345}}
+        with patch("weblate.trans.views.hooks.schedule_branch_create") as schedule:
+            for event, body, secret, status in (
+                ("push", payload, None, 202),
+                ("push", payload, "legacy-secret", 202),
+                ("push", app_payload, None, 403),
+                ("push", app_payload, "wrong-secret", 403),
+                ("push", app_payload, "legacy-secret", 202),
+                ("create", app_payload, "legacy-secret", 201),
+            ):
+                with self.subTest(
+                    event=event, app="installation" in body, status=status
+                ):
+                    response = self._legacy_post(event, body, secret=secret)
+                    self.assertEqual(response.status_code, status)
+                    if status == 202:
+                        self.assertEqual(response.json()["status"], "failure")
+            response = self._legacy_post(
+                "push",
+                {**app_payload, "ref": f"refs/heads/{self.component.branch}"},
+                secret="legacy-secret",
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(
+                self.component.change_set.filter(action=ActionEvents.HOOK).exists()
+            )
+            schedule.assert_not_called()
 
     def test_signed_integration_hook_respects_disabled_project_hooks(self) -> None:
         self.project.workspace = self.workspace

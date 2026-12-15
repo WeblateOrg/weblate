@@ -237,7 +237,14 @@ repository state, background tasks, outbound requests, and rendered UI.
        GitHub App VCS backend. Registered GitHub App webhooks authenticate with
        a per-app URL token and GitHub signature verification. Opt-in legacy
        GitHub App deliveries to the generic GitHub webhook URL authenticate
-       with a separately configured secret. *(documented)* (source: :ref:`hooks`,
+       with a separately configured secret. Only signed pushes to the registered
+       GitHub App webhook can trigger :ref:`addon-weblate.discovery.branch`.
+       Weblate verifies that the clone URL belongs to the signing App's host
+       and limits discovery to workspaces where that enabled installation
+       lists the repository. Legacy App pushes can update existing components.
+       The add-on verifies the branch on the configured remote before creating
+       a component in the template's project and category.
+       *(documented)* (source: :ref:`hooks`,
        :ref:`project-enable_hooks`, :ref:`hooks-target-matching`,
        :ref:`code-hosting-github-app-webhook`,
        :setting:`GITHUB_LEGACY_APP_WEBHOOK_SECRET`)

@@ -627,6 +627,16 @@ class BaseAddon[StoredConfigurationT, ConfigurationT](DocVersionsMixin):
             component = component.linked_component
         return cls.can_install(component=component, category=category, project=project)
 
+    def matches_branch(self, component: Component, branch: str) -> bool:
+        """Whether to schedule this subscription for the announced branch."""
+        return True
+
+    def branch_create(
+        self, component: Component, branch: str, activity_log_id: int | None = None
+    ) -> AddonEventResult:
+        """Handle a remote branch creation notification for this repository."""
+        # To be implemented in a subclass
+
     def pre_push(
         self, component: Component, activity_log_id: int | None = None
     ) -> AddonEventResult:
