@@ -8219,18 +8219,19 @@ class CommandTest(ComponentTestCase):
 
 class DiscoveryTest(ReusableViewTestCase):
     def prepare_linked_translation_update(self) -> tuple[Component, Component]:
-        DiscoveryAddon.create(
-            acting_user=get_test_actor(self),
-            component=self.component,
-            configuration={
-                "file_format": "po",
-                "match": r"(?P<component>[^/]*)/(?P<language>[^/]*)\.po",
-                "name_template": "{{ component|title }}",
-                "language_regex": "^(?!xx).+$",
-                "base_file_template": "",
-                "remove": True,
-            },
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            DiscoveryAddon.create(
+                acting_user=get_test_actor(self),
+                component=self.component,
+                configuration={
+                    "file_format": "po",
+                    "match": r"(?P<component>[^/]*)/(?P<language>[^/]*)\.po",
+                    "name_template": "{{ component|title }}",
+                    "language_regex": "^(?!xx).+$",
+                    "base_file_template": "",
+                    "remove": True,
+                },
+            )
         self.component.store_local_revision()
         self.component.create_translations(force=True)
 
