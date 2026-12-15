@@ -17,7 +17,7 @@ from django.utils import timezone
 from lxml.html import fromstring
 
 from weblate.accounts.tests.visibility import VisibilityPermissions
-from weblate.auth.data import SELECTION_ALL
+from weblate.auth.data import PROJECT_BOT, SELECTION_ALL
 from weblate.auth.models import (
     Group,
     Permission,
@@ -488,7 +488,10 @@ class ContributorRankingTest(FixtureTestCase):
                 for user in users
             ]
         )
-        for fields in ({"is_active": False}, {"is_bot": True}):
+        for fields in (
+            {"is_active": False},
+            {"is_bot": True, "kind": PROJECT_BOT},
+        ):
             user = User.objects.create(
                 username=f"rank-hidden-{next(iter(fields))}", **fields
             )

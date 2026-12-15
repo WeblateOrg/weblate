@@ -12,6 +12,13 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Classify accounts as regular users, internal service bots, project or site :ref:`API tokens <api-tokens>`, or the anonymous user by kind via the ``kind`` attribute instead of inferring the type from usernames and e-mail addresses.
+* Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
+* Reduced database work when browsing :ref:`translation history <translation-history>`.
+* Reduced database queries when listing :http:get:`translation changes via the API </api/translations/(string:project)/(string:component)/(string:language)/changes/>`.
+* Reduced database queries when displaying categorized components in :ref:`change history <translation-history>` and the :http:get:`project changes API </api/projects/(string:project)/changes/>`.
+* Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
+* Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
 * Raised the default :ref:`rate limits <rate-limit>` to 120 interactive translation service requests and 60 editor submissions per minute. Reduced the default submission lockout to 60 seconds.
 * Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
 * Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` for source files in nested directories, including components that have no translations yet.
