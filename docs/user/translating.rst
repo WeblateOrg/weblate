@@ -133,12 +133,8 @@ Labels
 Labels are used to categorize strings within a project to further customize the
 localization workflow (for example to define categories of strings).
 
-Following labels are used by Weblate:
-
-Automatically translated
-   String translated using :ref:`auto-translation`.
-Source needs review
-   String marked for review using :ref:`source-reviews`.
+To find strings marked as automatically translated by :ref:`auto-translation`,
+search for ``is:automatically-translated``.
 
 .. seealso::
 

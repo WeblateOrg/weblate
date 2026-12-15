@@ -37130,6 +37130,14 @@ components:
       - unit
       - url
       - user
+    ClassificationEnum:
+      enum:
+      - general
+      - source_issue
+      type: string
+      description: |-
+        * `general` - General comment
+        * `source_issue` - Source issue
     ClientErrorEnum:
       enum:
       - client_error
@@ -37174,6 +37182,10 @@ components:
     Comment:
       type: object
       properties:
+        classification:
+          allOf:
+          - $ref: '#/components/schemas/ClassificationEnum'
+          readOnly: true
         scope:
           allOf:
           - $ref: '#/components/schemas/CommentScopeEnum'
@@ -37208,6 +37220,7 @@ components:
           format: uri
           readOnly: true
       required:
+      - classification
       - comment
       - id
       - scope

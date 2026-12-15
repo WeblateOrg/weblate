@@ -13,6 +13,8 @@ Weblate 2027.1.0
 .. rubric:: Improvements
 
 * Added claim names, parameter names, and recognized failure reasons to :doc:`authentication provider <admin/auth>` logs.
+* Track :ref:`source issue reports <source-reviews>` with a persistent :ref:`check-source-issue` check across file formats.
+
 * Raised the default :ref:`rate limits <rate-limit>` to 120 interactive translation service requests and 60 editor submissions per minute. Reduced the default submission lockout to 60 seconds.
 * Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
 * Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` for source files in nested directories, including components that have no translations yet.
@@ -30,6 +32,12 @@ Weblate 2027.1.0
 .. rubric:: Compatibility
 
 .. rubric:: Upgrading
+
+Source reports now preserve approval by default. To reopen reported strings,
+enforce :ref:`check-source-issue`. The upgrade converts each assignment of the
+:guilabel:`Source needs review` label into a check and a system comment.
+Resolve the comment after reviewing the string. Update saved searches using
+that label to use ``check:source_issue``.
 
 Please follow :ref:`generic-upgrade-instructions` in order to perform update.
 

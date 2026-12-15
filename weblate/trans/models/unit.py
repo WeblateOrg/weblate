@@ -17,6 +17,7 @@ from django.db import DatabaseError, connections, models, transaction
 from django.db import Error as DjangoDatabaseError
 from django.db.models import (
     Count,
+    Exists,
     F,
     ManyToManyField,
     Max,
@@ -90,6 +91,7 @@ from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
     STATE_FUZZY,
+    STATE_NEEDS_CHECKING,
     STATE_NEEDS_REWRITING,
     STATE_READONLY,
     STATE_TRANSLATED,
@@ -392,6 +394,13 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
         fill_in_source_translation(self)
         return self
 
+    def with_source_issues(self) -> UnitQuerySet:
+        return self.annotate(
+            _has_source_issue=Exists(
+                Comment.objects.open_source_issues().filter(unit_id=OuterRef("pk"))
+            )
+        )
+
     def prefetch_all_checks(self):
         return self.prefetch_related(
             "source_unit",
@@ -406,7 +415,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
                 queryset=Check.objects.order(),
                 to_attr="all_checks",
             ),
-        )
+        ).with_source_issues()
 
     def count_screenshots(self):
         return self.annotate(Count("screenshots"))
@@ -1314,6 +1323,7 @@ class Unit(models.Model, LoggerMixin):
         """
         # Avoid fetching empty list of checks from the database
         self.__dict__["all_checks"] = []
+        self.__dict__["_has_source_issue"] = False
         # Avoid fetching empty list of variants
         if not hasattr(self, "_prefetched_objects_cache"):
             self._prefetched_objects_cache = {}
@@ -1476,6 +1486,12 @@ class Unit(models.Model, LoggerMixin):
         if "api_failing_checks" in self.__dict__:
             return bool(self.__dict__["api_failing_checks"])
         return bool(self.active_checks)
+
+    @property
+    def has_source_issue(self) -> bool:
+        if "_has_source_issue" in self.__dict__:
+            return self.__dict__["_has_source_issue"]
+        return self.pk is not None and self.comment_set.open_source_issues().exists()
 
     @property
     def has_comment(self) -> bool:
@@ -3003,6 +3019,7 @@ class Unit(models.Model, LoggerMixin):
         return result
 
     def clear_checks_cache(self) -> None:
+        self.__dict__.pop("_has_source_issue", None)
         if "all_checks" in self.__dict__:
             del self.__dict__["all_checks"]
         if "_all_checks_names_cache" in self.__dict__:
@@ -3034,6 +3051,12 @@ class Unit(models.Model, LoggerMixin):
             and enforced_checks
             and not self._all_checks_names().isdisjoint(enforced_checks)
         ):
+            if (
+                self.is_source
+                and "source_issue" in enforced_checks
+                and self.has_check("source_issue")
+            ):
+                return STATE_NEEDS_CHECKING
             return STATE_NEEDS_REWRITING
         return state
 

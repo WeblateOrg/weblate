@@ -4,6 +4,8 @@
 
 """Tests for comment views."""
 
+from __future__ import annotations
+
 from unittest.mock import patch
 
 from django.db import connection
@@ -12,7 +14,7 @@ from django.urls import reverse
 
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import Group, User, UserBlock
-from weblate.trans.models import Comment, Project
+from weblate.trans.models import Comment, Project, Unit
 from weblate.trans.models.comment import schedule_comment_stats_update
 from weblate.trans.tests.test_views import FixtureTestCase
 
@@ -123,7 +125,11 @@ class CommentViewTest(FixtureTestCase):
         # Check it is shown on page
         response = self.client.get(unit.get_absolute_url())
         self.assertContains(response, "New issue testing comment")
-        self.assertContains(response, "Source needs review")
+        self.assertContains(response, "Reported source issue")
+        source = unit.source_unit
+        self.assertFalse(source.labels.filter(name="Source needs review").exists())
+        self.assertTrue(source.comment_set.get().is_source_issue)
+        self.assertTrue(source.check_set.filter(name="source_issue").exists())
 
         # Reload from database
         unit = self.get_unit()
@@ -131,6 +137,70 @@ class CommentViewTest(FixtureTestCase):
         # Check number of comments
         self.assertFalse(unit.has_comment)
         self.assertEqual(translation.stats.comments, 0)
+
+    def test_source_issue_lifecycle(self) -> None:
+        unit = self.get_unit()
+        source = unit.source_unit
+        original_state = source.state
+        request = self.get_request()
+        first = Comment.objects.add(request, unit, "First", "report")
+        check = source.check_set.get(name="source_issue")
+        check.set_dismiss(recurse=False)
+        second = Comment.objects.add(request, unit, "Second", "report")
+        Comment.objects.add(request, unit, "Discussion", "global")
+        check.refresh_from_db()
+        self.assertFalse(check.dismissed)
+        source.refresh_from_db()
+        source.run_checks()
+        self.assertEqual(source.state, original_state)
+        self.assertTrue(
+            source.translation.unit_set.search("check:source_issue")
+            .filter(pk=source.pk)
+            .exists()
+        )
+        first.resolve(self.user)
+        self.assertTrue(source.check_set.filter(pk=check.pk).exists())
+        second.delete(user=self.user)
+        self.assertFalse(source.check_set.filter(pk=check.pk).exists())
+        third = Comment.objects.add(request, unit, "Third", "report")
+        third.resolve(self.user)
+        self.assertFalse(source.check_set.filter(name="source_issue").exists())
+        fourth = Comment.objects.add(request, unit, "Fourth", "report")
+        Comment.objects.filter(pk=fourth.pk).delete()
+        self.assertFalse(source.check_set.filter(name="source_issue").exists())
+
+    def test_source_issue_ignore_flags(self) -> None:
+        source = self.get_unit().source_unit
+        request = self.get_request()
+
+        def recheck(flags: str) -> Unit:
+            Unit.objects.filter(pk=source.pk).update(extra_flags=flags)
+            current = Unit.objects.prefetch_all_checks().get(pk=source.pk)
+            current.run_checks()
+            return current
+
+        for flag in ("ignore-source-issue", "ignore-all-checks"):
+            with self.subTest(flag=flag):
+                first = Comment.objects.add(request, source, "First", "report")
+                checks = source.check_set.filter(name="source_issue")
+                check = checks.get()
+                check.set_dismiss(recurse=False)
+                recheck("")
+                check.refresh_from_db()
+                self.assertTrue(check.dismissed)
+                recheck(flag)
+                self.assertFalse(checks.exists())
+                restored = recheck("")
+                self.assertTrue(restored.has_check("source_issue"))
+                first.resolve(self.user)
+
+                ignored = recheck(flag)
+                second = Comment.objects.add(request, ignored, "Second", "report")
+                self.assertFalse(checks.exists())
+                self.assertTrue(recheck("").has_check("source_issue"))
+                recheck(flag)
+                second.resolve(self.user)
+                self.assertFalse(recheck("").has_check("source_issue"))
 
     def test_delete_comment(self, **kwargs) -> None:
         unit = self.get_unit()

@@ -366,6 +366,12 @@ class ProjectBackup:
         self.project: Project | None = None
         self.project_schema = load_schema("weblate-backup.schema.json")
         self.component_schema = load_schema("weblate-component.schema.json")
+        comment_schema = self.component_schema["properties"]["units"]["items"][
+            "properties"
+        ]["comments"]["items"]
+        self.comment_fields = self.extend_fields(
+            comment_schema["required"], "classification"
+        )
         self.languages_cache: dict[str, Language] = {}
         self.validation_languages_cache: dict[str, Language | str] | None = None
         self.validated_languages: dict[tuple[str, bool], Language] = {}
@@ -1101,9 +1107,7 @@ class ProjectBackup:
                         "comments": lambda obj: [
                             self.backup_object(
                                 comment,
-                                self.component_schema["properties"]["units"]["items"][
-                                    "properties"
-                                ]["comments"]["items"]["required"],
+                                self.comment_fields,
                             )
                             for comment in obj.comment_set.prefetch_related("user")
                         ],
@@ -2880,7 +2884,54 @@ class ProjectBackup:
                 pending_unit_changes, batch_size=self.IMPORT_BATCH_SIZE
             )
 
+    @cached_property
+    def legacy_source_labels(self) -> bool:
+        version = self.data.get("metadata", {}).get("version")
+        try:
+            return not version or Version(version).release[:2] < (2027, 1)
+        except InvalidVersion:
+            return False
+
     def restore_unit_metadata(self, units: list[Unit]) -> None:
+        for unit in units:
+            item = unit.import_data
+            legacy = (
+                "Source needs review" in item["labels"] and self.legacy_source_labels
+            )
+            reported = legacy or any(
+                comment.get("classification") == Comment.Classification.SOURCE_ISSUE
+                and not comment["resolved"]
+                for comment in item["comments"]
+            )
+            checked = any(check["name"] == "source_issue" for check in item["checks"])
+            if not legacy and reported == checked:
+                continue
+
+            item = unit.import_data = item.copy()
+            if legacy:
+                item["labels"] = [
+                    label for label in item["labels"] if label != "Source needs review"
+                ]
+                item["comments"] = [
+                    *item["comments"],
+                    {
+                        "user": "weblate:update",
+                        "timestamp": self.timestamp,
+                        "comment": "Migrated from the ‘Source needs review’ label. Please review this string.",
+                        "classification": Comment.Classification.SOURCE_ISSUE,
+                        "resolved": False,
+                    },
+                ]
+            if reported and not checked:
+                item["checks"] = [
+                    *item["checks"],
+                    {"name": "source_issue", "dismissed": False},
+                ]
+            elif not reported:
+                item["checks"] = [
+                    check for check in item["checks"] if check["name"] != "source_issue"
+                ]
+
         label_model = Unit.labels.through
         for label_batch in batched(
             (
@@ -3700,7 +3751,9 @@ class ProjectBackup:
         project.post_create(user, billing)
 
         labels = Label.objects.bulk_create(
-            Label(project=project, **entry) for entry in self.data["labels"]
+            Label(project=project, **entry)
+            for entry in self.data["labels"]
+            if entry["name"] != "Source needs review" or not self.legacy_source_labels
         )
         self.labels_map = {label.name: label for label in labels}
         SavedSearch.objects.bulk_create(

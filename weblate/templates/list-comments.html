@@ -6,7 +6,11 @@
       <div class="col-md-3 history-event comment-section">
         <strong>{% user_display comment.user resource=comment %}</strong>
         <p class="text-muted">
-          {% if comment.resolved %}
+          {% if comment.is_source_issue and comment.resolved %}
+            {% translate "Resolved source issue" %}
+          {% elif comment.is_source_issue %}
+            {% translate "Reported source issue" %}
+          {% elif comment.resolved %}
             {% translate "Resolved comment" %}
           {% elif comment.unit.is_source %}
             {% translate "Source string comment" %}

@@ -8202,6 +8202,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         except RepositoryError as error:
             return f"{gettext('Could not get repository status!')}\n\n{error}"
 
+    @source_operation_method
     def update_enforced_checks(self) -> None:
         from weblate.checks.tasks import (  # ruff: ignore[import-outside-top-level]
             PROPAGATED_CHECK_REFRESH_BATCH_SIZE,
@@ -8216,13 +8217,17 @@ class Component(  # ruff: ignore[too-many-public-methods]
         )
 
         locked_units = units.select_for_update()
+        if "source_issue" in effective:
+            locked_units = locked_units.prefetch_all_checks()
         for batch in batched(locked_units, PROPAGATED_CHECK_REFRESH_BATCH_SIZE):
             with coalesce_pending_propagated_check_refreshes():
                 for unit in batch:
                     unit.translate(
                         self.get_update_user(None),
                         unit.get_target_plurals(),
-                        STATE_NEEDS_REWRITING,
+                        unit.state_with_enforced_checks(unit.state, effective)
+                        if "source_issue" in effective
+                        else STATE_NEEDS_REWRITING,
                         change_action=ActionEvents.ENFORCED_CHECK,
                         propagate=False,
                     )

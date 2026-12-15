@@ -1224,6 +1224,8 @@ class TasksTest(ReusableComponentTestCase):
             self.assertEqual(unit.source_unit.translation.pk, source_translation.pk)
             self.assertEqual(unit.translation.component.pk, self.component.pk)
             self.assertIsInstance(unit.all_checks_names, set)
+            with self.assertNumQueries(0):
+                self.assertFalse(unit.has_source_issue)
 
         for extra_units in (0, 5):
             with self.subTest(extra_units=extra_units):
