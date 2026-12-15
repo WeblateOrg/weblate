@@ -10,6 +10,7 @@ from django.contrib import admin
 from django.contrib.admin import RelatedOnlyFieldListFilter
 from django.utils.translation import gettext_lazy
 
+from weblate.utils.change_origin import acting_user_context
 from weblate.wladmin.models import WeblateModelAdmin
 
 from .models import (
@@ -87,7 +88,8 @@ class BillingAdmin(WeblateModelAdmin):
         old_plan = None
         if change:
             old_plan = Billing.objects.select_related("plan").get(pk=obj.pk).plan
-        super().save_model(request, obj, form, change)
+        with acting_user_context(request.user):
+            super().save_model(request, obj, form, change)
         if old_plan is not None and old_plan.pk != obj.plan_id:
             obj.billinglog_set.create(
                 event=BillingEvent.PLAN_CHANGED,

@@ -68,6 +68,7 @@ from weblate.accounts.tests.visibility import VisibilityPermissions
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.accounts.views import (
     auth_token_error_message,
+    handle_auth_error,
     log_handled_auth_failure,
     team_search,
 )
@@ -1042,6 +1043,9 @@ class ViewTest(RepoTestCase):
                     "private-provider-detail",
                     code="invalid_signature",
                     stage="token_validation",
+                    claim="private-claim",
+                    parameter="private-parameter",
+                    context={"reason": "private-reason"},
                 )
                 error.__cause__ = cause
                 with (
@@ -1071,6 +1075,9 @@ class ViewTest(RepoTestCase):
                     "private-jwt-error",
                     "private-provider-detail",
                     "private-authorization-code",
+                    "private-claim",
+                    "private-parameter",
+                    "private-reason",
                 ):
                     self.assertNotIn(private_value, "\n".join(logged.output))
                     self.assertNotContains(response, private_value)
@@ -1248,11 +1255,37 @@ class ViewTest(RepoTestCase):
                     "private description",
                     code="authorization_code_rejected",
                     stage="token_exchange",
+                    parameter="code",
+                    status_code=400,
                 ),
             )
         logged.assert_called_once_with(
             "Handled auth failure",
-            extra_log="backend=github, action=reset, path=/accounts/login/, code=authorization_code_rejected, source=provider_response, stage=token_exchange",
+            extra_log=(
+                "backend=github, action=reset, path=/accounts/login/, "
+                "code=authorization_code_rejected, source=provider_response, "
+                "stage=token_exchange, parameter=code, status_code=400"
+            ),
+        )
+
+    def test_auth_failure_logs_only_recognized_context(self) -> None:
+        request = self.client.get(reverse("login")).wsgi_request
+        error = AuthResponseError(
+            self.get_backend("oidc"),
+            code="invalid_claim",
+            stage="user_info",
+            claim="sub",
+            context={"reason": "userinfo_subject_mismatch", "uid": "private-uid"},
+        )
+        with mock.patch("weblate.accounts.views.report_error") as report:
+            handle_auth_error(request, "oidc", error)
+        report.assert_called_once_with(
+            "Could not authenticate",
+            extra_log=(
+                "backend=oidc, action=activation, path=/accounts/login/, "
+                "code=invalid_claim, source=provider_response, stage=user_info, "
+                "claim=sub, reason=userinfo_subject_mismatch"
+            ),
         )
 
     @override_settings(RATELIMIT_ATTEMPTS=20, AUTH_LOCK_ATTEMPTS=5)

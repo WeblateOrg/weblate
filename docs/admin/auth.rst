@@ -819,7 +819,8 @@ E-mail and password authentication can be turned off by removing
 Weblate functionality.
 
 Disabling e-mail authentication disables standard e-mail registration and
-password reset. :ref:`Invitations to new superusers <invite-user>` can explicitly
+password reset. Users still confirm :ref:`account removal <profile-account>`
+by e-mail. :ref:`Invitations to new superusers <invite-user>` can explicitly
 enable local password setup using the invitation link.
 
 .. tip::
