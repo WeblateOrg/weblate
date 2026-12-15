@@ -19,7 +19,7 @@
     {% if show_form %}
       {% if offer_hosting and request.GET.t == "trial" %}
         <p>
-          {% translate "You can start a separate Libre project without requesting a trial extension." %}
+          {% translate "You can start another Libre project in a new workspace without requesting a trial extension." %}
           <a href="{% url 'hosting' %}">{% translate "Ask for Libre hosting" %}</a>
         </p>
       {% endif %}
