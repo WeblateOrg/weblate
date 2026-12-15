@@ -423,11 +423,28 @@ class HTMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
         return "html"
 
 
+class MarkdownPoUnit(ConvertPoUnit):
+    def get_extra_flags(self) -> Generator[str | etree._Element | Flags]:
+        yield from super().get_extra_flags()
+        docpath = self.mainunit.getdocpath()
+        prefixes = ("frontmatter[", "frontmatter.")
+        if (
+            docpath
+            and docpath.startswith(prefixes)
+            and all(
+                location.startswith(prefixes)
+                for location in self.mainunit.getlocations()
+            )
+        ):
+            yield "ignore-safe-html"
+
+
 class MarkdownFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T]):
     # Translators: File format name
     name = gettext_lazy("Markdown file")
     autoload: tuple[str, ...] = ("*.md", "*.markdown")
     format_id = "markdown"
+    unit_class = MarkdownPoUnit
     check_flags: tuple[str, ...] = ("auto-safe-html", "strict-same", "md-text")
 
     @staticmethod
@@ -504,7 +521,7 @@ class MarkdownFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U,
         return "md"
 
 
-class MDXPoUnit(ConvertPoUnit):
+class MDXPoUnit(MarkdownPoUnit):
     def get_extra_flags(self) -> Generator[str | etree._Element | Flags]:
         yield from super().get_extra_flags()
         if self.is_code_block():

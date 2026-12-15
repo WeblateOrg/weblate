@@ -20,6 +20,12 @@ custom elements while avoiding HTML cleanup on MDX and JSX-like syntax.
 Use the explicit ``safe-html`` flag for strings that are known to contain HTML
 and should always be sanitized, including SVG or MathML snippets.
 
+As in :ref:`markdown`, automatic HTML cleanup preserves literal ampersands
+and character references in translations without HTML markup.
+Weblate skips HTML checks and cleanup for strings used only in
+:ref:`YAML front matter <markdown-frontmatter-values>`, even when the component
+uses ``safe-html``. Strings shared with the body keep the body's HTML checks.
+
 .. include:: /snippets/format-database-backed.rst
 
 .. seealso::
