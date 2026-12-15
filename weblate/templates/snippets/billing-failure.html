@@ -5,11 +5,24 @@
 {% block tags %}info{% endblock %}
 
 {% block message %}
-  {% if payment_enabled and not user_billings %}
+  {% if project_creation and offer_hosting %}
+    <p>{% translate "You can start a new Libre project in a separate workspace." %}</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="{% url 'hosting' %}">{% translate "Ask for Libre hosting" %}</a>
+      {% if user_billings %}
+        <a class="btn btn-outline-primary" href="{% url 'billing' %}">{% translate "Check your billing status" %}</a>
+      {% elif payment_enabled %}
+        <a class="btn btn-outline-primary"
+           href="{% url 'trial' %}">{% translate "Gratis trial for commercial hosting" %}</a>
+      {% endif %}
+    </div>
+  {% elif payment_enabled and not user_billings %}
     <a class="btn btn-primary float-end btn-spaced"
        href="{% url 'trial' %}">{% translate "Gratis trial for commercial hosting" %}</a>
-    <a class="btn btn-primary float-end btn-spaced"
-       href="{% url 'hosting' %}">{% translate "Ask for Libre hosting" %}</a>
+    {% if not project_creation %}
+      <a class="btn btn-primary float-end btn-spaced"
+         href="{% url 'hosting' %}">{% translate "Ask for Libre hosting" %}</a>
+    {% endif %}
     {% translate "This might be caused by missing subscription." %}
   {% else %}
     <a class="btn btn-primary float-end" href="{% url 'billing' %}">{% translate "Check your billing status" %}</a>

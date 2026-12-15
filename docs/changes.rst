@@ -21,6 +21,7 @@ Weblate 2027.1.0
 
 .. rubric:: Bug fixes
 
+* Restored the Libre hosting link when creating or importing a project with an existing subscription.
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
 

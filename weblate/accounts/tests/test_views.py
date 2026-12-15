@@ -405,8 +405,13 @@ class ViewTest(RepoTestCase):
         self.assertEqual(billing.plan.slug, TRIAL_PLAN_SLUG)
 
         # Repeated attempt should fail
-        response = self.client.get(reverse("trial"))
+        response = self.client.get(reverse("trial"), follow=True)
         self.assertRedirects(response, f"{reverse('contact')}?t=trial")
+        self.assertContains(
+            response,
+            f'<a href="{reverse("hosting")}">Ask for Libre hosting</a>',
+            html=True,
+        )
 
     @override_settings(OFFER_HOSTING=True)
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
