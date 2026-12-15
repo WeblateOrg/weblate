@@ -325,6 +325,16 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.assertFalse(check.check_target_unit([], [], second))
         self.assertEqual(list(check.check_component(self.component)), [first])
 
+        # Only the restricted unit can see the other component's source.
+        project = self.component.project
+        Component.objects.filter(pk=self.other.pk).update(restricted=True)
+        self.assertEqual(project_batch_matches(project, "reused"), [])
+
+        Component.objects.filter(pk=self.other.pk).update(restricted=False)
+        Component.objects.filter(pk=self.component.pk).update(restricted=True)
+        matches = project_batch_matches(project, "reused")
+        self.assertEqual([match["target"] for match in matches], ["Shared"])
+
     def test_consistency_batch_separates_target_languages(self) -> None:
         hebrew = Language.objects.get(code="he")
         Translation.objects.filter(pk=self.translation_2.pk).update(language=hebrew)
@@ -645,7 +655,7 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.assertTrue({first.pk, second.pk} <= result)
         self.assertEqual(
             sum(
-                "LIMIT 20" in query["sql"] and "EXISTS(" in query["sql"]
+                "LIMIT 20" in query["sql"] and "HAVING" in query["sql"]
                 for query in queries
             ),
             1,

@@ -174,43 +174,39 @@ PROJECT_INCONSISTENT_MATCHES_SQL = f"""
 """  # ruff: ignore[suspicious-sql-string-construction]
 
 PROJECT_REUSED_MATCHES_SQL = """
-    public_peer_groups AS MATERIALIZED (
-        SELECT plural_id, source_language_id,
-               ARRAY_AGG(id) FILTER (WHERE NOT restricted) AS translation_ids
-        FROM eligible_translations
-        GROUP BY plural_id, source_language_id
+    translated_units AS (
+        SELECT translation_id, target, source
+        FROM trans_unit
+        WHERE translation_id = ANY (ARRAY(SELECT id FROM eligible_translations))
+          AND state >= %s AND target <> ''
+        OFFSET 0
     ),
-    restricted_peer_groups AS MATERIALIZED (
-        SELECT component_id, plural_id, source_language_id,
-               ARRAY_AGG(id) AS translation_ids
-        FROM eligible_translations
-        WHERE restricted
-        GROUP BY component_id, plural_id, source_language_id
+    source_groups AS (
+        -- Public units share a group. Each restricted component has its own.
+        SELECT u.target, t.plural_id, t.source_language_id,
+               CASE WHEN t.restricted THEN t.component_id END AS restricted_component,
+               BOOL_OR(t.language_id <> ALL (%s::integer[])) AS case_sensitive,
+               MIN(u.source) AS min_source, MAX(u.source) AS max_source,
+               MIN(MD5(LOWER(u.source))) AS min_folded,
+               MAX(MD5(LOWER(u.source))) AS max_folded
+        FROM translated_units u
+        JOIN eligible_translations t ON t.id = u.translation_id
+        GROUP BY u.target, t.plural_id, t.source_language_id, restricted_component
     )
-    SELECT DISTINCT u.target, t.plural_id, t.source_language_id, MD5(LOWER(u.target))
-        AS target_hash
-    FROM trans_unit u
-    JOIN eligible_translations t ON t.id = u.translation_id
-    JOIN public_peer_groups g
-      ON g.plural_id = t.plural_id
-     AND g.source_language_id = t.source_language_id
-    LEFT JOIN restricted_peer_groups r
-      ON t.restricted AND r.component_id = t.component_id
-     AND r.plural_id = t.plural_id
-     AND r.source_language_id = t.source_language_id
-    WHERE u.translation_id = ANY (ARRAY(SELECT id FROM eligible_translations))
-      AND u.state >= %s AND MD5(LOWER(u.target)) <> MD5('')
-      AND EXISTS(
-          SELECT 1 FROM trans_unit peer
-          WHERE peer.translation_id = ANY (g.translation_ids || r.translation_ids)
-            AND peer.state >= %s
-            AND MD5(LOWER(peer.target)) = MD5(LOWER(u.target))
-            AND peer.target = u.target
-            AND CASE WHEN t.language_id = ANY (%s::integer[])
-                THEN MD5(LOWER(peer.source)) <> MD5(LOWER(u.source))
-                ELSE peer.source <> u.source END
-      )
-    ORDER BY target_hash, u.target, t.plural_id, t.source_language_id
+    SELECT target, plural_id, source_language_id, MD5(LOWER(target)) AS target_hash
+    FROM source_groups
+    GROUP BY target, plural_id, source_language_id
+    HAVING
+        -- Within a group every unit can see every other source.
+        BOOL_OR(min_folded <> max_folded OR (case_sensitive AND min_source <> max_source))
+        -- Any folded difference has a visible pair if a public source exists.
+        OR (BOOL_OR(restricted_component IS NULL) AND MIN(min_folded) <> MAX(max_folded))
+        -- Only the unit looking at a public peer determines case sensitivity.
+        OR MIN(min_source) FILTER (WHERE case_sensitive)
+            <> MAX(max_source) FILTER (WHERE restricted_component IS NULL)
+        OR MAX(max_source) FILTER (WHERE case_sensitive)
+            <> MIN(min_source) FILTER (WHERE restricted_component IS NULL)
+    ORDER BY target_hash, target, plural_id, source_language_id
     LIMIT 20
 """
 
@@ -240,7 +236,7 @@ def project_batch_matches(
     if check_id == "reused":
         query = PROJECT_REUSED_MATCHES_SQL
         fields = ("target", "plural_id", "check_source_language", "target_hash")
-        params = (*params, STATE_TRANSLATED, _case_insensitive_languages())
+        params = (*params, _case_insensitive_languages())
     else:
         query = PROJECT_INCONSISTENT_MATCHES_SQL
         fields = ("id_hash", "check_source_language", "plural_id")
