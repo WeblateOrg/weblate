@@ -331,7 +331,7 @@ if [ "$change_projects_migrate" -eq 0 ]; then
 fi
 
 # Seed user-kind heuristics before the kind field exists.
-semver_compare "$1" "<" "2026.12.1"
+semver_compare "$1" "<" "2027.1.0"
 user_kind_migrate=$?
 if [ "$user_kind_migrate" -eq 0 ]; then
     ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-user-kind.py"
