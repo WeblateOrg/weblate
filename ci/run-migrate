@@ -330,6 +330,19 @@ if [ "$change_projects_migrate" -eq 0 ]; then
     check
 fi
 
+# Exercise both reuse (2026.11) and creation (2026.12) of the alerts bot.
+semver_compare "2026.11" "<=" "$1" && semver_compare "$1" "<" "2027.1.0"
+terminated_recurring_migrate=$?
+if [ "$terminated_recurring_migrate" -eq 0 ]; then
+    if semver_compare "$1" "<" "2026.12"; then
+        export BILLING_TEST_EXISTING_BOT=1
+    else
+        export BILLING_TEST_EXISTING_BOT=0
+    fi
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-terminated-recurring.py"
+    check
+fi
+
 git reset --hard
 check
 git checkout "$HEAD_COMMIT"
@@ -362,6 +375,10 @@ if [ "$case_insensitive_slugs_migrate" -eq 0 ]; then
 fi
 run_coverage ./manage.py migrate
 check
+if [ "$terminated_recurring_migrate" -eq 0 ]; then
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-terminated-recurring.py"
+    check
+fi
 if [ "$change_projects_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-change-projects.py"
     check

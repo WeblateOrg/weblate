@@ -12,7 +12,7 @@
         <h4 class="card-title">
           <a class="float-end doc-link" href="https://weblate.org/hosting/">{% icon "info.svg" %}</a>
           {% translate "Billing plan" %}
-          {% if billing.payment.recurring %}
+          {% if billing.is_active and billing.payment.recurring %}
             <span class="badge text-bg-secondary">{% translate "Recurring payment" %}</span>
           {% endif %}
           {% if not billing.is_active %}
