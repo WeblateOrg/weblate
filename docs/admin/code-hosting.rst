@@ -531,6 +531,64 @@ describe endpoint requirements, not the permissions granted to the token.
 GitLab
 ------
 
+.. _gitlab-integration:
+
+Connect a GitLab namespace
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 2027.1
+
+Use GitLab 19.1 or later on GitLab.com or a self-managed host.
+A site administrator registers one OAuth application per GitLab host:
+
+1. In :guilabel:`Manage` → :guilabel:`Code-hosting connections`, select
+   :guilabel:`Register GitLab application` and copy the redirect URI.
+2. In GitLab, create a confidential OAuth application with that redirect URI
+   and the ``api`` and ``write_repository`` scopes.
+3. Enter the GitLab hostname, application ID, and secret in Weblate.
+   After rotating the secret, select :guilabel:`Update credentials` for the host.
+   Deleting the GitLab application revokes its OAuth grants.
+   To remove credentials from Weblate, remove all connected accounts for the host
+   and select :guilabel:`Remove app`. The application remains on GitLab.
+
+As a workspace administrator, open :guilabel:`Code-hosting connections` in
+your workspace, select :guilabel:`Connect GitLab account` for the registered host,
+and authorize Weblate.
+Choose a group you own or your personal namespace.
+
+Weblate requests a Developer group access token for **the entire group and
+its subgroups**. Connect a dedicated subgroup to limit access. Each workspace
+has separate credentials. Weblate checks daily for group tokens expiring
+within 30 days and rotates them automatically.
+
+On GitLab.com, group tokens require Premium or Ultimate. If GitLab refuses
+group token creation because it is unavailable, or you choose your personal
+namespace, Weblate stores and refreshes your personal OAuth credentials.
+Pushes and merge requests then use your identity and depend on your continued
+access. Reconnect to renew access or try upgrading to a group token.
+Removing your Weblate account clears personal credentials and preserves
+workspace group tokens.
+
+Select :guilabel:`From GitLab` when creating a component or import a repository
+from :guilabel:`Repositories` beside the connected account in your workspace.
+Weblate refreshes the project list daily.
+Use :guilabel:`Refresh` to discover new or renamed projects sooner.
+Weblate follows namespace and repository renames by GitLab project ID.
+If another project takes over the same URL, Weblate blocks access for the
+existing component. Verify the replacement project before disconnecting and
+reconnecting the namespace to accept it.
+
+On import by a workspace administrator, Weblate registers a signed push webhook
+for the project. GitLab requires at least Maintainer access for this operation.
+With a Developer group token, authorize Weblate again to create the hook.
+Weblate discards these temporary credentials. Keep periodic repository updates
+enabled for missed deliveries and projects without a hook.
+
+Use :guilabel:`Remove` to review affected components, remove registered hooks,
+and revoke access.
+For a group token, authorize as a GitLab group Owner. Existing components keep
+their repository settings. Reconnect to restore access.
+
 .. _code-hosting-gitlab-repositories:
 
 GitLab repository access

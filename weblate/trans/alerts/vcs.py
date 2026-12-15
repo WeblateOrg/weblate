@@ -143,6 +143,13 @@ class RepositoryDivergenceAlert(RepositoryAlert):
 
 
 @register
+class GitLabAuthorization(RepositoryAlert):
+    verbose = gettext_lazy("The GitLab connection needs attention.")
+    doc_page = "admin/code-hosting"
+    doc_anchor = "gitlab-integration"
+
+
+@register
 class GitHubAppMigration(RepositoryAlert):
     verbose = gettext_lazy(
         "This component can be migrated to the Weblate GitHub App integration."

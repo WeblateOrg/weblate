@@ -13,6 +13,7 @@ DEFAULT_VCS_BACKENDS: tuple[str, ...] = (
     "weblate.vcs.git.AzureDevOpsRepository",
     "weblate.vcs.git.GiteaRepository",
     "weblate.vcs.git.GitLabRepository",
+    "weblate.vcs.gitlab.GitLabIntegrationRepository",
     "weblate.vcs.git.PagureRepository",
     "weblate.vcs.git.LocalRepository",
     "weblate.vcs.git.BitbucketServerRepository",

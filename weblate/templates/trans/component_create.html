@@ -60,6 +60,11 @@
         <a class="nav-link" data-bs-target="#github" data-bs-toggle="tab" href="#">{% translate "From GitHub" %}</a>
       </li>
     {% endif %}
+    {% if gitlab_import_url %}
+      <li class="nav-item" role="presentation">
+        <a class="nav-link" data-bs-target="#gitlab" data-bs-toggle="tab" href="#">{% translate "From GitLab" %}</a>
+      </li>
+    {% endif %}
   </ul>
 {% endblock nav_pills %}
 
@@ -206,6 +211,12 @@
           <p>{% translate "Choose a connected repository to pre-fill the component creation form." %}</p>
           <a href="{{ github_app_import_url }}"
              class="btn btn-primary">{% translate "Browse connected repositories" %}</a>
+        </div>
+      {% endif %}
+      {% if gitlab_import_url %}
+        <div class="tab-pane" id="gitlab">
+          <p>{% translate "Choose a connected repository to pre-fill the component creation form." %}</p>
+          <a href="{{ gitlab_import_url }}" class="btn btn-primary">{% translate "Browse connected repositories" %}</a>
         </div>
       {% endif %}
 

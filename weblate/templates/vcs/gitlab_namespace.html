@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+
+{% block breadcrumbs %}
+  {% include "vcs/workspace_breadcrumbs.html" with workspace=workspace only %}
+  <li class="breadcrumb-item">{% translate "Connect GitLab account" %}</li>
+{% endblock breadcrumbs %}
+
+{% block content %}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title h4">{% blocktranslate with name=workspace.get_display_name %}Connect GitLab to {{ name }}{% endblocktranslate %}</h2>
+    </div>
+    <div class="card-body">
+      <p><strong>{{ hostname }}</strong></p>
+      <p>{% translate "Weblate requests Developer access to the selected group and its subgroups. If group tokens are unavailable or you select your personal namespace, Weblate stores your OAuth credentials. Pushes and merge requests then act as you and depend on your continued access." %}</p>
+      <form method="post" action="{% url 'gitlab-select' %}">
+        {% csrf_token %}
+        <input type="hidden" name="nonce" value="{{ nonce }}" />
+        <label class="form-label" for="namespace">{% translate "GitLab namespace" %}</label>
+        <select required name="namespace" id="namespace" class="form-select mb-3">
+          <option value="">{% translate "Choose a namespace" %}</option>
+          {% for id, name in groups.items %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+          <option value="personal">{% blocktranslate %}Personal namespace ({{ username }}){% endblocktranslate %}</option>
+        </select>
+        <button type="submit" class="btn btn-primary">{% translate "Connect" %}</button>
+        <a href="{% url 'workspace-integrations' workspace.pk %}"
+           class="btn btn-outline-secondary">{% translate "Cancel" %}</a>
+      </form>
+    </div>
+  </div>
+{% endblock content %}

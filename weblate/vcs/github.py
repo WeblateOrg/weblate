@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import hmac
 import logging
@@ -38,8 +37,12 @@ from weblate.trans.hooks.repository import (
 )
 from weblate.utils.errors import report_error
 from weblate.utils.requests import VCS_RESPONSE_SIZE, async_fetch_validated_url
-from weblate.vcs.base import RepositoryInternalError, RepositoryRedirectError
+from weblate.vcs.base import RepositoryInternalError
 from weblate.vcs.git import GithubRepository, with_git_config
+from weblate.vcs.integrations import (
+    get_git_basic_auth_header,
+    retarget_integration_component,
+)
 from weblate.vcs.models import Installation, InstallationProvider
 
 if TYPE_CHECKING:
@@ -392,12 +395,6 @@ def generate_jwt(app_id: str | int, private_key_pem: str) -> str:
     return jwt.encode(payload, private_key_pem, algorithm="RS256")
 
 
-def get_github_basic_auth_header(username: str, token: str) -> str:
-    """Return an HTTP Basic auth header value for GitHub HTTPS operations."""
-    auth = base64.b64encode(f"{username}:{token}".encode()).decode("ascii")
-    return f"Authorization: Basic {auth}"
-
-
 def get_github_git_auth_environment(username: str, token: str) -> dict[str, str]:
     """
     Return environment variables that inject GitHub HTTPS auth for one git command.
@@ -414,7 +411,7 @@ def get_github_git_auth_environment(username: str, token: str) -> dict[str, str]
     tokens are not exposed in process arguments or VCS breadcrumbs.
     """
     return with_git_config(
-        None, ("http.extraHeader", get_github_basic_auth_header(username, token))
+        None, ("http.extraHeader", get_git_basic_auth_header(username, token))
     )
 
 
@@ -1217,7 +1214,9 @@ class GitHubInstallation(Installation):
             clone_url = get_github_repository_clone_url(self.hostname, repository)
             if clone_url is None:
                 continue
-            if await sync_to_async(retarget_github_app_component)(component, clone_url):
+            if await sync_to_async(retarget_integration_component)(
+                component, clone_url
+            ):
                 repaired += 1
         return repaired
 
@@ -1256,34 +1255,6 @@ class GitHubInstallation(Installation):
         if config is None:
             return ""
         return config.webhook_secret
-
-
-def retarget_github_app_component(component: Component, clone_url: str) -> bool:
-    """Point a component to the current URL of its moved repository."""
-    # ruff: ignore[import-outside-top-level]
-    from weblate.trans.tasks import perform_update
-
-    old_url = component.repo
-    if not component.persist_repository_redirect(
-        "repo", RepositoryRedirectError(old_url, clone_url, 301)
-    ):
-        logger.warning(
-            "Could not retarget component %s from %s to %s",
-            component.full_slug,
-            old_url,
-            clone_url,
-        )
-        return False
-    logger.info(
-        "Retargeted component %s from %s to %s",
-        component.full_slug,
-        old_url,
-        clone_url,
-    )
-    # Fetch from the new location, a successful update also clears the
-    # alerts left by the failures against the old one
-    perform_update.delay("Component", component.pk, auto=True)
-    return True
 
 
 class InstallationRemoval(StrEnum):

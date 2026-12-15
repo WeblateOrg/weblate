@@ -4,26 +4,28 @@
 
 from django.urls import path
 
+from weblate.vcs import gitlab_views
 from weblate.vcs.views import (
     GitHubInstallationDetailView,
     GitHubInstallationListView,
+    connections,
     github_app_import_repository,
     github_app_install,
     github_app_migration,
     github_app_register,
     github_app_register_callback,
     github_app_register_submit,
-    github_app_repository_list,
     github_app_setup,
-    github_connections,
     github_site_bulk_migration,
     github_site_migration,
     github_workspace_bulk_migration,
+    gitlab_account_detail,
     legacy_account_integrations,
     legacy_github_app_migration,
     refresh_repositories,
     remove_github_app,
     remove_installation,
+    repository_list,
     workspace_integrations,
 )
 
@@ -40,7 +42,7 @@ urlpatterns = [
     ),
     path(
         "manage/integrations/connections/",
-        github_connections,
+        connections,
         name="manage-github-connections",
     ),
     path(
@@ -105,12 +107,12 @@ urlpatterns = [
     ),
     path(
         "create/component/github-app/",
-        github_app_repository_list,
+        repository_list,
         name="github-app-repositories",
     ),
     path(
         "create/component/github-app/eligible/",
-        github_app_repository_list,
+        repository_list,
         {"for_creation": True},
         name="github-app-creation-repositories",
     ),
@@ -140,4 +142,51 @@ urlpatterns = [
         github_app_setup,
         name="github-app-setup",
     ),
+    path(
+        "create/component/gitlab/",
+        repository_list,
+        {"gitlab": True, "for_creation": True},
+        name="gitlab-repositories",
+    ),
+    path(
+        "integrations/gitlab/repositories/",
+        repository_list,
+        {"gitlab": True},
+        name="gitlab-workspace-repositories",
+    ),
+    path(
+        "manage/integrations/gitlab/<int:pk>/",
+        gitlab_account_detail,
+        name="manage-gitlab-account-detail",
+    ),
+    path(
+        "manage/integrations/gitlab/connections/",
+        connections,
+        {"gitlab": True},
+        name="manage-gitlab-connections",
+    ),
+    path(
+        "manage/integrations/gitlab/<int:pk>/remove/",
+        gitlab_views.remove_app,
+        name="manage-gitlab-app-remove",
+    ),
+    path(
+        "manage/integrations/gitlab/register/",
+        gitlab_views.register,
+        name="gitlab-register",
+    ),
+    path(
+        "integrations/gitlab/<uuid:workspace_id>/<int:app_id>/connect/",
+        gitlab_views.connect,
+        name="gitlab-connect",
+    ),
+    path(
+        "integrations/gitlab/callback/", gitlab_views.callback, name="gitlab-callback"
+    ),
+    path(
+        "integrations/gitlab/select/",
+        gitlab_views.select_namespace,
+        name="gitlab-select",
+    ),
+    path("integrations/gitlab/<int:pk>/", gitlab_views.manage, name="gitlab-manage"),
 ]

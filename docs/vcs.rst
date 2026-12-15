@@ -258,6 +258,12 @@ Detailed GitHub repository access is covered in
 GitLab repositories
 +++++++++++++++++++
 
+With the :ref:`gitlab-integration` backend (``gitlab-integration``), Weblate
+pushes a branch to the upstream project and opens a merge request.
+A Developer group token usually cannot push directly to a protected branch.
+Keep :guilabel:`Create merge requests` enabled in that case.
+
+Existing ``gitlab`` components continue using :setting:`GITLAB_CREDENTIALS`.
 Detailed GitLab repository access is covered in
 :ref:`code-hosting-gitlab-repositories`.
 

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% load crispy_forms_tags i18n %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item">
+    <a href="{% url 'manage' %}">{% translate "Manage" %}</a>
+  </li>
+  <li class="breadcrumb-item">
+    <a href="{% url 'manage-github-accounts' %}">{% translate "Code-hosting connections" %}</a>
+  </li>
+  <li class="breadcrumb-item">{% translate "GitLab" %}</li>
+{% endblock breadcrumbs %}
+
+{% block content %}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title h4">{% translate "Register or update GitLab application" %}</h2>
+    </div>
+    <div class="card-body">
+      <p>{% translate "Create a confidential OAuth application with api and write_repository scopes and this redirect URI." %}</p>
+      <p><code>{{ callback }}</code></p>
+      <p>{% translate "Trusted instance applications skip consent. After rotating the secret, update it here. Deleting the application revokes its grants." %}</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+        <a href="{% url 'manage-github-accounts' %}" class="btn btn-outline-secondary">{% translate "Cancel" %}</a>
+      </form>
+    </div>
+  </div>
+{% endblock content %}

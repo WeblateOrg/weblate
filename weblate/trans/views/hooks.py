@@ -52,6 +52,7 @@ from weblate.vcs.github import (
     normalize_github_installation_id,
     verify_webhook_signature,
 )
+from weblate.vcs.gitlab import GitLabAppCredentials, GitLabProjectHook
 from weblate.vcs.models import InstallationProvider, PendingInstallation
 from weblate.vcs.pending import pending_github_installation_cutoff
 from weblate.vcs.tasks import refresh_github_installation
@@ -123,6 +124,7 @@ class HandlerResponse(TypedDict):
     exact_match: NotRequired[bool]
     project_ids: NotRequired[list[int]]
     component_vcs: NotRequired[str]
+    gitlab_project_id: NotRequired[int]
     exclude_component_vcs: NotRequired[list[str]]
 
 
@@ -1311,6 +1313,11 @@ class BaseHookView(APIView):
             exclude_component_vcs=service_data.get("exclude_component_vcs"),
         )
 
+        if "gitlab_project_id" in service_data:
+            repo_components = repo_components.filter(
+                Q(gitlab_binding__isnull=True)
+                | Q(gitlab_binding__project_id=service_data["gitlab_project_id"])
+            )
         if branch is not None:
             all_components = repo_components.filter(branch=branch)
         else:
@@ -1419,7 +1426,7 @@ HOOK_FORM_REQUEST = {
     ],
 )
 class ServiceHookView(BaseHookView):
-    default_exclude_component_vcs = ("github-app",)
+    default_exclude_component_vcs = ("github-app", "gitlab-integration")
 
     def post(self, request: Request, service: str) -> Response:
         """Process incoming webhook from a code-hosting site."""
@@ -1431,12 +1438,74 @@ class ServiceHookView(BaseHookView):
         return self.run_hook(request, hook_helper, service)
 
 
+def gitlab_integration_hook_helper(
+    data: dict, request: Request | None, *, hostname: str
+) -> HandlerResponse | None:
+    from weblate.trans.models import Project  # ruff: ignore[import-outside-top-level]
+
+    project = data.get("project")
+    project_id = project.get("id") if isinstance(project, dict) else None
+    if project_id is None:
+        project_id = data.get("project_id")
+    if (
+        not request
+        or not isinstance(project_id, int)
+        or not 0 < project_id < 2**63
+        or data.get("project_id", project_id) != project_id
+    ):
+        raise PermissionDenied
+    hooks = GitLabProjectHook.objects.select_related("installation").filter(
+        installation__provider=InstallationProvider.GITLAB,
+        installation__hostname=hostname,
+        installation__enabled=True,
+        installation__gitlab_credential__status="active",
+        project_id=project_id,
+    )
+    for hook in hooks:
+        if hook.verify(request.headers, request.body):
+            break
+    else:
+        LOGGER.warning("Rejected GitLab webhook for %s", hostname)
+        raise PermissionDenied
+    if data.get("object_kind") != "push" or not data.get("ref"):
+        return None
+    installation = hook.installation
+    for repo in installation.repositories:
+        if repo["id"] == project_id:
+            url = repo["http_url_to_repo"]
+            return {
+                "service_long_name": "GitLab",
+                "repo_url": url,
+                "repos": [url],
+                "full_name": repo["path_with_namespace"],
+                "branch": normalize_branch_ref(data["ref"]),
+                "project_ids": list(
+                    Project.objects.filter(
+                        workspace_id=installation.workspace_id
+                    ).values_list("pk", flat=True)
+                ),
+                "component_vcs": "gitlab-integration",
+                "gitlab_project_id": project_id,
+                "exact_match": True,
+            }
+    raise PermissionDenied
+
+
 @extend_schema(exclude=True)
 class IntegrationHookView(BaseHookView):
-    """Authenticated webhook endpoint for a single registered Weblate GitHub App."""
+    """Authenticated webhook endpoint for a registered integration."""
 
     def post(self, request: Request, integration_token: uuid.UUID) -> Response:
-        """Process a signed webhook addressed to one GitHub App webhook token."""
+        """Resolve the provider before selecting its signature verifier."""
+        gitlab = GitLabAppCredentials.objects.filter(
+            webhook_token=integration_token
+        ).first()
+        if gitlab:
+            return self.run_hook(
+                request,
+                partial(gitlab_integration_hook_helper, hostname=gitlab.hostname),
+                "gitlab-integration",
+            )
         hook_helper = partial(
             github_integration_hook_helper,
             integration_token=str(integration_token),

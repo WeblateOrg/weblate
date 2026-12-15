@@ -322,7 +322,10 @@ def _get_git_probe_headers(
     except ValueError:
         config_count = 0
     for index in range(config_count):
-        if environment.get(f"GIT_CONFIG_KEY_{index}") != "http.extraHeader":
+        if environment.get(f"GIT_CONFIG_KEY_{index}") not in {
+            "http.extraHeader",
+            f"http.{repository_url}.extraHeader",
+        }:
             continue
         value = environment.get(f"GIT_CONFIG_VALUE_{index}", "")
         name, separator, header_value = value.partition(":")

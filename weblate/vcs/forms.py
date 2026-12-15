@@ -13,11 +13,13 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext, gettext_lazy
 
+from weblate.utils.requests import validate_request_url
 from weblate.utils.validators import WeblateServiceURLValidator
 from weblate.vcs.github import (
     GITHUB_APP_NAME_MAX_LENGTH,
     normalize_github_app_hostname,
 )
+from weblate.vcs.gitlab import network_policy
 from weblate.workspaces.models import WORKSPACE_NAME_LENGTH
 
 if TYPE_CHECKING:
@@ -205,3 +207,22 @@ class GitHubAppRegisterForm(forms.Form):
         # GitHub rejects App names longer than 34 characters; truncate so we
         # never build a manifest GitHub will refuse.
         return name[:GITHUB_APP_NAME_MAX_LENGTH]
+
+
+class GitLabRegistrationForm(forms.Form):
+    hostname = forms.CharField(
+        label=gettext_lazy("GitLab host"), initial="gitlab.com", max_length=255
+    )
+    client_id = forms.CharField(label=gettext_lazy("Application ID"), max_length=255)
+    client_secret = forms.CharField(
+        label=gettext_lazy("Secret"), widget=forms.PasswordInput
+    )
+
+    def clean_hostname(self) -> str:
+        host = self.cleaned_data["hostname"].lower()
+        url = f"https://{host}/"
+        WeblateServiceURLValidator()(url)
+        if urlparse(url).hostname != host:
+            raise ValidationError(gettext("Enter a valid GitLab host."))
+        validate_request_url(url, **network_policy())
+        return host

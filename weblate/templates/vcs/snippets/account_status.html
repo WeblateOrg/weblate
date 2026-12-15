@@ -1,0 +1,9 @@
+{% load i18n %}
+
+{% if gitlab and installation.gitlab_credential.status != "active" %}
+  <span class="badge text-bg-warning">{{ installation.gitlab_credential.get_status_display }}</span>
+{% elif installation.enabled %}
+  <span class="badge text-bg-success">{% translate "Active" %}</span>
+{% else %}
+  <span class="badge text-bg-warning">{% translate "Disabled" %}</span>
+{% endif %}

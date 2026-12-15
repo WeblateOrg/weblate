@@ -125,7 +125,7 @@ from weblate.vcs.base import (
 from weblate.vcs.git import GitRepository
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.vcs.params import VCS_PARAMS
-from weblate.vcs.permissions import user_can_use_github_app_in_workspace
+from weblate.vcs.permissions import user_can_use_integration_in_workspace
 from weblate.vcs.worktree import GitUpdateWorktree
 
 if TYPE_CHECKING:
@@ -3444,11 +3444,15 @@ class ProjectBackup:
                 not repositories
                 and actor is not None
                 and workspace is not None
-                and not user_can_use_github_app_in_workspace(actor, workspace)
+                and not user_can_use_integration_in_workspace(actor, workspace)
             ):
                 raise ValidationError(
                     {
                         f"{filename}.component.repo": gettext(
+                            "You cannot use GitLab connections in this workspace."
+                        )
+                        if component["vcs"] == "gitlab-integration"
+                        else gettext(
                             "You cannot use GitHub App installations in this workspace."
                         )
                     }
