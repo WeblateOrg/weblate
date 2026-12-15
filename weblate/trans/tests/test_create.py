@@ -146,6 +146,7 @@ class CreateTest(ViewTestCase):
             with self.subTest(view=view):
                 response = self.client.get(reverse(view))
                 self.assertContains(response, link, html=True)
+                self.assertContains(response, "past due or over its limits")
                 self.assertContains(response, "Check your billing status")
         with self.settings(PAYMENT_ENABLED=False):
             self.assertContains(

@@ -6,7 +6,12 @@
 
 {% block message %}
   {% if project_creation and offer_hosting %}
-    <p>{% translate "You can start a new Libre project in a separate workspace." %}</p>
+    <p>
+      {% if user_billings %}
+        {% translate "Your subscription may be past due or over its limits." %}
+      {% endif %}
+      {% translate "You can start a new Libre project in a separate workspace." %}
+    </p>
     <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-primary" href="{% url 'hosting' %}">{% translate "Ask for Libre hosting" %}</a>
       {% if user_billings %}

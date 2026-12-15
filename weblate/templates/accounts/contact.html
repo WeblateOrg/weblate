@@ -24,7 +24,8 @@
         </p>
       {% endif %}
 
-      <form method="post" action="{% url 'contact' %}">
+      <form method="post"
+            action="{% url 'contact' %}{% if request.GET.t == 'trial' %}?t=trial{% endif %}">
         <div class="card">
           <div class="card-header">
             <h4 class="card-title">{% translate "Contact server administrators" %}</h4>

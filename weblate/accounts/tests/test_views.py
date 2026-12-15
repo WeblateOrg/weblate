@@ -406,12 +406,16 @@ class ViewTest(RepoTestCase):
 
         # Repeated attempt should fail
         response = self.client.get(reverse("trial"), follow=True)
-        self.assertRedirects(response, f"{reverse('contact')}?t=trial")
-        self.assertContains(
-            response,
-            f'<a href="{reverse("hosting")}">Ask for Libre hosting</a>',
-            html=True,
-        )
+        contact = f"{reverse('contact')}?t=trial"
+        self.assertRedirects(response, contact)
+        link = f'<a href="{reverse("hosting")}">Ask for Libre hosting</a>'
+        self.assertContains(response, link, html=True)
+        self.assertContains(response, f'action="{contact}"')
+
+        response = self.client.post(contact, {})
+        self.assertTrue(response.context["form"].errors)
+        self.assertContains(response, link, html=True)
+        self.assertContains(response, f'action="{contact}"')
 
     @override_settings(OFFER_HOSTING=True)
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
