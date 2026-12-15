@@ -167,7 +167,11 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.oidc import prepare_oidc_login
 from weblate.accounts.pipeline import adjust_primary_mail
-from weblate.accounts.strategy import InvitationStrategy, WeblateStrategy
+from weblate.accounts.strategy import (
+    InvitationStrategy,
+    RemovalStrategy,
+    WeblateStrategy,
+)
 from weblate.accounts.tasks import notify_email_conflict
 from weblate.accounts.templatetags.authnames import get_auth_name
 from weblate.accounts.utils import (
@@ -713,26 +717,36 @@ def user_remove(request: AuthenticatedHttpRequest):
     if request.method == "POST":
         check_account_edit_access(request.user)
     is_confirmation = "remove_confirm" in request.session
-    if is_confirmation:
-        if request.method == "POST":
+    if not is_confirmation and not request.user.email:
+        messages.error(
+            request,
+            gettext(
+                "An account e-mail address is required to confirm account removal."
+            ),
+        )
+        return redirect_profile("#account")
+    form_class = (
+        PasswordConfirmForm
+        if not is_confirmation and request.user.has_usable_password()
+        else EmptyConfirmForm
+    )
+    confirm_form = form_class(
+        request, request.POST if request.method == "POST" else None
+    )
+    if request.method == "POST" and confirm_form.is_valid():
+        if is_confirmation:
             remove_user(request.user, request)
             rotate_token(request)
             auth_logout(request)
             messages.success(request, gettext("Your account has been removed."))
             return redirect("home")
-        confirm_form = EmptyConfirmForm(request)
 
-    elif request.method == "POST":
-        confirm_form = PasswordConfirmForm(request, request.POST)
-        if confirm_form.is_valid():
-            store_userid(request, remove=True)
-            request.GET = {"email": request.user.email}  # type: ignore[assignment]
-            AuditLog.objects.create(
-                request.user, request, "removal-request", **request.GET
-            )
-            return send_email_confirmation(request)
-    else:
-        confirm_form = PasswordConfirmForm(request)
+        store_userid(request, remove=True)
+        request.GET = {"email": request.user.email}  # type: ignore[assignment]
+        AuditLog.objects.create(
+            request.user, request, "removal-request", email=request.user.email
+        )
+        return send_email_confirmation(request)
 
     return render(
         request,
@@ -2645,7 +2659,7 @@ def register_invited_superuser(
         store_userid(request)
         request.weblate_email_confirmation = True
         strategy.invitation_id = str(invitation.pk)
-        strategy.registration_data = {
+        strategy.email_data = {
             "email": invitation.email,
             "username": username,
             "fullname": full_name,
@@ -2700,6 +2714,36 @@ def register_invited_superuser(
     return redirect("password")
 
 
+def confirm_removal_email(request: AuthenticatedHttpRequest) -> HttpResponseBase:
+    """Run only the removal challenge when email sign-in is disabled."""
+    strategy = RemovalStrategy(Storage, request)
+    request.social_strategy = strategy
+    if getattr(request, "weblate_email_confirmation", False):
+        if not request.session.get("account_remove"):
+            raise Http404
+        # user_remove supplies the account address. Ignore any submitted fields.
+        strategy.email_data = {"email": request.GET["email"]}
+    backend = strategy.get_backend(
+        "email", redirect_uri=reverse("social:complete", args=("email",))
+    )
+    request.backend = backend
+    if strategy.email_data is not None:
+        result = backend.complete(user=request.user)
+    else:
+        resume = partial_pipeline_result(backend, request.user)
+        if resume.response is not None:
+            return resume.response
+        if resume.halt:
+            return redirect("login")
+        if not resume.partial:
+            raise Http404
+        result = backend.continue_pipeline(resume.partial)
+        strategy.clean_partial_pipeline(resume.partial.token)
+    if not isinstance(result, HttpResponseBase):
+        raise Http404
+    return result
+
+
 def send_email_confirmation(request: AuthenticatedHttpRequest) -> HttpResponse:
     """Start e-mail authentication after a Weblate form has validated the request."""
     request.weblate_email_confirmation = True
@@ -2733,6 +2777,12 @@ def social_complete(request: AuthenticatedHttpRequest, backend: str):
         # Keep recovery ownership checks locked through identity association
         # and password reset, including resumed e-mail pipelines.
         with transaction.atomic() if backend == "email" else nullcontext():
+            if (
+                backend == "email"
+                and request.user.is_authenticated
+                and "email" not in get_auth_keys()
+            ):
+                return confirm_removal_email(request)
             response = complete(request, backend)
     except (SocialAuthBaseException, ValidationError) as error:
         strategy = getattr(request, "social_strategy", None)

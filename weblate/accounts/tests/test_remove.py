@@ -7,22 +7,33 @@
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from django.core import mail
+from django.test import RequestFactory
 from django.urls import reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from weblate.accounts.utils import (
     SECOND_FACTOR_VERIFY_SECONDS,
     SESSION_SECOND_FACTOR_TIMESTAMP,
+    grant_sensitive_verification,
 )
 from weblate.auth.models import User
 from weblate.trans.models import SavedSearch
 from weblate.trans.tests.test_views import RegistrationTestMixin, ViewTestCase
+from weblate.trans.tests.utils import social_core_modify_settings
 
 if TYPE_CHECKING:
     from django.test.client import _MonkeyPatchedWSGIResponse
+
+    from weblate.auth.models import AuthenticatedHttpRequest
+
+
+def without_email_auth() -> social_core_modify_settings:
+    return social_core_modify_settings(
+        AUTHENTICATION_BACKENDS={"remove": "social_core.backends.email.EmailAuth"}
+    )
 
 
 class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
@@ -84,15 +95,75 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
         self.assertTrue(User.objects.filter(username="testuser").exists())
         search.refresh_from_db()
 
-    def test_removal_nopass(self) -> None:
+    def check_passwordless_removal(self) -> None:
         # Set unusable password for test user.
         self.user.set_unusable_password()
         self.user.save()
-        # Need to force login as user has no password now.
-        # In the app he would login by third party auth.
-        self.client.force_login(self.user)
-        response = self.client.post(reverse("remove"), {"password": ""}, follow=True)
+        self.client.force_login(
+            self.user, backend="social_core.backends.github.GithubOAuth2"
+        )
+        response = self.client.post(reverse("remove"))
+        self.assertIn(reverse("first-factor-verify"), response["Location"])
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Model recent verification by the linked provider.
+        request = cast("AuthenticatedHttpRequest", RequestFactory().get("/"))
+        request.user = self.user
+        request.session = self.client.session
+        grant_sensitive_verification(request)
+        request.session.save()
+        response = self.client.get(reverse("remove"))
+        self.assertNotContains(response, 'name="password"')
+        self.assertNotContains(
+            response, "Leave empty if you have not set a password yet."
+        )
+        response = self.client.post(reverse("remove"), follow=True)
         self.verify_removal(response)
+
+    def test_removal_nopass(self) -> None:
+        self.check_passwordless_removal()
+
+    @without_email_auth()
+    def test_removal_nopass_without_email_auth(self) -> None:
+        self.check_passwordless_removal()
+
+    @without_email_auth()
+    def test_removal_with_password_without_email_auth(self) -> None:
+        url = reverse("remove")
+        self.assertContains(self.client.get(url), 'name="password"')
+        for password in ("", "wrong"):
+            response = self.client.post(url, {"password": password})
+            self.assertContains(response, "You have entered an invalid password.")
+        self.assertEqual(len(mail.outbox), 0)
+        self.verify_removal(
+            self.client.post(url, {"password": "testpassword"}, follow=True)
+        )
+
+    @without_email_auth()
+    def test_removal_requires_account_email(self) -> None:
+        self.user.email = None
+        self.user.save(update_fields=["email"])
+        response = self.client.post(
+            reverse("remove"), {"password": "testpassword"}, follow=True
+        )
+        self.assertContains(
+            response,
+            "An account e-mail address is required to confirm account removal.",
+        )
+        self.assertNotIn("account_remove", self.client.session)
+        self.assertNotIn("remove_confirm", self.client.session)
+        self.assertEqual(len(mail.outbox), 0)
+
+    @without_email_auth()
+    def test_removal_link_requires_same_user(self) -> None:
+        self.client.post(reverse("remove"), {"password": "testpassword"})
+        url = self.assert_registration_mailbox("[Weblate] Account removal on Weblate")
+        other = User.objects.create_user("other-removal-user")
+        self.client.force_login(other)
+        self.assertRedirects(
+            self.client.get(url), reverse("login"), fetch_redirect_response=False
+        )
+        self.assertNotIn("remove_confirm", self.client.session)
 
     def test_removal_without_password_requires_recent_second_factor(self) -> None:
         self.user.set_unusable_password()
