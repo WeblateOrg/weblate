@@ -20,6 +20,7 @@ from django.urls import reverse
 from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 
 from weblate.auth.models import UserBlock
+from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language, get_default_lang
 from weblate.trans.actions import ActionEvents
 from weblate.trans.component_creation import get_component_branches
@@ -122,6 +123,55 @@ class CreateTest(ViewTestCase):
             slug="p2",
             workspace=billing.workspace_id,
         )
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    @override_settings(OFFER_HOSTING=True, PAYMENT_ENABLED=True)
+    def test_repeat_libre_trial_pending_approval(self) -> None:
+        plan = Plan.objects.create(
+            name="Libre",
+            slug="libre",
+            price=0,
+            limit_projects=1,
+            display_limit_projects=1,
+        )
+        self.client.post(reverse("trial"), {"plan": "libre"})
+        pending = Billing.objects.get(plan=plan)
+        self.client_create_project(True, workspace=pending.workspace_id)
+        pending.libre_request_pending = True
+        pending.save(update_fields=["libre_request_pending"])
+
+        hosting = reverse("hosting")
+        link = f'<a class="btn btn-primary" href="{hosting}">Ask for Libre hosting</a>'
+        for view in ("create-project", "create-project-import"):
+            with self.subTest(view=view):
+                response = self.client.get(reverse(view))
+                self.assertContains(response, link, html=True)
+                self.assertContains(response, "past due or over its limits")
+                self.assertContains(response, "Check your billing status")
+        with self.settings(PAYMENT_ENABLED=False):
+            self.assertContains(
+                self.client.get(reverse("create-project")), link, html=True
+            )
+        with self.settings(OFFER_HOSTING=False):
+            self.assertNotContains(
+                self.client.get(reverse("create-project")), link, html=True
+            )
+
+        response = self.client.get(hosting)
+        self.assertContains(
+            response, '<input type="hidden" name="plan" value="libre">', html=True
+        )
+        reset_rate_limit("trial", user=self.user)
+        response = self.client.post(reverse("trial"), {"plan": "libre"}, follow=True)
+        new_trial = Billing.objects.exclude(pk=pending.pk).get(plan=plan)
+        self.assertRedirects(
+            response, f"{reverse('create-project')}?workspace={new_trial.workspace_id}"
+        )
+        self.assertTrue(response.context["can_create"])
+        self.assertTrue(new_trial.is_libre_trial)
+        self.assertNotEqual(new_trial.workspace_id, pending.workspace_id)
+        pending.refresh_from_db()
+        self.assertTrue(pending.libre_request_pending)
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_create_project_rechecks_billing_after_form_validation(self) -> None:
