@@ -2388,6 +2388,42 @@ def auth_redirect_state(request: AuthenticatedHttpRequest):
     )
 
 
+# Custom backends can supply arbitrary strings, including identifying data.
+AUTH_LOG_CLAIMS = {
+    "_claim_names",
+    "acr",
+    "at_hash",
+    "aud",
+    "auth_time",
+    "azp",
+    "email",
+    "email_verified",
+    "exp",
+    "groups",
+    "iat",
+    "iss",
+    "kid",
+    "nonce",
+    "roles",
+    "sub",
+}
+AUTH_LOG_PARAMETERS = {
+    "EMAIL_VERIFIED_KEY",
+    "GROUPS_KEY",
+    "GROUPS_MAP",
+    "GROUPS_MISSING_AS_EMPTY",
+    "ID_KEY",
+    "KEY",
+    "LEGACY_ID_KEYS",
+    "NONCE_LIFETIME",
+    "OIDC_ENDPOINT",
+    "SECRET",
+    "code",
+    "redirect_state",
+    "state",
+}
+
+
 def get_auth_failure_log_details(
     request: AuthenticatedHttpRequest, backend: str, error: Exception
 ) -> list[str]:
@@ -2403,6 +2439,16 @@ def get_auth_failure_log_details(
         details.extend(
             [f"code={error.code}", f"source={error.source}", f"stage={error.stage}"]
         )
+        if error.claim in AUTH_LOG_CLAIMS:
+            details.append(f"claim={error.claim}")
+        if error.parameter in AUTH_LOG_PARAMETERS:
+            details.append(f"parameter={error.parameter}")
+        if error.context.get("reason") == "userinfo_subject_mismatch":
+            details.append("reason=userinfo_subject_mismatch")
+        if error.status_code is not None:
+            details.append(f"status_code={error.status_code}")
+        if error.__cause__ is not None:
+            details.append(f"cause={type(error.__cause__).__name__}")
     return details
 
 
@@ -2571,11 +2617,6 @@ def handle_auth_error(
     policy = get_auth_error_policy(request, backend, error)
     if policy.reportable:
         details = get_auth_failure_log_details(request, backend, error)
-        if isinstance(error, SocialAuthBaseException):
-            if error.status_code is not None:
-                details.append(f"status_code={error.status_code}")
-            if error.__cause__ is not None:
-                details.append(f"cause={type(error.__cause__).__name__}")
         report_error(policy.cause, extra_log=", ".join(details))
     else:
         log_handled_auth_failure(request, backend, error)
