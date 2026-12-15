@@ -5,6 +5,10 @@
 """Seed user-kind heuristics for kind migration testing."""
 
 from weblate.auth.models import User
+from weblate.trans.models import Project
+
+project = Project.objects.get(slug="test")
+administration = project.defined_groups.get(name="Administration")
 
 User.objects.create_user(
     "mt:category-migration",
@@ -13,12 +17,14 @@ User.objects.create_user(
     is_bot=True,
     is_active=False,
 )
-User.objects.create_user(
+project_token = User.objects.create_user(
     "bot-category-migration",
     "bot-category-migration@bots.noreply.weblate.org",
     full_name="Category migration project token",
     is_bot=True,
 )
+# A project team keeps the stale-token cleanup from renaming this account.
+project_token.groups.add(administration)
 User.objects.create_user(
     "sitebot-category-migration",
     "sitebot-category-migration@bots.noreply.weblate.org",
