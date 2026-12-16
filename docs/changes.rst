@@ -33,6 +33,10 @@ Weblate 2027.1.0
 
 .. rubric:: Upgrading
 
+With a single social authentication provider, the next sign-in can overwrite
+a locally chosen username. Set :setting:`SOCIAL_AUTH_SYNC_USERNAME` to
+``False`` before upgrading to preserve local usernames.
+
 Source reports now preserve approval by default. To reopen reported strings,
 enforce :ref:`check-source-issue`. The upgrade converts each assignment of the
 :guilabel:`Source needs review` label into a check and a system comment.

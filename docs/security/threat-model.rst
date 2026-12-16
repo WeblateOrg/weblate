@@ -192,6 +192,11 @@ repository state, background tasks, outbound requests, and rendered UI.
    * - Client browser/API client to Weblate
      - Untrusted or authenticated requests become permission-checked
        application actions. *(documented)* (source: :doc:`/api`, :doc:`/admin/access`)
+   * - External identity providers to Weblate
+     - Providers trusted to synchronize usernames can change the local
+       username of an already linked user at sign-in. The provider account
+       identifier remains independent of the local username. *(documented)*
+       (source: :doc:`/admin/auth`)
    * - Weblate identity provider to relying applications
      - Administrators register trusted OIDC clients and callback URLs. Users
        authenticate through Weblate and share consented identity claims, or

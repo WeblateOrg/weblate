@@ -1916,6 +1916,20 @@ Authentication settings
 
    The e-mail based authentication is turned on unless disabled by :envvar:`WEBLATE_NO_EMAIL_AUTH`.
 
+.. envvar:: WEBLATE_SOCIAL_AUTH_SYNC_USERNAME
+
+   .. versionadded:: 2027.1
+
+   Sets :setting:`SOCIAL_AUTH_SYNC_USERNAME`. Leave unset for automatic
+   selection, or set to ``0`` to keep local usernames. Override it per
+   backend with ``WEBLATE_SOCIAL_AUTH_<BACKEND>_SYNC_USERNAME``.
+   For example, to synchronize only from SUSEID:
+
+   .. code-block:: yaml
+
+      WEBLATE_SOCIAL_AUTH_SYNC_USERNAME: "0"
+      WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME: "1"
+
 .. envvar:: WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
 
    Sets :setting:`SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD` in seconds.
