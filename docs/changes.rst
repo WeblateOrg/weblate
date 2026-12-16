@@ -6,6 +6,7 @@ Weblate 2027.1.0
 .. rubric:: New features
 
 * Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
+* Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
 
 * Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
 * Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.

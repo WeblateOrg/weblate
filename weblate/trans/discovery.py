@@ -107,7 +107,9 @@ class DiscoveryErrorMatch(TypedDict):
 
 class DiscoveryKwargs(TypedDict):
     exclude: NotRequired[str]
-    match: Required[str]
+    include: NotRequired[str]
+    discovery_method: NotRequired[str]
+    match: NotRequired[str]
     name_template: Required[str]
     language_regex: NotRequired[str]
     base_file_template: NotRequired[str]
@@ -120,6 +122,7 @@ class DiscoveryKwargs(TypedDict):
 
 class MutableDiscoveryMatch(TypedDict):
     candidate_path: NotRequired[str]
+    language_regex: NotRequired[str]
     files: set[str]
     languages: set[str]
     files_langs: set[tuple[str, str]]
@@ -133,6 +136,7 @@ class MutableDiscoveryMatch(TypedDict):
 
 class DiscoveryMatch(TypedDict):
     candidate_path: NotRequired[str]
+    language_regex: NotRequired[str]
     files: set[str]
     languages: set[str]
     files_langs: tuple[tuple[str, str], ...]
@@ -854,6 +858,29 @@ def detect_discovery_presets_from_results(
     )
 
 
+def discovery_path(key: DiscoveryResultKey) -> str:
+    return key[2] or key[3] or key[1]
+
+
+def format_name_groups(paths: list[str]) -> Iterator[dict[str, str]]:
+    """Use the shortest unique trailing path without the file extension."""
+    parts = [Path(path).with_suffix("").parts for path in paths]
+    counts = Counter(item[-size:] for item in parts for size in range(1, len(item) + 1))
+    for path, item in zip(paths, parts, strict=True):
+        filename = Path(path)
+        for size in range(1, len(item) + 1):
+            if counts[item[-size:]] == 1:
+                break
+        yield {
+            "component": " – ".join(item[-size:]).replace("*", "").strip(" –_.-")
+            or filename.parent.name,
+            "filename": filename.name,
+            "stem": filename.stem,
+            "directory": filename.parent.name,
+            "path": path,
+        }
+
+
 def discover_component_preset_results(
     component: Component,
 ) -> tuple[list[DiscoveryResult], bool]:
@@ -909,24 +936,42 @@ class ComponentDiscovery:
         self.user = user
         self.path = path if path is not None else self._require_component().full_path
         self.configuration = configuration
+        self.discovery_method = configuration.get("discovery_method", "regex")
+        by_format = self.discovery_method == "format"
         exclude = configuration.get("exclude", "")
+        include = configuration.get("include", "")
         validate_discovery_exclusions(exclude)
         self.exclusions = [
             compile_regex(line) for line in exclude.splitlines() if line.strip()
         ]
+        self.inclusion = compile_regex(include) if include and by_format else None
         self.excluded: list[tuple[str, str]] = []
         self.filter_checks = 0
+        self.format_results: list[DiscoveryResult] | None = None
         self.errors: list[tuple[DiscoveryErrorMatch, str]] = []
         self.limit_exceeded = False
         self.template_error = False
-        self.match = configuration["match"]
+        self.scan_error = False
+        self.match = "" if by_format else configuration["match"]
         self.path_match = self.compile_match(self.match)
         self.name_template = configuration["name_template"]
-        self.base_file_template = configuration.get("base_file_template", "")
-        self.new_base_template = configuration.get("new_base_template", "")
-        self.intermediate_template = configuration.get("intermediate_template", "")
-        self.filemask_template = configuration.get("filemask_template", "")
-        self.language_re = configuration.get("language_regex", DEFAULT_LANGUAGE_REGEX)
+        self.base_file_template = (
+            "" if by_format else configuration.get("base_file_template", "")
+        )
+        self.new_base_template = (
+            "" if by_format else configuration.get("new_base_template", "")
+        )
+        self.intermediate_template = (
+            "" if by_format else configuration.get("intermediate_template", "")
+        )
+        self.filemask_template = (
+            "" if by_format else configuration.get("filemask_template", "")
+        )
+        self.language_re = (
+            DEFAULT_LANGUAGE_REGEX
+            if by_format
+            else configuration.get("language_regex", DEFAULT_LANGUAGE_REGEX)
+        )
         self.language_match = compile_regex(self.language_re)
         self.file_format = configuration["file_format"]
         self.copy_addons = configuration.get("copy_addons", True)
@@ -958,6 +1003,7 @@ class ComponentDiscovery:
         discovery.errors = self.errors.copy()
         discovery.limit_exceeded = self.limit_exceeded
         discovery.template_error = self.template_error
+        discovery.scan_error = self.scan_error
         for name in (
             "repository_paths",
             "matches",
@@ -994,8 +1040,10 @@ class ComponentDiscovery:
     def extract_kwargs(params: Mapping[str, object]) -> DiscoveryKwargs:
         """Extract kwargs for discovery from wider dict."""
         kwargs: DiscoveryKwargs = {
-            "match": cast("str", params["match"]),
+            "match": cast("str", params.get("match", "")),
             "exclude": cast("str", params.get("exclude", "")),
+            "include": cast("str", params.get("include", "")),
+            "discovery_method": cast("str", params.get("discovery_method", "regex")),
             "name_template": cast("str", params["name_template"]),
             "file_format": cast("str", params["file_format"]),
         }
@@ -1025,8 +1073,9 @@ class ComponentDiscovery:
 
     def compile_mask_match(self, mask: str):
         """Compile a regex that extracts language codes from a file mask."""
+        pattern = re.escape(mask).replace(r"\*", r"(?P<language>[^/]+)", 1)
         return compile_generated_regex(
-            f"^{re.escape(mask).replace(r'\*', r'(?P<language>[^/]+)')}$"
+            "^" + pattern.replace(r"\*", r"(?P=language)") + "$"
         )
 
     @staticmethod
@@ -1141,11 +1190,15 @@ class ComponentDiscovery:
             return []
         return paths
 
-    def _match_language(self, language_part: str | None) -> bool:
+    def _match_language(
+        self, language_part: str | None, language_regex: str | None = None
+    ) -> bool:
         if language_part is None:
             return False
         try:
-            return bool(regex_match(self.language_match, language_part))
+            return bool(
+                regex_match(language_regex or self.language_match, language_part)
+            )
         except TimeoutError:
             report_error(
                 "Component discovery language regex timed out",
@@ -1237,6 +1290,7 @@ class ComponentDiscovery:
         self,
         masks: set[str],
         exclude_paths: dict[str, set[str]],
+        language_filters: dict[str, str],
     ) -> dict[str, list[tuple[str, str]]]:
         """Return translation files for each mask in a single path scan."""
         if not masks:
@@ -1271,7 +1325,6 @@ class ComponentDiscovery:
             if (mask_bounds := self.mask_path_bounds(mask)) is not None
         }
         result: dict[str, list[tuple[str, str]]] = {mask: [] for mask in masks}
-        timed_out_masks: set[str] = set()
 
         for path in self.repository_paths:
             path_masks = (
@@ -1280,8 +1333,6 @@ class ComponentDiscovery:
                 else compiled
             )
             for mask in path_masks:
-                if mask in timed_out_masks:
-                    continue
                 if path in exclude_paths.get(mask, set()):
                     continue
                 # to improve performance, skip paths that do not match the bounds around the wildcard
@@ -1305,23 +1356,26 @@ class ComponentDiscovery:
                     LOGGER.warning(
                         "Regex matching timed out for discovery file mask: %s", path
                     )
-                    timed_out_masks.add(mask)
-                    continue
+                    self.limit_exceeded = True
+                    return {}
                 if not matches:
                     continue
                 language_part = matches.group("language")
                 try:
-                    if not self._match_language(language_part):
+                    if not self._match_language(
+                        language_part, language_filters.get(mask)
+                    ):
                         continue
                 except TimeoutError:
-                    return result
+                    self.limit_exceeded = True
+                    return {}
                 result[mask].append((path, language_part))
                 # A path normally matches a single component mask.
                 break
         return result
 
     def accepts_path(self, path: str) -> bool:
-        self.filter_checks += len(self.exclusions)
+        self.filter_checks += len(self.exclusions) + int(self.inclusion is not None)
         if self.filter_checks > MAX_DISCOVERY_COMPARISONS:
             self.limit_exceeded = True
             self.add_error(
@@ -1331,6 +1385,10 @@ class ComponentDiscovery:
             )
             return False
         try:
+            if self.inclusion and not self.inclusion.fullmatch(
+                path, timeout=REGEX_TIMEOUT
+            ):
+                return False
             for pattern in self.exclusions:
                 if pattern.fullmatch(path, timeout=REGEX_TIMEOUT):
                     self.excluded.append((path, pattern.pattern))
@@ -1369,11 +1427,71 @@ class ComponentDiscovery:
         """Return list of matched files."""
         return [x[0] for x in self.matches]
 
-    @cached_property
-    def matched_components(self) -> dict[str, DiscoveryMatch]:
-        """Return list of matched components."""
+    def _format_components(self) -> dict[str, MutableDiscoveryMatch]:
+        component = self._require_component()
+        if self.format_results is None:
+            try:
+                discovered = discover(
+                    self.path, source_language=component.source_language.code
+                )
+            except Exception:
+                report_error(
+                    "Component file format discovery failed", project=component.project
+                )
+                self.scan_error = True
+                self.add_error(
+                    gettext("Could not detect translation files in the repository.")
+                )
+                return {}
+            if discovered.truncated or bool(
+                getattr(discovered, "sniff_limit_reasons", ())
+            ):
+                self.limit_exceeded = True
+                self.add_error(
+                    gettext("Translation discovery reached a resource limit.")
+                )
+                return {}
+            self.format_results = discovered
+        keys = sorted(
+            {
+                get_discovery_result_key(item)
+                for item in self.format_results
+                if item.get("file_format") == self.file_format and item.get("filemask")
+            }
+        )
+        selected: list[DiscoveryResultKey] = []
+        for key in keys:
+            if self.accepts_path(discovery_path(key)):
+                selected.append(key)
+            if self.limit_exceeded:
+                return {}
+        paths = [discovery_path(key) for key in selected]
         result: dict[str, MutableDiscoveryMatch] = {}
+        for key, groups in zip(selected, format_name_groups(paths), strict=True):
+            _, mask, base, new_base, intermediate, language_regex = key
+            if mask in result:
+                self.add_error(
+                    gettext("Multiple detected components use the same file mask."),
+                    mask=mask,
+                )
+                self.scan_error = True
+                return {}
+            try:
+                match = self.build_match_from_groups(groups, mask=mask)
+            except TemplateSyntaxError:
+                return {}
+            result[mask] = {
+                **match,
+                "candidate_path": discovery_path(key),
+                "base_file": base,
+                "new_base": new_base,
+                "intermediate": intermediate,
+                "language_regex": language_regex,
+            }
+        return result
 
+    def _regex_components(self) -> dict[str, MutableDiscoveryMatch]:
+        result: dict[str, MutableDiscoveryMatch] = {}
         for path, groups, mask in self.matches:
             if mask not in result:
                 try:
@@ -1421,7 +1539,14 @@ class ComponentDiscovery:
                     mask=mask,
                 )
 
-        if self.create_from_template and result:
+        return result
+
+    @cached_property
+    def matched_components(self) -> dict[str, DiscoveryMatch]:
+        """Collect components and preview translations for each discovered mask."""
+        by_format = self.discovery_method == "format"
+        result = self._format_components() if by_format else self._regex_components()
+        if (by_format or self.create_from_template) and result:
             exclude_paths = {
                 mask: {
                     excluded_path
@@ -1431,7 +1556,13 @@ class ComponentDiscovery:
                 for mask, match in result.items()
             }
             translations_by_mask = self._collect_translations_by_mask(
-                set(result), exclude_paths=exclude_paths
+                set(result),
+                exclude_paths=exclude_paths,
+                language_filters={
+                    mask: match["language_regex"]
+                    for mask, match in result.items()
+                    if "language_regex" in match
+                },
             )
             if self.limit_exceeded or self.template_error:
                 return {}
@@ -1546,7 +1677,7 @@ class ComponentDiscovery:
                 "new_base": match["new_base"],
                 "intermediate": match["intermediate"],
                 "file_format": self.file_format,
-                "language_regex": self.language_re,
+                "language_regex": match.get("language_regex", self.language_re),
                 "copy_from": main.pk if main else None,
                 "copy_addons": self.copy_addons,
             }
@@ -1647,7 +1778,7 @@ class ComponentDiscovery:
             processed: set[int] = set()
 
             discovered = self.matched_components
-            if self.limit_exceeded or self.template_error:
+            if self.limit_exceeded or self.template_error or self.scan_error:
                 return created, matched, deleted, skipped
 
             category_components = main.project.component_set.filter(

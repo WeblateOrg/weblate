@@ -127,8 +127,9 @@ single wildcard in the filename, Weblate only counts comparisons within the
 same directory. Otherwise it counts every path against every mask.
 
 You can specify up to 32 exclusion expressions. Weblate allows up to 1,000,000
-path filter comparisons per scan. If a filter times out or a scan exceeds its
-limits, Weblate does not create or remove components.
+path filter comparisons per scan. If a filter times out, a scan exceeds its
+limits, or the file format detector reports incomplete results, Weblate does
+not create or remove components.
 
 When configuring the add-on, Weblate also suggests presets detected from the
 repository. Preset detection analyzes at most 4,096 distinct results with file
