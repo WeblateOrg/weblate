@@ -1385,7 +1385,7 @@ class BaseExporter:
 
         # Store flags
         if unit.all_flags:
-            self.store_flags(output, unit.all_flags)
+            self.store_flags(output, self.get_export_flags(unit, unit.all_flags))
 
         # Store fuzzy flag
         self.store_unit_state(output, unit)
@@ -1427,6 +1427,19 @@ class BaseExporter:
         from weblate.formats.ttkit import TTKitFormat
 
         return TTKitFormat.serialize(self.storage, self.file_format_params)
+
+    @staticmethod
+    def get_export_flags(
+        unit: Unit, flags: Flags, explicit: str | None = None
+    ) -> Flags:
+        """Keep exported flags readable as one list on import."""
+        if flags.fits_single_list():
+            return flags
+        # Inherited settings apply again on import into the same component.
+        file_flags = Flags(unit.flags if explicit is None else explicit)
+        local = Flags(file_flags, unit.source_unit.extra_flags, unit.extra_flags)
+        # Manual overrides also remain stored separately in Weblate.
+        return local if local.fits_single_list() else file_flags
 
     def store_flags(self, output, flags) -> None:
         return

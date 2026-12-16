@@ -977,7 +977,12 @@ class ProjectBackup:
             field: partial(Project.get_effective_setting, field=field)
             for field in INHERITABLE_COMPONENT_SETTINGS
         }
-        project_extras["check_flags"] = lambda obj: obj.effective_check_flags.format()
+        # Restore validates a single project list. Keep the project's own
+        # settings if including workspace defaults would make it invalid.
+        if project.effective_check_flags.fits_single_list():
+            project_extras["check_flags"] = lambda obj: (
+                obj.effective_check_flags.format()
+            )
         self.data = {
             "metadata": {
                 "version": VERSION,
