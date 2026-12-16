@@ -547,9 +547,21 @@ Component discovery
 :Configuration: +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | **File matching**                                                                                                                                                                                                                                                                                                                                                                |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-                | ``match``                 | Regular expression to match translation files against           | The regular expression must define a named group for component. Also define a named group for language when matching translation files. When the file mask is set, omit language and match the monolingual base or new base file instead.                                          |
+                | ``discovery_method``      | Discovery method                                                | Discover components using a regular expression or automatically detect files of the selected format.                                                                                                                                                                               |
+                |                           |                                                                 |                                                                                                                                                                                                                                                                                    |
+                |                           |                                                                 | .. list-table:: Available choices:                                                                                                                                                                                                                                                 |
+                |                           |                                                                 |    :width: 100%                                                                                                                                                                                                                                                                    |
+                |                           |                                                                 |                                                                                                                                                                                                                                                                                    |
+                |                           |                                                                 |    * - ``regex``                                                                                                                                                                                                                                                                   |
+                |                           |                                                                 |      - Regular expression                                                                                                                                                                                                                                                          |
+                |                           |                                                                 |    * - ``format``                                                                                                                                                                                                                                                                  |
+                |                           |                                                                 |      - File format                                                                                                                                                                                                                                                                 |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | ``file_format``           | File format                                                     | :ref:`addon-choice-file_format`                                                                                                                                                                                                                                                    |
+                +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``match``                 | Regular expression to match translation files against           | The regular expression must define a named group for component. Also define a named group for language when matching translation files. When the file mask is set, omit language and match the monolingual base or new base file instead.                                          |
+                +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``include``               | Included paths                                                  | Optional regular expression matching the entire repository-relative base path or file mask in file format mode.                                                                                                                                                                    |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | ``exclude``               | Excluded paths                                                  | Enter one regular expression per line. Each matches a complete repository-relative path. Excluding a path keeps existing components.                                                                                                                                               |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -557,7 +569,7 @@ Component discovery
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | **Component naming and file templates**                                                                                                                                                                                                                                                                                                                                          |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-                | ``name_template``         | Customize the component name                                    | Use Django template syntax. This template must include {{ component }}.                                                                                                                                                                                                            |
+                | ``name_template``         | Customize the component name                                    | In regular expression mode, include {{ component }}. In file format mode, use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or {{ path }}.                                                                                                                          |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | ``base_file_template``    | Define the monolingual base filename                            | Leave empty for bilingual translation files. When set, this template must include {{ component }}.                                                                                                                                                                                 |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -581,9 +593,29 @@ version control system.
 
 .. AUTOGENERATED END: weblate.discovery.discovery
 
-Enter one regular expression per line in :guilabel:`Excluded paths`.
+Choose a :guilabel:`Discovery method` and review the preview before saving.
+Existing configurations use :guilabel:`Regular expression`.
+
+Select :guilabel:`File format` to discover components of the selected format
+on each repository update. Weblate detects the file mask, base files,
+intermediate file and language filter for each component. This can include
+source files without translations when the format supports detecting them.
+
+Use :guilabel:`Included paths` to restrict file format discovery to part of
+the repository. For example, use ``.*/src/main/resources/.*`` to select
+production resources. The regular expression matches the entire monolingual
+base path, falling back to the base for new translations and then the file
+mask. Escape a literal wildcard in a mask as ``\*``.
+
+In file format mode, ``{{ component }}`` uses the filename stem with parent
+directories added to distinguish duplicate names. You can also use
+``{{ filename }}``, ``{{ stem }}``, ``{{ directory }}`` (the immediate parent)
+and ``{{ path }}`` (the repository-relative path used for filtering).
+
+In either mode, enter one regular expression per line in :guilabel:`Excluded paths`.
 Blank lines are ignored. Each expression matches a complete repository-relative
-path using ``/`` as the separator. Exclusions apply to the files matched by the main expression. Excluding one translation still
+path using ``/`` as the separator. In regular expression mode, exclusions apply
+to the files matched by the main expression. Excluding one translation still
 allows other languages to trigger discovery of the same component.
 
 For example, ``.*/Panels/EditTranslations\.xml`` excludes that page while keeping
@@ -592,8 +624,7 @@ to add a literal path and refresh the results. Exclusions leave existing
 components in place. Save the exclusion before removing an unwanted component
 to prevent discovery from creating it again.
 
-The matching is done using regular expressions
-enabling complex configuration, but some knowledge is required to do so.
+Select :guilabel:`Regular expression` to define the layout yourself.
 Usually the regular expression to match translation files has to contain two named
 groups to match component and language. When creating components from a monolingual
 base or new base file, omit the language group and match that source file instead.
@@ -603,7 +634,7 @@ fields.
 Discovery requirements
 ~~~~~~~~~~~~~~~~~~~~~~
 
-To discover a component successfully, the configuration has to do all of the following:
+In regular expression mode, the configuration has to meet these requirements:
 
 * The regular expression must define a ``component`` named group. Matching
   translation files also requires a ``language`` named group.
