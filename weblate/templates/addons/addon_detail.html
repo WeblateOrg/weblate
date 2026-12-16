@@ -109,7 +109,7 @@
   {% if form.fields.event_filter %}
     <script defer src="{% static 'js/addon-events.js' %}"></script>
   {% endif %}
-  {% if form.guided_presets %}
+  {% if form.fields.exclude %}
     <script defer src="{% static 'js/addon-discovery.js' %}"></script>
   {% endif %}
   {% if form.fields.workflow %}

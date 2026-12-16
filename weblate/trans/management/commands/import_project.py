@@ -10,13 +10,14 @@ import tempfile
 from typing import TYPE_CHECKING
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.management.base import CommandError
 
 from weblate.auth.models import User
 from weblate.formats.models import FILE_FORMATS
 from weblate.lang.models import Language
 from weblate.logger import LOGGER
-from weblate.trans.discovery import ComponentDiscovery
+from weblate.trans.discovery import ComponentDiscovery, validate_discovery_exclusions
 from weblate.trans.models import Component, Project
 from weblate.trans.util import is_repo_link
 from weblate.utils.change_origin import acting_user_context
@@ -38,6 +39,12 @@ class Command(BaseCommand):
         super().add_arguments(parser)
         parser.add_argument(
             "--user", required=True, help="Username to record as the import actor"
+        )
+        parser.add_argument(
+            "--exclude",
+            action="append",
+            default=[],
+            help="Exclude a repository-relative path by regular expression. Repeat for multiple expressions.",
         )
         parser.add_argument(
             "--name-template",
@@ -158,6 +165,11 @@ class Command(BaseCommand):
 
     def parse_options(self, repo, options) -> None:
         """Parse parameters."""
+        self.exclude = "\n".join(options["exclude"])
+        try:
+            validate_discovery_exclusions(self.exclude)
+        except ValidationError as error:
+            raise CommandError("; ".join(error.messages)) from error
         self.filemask = options["filemask"]
         self.vcs = options["vcs"]
         if options["push_url_same"]:
@@ -263,6 +275,7 @@ class Command(BaseCommand):
             component,
             user=self.user,
             match=self.filemask,
+            exclude=self.exclude,
             name_template=self.name_template,
             language_regex=self.language_regex,
             base_file_template=self.base_file_template,
@@ -306,6 +319,7 @@ class Command(BaseCommand):
                 user=self.user,
                 path=workdir,
                 match=self.filemask,
+                exclude=self.exclude,
                 name_template=self.name_template,
                 language_regex=self.language_regex,
                 base_file_template=self.base_file_template,

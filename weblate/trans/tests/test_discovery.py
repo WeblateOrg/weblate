@@ -22,6 +22,7 @@ from weblate.auth.models import User
 from weblate.trans.actions import ActionEvents
 from weblate.trans.discovery import (
     MAX_DETECTED_PRESETS,
+    MAX_DISCOVERY_EXCLUSIONS,
     MAX_PRESET_COMPARISONS,
     ComponentDiscovery,
     DetectedDiscoveryPreset,
@@ -182,6 +183,58 @@ class ComponentDiscoveryTest(RepoTestCase):
                 ]
             ),
         )
+
+    def test_excluded_component_survives_updates(self) -> None:
+        self.discovery.perform()
+        child = self.component.linked_children.get(filemask="second-po/*.po")
+        discovery = ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="po",
+            name_template="{{ component }}",
+            match=self.discovery.match,
+            exclude="po/.*\n\nsecond-po/.*",
+        )
+        self.assertNotIn("second-po/*.po", discovery.matched_components)
+        self.assertIn(("second-po/cs.po", "second-po/.*"), discovery.excluded)
+        self.assertIn("po-mono/*.po", discovery.matched_components)
+        discovery.perform(remove=True)
+        child.refresh_from_db()
+
+    def test_exclusion_limit_prevents_changes(self) -> None:
+        discovery = ComponentDiscovery(
+            self.component,
+            file_format="po",
+            user=get_test_actor(self),
+            name_template="{{ component }}",
+            match=self.discovery.match,
+            exclude="no-match",
+        )
+        with (
+            patch("weblate.trans.discovery.MAX_DISCOVERY_COMPARISONS", 1),
+            patch.object(discovery, "cleanup") as cleanup,
+        ):
+            self.assertEqual(discovery.perform(remove=True), ([], [], [], []))
+        self.assertTrue(discovery.limit_exceeded)
+        cleanup.assert_not_called()
+
+    def test_path_filter_timeout_prevents_changes(self) -> None:
+        discovery = ComponentDiscovery(
+            self.component,
+            file_format="po",
+            user=get_test_actor(self),
+            name_template="{{ component }}",
+            match=self.discovery.match,
+            exclude="second-po/.*",
+        )
+        pattern = MagicMock()
+        pattern.fullmatch.side_effect = TimeoutError
+        discovery.exclusions = [pattern]
+        with patch.object(discovery, "cleanup") as cleanup:
+            self.assertEqual(discovery.perform(remove=True), ([], [], [], []))
+        self.assertTrue(discovery.limit_exceeded)
+        self.assertIn("path filter", discovery.errors[0][1])
+        cleanup.assert_not_called()
 
     def test_match_timeout(self) -> None:
         with patch(
@@ -1156,6 +1209,25 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
         result = DiscoveryResult(cast("ResultDict", data))
         result.meta = {"priority": 1000, "origin": None}
         return result
+
+    def test_exclusion_form_validation(self) -> None:
+        for exclude, error in (
+            ("foo\n\n[", "Line 3"),
+            ("foo\n" * (MAX_DISCOVERY_EXCLUSIONS + 1), "at most"),
+        ):
+            with self.subTest(exclude=exclude):
+                form = DiscoveryForm(
+                    None,
+                    MagicMock(documentation_build=True),
+                    data={
+                        "match": r"(?P<component>[^/]+)/(?P<language>[^/]+)\.po",
+                        "language_regex": ".*",
+                        "file_format": "po",
+                        "name_template": "{{ component }}",
+                        "exclude": exclude,
+                    },
+                )
+                self.assertIn(error, form.errors["exclude"][0])
 
     def test_source_preset_matches_nested_and_future_modules(self) -> None:
         results = [
