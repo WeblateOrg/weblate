@@ -148,6 +148,13 @@ if [ "$removed_profile_contact_migrate" -eq 0 ]; then
     check
 fi
 
+semver_compare "2026.12" "<=" "$1" && semver_compare "$1" "<" "2027.1.0"
+source_issue_migrate=$?
+if [ "$source_issue_migrate" -eq 0 ]; then
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-source-issues.py"
+    check
+fi
+
 # Add a pending unit
 semver_compare "$1" "<" "5.12"
 pending_migration_test=$?
@@ -391,6 +398,11 @@ if [ "$customerless_workspace_audit_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-customerless-workspace-audit.py"
     check
 fi
+if [ "$source_issue_migrate" -eq 0 ]; then
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-source-issues.py"
+    check
+fi
+
 if [ "$removed_profile_contact_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-removed-profile-contact.py"
     check

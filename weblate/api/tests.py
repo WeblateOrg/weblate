@@ -20742,7 +20742,8 @@ class UnitAPITest(APIBaseTest):
             code=201,
         )
         parent.refresh_from_db()
-        self.assertEqual(parent.state, STATE_NEEDS_REWRITING)
+        self.assertEqual(parent.state, STATE_TRANSLATED)
+        self.assertTrue(parent.check_set.filter(name="source_issue").exists())
         self.assertTrue(parent.comment_set.filter(comment="Parent issue").exists())
 
     def test_custom_source_language(self) -> None:
@@ -21995,6 +21996,7 @@ class UnitAPITest(APIBaseTest):
             code=201,
         )
         self.assertIn("id", response.data)
+        self.assertEqual(response.data["classification"], "source_issue")
         comment = response.data
         self.assertIn("id", comment)
         self.assertEqual(comment["comment"], "Hello World!")
@@ -22006,12 +22008,17 @@ class UnitAPITest(APIBaseTest):
         )
         response = self.do_request(
             reverse("api:unit-comments", kwargs={"pk": unit_cs.pk}),
-            request={"scope": "global", "comment": "Hello World Global!"},
+            request={
+                "scope": "global",
+                "comment": "Hello World Global!",
+                "classification": "source_issue",
+            },
             method="post",
             code=201,
         )
         self.assertIn("id", response.data)
 
+        self.assertEqual(response.data["classification"], "general")
         # Reload the object from database
         unit = Unit.objects.get(
             translation__language_code="en", source="Thank you for using Weblate."
