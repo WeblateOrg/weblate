@@ -749,7 +749,7 @@ def _gitlab_hosts() -> dict[str, GitLabAppCredentials]:
 
 
 def _prepare_gitlab_removal(
-    installations: Iterable[GitLabInstallation], workspace: Workspace
+    installations: Iterable[GitLabInstallation], workspace: Workspace, user: User
 ) -> None:
     """Load affected components for all visible confirmation dialogs together."""
     by_id = {}
@@ -761,9 +761,17 @@ def _prepare_gitlab_removal(
             by_url[repo["http_url_to_repo"]].append(installation)
     if not by_id:
         return
-    for component in Component.objects.filter(
-        project__workspace=workspace, vcs="gitlab-integration"
-    ).select_related("project", "gitlab_binding"):
+    for component in (
+        Component.objects.filter_access(user)
+        .filter(project__workspace=workspace, vcs="gitlab-integration")
+        .select_related(
+            "project",
+            "gitlab_binding",
+            "category__project",
+            "category__category__project",
+            "category__category__category__project",
+        )
+    ):
         binding = getattr(component, "gitlab_binding", None)
         if binding:
             if binding.installation_id in by_id:
@@ -815,7 +823,7 @@ def workspace_integrations(request, workspace_id):
         .order_by("hostname", "target_login", "pk")
     )
     if can_manage:
-        _prepare_gitlab_removal(gitlab_installations, workspace)
+        _prepare_gitlab_removal(gitlab_installations, workspace, request.user)
     for host, config in hosts.items():
         apps.append(
             {
@@ -880,7 +888,7 @@ def gitlab_account_detail(request: AuthenticatedHttpRequest, pk: int) -> HttpRes
         pk=pk,
         workspace__in=installation_workspaces(request.user),
     )
-    _prepare_gitlab_removal([installation], installation.workspace)
+    _prepare_gitlab_removal([installation], installation.workspace, request.user)
     hooked = installation.hooked_projects
     return render(
         request,
@@ -2232,7 +2240,7 @@ def repository_list(request, *, for_creation=False, gitlab=False):
             number,
         )
         if can_manage:
-            _prepare_gitlab_removal(account_page, selected_workspace)
+            _prepare_gitlab_removal(account_page, selected_workspace, request.user)
         hooks = {item.pk: item.hooked_projects for item in account_page}
     else:
         configured_hosts = set(get_github_app_configurations())

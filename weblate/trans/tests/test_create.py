@@ -53,6 +53,7 @@ from weblate.utils.views import get_form_data
 from weblate.vcs.base import RepositoryError, RepositoryLock
 from weblate.vcs.git import GitRepository
 from weblate.vcs.github import GitHubAppCredentials, GitHubInstallation
+from weblate.vcs.gitlab import GitLabAppCredentials
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.vcs.tests.utils import generate_private_key
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
@@ -1036,6 +1037,25 @@ class CreateTest(ViewTestCase):
 
         self.assertNotIn("github_app_import_url", response.context)
         self.assertNotContains(response, "stale-org/repo1")
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_component_gitlab_import(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        self.project.workspace = Workspace.objects.create(name="GitLab workspace")
+        self.project.save(update_fields=["workspace"])
+        url = reverse("create-component", query={"project": self.project.pk})
+        response = self.client.get(url)
+        self.assertNotIn("gitlab_import_url", response.context)
+        self.assertNotContains(response, "From GitLab")
+        GitLabAppCredentials.objects.create(
+            hostname="gitlab.com", client_id="client", client_secret="secret"
+        )
+        response = self.client.get(url)
+        picker = reverse("gitlab-repositories", query={"project": self.project.pk})
+        self.assertEqual(response.context["gitlab_import_url"], picker)
+        self.assertContains(response, picker)
+        self.assertContains(response, "From GitLab")
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     def test_create_component_hides_github_app_install_link_for_project_admin(

@@ -230,7 +230,7 @@ class GitLabInstallation(Installation):
                 app.pages(f"{path}/projects", token, **params), login=login
             )
         except httpx2.HTTPStatusError as error:
-            if error.response.status_code == 401:
+            if error.response.status_code in {401, 403, 404}:
                 GitLabInstallationCredential.objects.filter(
                     installation=self, access_token=token
                 ).update(status="needs_reauthorization")
@@ -311,37 +311,53 @@ class GitLabInstallation(Installation):
         return {hook.project_id for hook in self.gitlab_hooks.all()}
 
     def create_hook(self, project_id: int, token: str) -> None:
+        if not self.enabled or not any(
+            repo["id"] == project_id for repo in self.repositories
+        ):
+            raise ValueError
+        if self.gitlab_hooks.filter(project_id=project_id).exists():
+            return
         app = self.app
+        key = "whsec_" + base64.b64encode(secrets.token_bytes(32)).decode()
+        url = get_site_url(
+            reverse(
+                "integration-webhook",
+                args=[app.webhook_token],
+                query={"installation": self.pk},
+            )
+        )
+        result = app.request(
+            "POST",
+            f"/api/v4/projects/{project_id}/hooks",
+            token,
+            json={
+                "url": url,
+                "push_events": True,
+                "enable_ssl_verification": True,
+                "signing_token": key,
+            },
+        ).json()
+        hook_id = result["id"]
+        # The project can disappear or another import can win during the POST.
         with transaction.atomic():
-            locked = GitLabInstallation.objects.select_for_update().get(
-                pk=self.pk, enabled=True
+            locked = (
+                GitLabInstallation.objects.select_for_update()
+                .filter(pk=self.pk, enabled=True)
+                .first()
             )
-            if not any(item["id"] == project_id for item in locked.repositories):
-                raise ValueError
-            if self.gitlab_hooks.filter(project_id=project_id).exists():
-                return
-            key = "whsec_" + base64.b64encode(secrets.token_bytes(32)).decode()
-            url = get_site_url(
-                reverse(
-                    "integration-webhook",
-                    args=[app.webhook_token],
-                    query={"installation": self.pk},
+            available = locked is not None and any(
+                repo["id"] == project_id for repo in locked.repositories
+            )
+            if available:
+                hook, _ = self.gitlab_hooks.get_or_create(
+                    project_id=project_id,
+                    defaults={"hook_id": hook_id, "signing_token": key},
                 )
-            )
-            result = app.request(
-                "POST",
-                f"/api/v4/projects/{project_id}/hooks",
-                token,
-                json={
-                    "url": url,
-                    "push_events": True,
-                    "enable_ssl_verification": True,
-                    "signing_token": key,
-                },
-            ).json()
-            self.gitlab_hooks.create(
-                project_id=project_id, hook_id=result["id"], signing_token=key
-            )
+                if hook.hook_id == hook_id:
+                    return
+        app.delete_resource(f"/api/v4/projects/{project_id}/hooks/{hook_id}", token)
+        if not available:
+            raise ValueError
 
     @transaction.atomic
     def disconnect(self, token: str) -> None:
@@ -413,6 +429,11 @@ class GitLabInstallationCredential(models.Model):
 
     def __str__(self) -> str:
         return str(self.installation_id)
+
+    @property
+    def access_label(self) -> str:
+        kind = self.get_kind_display()
+        return f"{kind} ({self.bot_username})" if self.bot_username else kind
 
     def request_group_token(
         self, app: GitLabAppCredentials, installation: GitLabInstallation

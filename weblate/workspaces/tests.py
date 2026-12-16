@@ -62,6 +62,7 @@ from weblate.utils.views import (
 )
 from weblate.vcs.admin import GitHubInstallationAdmin
 from weblate.vcs.github import GitHubAppCredentials, GitHubInstallation
+from weblate.vcs.gitlab import GitLabInstallation
 from weblate.vcs.tests.utils import generate_private_key
 from weblate.workspaces.admin import WorkspaceAdmin
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
@@ -2212,6 +2213,20 @@ class WorkspaceAdminTest(BaseTestCase):
             "Admin label Alpha",
             field.widget.render("workspace", str(workspaces["Admin label Alpha"].pk)),
         )
+
+    def test_gitlab_connection_blocks_admin_removal(self) -> None:
+        workspace = Workspace.objects.create(name="GitLab workspace")
+        installation = GitLabInstallation.objects.create(
+            workspace=workspace,
+            hostname="gitlab.com",
+            target_type="Group",
+            installation_id="123",
+            target_login="example",
+        )
+        *_, protected = self.workspace_admin.get_deleted_objects(
+            [workspace], self.get_request()
+        )
+        self.assertIn(str(installation), protected)
 
     def test_workspace_groups_do_not_block_admin_removal(self) -> None:
         workspace = Workspace.objects.create(name="Admin removal workspace")

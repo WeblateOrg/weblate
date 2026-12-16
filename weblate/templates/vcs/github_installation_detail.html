@@ -82,7 +82,7 @@
         {% if gitlab %}
           <dt class="col-sm-3">{% translate "Access" %}</dt>
           <dd class="col-sm-9">
-            {{ installation.gitlab_credential.get_kind_display }} ({{ installation.gitlab_credential.bot_username }})
+            {{ installation.gitlab_credential.access_label }}
           </dd>
         {% endif %}
         {% if installation.repositories_updated %}

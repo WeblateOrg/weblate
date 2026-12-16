@@ -219,10 +219,14 @@ class GitLabRegistrationForm(forms.Form):
     )
 
     def clean_hostname(self) -> str:
-        host = self.cleaned_data["hostname"].lower()
+        host = self.cleaned_data["hostname"].lower().removesuffix(".")
         url = f"https://{host}/"
-        WeblateServiceURLValidator()(url)
-        if urlparse(url).hostname != host:
+        try:
+            WeblateServiceURLValidator()(url)
+            hostname = urlparse(url).hostname
+        except ValueError as error:
+            raise ValidationError(gettext("Enter a valid GitLab host.")) from error
+        if hostname != host:
             raise ValidationError(gettext("Enter a valid GitLab host."))
         validate_request_url(url, **network_policy())
         return host

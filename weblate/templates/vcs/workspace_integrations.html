@@ -85,11 +85,11 @@
                     <small class="text-body-secondary">({{ installation.target_type }})</small>
                     {% if app.gitlab %}
                       <br>
-                      <small class="text-body-secondary">{{ installation.gitlab_credential.get_kind_display }} ({{ installation.gitlab_credential.bot_username }})</small>
+                      <small class="text-body-secondary">{{ installation.gitlab_credential.access_label }}</small>
                       {% if installation.gitlab_credential.kind == "oauth" %}
                         <p class="mb-0">
                           {% translate "Pushes and merge requests use the connected user’s access." %}
-                          {% if installation.target_type == "Group" %}
+                          {% if can_manage and installation.target_type == "Group" %}
                             {% translate "Connect the group again to try upgrading to a group token." %}
                           {% endif %}
                         </p>

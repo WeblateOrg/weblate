@@ -300,6 +300,28 @@ def _repository_url_from_probe_redirect(
     return _copy_url_credentials(source_url, result)
 
 
+def _redirect_probe_environment(
+    environment: dict[str, str] | None, source: str, target: str
+) -> dict[str, str] | None:
+    """Retarget URL-scoped headers only for a validated same-origin probe."""
+    if not environment:
+        return environment
+    original = urlparse(source)
+    redirected = urlparse(target)
+    if (original.scheme, original.hostname, original.port) != (
+        redirected.scheme,
+        redirected.hostname,
+        redirected.port,
+    ):
+        return environment
+    return {
+        key: f"http.{target}.extraHeader"
+        if key.startswith("GIT_CONFIG_KEY_") and value == f"http.{source}.extraHeader"
+        else value
+        for key, value in environment.items()
+    }
+
+
 def _get_git_probe_headers(
     repository_url: str,
     environment: dict[str, str] | None,
@@ -928,7 +950,7 @@ class GitRepository(Repository):
                 status_code, location, content_type = cls.probe_remote_redirect(
                     current_url,
                     current_target,
-                    environment,
+                    _redirect_probe_environment(environment, original_url, current_url),
                 )
                 continue
 

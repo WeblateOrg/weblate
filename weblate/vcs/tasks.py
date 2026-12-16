@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 from asgiref.sync import async_to_sync
@@ -15,6 +16,9 @@ from weblate.vcs.pending import cleanup_pending_github_installations
 
 if TYPE_CHECKING:
     from celery import Celery
+
+
+logger = logging.getLogger(__name__)
 
 
 @app.task(trail=False)
@@ -41,14 +45,23 @@ def maintain_gitlab_installation(pk: int) -> None:
     if installation:
         try:
             installation.refresh_repositories(rotate=True)
-        except GITLAB_ERRORS:
+        except GITLAB_ERRORS as error:
+            # HTTP errors can include sensitive URLs and response data.
+            logger.warning(
+                "GitLab refresh failed for installation %s on %s (%s)",
+                pk,
+                installation.hostname,
+                type(error).__name__,
+            )
             installation.alert()
 
 
 @app.task(trail=False)
 def maintain_gitlab() -> None:
     for pk in (
-        GitLabInstallation.objects.filter(enabled=True)
+        GitLabInstallation.objects.filter(
+            enabled=True, gitlab_credential__status="active"
+        )
         .values_list("pk", flat=True)
         .iterator()
     ):

@@ -148,6 +148,32 @@ class GitLabAuthorization(RepositoryAlert):
     doc_page = "admin/code-hosting"
     doc_anchor = "gitlab-integration"
 
+    @classmethod
+    def get_url(cls, component: Component) -> str:
+        workspace_id = component.project.workspace_id
+        return (
+            reverse("workspace-integrations", args=[workspace_id])
+            if workspace_id
+            else ""
+        )
+
+    @classmethod
+    def get_user_url(cls, user: User, component: Component) -> str:
+        from weblate.vcs.permissions import installation_workspaces  # ruff: ignore[import-outside-top-level]
+
+        workspace_id = component.project.workspace_id
+        if (
+            workspace_id is None
+            or not installation_workspaces(user).filter(pk=workspace_id).exists()
+        ):
+            return ""
+        return cls.get_url(component)
+
+    def get_context(self, user: User) -> dict[str, Any]:
+        context = super().get_context(user)
+        context["connections_url"] = self.get_user_url(user, self.instance.component)
+        return context
+
 
 @register
 class GitHubAppMigration(RepositoryAlert):

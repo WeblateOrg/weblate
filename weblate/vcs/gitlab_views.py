@@ -21,7 +21,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_GET, require_POST
 
 from weblate.accounts.utils import (
     has_recent_sensitive_verification,
@@ -181,7 +181,7 @@ def owner_groups(app: GitLabAppCredentials, token: str) -> dict[str, str]:
 
 @login_required
 @never_cache
-@require_safe
+@require_GET
 def callback(request: AuthenticatedHttpRequest) -> HttpResponse:
     try:
         nonce, user_id, workspace_id, app_id, action, pk, project_id = signing.loads(
@@ -392,13 +392,29 @@ def save_connection(
         if not personal:
             credential.request_group_token(app, installation)
         credential.save()
-    if credential.kind == "group_token":
-        credential.bot_username = app.request(
-            "GET", "/api/v4/user", credential.access_token
-        ).json()["username"]
-        credential.save(update_fields=["bot_username"])
-    installation.refresh_repositories()
     messages.success(request, gettext("GitLab account connected."))
+    if credential.kind == "group_token":
+        try:
+            username = app.request(
+                "GET", "/api/v4/user", credential.access_token
+            ).json()["username"]
+        except GITLAB_ERRORS:
+            messages.warning(
+                request, gettext("Could not retrieve the GitLab bot username.")
+            )
+        else:
+            GitLabInstallationCredential.objects.filter(
+                pk=credential.pk, access_token=credential.access_token
+            ).update(bot_username=username)
+    try:
+        installation.refresh_repositories()
+    except GITLAB_ERRORS:
+        messages.warning(
+            request,
+            gettext(
+                "Could not load GitLab repositories. Check access and refresh the repository list."
+            ),
+        )
 
 
 def start_import(

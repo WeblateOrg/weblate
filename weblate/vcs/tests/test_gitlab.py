@@ -12,19 +12,20 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from tempfile import TemporaryDirectory
 from threading import Barrier
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
 import httpx2
 from django.core.exceptions import ValidationError
 from django.db import connection
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from weblate.accounts.utils import remove_user
-from weblate.trans.models import Component
+from weblate.trans.alerts.vcs import GitLabAuthorization
+from weblate.trans.models import Category, Component, Project
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
@@ -34,6 +35,11 @@ from weblate.vcs.gitlab import (
     GitLabInstallation,
     GitLabInstallationCredential,
     GitLabIntegrationRepository,
+)
+from weblate.vcs.tasks import (
+    maintain_gitlab,
+    maintain_gitlab_installation,
+    setup_periodic_tasks,
 )
 from weblate.workspaces.models import Workspace
 
@@ -241,10 +247,33 @@ class GitLabTest(ReusableViewTestCase):
             reverse("workspace-integrations", args=[self.workspace.pk]),
         )
 
+    def test_removal_warning_hides_inaccessible_projects(self) -> None:
+        self.installation()
+        self.set_component_repository()
+        Project.objects.filter(pk=self.project.pk).update(
+            access_control=Project.ACCESS_PRIVATE
+        )
+        self.workspace.add_owner(self.anotheruser)
+        self.client.login(username=self.anotheruser.username, password="testpassword")
+        response = self.client.get(
+            reverse("workspace-integrations", args=[self.workspace.pk])
+        )
+        self.assertContains(response, "Remove connected account?")
+        self.assertNotContains(response, "will lose access to its repository")
+
     def test_removal_warning(self) -> None:
         item = self.installation()
+        root = Category.objects.create(name="Root", slug="root", project=self.project)
+        parent = Category.objects.create(
+            name="Parent", slug="parent", project=self.project, category=root
+        )
+        self.component.category = Category.objects.create(
+            name="Child", slug="child", project=self.project, category=parent
+        )
         Component.objects.filter(pk=self.component.pk).update(
-            vcs="gitlab-integration", repo=PROJECT["http_url_to_repo"]
+            vcs="gitlab-integration",
+            repo=PROJECT["http_url_to_repo"],
+            category=self.component.category,
         )
         other = GitLabInstallation.objects.create(
             workspace=self.workspace,
@@ -263,6 +292,9 @@ class GitLabTest(ReusableViewTestCase):
                 reverse("workspace-integrations", args=[self.workspace.pk])
             )
         self.assertContains(response, "other-group")
+        self.assertFalse(
+            any('FROM "trans_category"' in query["sql"] for query in queries)
+        )
         self.assertEqual(
             sum(
                 'FROM "trans_component"' in query["sql"]
@@ -280,6 +312,134 @@ class GitLabTest(ReusableViewTestCase):
         )
         self.assertContains(response, "Reauthorization required")
         self.assertContains(response, "Reconnect")
+        self.assertNotContains(response, "Personal OAuth access ()")
+
+    @override_settings(
+        VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=[], VCS_PRIVATE_ALLOWLIST=[]
+    )
+    def test_invalid_registration_hosts(self) -> None:
+        with mock_dns(unresolved_hosts=["unknown.invalid"]):
+            for host in (
+                "user@gitlab.com",
+                "gitlab.com/path",
+                "gitlab.com:443",
+                "127.0.0.1",
+                "unknown.invalid",
+            ):
+                with self.subTest(host=host):
+                    response = self.client.post(
+                        reverse("gitlab-register"),
+                        {
+                            "hostname": host,
+                            "client_id": "test",
+                            "client_secret": "secret",
+                        },
+                    )
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn("hostname", response.context["form"].errors)
+
+    @http_mock.activate
+    def test_head_preserves_callback(self) -> None:
+        url = self.begin()
+        self.assertEqual(self.client.head(url).status_code, 405)
+        self.assertContains(self.client.get(url), "Choose a namespace")
+
+    def test_workspace_removal_requires_disconnect(self) -> None:
+        item = self.installation()
+        empty = Workspace.objects.create(name="Empty")
+        item.workspace = empty
+        item.save()
+        response = self.client.post(
+            reverse("workspace-remove", args=[empty.pk]), {"confirm": empty.name}
+        )
+        self.assertRedirects(
+            response, reverse("workspace-integrations", args=[empty.pk])
+        )
+        item.refresh_from_db()
+
+    def test_connection_alert_access(self) -> None:
+        self.assertEqual(
+            GitLabAuthorization.get_user_url(self.user, self.component),
+            reverse("workspace-integrations", args=[self.workspace.pk]),
+        )
+        self.project.add_user(self.anotheruser, "Administration")
+        self.assertEqual(
+            GitLabAuthorization.get_user_url(self.anotheruser, self.component), ""
+        )
+        self.installation()
+        self.client.login(username=self.anotheruser.username, password="testpassword")
+        response = self.client.get(
+            reverse("workspace-integrations", args=[self.workspace.pk])
+        )
+        self.assertContains(response, "Personal OAuth access")
+        self.assertNotContains(response, "Connect the group again")
+
+    @http_mock.activate
+    def test_namespace_unavailable(self) -> None:
+        item = self.installation()
+        self.set_component_repository()
+        for status in (429, 403, 404):
+            with self.subTest(status=status):
+                GitLabInstallationCredential.objects.filter(installation=item).update(
+                    status="active"
+                )
+                http_mock.register("GET", f"{HOST}/api/v4/groups/7", status_code=status)
+                with self.assertRaises(httpx2.HTTPStatusError):
+                    item.refresh_repositories()
+                if status == 429:
+                    GitLabIntegrationRepository.validate_component(self.component)
+                else:
+                    with self.assertRaises(ValidationError):
+                        GitLabIntegrationRepository.validate_component(self.component)
+
+    def test_maintenance(self) -> None:
+        item = self.installation()
+        with patch.object(maintain_gitlab_installation, "delay") as queue:
+            maintain_gitlab()
+            queue.assert_called_once_with(item.pk)
+            queue.reset_mock()
+            item.gitlab_credential.status = "needs_reauthorization"
+            item.gitlab_credential.save()
+            maintain_gitlab()
+            queue.assert_not_called()
+        with patch.object(GitLabInstallation, "refresh_repositories") as refresh:
+            maintain_gitlab_installation(item.pk)
+            refresh.assert_not_called()
+        sender = Mock()
+        setup_periodic_tasks(sender)
+        sender.add_periodic_task.assert_any_call(
+            86400, maintain_gitlab.s(), name="maintain-gitlab"
+        )
+
+    def test_maintenance_failure(self) -> None:
+        item = self.installation()
+        with (
+            patch.object(
+                GitLabInstallation,
+                "refresh_repositories",
+                side_effect=ValueError("private"),
+            ) as refresh,
+            patch.object(GitLabInstallation, "alert") as alert,
+            self.assertLogs("weblate.vcs.tasks", level="WARNING") as logs,
+        ):
+            maintain_gitlab_installation(item.pk)
+        refresh.assert_called_once_with(rotate=True)
+        alert.assert_called_once_with()
+        self.assertIn("ValueError", logs.output[0])
+        self.assertNotIn("private", logs.output[0])
+
+    @http_mock.activate
+    def test_initial_refresh_failure(self) -> None:
+        with patch.object(
+            GitLabInstallation, "refresh_repositories", side_effect=ValueError
+        ):
+            self.connect_group(201)
+        response = self.client.get(
+            reverse("workspace-integrations", args=[self.workspace.pk])
+        )
+        self.assertContains(response, "GitLab account connected.")
+        self.assertContains(response, "Could not load GitLab repositories.")
+        self.assertNotContains(response, "Could not complete the GitLab connection.")
 
     @http_mock.activate
     def test_registration(self) -> None:
@@ -288,7 +448,7 @@ class GitLabTest(ReusableViewTestCase):
         response = self.client.post(
             url,
             {
-                "hostname": "GitLab.com",
+                "hostname": "GitLab.com.",
                 "client_id": "new",
                 "client_secret": "replacement",
             },
@@ -361,6 +521,23 @@ class GitLabTest(ReusableViewTestCase):
         self.assertContains(response, "Private")
         self.assertContains(response, "No webhook registered")
         self.assertContains(response, 'value="import"')
+
+    def test_concurrent_hook_registration(self) -> None:
+        item = self.installation()
+
+        def create_remote_hook(*_args: object, **_kwargs: object) -> httpx2.Response:
+            item.gitlab_hooks.create(project_id=42, hook_id=10, signing_token="winner")
+            return httpx2.Response(201, json={"id": 11})
+
+        with (
+            patch.object(
+                GitLabAppCredentials, "request", side_effect=create_remote_hook
+            ),
+            patch.object(GitLabAppCredentials, "delete_resource") as cleanup,
+        ):
+            item.create_hook(42, "owner")
+        cleanup.assert_called_once_with("/api/v4/projects/42/hooks/11", "owner")
+        self.assertEqual(item.gitlab_hooks.get(project_id=42).signing_token, "winner")
 
     @http_mock.activate
     def test_group_hook_and_disconnect(self) -> None:
@@ -542,45 +719,47 @@ class GitLabTest(ReusableViewTestCase):
     def test_push_revisions_use_merge_request_branch(self) -> None:
         self.installation()
         self.set_component_repository()
-        directory = self.enterContext(TemporaryDirectory())
-        GitRepository(directory, local=True).execute(
-            ["init", "-b", "main"], remote_op="none", needs_lock=False
-        )
-        repository = GitLabIntegrationRepository(
-            directory, branch="main", component=self.component, local=True
-        )
-        with repository.lock:
-            repository.configure_remote(self.component.repo, "", "main")
-            commit = [
-                "-c",
-                "user.name=Test",
-                "-c",
-                "user.email=test@example.com",
-                "commit",
-                "--allow-empty",
-                "-m",
-                "Test",
-            ]
-            repository.execute(commit, remote_op="none")
-            repository.execute(
-                ["update-ref", "refs/remotes/origin/main", "HEAD"], remote_op="none"
+        with TemporaryDirectory() as directory:
+            GitRepository(directory, local=True).execute(
+                ["init", "-b", "main"], remote_op="none", needs_lock=False
             )
-            repository.execute(commit, remote_op="none")
-            self.assertTrue(repository.needs_push())
-            with (
-                patch.object(GitRepository, "push") as push,
-                patch.object(repository, "create_pull_request"),
-                patch.object(repository, "validate_pull_url"),
-            ):
-                repository.push("")
-            push.assert_called_once_with(repository.get_fork_branch_name(), force=True)
-            self.assertFalse(repository.needs_push())
-            self.assertFalse(repository.needs_push("main"))
-            self.assertTrue(repository.get_tracked_outgoing_revisions())
-            repository.execute(commit, remote_op="none")
-            self.assertEqual(len(repository.get_push_revisions()), 1)
-            self.component.vcs_params = {"create_merge_request": False}
-            self.assertEqual(len(repository.get_push_revisions()), 2)
+            repository = GitLabIntegrationRepository(
+                directory, branch="main", component=self.component, local=True
+            )
+            with repository.lock:
+                repository.configure_remote(self.component.repo, "", "main")
+                commit = [
+                    "-c",
+                    "user.name=Test",
+                    "-c",
+                    "user.email=test@example.com",
+                    "commit",
+                    "--allow-empty",
+                    "-m",
+                    "Test",
+                ]
+                repository.execute(commit, remote_op="none")
+                repository.execute(
+                    ["update-ref", "refs/remotes/origin/main", "HEAD"], remote_op="none"
+                )
+                repository.execute(commit, remote_op="none")
+                self.assertTrue(repository.needs_push())
+                with (
+                    patch.object(GitRepository, "push") as push,
+                    patch.object(repository, "create_pull_request"),
+                    patch.object(repository, "validate_pull_url"),
+                ):
+                    repository.push("")
+                push.assert_called_once_with(
+                    repository.get_fork_branch_name(), force=True
+                )
+                self.assertFalse(repository.needs_push())
+                self.assertFalse(repository.needs_push("main"))
+                self.assertTrue(repository.get_tracked_outgoing_revisions())
+                repository.execute(commit, remote_op="none")
+                self.assertEqual(len(repository.get_push_revisions()), 1)
+                self.component.vcs_params = {"create_merge_request": False}
+                self.assertEqual(len(repository.get_push_revisions()), 2)
 
     @http_mock.activate
     def test_refresh_rejected(self) -> None:

@@ -1391,7 +1391,7 @@ HOOK_FORM_REQUEST = {
         "Send the provider's native webhook payload. Weblate matches repository "
         "URLs and branches against components with hooks enabled. Update events "
         "include match counts to diagnose repository, branch, and hook settings. "
-        "Components managed by the authenticated GitHub App integration are "
+        "Components managed by the authenticated GitHub App or GitLab integrations are "
         "excluded from generic matching."
     ),
     responses={
