@@ -314,8 +314,9 @@ class WorkspaceViewTest(BaseTestCase):
         for name in ("First workspace", "Second workspace"):
             Workspace.objects.create(name=name).add_owner(user)
 
+        anonymous = get_anonymous()
         with self.assertNumQueries(0):
-            self.assertEqual(list(Workspace.objects.relevant_to(get_anonymous())), [])
+            self.assertEqual(list(Workspace.objects.relevant_to(anonymous)), [])
 
         response = self.client.get(reverse("about"))
         self.assertEqual(response.context["navigation_workspaces"], [])
