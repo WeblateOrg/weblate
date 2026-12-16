@@ -1329,11 +1329,12 @@ def format_headers(value: dict[str, str]) -> str:
 class PaginationQuery(NamedTuple):
     params: QueryDict
     items: list[tuple[str, list[str]]]
+    fragment: str
 
 
 @register.simple_tag(takes_context=True)
 def get_pagination_query(context: Context, page: Page) -> PaginationQuery:
-    """Share effective filters and sorting between pagination links and forms."""
+    """Share filters, sorting, and the active tab between links and forms."""
     params = context.get("query_params")
     if params is None:
         request = context.get("request")
@@ -1341,8 +1342,9 @@ def get_pagination_query(context: Context, page: Page) -> PaginationQuery:
     params = params.copy()
     if sort_by := getattr(page.paginator, "sort_by", None):
         params["sort_by"] = sort_by
+    anchor = context.get("anchor")
     # Resolve lists in Python so a query parameter named "lists" cannot shadow it.
-    return PaginationQuery(params, list(params.lists()))
+    return PaginationQuery(params, list(params.lists()), f"#{anchor}" if anchor else "")
 
 
 @register.inclusion_tag("snippets/last-changes-content.html")

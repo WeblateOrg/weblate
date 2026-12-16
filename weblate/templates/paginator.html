@@ -4,7 +4,7 @@
   {% get_pagination_query page_obj as pagination_query %}
   <ul class="pagination">
     <li class="page-item{% if page_obj.number == 1 %} disabled{% endif %}">
-      <a href="{% querystring pagination_query.params page=1 limit=page_obj.paginator.per_page %}{% if anchor %}#{{ anchor }}{% endif %}"
+      <a href="{% querystring pagination_query.params page=1 limit=page_obj.paginator.per_page %}{{ pagination_query.fragment }}"
          aria-label="{% translate "First page"|force_escape %}"
          class="page-link green">
         {% if LANGUAGE_BIDI %}
@@ -16,7 +16,7 @@
     </li>
     <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
       <a {% if page_obj.has_previous %}rel="prev" {# djlint:off #}
-          href="{% querystring pagination_query.params page=page_obj.previous_page_number limit=page_obj.paginator.per_page %}{% if anchor %}#{{ anchor }}{% endif %}"
+          href="{% querystring pagination_query.params page=page_obj.previous_page_number limit=page_obj.paginator.per_page %}{{ pagination_query.fragment }}"
           {# djlint:on #}{% endif %}
          aria-label="{% translate "Previous page"|force_escape %}"
          class="page-link green">
@@ -36,7 +36,7 @@
       <a class="position-input-editable"
          title="{% translate "Go to position"|force_escape %}">
         {# djlint:off #}
-        {% if not paginator_form %}<form method="get"{% if anchor %} action="#{{ anchor }}"{% endif %}>{% endif %}
+        {% if not paginator_form %}<form method="get"{% if pagination_query.fragment %} action="{{ pagination_query.fragment }}"{% endif %}>{% endif %}
         {# djlint:on #}
         {% for key, values in pagination_query.items %}
           {% if key != "page" and key != "limit" %}
@@ -76,7 +76,7 @@
     </li>
     <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
       <a {% if page_obj.has_next %}rel="next" {# djlint:off #}
-          href="{% querystring pagination_query.params page=page_obj.next_page_number limit=page_obj.paginator.per_page %}{% if anchor %}#{{ anchor }}{% endif %}"
+          href="{% querystring pagination_query.params page=page_obj.next_page_number limit=page_obj.paginator.per_page %}{{ pagination_query.fragment }}"
           {# djlint:on #}{% endif %}
          aria-label="{% translate "Next page"|force_escape %}"
          class="page-link green">
@@ -88,7 +88,7 @@
       </a>
     </li>
     <li class="page-item{% if page_obj.paginator.num_pages == page_obj.number %} disabled{% endif %}">
-      <a href="{% querystring pagination_query.params page=page_obj.paginator.num_pages limit=page_obj.paginator.per_page %}{% if anchor %}#{{ anchor }}{% endif %}"
+      <a href="{% querystring pagination_query.params page=page_obj.paginator.num_pages limit=page_obj.paginator.per_page %}{{ pagination_query.fragment }}"
          aria-label="{% translate "Last page"|force_escape %}"
          class="page-link green">
         {% if not LANGUAGE_BIDI %}
