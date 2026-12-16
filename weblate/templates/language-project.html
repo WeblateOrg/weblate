@@ -152,9 +152,10 @@
 
     <div class="tab-pane active" id="translation">{% include "snippets/translation.html" %}</div>
     <div class="tab-pane" id="components">
-      {% include "snippets/list-objects.html" with objects=translation_objects list_categories=categories name_source="component_name" label=_("Component") %}
-
-      {% include "paginator.html" with page_obj=translations anchor="components" %}
+      {% with anchor="components" %}
+        {% include "snippets/list-objects.html" with objects=translation_objects list_categories=categories name_source="component_name" label=_("Component") %}
+        {% include "paginator.html" with page_obj=translations %}
+      {% endwith %}
     </div>
 
     <div class="tab-pane" id="information">

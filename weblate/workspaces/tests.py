@@ -57,6 +57,7 @@ from weblate.utils.tests.network import mock_dns
 from weblate.utils.views import (
     UnsupportedPathObjectError,
     aparse_path,
+    get_paginator,
     parse_path,
     parse_path_units,
 )
@@ -1493,6 +1494,22 @@ class WorkspaceLanguageTest(FixtureComponentTestCase):
             {translation.pk for translation in response.context["translations"]},
             {self.translation.pk},
         )
+
+    def test_component_navigation_preserves_tab(self) -> None:
+        page = get_paginator(
+            self.get_request(), [self.translation] * 2, max_page_limit=1
+        )
+        with patch("weblate.workspaces.views.get_paginator", return_value=page):
+            response = self.client.get(self.scope.get_absolute_url())
+        document = html.fromstring(response.content)
+        components = document.get_element_by_id("components")
+        links = components.xpath('.//th//a[contains(@href, "sort_by=")]/@href')
+        self.assertTrue(links)
+        for link in links:
+            self.assertTrue(link.endswith("#components"), link)
+        next_page = components.xpath('.//a[@rel="next"]/@href')[0]
+        self.assertTrue(next_page.endswith("#components"), next_page)
+        self.assertEqual(components.xpath(".//form/@action"), ["#components"])
 
     def test_path_parsing(self) -> None:
         for parser in (parse_path, async_to_sync(aparse_path)):
