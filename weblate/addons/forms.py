@@ -971,6 +971,9 @@ class DiscoveryForm(BaseAddonForm):
     )
     DETECTED_PRESET_ID_PREFIX: ClassVar[str] = "detected-"
     PRESET_VALUE_FIELDS: ClassVar[tuple[str, ...]] = (
+        "discovery_method",
+        "include",
+        "exclude",
         "match",
         "file_format",
         "name_template",
@@ -1215,6 +1218,7 @@ class DiscoveryForm(BaseAddonForm):
                     context={
                         "guided_presets": self.guided_presets,
                         "guided_preset_sections": self.guided_preset_sections,
+                        "preset_exclusions": self.data.get("preset_exclusions", ""),
                         "discovery_truncated": self.detected_discovery_presets.truncated,
                     },
                 ),
@@ -1318,6 +1322,8 @@ class DiscoveryForm(BaseAddonForm):
 
     @staticmethod
     def render_preset_base_file_label(values: DetectedDiscoveryPresetValues) -> str:
+        if values.get("discovery_method") == "format":
+            return gettext("Automatically detect file masks and base files.")
         if base_file_template := values.get("base_file_template", ""):
             return gettext("monolingual base: %(base)s") % {
                 "base": DiscoveryForm.render_preset_template_label(base_file_template)
@@ -1403,6 +1409,20 @@ class DiscoveryForm(BaseAddonForm):
             examples = ()
             description = ""
         values = preset["values"]
+        if values.get("discovery_method") == "format":
+            count = preset["source_count"]
+            sample = (
+                ngettext("%d detected component", "%d detected components", count)
+                % count
+            )
+            description = gettext(
+                "Automatically discover new components of this file format."
+            )
+        elif exclusions := values.get("exclude"):
+            count = len(exclusions.splitlines())
+            description += (
+                " " + ngettext("%d excluded path", "%d excluded paths", count) % count
+            )
         file_format_label = self.render_preset_file_format_label(values)
         base_file_label = self.render_preset_base_file_label(values)
         details = self.render_preset_label_details(values)
@@ -1521,10 +1541,13 @@ class DiscoveryForm(BaseAddonForm):
         if component is None:
             msg = "Discovery add-on requires a component"
             raise ValueError(msg)
-        return ComponentDiscovery(
+        discovery = ComponentDiscovery(
             component,
             **ComponentDiscovery.extract_kwargs(self.cleaned_data),
         )
+        if self.by_format:
+            discovery.format_results = self.detected_discovery_presets.format_results
+        return discovery
 
     def clean(self) -> None:
         if not self.by_format and (file_format := self.cleaned_data.get("file_format")):

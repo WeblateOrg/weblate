@@ -62,10 +62,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const presetMap = new Map(presets.map((preset) => [preset.id, preset]));
+  const presetExclusions = form.elements.namedItem("preset_exclusions");
   const fieldNames = [
     ...regexFields,
     "discovery_method",
     "include",
+    "exclude",
     "file_format",
     "name_template",
   ];
@@ -87,6 +89,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function applyPreset(preset) {
     const values = { discovery_method: "regex", include: "", ...preset.values };
+    if (presetExclusions.value || values.exclude) {
+      // Only remove lines the previous preset added, including after a preview.
+      const previous = new Set(presetExclusions.value.split(/\r?\n/));
+      const manual = new Set(
+        exclusions.value
+          .split("\n")
+          .filter((line) => line && !previous.has(line)),
+      );
+      const added = (values.exclude || "")
+        .split("\n")
+        .filter((line) => line && !manual.has(line));
+      presetExclusions.value = added.join("\n");
+      values.exclude = [...manual, ...added].join("\n");
+    }
     fieldNames.forEach((name) => {
       const input = document.querySelector(`#id_${name}`);
       if (!input || !(name in values)) {

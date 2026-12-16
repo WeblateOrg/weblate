@@ -21,7 +21,7 @@ Weblate 2027.1.0
 
 * Raised the default :ref:`rate limits <rate-limit>` to 120 interactive translation service requests and 60 editor submissions per minute. Reduced the default submission lockout to 60 seconds.
 * Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
-* Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` for source files in nested directories, including components that have no translations yet.
+* Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` to group nested source files, suggest exclusions and include components without translations.
 * Added confirmation before running destructive :ref:`repository maintenance <repository-maintenance>` actions.
 
 .. rubric:: Security fixes

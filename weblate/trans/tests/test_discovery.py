@@ -1217,7 +1217,7 @@ class ComponentDiscoveryTest(RepoTestCase):
 
         with patch.object(
             self.discovery,
-            "_iter_directory_entries",
+            "iter_directory_entries",
             return_value=iter((entry,)),
         ) as iter_entries:
             self.assertEqual(self.discovery.matches, [])
@@ -1292,6 +1292,93 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
                     },
                 )
                 self.assertIn(error, form.errors["exclude"][0])
+
+    def test_nested_format_and_regex_presets(self) -> None:
+        sources = [
+            "core/one/src/main/resources/XWiki/EditTranslations",
+            "core/two/ui/src/main/resources/Panels/Translations",
+            "distribution/tour/src/main/resources/Tour/Code/Translations",
+        ]
+        other = "core/two/ui/src/main/resources/Panels/EditTranslations.xml"
+        results = DiscoveryResults(
+            [
+                self.make_discovery_result(
+                    file_format="xwiki-page-properties",
+                    filemask=stem + ".*.xml",
+                    template=stem + ".xml",
+                    new_base=stem + ".xml",
+                )
+                for stem in sources
+            ]
+        )
+        with tempfile.TemporaryDirectory() as tempdir:
+            component = self.make_mock_component()
+            component.full_path = tempdir
+            root = pathlib.Path(tempdir)
+            for stem in sources:
+                path = root / (stem + ".xml")
+                path.parent.mkdir(parents=True)
+                path.touch()
+            (root / other).touch()
+            (root / (sources[0] + ".cs.xml")).touch()
+            with patch("weblate.trans.discovery.discover", return_value=results):
+                detected = get_component_detected_discovery_presets(component)
+            self.assertFalse(detected.truncated)
+            by_format, by_regex = detected.presets
+            self.assertEqual(by_format["values"]["discovery_method"], "format")
+            self.assertTrue(by_regex["reusable"])
+            self.assertEqual(by_regex["values"]["exclude"], other.replace(".", r"\."))
+            for preset in (by_format, by_regex):
+                form = DiscoveryForm(
+                    None, MagicMock(documentation_build=True), data=preset["values"]
+                )
+                self.assertTrue(form.is_valid(), form.errors)
+                discovery = ComponentDiscovery(
+                    component, **ComponentDiscovery.extract_kwargs(form.cleaned_data)
+                )
+                with patch("weblate.trans.discovery.discover", return_value=results):
+                    matches = discovery.matched_components
+                self.assertEqual(set(matches), {stem + ".*.xml" for stem in sources})
+                self.assertEqual(
+                    len({m["name"] for m in matches.values()}), len(sources)
+                )
+                self.assertEqual(matches[sources[0] + ".*.xml"]["languages"], {"cs"})
+                self.assertEqual(matches[sources[1] + ".*.xml"]["files"], set())
+            future = root / "core/new/src/main/resources/Test/NewTranslations.xml"
+            future.parent.mkdir(parents=True)
+            future.touch()
+            discovery = ComponentDiscovery(
+                component, **ComponentDiscovery.extract_kwargs(by_regex["values"])
+            )
+            self.assertIn(
+                "core/new/src/main/resources/Test/NewTranslations.*.xml",
+                discovery.matched_components,
+            )
+
+    def test_nested_preset_falls_back_to_exact_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            component = self.make_mock_component()
+            component.full_path = tempdir
+            results = DiscoveryResults()
+            for index in range(15):
+                stem = f"module{index}/resources/Test{index}Translations"
+                source = pathlib.Path(tempdir, stem + ".xml")
+                source.parent.mkdir(parents=True)
+                source.touch()
+                if index < 2:
+                    results.append(
+                        self.make_discovery_result(
+                            file_format="xwiki-page-properties",
+                            filemask=stem + ".*.xml",
+                            template=stem + ".xml",
+                        )
+                    )
+            with patch("weblate.trans.discovery.discover", return_value=results):
+                detected = get_component_detected_discovery_presets(component)
+            _, exact = detected.presets
+            self.assertFalse(exact["reusable"])
+            self.assertNotIn("exclude", exact["values"])
+            self.assertEqual(exact["source_count"], 2)
 
     def test_format_filters_and_template_variables(self) -> None:
         results = DiscoveryResults(
@@ -1788,7 +1875,6 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
                 call(
                     component.full_path,
                     source_language=component.source_language.code,
-                    hint=component.filemask,
                 ),
                 call(
                     component.full_path,
@@ -1842,15 +1928,8 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
         self.assertEqual(len(presets), 1)
         self.assertEqual(
             get_detected_discovery_preset_values_key(presets[0]["values"]),
-            (
-                r"(?P<language>[^/.]*)/(?P<component>[^/]*)\.po",
-                "po",
-                "{{ component }}",
-                "",
-                "",
-                "",
-                "^[^.]+$",
-                "",
+            get_detected_discovery_preset_values_key(
+                DiscoveryForm.PRESETS[DiscoveryForm.PRESET_FOLDER_PER_LANGUAGE]
             ),
         )
 

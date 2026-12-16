@@ -662,7 +662,8 @@ In that mode:
 * Keep using the other filename templates with any named groups from the match
   expression.
 
-Guided detection can group source files across directories when they use the
+Guided detection suggests file format presets for groups of components.
+Regular expression presets can group source files across directories when they use the
 same translation filename pattern. Reusable presets also match new source files
 that follow the same directory and filename pattern. Review the preview to
 confirm that the selected format applies to all matched files. Presets that

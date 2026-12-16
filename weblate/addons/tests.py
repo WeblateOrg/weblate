@@ -8405,6 +8405,9 @@ class DiscoveryTest(ReusableViewTestCase):
             response = self.client.post(url, data, follow=True)
             self.assertContains(response, 'data-exclude-path="second-po/*.po"')
             self.assertContains(response, "Excluded paths and matching expressions")
+            self.assertContains(
+                response, "Automatically discover new components of this file format."
+            )
             self.assertContains(response, 'id="id_confirm"')
             self.client.post(url, {**data, "confirm": "on"}, follow=True)
         addon = self.component.addon_set.get(name=data["name"])
