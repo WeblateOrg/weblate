@@ -116,12 +116,13 @@ from weblate.vcs.github import (
     normalize_github_installation_id,
     remove_github_installation,
 )
+from weblate.vcs.gitlab import GitLabAppCredentials, GitLabInstallation
 from weblate.vcs.params import strip_unused_vcs_params
 from weblate.vcs.permissions import (
-    github_app_installation_workspaces,
+    installation_workspaces,
     managed_workspaces,
     user_can_install_github_app_in_workspace,
-    user_can_use_github_app_in_workspace,
+    user_can_use_integration_in_workspace,
 )
 from weblate.wladmin.views import MENU
 from weblate.workspaces.models import (
@@ -133,6 +134,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from uuid import UUID
 
+    from django.core.paginator import Page
+    from django.db.models import QuerySet
     from django.forms.boundfield import BoundWidget
 
     from weblate.auth.models import AuthenticatedHttpRequest, User
@@ -166,7 +169,7 @@ class GitHubAppMigrationEntry(TypedDict):
 
 
 def _installation_workspaces(user):
-    return github_app_installation_workspaces(user)
+    return installation_workspaces(user)
 
 
 def _user_can_install_github_app(user) -> bool:
@@ -503,7 +506,7 @@ def _load_install_state(
     }
 
 
-def _get_redirect_url(
+def get_redirect_url(
     request: AuthenticatedHttpRequest, default_url: str, *, next_url: str
 ) -> str:
     if next_url and url_has_allowed_host_and_scheme(
@@ -537,7 +540,7 @@ def _user_can_manage_installation(user, installation: GitHubInstallation) -> boo
 
 async def _auser_can_use_installation(user, installation: GitHubInstallation) -> bool:
     await user.aprepare_permissions()
-    return await sync_to_async(user_can_use_github_app_in_workspace)(
+    return await sync_to_async(user_can_use_integration_in_workspace)(
         user, installation.workspace
     )
 
@@ -583,6 +586,8 @@ class GitHubInstallationListView(View):
         apps = [
             {
                 "hostname": host,
+                "gitlab": False,
+                "remove_modal_id": f"remove-app-{config.pk}",
                 "app_id": config.app_id,
                 "app_slug": config.app_slug,
                 "html_url": config.html_url,
@@ -596,11 +601,34 @@ class GitHubInstallationListView(View):
             }
             for host, config in sorted(get_github_app_configurations().items())
         ]
+        gitlab_counts = dict(
+            GitLabInstallation.objects.order_by()
+            .values("hostname")
+            .annotate(total=Count("pk"))
+            .values_list("hostname", "total")
+        )
+        gitlab_apps = [
+            {
+                "gitlab": True,
+                "remove_modal_id": f"remove-gitlab-app-{config.pk}",
+                "hostname": host,
+                "app_id": config.client_id,
+                "version": config.version,
+                "credentials_pk": config.pk,
+                "count": gitlab_counts.get(host, 0),
+                "can_remove": can_configure and host not in gitlab_counts,
+                "connections_url": reverse(
+                    "manage-gitlab-connections", query={"host": host}
+                ),
+            }
+            for host, config in _gitlab_hosts().items()
+        ]
         return render(
             request,
             "vcs/github_installation_list.html",
             {
                 "apps": apps,
+                "gitlab_apps": gitlab_apps,
                 "github_app_register_url": reverse("github-app-register")
                 if can_configure
                 else None,
@@ -611,10 +639,11 @@ class GitHubInstallationListView(View):
 
 @management_access
 @require_safe
-def github_connections(request):
+def connections(request, *, gitlab=False):
     host = request.GET.get("host", "")
-    configurations = get_github_app_configurations()
-    installations = GitHubInstallation.objects.prefetch_related(
+    accounts = _gitlab_accounts() if gitlab else GitHubInstallation.objects.all()
+    configurations = [] if gitlab else sorted(get_github_app_configurations())
+    installations = accounts.prefetch_related(
         Prefetch("workspace", queryset=Workspace.objects.with_display_names())
     ).order_by("-created", "-pk")
     if host:
@@ -624,12 +653,13 @@ def github_connections(request):
         "vcs/github_connections.html",
         {
             "host": host,
+            "gitlab": gitlab,
             "page_obj": Paginator(installations, LIST_PAGE_SIZE).get_page(
                 request.GET.get("page")
             ),
             "migration_urls": [
                 (name, reverse("manage-github-migration", args=[name]))
-                for name in sorted(configurations)
+                for name in configurations
                 if not host or host == name
             ],
             "has_workspaces": Workspace.objects.exists(),
@@ -703,6 +733,54 @@ def legacy_account_integrations(request):
     )
 
 
+def _gitlab_accounts() -> QuerySet[GitLabInstallation]:
+    return GitLabInstallation.objects.select_related("gitlab_credential").defer(
+        "gitlab_credential__access_token", "gitlab_credential__refresh_token"
+    )
+
+
+def _gitlab_hosts() -> dict[str, GitLabAppCredentials]:
+    return {
+        app.hostname: app
+        for app in GitLabAppCredentials.objects.only(
+            "hostname", "version", "client_id"
+        ).order_by("hostname")
+    }
+
+
+def _prepare_gitlab_removal(
+    installations: Iterable[GitLabInstallation], workspace: Workspace, user: User
+) -> None:
+    """Load affected components for all visible confirmation dialogs together."""
+    by_id = {}
+    by_url = defaultdict(list)
+    for installation in installations:
+        installation.affected_components = []
+        by_id[installation.pk] = installation
+        for repo in installation.repositories:
+            by_url[repo["http_url_to_repo"]].append(installation)
+    if not by_id:
+        return
+    for component in (
+        Component.objects.filter_access(user)
+        .filter(project__workspace=workspace, vcs="gitlab-integration")
+        .select_related(
+            "project",
+            "gitlab_binding",
+            "category__project",
+            "category__category__project",
+            "category__category__category__project",
+        )
+    ):
+        binding = getattr(component, "gitlab_binding", None)
+        if binding:
+            if binding.installation_id in by_id:
+                by_id[binding.installation_id].affected_components.append(component)
+        else:
+            for installation in by_url.get(component.repo, ()):
+                installation.affected_components.append(component)
+
+
 @login_required
 @require_safe
 def workspace_integrations(request, workspace_id):
@@ -723,9 +801,10 @@ def workspace_integrations(request, workspace_id):
         installations_by_host[installation.hostname].append(installation)
 
     configurations = get_github_app_configurations()
-    apps = [
+    apps: list[dict[str, object]] = [
         {
             "hostname": host,
+            "gitlab": False,
             "config": configurations.get(host),
             "installations": installations_by_host[host],
             "install_url": (
@@ -736,6 +815,26 @@ def workspace_integrations(request, workspace_id):
         }
         for host in sorted(set(configurations) | set(installations_by_host))
     ]
+    has_github = bool(apps)
+    hosts = _gitlab_hosts()
+    gitlab_installations = list(
+        _gitlab_accounts()
+        .filter(workspace=workspace)
+        .order_by("hostname", "target_login", "pk")
+    )
+    if can_manage:
+        _prepare_gitlab_removal(gitlab_installations, workspace, request.user)
+    for host, config in hosts.items():
+        apps.append(
+            {
+                "gitlab": True,
+                "hostname": host,
+                "config": config,
+                "installations": [
+                    item for item in gitlab_installations if item.hostname == host
+                ],
+            }
+        )
     repositories, _, _ = _get_github_app_migration_repositories(
         workspace, installations=installations
     )
@@ -746,6 +845,7 @@ def workspace_integrations(request, workspace_id):
             "apps": apps,
             "bread_image": "project.svg",
             "can_manage": can_manage,
+            "has_github": has_github,
             "has_ready_components": bool(repositories)
             and any(
                 _ready_migration_candidates(
@@ -758,6 +858,55 @@ def workspace_integrations(request, workspace_id):
             ),
             "next_url": next_url,
             "selected_workspace": workspace,
+        },
+    )
+
+
+def _gitlab_repository_entry(
+    installation: GitLabInstallation,
+    repo: dict,
+    *,
+    hooked: set[int],
+    destination: dict | None = None,
+) -> dict:
+    return dict(
+        repo,
+        full_name=repo["path_with_namespace"],
+        private=repo["visibility"] != "public",
+        hooked=repo["id"] in hooked,
+        import_url=reverse("gitlab-manage", args=[installation.pk], query=destination)
+        if installation.enabled and installation.gitlab_credential.status == "active"
+        else None,
+    )
+
+
+@login_required
+@require_safe
+def gitlab_account_detail(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
+    installation = get_object_or_404(
+        _gitlab_accounts().select_related("workspace"),
+        pk=pk,
+        workspace__in=installation_workspaces(request.user),
+    )
+    _prepare_gitlab_removal([installation], installation.workspace, request.user)
+    hooked = installation.hooked_projects
+    return render(
+        request,
+        "vcs/github_installation_detail.html",
+        {
+            "installation": installation,
+            "gitlab": True,
+            "app": GitLabAppCredentials.objects.only("pk").get(
+                hostname=installation.hostname
+            ),
+            "app_configured": True,
+            "bread_image": "project.svg",
+            "can_manage": True,
+            "next_url": request.get_full_path(),
+            "repositories": [
+                _gitlab_repository_entry(installation, repo, hooked=hooked)
+                for repo in installation.repositories
+            ],
         },
     )
 
@@ -819,7 +968,7 @@ def submit_remove_installation(
             _get_installation_repository_url(installation),
             pk=installation.pk,
         )
-    next_url = _get_redirect_url(
+    next_url = get_redirect_url(
         request,
         (
             reverse("manage-github-connections", query={"host": installation.hostname})
@@ -924,7 +1073,7 @@ async def refresh_repositories(request, pk):
         return HttpResponseNotAllowed(["POST"])
     installation = await aget_object_or_404(GitHubInstallation, pk=pk)
     await _arequire_installation_access(request, installation)
-    next_url = _get_redirect_url(
+    next_url = get_redirect_url(
         request,
         _get_installation_repository_url(installation),
         next_url=request.POST.get("next", ""),
@@ -1994,7 +2143,7 @@ def github_app_migration(request, workspace_id):
     )
 
 
-def _get_repository_import_project(
+def get_repository_import_project(
     request: AuthenticatedHttpRequest, projects: ProjectQuerySet
 ) -> tuple[Project | None, str]:
     user = request.user
@@ -2023,19 +2172,28 @@ def _get_repository_import_project(
     return project, category_id
 
 
+def _account_page[T: (GitHubInstallation, GitLabInstallation)](
+    accounts: QuerySet[T], number: str | None
+) -> Page[T]:
+    return Paginator(
+        accounts.order_by(Lower("target_login"), "hostname", "pk"), LIST_PAGE_SIZE
+    ).get_page(number)
+
+
 @login_required
 @require_safe
-def github_app_repository_list(request, *, for_creation=False):
-    """List repositories from connected GitHub accounts for component creation."""
-    user = request.user
-    creation_projects = get_creation_projects(user)
-    workspaces = _integration_workspaces(user)
-    projects = creation_projects if for_creation else user.accessible_managed_projects
+def repository_list(request, *, for_creation=False, gitlab=False):
+    """Browse connected accounts and repositories in a single workspace."""
+    creation_projects = get_creation_projects(request.user)
+    workspaces = _integration_workspaces(request.user)
+    projects = (
+        creation_projects if for_creation else request.user.accessible_managed_projects
+    )
     if for_creation:
         workspaces = workspaces.filter(
             pk__in=projects.order_by().values_list("workspace_id", flat=True)
         )
-    project, category_id = _get_repository_import_project(request, projects)
+    project, category_id = get_repository_import_project(request, projects)
     picker_context = {"workspace_page": None}
     workspace_id = request.GET.get("workspace", "").strip()
     if project is not None:
@@ -2054,53 +2212,93 @@ def github_app_repository_list(request, *, for_creation=False):
         if len(matches) > 1:
             picker_context = _workspace_picker_context(request, workspaces)
 
-    configured_hosts = set(get_github_app_configurations())
     context = {
         **picker_context,
         "selected_workspace": selected_workspace,
-        "github_app_configured": bool(configured_hosts),
+        "gitlab": gitlab,
         "next_url": request.get_full_path(),
     }
     if selected_workspace is None:
-        return render(request, "vcs/github_repository_list.html", context)
+        return render(request, "vcs/repository_list.html", context)
 
-    installations = GitHubInstallation.objects.filter(
-        enabled=True,
-        hostname__in=configured_hosts,
-        workspace=selected_workspace,
-    ).order_by(Lower("target_login"), "hostname", "pk")
-    account_page = Paginator(installations, LIST_PAGE_SIZE).get_page(
-        request.GET.get("accounts_page")
-    )
-    can_manage = _user_can_install_in_workspace(user, selected_workspace)
-    if can_manage:
-        GitHubInstallation.objects.prefetch_components(account_page)
-    # Only index repositories for the accounts shown on this page.
-    indexed: list[tuple[int, str, dict]] = []
-    for installation in account_page:
-        indexed.extend(
-            (installation.pk, installation.target_login, repo)
-            for repo in sorted(
-                installation.repositories,
-                key=lambda item: str(item.get("full_name", "")).casefold(),
+    can_manage = _user_can_install_in_workspace(request.user, selected_workspace)
+    number = request.GET.get("accounts_page")
+    account_page: Page[GitLabInstallation] | Page[GitHubInstallation]
+    hooks = {}
+    if gitlab:
+        hosts = _gitlab_hosts()
+        context["gitlab_hosts"] = hosts
+        account_page = _account_page(
+            _gitlab_accounts()
+            .filter(
+                enabled=True,
+                hostname__in=hosts,
+                workspace=selected_workspace,
+                gitlab_credential__status="active",
             )
-            if not repo.get("archived", False)
+            .prefetch_related("gitlab_hooks"),
+            number,
         )
+        if can_manage:
+            _prepare_gitlab_removal(account_page, selected_workspace, request.user)
+        hooks = {item.pk: item.hooked_projects for item in account_page}
+    else:
+        configured_hosts = set(get_github_app_configurations())
+        context["github_app_configured"] = bool(configured_hosts)
+        context["github_app_install_url"] = _get_install_link(
+            request, request.get_full_path(), selected_workspace
+        )
+        account_page = _account_page(
+            GitHubInstallation.objects.filter(
+                enabled=True,
+                hostname__in=configured_hosts,
+                workspace=selected_workspace,
+            ),
+            number,
+        )
+        if can_manage:
+            GitHubInstallation.objects.prefetch_components(account_page)
+    # Only index repositories for the accounts shown on this page.
+    name_key = "path_with_namespace" if gitlab else "full_name"
+    indexed = [
+        (installation, repo)
+        for installation in account_page
+        for repo in sorted(
+            installation.repositories,
+            key=lambda item: str(item.get(name_key, "")).casefold(),
+        )
+        if not repo.get("archived", False)
+    ]
     repo_page = Paginator(indexed, LIST_PAGE_SIZE).get_page(request.GET.get("page"))
     repositories = []
-    for installation_id, account_name, repo in repo_page:
-        entry = dict(repo, account_name=account_name)
-        entry["import_url"] = get_github_repository_import_url(
-            entry,
-            installation_id=installation_id,
-            project_id=project.pk if project else None,
-            category_id=category_id,
-            for_creation=for_creation,
-        )
+    destination: dict[str, int | str] = {}
+    if project:
+        destination["project"] = project.pk
+    if category_id:
+        destination["category"] = category_id
+    for installation, repo in repo_page:
+        if isinstance(installation, GitLabInstallation):
+            repo = dict(repo, hostname=installation.hostname)
+            entry = _gitlab_repository_entry(
+                installation,
+                repo,
+                hooked=hooks[installation.pk],
+                destination=destination,
+            )
+        else:
+            entry = dict(repo)
+            entry["import_url"] = get_github_repository_import_url(
+                entry,
+                installation_id=installation.pk,
+                project_id=project.pk if project else None,
+                category_id=category_id,
+                for_creation=for_creation,
+            )
+        entry["account_name"] = installation.target_login
         repositories.append(entry)
     return render(
         request,
-        "vcs/github_repository_list.html",
+        "vcs/repository_list.html",
         {
             **context,
             "workspace_label": selected_workspace.get_display_name(),
@@ -2111,9 +2309,6 @@ def github_app_repository_list(request, *, for_creation=False):
             ),
             "installations": account_page.object_list,
             "can_manage": can_manage,
-            "github_app_install_url": _get_install_link(
-                request, request.get_full_path(), selected_workspace
-            ),
         },
     )
 

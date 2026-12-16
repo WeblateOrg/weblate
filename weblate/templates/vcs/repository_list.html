@@ -34,12 +34,20 @@
         {% if github_app_install_url %}
           {% include "vcs/github_install_help.html" %}
         {% endif %}
+        {% if gitlab and can_manage %}
+          {% for host in gitlab_hosts.values %}
+            {% include "vcs/snippets/gitlab_connect.html" %}
+          {% endfor %}
+        {% endif %}
         {% if installations %}
           <h3 class="h5">{% translate "Connected accounts" %}</h3>
           <table class="table table-striped">
             <thead>
               <tr>
                 <th>{% translate "Account" %}</th>
+                {% if gitlab %}
+                  <th>{% translate "GitLab host" %}</th>
+                {% endif %}
                 <th>{% translate "Workspace" %}</th>
                 <th>{% translate "Repositories" %}</th>
                 <th>{% translate "Actions" %}</th>
@@ -52,24 +60,10 @@
                     <strong>{{ installation.target_login }}</strong>
                     <small class="text-body-secondary">({{ installation.target_type }})</small>
                   </td>
+                  {% if gitlab %}<td>{{ installation.hostname }}</td>{% endif %}
                   <td>{{ workspace_label }}</td>
                   <td>{{ installation.repositories|length }}</td>
-                  <td>
-                    {% if can_manage %}
-                      <form method="post"
-                            action="{% url 'manage-github-account-refresh' installation.pk %}"
-                            class="d-inline">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ next_url }}" />
-                        <button type="submit" class="btn btn-outline-primary btn-sm">{% translate "Refresh" %}</button>
-                      </form>
-                      <button type="button"
-                              class="btn btn-outline-danger btn-sm"
-                              data-bs-toggle="modal"
-                              data-bs-target="#remove-github-account-{{ installation.pk }}">{% translate "Remove" %}</button>
-                      {% include "vcs/snippets/github_account_remove_modal.html" with installation=installation next_url=next_url csrf_token=csrf_token only %}
-                    {% endif %}
-                  </td>
+                  <td>{% include "vcs/snippets/account_actions.html" %}</td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -83,6 +77,9 @@
           <p>
             {% translate "Select a repository to import. This will pre-fill the component creation form with the repository URL and branch." %}
           </p>
+          {% if gitlab and can_manage %}
+            <p>{% translate "On first import, a workspace administrator can register a push webhook. GitLab may ask for authorization again." %}</p>
+          {% endif %}
           <table class="table table-striped">
             <thead>
               <tr>
@@ -105,18 +102,9 @@
                     {% endif %}
                   </td>
                   <td>{{ workspace_label }}</td>
-                  <td>{{ repo.account_name }}</td>
+                  <td>{{ repo.account_name }}{% if gitlab and gitlab_hosts|length > 1 %} ({{ repo.hostname }}){% endif %}</td>
                   <td>{{ repo.default_branch }}</td>
-                  <td>
-                    {% if repo.private %}
-                      <span class="badge text-bg-warning">{% translate "Private" %}</span>
-                    {% else %}
-                      <span class="badge text-bg-success">{% translate "Public" %}</span>
-                    {% endif %}
-                  </td>
-                  <td>
-                    <a href="{{ repo.import_url }}" class="btn btn-outline-primary btn-sm">{% translate "Import" %}</a>
-                  </td>
+                  {% include "vcs/snippets/repository_actions.html" %}
                 </tr>
               {% endfor %}
             </tbody>
@@ -126,7 +114,15 @@
           <p class="text-body-secondary">
             {% translate "No repositories available from connected accounts." %}
             {% if not installations %}
-              {% if github_app_install_url %}
+              {% if gitlab %}
+                {% if not gitlab_hosts %}
+                  {% translate "A site administrator needs to register a GitLab application first." %}
+                {% elif can_manage %}
+                  {% translate "Connect a GitLab group or personal account to import repositories." %}
+                {% else %}
+                  {% translate "Ask a workspace owner to connect a GitLab account." %}
+                {% endif %}
+              {% elif github_app_install_url %}
                 {% translate "Install the Weblate GitHub app to connect an organization or user account." %}
               {% elif github_app_configured %}
                 {% translate "Ask a workspace owner to connect a GitHub account." %}

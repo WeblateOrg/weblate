@@ -15,14 +15,16 @@
     <div class="card-body">
       {% if not apps %}
         <p>{% translate "A site administrator needs to register a code-hosting app first." %}</p>
-      {% else %}
-        <p>{% translate "Use connected accounts to import repositories and migrate existing components." %}</p>
+      {% elif has_github %}
+        <p>{% translate "Use connected accounts to import repositories. You can also migrate existing components to the GitHub App." %}</p>
         <a class="btn btn-outline-primary"
            href="{% url 'github-app-migration' selected_workspace.pk %}">{% translate "Review component migration" %}</a>
         {% if has_ready_components %}
           <a class="btn btn-primary"
              href="{% url 'workspace-github-bulk-migration' selected_workspace.pk %}">{% translate "Migrate all eligible components" %}</a>
         {% endif %}
+      {% else %}
+        <p>{% translate "Use a connected GitLab account to import repositories." %}</p>
       {% endif %}
     </div>
   </div>
@@ -31,7 +33,9 @@
     <div class="card mb-3">
       <div class="card-header">
         <h4 class="card-title">
-          {% if app.config.html_url %}
+          {% if app.gitlab %}
+            {% translate "GitLab" %}
+          {% elif app.config.html_url %}
             <a href="{{ app.config.html_url }}" rel="noopener" target="_blank">{{ app.config.app_slug }}</a>
           {% elif app.config.app_slug %}
             {{ app.config.app_slug }}
@@ -55,7 +59,9 @@
           </div>
         {% endif %}
 
-        {% if app.install_url %}
+        {% if app.gitlab and can_manage %}
+          {% include "vcs/snippets/gitlab_connect.html" with host=app.config %}
+        {% elif app.install_url %}
           <a href="{{ app.install_url }}" class="btn btn-primary mb-3">{% translate "Connect GitHub account" %}</a>
         {% endif %}
 
@@ -77,33 +83,27 @@
                   <td>
                     <strong>{{ installation.target_login }}</strong>
                     <small class="text-body-secondary">({{ installation.target_type }})</small>
+                    {% if app.gitlab %}
+                      <br>
+                      <small class="text-body-secondary">{{ installation.gitlab_credential.access_label }}</small>
+                      {% if installation.gitlab_credential.kind == "oauth" %}
+                        <p class="mb-0">
+                          {% translate "Pushes and merge requests use the connected user’s access." %}
+                          {% if can_manage and installation.target_type == "Group" %}
+                            {% translate "Connect the group again to try upgrading to a group token." %}
+                          {% endif %}
+                        </p>
+                      {% endif %}
+                    {% endif %}
                   </td>
                   <td>{{ installation.installation_id }}</td>
                   <td>{{ installation.repositories|length }}</td>
+                  <td>{% include "vcs/snippets/account_status.html" with gitlab=app.gitlab %}</td>
                   <td>
-                    {% if installation.enabled %}
-                      <span class="badge text-bg-success">{% translate "Active" %}</span>
-                    {% else %}
-                      <span class="badge text-bg-warning">{% translate "Disabled" %}</span>
-                    {% endif %}
-                  </td>
-                  <td>
-                    <a href="{% url 'github-app-repositories' %}?workspace={{ installation.workspace_id }}"
+                    <a href="{% if app.gitlab %}{% url 'gitlab-workspace-repositories' %}{% else %}{% url 'github-app-repositories' %}{% endif %}?workspace={{ installation.workspace_id }}"
                        class="btn btn-outline-primary btn-sm">{% translate "Repositories" %}</a>
-                    {% if can_manage %}
-                      <form method="post"
-                            action="{% url 'manage-github-account-refresh' installation.pk %}"
-                            class="d-inline">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ next_url }}" />
-                        <button type="submit" class="btn btn-outline-primary btn-sm">{% translate "Refresh" %}</button>
-                      </form>
-                      <button type="button"
-                              class="btn btn-outline-danger btn-sm"
-                              data-bs-toggle="modal"
-                              data-bs-target="#remove-github-account-{{ installation.pk }}">{% translate "Remove" %}</button>
-                      {% include "vcs/snippets/github_account_remove_modal.html" with installation=installation next_url=next_url csrf_token=csrf_token only %}
-                    {% endif %}
+                    {% include "vcs/snippets/account_actions.html" with gitlab=app.gitlab app=app.config %}
+
                   </td>
                 </tr>
               {% endfor %}

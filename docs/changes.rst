@@ -5,6 +5,7 @@ Weblate 2027.1.0
 
 .. rubric:: New features
 
+* Added :ref:`GitLab workspace connections <gitlab-integration>` for importing repositories, receiving signed push notifications, and opening merge requests.
 * Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
 * Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
 * Added optional :ref:`review of new glossary terms <glossary-term-review>` and made adding a second meaning an explicit action.

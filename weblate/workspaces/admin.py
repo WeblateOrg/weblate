@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 from django.contrib import admin
 from django.utils.translation import gettext_lazy
 
+from weblate.vcs.gitlab import GitLabInstallation
 from weblate.wladmin.mixins import SensitiveModelAdmin
 from weblate.wladmin.models import WeblateModelAdmin
 
@@ -41,4 +42,9 @@ class WorkspaceAdmin(SensitiveModelAdmin, WeblateModelAdmin):
         # Workspace teams can not be deleted directly, but are owned by the
         # workspace and should be removed together with it.
         perms_needed.discard("Group")
+        # Group tokens can require an interactive GitLab Owner authorization.
+        protected.extend(
+            str(installation)
+            for installation in GitLabInstallation.objects.filter(workspace__in=objs)
+        )
         return deleted_objects, model_count, perms_needed, protected

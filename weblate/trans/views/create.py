@@ -69,6 +69,7 @@ from weblate.utils.views import (
 )
 from weblate.vcs.base import RepositoryError
 from weblate.vcs.github import github_app_is_configured
+from weblate.vcs.gitlab import GitLabAppCredentials
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.workspaces.models import Workspace
 
@@ -848,18 +849,20 @@ class CreateComponentSelection(CreateComponent):
             kwargs["scratch_form"] = kwargs["form"]
         else:
             kwargs["existing_form"] = kwargs["form"]
+        query = {
+            name: value
+            for name, value in (
+                ("project", self.selected_project),
+                ("category", self.selected_category),
+            )
+            if value is not None
+        }
         if github_app_is_configured():
             kwargs["github_app_import_url"] = reverse(
-                "github-app-creation-repositories",
-                query={
-                    name: value
-                    for name, value in (
-                        ("project", self.selected_project),
-                        ("category", self.selected_category),
-                    )
-                    if value is not None
-                },
+                "github-app-creation-repositories", query=query
             )
+        if GitLabAppCredentials.objects.exists():
+            kwargs["gitlab_import_url"] = reverse("gitlab-repositories", query=query)
         return kwargs
 
     def get_form(self, form_class=None, empty=False):

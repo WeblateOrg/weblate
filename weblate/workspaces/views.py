@@ -40,6 +40,7 @@ from weblate.utils import messages
 from weblate.utils.stats import WorkspaceLanguage, prefetch_stats
 from weblate.utils.views import get_paginator, show_form_errors
 from weblate.vcs.github import GitHubInstallation, remove_github_installation
+from weblate.vcs.gitlab import GitLabInstallation
 from weblate.vcs.permissions import user_can_migrate_to_github_app
 from weblate.workspaces.forms import WorkspaceDeleteForm, WorkspaceSearchForm
 from weblate.workspaces.models import Workspace
@@ -358,6 +359,13 @@ def submit_remove_workspace(
     if not form.is_valid():
         show_form_errors(request, form)
         return redirect(f"{workspace.get_absolute_url()}#organize")
+
+    if GitLabInstallation.objects.filter(workspace=workspace).exists():
+        messages.error(
+            request,
+            gettext("Remove connected GitLab accounts before removing this workspace."),
+        )
+        return redirect("workspace-integrations", workspace.pk)
 
     installations = list(GitHubInstallation.objects.filter(workspace=workspace))
     if installations and not has_recent_sensitive_verification(request):
