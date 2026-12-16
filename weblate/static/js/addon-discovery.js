@@ -3,6 +3,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 document.addEventListener("DOMContentLoaded", () => {
+  const exclusions = document.querySelector("#id_exclude");
+  const form = exclusions?.form;
+  if (!form || !exclusions) {
+    return;
+  }
+
+  function addExclusions(value) {
+    const lines = [...exclusions.value.split("\n"), ...value.split("\n")];
+    exclusions.value = [...new Set(lines.filter(Boolean))].join("\n");
+    exclusions.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  form.querySelectorAll("[data-exclude-path]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const path = button.dataset.excludePath;
+      addExclusions(path.replace(/[.*+?^$()|[\]\\]/g, "\\$&"));
+      const confirm = form.elements.namedItem("confirm");
+      if (confirm) {
+        confirm.checked = false;
+      }
+      form.requestSubmit();
+    });
+  });
+
   const presetButtons = document.querySelectorAll(
     "[data-addon-discovery-preset]",
   );

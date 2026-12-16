@@ -39,6 +39,7 @@ from weblate.trans.discovery import (
     DetectedDiscoveryPresets,
     get_component_detected_discovery_presets,
     get_detected_discovery_preset_values_key,
+    validate_discovery_exclusions,
 )
 from weblate.trans.forms import AutoForm, BulkEditForm
 from weblate.trans.models import Translation
@@ -948,6 +949,7 @@ class DiscoveryForm(BaseAddonForm):
         {
             "base_file_template",
             "copy_addons",
+            "exclude",
             "file_format",
             "filemask_template",
             "intermediate_template",
@@ -1056,6 +1058,16 @@ class DiscoveryForm(BaseAddonForm):
         },
     }
 
+    exclude = forms.CharField(
+        label=gettext_lazy("Excluded paths"),
+        required=False,
+        strip=False,
+        widget=forms.Textarea(attrs={"rows": 3, "spellcheck": "false"}),
+        validators=[validate_discovery_exclusions],
+        help_text=gettext_lazy(
+            "Enter one regular expression per line. Each matches a complete repository-relative path. Excluding a path keeps existing components."
+        ),
+    )
     match = forms.CharField(
         label=gettext_lazy("Regular expression to match translation files against"),
         required=True,
@@ -1180,6 +1192,7 @@ class DiscoveryForm(BaseAddonForm):
                         template="addons/discovery_preview.html",
                         context={
                             "matches_created": created,
+                            "excluded_paths": self.discovery.excluded,
                             "matches_matched": matched,
                             "matches_deleted": deleted,
                             "matches_errors": self.discovery.errors,
@@ -1193,7 +1206,7 @@ class DiscoveryForm(BaseAddonForm):
         return [
             FormFieldGroup(
                 gettext_lazy("File matching"),
-                ("match", "file_format", "language_regex"),
+                ("match", "file_format", "exclude", "language_regex"),
             ),
             FormFieldGroup(
                 gettext_lazy("Component naming and file templates"),
