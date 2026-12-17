@@ -390,6 +390,17 @@ class SessionManagementTest(TestCase):
             self.user.auditlog_set.filter(activity="sessions-end").exists()
         )
 
+    @override_settings(SESSION_COOKIE_AGE_AUTHENTICATED=172800)
+    def test_end_all_refreshes_retained_session(self) -> None:
+        previous = now() - timedelta(minutes=10)
+        UserSession.objects.filter(pk=self.current_id).update(
+            last_activity=previous, expires_at=now() + timedelta(minutes=10)
+        )
+        self.assertEqual(self.client.post(self.all_url).status_code, 302)
+        retained = UserSession.objects.get(pk=self.current_id)
+        self.assertGreater(retained.last_activity, previous)
+        self.assertGreater(retained.expires_at, now() + timedelta(days=1))
+
     def test_end_all(self) -> None:
         legacy = legacy_client(self.user)
         original = self.client.session.session_key
