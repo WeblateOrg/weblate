@@ -171,6 +171,13 @@ class TeamUpdateView(UpdateView):
     def get_context_data(self, **kwargs) -> dict[str, Any]:
         result = super().get_context_data(**kwargs)
         user = self.request.user
+        if (
+            self.object.defining_project_id is None
+            and self.object.defining_workspace_id is None
+            and user.has_perm("management.use")
+            and (user.has_perm("group.view") or user.has_perm("group.edit"))
+        ):
+            result["management_page"] = "manage-teams"
         result["can_view_team_audit"] = (
             user.is_superuser
             or (
