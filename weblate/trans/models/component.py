@@ -3269,16 +3269,16 @@ class Component(  # ruff: ignore[too-many-public-methods]
         return {"error": stored_error, "diagnoses": diagnoses}
 
     @staticmethod
-    def get_ssh_host_key_error_message() -> str:
-        return gettext(
-            "Could not verify the SSH host key. Please add it on the SSH page in the admin interface."
-        )
-
-    @staticmethod
-    def get_ssh_host_key_mismatch_error_message() -> str:
-        return gettext(
-            "The SSH host key for the repository has changed. Verify the new fingerprint, remove the stored host key, and add the new one on the SSH page in the admin interface."
-        )
+    def ssh_host_key_error(*, mismatch: bool) -> ValidationError:
+        if mismatch:
+            message = gettext(
+                "The SSH host key for the repository has changed. A server administrator must verify the new fingerprint before replacing the stored host key."
+            )
+        else:
+            message = gettext(
+                "Could not verify the SSH host key. A server administrator must verify and add it."
+            )
+        return ValidationError({"repo": ValidationError(message, code="ssh_host_key")})
 
     def add_ssh_host_key(self) -> None:
         """
@@ -3354,15 +3354,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
 
     def handle_update_error(self, error_text: str, retry: bool) -> None:
         if is_ssh_host_key_mismatch_error(error_text):
-            raise ValidationError(
-                {"repo": self.get_ssh_host_key_mismatch_error_message()}
-            )
+            raise self.ssh_host_key_error(mismatch=True)
         if is_ssh_host_key_verification_error(error_text):
             if retry:
                 # Add ssh key and retry
                 self.add_ssh_host_key()
                 return
-            raise ValidationError({"repo": self.get_ssh_host_key_error_message()})
+            raise self.ssh_host_key_error(mismatch=False)
         if "terminal prompts disabled" in error_text:
             raise ValidationError(
                 {
@@ -6580,13 +6578,9 @@ class Component(  # ruff: ignore[too-many-public-methods]
         except RepositoryError as error:
             text = self.error_text(error)
             if is_ssh_host_key_mismatch_error(text):
-                raise ValidationError(
-                    {"repo": self.get_ssh_host_key_mismatch_error_message()}
-                ) from error
+                raise self.ssh_host_key_error(mismatch=True) from error
             if is_ssh_host_key_verification_error(text):
-                raise ValidationError(
-                    {"repo": self.get_ssh_host_key_error_message()}
-                ) from error
+                raise self.ssh_host_key_error(mismatch=False) from error
             if "terminal prompts disabled" in text:
                 raise ValidationError(
                     {

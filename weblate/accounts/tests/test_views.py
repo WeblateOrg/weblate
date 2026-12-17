@@ -445,9 +445,13 @@ class ViewTest(RepoTestCase):
         self.assertEqual(billing.plan.slug, TRIAL_PLAN_SLUG)
 
     def test_contact_subject(self) -> None:
-        # With set subject
-        response = self.client.get(reverse("contact"), {"t": "reg"})
-        self.assertContains(response, "Registration problems")
+        for topic, subject in (
+            ("reg", "Registration problems"),
+            ("ssh", "SSH host key verification"),
+        ):
+            with self.subTest(topic=topic):
+                response = self.client.get(reverse("contact"), {"t": topic})
+                self.assertContains(response, f'value="{subject}"')
 
     def test_contact_user(self) -> None:
         user = self.get_user()

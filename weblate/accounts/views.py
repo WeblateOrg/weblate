@@ -291,6 +291,7 @@ CONTACT_SUBJECTS = {
     "hosting": "Commercial hosting",
     "account": "Suspicious account activity",
     "trial": "Trial extension request",
+    "ssh": "SSH host key verification",
 }
 
 ANCHOR_RE = re.compile(r"^#[a-z]+$")

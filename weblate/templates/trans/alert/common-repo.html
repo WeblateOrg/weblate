@@ -133,7 +133,9 @@
   <p>{% translate "The upstream repository could not be temporarily accessed. Please try it again later." %}</p>
 {% endif %}
 
-{% if analysis.host_key_message %}<p>{{ analysis.host_key_message }}</p>{% endif %}
+{% if analysis.ssh_host_key_mismatch or analysis.ssh_host_key_unverified %}
+  {% include "trans/ssh-host-key.html" %}
+{% endif %}
 
 {% if analysis.terminal %}
   <p>
