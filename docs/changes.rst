@@ -27,6 +27,8 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Rejected HTTP responses with multiple content encodings before decoding.
+
 .. rubric:: Bug fixes
 
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
