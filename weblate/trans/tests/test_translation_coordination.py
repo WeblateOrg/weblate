@@ -373,6 +373,7 @@ class TranslationContinuationTest(SimpleTestCase):
             failure_message=None,
             affected_unit_ids=set(),
             affected_source_unit_ids=set(),
+            affected_unit_fingerprints={},
             get_errors=list,
             get_error_details=list,
             get_warning_details=list,
