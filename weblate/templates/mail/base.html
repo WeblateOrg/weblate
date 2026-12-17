@@ -22,7 +22,7 @@
           <div class="box">
             {% if change %}
               <h1>
-                <img src="{% if request %}{% static "email-logo.png" %}{% else %}cid:email-logo.png@cid.weblate.org{% endif %}" />
+                <img alt="" src="{% if request %}{% static "email-logo.png" %}{% else %}cid:email-logo.png@cid.weblate.org{% endif %}" />
                 {{ change.get_action_display }}
               </h1>
               <div class="nav">
@@ -37,7 +37,7 @@
               </div>
             {% else %}
               <h1>
-                <img src="{% if request %}{% static "email-logo.png" %}{% else %}cid:email-logo.png@cid.weblate.org{% endif %}" />
+                <img alt="" src="{% if request %}{% static "email-logo.png" %}{% else %}cid:email-logo.png@cid.weblate.org{% endif %}" />
                 {{ subject }}
               </h1>
             {% endif %}
@@ -95,7 +95,7 @@
         </div>
         <footer class="footer">
           <p>
-            <img src="{% if request %}{% static "email-logo-footer.png" %}{% else %}cid:email-logo-footer.png@cid.weblate.org{% endif %}" />
+            <img alt="" src="{% if request %}{% static "email-logo-footer.png" %}{% else %}cid:email-logo-footer.png@cid.weblate.org{% endif %}" />
             <br />
             <a href="https://weblate.org/">{% translate "Weblate, the libre continuous localization system." %}</a>
           </p>

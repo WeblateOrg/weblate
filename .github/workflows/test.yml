@@ -134,6 +134,12 @@ jobs:
       run: |
         mkdir -p build/coverage
         mv .coverage.* build/coverage
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 26
+        package-manager-cache: false
+    - name: Install browser test dependencies
+      run: yarn --cwd client install --frozen-lockfile --non-interactive --ignore-scripts
     - name: Test with Django
       run: |
         lscpu > test-cpu.txt

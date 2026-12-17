@@ -107,6 +107,7 @@
                 <input type="text"
                        class="form-control"
                        id="sitewide-search"
+                       aria-label="{% translate 'Search'|force_escape %}"
                        placeholder="{% translate "Search"|force_escape %}">
               </div>
             </form>
@@ -312,7 +313,10 @@
                 {% endif %}
                 {% if user_can_add_project or user_can_add_workspace and not has_billing or user.managed_projects or user_can_add_translation|default:False or offer_hosting %}
                   <li class="nav-item dropdown">
-                    <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
+                    <a href="#"
+                       class="nav-link dropdown-toggle"
+                       data-bs-toggle="dropdown"
+                       aria-label="{% translate 'Add'|force_escape %}">
                       <span class="d-none d-sm-inline">{% icon "plus.svg" %}</span>
                       <span class="d-inline d-sm-none">{% translate "Add" %}</span>
                     </a>
@@ -503,7 +507,7 @@
 
     </header>
 
-    <div class="main-content {% block content_class %}{% endblock %}">
+    <main class="main-content {% block content_class %}{% endblock %}">
 
       {% if user.is_superuser and support_status.has_support and not support_status.in_limits %}
         {% translate "Your Weblate is exceeding service limits. Please upgrade the subscription." as msg %}
@@ -530,7 +534,7 @@
       {% block content %}
       {% endblock content %}
 
-    </div>
+    </main>
     <form id="link-post" method="post">
       {% csrf_token %}
     </form>
@@ -551,7 +555,7 @@
                     aria-label="{% translate "Close"|force_escape %}"></button>
           </div>
           <div class="modal-body">
-            <img id="imagepreview" class="img-fluid">
+            <img id="imagepreview" alt="" class="img-fluid">
           </div>
           <div class="modal-footer">
             <a class="btn btn-warning"
