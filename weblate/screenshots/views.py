@@ -255,7 +255,6 @@ class ScreenshotList(PathViewMixin, ListView):  # type: ignore[misc]
         result["sort_query"] = "name"
         result["sort_name"] = self.search_form.sort_choices["name"]
         result["sort_choices"] = self.search_form.sort_choices
-        result["sort_desc"] = False
         result["query_params"] = QueryDict()
         if self.search_form.is_valid():
             result["active_query"] = self.search_form.cleaned_data["q"]
@@ -263,7 +262,6 @@ class ScreenshotList(PathViewMixin, ListView):  # type: ignore[misc]
             result["sort_name"] = self.search_form.sort_choices[
                 result["sort_query"].removeprefix("-")
             ]
-            result["sort_desc"] = result["sort_query"].startswith("-")
             result["query_params"] = QueryDict(self.search_form.urlencode())
         result["screenshot_search_presets"] = self.get_search_presets()
         for preset in result["screenshot_search_presets"]:

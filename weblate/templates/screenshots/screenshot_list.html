@@ -143,14 +143,7 @@
                   {% endfor %}
                 </ul>
               </div>
-              <div class="btn-group" role="group">
-                <button type="button" class="btn btn-outline-primary search-field query-sort-toggle">
-                  <span title="{% translate "Ascending"|force_escape %}"
-                        class="search-icon asc {% if not sort_desc %}active{% endif %}">{% icon "sort-ascending.svg" %}</span>
-                  <span title="{% translate "Descending"|force_escape %}"
-                        class="search-icon desc {% if sort_desc %}active{% endif %}">{% icon "sort-descending.svg" %}</span>
-                </button>
-              </div>
+              <div class="btn-group" role="group">{% include "snippets/sort-toggle.html" %}</div>
             </div>
             {% if search_form.sort_by.errors %}
               <div class="invalid-feedback d-block">{{ search_form.sort_by.errors }}</div>

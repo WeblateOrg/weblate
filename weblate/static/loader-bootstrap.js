@@ -982,6 +982,7 @@ onReady(() => {
     e.preventDefault();
     const preview = document.getElementById("imagepreview");
     if (preview !== null) {
+      preview.alt = thumbnail.querySelector("img")?.alt ?? thumbnail.title;
       preview.setAttribute("src", thumbnail.getAttribute("href"));
     }
     const modalTitle = document.getElementById("screenshotModal");
@@ -1136,6 +1137,19 @@ onReady(() => {
     return elements;
   };
 
+  const initializeTomSelect = (el, options) => {
+    // Tom Select retargets the label to its input. Keep the original select named too.
+    const label = el.labels[0];
+    new TomSelect(el, options);
+    if (
+      label?.id &&
+      !el.hasAttribute("aria-labelledby") &&
+      !el.hasAttribute("aria-label")
+    ) {
+      el.setAttribute("aria-labelledby", label.id);
+    }
+  };
+
   const initializeMultipleSelects = (root = document) => {
     findElements(root, "select[multiple]").forEach((el) => {
       if (el.tomselect) {
@@ -1152,7 +1166,7 @@ onReady(() => {
       if (el.dataset.maxOptions === "none") {
         options.maxOptions = null;
       }
-      new TomSelect(el, options);
+      initializeTomSelect(el, options);
     });
   };
 
@@ -1290,7 +1304,7 @@ onReady(() => {
           },
         });
       }
-      new TomSelect(el, options);
+      initializeTomSelect(el, options);
     });
   };
 
@@ -1688,52 +1702,6 @@ onReady(() => {
     });
   });
 
-  // Show the correct toggle button
-  if (document.querySelector(".sort-field") !== null) {
-    const sortLabel = document.querySelector(
-      "#query-sort-dropdown span.search-label",
-    );
-    const sortName = sortLabel !== null ? sortLabel.textContent : "";
-    const sortLink = Array.from(
-      document.querySelectorAll(".sort-field li a"),
-    ).find((link) => link.textContent === sortName);
-    const sortDropdownValue = sortLink?.dataset.sort;
-    const sortByElement = document.getElementById("id_sort_by");
-    const sortValue = sortByElement !== null ? sortByElement.value : "";
-    if (sortDropdownValue) {
-      if (
-        sortValue.replace("-", "") === sortDropdownValue.replace("-", "") &&
-        sortValue !== sortDropdownValue
-      ) {
-        document.querySelectorAll("span.search-icon").forEach((icon) => {
-          icon.classList.toggle("active");
-        });
-      }
-    }
-  }
-
-  function updateSearchSortBy() {
-    const sortByElement = document.getElementById("id_sort_by");
-    const sortValue = sortByElement !== null ? sortByElement.value : "";
-    const link = Array.from(document.querySelectorAll(".sort-field li a")).find(
-      (element) => element.dataset.sort === sortValue,
-    );
-    const label = link ? link.textContent : "";
-    if (label !== "") {
-      const sortLabel = document.querySelector(
-        "#query-sort-dropdown span.search-label",
-      );
-      if (sortLabel !== null) {
-        sortLabel.textContent = gettext(label);
-      }
-    }
-  }
-  const sortByLabelObserver = new MutationObserver(updateSearchSortBy);
-  const sortByElement = document.getElementById("id_sort_by");
-  if (sortByElement !== null) {
-    sortByLabelObserver.observe(sortByElement, { attributes: true });
-  }
-
   /* Branch loading */
   document.querySelectorAll(".branch-loader").forEach((form) => {
     const componentSelect = form.querySelector("select[name=component]");
@@ -1965,6 +1933,13 @@ onReady(() => {
     });
 
   /* Advanced search */
+  function setSort(group, value) {
+    group.querySelector("input[name=sort_by]").value = value;
+    group
+      .querySelector(".query-sort-toggle")
+      .setAttribute("aria-pressed", String(value.startsWith("-")));
+  }
+
   document
     .querySelectorAll(".search-group li a:not([data-save-search])")
     .forEach((link) => {
@@ -1985,10 +1960,8 @@ onReady(() => {
         }
 
         if (group.classList.contains("sort-field")) {
-          const sortByInput = group.querySelector("input[name=sort_by]");
-          if (sortByInput !== null) {
-            sortByInput.value = link.dataset.sort ?? "";
-          }
+          setSort(group, link.dataset.sort);
+          group.querySelector(".search-label").textContent = text;
           if (link.closest(".result-page-form") !== null) {
             link.closest("form").submit();
           }
@@ -2026,31 +1999,12 @@ onReady(() => {
     });
   document.querySelectorAll(".query-sort-toggle").forEach((toggle) => {
     toggle.addEventListener("click", () => {
-      const input = toggle
-        .closest(".search-group")
-        .querySelector("input[name=sort_by]");
-      const sortParams = input.value.split(",");
-      sortParams.forEach((param, index) => {
-        if (param.indexOf("-") !== -1) {
-          sortParams[index] = param.replace("-", "");
-        } else {
-          sortParams[index] = `-${param}`;
-        }
-      });
-      input.value = sortParams.join(",");
-      // Toggle active class on icons
-      toggle.querySelectorAll(".search-icon").forEach((icon) => {
-        icon.classList.toggle("active");
-      });
-      // Ensure only one icon is active at a time
-      const asc = toggle.querySelector(".search-icon.asc");
-      const desc = toggle.querySelector(".search-icon.desc");
-      if (asc !== null) {
-        asc.classList.toggle("active", !desc?.classList.contains("active"));
-      }
-      if (desc !== null) {
-        desc.classList.toggle("active", !asc?.classList.contains("active"));
-      }
+      const group = toggle.closest(".sort-field");
+      const input = group.querySelector("input[name=sort_by]");
+      const reversed = input.value
+        .split(",")
+        .map((key) => (key.startsWith("-") ? key.slice(1) : `-${key}`));
+      setSort(group, reversed.join(","));
       if (toggle.closest(".result-page-form") !== null) {
         toggle.closest("form").submit();
       }
@@ -2577,6 +2531,11 @@ onReady(() => {
       },
     },
   });
+
+  siteSearch.wrapper.setAttribute(
+    "aria-label",
+    siteSearch.input.getAttribute("aria-label"),
+  );
 
   /* Workflow customization form */
   document.querySelectorAll("#id_workflow-enable").forEach((enableInput) => {
