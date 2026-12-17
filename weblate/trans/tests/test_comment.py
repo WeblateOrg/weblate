@@ -12,11 +12,14 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from weblate.accounts.utils import remove_user
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import Group, User, UserBlock
-from weblate.trans.models import Comment, Project, Unit
+from weblate.trans.actions import ActionEvents
+from weblate.trans.models import Change, Comment, Project, Unit
 from weblate.trans.models.comment import schedule_comment_stats_update
 from weblate.trans.tests.test_views import FixtureTestCase
+from weblate.utils.markdown import MAX_MENTION_USERS, render_markdown, resolve_mentions
 
 
 class CommentViewTest(FixtureTestCase):
@@ -52,6 +55,72 @@ class CommentViewTest(FixtureTestCase):
         # Check number of comments
         self.assertTrue(unit.has_comment)
         self.assertEqual(translation.stats.comments, 1)
+
+    def test_persistent_mentions(self) -> None:
+        unit = self.get_unit()
+        target = User.objects.create_user("original", "original@example.org")
+        text = "@Original @original @later"
+        self.client.post(
+            reverse("comment", kwargs={"pk": unit.pk}),
+            {"comment": text, "scope": "translation"},
+        )
+        comment = Comment.objects.get(unit=unit, comment=text)
+        self.assertEqual(comment.mentions, {"original": target.pk})
+        change = Change.objects.get(comment=comment, action=ActionEvents.COMMENT)
+        target.username = "renamed"
+        target.save()
+        replacement = User.objects.create_user("original")
+        later = User.objects.create_user("later")
+        comment.resolve(self.user)
+        comment.refresh_from_db()
+        response = self.client.get(unit.get_absolute_url())
+        self.assertContains(response, f'href="{target.get_absolute_url()}"')
+        self.assertContains(response, "@Original</a>")
+        self.assertNotContains(response, f'href="{replacement.get_absolute_url()}"')
+        self.assertNotContains(response, f'href="{later.get_absolute_url()}"')
+        remove_user(target, None)
+        target.refresh_from_db()
+        response = self.client.get(unit.get_absolute_url())
+        self.assertContains(response, f'href="{target.get_absolute_url()}"')
+        self.assertContains(response, 'title="Deleted User">@Original</a>')
+        comment.delete(user=self.user)
+        change.refresh_from_db()
+        deletion = Change.objects.get(
+            unit=unit, action=ActionEvents.COMMENT_DELETE, details__comment=text
+        )
+        for event in (change, deletion):
+            rendered = str(event.get_details_display(viewer=self.user))
+            self.assertIn(target.get_absolute_url(), rendered)
+            self.assertIn("@Original</a>", rendered)
+            self.assertNotIn(replacement.get_absolute_url(), rendered)
+        target.delete()
+        self.assertNotIn("href=", str(change.get_details_display(viewer=self.user)))
+
+    def test_batch_mentions(self) -> None:
+        target = User.objects.create_user("İ")
+        other = User.objects.create_user("another-mention")
+        text = " ".join(f"@candidate{i}" for i in range(MAX_MENTION_USERS))
+        first = Comment(comment=f"{text} @another-mention")
+        second = Comment(comment="@İ @another-mention @Another-Mention")
+        resolve_mentions([first, second])
+        self.assertEqual(first.mentions, {})
+        self.assertEqual(
+            second.mentions, {"İ".lower(): target.pk, "another-mention": other.pk}
+        )
+
+    def test_mention_edit(self) -> None:
+        comment = Comment.objects.create(unit=self.get_unit(), comment="@future")
+        target = User.objects.create_user("future")
+        comment.save()
+        comment.refresh_from_db()
+        self.assertEqual(comment.mentions, {})
+        self.assertNotIn(
+            "href=", render_markdown(comment.comment, mentions=comment.mentions)
+        )
+        comment.comment = "Hello @Future"
+        comment.save(update_fields=["comment"])
+        comment.refresh_from_db()
+        self.assertEqual(comment.mentions, {"future": target.pk})
 
     def test_add_long_comment(self) -> None:
         unit = self.get_unit()
@@ -389,7 +458,7 @@ class CommentViewTest(FixtureTestCase):
         Comment.objects.filter(unit__in=(unit, unit.source_unit)).delete()
         Comment.objects.create(
             unit=unit,
-            comment="Comment 0",
+            comment=f"Comment 0 @{self.user.username}",
             user=self.anotheruser,
         )
         baseline_queries = render_queries()
@@ -398,7 +467,7 @@ class CommentViewTest(FixtureTestCase):
         for index in range(5):
             Comment.objects.create(
                 unit=unit,
-                comment=f"Comment {index}",
+                comment=f"Comment {index} @{self.user.username}",
                 user=self.anotheruser,
             )
 

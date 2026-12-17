@@ -22066,6 +22066,25 @@ class UnitAPITest(APIBaseTest):
             "You do not have permission to perform this action.",
         )
 
+    def test_comment_mentions(self) -> None:
+        unit = Unit.objects.get(
+            translation__language_code="en", source="Thank you for using Weblate."
+        )
+        response = self.do_request(
+            reverse("api:unit-comments", kwargs={"pk": unit.pk}),
+            request={
+                "scope": "global",
+                "comment": "@ApiTest",
+                "mentions": {"apitest": -1},
+            },
+            format="json",
+            method="post",
+            code=201,
+        )
+        self.assertNotIn("mentions", response.data)
+        comment = Comment.objects.get(pk=response.data["id"])
+        self.assertEqual(comment.mentions, {"apitest": self.user.pk})
+
     def test_import_comment(self) -> None:
         unit = Unit.objects.get(
             translation__language_code="en", source="Thank you for using Weblate."

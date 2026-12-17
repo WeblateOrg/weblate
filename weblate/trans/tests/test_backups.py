@@ -388,6 +388,30 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         )
         return backup
 
+    def test_restore_comment_mentions(self) -> None:
+        unit = self.component.source_translation.unit_set.get(source="Hello, world!\n")
+        target = User.objects.create_user("mentioned")
+        comment = Comment.objects.create(
+            unit=unit, user=self.user, comment="@Mentioned @newcomer"
+        )
+        source = ProjectBackup()
+        source.backup_project(self.project)
+        target.username = "formerly-mentioned"
+        target.save()
+        replacement = User.objects.create_user("mentioned")
+        newcomer = User.objects.create_user("newcomer")
+        backup = ProjectBackup(source.filename)
+        backup.validate()
+        project = backup.restore("Mention restore", "mention-restore", self.user)
+        restored = Comment.objects.get(
+            unit__translation__component__project=project, comment=comment.comment
+        )
+        self.assertEqual(
+            restored.mentions, {"mentioned": replacement.pk, "newcomer": newcomer.pk}
+        )
+        comment.refresh_from_db()
+        self.assertEqual(comment.mentions, {"mentioned": target.pk})
+
     def test_restore_foreign_authorship_requires_acceptance(self) -> None:
         victim = self.anotheruser
         translation = self.component.translation_set.get(language_code="cs")

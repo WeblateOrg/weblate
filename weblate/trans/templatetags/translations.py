@@ -69,7 +69,7 @@ from weblate.utils.formatting import (
 )
 from weblate.utils.forms import FieldDocsMixin
 from weblate.utils.hash import hash_to_checksum
-from weblate.utils.markdown import render_markdown
+from weblate.utils.markdown import render_markdown, with_mention_users
 from weblate.utils.messages import get_message_kind as get_message_kind_impl
 from weblate.utils.random import get_random_identifier
 from weblate.utils.render_engine import RenderSeries, render_series
@@ -1371,7 +1371,7 @@ def format_last_changes_content(
     if user is None or isinstance(user, str):  # e.g in email digest
         user = AnonymousUser()
 
-    last_changes = list(last_changes)
+    last_changes = with_mention_users(last_changes)
     user = prepare_contributor_visibility(user, last_changes)
     processed_changes = []
     for change in last_changes:

@@ -101,6 +101,14 @@ field to see how the Markdown and mentions will render before posting. Mention a
 maintainer or another translator when you need them to see a follow-up
 question; they can reply in the same :guilabel:`Comments` tab.
 
+Weblate links each mention to the account that owns the username when you
+post the comment. The text stays as written, even if the user later changes
+their username or removes their account. You can follow the link if you have
+permission to view the profile. Unknown usernames stay as plain text.
+
+Project backups store the comment text without the account links. When restoring
+a backup, Weblate looks up the usernames again on the destination server.
+
 To find comments again, open your :ref:`user-profile`; the comment count links
 to your comment activity. To find strings with comments by a specific user, use
 :doc:`/user/search`. For example, ``comment_author:USERNAME`` finds strings

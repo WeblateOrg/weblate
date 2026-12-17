@@ -104,6 +104,7 @@ from weblate.utils.data import data_path
 from weblate.utils.files import REPO_TEMP_DIRNAME, remove_tree
 from weblate.utils.forms import QueryField
 from weblate.utils.hash import checksum_to_hash, hash_to_checksum
+from weblate.utils.markdown import resolve_mentions
 from weblate.utils.validators import validate_filename
 from weblate.utils.version import VERSION
 from weblate.utils.zip import (
@@ -2951,6 +2952,7 @@ class ProjectBackup:
             ),
             self.IMPORT_BATCH_SIZE,
         ):
+            resolve_mentions(comment_batch)
             Comment.objects.bulk_create(comment_batch)
 
         for check_batch in batched(

@@ -846,6 +846,25 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             2, f"Hello @{self.anotheruser.username} and @invalid"
         )
 
+    def test_notify_mention_after_rename(self) -> None:
+        unit = self.get_unit(language="en")
+        username = self.anotheruser.username
+        comment = Comment.objects.create(unit=unit, comment=f"Hello @{username}")
+        self.anotheruser.username = "renamed-recipient"
+        self.anotheruser.save()
+        User.objects.create_user(username, "replacement@example.org")
+        with self.captureOnCommitCallbacks(execute=True):
+            unit.change_set.create(
+                comment=comment, user=self.thirduser, action=ActionEvents.COMMENT
+            )
+        self.validate_notifications(2)
+        recipients = {address for message in mail.outbox for address in message.to}
+        self.assertIn(self.anotheruser.email, recipients)
+        for message in mail.outbox:
+            html = get_html_content(message)
+            self.assertIn(self.anotheruser.get_absolute_url(), html)
+            self.assertIn(f"@{username}</a>", html)
+
     def test_notify_new_comment_render_error(self) -> None:
         render_template = Notification.render_template
 
