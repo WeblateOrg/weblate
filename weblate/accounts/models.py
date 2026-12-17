@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
+import uuid
 from datetime import timedelta
 from ipaddress import IPv6Network, ip_network
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -16,7 +17,7 @@ from appconf import AppConf
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import logout
-from django.contrib.auth.signals import user_logged_in
+from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import TimestampSigner
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -726,6 +727,39 @@ class TeamAuditLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.event}: {self.team_name}"
+
+
+class UserSession(models.Model):
+    """Logical browser session, independent of the Django session key."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    generation = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(default=now)
+    last_activity = models.DateTimeField(default=now)
+    expires_at = models.DateTimeField(db_index=True)
+    address = models.GenericIPAddressField(null=True)
+    user_agent = models.CharField(max_length=200, default="")
+    backend = models.TextField(default="")
+    oidc_only = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = (models.Index(fields=("user", "generation")),)
+
+    def __str__(self) -> str:
+        return f"Session for account {self.user_id} from {self.address}"
+
+
+class LegacySession(models.Model):
+    """Remember adoption even after logout or individual revocation."""
+
+    fingerprint = models.CharField(primary_key=True, max_length=64)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    session_id = models.UUIDField()
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self) -> str:
+        return f"Legacy session for account {self.user_id}"
 
 
 class AccountActivity(models.Model):
@@ -1784,6 +1818,14 @@ def set_lang_cookie(response, profile) -> None:
         )
 
 
+@receiver(user_logged_out)
+def remove_session(sender, request, user, **kwargs) -> None:
+    from weblate.accounts.sessions import forget_session  # ruff: ignore[import-outside-top-level]
+
+    if request is not None and user is not None:
+        forget_session(request, user)
+
+
 @receiver(user_logged_in)
 def post_login_handler(
     sender, request: AuthenticatedHttpRequest, user: User, **kwargs
@@ -1794,12 +1836,13 @@ def post_login_handler(
     It sets user language and migrates profile if needed.
     """
     from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
+    from weblate.accounts.sessions import register_login  # ruff: ignore[import-outside-top-level]
     from weblate.accounts.utils import (  # ruff: ignore[import-outside-top-level]
         SESSION_SENSITIVE_FACTOR_GRANT,
         grant_sensitive_verification,
     )
 
-    if not record_account_activity(user):
+    if not register_login(request, user) or not record_account_activity(user):
         logout(request)
         request.user = request.weblate_cached_user = get_anonymous()
         raise PermissionDenied

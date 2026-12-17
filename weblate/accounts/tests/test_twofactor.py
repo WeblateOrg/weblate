@@ -1741,6 +1741,13 @@ class TwoFactorTestCase(FixtureTestCase):
         self.assertEqual(response.status_code, 404)
         self.assertNotIn(SESSION_SECOND_FACTOR_USER, client.session)
 
+    def test_revocation_invalidates_pending_second_factor(self) -> None:
+        self.create_totp_device()
+        client, second_factor_url = self.start_second_factor_login()
+        User.objects.filter(pk=self.user.pk).update(session_generation=1)
+        self.assertEqual(client.get(second_factor_url).status_code, 404)
+        self.assertNotIn(SESSION_SECOND_FACTOR_USER, client.session)
+
     def test_password_change_invalidates_pending_second_factor(self) -> None:
         self.create_totp_device()
         client, second_factor_url = self.start_second_factor_login()
