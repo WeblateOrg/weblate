@@ -27,6 +27,8 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Bounded expanded translation memory text and import batch size for TMX files.
+
 .. rubric:: Bug fixes
 
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.

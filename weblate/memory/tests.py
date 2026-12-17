@@ -48,6 +48,7 @@ from weblate.memory.models import (
     MemoryQuerySet,
     MemoryScope,
     MemoryScopeMigrationState,
+    batch_import_entries,
     load_memory_json_data,
     load_memory_tmx_store,
 )
@@ -137,6 +138,20 @@ class MemoryReplicaWriteRouter:
 
 
 class MemoryParserTest(SimpleTestCase):
+    def test_import_batches_bound_text_size(self) -> None:
+        entries = [Memory(source="ééé", target="x") for _ in range(3)]
+        with patch("weblate.memory.models.MEMORY_IMPORT_BATCH_TEXT_BYTES", 10):
+            self.assertEqual(
+                [len(batch) for batch in batch_import_entries(entries)], [1, 1, 1]
+            )
+
+    def test_import_batches_write_large_entry_alone(self) -> None:
+        entries = [Memory(source="x" * 12), Memory(source="y")]
+        with patch("weblate.memory.models.MEMORY_IMPORT_BATCH_TEXT_BYTES", 10):
+            self.assertEqual(
+                [len(batch) for batch in batch_import_entries(entries)], [1, 1]
+            )
+
     def test_load_memory_json_data(self) -> None:
         data = load_memory_json_data(Path(get_test_file("memory.json")).read_bytes())
 
@@ -2264,6 +2279,54 @@ class MemoryModelTest(FixtureTestCase):
         entries = write.call_args.args[0]
         self.assertEqual(len(entries), 3)
         self.assertEqual({entry.context for entry in entries}, {"example"})
+
+    def test_tmx_expanded_text_limit_precedes_writes(self) -> None:
+        source = "x" * 1_000
+        content = (
+            '<tmx version="1.4"><header srclang="en"/><body><tu>'
+            f'<tuv xml:lang="en"><seg>{source}</seg></tuv>'
+            + "".join(
+                f'<tuv xml:lang="{language}"><seg>target</seg></tuv>'
+                for language in ("cs", "de", "fr")
+            )
+            + "</tu></body></tmx>"
+        ).encode()
+        with (
+            override_settings(TRANSLATION_MAX_SIZE=len(content)),
+            patch.object(Memory.objects, "import_entries") as write,
+            self.assertRaisesMessage(MemoryImportError, "maximum allowed size"),
+        ):
+            Memory.objects.import_tmx(
+                request=None,
+                fileobj=BytesIO(content),
+                origin="expanded.tmx",
+                user=self.user,
+            )
+        write.assert_not_called()
+
+    def test_tmx_expanded_multibyte_text_limit_precedes_writes(self) -> None:
+        source = "é" * 500
+        content = (
+            '<tmx version="1.4"><header srclang="en"/><body><tu>'
+            f'<tuv xml:lang="en"><seg>{source}</seg></tuv>'
+            + "".join(
+                f'<tuv xml:lang="{language}"><seg>target</seg></tuv>'
+                for language in ("cs", "de")
+            )
+            + "</tu></body></tmx>"
+        ).encode()
+        with (
+            override_settings(TRANSLATION_MAX_SIZE=len(content)),
+            patch.object(Memory.objects, "import_entries") as write,
+            self.assertRaisesMessage(MemoryImportError, "maximum allowed size"),
+        ):
+            Memory.objects.import_tmx(
+                request=None,
+                fileobj=BytesIO(content),
+                origin="multibyte.tmx",
+                user=self.user,
+            )
+        write.assert_not_called()
 
     @override_settings(TRANSLATION_MAX_SIZE=1)
     def test_import_command_enforces_size_limit(self) -> None:
