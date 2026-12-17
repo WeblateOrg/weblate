@@ -9,7 +9,6 @@ import re
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from itertools import chain, combinations, islice
-from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, Required, TypedDict, cast
 
@@ -72,6 +71,7 @@ MAX_PRESET_GROUP_SIZE = 128
 MAX_PRESET_COMPARISONS = 8192
 MAX_DETECTED_PRESETS = 50
 MAX_PRESET_EXAMPLES = 8
+MAX_PRESET_EXCLUSIONS = 8
 PRESET_FILE_SUFFIX = re.compile(r"[a-zA-Z0-9._*-]*")
 PRESET_PATH_SEGMENT = r"[^/*?\[\]]+"
 
@@ -149,6 +149,9 @@ class DiscoveryMatch(TypedDict):
 
 
 class DetectedDiscoveryPresetValues(TypedDict):
+    discovery_method: NotRequired[str]
+    include: NotRequired[str]
+    exclude: NotRequired[str]
     match: str
     file_format: str
     name_template: str
@@ -170,21 +173,25 @@ class DetectedDiscoveryPreset(TypedDict):
 class DetectedDiscoveryPresets:
     presets: list[DetectedDiscoveryPreset] = field(default_factory=list)
     truncated: bool = False
+    format_results: list[DiscoveryResult] | None = None
 
 
-get_detected_discovery_preset_values_key = cast(
-    "Callable[[DetectedDiscoveryPresetValues], tuple[str, ...]]",
-    itemgetter(
-        "match",
-        "file_format",
-        "name_template",
-        "base_file_template",
-        "new_base_template",
-        "intermediate_template",
-        "language_regex",
-        "filemask_template",
-    ),
-)
+def get_detected_discovery_preset_values_key(
+    values: DetectedDiscoveryPresetValues,
+) -> tuple[str, ...]:
+    return (
+        values.get("discovery_method", "regex"),
+        values.get("include", ""),
+        values.get("exclude", ""),
+        values["match"],
+        values["file_format"],
+        values["name_template"],
+        values["base_file_template"],
+        values["new_base_template"],
+        values["intermediate_template"],
+        values["language_regex"],
+        values["filemask_template"],
+    )
 
 
 def get_discovery_result_key(result: DiscoveryResult) -> DiscoveryResultKey:
@@ -590,6 +597,7 @@ def iter_reusable_source_presets(
     stems: list[str],
     covered: set[str],
     source_tails: Counter[tuple[str, ...]],
+    repository: PresetPaths | None,
 ) -> Iterator[DetectedDiscoveryPreset]:
     by_tail: dict[tuple[str, ...], list[str]] = defaultdict(list)
     for stem in stems:
@@ -617,13 +625,21 @@ def iter_reusable_source_presets(
             f"(?P<component>{PRESET_PATH_SEGMENT})(?P<tail>{escaped_tail})"
             f"{re.escape(layout.source_suffix)}"
         )
+        excluded: str | None = None
+        if repository:
+            paths = {stem + layout.source_suffix for stem in members}
+            if (excluded := repository.exclusions(match, paths)) is None:
+                continue
         covered.update(members)
-        yield layout.build_preset(
+        preset = layout.build_preset(
             members,
             match=match,
             stem_template="{{ parent }}{{ component }}{{ tail }}",
             reusable=True,
         )
+        if excluded:
+            preset["values"]["exclude"] = excluded
+        yield preset
 
 
 def iter_exact_source_presets(
@@ -658,8 +674,135 @@ def iter_exact_source_presets(
         )
 
 
+def iter_repository_paths(
+    root: str, entries: Callable[[str], Iterator[os.DirEntry[str]]]
+) -> Iterator[str]:
+    """Yield relative repository paths found under the discovery root."""
+    base = Path(root).resolve()
+    directories = [root]
+    while directories:
+        directory = directories.pop()
+        for entry in entries(directory):
+            try:
+                is_directory = entry.is_dir(follow_symlinks=True)
+            except OSError:
+                # Ignore entries which disappear or become inaccessible.
+                continue
+            if is_managed_vcs_metadata_path(entry.name):
+                continue
+            if not is_path_within_resolved_directory(entry.path, base):
+                continue
+            yield path_separator(os.path.relpath(entry.path, root))
+            if is_directory:
+                directories.append(entry.path)
+
+
+@dataclass
+class PresetPaths:
+    root: str
+    comparisons: int = 0
+    truncated: bool = False
+
+    @cached_property
+    def paths(self) -> list[str]:
+        entries = iter_repository_paths(
+            self.root, ComponentDiscovery.iter_directory_entries
+        )
+        paths = list(islice(entries, MAX_DISCOVERY_PATHS + 1))
+        if len(paths) > MAX_DISCOVERY_PATHS:
+            self.truncated = True
+            return []
+        return paths
+
+    def exclusions(self, match: str, expected: set[str]) -> str | None:
+        self.comparisons += len(self.paths)
+        if self.truncated or self.comparisons > MAX_DISCOVERY_COMPARISONS:
+            self.truncated = True
+            return None
+        pattern = compile_generated_regex(f"^{match}$")
+        missing = expected.copy()
+        extra: list[str] = []
+        for path in self.paths:
+            try:
+                matched = regex_match(pattern, path)
+            except TimeoutError:
+                self.truncated = True
+                return None
+            if not matched:
+                continue
+            if path in missing:
+                missing.remove(path)
+            elif len(extra) < MAX_PRESET_EXCLUSIONS and path.splitlines() == [path]:
+                extra.append(re.escape(path))
+            else:
+                return None
+        if missing or any(len(line) > TEMPLATE_LIMIT for line in extra):
+            return None
+        return "\n".join(sorted(extra))
+
+
+def infer_source_layout(
+    layout: SourcePresetLayout, stems: list[str], repository: PresetPaths
+) -> DetectedDiscoveryPreset | None:
+    """Find a common directory sequence between variable modules and packages."""
+    directories = [stem.split("/")[:-1] for stem in stems]
+    names = [stem.rpartition("/")[2] for stem in stems]
+    prefix = common_string_prefix(names)
+    suffix = common_string_suffix(names, len(prefix))
+    if len(prefix) + len(suffix) < 3 or len(set(names)) == 1:
+        return None
+    # Prefer the longest literal directory sequence shared by all sources.
+    first = min(directories, key=len)
+    for length in range(len(first) - 1, 0, -1):
+        for start in range(1, len(first) - length + 1):
+            anchor = "/" + "/".join(first[start : start + length]) + "/"
+            if all(anchor in stem for stem in stems):
+                filename = re.escape(prefix) + r"[^/.*?\[\]]*" + re.escape(suffix)
+                return build_nested_preset(layout, stems, repository, anchor, filename)
+    return None
+
+
+def build_nested_preset(
+    layout: SourcePresetLayout,
+    stems: list[str],
+    repository: PresetPaths,
+    anchor: str,
+    filename: str,
+) -> DetectedDiscoveryPreset | None:
+    heads = [stem.partition(anchor)[0] for stem in stems]
+    prefix = common_string_prefix(heads).rpartition("/")[0]
+    prefix = re.escape(prefix + "/") if prefix else ""
+    segment = PRESET_PATH_SEGMENT
+    match = (
+        f"(?P<component>{prefix}(?:{segment}/)*{segment}{re.escape(anchor)}"
+        f"(?:{segment}/)*{filename}){re.escape(layout.source_suffix)}"
+    )
+    if len(match) + 2 > TEMPLATE_LIMIT:
+        return None
+    excluded = repository.exclusions(
+        match, {stem + layout.source_suffix for stem in stems}
+    )
+    if excluded is None:
+        return None
+    preset = layout.build_preset(
+        stems,
+        match=match,
+        stem_template=DISCOVERY_PRESET_COMPONENT_TEMPLATE,
+        reusable=True,
+    )
+    preset["values"]["name_template"] = (
+        f'{{{{ component|slice:"-{COMPONENT_NAME_LENGTH}:" }}}}'
+    )
+    if excluded:
+        preset["values"]["exclude"] = excluded
+    return preset
+
+
 def detect_source_presets(
-    keys: list[DiscoveryResultKey], *, complete: bool
+    keys: list[DiscoveryResultKey],
+    *,
+    complete: bool,
+    repository: PresetPaths | None = None,
 ) -> tuple[list[DetectedDiscoveryPreset], set[DiscoveryResultKey], bool]:
     layouts: dict[SourcePresetLayout, dict[str, DiscoveryResultKey]] = defaultdict(dict)
     schemes: dict[str, set[SourcePresetLayout | None]] = defaultdict(set)
@@ -696,9 +839,21 @@ def detect_source_presets(
         if len(results) < 2:
             continue
         stems = list(results)
+        if (
+            complete
+            and repository
+            and (nested := infer_source_layout(layout, stems, repository))
+        ):
+            presets.append(nested)
+            used.update(results.values())
+            if len(presets) > MAX_DETECTED_PRESETS:
+                return presets[:MAX_DETECTED_PRESETS], used, True
+            continue
         covered: set[str] = set()
         reusable = (
-            iter_reusable_source_presets(layout, stems, covered, source_tails)
+            iter_reusable_source_presets(
+                layout, stems, covered, source_tails, repository
+            )
             if complete and len(schemes[layout.mask_suffix]) == 1
             else ()
         )
@@ -784,6 +939,7 @@ def detect_discovery_presets_from_results(
     discovered: list[DiscoveryResult],
     *,
     complete: bool = True,
+    repository: PresetPaths | None = None,
 ) -> DetectedDiscoveryPresets:
     unique_results: dict[DiscoveryResultKey, DiscoveryResult] = {}
     for result in discovered:
@@ -795,12 +951,17 @@ def detect_discovery_presets_from_results(
     sampled = len(keys) > MAX_PRESET_RESULTS
     keys = evenly_spaced(keys, MAX_PRESET_RESULTS)
     source_presets, used, source_truncated = detect_source_presets(
-        keys, complete=complete and not sampled
+        keys, complete=complete and not sampled, repository=repository
     )
     pair_groups, pair_truncated = get_preset_pair_groups(
         {key: unique_results[key] for key in keys if key not in used}
     )
-    truncated = sampled or source_truncated or pair_truncated
+    truncated = (
+        sampled
+        or source_truncated
+        or pair_truncated
+        or bool(repository and repository.truncated)
+    )
 
     candidates: dict[tuple[str, ...], dict[str, object]] = {}
     pending: deque[
@@ -881,18 +1042,47 @@ def format_name_groups(paths: list[str]) -> Iterator[dict[str, str]]:
         }
 
 
+def format_presets(results: list[DiscoveryResult]) -> Iterator[DetectedDiscoveryPreset]:
+    groups: dict[str, set[DiscoveryResultKey]] = defaultdict(set)
+    for result in results:
+        key = get_discovery_result_key(result)
+        if key[0] in FILE_FORMATS and key[1]:
+            groups[key[0]].add(key)
+    for file_format, keys in sorted(
+        groups.items(), key=lambda item: (-len(item[1]), item[0])
+    ):
+        if len(keys) < 2 or len({key[1] for key in keys}) != len(keys):
+            continue
+        yield {
+            "examples": tuple(sorted(map(discovery_path, keys))[:MAX_PRESET_EXAMPLES]),
+            "source_count": len(keys),
+            "reusable": True,
+            "values": {
+                "discovery_method": "format",
+                "match": "",
+                "file_format": file_format,
+                "name_template": DISCOVERY_PRESET_COMPONENT_TEMPLATE,
+                "base_file_template": "",
+                "new_base_template": "",
+                "intermediate_template": "",
+                "filemask_template": "",
+                "language_regex": DEFAULT_LANGUAGE_REGEX,
+            },
+        }
+
+
 def discover_component_preset_results(
     component: Component,
-) -> tuple[list[DiscoveryResult], bool]:
+) -> tuple[list[DiscoveryResult], bool, bool]:
     discovered = discover(
         component.full_path,
         source_language=component.source_language.code,
-        hint=component.filemask,
     )
     truncated = discovered.truncated or bool(
         getattr(discovered, "sniff_limit_reasons", ())
     )
-    if not discovered:
+    eager = not discovered
+    if eager:
         discovered = discover(
             component.full_path,
             source_language=component.source_language.code,
@@ -902,16 +1092,18 @@ def discover_component_preset_results(
         truncated |= discovered.truncated or bool(
             getattr(discovered, "sniff_limit_reasons", ())
         )
-    return discovered, truncated
+    return discovered, truncated, eager
 
 
 def get_component_detected_discovery_presets(
     component: Component,
 ) -> DetectedDiscoveryPresets:
     try:
-        discovered, truncated = discover_component_preset_results(component)
+        discovered, truncated, eager = discover_component_preset_results(component)
         detected = detect_discovery_presets_from_results(
-            discovered, complete=not truncated
+            discovered,
+            complete=not truncated,
+            repository=PresetPaths(component.full_path),
         )
     except Exception:  # pragma: no cover - defensive fallback
         report_error(
@@ -919,6 +1111,17 @@ def get_component_detected_discovery_presets(
             project=component.project,
         )
         return DetectedDiscoveryPresets()
+    if not truncated and not eager and len(discovered) <= MAX_PRESET_RESULTS:
+        detected.format_results = discovered
+        detected.presets.sort(
+            key=lambda item: (
+                item.get("reusable") is False,
+                bool(item["values"].get("exclude")),
+            )
+        )
+        combined = [*format_presets(discovered), *detected.presets]
+        detected.truncated |= len(combined) > MAX_DETECTED_PRESETS
+        detected.presets = combined[:MAX_DETECTED_PRESETS]
     detected.truncated |= truncated
     return detected
 
@@ -1147,27 +1350,10 @@ class ComponentDiscovery:
             raise
 
     def _iter_repository_paths(self):
-        """Yield relative repository paths found under the discovery root."""
-        base = Path(self.path).resolve()
-        directories = [self.path]
-        while directories:
-            directory = directories.pop()
-            for entry in self._iter_directory_entries(directory):
-                try:
-                    is_directory = entry.is_dir(follow_symlinks=True)
-                except OSError:
-                    # Ignore entries which disappear or become inaccessible.
-                    continue
-                if is_managed_vcs_metadata_path(entry.name):
-                    continue
-                if not is_path_within_resolved_directory(entry.path, base):
-                    continue
-                yield path_separator(os.path.relpath(entry.path, self.path))
-                if is_directory:
-                    directories.append(entry.path)
+        return iter_repository_paths(self.path, self.iter_directory_entries)
 
     @staticmethod
-    def _iter_directory_entries(directory: str):
+    def iter_directory_entries(directory: str):
         """Yield directory entries without materializing the directory listing."""
         try:
             with os.scandir(directory) as entries:

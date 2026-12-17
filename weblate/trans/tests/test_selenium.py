@@ -57,6 +57,7 @@ from selenium.webdriver.support.expected_conditions import (
 )
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+from weblate.addons.forms import DiscoveryForm
 from weblate.auth.audit import record_team_event
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import AutoGroup, Group, Role, User
@@ -75,6 +76,7 @@ from weblate.metrics.wrapper import MetricsWrapper
 from weblate.screenshots.models import Screenshot, ScreenshotOCR
 from weblate.screenshots.ocr import ensure_tesseract_language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.discovery import DetectedDiscoveryPresets
 from weblate.trans.models import (
     Announcement,
     Change,
@@ -6593,6 +6595,65 @@ class SeleniumTests(
         self.screenshot("engage.png")
         with self.wait_for_page_load():
             self.click(htmlid="engage-project")
+
+    @reuse_demo_fixture
+    def test_discovery_preset_exclusions(self) -> None:
+        project = self.create_component()
+        component = project.component_set.get(slug="language-names")
+        self.do_login(superuser=True)
+        url = reverse("addons", kwargs={"path": component.get_url_path()})
+        self.driver.get(f"{self.live_server_url}{url}")
+        values = DiscoveryForm.PRESETS[DiscoveryForm.PRESET_FOLDER_PER_LANGUAGE]
+        presets = DetectedDiscoveryPresets(
+            presets=[
+                {
+                    "examples": ("cs/first.po",),
+                    "values": {**values, "exclude": "manual/.*\nfirst/.*\nother/.*"},
+                },
+                {
+                    "examples": ("cs/second.po",),
+                    "values": {**values, "exclude": "second/.*"},
+                },
+                {
+                    "examples": ("cs/first.po", "cs/second.po"),
+                    "source_count": 2,
+                    "values": {**values, "discovery_method": "format", "match": ""},
+                },
+            ]
+        )
+
+        def apply_preset(index: int) -> None:
+            button = self.driver.find_element(
+                By.CSS_SELECTOR, f'[data-addon-discovery-preset="detected-{index}"]'
+            )
+            button.send_keys(Keys.ENTER)
+
+        with patch(
+            "weblate.addons.forms.get_component_detected_discovery_presets",
+            return_value=presets,
+        ):
+            with self.wait_for_page_load():
+                self.click(
+                    self.driver.find_element(
+                        By.CSS_SELECTOR, '[data-addon="weblate.discovery.discovery"]'
+                    )
+                )
+            exclusions = self.driver.find_element(By.ID, "id_exclude")
+            exclusions.send_keys("manual/.*")
+            apply_preset(1)
+            self.assertEqual(
+                exclusions.get_property("value"), "manual/.*\nfirst/.*\nother/.*"
+            )
+            with self.wait_for_page_load():
+                exclusions.submit()
+            exclusions = self.driver.find_element(By.ID, "id_exclude")
+            exclusions.send_keys(Keys.END, "\ncustom/.*")
+            apply_preset(2)
+            self.assertEqual(
+                exclusions.get_property("value"), "manual/.*\ncustom/.*\nsecond/.*"
+            )
+            apply_preset(3)
+            self.assertEqual(exclusions.get_property("value"), "manual/.*\ncustom/.*")
 
     @reuse_demo_fixture
     def test_component_operations(self) -> None:
