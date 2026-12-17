@@ -506,17 +506,7 @@ def invalidate_reset_codes(user=None, entries=None, emails=None) -> None:
 
 
 def cycle_session_keys(request: AuthenticatedHttpRequest, user: User) -> None:
-    """
-    Cycle session keys.
-
-    Updating the password logs out all other sessions for the user
-    except the current one and change key for current session.
-    """
-    # Change unusable password hash to be able to invalidate other sessions
-    if not user.has_usable_password():
-        user.set_unusable_password()
-        user.save(update_fields=["password"])
-    # Cycle session key
+    """Keep the current session after a password change."""
     update_session_auth_hash(request, user)
 
 

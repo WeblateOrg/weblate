@@ -42,13 +42,12 @@ from weblate.accounts.flows import (
 from weblate.accounts.forms import UniqueEmailMixin
 from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.accounts.notifications import send_notification_email
-from weblate.accounts.strategy import InvitationStrategy
+from weblate.accounts.strategy import InvitationStrategy, validate_identity
 from weblate.accounts.templatetags.authnames import get_auth_name
 from weblate.accounts.utils import (
     SESSION_FIRST_FACTOR_SSO,
     adjust_session_expiry,
     clear_pending_first_factor,
-    cycle_session_keys,
     grant_first_factor,
     grant_sensitive_verification,
     has_recent_second_factor,
@@ -93,6 +92,15 @@ STRIP_MATCHER = re.compile(r"[^\w\s.@+-]")
 CLEANUP_MATCHER = re.compile(r"[-\s]+")
 VerifiedEmailList = list[tuple[str, bool]]
 GitHubEmailData = Mapping[str, str | bool | None]
+
+
+def bind_identity(backend, user=None, social=None, **kwargs):
+    """Pin the authentication state before social-auth can pause or reload it."""
+    if user is None or social is None or kwargs.get("weblate_identity"):
+        return None
+    identity = [user.pk, social.pk, user.get_session_auth_hash()]
+    validate_identity(backend, user, social, identity)
+    return {"weblate_identity": identity}
 
 
 def verify_first_factor_sso(strategy, backend, user, social, **kwargs):
@@ -728,8 +736,12 @@ def ensure_valid(
             same = same.exclude(social__user=user)
 
         if not settings.REGISTRATION_REBIND and same.exists():
-            AuditLog.objects.create(same[0].social.user, strategy.request, "connect")
-            raise AuthAssociationError(backend, code="email_in_use", stage="pipeline")
+            raise AuthAssociationError(
+                backend,
+                code="email_in_use",
+                stage="pipeline",
+                context={"weblate_owner": same[0].social.user.pk},
+            )
 
         validator = EmailValidator()
         # This raises ValidationError
@@ -749,8 +761,12 @@ def associate_by_email(strategy, backend, details, user=None, **kwargs):
     ):
         owner = User.objects.filter(email__iexact=email).first()
         if owner is not None:
-            AuditLog.objects.create(owner, strategy.request, "connect")
-            raise AuthAssociationError(backend, code="email_in_use", stage="pipeline")
+            raise AuthAssociationError(
+                backend,
+                code="email_in_use",
+                stage="pipeline",
+                context={"weblate_owner": owner.pk},
+            )
     return core_associate_by_email(backend, details, user=user, **kwargs)
 
 
@@ -1138,11 +1154,6 @@ def slugify_username(value):
     return CLEANUP_MATCHER.sub("-", value)
 
 
-def cycle_session(strategy, user: User, *args, **kwargs) -> None:
-    # Change key for current session and invalidate others
-    cycle_session_keys(strategy.request, user)
-
-
 def adjust_primary_mail(strategy, entries, user: User, *args, **kwargs) -> None:
     """Fix primary mail on disconnect."""
     # Remove pending verification codes
@@ -1156,7 +1167,7 @@ def adjust_primary_mail(strategy, entries, user: User, *args, **kwargs) -> None:
         return
 
     user.email = verified[0].email
-    user.save()
+    user.save(update_fields=["email"])
     messages.warning(
         strategy.request,
         gettext(
