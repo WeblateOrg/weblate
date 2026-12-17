@@ -50,6 +50,7 @@ Weblate 2027.1.0
 * Bounded ITS rule namespace and attribute processing during add-on validation.
 * Keep history visibility and parent details aligned with current project and workspace access.
 * Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
+* Bounded the cost of the :ref:`inconsistent translation check <check-inconsistent>` with custom source languages.
 * Prevent moving restricted components into projects with public-only billing plans.
 * Hide inaccessible project and component names from personal data exports.
 * Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
