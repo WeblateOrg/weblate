@@ -28,6 +28,9 @@ MAX_RULE_FILES = 100
 MAX_RULE_ELEMENTS = 10_000
 MAX_RULE_XPATHS = 1_000
 MAX_RULE_XPATH_LENGTH = 4_096
+MAX_RULE_NAMESPACES = 100
+MAX_RULE_NAMESPACE_URI_LENGTH = 1_024
+MAX_RULE_ATTRIBUTES = 10_000
 
 # Encoding from the XML declaration, optionally preceded by a UTF-8 BOM.
 RULE_ENCODING_RE = re.compile(
@@ -54,14 +57,40 @@ def validate_rule_encoding(content: bytes) -> None:
         raise ValidationError(gettext("ITS rules must be encoded in UTF-8."))
 
 
-def validate_rule_xpath(value: str, namespaces: dict[str, str], count: int) -> None:
+def validate_rule_xpath(value: str, count: int) -> None:
     if count > MAX_RULE_XPATHS:
         raise ValidationError(
             gettext("ITS rule file contains too many XPath expressions.")
         )
     if len(value) > MAX_RULE_XPATH_LENGTH:
         raise ValidationError(gettext("ITS XPath expression is too long."))
-    etree.XPath(value, namespaces=namespaces)
+    # Prefixes are resolved when the expression is evaluated by xgettext.
+    # Passing every in-scope namespace here only makes syntax checking costly.
+    etree.XPath(value)
+
+
+def validate_rule_namespaces(root: etree._Element) -> None:
+    for count, (_, namespace) in enumerate(
+        etree.iterwalk(root, events=("start-ns",)), start=1
+    ):
+        if count > MAX_RULE_NAMESPACES:
+            raise ValidationError(
+                gettext("ITS rule file contains too many namespace declarations.")
+            )
+        if namespace is None:
+            continue
+        if len(namespace[1]) > MAX_RULE_NAMESPACE_URI_LENGTH:
+            raise ValidationError(gettext("ITS rule namespace URI is too long."))
+
+
+def validate_rule_attributes(root: etree._Element) -> None:
+    count = 0
+    for element in root.iter():
+        count += len(element.attrib)
+        if count > MAX_RULE_ATTRIBUTES:
+            raise ValidationError(
+                gettext("ITS rule file contains too many attributes.")
+            )
 
 
 def validate_rule_collection(file_count: int, total_size: int) -> None:
@@ -127,6 +156,8 @@ def validate_rule_file(filename: Path) -> None:
     expected = "locatingRules" if is_locating else f"{{{ITS_NAMESPACE}}}rules"
     if root.tag != expected:
         raise ValidationError(gettext("Invalid ITS rule document root."))
+    validate_rule_namespaces(root)
+    validate_rule_attributes(root)
     xpath_count = 0
     for element_count, element in enumerate(root.iter(), start=1):
         if element_count > MAX_RULE_ELEMENTS:
@@ -165,11 +196,7 @@ def validate_rule_file(filename: Path) -> None:
                 validate_rule_target(filename, value)
             if name == "selector" or name.endswith("Pointer"):
                 xpath_count += 1
-                validate_rule_xpath(
-                    value,
-                    {key: uri for key, uri in element.nsmap.items() if key},
-                    xpath_count,
-                )
+                validate_rule_xpath(value, xpath_count)
 
 
 def validate_rule_target(filename: Path, value: str) -> None:
