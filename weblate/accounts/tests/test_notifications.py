@@ -33,6 +33,7 @@ from weblate.accounts.notifications import (
     ChangedStringNotificaton,
     LastAuthorCommentNotificaton,
     MergeFailureNotification,
+    NewAlertNotificaton,
     NewComponentNotificaton,
     Notification,
     NotificationFrequency,
@@ -1207,6 +1208,50 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         # User removed
         self.component.project.remove_user(self.user)
         trigger_alert(0)
+
+    def create_alert_change(self, frequency: NotificationFrequency) -> Change:
+        self.project.add_user(self.user, "Administration")
+        self.user.subscription_set.filter(
+            notification=NewAlertNotificaton.get_name()
+        ).delete()
+        self.user.subscription_set.create(
+            scope=NotificationScope.SCOPE_PROJECT,
+            project=self.project,
+            notification=NewAlertNotificaton.get_name(),
+            frequency=frequency,
+        )
+        self.component.add_alert("RepositoryOutdated")
+        return self.component.change_set.get(
+            action=ActionEvents.ALERT, alert__name="RepositoryOutdated"
+        )
+
+    def test_notify_alert_without_component(self) -> None:
+        change = self.create_alert_change(NotificationFrequency.FREQ_INSTANT)
+        change.component = None
+        notification = NewAlertNotificaton([])
+
+        notification.notify_immediate(change)
+
+        self.assertEqual(notification.outgoing, [])
+
+    def test_digest_skips_alert_without_component(self) -> None:
+        valid = self.create_alert_change(NotificationFrequency.FREQ_DAILY)
+        incomplete = Change.objects.create(
+            action=ActionEvents.ALERT_REOPENED,
+            user=self.automation_user,
+            project=self.project,
+            alert=valid.alert,
+        )
+        changes = Change.objects.filter(
+            pk__in=[valid.pk, incomplete.pk]
+        ).prefetch_for_render()
+        notification = NewAlertNotificaton([])
+
+        with patch.object(notification, "send_digest") as send_digest:
+            notification.notify_digest(NotificationFrequency.FREQ_DAILY, changes)
+
+        send_digest.assert_called_once()
+        self.assertEqual(send_digest.call_args.kwargs["changes"], [valid])
 
     def test_notify_actionable_alerts_only(self) -> None:
         with self.captureOnCommitCallbacks(execute=True):
