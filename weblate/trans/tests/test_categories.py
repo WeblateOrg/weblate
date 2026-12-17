@@ -557,6 +557,43 @@ class CategoriesTest(ViewTestCase):
         self.assertTrue(project.component_set.exists())
         self.assertFalse(category.component_set.filter(project=self.project).exists())
 
+    def test_move_category_rejects_nested_restricted_descendant_on_public_only_plan(
+        self,
+    ) -> None:
+        category = self.add_and_organize()
+        nested = Category.objects.create(
+            name="Nested restricted category",
+            slug="nested-restricted",
+            project=self.project,
+            category=category,
+        )
+        self.component.category = nested
+        self.component.restricted = True
+        self.component.save(update_fields=["category", "restricted"])
+        destination = Project.objects.create(name="Public only", slug="public-only")
+        destination.add_user(self.user, "Administration")
+
+        with patch(
+            "weblate.auth.permissions.billing_plan_allows_access_control",
+            return_value=False,
+        ):
+            response = self.client.post(
+                reverse("rename", kwargs={"path": category.get_url_path()}),
+                {
+                    "project": destination.pk,
+                    "category": "",
+                    "name": category.name,
+                    "slug": category.slug,
+                },
+                follow=True,
+            )
+
+        self.assertContains(
+            response, "billing plan does not allow restricted components"
+        )
+        category.refresh_from_db()
+        self.assertEqual(category.project_id, self.project.pk)
+
     def test_move_linked_component(self) -> None:
         project = Project.objects.create(name="other", slug="other")
         ComponentLink.objects.create(component=self.component, project=project)
