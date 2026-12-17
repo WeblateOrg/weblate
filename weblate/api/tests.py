@@ -23771,6 +23771,46 @@ class ChangeAPITest(APIBaseTest):
                 )
         self.assertEqual(counts, [1, 1])
 
+    def test_moved_component_history_serialization_prefetches_live_projects(
+        self,
+    ) -> None:
+        destination = Project.objects.create(
+            name="History destination", slug="history-destination"
+        )
+        components = [
+            self.component,
+            self.create_po(project=self.project, name="Moved history peer one"),
+            self.create_po(project=self.project, name="Moved history peer two"),
+        ]
+        ids = [
+            component.change_set.create(action=ActionEvents.LOCK, user=self.user).pk
+            for component in components
+        ]
+        Component.objects.filter(pk__in=[item.pk for item in components]).update(
+            project=destination
+        )
+        request = Request(APIRequestFactory().get("/api/changes/"))
+        request.user = self.user
+
+        for selected in (ids[:1], ids):
+            changes = list(Change.objects.filter(pk__in=selected).prefetch_for_render())
+            Change.objects.preload_list(changes)
+            self.assertTrue(
+                all(
+                    change.project_id == self.project.pk
+                    and change.component.project_id == destination.pk
+                    for change in changes
+                )
+            )
+            with CaptureQueriesContext(connection) as queries:
+                data = ChangeSerializer(
+                    changes, many=True, context={"request": request}
+                ).data
+            self.assertEqual(len(data), len(selected))
+            self.assertFalse(
+                any('FROM "trans_project"' in query["sql"] for query in queries)
+            )
+
     def test_duplicate_filename_alert_details_are_redacted(self) -> None:
         alert = Alert.objects.create(
             component=self.component,

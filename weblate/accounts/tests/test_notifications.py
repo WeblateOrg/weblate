@@ -122,11 +122,16 @@ class LazyLanguageChange:
     unit = None
     screenshot = None
     language_id = 1
+    project_id = 1
+    category_id = 1
+    workspace_id = 1
 
     def __init__(self) -> None:
         self.translation = LazyTranslation()
-        self.component = SimpleNamespace(project=None, category=None)
-        self.project = SimpleNamespace(workspace=None)
+        self.component = SimpleNamespace(
+            project=None, project_id=1, category=None, category_id=1
+        )
+        self.project = SimpleNamespace(workspace=None, workspace_id=1)
         self.workspace = SimpleNamespace()
         self.category = object()
         self.language = SimpleNamespace()

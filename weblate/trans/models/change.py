@@ -80,6 +80,7 @@ PREFETCH_FIELDS = (
     "translation",
     "language",
     "component",
+    "component__project",
     "category",
     "workspace",
     "project",
@@ -296,9 +297,17 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
     def preload_list(self, results, skip=None):
         """Companion for prefetch to fill in nested references."""
         for item in results:
-            if item.project and skip != "project":
+            if (
+                item.project
+                and skip != "project"
+                and item.project.workspace_id == item.workspace_id
+            ):
                 item.project.workspace = item.workspace
-            if item.component and skip != "component":
+            if (
+                item.component
+                and skip != "component"
+                and item.component.project_id == item.project_id
+            ):
                 item.component.project = item.project
             if item.translation and skip != "translation":
                 item.translation.component = item.component
@@ -495,6 +504,11 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
         else:
             result = self
         result = result.filter_team_history(user)
+        if user.needs_project_filter:
+            result = result.filter(
+                Q(component__isnull=True)
+                | user.get_project_access_query("component__project")
+            )
         if not user.needs_component_restrictions_filter:
             return result
         return result.filter(
@@ -1434,9 +1448,11 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
             if self.language_id is not None:
                 self.translation.language = cast("Language", self.language)
         if self.component:
-            self.component.project = cast("Project", self.project)
-            self.component.category = cast("Category", self.category)
-        if self.project:
+            if self.component.project_id == self.project_id:
+                self.component.project = cast("Project", self.project)
+            if self.component.category_id == self.category_id:
+                self.component.category = cast("Category", self.category)
+        if self.project and self.project.workspace_id == self.workspace_id:
             self.project.workspace = self.workspace
 
 
