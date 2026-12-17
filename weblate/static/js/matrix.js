@@ -2,12 +2,16 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+const MATRIX_RETRY_DELAY = 3000;
+let matrixRetryAt = 0;
+
 function loadMatrix() {
   const loadingNext = document.getElementById("loading-next");
   const loader = document.getElementById("matrix-load");
   const offset = Number.parseInt(loader.dataset.offset, 10);
 
   if (
+    Date.now() < matrixRetryAt ||
     document.getElementById("last-section") !== null ||
     loadingNext === null ||
     getComputedStyle(loadingNext).display !== "none"
@@ -16,17 +20,29 @@ function loadMatrix() {
   }
   show(loadingNext);
 
-  loader.dataset.offset = 20 + offset;
-
   fetch(`${loader.getAttribute("href")}&offset=${offset}`, {
     headers: { "X-Requested-With": "XMLHttpRequest" },
   })
-    .then((response) => response.text())
+    .then((response) => {
+      if (response.redirected) {
+        throw new Error(gettext("Please sign in again."));
+      }
+      if (!response.ok) {
+        throw new Error(`${response.statusText} (${response.status})`);
+      }
+      return response.text();
+    })
     .then((data) => {
       hide(loadingNext);
       document
         .querySelector(".matrix tbody")
         ?.insertAdjacentHTML("beforeend", data);
+      loader.dataset.offset = 20 + offset;
+    })
+    .catch((error) => {
+      hide(loadingNext);
+      matrixRetryAt = Date.now() + MATRIX_RETRY_DELAY;
+      addAlert(`${gettext("Error while loading page:")} ${error.message}`);
     });
 }
 
