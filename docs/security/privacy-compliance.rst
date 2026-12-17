@@ -77,16 +77,21 @@ Right to erasure and correction
   removal flow requires confirmation and then deactivates and anonymizes the
   account.
 - Account removal resets profile preferences and clears private profile fields,
-  personal :ref:`saved searches <saved-searches>`, API tokens, two-factor devices
-  and recovery codes, social-auth associations, group memberships, invitations
-  addressed to the account, notification subscriptions, watched projects, and
-  user translation memory.
+  personal :ref:`saved searches <saved-searches>`, browser session records,
+  API tokens, two-factor devices and recovery codes, social-auth associations,
+  group memberships, invitations addressed to the account, notification
+  subscriptions, watched projects, and user translation memory.
 - Historical project records can remain associated with an anonymized deleted
   account where needed to preserve translation history and auditability.
 
 Data retention and deletion
 ---------------------------
 
+- Weblate removes :ref:`active session <active-sessions>` records, including
+  IP addresses and browser details, on sign-out or revocation. Hourly cleanup
+  removes expired records. To prevent reuse of sessions created before the
+  upgrade, Weblate retains a one-way fingerprint for the longer of the
+  session's remaining lifetime and the configured authenticated session age.
 - Audit-log retention is configured using :setting:`AUDITLOG_EXPIRY`.
 - Site administrators can configure :setting:`INACTIVE_ACCOUNT_EXPIRY` to
   anonymize inactive accounts after queuing advance notices for the account

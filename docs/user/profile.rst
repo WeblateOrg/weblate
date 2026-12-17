@@ -373,8 +373,8 @@ Security
 --------
 
 The :guilabel:`Security` tab manages your password, connected sign-in identities,
-and two-factor authentication. Security keys, authenticator apps, and recovery
-codes each show their current status and management actions.
+active sessions, and two-factor authentication. Security keys, authenticator
+apps, and recovery codes each show their current status and management actions.
 
 .. image:: /screenshots/authentication.webp
 
@@ -386,7 +386,30 @@ codes each show their current status and management actions.
 
 Previously connected services remain listed after an administrator removes their
 authentication backend. You can still use :guilabel:`Disconnect` to remove their
-sign-in identities from your account.
+sign-in identities from your account. Disconnecting an identity signs out all
+other browser sessions, even if you have a password. You stay signed in on the
+current browser and your password stays the same.
+
+.. _active-sessions:
+
+Active sessions
++++++++++++++++
+
+Use :guilabel:`Active sessions` to review where you are signed in. Each entry
+shows the browser and device, IP address, sign-in time, and recent activity.
+Weblate marks the session you are using as :guilabel:`Current session`.
+Activity times can lag by up to five minutes. Closing a browser or losing a
+session from the server cache can leave an entry listed until it expires.
+
+Choose :guilabel:`Sign out` beside a session to end it. If you have lost a
+device or see activity you do not recognize, choose :guilabel:`Sign out all
+other sessions`. Weblate may ask you to confirm your identity. The other
+browsers lose access on their next request. API keys and OAuth tokens remain
+valid.
+
+After an upgrade, older sessions appear when next used and show that time
+as their sign-in time. Signing out all other sessions also ends older sessions
+that have yet to appear in the list.
 
 Licenses
 --------

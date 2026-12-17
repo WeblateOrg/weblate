@@ -913,6 +913,16 @@ options:
 
          SESSION_ENGINE = "django.contrib.sessions.backends.cache"
 
+    Weblate tracks :ref:`active-sessions` separately in its database with
+    any Django session engine. The registry stores a random identifier for
+    each authenticated session. It does not store Django session keys.
+    Apply migrations and restart all application workers together so every
+    request checks the registry.
+
+    With signed-cookie sessions, different versions of a cookie issued
+    before the upgrade can appear as separate sessions. Use
+    :guilabel:`Sign out all other sessions` to revoke all older versions.
+
     .. seealso::
 
        * :ref:`django:configuring-sessions`
