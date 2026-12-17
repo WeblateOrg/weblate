@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.deletion import ProtectedError
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.decorators import method_decorator
@@ -16,7 +17,7 @@ from django.utils.translation import gettext
 from django.views.generic import CreateView, UpdateView
 
 from weblate.lang.forms import LanguageForm, PluralForm
-from weblate.lang.models import Language, Plural
+from weblate.lang.models import LANGUAGE_IN_USE_MESSAGE, Language, Plural
 from weblate.trans.forms import SearchForm, WorkflowSettingForm
 from weblate.trans.models import Change, WorkflowSetting
 from weblate.trans.models.project import prefetch_project_flags
@@ -82,6 +83,8 @@ def show_language(request: AuthenticatedHttpRequest, lang):
                     obj.delete()
             except ValidationError as error:
                 messages.error(request, " ".join(error.messages))
+            except ProtectedError:
+                messages.error(request, str(LANGUAGE_IN_USE_MESSAGE))
             else:
                 messages.success(request, gettext("Language %s removed.") % obj)
                 return redirect("languages")
