@@ -2965,15 +2965,15 @@ class RecoveryCodesView(TemplateView):
     template_name = "accounts/recovery-codes.html"
 
     def post(self, request, *args, **kwargs):
-        if not has_recent_second_factor(request):
+        if not has_recent_sensitive_verification(request):
             return stage_sensitive_submission(
                 request, "generate-recovery-codes", request.path
             )
         return generate_recovery_codes(request, Submission(request.POST, request.GET))
 
     def get(self, request, *args, **kwargs):
-        if not has_recent_second_factor(request):
-            return second_factor_verification_redirect(request, request.path)
+        if not has_recent_sensitive_verification(request):
+            return sensitive_verification_redirect(request, request.path)
         user = request.user
         AuditLog.objects.create(user, request, "recovery-show")
         return super().get(request, *args, **kwargs)
@@ -3180,12 +3180,19 @@ def check_webauthn_registration(request):
 
 
 class WeblateBeginCredentialRegistrationView(BeginCredentialRegistrationView):
+    def user_is_mfa_enrolled(self, user):
+        # Recovery codes alone are not a configured second factor in Weblate.
+        return user.profile.has_2fa
+
     def initial(self, request, *args, **kwargs):
         check_webauthn_registration(request)
         return super().initial(request, *args, **kwargs)
 
 
 class WeblateCompleteCredentialRegistrationView(CompleteCredentialRegistrationView):
+    def user_is_mfa_enrolled(self, user):
+        return user.profile.has_2fa
+
     def initial(self, request, *args, **kwargs):
         check_webauthn_registration(request)
         return super().initial(request, *args, **kwargs)

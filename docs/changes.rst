@@ -39,6 +39,7 @@ Weblate 2027.1.0
 * Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
 * Prevent moving restricted components into projects with public-only billing plans.
 * Hide inaccessible project and component names from personal data exports.
+* Require recent identity verification to view or generate recovery codes.
 
 .. rubric:: Bug fixes
 
