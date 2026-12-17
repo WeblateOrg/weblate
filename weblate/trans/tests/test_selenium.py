@@ -8001,6 +8001,40 @@ class SeleniumTests(
                 self.assert_text_contains("h4.card-title", "Weblate support status")
                 self.screenshot("support-discovery.png")
 
+    def test_management_navigation(self) -> None:
+        self.open_manage()
+        menu = self.driver.find_element(By.ID, "management-menu")
+        users = menu.find_element(
+            By.CSS_SELECTOR, '[aria-controls="manage-users-links"]'
+        )
+        users.send_keys(Keys.ENTER)
+        wait = WebDriverWait(self.driver, 10)
+        reports = wait.until(
+            lambda _: menu.find_element(By.LINK_TEXT, "Validation reports")
+        )
+        with self.wait_for_page_load():
+            reports.send_keys(Keys.ENTER)
+        self.submit_sensitive_password()
+        current = self.driver.find_element(
+            By.CSS_SELECTOR, '#management-menu [aria-current="page"]'
+        )
+        self.assertEqual(current.text, "Validation reports")
+        self.driver.set_window_size(390, 844)
+        toggle = self.driver.find_element(
+            By.CSS_SELECTOR, '[aria-controls="management-menu"]'
+        )
+        toggle.send_keys(Keys.ENTER)
+        wait.until(
+            lambda driver: (
+                driver.switch_to.active_element.get_attribute("id") == "management-menu"
+            )
+        )
+        self.assertTrue(current.is_displayed())
+        self.screenshot_viewport("management-menu.png", 390, 844)
+        self.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+        wait.until(lambda driver: driver.switch_to.active_element == toggle)
+        self.assertFalse(current.is_displayed())
+
     def test_manage(self) -> None:
         with (
             patch("weblate.wladmin.views.GIT_LINK", None),
