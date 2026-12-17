@@ -267,8 +267,6 @@ class KeycloakIdentifierTest(TestCase):
         self.sync("association", linking=True)
         self.sync("reset", action="reset")
         self.sync("remove", action="remove")
-        with self.settings(AUTH_RESTRICT_ADMINS={"keycloak-user": ()}):
-            self.sync("unrestricted")
         self.user.is_bot = True
         self.user.save(update_fields={"is_bot"})
         self.sync("bot")

@@ -1057,7 +1057,7 @@ def sync_username(
     username = slugify_username(
         strategy.storage.user.clean_username(value[:USERNAME_LENGTH])
     )
-    if username == user.username or username in settings.AUTH_RESTRICT_ADMINS:
+    if username == user.username:
         return
     try:
         validate_username(username)
@@ -1070,7 +1070,6 @@ def sync_username(
         user.username = old
         if (
             old == username
-            or old in settings.AUTH_RESTRICT_ADMINS
             or not current.is_active
             or current.is_bot
             or current.is_anonymous

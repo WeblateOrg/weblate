@@ -34,9 +34,16 @@ Weblate 2027.1.0
 
 .. rubric:: Compatibility
 
+* Removed the undocumented ``AUTH_RESTRICT_ADMINS`` setting for the :ref:`Django admin interface <admin-interface>`.
 * Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading. The limit applies to each saved list separately, so combined inherited flags can exceed it.
 
 .. rubric:: Upgrading
+
+Weblate now ignores ``AUTH_RESTRICT_ADMINS``. Before upgrading, review the
+listed accounts and remove the setting. All superusers will have full Django
+admin model permissions. For users who only need selected administrative
+permissions, revoke superuser status and grant the appropriate
+:ref:`roles through teams <access-control>`.
 
 With a single social authentication provider, the next sign-in can overwrite
 a locally chosen username. Set :setting:`SOCIAL_AUTH_SYNC_USERNAME` to
