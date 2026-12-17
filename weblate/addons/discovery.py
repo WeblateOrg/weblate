@@ -60,6 +60,10 @@ class DiscoveryAddon(BaseAddon):
             return AddonEventOutcome.error(result=DISCOVERY_LIMIT_ERROR)
         if discovery.template_error:
             return AddonEventOutcome.error(result=DISCOVERY_TEMPLATE_ERROR)
+        if discovery.scan_error:
+            return AddonEventOutcome.error(
+                result="Component file format discovery failed."
+            )
         return None
 
     def get_settings_form(self, user: User | None, **kwargs) -> BaseAddonForm | None:
@@ -70,13 +74,6 @@ class DiscoveryAddon(BaseAddon):
         return super().get_settings_form(user, **kwargs)
 
     def get_discovery(self, component: Component) -> ComponentDiscovery:
-        # Handle old settings which did not have this set
-        if "new_base_template" not in self.instance.configuration:
-            self.instance.configuration["new_base_template"] = ""
-        if "intermediate_template" not in self.instance.configuration:
-            self.instance.configuration["intermediate_template"] = ""
-        if "filemask_template" not in self.instance.configuration:
-            self.instance.configuration["filemask_template"] = ""
         return ComponentDiscovery(
             component,
             user=self.user,

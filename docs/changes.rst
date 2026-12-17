@@ -6,6 +6,7 @@ Weblate 2027.1.0
 .. rubric:: New features
 
 * Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
+* Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
 
 * Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
 * Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
@@ -34,6 +35,7 @@ Weblate 2027.1.0
 .. rubric:: Compatibility
 
 * Removed the undocumented ``AUTH_RESTRICT_ADMINS`` setting for the :ref:`Django admin interface <admin-interface>`.
+* Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading. The limit applies to each saved list separately, so combined inherited flags can exceed it.
 
 .. rubric:: Upgrading
 

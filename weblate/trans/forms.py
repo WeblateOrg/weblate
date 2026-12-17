@@ -4607,7 +4607,7 @@ class NewUnitBaseForm(forms.Form):
             "context": context,
             "source": self.cleaned_data["source"],
             "target": self.cleaned_data.get("target"),
-            "extra_flags": flags.format(),
+            "extra_flags": flags.format_for_storage(),
             "explanation": self.cleaned_data.get("explanation", ""),
             "auto_context": self.cleaned_data.get("auto_context", False),
         }

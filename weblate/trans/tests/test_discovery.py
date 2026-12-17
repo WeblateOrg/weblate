@@ -236,6 +236,71 @@ class ComponentDiscoveryTest(RepoTestCase):
         self.assertIn("path filter", discovery.errors[0][1])
         cleanup.assert_not_called()
 
+    def test_format_failure_prevents_changes(self) -> None:
+        discovery = ComponentDiscovery(
+            self.component,
+            file_format="po",
+            discovery_method="format",
+            user=get_test_actor(self),
+            name_template="{{ component }}",
+        )
+        with (
+            patch("weblate.trans.discovery.discover", side_effect=OSError),
+            patch("weblate.trans.discovery.report_error"),
+            patch.object(discovery, "cleanup") as cleanup,
+        ):
+            self.assertEqual(discovery.perform(remove=True), ([], [], [], []))
+        self.assertTrue(discovery.scan_error)
+        cleanup.assert_not_called()
+
+    def test_format_scan_incomplete(self) -> None:
+        for reason in ("truncated", "sniff_limit_reasons"):
+            scan = MagicMock(truncated=False, sniff_limit_reasons=())
+            setattr(scan, reason, True)
+            discovery = ComponentDiscovery(
+                self.component,
+                discovery_method="format",
+                file_format="po",
+                user=get_test_actor(self),
+                name_template="{{ component }}",
+            )
+            with (
+                self.subTest(reason=reason),
+                patch("weblate.trans.discovery.discover", return_value=scan),
+                patch.object(discovery, "cleanup") as cleanup,
+            ):
+                self.assertEqual(discovery.perform(remove=True), ([], [], [], []))
+                self.assertTrue(discovery.limit_exceeded)
+                cleanup.assert_not_called()
+
+    def test_format_discovery_preserves_language_filter(self) -> None:
+        scan = DiscoveryResults(
+            [
+                DiscoveryResult(
+                    {
+                        "file_format": "po",
+                        "filemask": "second-po/*.po",
+                        "language_regex": "^cs$",
+                    }
+                )
+            ]
+        )
+        discovery = ComponentDiscovery(
+            self.component,
+            discovery_method="format",
+            file_format="po",
+            user=get_test_actor(self),
+            name_template="{{ directory }}",
+        )
+        with patch("weblate.trans.discovery.discover", return_value=scan):
+            self.assertEqual(
+                discovery.matched_components["second-po/*.po"]["languages"], {"cs"}
+            )
+            discovery.perform()
+        child = self.component.linked_children.get(filemask="second-po/*.po")
+        self.assertEqual(child.language_regex, "^cs$")
+        self.assertEqual(child.name, "second-po")
+
     def test_match_timeout(self) -> None:
         with patch(
             "weblate.trans.discovery.regex_match",
@@ -1220,14 +1285,43 @@ class DetectedDiscoveryPresetTest(SimpleTestCase):
                     None,
                     MagicMock(documentation_build=True),
                     data={
-                        "match": r"(?P<component>[^/]+)/(?P<language>[^/]+)\.po",
-                        "language_regex": ".*",
+                        "discovery_method": "format",
                         "file_format": "po",
-                        "name_template": "{{ component }}",
+                        "name_template": "{{ path }}",
                         "exclude": exclude,
                     },
                 )
                 self.assertIn(error, form.errors["exclude"][0])
+
+    def test_format_filters_and_template_variables(self) -> None:
+        results = DiscoveryResults(
+            [
+                self.make_discovery_result(
+                    file_format="po", filemask="app/*.po", new_base="app/source.pot"
+                ),
+                self.make_discovery_result(file_format="po", filemask="test/*.po"),
+                self.make_discovery_result(file_format="po", filemask="app/other/*.po"),
+                self.make_discovery_result(file_format="json", filemask="app/*.json"),
+            ]
+        )
+        with (
+            tempfile.TemporaryDirectory() as tempdir,
+            patch("weblate.trans.discovery.discover", return_value=results),
+        ):
+            discovery = ComponentDiscovery(
+                self.make_mock_component(),
+                path=tempdir,
+                discovery_method="format",
+                file_format="po",
+                include="app/.*",
+                exclude=r"app/other/\*\.po",
+                name_template="{{ directory }} {{ filename }} {{ stem }} {{ path }}",
+            )
+            self.assertEqual(set(discovery.matched_components), {"app/*.po"})
+            self.assertEqual(
+                discovery.matched_components["app/*.po"]["name"],
+                "app source.pot source app/source.pot",
+            )
 
     def test_source_preset_matches_nested_and_future_modules(self) -> None:
         results = [
