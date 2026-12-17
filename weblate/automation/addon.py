@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy
 
-from weblate.addons.base import BaseAddon
+from weblate.addons.base import BaseAddon, is_private_repository_conflict_change
 from weblate.addons.events import (
     AddonActivityLogReason,
     AddonActivityLogStatus,
@@ -74,7 +74,11 @@ class AutomationAddon(BaseAddon):
         """Keep saving an automation free of workflow side effects."""
 
     def check_change_action(self, change: Change) -> bool:
-        if change.component_id is None or change.details.get("automation_origin"):
+        if (
+            change.component_id is None
+            or change.details.get("automation_origin")
+            or is_private_repository_conflict_change(change)
+        ):
             return False
         return any(
             trigger["trigger"] == "change"
@@ -207,8 +211,12 @@ class AutomationAddon(BaseAddon):
             )
         change = None
         if change_id is not None:
-            change = Change.objects.filter(pk=change_id, component=component).first()
-            if change is None:
+            change = (
+                Change.objects.filter(pk=change_id, component=component)
+                .select_related("alert")
+                .first()
+            )
+            if change is None or is_private_repository_conflict_change(change):
                 raise ValidationError(
                     {"change": gettext("The change does not belong to this component.")}
                 )

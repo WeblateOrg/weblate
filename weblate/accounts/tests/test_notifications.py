@@ -62,6 +62,7 @@ from weblate.lang.models import Language
 from weblate.screenshots.models import Screenshot
 from weblate.screenshots.tasks import check_unused_screenshots
 from weblate.trans.actions import ActionEvents
+from weblate.trans.alerts.base import AlertSeverity
 from weblate.trans.models import (
     Announcement,
     Category,
@@ -72,6 +73,7 @@ from weblate.trans.models import (
     Suggestion,
     Translation,
 )
+from weblate.trans.models.alert import Alert, filter_visible_alerts
 from weblate.trans.tests.test_views import (
     FixtureComponentTestCase,
     RegistrationTestMixin,
@@ -1233,6 +1235,61 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         notification.notify_immediate(change)
 
         self.assertEqual(notification.outgoing, [])
+
+    def test_hidden_repository_conflict_is_not_notified(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.user.subscription_set.filter(
+            notification=NewAlertNotificaton.get_name()
+        ).delete()
+        subscription = self.user.subscription_set.create(
+            scope=NotificationScope.SCOPE_PROJECT,
+            project=self.project,
+            notification=NewAlertNotificaton.get_name(),
+            frequency=NotificationFrequency.FREQ_INSTANT,
+        )
+        hidden = self.create_po(
+            project=self.create_project(
+                name="Hidden conflict",
+                slug="hidden-conflict",
+                access_control=Project.ACCESS_PRIVATE,
+            ),
+            name="Hidden peer",
+        )
+        alert = Alert.objects.create(
+            component=self.component,
+            name="ConflictingRepositorySetup",
+            details={"component_ids": [hidden.pk]},
+            severity=AlertSeverity.ERROR,
+        )
+        change = self.component.change_set.get(action=ActionEvents.ALERT, alert=alert)
+        notification = NewAlertNotificaton([])
+
+        notification.notify_immediate(change)
+        self.assertEqual(notification.outgoing, [])
+        self.assertNotIn(
+            subscription,
+            list(
+                notification.get_subscriptions(
+                    change, self.project, self.component, None, None
+                )
+            ),
+        )
+
+        alert.details = {"component_ids": [self.component.pk]}
+        alert.save(update_fields=["details"])
+        change.alert = alert
+        notification = NewAlertNotificaton([])
+        self.assertTrue(filter_visible_alerts([alert], self.user))
+        self.assertTrue(alert.obj.can_user_act(self.user, self.component))
+        self.assertIn(
+            subscription,
+            list(
+                notification.get_subscriptions(
+                    change, self.project, self.component, None, None
+                )
+            ),
+        )
+        self.assertFalse(notification.should_skip(self.user, change))
 
     def test_digest_skips_alert_without_component(self) -> None:
         valid = self.create_alert_change(NotificationFrequency.FREQ_DAILY)

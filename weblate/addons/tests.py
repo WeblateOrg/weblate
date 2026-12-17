@@ -14323,6 +14323,45 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
     }
 
     @http_mock.activate
+    def test_repository_conflict_alert_is_not_sent(self) -> None:
+        changes = [
+            Change.objects.create(
+                action=action,
+                component=self.component,
+                project=self.project,
+                user=self.user,
+                details={"alert": "ConflictingRepositorySetup"},
+            )
+            for action in (
+                ActionEvents.ALERT,
+                ActionEvents.ALERT_REOPENED,
+                ActionEvents.ALERT_DISMISSED,
+            )
+        ]
+        unrelated = Change.objects.create(
+            action=ActionEvents.ALERT,
+            component=self.component,
+            project=self.project,
+            user=self.user,
+            details={"alert": "PushFailure"},
+        )
+        WebhookAddon.create(
+            acting_user=self.user,
+            configuration={
+                "webhook_url": self.WEBHOOK_URL,
+                "events": [],
+                "event_filter": CHANGE_EVENT_FILTER_ALL,
+            },
+            component=self.component,
+        )
+        http_mock.register("POST", self.WEBHOOK_URL, status_code=200)
+        addon_change.run([change.pk for change in changes])
+        self.assertEqual(len(http_mock.calls), 0)
+
+        addon_change.run([unrelated.pk])
+        self.assertEqual(len(http_mock.calls), 1)
+
+    @http_mock.activate
     def test_response_activity_log(self) -> None:
         for addon_class in (WebhookAddon, SlackWebhookAddon):
             for oversized in (False, True):

@@ -361,7 +361,11 @@ def dismiss_alert(request: AuthenticatedHttpRequest, path):
     obj = parse_path(request, path, (Component,))
 
     try:
-        alert = obj.alert_set.select_for_update().get(name=request.POST["dismiss"])
+        alert = (
+            obj.alert_set.filter_visible_conflicts(request.user)
+            .select_for_update(of=("self",))
+            .get(name=request.POST["dismiss"])
+        )
     except ObjectDoesNotExist:
         pass
     else:

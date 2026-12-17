@@ -75,7 +75,7 @@ from weblate.machinery.openai import OpenAITranslation
 from weblate.trans.actions import ActionEvents, get_change_action_identifier
 from weblate.trans.automation import UnitSelection
 from weblate.trans.autotranslate import AutoTranslate, BatchAutoTranslate
-from weblate.trans.models import Change, Unit, WorkflowSetting
+from weblate.trans.models import Alert, Change, Unit, WorkflowSetting
 from weblate.trans.templatetags.translations import format_last_changes_content
 from weblate.trans.tests.test_views import (
     ComponentTestCase,
@@ -2009,6 +2009,92 @@ class AutomationTest(ReusableComponentTestCase):
             automation_origin.reset(token)
         changes[0].refresh_from_db()
         self.assertFalse(addon.check_change_action(changes[0]))
+
+    def test_conflict_alert_change_does_not_trigger_automation(self) -> None:
+        actions = (
+            ActionEvents.ALERT,
+            ActionEvents.ALERT_REOPENED,
+            ActionEvents.ALERT_DISMISSED,
+        )
+        addon = self.install(
+            WORKFLOW
+            | {
+                "triggers": [
+                    {
+                        "trigger": "change",
+                        "events": [action.name.lower() for action in actions],
+                    }
+                ]
+            }
+        )
+        conflict_alert = Alert.objects.bulk_create(
+            [Alert(component=self.component, name="ConflictingRepositorySetup")]
+        )[0]
+        for action in actions:
+            with self.subTest(action=action):
+                change = Change(
+                    action=action,
+                    component=self.component,
+                    project=self.project,
+                    details={"alert": "ConflictingRepositorySetup"},
+                )
+                self.assertFalse(addon.check_change_action(change))
+                change.details = {}
+                change.alert = conflict_alert
+                self.assertFalse(addon.check_change_action(change))
+                change.alert = None
+                change.details = {"alert": "PushFailure"}
+                self.assertTrue(addon.check_change_action(change))
+
+    @patch("weblate.automation.tasks.automation_run.delay_on_commit")
+    def test_conflict_alert_cannot_be_used_for_manual_run_or_preview(
+        self, task: Mock
+    ) -> None:
+        workflow = WORKFLOW | {"triggers": [{"trigger": "change", "events": ["alert"]}]}
+        addon = self.install(workflow)
+        alert = Alert.objects.bulk_create(
+            [Alert(component=self.component, name="ConflictingRepositorySetup")]
+        )[0]
+        hidden_changes = [
+            Change.objects.create(
+                action=ActionEvents.ALERT,
+                component=self.component,
+                project=self.project,
+                user=self.user,
+                details={"alert": "ConflictingRepositorySetup"},
+            ),
+            Change.objects.create(
+                action=ActionEvents.ALERT,
+                component=self.component,
+                project=self.project,
+                user=self.user,
+                alert=alert,
+                details={},
+            ),
+        ]
+        for change_id in (999999, *(change.pk for change in hidden_changes)):
+            with self.subTest(change_id=change_id):
+                with self.assertRaisesMessage(
+                    ValidationError, "The change does not belong to this component."
+                ):
+                    addon.preview(workflow, self.component.pk, change_id, self.user)
+                with self.assertRaisesMessage(
+                    ValidationError, "The change does not belong to this component."
+                ):
+                    addon.schedule_run(self.component.pk, change_id, self.user)
+        task.assert_not_called()
+
+        ordinary = Change.objects.create(
+            action=ActionEvents.ALERT,
+            component=self.component,
+            project=self.project,
+            user=self.user,
+            details={"alert": "PushFailure"},
+        )
+        preview = addon.preview(workflow, self.component.pk, ordinary.pk, self.user)
+        self.assertEqual(preview["context"]["change"]["id"], ordinary.pk)
+        addon.schedule_run(self.component.pk, ordinary.pk, self.user)
+        task.assert_called_once()
 
     @patch("weblate.automation.tasks.automation_run.delay_on_commit")
     def test_inherited_manual_runs(self, task: Mock) -> None:
