@@ -27,6 +27,8 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Require recent identity verification to view or generate recovery codes, and invalidate existing codes when enrolling the first second factor.
+
 .. rubric:: Bug fixes
 
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.

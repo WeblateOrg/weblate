@@ -19,7 +19,7 @@ from django.contrib.auth.backends import BaseBackend
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail
-from django.http import HttpRequest, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponseRedirect, JsonResponse
 from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils.timezone import now
@@ -30,6 +30,7 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from django_otp_webauthn.exceptions import OTPWebAuthnApiError
 from django_otp_webauthn.helpers import WebAuthnHelper
 from django_otp_webauthn.models import WebAuthnCredential
+from django_otp_webauthn.views import CompleteCredentialRegistrationView
 from rest_framework.authtoken.models import Token
 from social_core.exceptions import AuthSessionError
 
@@ -56,6 +57,7 @@ from weblate.accounts.utils import (
     has_recent_second_factor,
     has_recent_sensitive_verification,
 )
+from weblate.accounts.views import WeblateCompleteCredentialRegistrationView
 from weblate.auth.models import Group, User
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.utils.ratelimit import reset_rate_limit
@@ -669,6 +671,8 @@ class TwoFactorTestCase(FixtureTestCase):
         self.assertIn(reverse("login"), response["Location"])
 
     def test_first_webauthn_registration_allows_naming(self) -> None:
+        recovery = StaticDevice.objects.create(user=self.user, name="Backup Code")
+        StaticToken.objects.create(device=recovery, token="pre-code")
         self.project.add_user(self.user, "Administration")
         self.project.enforced_2fa = True
         self.project.save(update_fields=["enforced_2fa"])
@@ -701,6 +705,7 @@ class TwoFactorTestCase(FixtureTestCase):
             )
 
         self.assertEqual(complete_response.status_code, 200)
+        self.assertFalse(StaticToken.objects.filter(device__user=self.user).exists())
         credential = WebAuthnCredential.objects.get(pk=complete_response.json()["id"])
         session = self.client.session
         self.assertNotIn(SESSION_SECOND_FACTOR_TIMESTAMP, session)
@@ -743,6 +748,36 @@ class TwoFactorTestCase(FixtureTestCase):
             reverse("2fa-login", kwargs={"backend": "webauthn"}),
             self.client.post(detail_url, {"name": "Again"})["Location"],
         )
+
+    def test_first_webauthn_enrollment_rolls_back_if_code_cleanup_fails(self) -> None:
+        recovery = StaticDevice.objects.create(user=self.user, name="Backup Code")
+        StaticToken.objects.create(device=recovery, token="pre-code")
+        existing_credentials = WebAuthnCredential.objects.filter(user=self.user).count()
+        view = WeblateCompleteCredentialRegistrationView()
+        view.request = SimpleNamespace(user=self.user, session=self.client.session)
+
+        def register_credential(*_args, **_kwargs) -> JsonResponse:
+            credential = WebAuthnCredential.objects.create(user=self.user)
+            return JsonResponse({"id": credential.pk})
+
+        with (
+            mock.patch.object(
+                CompleteCredentialRegistrationView,
+                "post",
+                side_effect=register_credential,
+            ),
+            mock.patch.object(
+                StaticToken.objects, "filter", side_effect=RuntimeError("cleanup")
+            ),
+            self.assertRaisesRegex(RuntimeError, "cleanup"),
+        ):
+            view.post()
+
+        self.assertEqual(
+            WebAuthnCredential.objects.filter(user=self.user).count(),
+            existing_credentials,
+        )
+        self.assertTrue(StaticToken.objects.filter(device=recovery).exists())
 
     def test_first_factor_requires_existing_password(self) -> None:
         totp_url = reverse("totp")
@@ -1144,12 +1179,28 @@ class TwoFactorTestCase(FixtureTestCase):
 
     def test_recovery_codes(self) -> None:
         user = self.user
-        response = self.client.get(reverse("recovery-codes"))
+        url = reverse("recovery-codes")
+        response = self.client.get(url)
+        self.assertRedirects(
+            response,
+            f"{reverse('first-factor-verify')}?target=sensitive&next={url.replace('/', '%2F')}",
+            fetch_redirect_response=False,
+        )
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(StaticDevice.objects.filter(user=user).exists())
+
+        response = self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "next": url, "password": "testpassword"},
+        )
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        response = self.client.get(url)
         self.assertContains(response, "Recovery codes")
         self.assertNotContains(response, "Your old codes will become invalid")
         self.assertFalse(StaticDevice.objects.filter(user=user).exists())
 
-        response = self.client.post(reverse("recovery-codes"), follow=True)
+        response = self.client.post(url, follow=True)
         self.assertContains(response, "Recovery codes")
         self.assertTrue(StaticDevice.objects.filter(user=user).exists())
         self.assertTrue(StaticToken.objects.filter(device__user=user).exists())
@@ -1158,6 +1209,30 @@ class TwoFactorTestCase(FixtureTestCase):
 
         self.assertContains(response, code)
         self.assertContains(response, "Your old codes will become invalid")
+
+    def test_first_totp_enrollment_invalidates_old_recovery_codes(self) -> None:
+        recovery = StaticDevice.objects.create(user=self.user, name="Backup Code")
+        StaticToken.objects.create(device=recovery, token="pre-code")
+        self.confirm_first_factor()
+        response = self.client.get(reverse("totp"))
+        device = response.context["form"].device
+        response = self.client.post(
+            reverse("totp"),
+            {"enrollment": device.pk, "name": "First app", "token": "invalid"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(StaticToken.objects.filter(device__user=self.user).exists())
+
+        self.add_totp()
+        self.assertFalse(StaticToken.objects.filter(device__user=self.user).exists())
+
+    def test_additional_totp_preserves_recovery_codes(self) -> None:
+        self.create_totp_device()
+        recovery = StaticDevice.objects.create(user=self.user, name="Backup Code")
+        StaticToken.objects.create(device=recovery, token="existing-code")
+
+        self.add_totp(expected=2)
+        self.assertTrue(StaticToken.objects.filter(token="existing-code").exists())
 
     def create_webauthn_audit(self):
         return AuditLog.objects.create(
