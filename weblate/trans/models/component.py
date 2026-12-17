@@ -1266,7 +1266,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         blank=True,
         null=True,
         related_name="component_secondary_languages",
-        on_delete=models.deletion.CASCADE,
+        on_delete=models.deletion.SET_NULL,
     )
     inherit_secondary_language = models.BooleanField(
         verbose_name=gettext_lazy("Inherit secondary language"),

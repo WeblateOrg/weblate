@@ -500,6 +500,26 @@ def prevent_component_list_team_scope_escalation(
 
 
 @receiver(pre_delete, sender=Language)
+def prevent_language_component_scope_escalation(
+    sender: type[Language],
+    instance: Language,
+    using: str,
+    origin: Language | models.QuerySet[Language] | None = None,
+    **kwargs: object,
+) -> None:
+    """Check components lost when their source language is deleted."""
+    if origin is not None and not _first_deleted_instance(instance, origin):
+        return
+    language_ids = {instance.pk} if origin is None else _deletion_origin_ids(origin)
+    component_ids = set(
+        Component.objects.using(using)
+        .filter(source_language_id__in=language_ids)
+        .values_list("pk", flat=True)
+    )
+    validate_component_deletion(_linked_deletion_ids(component_ids, using), using=using)
+
+
+@receiver(pre_delete, sender=Language)
 def prevent_language_limit_scope_escalation(
     sender: type[Language],
     instance: Language,

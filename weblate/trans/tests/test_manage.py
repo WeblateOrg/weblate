@@ -59,6 +59,7 @@ from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.vcs.base import RepositoryLock
 from weblate.vcs.models import GitWorktreeUpdate
 from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
+from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -269,6 +270,88 @@ class ProjectSaveTransactionTest(TransactionTestCase):
 
 
 class RemovalTest(ViewTestCase):
+    def test_removing_secondary_language_preserves_scoped_objects(self) -> None:
+        language = Language.objects.create(
+            code="xx-secondary-test", name="Secondary test language"
+        )
+        workspace = Workspace.objects.create(name="Secondary test workspace")
+        self.project.workspace = workspace
+        self.project.secondary_language = language
+        self.project.save(update_fields=["workspace", "secondary_language"])
+        category = Category.objects.create(
+            name="Secondary category",
+            slug="secondary-category",
+            project=self.project,
+            secondary_language=language,
+        )
+        self.component.category = category
+        self.component.secondary_language = language
+        self.component.save(update_fields=["category", "secondary_language"])
+        workspace.secondary_language = language
+        workspace.save(update_fields=["secondary_language"])
+        team = Group.objects.create(name="Language cascade team")
+        team.components.add(self.component)
+
+        language.delete()
+
+        self.component.refresh_from_db()
+        category.refresh_from_db()
+        self.project.refresh_from_db()
+        workspace.refresh_from_db()
+        self.assertIsNone(self.component.secondary_language_id)
+        self.assertIsNone(category.secondary_language_id)
+        self.assertIsNone(self.project.secondary_language_id)
+        self.assertIsNone(workspace.secondary_language_id)
+        self.assertEqual(list(team.components.all()), [self.component])
+
+    def test_source_language_deletion_cannot_expand_team_scope(self) -> None:
+        component = self.create_po_mono(
+            name="Source language scope", project=self.project
+        )
+        team = Group.objects.create(
+            name="Source language team", defining_project=self.project
+        )
+        team.projects.add(self.project)
+        team.components.add(component)
+
+        with (
+            transaction.atomic(),
+            self.assertRaisesMessage(ValidationError, "Remove the component"),
+        ):
+            component.source_language.delete()
+
+        self.assertTrue(Component.objects.filter(pk=component.pk).exists())
+        self.assertTrue(team.components.filter(pk=component.pk).exists())
+
+    def test_bulk_source_language_deletion_checks_all_scoped_components(self) -> None:
+        scoped = self.create_po_mono(name="Bulk source scope", project=self.project)
+        other_language = Language.objects.create(
+            code="xx-bulk-source", name="Bulk source language"
+        )
+        other = self.create_po(
+            name="Other bulk source", slug="other-bulk-source", project=self.project
+        )
+        Component.objects.filter(pk=scoped.pk).update(source_language=other_language)
+        scoped.refresh_from_db()
+        self.assertLess(other.source_language_id, scoped.source_language_id)
+        team = Group.objects.create(
+            name="Bulk source team", defining_project=self.project
+        )
+        team.projects.add(self.project)
+        team.components.add(scoped)
+
+        with (
+            transaction.atomic(),
+            self.assertRaisesMessage(ValidationError, "Remove the component"),
+        ):
+            Language.objects.filter(
+                pk__in=(other.source_language_id, scoped.source_language_id)
+            ).delete()
+
+        self.assertTrue(Component.objects.filter(pk=scoped.pk).exists())
+        self.assertTrue(Component.objects.filter(pk=other.pk).exists())
+        self.assertTrue(team.components.filter(pk=scoped.pk).exists())
+
     def test_admin_component_list_deletion_reports_team_scope_error(self) -> None:
         first = ComponentList.objects.create(name="First list", slug="first")
         second = ComponentList.objects.create(name="Second list", slug="second")
