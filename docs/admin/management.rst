@@ -625,6 +625,12 @@ do not exist. It does not change already existing ones.
     You can also specify the file format to use (see :ref:`formats`), the default
     is auto-detection.
 
+.. weblate-admin-option:: --exclude REGEX
+
+    Exclude translation files whose entire repository-relative path matches
+    the regular expression. Repeat this option to exclude multiple patterns,
+    for example ``--exclude 'tests/.*' --exclude '.*/examples/.*'``.
+
 .. weblate-admin-option:: --language-regex REGEX
 
     You can specify language filtering (see :ref:`component`) with this

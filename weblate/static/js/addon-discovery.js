@@ -3,6 +3,48 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 document.addEventListener("DOMContentLoaded", () => {
+  const method = document.querySelector("#id_discovery_method");
+  const exclusions = document.querySelector("#id_exclude");
+  const form = method?.form;
+  if (!form || !exclusions) {
+    return;
+  }
+  const regexFields = [
+    "match",
+    "base_file_template",
+    "new_base_template",
+    "intermediate_template",
+    "filemask_template",
+    "language_regex",
+  ];
+  function updateMethod() {
+    for (const name of [...regexFields, "include"]) {
+      const input = form.elements.namedItem(name);
+      const hidden = (method.value === "format") !== (name === "include");
+      input.disabled = hidden;
+      input.closest("#div_id_" + name).hidden = hidden;
+    }
+  }
+  method.addEventListener("change", updateMethod);
+  updateMethod();
+
+  function addExclusions(value) {
+    const lines = [...exclusions.value.split("\n"), ...value.split("\n")];
+    exclusions.value = [...new Set(lines.filter(Boolean))].join("\n");
+    exclusions.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  form.querySelectorAll("[data-exclude-path]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const path = button.dataset.excludePath;
+      addExclusions(path.replace(/[.*+?^$()|[\]\\]/g, "\\$&"));
+      const confirm = form.elements.namedItem("confirm");
+      if (confirm) {
+        confirm.checked = false;
+      }
+      form.requestSubmit();
+    });
+  });
+
   const presetButtons = document.querySelectorAll(
     "[data-addon-discovery-preset]",
   );
@@ -21,14 +63,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const presetMap = new Map(presets.map((preset) => [preset.id, preset]));
   const fieldNames = [
-    "match",
+    ...regexFields,
+    "discovery_method",
+    "include",
     "file_format",
     "name_template",
-    "base_file_template",
-    "new_base_template",
-    "intermediate_template",
-    "filemask_template",
-    "language_regex",
   ];
   function flashChangedField(input) {
     input.classList.remove("flags-updated");
@@ -47,15 +86,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function applyPreset(preset) {
+    const values = { discovery_method: "regex", include: "", ...preset.values };
     fieldNames.forEach((name) => {
       const input = document.querySelector(`#id_${name}`);
-      if (!input || !(name in preset.values)) {
+      if (!input || !(name in values)) {
         return;
       }
-      if (input.value === preset.values[name]) {
+      if (input.value === values[name]) {
         return;
       }
-      input.value = preset.values[name];
+      input.value = values[name];
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
       flashChangedField(input);

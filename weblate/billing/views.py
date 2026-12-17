@@ -156,7 +156,9 @@ def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponseBase:
     )
 
 
+@transaction.atomic
 def handle_termination(request: AuthenticatedHttpRequest, billing: Billing) -> None:
+    billing = Billing.objects.select_for_update().get(pk=billing.pk)
     if not billing.can_terminate:
         messages.error(
             request,
@@ -166,7 +168,7 @@ def handle_termination(request: AuthenticatedHttpRequest, billing: Billing) -> N
     billing.state = Billing.STATE_TERMINATED
     billing.expiry = None
     billing.removal = None
-    billing.save()
+    billing.save(termination_user=request.user)
     billing.billinglog_set.create(event=BillingEvent.TERMINATED, user=request.user)
 
 

@@ -83,6 +83,7 @@ from weblate.trans.tests.test_views import RegistrationTestMixin
 from weblate.trans.tests.utils import (
     enable_login_required_settings,
     get_test_file,
+    social_core_modify_settings,
     social_core_override_settings,
 )
 from weblate.utils.ratelimit import reset_rate_limit
@@ -699,6 +700,30 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
         self.assertRedirects(response, reverse("email-sent"))
         return self.assert_registration_mailbox(
             "[Weblate] Verify your e-mail address on Weblate"
+        )
+
+    def test_disabled_email_auth_rejects_address_addition(self) -> None:
+        url = self.start_addition()
+        with social_core_modify_settings(
+            AUTHENTICATION_BACKENDS={"remove": "social_core.backends.email.EmailAuth"}
+        ):
+            # Keep the session authenticated after disabling the original backend.
+            self.client.force_login(self.user)
+            self.client.post(
+                reverse("first-factor-verify"),
+                {"target": "sensitive", "password": "secret"},
+            )
+            self.assertRedirects(
+                self.client.get(url), reverse("login"), fetch_redirect_response=False
+            )
+            response = self.client.post(
+                reverse("email_login"), {"email": "another@example.net"}
+            )
+            self.assertEqual(response.status_code, 404)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotIn("remove_confirm", self.client.session)
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
         )
 
     def assert_addition_rejected(self, url: str) -> None:

@@ -3623,7 +3623,7 @@ class SeleniumTests(
 
     def test_table_sorting(self) -> None:
         """Clicking sortable table headers reorders the rows client-side."""
-        # Load a page so that loader-bootstrap.js is loaded
+        # Load a page so that table-sorting.js is loaded
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{reverse('languages')}")
 

@@ -34,7 +34,7 @@
     {% show_message "warning" msg %}
 
     {% if has_billing %}
-      {% include "snippets/billing-failure.html" %}
+      {% include "snippets/billing-failure.html" with project_creation=True %}
     {% endif %}
 
   {% else %}

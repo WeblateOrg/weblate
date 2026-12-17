@@ -66,7 +66,8 @@ from weblate.auth.models import (
     User,
     get_anonymous,
 )
-from weblate.trans.defines import FULLNAME_LENGTH
+from weblate.auth.utils import get_auth_keys
+from weblate.trans.defines import FULLNAME_LENGTH, USERNAME_LENGTH
 from weblate.utils import messages
 from weblate.utils.email import email_key
 from weblate.utils.ratelimit import reset_rate_limit
@@ -75,6 +76,7 @@ from weblate.utils.validators import (
     USERNAME_MATCHER,
     EmailValidator,
     clean_fullname,
+    validate_username,
 )
 
 if TYPE_CHECKING:
@@ -1014,6 +1016,78 @@ def notify_connect(
     session = strategy.request.session
     if PARTIAL_TOKEN_SESSION_NAME in session:
         strategy.clean_partial_pipeline(session[PARTIAL_TOKEN_SESSION_NAME])
+
+
+def should_sync_username(backend: BaseAuth) -> bool:
+    if backend.name == "email":
+        return False
+    enabled = backend.setting("SYNC_USERNAME")
+    if enabled is not None:
+        return enabled is True
+    if get_auth_keys() - {"email"} != {backend.name}:
+        return False
+    return backend.name != "saml" or len(backend.setting("ENABLED_IDPS", {})) == 1
+
+
+def sync_username(
+    strategy: WeblateStrategy,
+    backend: BaseAuth,
+    details: Mapping[str, object],
+    user: User,
+    weblate_action: str,
+    *,
+    is_new: bool,
+    new_association: bool,
+    **kwargs: object,
+) -> None:
+    """Refresh a returning user's username after second-factor verification."""
+    if (
+        is_new
+        or new_association
+        or weblate_action != "activation"
+        or strategy.request is None
+        or strategy.request.user.is_authenticated
+        or not should_sync_username(backend)
+    ):
+        return
+
+    value = details.get("username")
+    if not isinstance(value, str) or not value:
+        return
+    username = slugify_username(
+        strategy.storage.user.clean_username(value[:USERNAME_LENGTH])
+    )
+    if username == user.username:
+        return
+    try:
+        validate_username(username)
+    except ValidationError:
+        return
+
+    with transaction.atomic():
+        current = User.objects.select_for_update().get(pk=user.pk)
+        old = current.username
+        user.username = old
+        if (
+            old == username
+            or not current.is_active
+            or current.is_bot
+            or current.is_anonymous
+        ):
+            return
+        current.username = username
+        try:
+            with transaction.atomic():
+                current.save(update_fields={"username"})
+        except IntegrityError:
+            # The case-insensitive unique constraint also handles concurrent claims.
+            if User.objects.filter(username=username).exclude(pk=user.pk).exists():
+                return
+            raise
+        AuditLog.objects.create(
+            current, strategy.request, "username", old=old, new=username
+        )
+        user.username = username
 
 
 def user_full_name(strategy, details, username, user=None, **kwargs) -> None:

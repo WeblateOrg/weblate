@@ -17,6 +17,7 @@ from django.db import DatabaseError, connections, models, transaction
 from django.db import Error as DjangoDatabaseError
 from django.db.models import (
     Count,
+    Exists,
     F,
     ManyToManyField,
     Max,
@@ -38,6 +39,7 @@ from weblate.auth.results import PermissionResult
 from weblate.auth.scope import get_permission_scope_query
 from weblate.checks.flags import Flags, FlagsValidator
 from weblate.checks.models import CHECKS, Check
+from weblate.checks.parser import FlagLimitError
 from weblate.formats.helpers import CONTROLCHARS, CONTROLCHARS_TRANS
 from weblate.memory.tasks import (
     get_unit_memory_update,
@@ -90,6 +92,7 @@ from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
     STATE_FUZZY,
+    STATE_NEEDS_CHECKING,
     STATE_NEEDS_REWRITING,
     STATE_READONLY,
     STATE_TRANSLATED,
@@ -392,6 +395,13 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
         fill_in_source_translation(self)
         return self
 
+    def with_source_issues(self) -> UnitQuerySet:
+        return self.annotate(
+            _has_source_issue=Exists(
+                Comment.objects.open_source_issues().filter(unit_id=OuterRef("pk"))
+            )
+        )
+
     def prefetch_all_checks(self):
         return self.prefetch_related(
             "source_unit",
@@ -406,7 +416,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
                 queryset=Check.objects.order(),
                 to_attr="all_checks",
             ),
-        )
+        ).with_source_issues()
 
     def count_screenshots(self):
         return self.annotate(Count("screenshots"))
@@ -1314,6 +1324,7 @@ class Unit(models.Model, LoggerMixin):
         """
         # Avoid fetching empty list of checks from the database
         self.__dict__["all_checks"] = []
+        self.__dict__["_has_source_issue"] = False
         # Avoid fetching empty list of variants
         if not hasattr(self, "_prefetched_objects_cache"):
             self._prefetched_objects_cache = {}
@@ -1476,6 +1487,12 @@ class Unit(models.Model, LoggerMixin):
         if "api_failing_checks" in self.__dict__:
             return bool(self.__dict__["api_failing_checks"])
         return bool(self.active_checks)
+
+    @property
+    def has_source_issue(self) -> bool:
+        if "_has_source_issue" in self.__dict__:
+            return self.__dict__["_has_source_issue"]
+        return self.pk is not None and self.comment_set.open_source_issues().exists()
 
     @property
     def has_comment(self) -> bool:
@@ -1689,7 +1706,7 @@ class Unit(models.Model, LoggerMixin):
                 "note": note,
                 "location": location,
                 "explanation": explanation,
-                "flags": flags.format(),
+                "flags": flags.format_for_storage(),
                 "details": {"tbx_terms": deepcopy(source_terms), "tbx_flags": tbx_flags}
                 if source_terms is not None
                 else {},
@@ -1747,7 +1764,7 @@ class Unit(models.Model, LoggerMixin):
             source_unit.source_updated = True
             source_unit.location = location
             source_unit.explanation = explanation
-            source_unit.flags = flags.format()
+            source_unit.flags = flags.format_for_storage()
             source_unit.note = note
             if (
                 same_flags
@@ -2050,7 +2067,7 @@ class Unit(models.Model, LoggerMixin):
         self.location = location
         if (not same_data and not preserve_pending_target) or not supports_explanation:
             self.explanation = explanation
-        self.flags = flags.format()
+        self.flags = flags.format_for_storage()
         self.source = source
         if not same_data and not preserve_pending_target:
             self.target = target
@@ -3003,6 +3020,7 @@ class Unit(models.Model, LoggerMixin):
         return result
 
     def clear_checks_cache(self) -> None:
+        self.__dict__.pop("_has_source_issue", None)
         if "all_checks" in self.__dict__:
             del self.__dict__["all_checks"]
         if "_all_checks_names_cache" in self.__dict__:
@@ -3034,6 +3052,12 @@ class Unit(models.Model, LoggerMixin):
             and enforced_checks
             and not self._all_checks_names().isdisjoint(enforced_checks)
         ):
+            if (
+                self.is_source
+                and "source_issue" in enforced_checks
+                and self.has_check("source_issue")
+            ):
+                return STATE_NEEDS_CHECKING
             return STATE_NEEDS_REWRITING
         return state
 
@@ -3811,7 +3835,10 @@ class Unit(models.Model, LoggerMixin):
         if extra_flags is None:
             flags = self.get_unit_flags()
             flags.merge(flag)
-            extra_flags = flags.format()
+            try:
+                extra_flags = flags.format_for_storage()
+            except FlagLimitError:
+                return FlagLimitError.get_message()
         if self.extra_flags != extra_flags and self._introduces_glossary_flag_conflict(
             extra_flags
         ):

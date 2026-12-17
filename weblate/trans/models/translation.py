@@ -251,7 +251,7 @@ def normalize_translation_check_flags(check_flags: str, *, needs_readonly: bool)
         flags.merge("read-only")
     else:
         flags.remove("read-only")
-    return flags.format()
+    return flags.format_for_storage()
 
 
 class TranslationManager(models.Manager):
@@ -2407,7 +2407,7 @@ class Translation(
         yield unit.explanation
         yield unit.source_explanation
         yield unit.previous_source
-        yield unit.flags.format()
+        yield unit.flags.format_for_storage()
         yield from iter_nested_strings(getattr(unit, "tbx_terms", None))
 
     def get_upload_unit_too_long_texts(self, unit: TranslationUnit) -> set[str]:
@@ -3780,7 +3780,6 @@ class Translation(
                         )
                     flags = Flags(unit.extra_flags)
                     flags.merge(extra_flags)
-                    new_flags = flags.format()
                     if (
                         not skip_existing
                         and not update_source
@@ -3789,6 +3788,9 @@ class Translation(
                         raise ValidationError(
                             gettext("You do not have permission to edit string flags.")
                         )
+                    new_flags = (
+                        flags.format_for_edit() if update_source else unit.extra_flags
+                    )
                     if update_source and (
                         unit.extra_flags != new_flags
                         or unit.explanation != source_explanation
@@ -3856,7 +3858,7 @@ class Translation(
                         unit_state = STATE_READONLY
                 unit = Unit(
                     details=details,
-                    flags=original_unit.flags.format()
+                    flags=original_unit.flags.format_for_storage()
                     if original_unit is not None
                     else "",
                     note=original_unit.notes if original_unit is not None else "",

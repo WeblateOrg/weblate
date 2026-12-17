@@ -3367,11 +3367,12 @@ and XLIFF.
 
     :param id: Unit ID
     :type id: int
-    :<json string scope: comment scope - global, translation (available on all non-source units), report (need review workflow enabled, see :ref:`reviews`)
+    :<json string scope: comment scope - global, translation (available on all non-source units), report (requires :ref:`project-source_review`)
     :<json string comment: content of the new comment, you can use Markdown and mention users by @username.
     :<json string user_email: commenter's email, can be set only by project admins and defaults to the authenticated user.
     :<json string timestamp: creation timestamp of the comment, can be set only by project admins and defaults to now.
     :>json int id: comment identifier
+    :>json string classification: ``general`` for ordinary comments or ``source_issue`` for :ref:`source issue reports <source-reviews>` (read-only)
     :>json string comment: content of the new comment
     :>json string user: URL of the commenter's object
     :>json string timestamp: creation timestamp of the comment
@@ -3385,6 +3386,7 @@ and XLIFF.
     :param id: Unit ID
     :type id: int
     :>json int id: comment identifier
+    :>json string classification: ``general`` for ordinary comments or ``source_issue`` for :ref:`source issue reports <source-reviews>` (read-only)
     :>json string comment: content of the comment
     :>json string timestamp: creation timestamp of the comment
     :>json string user: URL of the commenter's object

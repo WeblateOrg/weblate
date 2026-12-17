@@ -26,6 +26,7 @@ from lxml import etree
 
 from weblate.auth.models import Group, Role
 from weblate.checks.glossary import GlossaryCheck
+from weblate.checks.parser import MAX_FLAG_SEPARATORS
 from weblate.formats.ttkit import TBXFormat, TBXUnit
 from weblate.glossary.models import (
     GlossaryTermProposal,
@@ -1352,6 +1353,30 @@ class GlossaryTest(ReusableViewTestCase):
         unit = Unit.objects.get(source="source", translation__language__code="cs")
         self.assertEqual(unit.state, STATE_READONLY)
         self.assertEqual(unit.target, "")
+
+    def test_add_terminology_existing_at_flag_limit(self) -> None:
+        self.make_manager()
+        self.do_add_unit(language="it")
+        source = self.glossary_component.source_translation.unit_set.get(
+            source="source"
+        )
+        flags = "placeholders" + ":word" * MAX_FLAG_SEPARATORS
+        Unit.objects.filter(pk=source.pk).update(extra_flags=flags)
+
+        response = self.client.post(
+            reverse("new-unit", kwargs={"path": self.glossary.get_url_path()}),
+            {
+                "context": source.context,
+                "source_0": source.source,
+                "target_0": "překlad",
+                "existing_glossary_source": source.pk,
+                "terminology": "1",
+            },
+        )
+        self.assertContains(response, "unquoted commas and colons", status_code=400)
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, flags)
+        self.assertFalse(self.glossary.unit_set.filter(source_unit=source).exists())
 
     def test_add_terminology_existing(self) -> None:
         self.make_manager()
