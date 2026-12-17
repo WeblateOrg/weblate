@@ -83,7 +83,14 @@ SESSION_ID = "weblate:session_id"
 ACTIVITY_INTERVAL = timedelta(minutes=5)
 
 
-def session_id(request: HttpRequest) -> UUID | None:
+def session_id(request: HttpRequest) -> UUID:
+    identifier = read_session_id(request)
+    if identifier is None:
+        raise PermissionDenied
+    return identifier
+
+
+def read_session_id(request: HttpRequest) -> UUID | None:
     value = request.session.get(SESSION_ID)
     if isinstance(value, str):
         try:
@@ -163,7 +170,10 @@ def adopt_session(request: HttpRequest, user: User) -> UserSession | None:
 def validate_session(request: HttpRequest, user: User) -> bool:
     """Reject missing records and enroll only markerless legacy sessions."""
     if SESSION_ID in request.session:
-        record = active_sessions(user).filter(pk=session_id(request)).first()
+        identifier = read_session_id(request)
+        if identifier is None:
+            return False
+        record = active_sessions(user).filter(pk=identifier).first()
     else:
         record = adopt_session(request, user)
         if record is not None:
@@ -175,7 +185,7 @@ def validate_session(request: HttpRequest, user: User) -> bool:
 def refresh_session(request: HttpRequest) -> None:
     """Follow Weblate's expiry scope after login, OTP and provider processing."""
     record = getattr(request, "weblate_session", None)
-    if record is None or session_id(request) != record.pk:
+    if record is None or read_session_id(request) != record.pk:
         return
     timestamp = now()
     if timestamp - record.last_activity < ACTIVITY_INTERVAL and not getattr(
@@ -200,7 +210,7 @@ def refresh_session(request: HttpRequest) -> None:
 
 
 def forget_session(request: HttpRequest, user: User) -> None:
-    if user.is_authenticated and (identifier := session_id(request)):
+    if user.is_authenticated and (identifier := read_session_id(request)):
         UserSession.objects.filter(
             user=user, generation=user.session_generation, pk=identifier
         ).delete()

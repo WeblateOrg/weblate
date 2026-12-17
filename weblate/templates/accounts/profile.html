@@ -593,6 +593,57 @@
                 {% endif %}
               </div>
             </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h4 class="card-title" id="active-sessions">{% translate "Active sessions" %}</h4>
+              </div>
+              <div class="table-responsive">
+                <table class="table" aria-labelledby="active-sessions">
+                  <thead>
+                    <tr>
+                      <th scope="col">{% translate "Browser and device" %}</th>
+                      <th scope="col">{% translate "IP address" %}</th>
+                      <th scope="col">{% translate "Signed in" %}</th>
+                      <th scope="col">{% translate "Last activity" %}</th>
+                      <th scope="col">{% translate "Actions" %}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% translate "Unknown" as unknown %}
+                    {% for session in active_sessions %}
+                      <tr>
+                        <th scope="row" id="device-{{ forloop.counter }}">
+                          {{ session.get_user_agent_display|default:unknown }}
+                          {% if session.oidc_only %}
+                            <span class="badge text-bg-secondary">{% translate "OpenID Connect only" %}</span>
+                          {% endif %}
+                        </th>
+                        <td dir="ltr" id="address-{{ forloop.counter }}">{{ session.address|default:unknown }}</td>
+                        <td>{{ session.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+                        <td>{{ session.last_activity|naturaltime }}</td>
+                        <td>
+                          {% if session.is_current %}
+                            <strong>{% translate "Current session" %}</strong>
+                          {% else %}
+                            <button type="submit"
+                                    form="session-actions"
+                                    formaction="{% url 'terminate-session' session.pk %}"
+                                    aria-describedby="device-{{ forloop.counter }} address-{{ forloop.counter }}"
+                                    class="btn btn-outline-danger">{% translate "Sign out" %}</button>
+                          {% endif %}
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              <div class="card-footer">
+                <button type="submit"
+                        form="session-actions"
+                        class="btn btn-outline-danger">{% translate "Sign out all other sessions" %}</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -884,6 +935,11 @@ wlc \
         action="{% url 'import-userdata' %}"
         enctype="multipart/form-data"
         id="userdata-import">
+    {% csrf_token %}
+  </form>
+  <form method="post"
+        action="{% url 'terminate-other-sessions' %}"
+        id="session-actions">
     {% csrf_token %}
   </form>
   <form method="post" action="" id="disconnect-form">

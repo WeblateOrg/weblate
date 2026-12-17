@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
-from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.auth.models import User as DjangoUser
 from django.db import connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -35,7 +35,7 @@ class SessionHashTest(TestCase):
         user = User.objects.create_user("sessions", password="old")
         self.assertEqual(
             user.get_session_auth_hash(),
-            AbstractBaseUser._get_session_auth_hash(user),  # ruff: ignore[private-member-access]
+            DjangoUser(password=user.password).get_session_auth_hash(),
         )
         user.session_generation = 1
         with self.settings(SECRET_KEY="previous"):
@@ -106,6 +106,18 @@ class DisconnectTest(TestCase):
     @override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
     def test_cache_unavailable(self) -> None:
         self.check_disconnect("retired", None)
+
+    def test_rejected_disconnect_keeps_both_sessions(self) -> None:
+        user, url = create_identity("github", "secret")
+        client = verified_client(user)
+        other = verified_client(user)
+        VerifiedEmail.objects.filter(social__user=user).delete()
+        self.assertEqual(client.post(url).status_code, 302)
+        user.refresh_from_db()
+        self.assertEqual(user.session_generation, 0)
+        self.assertTrue(user.social_auth.filter(provider="github").exists())
+        for browser in (client, other):
+            self.assertTrue(browser.get("/about/").wsgi_request.user.is_authenticated)
 
     def test_resume_with_reloaded_user(self) -> None:
         user, url = create_identity("github", "secret")
@@ -180,7 +192,7 @@ def legacy_client(user: User) -> Client:
     session[BACKEND_SESSION_KEY] = "weblate.accounts.auth.WeblateUserBackend"
     session[HASH_SESSION_KEY] = user.get_session_auth_hash()
     session.save()
-    client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
+    client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key or ""
     return client
 
 
@@ -290,7 +302,7 @@ class RegistryTest(TestCase):
         UserSession.objects.filter(pk=identifier).delete()
         stale.cycle_key()
         stale.save()
-        self.client.cookies[settings.SESSION_COOKIE_NAME] = stale.session_key
+        self.client.cookies[settings.SESSION_COOKIE_NAME] = stale.session_key or ""
         self.assertFalse(self.client.get("/about/").wsgi_request.user.is_authenticated)
         self.assertFalse(UserSession.objects.filter(user=self.user).exists())
 
@@ -320,3 +332,85 @@ class SignedCookieTest(TestCase):
         for value in (original, registered):
             client.cookies[settings.SESSION_COOKIE_NAME] = value
             self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)
+
+
+class SessionManagementTest(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(
+            "sessions", "primary@example.org", "secret"
+        )
+        self.client = verified_client(self.user)
+        self.other = verified_client(self.user)
+        self.current_id = self.client.session[SESSION_ID]
+        self.other_id = self.other.session[SESSION_ID]
+        self.url = reverse("terminate-session", args=(self.other_id,))
+        self.all_url = reverse("terminate-other-sessions")
+
+    def test_listing_and_termination(self) -> None:
+        self.other.get(
+            "/about/", REMOTE_ADDR="192.0.2.1", headers={"user-agent": "Firefox/130.0"}
+        )
+        response = self.client.get(reverse("profile"))
+        self.assertContains(response, "Current session", count=1)
+        self.assertContains(response, self.url)
+        self.assertContains(response, self.all_url)
+        self.assertContains(response, "Firefox")
+        self.assertContains(response, "192.0.2.1")
+        self.assertNotContains(response, self.current_id)
+        self.assertEqual(self.client.post(self.url).status_code, 302)
+        self.assertTrue(self.user.auditlog_set.filter(activity="session-end").exists())
+        self.assertFalse(self.other.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.session_generation, 0)
+        self.assertEqual(self.client.post(self.url).status_code, 404)
+
+    def test_stale_save_cannot_restore_sensitive_grant(self) -> None:
+        stale = self.other.session
+        self.assertIn(SESSION_SENSITIVE_FACTOR_GRANT, stale)
+        self.assertEqual(self.client.post(self.url).status_code, 302)
+        stale.save()
+        self.other.post(self.all_url)
+        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertNotIn(SESSION_SENSITIVE_FACTOR_GRANT, self.other.session)
+        self.assertFalse(
+            self.user.auditlog_set.filter(activity="sessions-end").exists()
+        )
+
+    def test_end_all(self) -> None:
+        legacy = legacy_client(self.user)
+        original = self.client.session.session_key
+        self.assertEqual(self.client.post(self.all_url).status_code, 302)
+        self.assertEqual(self.client.session[SESSION_ID], self.current_id)
+        self.assertNotEqual(original, self.client.session.session_key)
+        self.assertTrue(self.user.auditlog_set.filter(activity="sessions-end").exists())
+        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
+        for client in (self.other, legacy):
+            self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)
+
+    def test_authorization(self) -> None:
+        outsider = verified_client(User.objects.create_user("outsider"))
+        self.assertNotContains(outsider.get(reverse("profile")), self.other_id)
+        self.assertEqual(outsider.post(self.url).status_code, 404)
+        self.assertEqual(self.other.post(self.url).status_code, 404)
+        protected = Client(enforce_csrf_checks=True)
+        protected.cookies.update(self.client.cookies)
+        for url in (self.url, self.all_url):
+            self.assertEqual(self.client.get(url).status_code, 405)
+            self.assertEqual(protected.post(url).status_code, 403)
+        self.assertTrue(self.other.get("/about/").wsgi_request.user.is_authenticated)
+
+    def test_verification(self) -> None:
+        session = self.client.session
+        del session[SESSION_SENSITIVE_FACTOR_GRANT]
+        session.save()
+        response = self.client.post(self.url)
+        self.assertIn("target=sensitive", response["Location"])
+        self.assertTrue(self.other.get("/about/").wsgi_request.user.is_authenticated)
+        self.client.post(response["Location"], {"password": "secret"})
+        self.assertFalse(self.other.get("/about/").wsgi_request.user.is_authenticated)
+
+
+@override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
+class CacheSessionManagementTest(SessionManagementTest):
+    pass
