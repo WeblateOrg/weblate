@@ -1758,6 +1758,48 @@ class BillingTest(BaseTestCase):
         self.assertEqual(self.billing.state, Billing.STATE_TERMINATED)
         self.assertEqual(self.billing.count_projects, 0)
 
+    def test_external_billing_hides_local_checkout(self) -> None:
+        self.add_project()
+        for state in (
+            Billing.STATE_ACTIVE,
+            Billing.STATE_TRIAL,
+            Billing.STATE_TERMINATED,
+        ):
+            with self.subTest(state=state):
+                self.billing.state = state
+                self.billing.payment_mode = Billing.PaymentMode.LOCAL
+                self.assertTrue(self.billing.can_be_paid)
+                self.billing.payment_mode = Billing.PaymentMode.EXTERNAL
+                self.assertFalse(self.billing.can_be_paid)
+
+    def test_external_removal_rechecks_deadline(self) -> None:
+        self.add_project()
+        self.billing.payment_mode = Billing.PaymentMode.EXTERNAL
+        now = timezone.now()
+        for state, deadline in (
+            (Billing.STATE_ACTIVE, None),
+            (Billing.STATE_ACTIVE, now + timedelta(days=1)),
+            (Billing.STATE_TERMINATED, now - timedelta(days=1)),
+        ):
+            with self.subTest(state=state, deadline=deadline):
+                self.billing.state = state
+                self.billing.removal = deadline
+                self.billing.save()
+                log_count = self.billing.billinglog_set.count()
+                with (
+                    patch("weblate.billing.tasks.send_notification_email") as notify,
+                    patch("weblate.billing.tasks.create_project_backup") as backup,
+                    patch("weblate.billing.tasks.project_removal.delay") as remove,
+                ):
+                    remove_single_billing(self.billing.pk)
+                notify.assert_not_called()
+                backup.assert_not_called()
+                remove.assert_not_called()
+                self.refresh_from_db()
+                self.assertEqual(self.billing.state, state)
+                self.assertEqual(self.billing.removal, deadline)
+                self.assertEqual(self.billing.billinglog_set.count(), log_count)
+
     def test_external_payment_renewal_cancels_removal(self) -> None:
         self.add_project()
         self.billing.payment_mode = Billing.PaymentMode.EXTERNAL

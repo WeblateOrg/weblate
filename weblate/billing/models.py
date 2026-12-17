@@ -774,8 +774,10 @@ class Billing(models.Model):
     def can_terminate(self) -> bool:
         return self.is_active() and not self.get_projects_queryset().exists()
 
-    @cached_property
+    @property
     def can_be_paid(self) -> bool:
+        if self.payment_mode == self.PaymentMode.EXTERNAL:
+            return False
         if self.state in Billing.ACTIVE_STATES:
             return True
         return self.count_projects > 0
