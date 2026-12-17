@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from asgiref.sync import async_to_sync
+from django.contrib.auth import login
 from django.core.cache import cache
 from django.templatetags.static import static
 from django.test.client import RequestFactory
@@ -19,7 +20,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from weblate.accounts.models import AuditLog, post_login_handler
+from weblate.accounts.models import AuditLog
 from weblate.auth.models import Group, Role, User
 from weblate.trans.context_processors import weblate_context
 from weblate.trans.models import Change, Project
@@ -267,43 +268,44 @@ class BasicViewTest(FixtureTestCase):
     )
     def test_support_reminder_eligibility(self, support_status: Mock) -> None:
         request = self.get_request()
-        request.session = {}
+        request.session = self.client.session
+        backend = "weblate.accounts.auth.WeblateUserBackend"
         # Start with a new installation, then make its existing changes old enough.
         Change.objects.update(timestamp=timezone.now())
         self.user.is_superuser = True
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
         Change.objects.update(timestamp=timezone.now() - timedelta(days=15))
 
         with override_settings(SUPPORT_STATUS_CHECK=False):
-            post_login_handler(None, request, self.user)
+            login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
         self.user.is_superuser = False
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
         self.user.is_superuser = True
         support_status.return_value = {"has_support": True}
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
         support_status.return_value = {"has_support": False}
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertTrue(request.session.pop("redirect_to_donate"))
 
         audit = AuditLog.objects.create(self.user, request, "donate")
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
         self.anotheruser.is_superuser = True
-        post_login_handler(None, request, self.anotheruser)
+        login(request, self.anotheruser, backend=backend)
         self.assertTrue(request.session.pop("redirect_to_donate"))
 
         AuditLog.objects.filter(pk=audit.pk).update(
             timestamp=timezone.now() - timedelta(days=181)
         )
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertTrue(request.session["redirect_to_donate"])
 
     def test_donate_falls_back_on_malformed_github_json(self) -> None:
