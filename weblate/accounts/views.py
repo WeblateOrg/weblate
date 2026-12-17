@@ -167,6 +167,7 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.oidc import prepare_oidc_login
 from weblate.accounts.pipeline import adjust_primary_mail
+from weblate.accounts.sessions import revoke_other_sessions
 from weblate.accounts.strategy import (
     InvitationStrategy,
     RemovalStrategy,
@@ -190,7 +191,6 @@ from weblate.accounts.utils import (
     adjust_session_expiry,
     clear_pending_first_factor,
     clear_second_factor_session,
-    cycle_session_keys,
     get_key_name,
     grant_first_factor,
     grant_sensitive_verification,
@@ -198,7 +198,6 @@ from weblate.accounts.utils import (
     has_recent_first_factor_verification,
     has_recent_second_factor,
     has_recent_sensitive_verification,
-    invalidate_reset_codes,
     lock_user,
     remove_user,
     require_sensitive_verification,
@@ -2200,25 +2199,22 @@ def store_userid(
         request.session.pop(PASSWORD_RESET_USER_SESSION, None)
 
 
+class DisconnectRejectedError(Exception):
+    """Abort the whole disconnect transaction without rotating the session."""
+
+
 @require_POST
 @login_required
 @csrf_protect
 def social_disconnect(
     request: AuthenticatedHttpRequest, backend: str, association_id: int | None = None
 ):
-    """
-    Disconnect social authentication.
-
-    Uses social_django.views.disconnect for configured backends and removes
-    stored associations locally when a backend is no longer available.
-
-    - Requires POST (to avoid CSRF on auth)
-    - Blocks disconnecting the last identity or verified e-mail
-    """
+    """Remove identities and revoke other sessions as one account change."""
     if not has_recent_sensitive_verification(request):
         return sensitive_verification_redirect(
             request, f"{reverse('profile')}#security"
         )
+    configured = True
     try:
         get_backend(settings.AUTHENTICATION_BACKENDS, backend)
     except AuthConfigurationError as error:
@@ -2227,62 +2223,53 @@ def social_disconnect(
         if association_id is None:
             msg = "Association not found"
             raise Http404(msg) from error
-        return disconnect_missing_backend(request, backend, association_id)
+        configured = False
 
-    if not can_disconnect_social_auth(request, backend, association_id):
+    def remove(user: User) -> HttpResponse:
+        request.user = user
+        if not has_recent_sensitive_verification(request):
+            raise PermissionDenied
+        selected = user.social_auth.select_for_update().filter(provider=backend)
+        if association_id is not None:
+            selected = selected.filter(pk=association_id)
+        entries = list(selected.order_by("pk"))
+        if not entries:
+            raise Http404
+        ids = [entry.pk for entry in entries]
+        if not user.social_auth.exclude(pk__in=ids).exists():
+            messages.error(request, gettext("Could not remove user identity"))
+            raise DisconnectRejectedError
+        if (
+            not VerifiedEmail.objects.filter(social__user=user)
+            .exclude(social_id__in=ids)
+            .exists()
+        ):
+            messages.error(
+                request,
+                gettext(
+                    "Add another identity by confirming your e-mail address first."
+                ),
+            )
+            raise DisconnectRejectedError
+
+        if configured:
+            response = disconnect(request, backend, association_id)
+            if user.social_auth.filter(pk__in=ids).exists():
+                raise DisconnectRejectedError
+            return response
+
+        adjust_primary_mail(load_strategy(request), entries, user)
+        for entry in entries:
+            AuditLog.objects.create(
+                user, request, "auth-disconnect", method=backend, name=entry.uid
+            )
+            entry.delete()
         return redirect_profile("#security")
 
-    return disconnect(request, backend, association_id)
-
-
-def can_disconnect_social_auth(
-    request: AuthenticatedHttpRequest, backend: str, association_id: int | None
-) -> bool:
-    """Keep an identity and a verified e-mail after disconnection."""
-    if request.user.social_auth.count() <= 1:
-        messages.error(request, gettext("Could not remove user identity"))
-        return False
-
-    # Block removal of last verified email
-    verified = VerifiedEmail.objects.filter(social__user=request.user).exclude(
-        social__provider=backend, social_id=association_id
-    )
-    if not verified.exists():
-        messages.error(
-            request,
-            gettext("Add another identity by confirming your e-mail address first."),
-        )
-        return False
-
-    return True
-
-
-def disconnect_missing_backend(
-    request: AuthenticatedHttpRequest, backend: str, association_id: int
-) -> HttpResponse:
-    """Remove a stored identity whose authentication backend is unavailable."""
-    with transaction.atomic():
-        User.objects.select_for_update().get(pk=request.user.pk)
-        association = get_object_or_404(
-            request.user.social_auth, pk=association_id, provider=backend
-        )
-        if not can_disconnect_social_auth(request, backend, association_id):
-            return redirect_profile("#security")
-
-        entries = [association]
-        invalidate_reset_codes(user=request.user, entries=entries)
-        cycle_session_keys(request, request.user)
-        adjust_primary_mail(load_strategy(request), entries, request.user)
-        AuditLog.objects.create(
-            request.user,
-            request,
-            "auth-disconnect",
-            method=backend,
-            name=association.uid,
-        )
-        association.delete()
-
-    return redirect_profile("#security")
+    try:
+        return revoke_other_sessions(request, remove)
+    except DisconnectRejectedError:
+        return redirect_profile("#security")
 
 
 @never_cache
@@ -2629,6 +2616,14 @@ def get_auth_error_policy(
 def handle_auth_error(
     request: AuthenticatedHttpRequest, backend: str, error: Exception
 ):
+    # Record rejected links outside the rolled-back authentication transaction.
+    if (
+        isinstance(error, SocialAuthBaseException)
+        and error.code == "email_in_use"
+        and (owner := error.context.get("weblate_owner"))
+        and (user := User.objects.filter(pk=owner).first())
+    ):
+        AuditLog.objects.create(user, request, "connect")
     policy = get_auth_error_policy(request, backend, error)
     if policy.reportable:
         details = get_auth_failure_log_details(request, backend, error)
