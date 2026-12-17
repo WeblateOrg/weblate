@@ -1497,6 +1497,16 @@ class NewAlertNotificaton(Notification):
     required_attr = "alert"
     wide_alert_deduplication_window = timedelta(minutes=5)
 
+    def missing_required_attrs(self, change: Change | None) -> bool:
+        # Every alert belongs to a component, but the digest loads the alert
+        # with the change. A concurrent deletion can remove the component
+        # before the separate prefetch query loads it.
+        return (
+            super().missing_required_attrs(change)
+            or change is None
+            or change.component is None
+        )
+
     def has_canonical_event(self, change: Change, component: Component) -> bool:
         return Change.objects.filter(
             action=change.action,
