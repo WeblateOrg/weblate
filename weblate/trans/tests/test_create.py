@@ -776,6 +776,33 @@ class CreateTest(ViewTestCase):
         self.assertContains(response, "po/*.po")
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    @override_settings(CONTACT_FORM="reply-to")
+    def test_create_component_ssh_host_key_error(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        with patch.object(
+            Component,
+            "clean_repo",
+            side_effect=Component.ssh_host_key_error(mismatch=True),
+        ):
+            response = self.client.post(
+                reverse("create-component-vcs"),
+                {
+                    "name": "Create Component",
+                    "slug": "create-component",
+                    "project": self.project.pk,
+                    "vcs": "git",
+                    "repo": self.component.repo,
+                    "source_language": get_default_lang(),
+                },
+            )
+        self.assertContains(
+            response, "The SSH host key for the repository has changed."
+        )
+        self.assertContains(response, f'href="{reverse("manage-ssh")}"')
+        self.assertNotContains(response, "?t=ssh")
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     def test_create_component_query_string_is_not_submitted(self) -> None:
         self.user.is_superuser = True
         self.user.save()

@@ -2602,6 +2602,31 @@ class SettingsTest(ReusableViewTestCase):
             "Component row should be locked before the bound settings form is created",
         )
 
+    def test_component_settings_ssh_host_key_error(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        url = reverse("settings", kwargs=self.kw_component)
+        response = self.client.get(url)
+        self.assertNotContains(response, "?t=ssh")
+        data = get_form_data(response.context["form"].initial)
+        for contact_form in ("reply-to", "disabled"):
+            with (
+                self.subTest(contact_form=contact_form),
+                override_settings(CONTACT_FORM=contact_form),
+                patch.object(
+                    Component,
+                    "clean",
+                    side_effect=Component.ssh_host_key_error(mismatch=False),
+                ),
+            ):
+                response = self.client.post(url, data)
+                self.assertContains(response, "Could not verify the SSH host key.")
+                self.assertNotContains(response, f'href="{reverse("manage-ssh")}"')
+                self.assertContains(
+                    response,
+                    f'href="{reverse("contact")}?t=ssh"',
+                    count=int(contact_form != "disabled"),
+                )
+
     def test_component_settings_report_filemask_compile_failure(self) -> None:
         self.project.add_user(self.user, "Administration")
         component = self.create_json_mono(project=self.project, name="JSON")
