@@ -21,7 +21,7 @@ from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import TimestampSigner
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -1833,6 +1833,7 @@ def remove_session(sender, request, user, **kwargs) -> None:
 
 
 @receiver(user_logged_in)
+@transaction.atomic
 def post_login_handler(
     sender, request: AuthenticatedHttpRequest, user: User, **kwargs
 ) -> None:
@@ -1848,6 +1849,8 @@ def post_login_handler(
         grant_sensitive_verification,
     )
 
+    # Retain the account lock through e-mail migration below. Otherwise a
+    # concurrent disconnect can be undone by this already stale login.
     if not register_login(request, user) or not record_account_activity(user):
         logout(request)
         request.user = request.weblate_cached_user = get_anonymous()

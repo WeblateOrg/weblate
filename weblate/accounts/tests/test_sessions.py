@@ -13,6 +13,7 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
 from django.contrib.auth.models import User as DjangoUser
+from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -118,6 +119,18 @@ class DisconnectTest(TestCase):
         self.assertTrue(user.social_auth.filter(provider="github").exists())
         for browser in (client, other):
             self.assertTrue(browser.get("/about/").wsgi_request.user.is_authenticated)
+
+    def test_disconnect_before_login_signal(self) -> None:
+        user, url = create_identity("github", "secret")
+        initiating = verified_client(user)
+        stale = User.objects.get(pk=user.pk)
+        self.assertEqual(initiating.post(url).status_code, 302)
+        with self.assertRaises(PermissionDenied):
+            self.client.force_login(
+                stale, backend="social_core.backends.github.GithubOAuth2"
+            )
+        self.assertEqual(UserSession.objects.filter(user=user).count(), 1)
+        self.assertTrue(initiating.get("/about/").wsgi_request.user.is_authenticated)
 
     def test_resume_with_reloaded_user(self) -> None:
         user, url = create_identity("github", "secret")
