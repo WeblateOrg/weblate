@@ -13,6 +13,7 @@ from django.db import transaction
 from django.db.models import F, prefetch_related_objects
 from django.utils.translation import gettext, ngettext
 
+from weblate.checks.ai import evaluation_fingerprint
 from weblate.checks.flags import Flags, FlagsValidator
 from weblate.checks.tasks import coalesce_propagated_check_refreshes
 from weblate.trans.actions import ActionEvents
@@ -107,6 +108,51 @@ def exclude_stale_evaluations(
         and evaluation_snapshot(locked[snapshot.source_unit_id]).fingerprint
         == snapshot.source_unit.fingerprint
     }
+    return units.filter(pk__in=valid_ids)
+
+
+def exclude_replaced_event_units(
+    units: UnitQuerySet, fingerprints: dict[int, str | None]
+) -> UnitQuerySet:
+    """Keep event targets whose content still matches under row locks."""
+    selected = list(
+        units.values_list("pk", "source_unit_id", "translation_parent_id").order_by(
+            "pk"
+        )
+    )
+    lock_ids = {
+        item_id
+        for unit_id, source_id, parent_id in selected
+        for item_id in (unit_id, source_id, parent_id)
+        if item_id is not None
+    }
+    locked = {
+        unit.pk: unit
+        for unit in Unit.objects.filter(pk__in=lock_ids)
+        .order_by("pk")
+        .select_related(
+            "translation__language",
+            "translation__plural",
+            "translation__component__source_language",
+        )
+        .prefetch_source()
+        .select_for_update()
+    }
+    valid_ids = set()
+    for unit_id, source_id, parent_id in selected:
+        if (
+            unit_id not in locked
+            or (source_id is not None and source_id not in locked)
+            or (parent_id is not None and parent_id not in locked)
+            or locked[unit_id].source_unit_id != source_id
+            or locked[unit_id].translation_parent_id != parent_id
+            or fingerprints.get(unit_id) is None
+        ):
+            continue
+        if parent_id is not None:
+            locked[unit_id].translation_parent = locked[parent_id]
+        if fingerprints[unit_id] == evaluation_fingerprint(locked[unit_id]):
+            valid_ids.add(unit_id)
     return units.filter(pk__in=valid_ids)
 
 
@@ -567,6 +613,8 @@ def bulk_perform(
     affected_unit_ids: set[int] | None = None,
     affected_source_unit_ids: set[int] | None = None,
     expected_unit_snapshots: dict[int, EvaluatedUnitSnapshot] | None = None,
+    expected_unit_fingerprints: dict[int, str | None] | None = None,
+    affected_unit_fingerprints: dict[int, str] | None = None,
     preview: list[BulkUnitEdit] | None = None,
     progress: Callable[[int, int, int], None] | None = None,
     too_long_unit_ids: set[int] | None = None,
@@ -672,6 +720,12 @@ def bulk_perform(
                     ):
                         component_units = exclude_stale_evaluations(
                             component_units, expected_unit_snapshots
+                        )
+                    if expected_unit_fingerprints is not None and (
+                        target_state in {STATE_APPROVED, STATE_EMPTY} or search
+                    ):
+                        component_units = exclude_replaced_event_units(
+                            component_units, expected_unit_fingerprints
                         )
                     units = component_units.order_by("pk").prefetch().prefetch_bulk()
                     if add_labels or remove_labels:
@@ -789,6 +843,12 @@ def bulk_perform(
                             state_updates.append(unit)
                         changed_ids.add(unit.pk)
                         changed_sources.add(unit.source_unit_id or unit.pk)
+                        if affected_unit_fingerprints is not None and (
+                            edit.target is not None or target_state == STATE_EMPTY
+                        ):
+                            affected_unit_fingerprints[unit.pk] = (
+                                evaluation_fingerprint(unit)
+                            )
                         component_changed = True
                     Unit.objects.bulk_update(
                         state_updates,

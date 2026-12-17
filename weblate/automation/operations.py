@@ -247,6 +247,12 @@ class SelectOperation(AutomationOperation):
                         for unit_id, snapshot in selection.unit_snapshots.items()
                         if unit_id in selected_ids
                     }
+                if selection.event_fingerprints is not None:
+                    affected.event_fingerprints = {
+                        unit_id: fingerprint
+                        for unit_id, fingerprint in selection.event_fingerprints.items()
+                        if unit_id in selected_ids
+                    }
         else:
             selected = selection.count(component)
             if affected is not None:
@@ -260,6 +266,11 @@ class SelectOperation(AutomationOperation):
                 affected.unit_snapshots = (
                     selection.unit_snapshots.copy()
                     if selection.unit_snapshots is not None
+                    else None
+                )
+                affected.event_fingerprints = (
+                    selection.event_fingerprints.copy()
+                    if selection.event_fingerprints is not None
                     else None
                 )
         return {"component": component.pk, "selected": selected}

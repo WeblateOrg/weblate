@@ -20,9 +20,11 @@ from unittest.mock import Mock, call, patch
 
 from crispy_forms.utils import render_crispy_form
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.db.models import QuerySet
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.translation import override
 from jsonschema.exceptions import ValidationError as SchemaValidationError
@@ -57,7 +59,12 @@ from weblate.automation.operations import (
     SelectOperation,
     register,
 )
-from weblate.automation.runner import Runner, execution_context, run_automation
+from weblate.automation.runner import (
+    Runner,
+    execution_context,
+    run_automation,
+    source_trigger_fingerprints,
+)
 from weblate.automation.schema import SCHEMA, TRIGGERS
 from weblate.automation.ui import (
     ACTION_TITLES,
@@ -75,6 +82,7 @@ from weblate.machinery.openai import OpenAITranslation
 from weblate.trans.actions import ActionEvents, get_change_action_identifier
 from weblate.trans.automation import UnitSelection
 from weblate.trans.autotranslate import AutoTranslate, BatchAutoTranslate
+from weblate.trans.bulk import exclude_replaced_event_units
 from weblate.trans.models import Change, Unit, WorkflowSetting
 from weblate.trans.templatetags.translations import format_last_changes_content
 from weblate.trans.tests.test_views import (
@@ -1544,6 +1552,240 @@ class AutomationTest(ReusableComponentTestCase):
         self.assertEqual(
             list(runner.selection("trigger").queryset(self.component)), [target]
         )
+
+    def run_trigger_approval(
+        self,
+        change: Change,
+        *,
+        actions: list[dict[str, Any]] | None = None,
+        manual: bool = False,
+    ) -> Runner:
+        workflow = validate_operations(
+            parse_workflow(
+                WORKFLOW
+                | {
+                    "triggers": [
+                        {
+                            "trigger": "change",
+                            "events": ["translation_changed", "source_change"],
+                        }
+                    ],
+                    "actions": actions
+                    or [
+                        {
+                            "action": "weblate.bulk_edit",
+                            "scope": "trigger",
+                            "settings": {"state": STATE_APPROVED},
+                        }
+                    ],
+                }
+            ),
+            self.component,
+        )
+        context = execution_context(
+            self.component, "manual" if manual else "change", change
+        )
+        return Runner(
+            workflow,
+            json.loads(json.dumps(context)),
+            self.component,
+            self.user,
+        )
+
+    def test_trigger_approval_rejects_replaced_event_text(self) -> None:
+        unit = self.component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        other = create_another_user()
+        for replace_before_scheduling in (False, True):
+            with self.subTest(before_scheduling=replace_before_scheduling):
+                unit.translate(self.user, "Ahoj!\n", STATE_TRANSLATED)
+                change = unit.change_set.filter(target="Ahoj!\n").latest("pk")
+                if replace_before_scheduling:
+                    unit.translate(other, "Other text\n", STATE_TRANSLATED)
+                runner = self.run_trigger_approval(change)
+                if not replace_before_scheduling:
+                    unit.translate(other, "Other text\n", STATE_TRANSLATED)
+                self.assertEqual(
+                    runner.run(), AddonActivityLogStatus.SUCCESS, runner.trace
+                )
+                unit.refresh_from_db()
+                self.assertEqual(unit.target, "Other text\n")
+                self.assertEqual(unit.state, STATE_TRANSLATED)
+
+    def test_trigger_approval_preserves_unchanged_and_manual_runs(self) -> None:
+        unit = self.component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        unit.translate(self.user, "Ahoj!\n", STATE_TRANSLATED)
+        change = unit.change_set.filter(target="Ahoj!\n").latest("pk")
+        runner = self.run_trigger_approval(change)
+        self.assertEqual(runner.run(), AddonActivityLogStatus.SUCCESS, runner.trace)
+        unit.refresh_from_db()
+        self.assertEqual(unit.state, STATE_APPROVED)
+
+        unit.translate(self.user, "Current text\n", STATE_TRANSLATED)
+        runner = self.run_trigger_approval(change, manual=True)
+        self.assertEqual(runner.run(), AddonActivityLogStatus.SUCCESS, runner.trace)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Current text\n")
+        self.assertEqual(unit.state, STATE_APPROVED)
+
+    def test_trigger_result_selection_does_not_restore_stale_approval(self) -> None:
+        unit = self.component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        unit.translate(self.user, "Ahoj!\n", STATE_TRANSLATED)
+        change = unit.change_set.filter(target="Ahoj!\n").latest("pk")
+        actions = [
+            {
+                "action": "weblate.select",
+                "id": "selected",
+                "scope": "trigger",
+                "settings": {},
+            },
+            {
+                "action": "weblate.bulk_edit",
+                "scope": "result:selected",
+                "settings": {"state": STATE_APPROVED},
+            },
+        ]
+        runner = self.run_trigger_approval(change, actions=actions)
+        unit.translate(create_another_user(), "Other text\n", STATE_TRANSLATED)
+        self.assertEqual(runner.run(), AddonActivityLogStatus.SUCCESS, runner.trace)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Other text\n")
+        self.assertEqual(unit.state, STATE_TRANSLATED)
+
+    def test_trigger_event_replaced_before_scheduling_stays_unbound(self) -> None:
+        unit = self.component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        unit.translate(self.user, "Ahoj!\n", STATE_TRANSLATED)
+        change = unit.change_set.filter(target="Ahoj!\n").latest("pk")
+        other = create_another_user()
+        unit.translate(other, "Other text\n", STATE_TRANSLATED)
+        unit.translate(other, "Ahoj!\n", STATE_TRANSLATED)
+        runner = self.run_trigger_approval(change)
+        self.assertEqual(runner.context["trigger"]["unit_fingerprints"], [None])
+        self.assertEqual(runner.run(), AddonActivityLogStatus.SUCCESS, runner.trace)
+        unit.refresh_from_db()
+        self.assertEqual(unit.state, STATE_TRANSLATED)
+
+    def test_source_trigger_approval_rejects_replaced_target(self) -> None:
+        unit = self.component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        unit.translate(self.user, "Ahoj!\n", STATE_TRANSLATED)
+        source = unit.source_unit
+        change = Change.objects.create(
+            unit=source,
+            action=ActionEvents.SOURCE_CHANGE,
+            user=self.user,
+            target=source.source,
+        )
+        runner = self.run_trigger_approval(change)
+        self.assertIn(
+            str(unit.pk), runner.context["trigger"]["source_target_fingerprints"]
+        )
+        unit.translate(create_another_user(), "Other text\n", STATE_TRANSLATED)
+        self.assertEqual(runner.run(), AddonActivityLogStatus.SUCCESS, runner.trace)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Other text\n")
+        self.assertEqual(unit.state, STATE_TRANSLATED)
+
+        change = Change.objects.create(
+            unit=source,
+            action=ActionEvents.SOURCE_CHANGE,
+            user=self.user,
+            target=source.source,
+        )
+        runner = self.run_trigger_approval(change)
+        self.assertEqual(runner.run(), AddonActivityLogStatus.SUCCESS, runner.trace)
+        unit.refresh_from_db()
+        self.assertEqual(unit.state, STATE_APPROVED)
+
+    def test_source_trigger_fingerprint_queries_are_batched(self) -> None:
+        unit = self.component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        source = unit.source_unit
+        change = Change.objects.create(
+            unit=source,
+            action=ActionEvents.SOURCE_CHANGE,
+            user=self.user,
+            target=source.source,
+        )
+        with CaptureQueriesContext(connection) as small:
+            fingerprints = source_trigger_fingerprints(change, source, self.component)
+        with CaptureQueriesContext(connection) as small_locked:
+            list(
+                exclude_replaced_event_units(
+                    Unit.objects.filter(pk=unit.pk), {unit.pk: fingerprints[unit.pk]}
+                )
+            )
+
+        extra = Unit.objects.bulk_create(
+            [
+                Unit(
+                    translation=unit.translation,
+                    source_unit=source,
+                    id_hash=9000 + index,
+                    position=9000 + index,
+                    source=source.source,
+                    target="Ahoj!\n",
+                    state=STATE_TRANSLATED,
+                )
+                for index in range(20)
+            ]
+        )
+        with CaptureQueriesContext(connection) as many:
+            fingerprints = source_trigger_fingerprints(change, source, self.component)
+        ids = {unit.pk, *(item.pk for item in extra)}
+        with CaptureQueriesContext(connection) as many_locked:
+            list(
+                exclude_replaced_event_units(
+                    Unit.objects.filter(pk__in=ids), fingerprints
+                )
+            )
+
+        self.assertLessEqual(len(many), len(small) + 2)
+        self.assertLessEqual(len(many_locked), len(small_locked) + 2)
+
+    def test_trigger_result_approval_binds_own_edit(self) -> None:
+        unit = self.component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        unit.translate(self.user, "Ahoj!\n", STATE_TRANSLATED)
+        change = unit.change_set.filter(target="Ahoj!\n").latest("pk")
+        actions = [
+            {
+                "action": "weblate.bulk_edit",
+                "id": "edited",
+                "scope": "trigger",
+                "settings": {
+                    "search": "Ahoj",
+                    "replacement": "Nazdar",
+                    "state": STATE_TRANSLATED,
+                },
+            },
+            {
+                "action": "weblate.select",
+                "id": "selected",
+                "scope": "result:edited",
+                "settings": {},
+            },
+            {
+                "action": "weblate.bulk_edit",
+                "scope": "result:selected",
+                "settings": {"state": STATE_APPROVED},
+            },
+        ]
+        runner = self.run_trigger_approval(change, actions=actions)
+        self.assertEqual(runner.run(), AddonActivityLogStatus.SUCCESS, runner.trace)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Nazdar!\n")
+        self.assertEqual(unit.state, STATE_APPROVED)
 
     def test_result_scope_tracks_only_changed_units(self) -> None:
         units = self.component.translation_set.get(language_code="cs").unit_set
