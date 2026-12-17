@@ -73,6 +73,10 @@ def revoke_other_sessions[T](
             session_generation=user.session_generation
         )
 
+    # Response processing still needs to persist any activity or expiry refresh.
+    record = getattr(request, "weblate_session", None)
+    if record is not None and record.pk == identifier:
+        record.generation = user.session_generation
     request.user.session_generation = user.session_generation
     request.weblate_cached_user = request.user
     update_session_auth_hash(request, user)
