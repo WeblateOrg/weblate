@@ -10,6 +10,7 @@ from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from itertools import chain, combinations, islice
 from pathlib import Path
+from time import monotonic
 from typing import TYPE_CHECKING, NotRequired, Required, TypedDict, cast
 
 from django.core.exceptions import ValidationError
@@ -64,6 +65,7 @@ DISCOVERY_PRESET_COMPONENT_CAPTURE = r"(?P<component>[^/]*)"
 MAX_DISCOVERY_EXCLUSIONS = 32
 MAX_DISCOVERY_PATHS = 100_000
 MAX_DISCOVERY_COMPARISONS = 1_000_000
+MAX_DISCOVERY_MATCH_SECONDS = 15
 MAX_PRESET_RESULTS = 4096
 MAX_PRESET_MASK_LENGTH = 512
 MAX_PRESET_SEGMENTS = 16
@@ -1153,6 +1155,7 @@ class ComponentDiscovery:
         self.format_results: list[DiscoveryResult] | None = None
         self.errors: list[tuple[DiscoveryErrorMatch, str]] = []
         self.limit_exceeded = False
+        self._matching_deadline: float | None = None
         self.template_error = False
         self.scan_error = False
         self.match = "" if by_format else configuration["match"]
@@ -1352,6 +1355,22 @@ class ComponentDiscovery:
     def _iter_repository_paths(self):
         return iter_repository_paths(self.path, self.iter_directory_entries)
 
+    def _match_deadline_exceeded(self) -> bool:
+        """Share one work budget across path matching, grouping, and mask scans."""
+        now = monotonic()
+        if self._matching_deadline is None:
+            self._matching_deadline = now + MAX_DISCOVERY_MATCH_SECONDS
+        if now < self._matching_deadline:
+            return False
+        if not self.limit_exceeded:
+            self.add_error(
+                gettext(
+                    "Component discovery stopped because matching repository paths took too long."
+                )
+            )
+        self.limit_exceeded = True
+        return True
+
     @staticmethod
     def iter_directory_entries(directory: str):
         """Yield directory entries without materializing the directory listing."""
@@ -1472,7 +1491,7 @@ class ComponentDiscovery:
             return path, groups, mask
         return None
 
-    def _collect_translations_by_mask(
+    def _collect_translations_by_mask(  # ruff: ignore[complex-structure]
         self,
         masks: set[str],
         exclude_paths: dict[str, set[str]],
@@ -1504,7 +1523,12 @@ class ComponentDiscovery:
             )
             return {}
 
-        compiled = {mask: self.compile_mask_match(mask) for mask in masks}
+        compiled = {}
+        for mask in masks:
+            if self._match_deadline_exceeded():
+                return {}
+            compiled[mask] = self.compile_mask_match(mask)
+        mask_depths = {mask: mask.count("/") for mask in masks}
         bounds = {
             mask: mask_bounds
             for mask in masks
@@ -1513,12 +1537,19 @@ class ComponentDiscovery:
         result: dict[str, list[tuple[str, str]]] = {mask: [] for mask in masks}
 
         for path in self.repository_paths:
+            if self._match_deadline_exceeded():
+                return {}
+            path_depth = path.count("/")
             path_masks = (
                 masks_by_directory.get(path.rpartition("/")[0], ())
                 if masks_by_directory
                 else compiled
             )
             for mask in path_masks:
+                if self._match_deadline_exceeded():
+                    return {}
+                if path_depth != mask_depths[mask]:
+                    continue
                 if path in exclude_paths.get(mask, set()):
                     continue
                 # to improve performance, skip paths that do not match the bounds around the wildcard
@@ -1561,6 +1592,8 @@ class ComponentDiscovery:
         return result
 
     def accepts_path(self, path: str) -> bool:
+        if self._match_deadline_exceeded():
+            return False
         self.filter_checks += len(self.exclusions) + int(self.inclusion is not None)
         if self.filter_checks > MAX_DISCOVERY_COMPARISONS:
             self.limit_exceeded = True
@@ -1570,13 +1603,18 @@ class ComponentDiscovery:
                 )
             )
             return False
-        try:
-            if self.inclusion and not self.inclusion.fullmatch(
-                path, timeout=REGEX_TIMEOUT
-            ):
-                return False
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            if self.inclusion:
+                included = self.inclusion.fullmatch(path, timeout=REGEX_TIMEOUT)
+                if self._match_deadline_exceeded() or not included:
+                    return False
             for pattern in self.exclusions:
-                if pattern.fullmatch(path, timeout=REGEX_TIMEOUT):
+                if self._match_deadline_exceeded():
+                    return False
+                excluded = pattern.fullmatch(path, timeout=REGEX_TIMEOUT)
+                if self._match_deadline_exceeded():
+                    return False
+                if excluded:
                     self.excluded.append((path, pattern.pattern))
                     return False
         except TimeoutError:
@@ -1592,6 +1630,8 @@ class ComponentDiscovery:
         """Return matched files together with match groups and mask."""
         result: list[tuple[str, dict[str, str], str]] = []
         for path in self.repository_paths:
+            if self._match_deadline_exceeded():
+                return []
             try:
                 if self.create_from_template:
                     match = self._get_base_mode_match(path)
@@ -1679,6 +1719,8 @@ class ComponentDiscovery:
     def _regex_components(self) -> dict[str, MutableDiscoveryMatch]:
         result: dict[str, MutableDiscoveryMatch] = {}
         for path, groups, mask in self.matches:
+            if self._match_deadline_exceeded():
+                return {}
             if mask not in result:
                 try:
                     result[mask] = self.build_match_from_groups(
@@ -1753,7 +1795,11 @@ class ComponentDiscovery:
             if self.limit_exceeded or self.template_error:
                 return {}
             for mask, translations in translations_by_mask.items():
+                if self._match_deadline_exceeded():
+                    return {}
                 for translation_path, language in translations:
+                    if self._match_deadline_exceeded():
+                        return {}
                     result[mask]["files"].add(translation_path)
                     result[mask]["languages"].add(language)
                     result[mask]["files_langs"].add((translation_path, language))

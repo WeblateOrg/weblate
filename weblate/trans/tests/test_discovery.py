@@ -756,6 +756,52 @@ class ComponentDiscoveryTest(RepoTestCase):
         self.assertTrue(discovery.limit_exceeded)
         self.assertIn("too many comparisons", discovery.errors[0][1])
 
+    def test_matching_deadline_stops_discovery(self) -> None:
+        with patch("weblate.trans.discovery.MAX_DISCOVERY_MATCH_SECONDS", 0):
+            self.assertEqual(self.discovery.matched_components, {})
+        self.assertTrue(self.discovery.limit_exceeded)
+        self.assertIn("took too long", self.discovery.errors[0][1])
+
+    def test_format_exclusions_share_matching_deadline(self) -> None:
+        discovery = ComponentDiscovery(
+            self.component,
+            discovery_method="format",
+            file_format="po",
+            user=get_test_actor(self),
+            name_template="{{ component }}",
+        )
+        discovery.format_results = [
+            DiscoveryResult({"file_format": "po", "filemask": "po/*.po"})
+        ]
+        elapsed = [0.0]
+        exclusion = MagicMock()
+
+        def nonmatching_filter(_path: str, *, timeout: float) -> None:
+            self.assertGreater(timeout, 0.2)
+            elapsed[0] += 0.2
+
+        exclusion.fullmatch.side_effect = nonmatching_filter
+        discovery.exclusions = [exclusion] * 8
+        with (
+            patch("weblate.trans.discovery.monotonic", side_effect=lambda: elapsed[0]),
+            patch("weblate.trans.discovery.MAX_DISCOVERY_MATCH_SECONDS", 1),
+        ):
+            self.assertEqual(discovery.matched_components, {})
+        self.assertTrue(discovery.limit_exceeded)
+        self.assertIn("took too long", discovery.errors[0][1])
+        self.assertLess(exclusion.fullmatch.call_count, len(discovery.exclusions))
+
+    def test_mask_scan_skips_paths_at_other_depths(self) -> None:
+        self.discovery.__dict__["repository_paths"] = ["nested/deeper/file.po"]
+        with patch("weblate.trans.discovery.regex_match") as matcher:
+            self.assertEqual(
+                self.discovery._collect_translations_by_mask(  # ruff: ignore[private-member-access]
+                    {"*/file_*.po"}, {}, {}
+                ),
+                {"*/file_*.po": []},
+            )
+        matcher.assert_not_called()
+
     def test_discovery_limits_repository_paths(self) -> None:
         with (
             patch("weblate.trans.discovery.MAX_DISCOVERY_PATHS", 1),
