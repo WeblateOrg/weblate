@@ -34,6 +34,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
 
+    from django.db.models.base import ModelBase
+
     from weblate.auth.models import AuthenticatedHttpRequest, User
     from weblate.trans.models.unit import Unit
 
@@ -48,7 +50,7 @@ def schedule_comment_stats_update(translation_ids: Iterable[int]) -> None:
         update_translation_stats.delay_on_commit(pks)
 
 
-class CommentManager(models.Manager):
+class CommentManager(models.Manager["Comment"]):
     @transaction.atomic
     def add(
         self,
@@ -116,6 +118,7 @@ class CommentManager(models.Manager):
             user=actor,
             author=user,
             details={"comment": text},
+            mentions=new_comment.mentions,
         )
 
         component = unit_scope.translation.component
@@ -199,6 +202,8 @@ class Comment(BackupAuthorshipMixin, UserDisplayMixin):
     )
     resolved = models.BooleanField(default=False, db_index=True)
     userdetails = models.JSONField(default=dict)
+    mentions = models.JSONField(default=dict, editable=False)
+    mention_users: dict[int, User] | None = None
 
     objects = CommentManager.from_queryset(CommentQuerySet)()
 
@@ -215,6 +220,40 @@ class Comment(BackupAuthorshipMixin, UserDisplayMixin):
                 name="comment_comment_fulltext",
             ),
         ]
+
+    def save(
+        self,
+        *,
+        force_insert: bool | tuple[ModelBase, ...] = False,
+        force_update: bool = False,
+        using: str | None = None,
+        update_fields: Iterable[str] | None = None,
+    ) -> None:
+        from weblate.utils.markdown import resolve_mentions  # ruff: ignore[import-outside-top-level]
+
+        if update_fields is not None:
+            update_fields = frozenset(update_fields)
+        # A full save of an unchanged comment must not rebind a reused name.
+        if (
+            (update_fields is None or "comment" in update_fields)
+            and "comment" not in self.get_deferred_fields()
+            and (
+                self._state.adding
+                or not type(self)
+                .objects.using(using or self._state.db)
+                .filter(pk=self.pk, comment=self.comment)
+                .exists()
+            )
+        ):
+            resolve_mentions([self])
+            if update_fields is not None:
+                update_fields |= {"mentions"}
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     def __str__(self) -> str:
         return f"comment for {self.unit} by {self.user.username if self.user else 'unknown'}"
@@ -250,6 +289,7 @@ class Comment(BackupAuthorshipMixin, UserDisplayMixin):
             user=user,
             author=self.user,
             details={"comment": self.comment},
+            mentions=self.mentions,
         )
         self.resolved = True
         self.save(update_fields=["resolved"])
@@ -269,6 +309,7 @@ class Comment(BackupAuthorshipMixin, UserDisplayMixin):
             user=user,
             author=self.user,
             details={"comment": self.comment},
+            mentions=self.mentions,
         )
         result = super().delete(using=using, keep_parents=keep_parents)
         schedule_comment_stats_update([translation_id])

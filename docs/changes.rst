@@ -15,6 +15,7 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.
 * Added claim names, parameter names, and recognized failure reasons to :doc:`authentication provider <admin/auth>` logs.
 * Track :ref:`source issue reports <source-reviews>` with a persistent :ref:`check-source-issue` check across file formats.
 

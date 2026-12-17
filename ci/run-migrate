@@ -153,6 +153,8 @@ source_issue_migrate=$?
 if [ "$source_issue_migrate" -eq 0 ]; then
     ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-source-issues.py"
     check
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-comment-mentions.py"
+    check
 fi
 
 # Add a pending unit
@@ -400,6 +402,8 @@ if [ "$customerless_workspace_audit_migrate" -eq 0 ]; then
 fi
 if [ "$source_issue_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-source-issues.py"
+    check
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-comment-mentions.py"
     check
 fi
 

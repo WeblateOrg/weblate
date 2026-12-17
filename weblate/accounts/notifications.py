@@ -48,7 +48,6 @@ from weblate.trans.models import (
     Translation,
 )
 from weblate.utils.errors import report_error
-from weblate.utils.markdown import get_mention_users
 from weblate.utils.ratelimit import rate_limit_notify
 from weblate.utils.site import get_site_domain, get_site_url
 from weblate.utils.stats import iter_prefetch_stats, prefetch_stats
@@ -1282,11 +1281,7 @@ class MentionCommentNotificaton(Notification):
             project,
             component,
             translation,
-            list(
-                get_mention_users(cast("Comment", change.comment).comment).values_list(
-                    "id", flat=True
-                )
-            ),
+            list(cast("Comment", change.comment).mentions.values()),
         )
 
 
