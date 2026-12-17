@@ -265,7 +265,7 @@ def changed_flags(unit: Unit, add: str | Flags, remove: str | Flags) -> str | No
     flags = unit.get_unit_flags()
     flags.merge(add)
     flags.remove(remove)
-    value = flags.format()
+    value = flags.format_for_edit()
     return value if value != unit.extra_flags else None
 
 
@@ -287,7 +287,7 @@ def allowed_changed_flags(
     ):
         flags = Flags(value)
         flags.remove("terminology")
-        value = flags.format()
+        value = flags.format_for_edit()
         if value == unit.extra_flags:
             return None
     return value

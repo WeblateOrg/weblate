@@ -1524,6 +1524,10 @@ class RoleSerializer(serializers.ModelSerializer[Role]):
 
 
 class CommentSerializer(serializers.Serializer[Comment]):
+    classification = serializers.ChoiceField(
+        choices=Comment.Classification.choices, read_only=True
+    )
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get("request")
@@ -1572,7 +1576,15 @@ class CommentSerializer(serializers.Serializer[Comment]):
 
     class Meta:
         model = Comment
-        fields = ("scope", "comment", "timestamp", "user_email", "id", "user")
+        fields = (
+            "scope",
+            "comment",
+            "timestamp",
+            "user_email",
+            "id",
+            "user",
+            "classification",
+        )
 
     def validate_scope(self, value):
         unit: Unit | None = self.context.get("unit", None)
@@ -2351,6 +2363,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         "auto_lock_error",
         "language_regex",
         "is_glossary",
+        "glossary_term_review",
         "glossary_color",
     )
     web_url = AbsoluteURLField(source="get_absolute_url", read_only=True)
@@ -2589,6 +2602,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
             "from_component",
             "addons",
             "is_glossary",
+            "glossary_term_review",
             "glossary_color",
             "disable_autoshare",
             "category",

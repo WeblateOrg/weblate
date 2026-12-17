@@ -57,6 +57,7 @@ from selenium.webdriver.support.expected_conditions import (
 )
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+from weblate.addons.forms import DiscoveryForm
 from weblate.auth.audit import record_team_event
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import AutoGroup, Group, Role, User
@@ -75,6 +76,7 @@ from weblate.metrics.wrapper import MetricsWrapper
 from weblate.screenshots.models import Screenshot, ScreenshotOCR
 from weblate.screenshots.ocr import ensure_tesseract_language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.discovery import DetectedDiscoveryPresets
 from weblate.trans.models import (
     Announcement,
     Change,
@@ -3623,7 +3625,7 @@ class SeleniumTests(
 
     def test_table_sorting(self) -> None:
         """Clicking sortable table headers reorders the rows client-side."""
-        # Load a page so that loader-bootstrap.js is loaded
+        # Load a page so that table-sorting.js is loaded
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{reverse('languages')}")
 
@@ -6595,6 +6597,65 @@ class SeleniumTests(
             self.click(htmlid="engage-project")
 
     @reuse_demo_fixture
+    def test_discovery_preset_exclusions(self) -> None:
+        project = self.create_component()
+        component = project.component_set.get(slug="language-names")
+        self.do_login(superuser=True)
+        url = reverse("addons", kwargs={"path": component.get_url_path()})
+        self.driver.get(f"{self.live_server_url}{url}")
+        values = DiscoveryForm.PRESETS[DiscoveryForm.PRESET_FOLDER_PER_LANGUAGE]
+        presets = DetectedDiscoveryPresets(
+            presets=[
+                {
+                    "examples": ("cs/first.po",),
+                    "values": {**values, "exclude": "manual/.*\nfirst/.*\nother/.*"},
+                },
+                {
+                    "examples": ("cs/second.po",),
+                    "values": {**values, "exclude": "second/.*"},
+                },
+                {
+                    "examples": ("cs/first.po", "cs/second.po"),
+                    "source_count": 2,
+                    "values": {**values, "discovery_method": "format", "match": ""},
+                },
+            ]
+        )
+
+        def apply_preset(index: int) -> None:
+            button = self.driver.find_element(
+                By.CSS_SELECTOR, f'[data-addon-discovery-preset="detected-{index}"]'
+            )
+            button.send_keys(Keys.ENTER)
+
+        with patch(
+            "weblate.addons.forms.get_component_detected_discovery_presets",
+            return_value=presets,
+        ):
+            with self.wait_for_page_load():
+                self.click(
+                    self.driver.find_element(
+                        By.CSS_SELECTOR, '[data-addon="weblate.discovery.discovery"]'
+                    )
+                )
+            exclusions = self.driver.find_element(By.ID, "id_exclude")
+            exclusions.send_keys("manual/.*")
+            apply_preset(1)
+            self.assertEqual(
+                exclusions.get_property("value"), "manual/.*\nfirst/.*\nother/.*"
+            )
+            with self.wait_for_page_load():
+                exclusions.submit()
+            exclusions = self.driver.find_element(By.ID, "id_exclude")
+            exclusions.send_keys(Keys.END, "\ncustom/.*")
+            apply_preset(2)
+            self.assertEqual(
+                exclusions.get_property("value"), "manual/.*\ncustom/.*\nsecond/.*"
+            )
+            apply_preset(3)
+            self.assertEqual(exclusions.get_property("value"), "manual/.*\ncustom/.*")
+
+    @reuse_demo_fixture
     def test_component_operations(self) -> None:
         """Test component operation screenshots."""
         language_regex = "^(cs|he|hu)$"
@@ -8166,6 +8227,69 @@ class SeleniumTests(
             ).is_displayed()
         )
         self.screenshot("glossary-tools.png")
+
+    @reuse_demo_fixture
+    def test_glossary_duplicate_keeps_form_open(self) -> None:
+        user = self.do_login(superuser=True)
+        project = self.create_component()
+        glossary = project.glossaries[0].translation_set.get(language__code="cs")
+        glossary.add_unit(None, "original", "dock", "přístav", author=user)
+        translation = project.component_set.get(slug="django").translation_set.get(
+            language__code="cs"
+        )
+        self.driver.get(
+            self.live_server_url
+            + reverse("translate", kwargs={"path": translation.get_url_path()})
+        )
+
+        self.driver.find_element(
+            By.CSS_SELECTOR, 'a[data-bs-target="#add-glossary-form"]'
+        ).send_keys(Keys.ENTER)
+        locator = (By.CSS_SELECTOR, '#add-glossary-form textarea[name="source_0"]')
+        source = WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located(locator)
+        )
+        source.clear()
+        source.send_keys("dock")
+        context = self.driver.find_element(By.ID, "id_add_term_context")
+        context.clear()
+        context.send_keys("original")
+        target = self.driver.find_element(
+            By.CSS_SELECTOR, '#add-glossary-form textarea[name="target_0"]'
+        )
+        target.clear()
+        target.send_keys("dok")
+        self.driver.find_element(
+            By.CSS_SELECTOR, '#add-glossary-form input[type="submit"]'
+        ).send_keys(Keys.ENTER)
+
+        feedback = self.driver.find_element(By.ID, "glossary-add-feedback")
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: (
+                "Existing glossary terms" in feedback.text
+                and driver.switch_to.active_element == feedback
+            )
+        )
+        self.assertTrue(feedback.find_elements(By.CSS_SELECTOR, "ul > li"))
+        self.assertFalse(
+            feedback.find_elements(
+                By.XPATH, ".//ul[text()[normalize-space()] or *[not(self::li)]]"
+            )
+        )
+        self.assertEqual(target.get_property("value"), "dok")
+
+        context.clear()
+        context.send_keys("electronics")
+        self.driver.find_element(By.ID, "id_add_term_explanation").send_keys(
+            "Connects a device."
+        )
+        feedback.find_element(By.NAME, "glossary_meaning").send_keys(Keys.ENTER)
+        WebDriverWait(self.driver, 10).until(
+            invisibility_of_element_located((By.ID, "add-glossary-form"))
+        )
+        self.assertEqual(
+            glossary.unit_set.get(source="dock", context="electronics").target, "dok"
+        )
 
     def test_date_range_picker(self) -> None:
         """Test date range picker."""

@@ -55,6 +55,7 @@ from weblate.auth.models import (
 from weblate.checks.models import Check
 from weblate.formats.base import UnitNotFoundError
 from weblate.formats.ttkit import ZeroCLDRPluralMixin
+from weblate.glossary.models import GlossaryTermProposal
 from weblate.lang.data import PLURAL_ZERO_ONE_OTHER
 from weblate.lang.models import Language, Plural
 from weblate.memory.models import Memory, MemoryScope
@@ -386,6 +387,30 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             defaults={"is_superuser": True, "email": "backup-admin@example.org"},
         )
         return backup
+
+    def test_restore_comment_mentions(self) -> None:
+        unit = self.component.source_translation.unit_set.get(source="Hello, world!\n")
+        target = User.objects.create_user("mentioned")
+        comment = Comment.objects.create(
+            unit=unit, user=self.user, comment="@Mentioned @newcomer"
+        )
+        source = ProjectBackup()
+        source.backup_project(self.project)
+        target.username = "formerly-mentioned"
+        target.save()
+        replacement = User.objects.create_user("mentioned")
+        newcomer = User.objects.create_user("newcomer")
+        backup = ProjectBackup(source.filename)
+        backup.validate()
+        project = backup.restore("Mention restore", "mention-restore", self.user)
+        restored = Comment.objects.get(
+            unit__translation__component__project=project, comment=comment.comment
+        )
+        self.assertEqual(
+            restored.mentions, {"mentioned": replacement.pk, "newcomer": newcomer.pk}
+        )
+        comment.refresh_from_db()
+        self.assertEqual(comment.mentions, {"mentioned": target.pk})
 
     def test_restore_foreign_authorship_requires_acceptance(self) -> None:
         victim = self.anotheruser
@@ -793,6 +818,65 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 "suggestions": [],
             }
         return backup
+
+    def test_source_issue_round_trip(self) -> None:
+        source = self.get_unit().source_unit
+        Comment.objects.add(self.get_request(), source, "Review wording", "report")
+        source.check_set.filter(name="source_issue").update(dismissed=True)
+        archive = ProjectBackup()
+        archive.backup_project(self.project)
+        backup = ProjectBackup(archive.filename)
+        backup.validate()
+        project = backup.restore("Source issues", "source-issues", self.user)
+        report = Comment.objects.get(
+            unit__translation__component__project=project, comment="Review wording"
+        )
+        self.assertEqual(report.classification, Comment.Classification.SOURCE_ISSUE)
+        self.assertTrue(report.unit.check_set.get(name="source_issue").dismissed)
+        report.resolve(self.user)
+        self.assertFalse(report.unit.check_set.filter(name="source_issue").exists())
+
+    def test_restore_rejects_unknown_comment_classification(self) -> None:
+        comment = {
+            "user": self.user.username,
+            "comment": "Review wording",
+            "timestamp": "2026-12-01T12:00:00Z",
+            "resolved": False,
+            "classification": "future_kind",
+        }
+        filename = self.write_tampered_component_backup(
+            unit_updates={"comments": [comment]}
+        )
+        with remove_file_after(filename), self.assertRaises(ValidationError) as error:
+            ProjectBackup(filename).validate()
+        self.assertIn(
+            "comments[0].classification", next(iter(error.exception.message_dict))
+        )
+
+    def test_restore_legacy_source_label(self) -> None:
+        unit = self.get_unit().source_unit
+        backup = self.metadata_backup([unit])
+        backup.data = {"metadata": {"version": "2026.12.2"}}
+        unit.import_data["labels"] = ["Source needs review"]
+        unit.import_data["comments"] = [
+            {
+                "user": self.user.username,
+                "comment": "Existing discussion",
+                "resolved": False,
+            }
+        ]
+        backup.restore_unit_metadata([unit])
+        report = unit.comment_set.get(
+            classification=Comment.Classification.SOURCE_ISSUE
+        )
+        self.assertEqual(report.user.username, "weblate:update")
+        self.assertTrue(unit.check_set.filter(name="source_issue").exists())
+        self.assertEqual(
+            unit.comment_set.get(comment="Existing discussion").classification,
+            Comment.Classification.GENERAL,
+        )
+        report.resolve(self.user)
+        self.assertFalse(unit.check_set.filter(name="source_issue").exists())
 
     def test_restore_metadata_batches_across_units(self) -> None:
         units = list(self.component.source_translation.unit_set.order_by("pk")[:3])
@@ -2922,6 +3006,28 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 zipfile.read(f"screenshots/{os.path.basename(shot.image.name)}"),
                 Path(TEST_SCREENSHOT).read_bytes(),
             )
+
+    def test_backup_inherited_flags_exceed_single_list_limit(self) -> None:
+        workspace = Workspace.objects.create(
+            name="Backup workspace", check_flags="placeholders" + ":word" * 600
+        )
+        project_flags = "replacements" + ":old:new" * 300
+        Project.objects.filter(pk=self.project.pk).update(
+            workspace=workspace, check_flags=project_flags
+        )
+        project = Project.objects.select_related("workspace").get(pk=self.project.pk)
+        backup = ProjectBackup()
+        backup.backup_project(project)
+        restore = ProjectBackup(backup.filename)
+        restore.validate()
+        restored = restore.restore(
+            project_name="Restored",
+            project_slug="restored",
+            user=self.user,
+            workspace=workspace,
+        )
+        self.assertEqual(restored.check_flags, project_flags)
+        self.assertEqual(restored.effective_check_flags, project.effective_check_flags)
 
     def test_backup_inherited_settings(self) -> None:
         workspace = Workspace.objects.create(
@@ -6244,6 +6350,10 @@ class BackupCompatibilityTest(ReusableViewTestCase):
                             filename=original["filename"].replace("cs.", "cs_CZ."),
                         )
                         rows.insert(0, duplicate)
+                        for proposal in data.get("glossary_term_proposals", []):
+                            proposal["translation_language"] = duplicate[
+                                "language_code"
+                            ]
                         units = [
                             dict(unit, translation_id=duplicate["id"])
                             for unit in data["units"]
@@ -6268,6 +6378,19 @@ class BackupCompatibilityTest(ReusableViewTestCase):
         return ProjectBackup(output.name)
 
     def test_restore_skips_confirmed_populated_target(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            is_glossary=True, glossary_term_review=True
+        )
+        GlossaryTermProposal.objects.create(
+            component=self.component,
+            target_translation=self.component.translation_set.get(language_code="cs"),
+            source="Proposed term",
+            target="Navržený výraz",
+            id_hash=self.component.source_translation.get_new_unit_id_hash(
+                "Proposed term", ""
+            ),
+            user=self.user,
+        )
         backup = self.populated_duplicate_backup()
         with self.assertRaisesRegex(ValidationError, "SIMPLIFY_LANGUAGES"):
             backup.validate()
@@ -6301,6 +6424,11 @@ class BackupCompatibilityTest(ReusableViewTestCase):
         self.assertIn(skipped["filename"], stderr.getvalue())
         component = Component.objects.get(
             project__slug="duplicate", slug=self.component.slug
+        )
+        proposal = GlossaryTermProposal.objects.get(component=component)
+        self.assertEqual(
+            proposal.target_translation,
+            component.translation_set.get(language_code="cs"),
         )
         self.assertFalse(
             PendingUnitChange.objects.filter(

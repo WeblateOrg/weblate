@@ -5448,29 +5448,29 @@ class ComponentHostKeyHandlingTest(SimpleTestCase):
         )
         component.add_ssh_host_key.assert_called_once_with()
 
-    def test_handle_update_error_host_key_mismatch(self) -> None:
+    def test_handle_update_error_host_key_validation(self) -> None:
         component = SimpleNamespace(
             add_ssh_host_key=Mock(),
-            get_ssh_host_key_error_message=Component.get_ssh_host_key_error_message,
-            get_ssh_host_key_mismatch_error_message=(
-                Component.get_ssh_host_key_mismatch_error_message
-            ),
+            ssh_host_key_error=Component.ssh_host_key_error,
         )
 
-        with self.assertRaises(ValidationError) as cm:
-            Component.handle_update_error(
-                component,
+        for error, retry, message in (
+            (
                 HOST_KEY_MISMATCH_ERROR,
-                retry=True,  # type: ignore[arg-type]
-            )
-
-        component.add_ssh_host_key.assert_not_called()
-        self.assertEqual(
-            cm.exception.message_dict["repo"],
-            [
-                "The SSH host key for the repository has changed. Verify the new fingerprint, remove the stored host key, and add the new one on the SSH page in the admin interface."
-            ],
-        )
+                True,
+                "The SSH host key for the repository has changed. A server administrator must verify the new fingerprint before replacing the stored host key.",
+            ),
+            (
+                "Host key verification failed.",
+                False,
+                "Could not verify the SSH host key. A server administrator must verify and add it.",
+            ),
+        ):
+            with self.subTest(error=error):
+                with self.assertRaises(ValidationError) as cm:
+                    Component.handle_update_error(component, error, retry)  # type: ignore[arg-type]
+                component.add_ssh_host_key.assert_not_called()
+                self.assertEqual(cm.exception.message_dict["repo"], [message])
 
     def test_repo_needs_push_host_key_mismatch_skips_tofu_retry(self) -> None:
         error = RepositoryError(255, HOST_KEY_MISMATCH_ERROR)

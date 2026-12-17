@@ -19,7 +19,10 @@ from weblate.checks.models import CHECKS
 from weblate.checks.parser import (
     FLAGS_PARSER,
     FLAGS_PARSER_LOCK,
+    MAX_FLAG_SEPARATORS,
     SYNTAXCHARS,
+    FlagLimitError,
+    check_flag_separators,
     length_validation,
     multi_value_flag,
     single_value_flag,
@@ -223,12 +226,16 @@ def get_auto_flag_names(name: str) -> tuple[str, ...]:
     return (handler.auto_flag,)
 
 
+MAX_CACHED_FLAGS_LENGTH = 4096
+
+
 def _parse_flags_text(flags: str) -> Iterator[FlagItem]:
     """Parse comma separated list of flags."""
     state = 0
     name: str
     values: list[FlagValue] = []
 
+    check_flag_separators(flags)
     with FLAGS_PARSER_LOCK:
         tokens = list(FLAGS_PARSER.parse_string(flags, parse_all=True))
 
@@ -295,8 +302,14 @@ def _parse_flags_text(flags: str) -> Iterator[FlagItem]:
 
 
 @lru_cache(maxsize=512)
+def _cached_parse_flags_text(flags: str) -> tuple[FlagItem, ...]:
+    return tuple(_parse_flags_text(flags))
+
+
 def parse_flags_text(flags: str) -> tuple[FlagItem, ...]:
-    """Parse comma separated list of flags."""
+    """Avoid retaining large inputs and results, even if validation fails later."""
+    if len(flags) <= MAX_CACHED_FLAGS_LENGTH:
+        return _cached_parse_flags_text(flags)
     return tuple(_parse_flags_text(flags))
 
 
@@ -447,7 +460,29 @@ class Flags:
         return (self.format_flag(item) for item in self._items.values())
 
     def format(self) -> str:
+        """Include all effective flags, even when inherited from several lists."""
         return ", ".join(sorted(self._format_values()))
+
+    def fits_single_list(self) -> bool:
+        """Count the commas between flags and colons before each parameter."""
+        separators = len(self._items) - 1
+        separators += sum(
+            len(item) - 1 for item in self._items.values() if isinstance(item, tuple)
+        )
+        return separators <= MAX_FLAG_SEPARATORS
+
+    def format_for_storage(self) -> str:
+        """Check that the merged flags fit in a single list before saving."""
+        text = self.format()
+        check_flag_separators(text)
+        return text
+
+    def format_for_edit(self) -> str:
+        """Report overflow after merging a submitted edit as a validation error."""
+        try:
+            return self.format_for_storage()
+        except FlagLimitError as error:
+            raise ValidationError(FlagLimitError.get_message()) from error
 
     def validate(self) -> None:
         for item in self._items.values():

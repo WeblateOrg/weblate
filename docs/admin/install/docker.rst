@@ -1369,6 +1369,9 @@ Generic settings
 .. envvar:: WEBLATE_RATELIMIT_MACHINERY_ATTEMPTS
 .. envvar:: WEBLATE_RATELIMIT_MACHINERY_WINDOW
 .. envvar:: WEBLATE_RATELIMIT_MACHINERY_LOCKOUT
+.. envvar:: WEBLATE_RATELIMIT_TRANSLATE_ATTEMPTS
+.. envvar:: WEBLATE_RATELIMIT_TRANSLATE_WINDOW
+.. envvar:: WEBLATE_RATELIMIT_TRANSLATE_LOCKOUT
 
    .. versionadded:: 4.6
 
@@ -1397,6 +1400,9 @@ Generic settings
       * :setting:`RATELIMIT_MACHINERY_ATTEMPTS`
       * :setting:`RATELIMIT_MACHINERY_WINDOW`
       * :setting:`RATELIMIT_MACHINERY_LOCKOUT`
+      * :setting:`RATELIMIT_TRANSLATE_ATTEMPTS`
+      * :setting:`RATELIMIT_TRANSLATE_WINDOW`
+      * :setting:`RATELIMIT_TRANSLATE_LOCKOUT`
 
 .. envvar:: WEBLATE_API_RATELIMIT_ANON
 .. envvar:: WEBLATE_API_RATELIMIT_USER
@@ -1909,6 +1915,20 @@ Authentication settings
 .. hint::
 
    The e-mail based authentication is turned on unless disabled by :envvar:`WEBLATE_NO_EMAIL_AUTH`.
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_SYNC_USERNAME
+
+   .. versionadded:: 2027.1
+
+   Sets :setting:`SOCIAL_AUTH_SYNC_USERNAME`. Leave unset for automatic
+   selection, or set to ``0`` to keep local usernames. Override it per
+   backend with ``WEBLATE_SOCIAL_AUTH_<BACKEND>_SYNC_USERNAME``.
+   For example, to synchronize only from SUSEID:
+
+   .. code-block:: yaml
+
+      WEBLATE_SOCIAL_AUTH_SYNC_USERNAME: "0"
+      WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME: "1"
 
 .. envvar:: WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
 

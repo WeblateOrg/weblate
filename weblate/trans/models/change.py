@@ -842,6 +842,9 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
     target = models.TextField(default="", blank=True)
     old = models.TextField(default="", blank=True)
     details = models.JSONField(default=dict)
+    # Private snapshot for comment history, including after the comment is deleted.
+    mentions = models.JSONField(null=True, editable=False)
+    mention_users: dict[int, User] | None = None
 
     objects = ChangeManager.from_queryset(ChangeQuerySet)()
 

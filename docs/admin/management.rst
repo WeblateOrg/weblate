@@ -625,6 +625,12 @@ do not exist. It does not change already existing ones.
     You can also specify the file format to use (see :ref:`formats`), the default
     is auto-detection.
 
+.. weblate-admin-option:: --exclude REGEX
+
+    Exclude translation files whose entire repository-relative path matches
+    the regular expression. Repeat this option to exclude multiple patterns,
+    for example ``--exclude 'tests/.*' --exclude '.*/examples/.*'``.
+
 .. weblate-admin-option:: --language-regex REGEX
 
     You can specify language filtering (see :ref:`component`) with this
@@ -852,7 +858,7 @@ To install :ref:`mt-deepl`:
 inviteuser
 ----------
 
-.. weblate-admin:: inviteuser --team TEAM [--superuser] [--username USERNAME] [--name NAME] EMAIL
+.. weblate-admin:: inviteuser --team TEAM [--superuser] [--allow-local-password] [--username USERNAME] [--name NAME] EMAIL
 
 Queues a :ref:`site-wide invitation <invite-user>` to one e-mail address. The
 recipient joins the selected team and receives any requested superuser status
@@ -877,6 +883,12 @@ access or has an unexpired invitation for the same team and superuser status.
 .. weblate-admin-option:: --superuser
 
    Grant superuser status when the invitation is accepted.
+
+.. weblate-admin-option:: --allow-local-password
+
+   Let the recipient set a local password using the invitation link. Requires
+   ``--superuser`` and an e-mail address that does not belong to an existing
+   account. The recipient can then sign in at ``/admin/login/``.
 
 .. weblate-admin-option:: --username USERNAME
 

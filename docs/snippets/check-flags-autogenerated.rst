@@ -298,6 +298,8 @@
     Skip the :ref:`check-punctuation-spacing` quality check.
 ``ignore-regex``
     Skip the :ref:`check-regex` quality check.
+``ignore-source-issue``
+    Skip the :ref:`check-source-issue` quality check.
 ``ignore-rst-syntax``
     Skip the :ref:`check-rst-syntax` quality check.
 ``ignore-reused``

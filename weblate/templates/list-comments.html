@@ -1,12 +1,16 @@
 {% load i18n permissions translations user_display %}
 
 <div class="container-fluid container-gapped">
-  {% for comment in comments %}
+  {% for comment in comments|with_mention_users %}
     <div class="row history-row" id="comments__{{ comment.pk }}">
       <div class="col-md-3 history-event comment-section">
         <strong>{% user_display comment.user resource=comment %}</strong>
         <p class="text-muted">
-          {% if comment.resolved %}
+          {% if comment.is_source_issue and comment.resolved %}
+            {% translate "Resolved source issue" %}
+          {% elif comment.is_source_issue %}
+            {% translate "Reported source issue" %}
+          {% elif comment.resolved %}
             {% translate "Resolved comment" %}
           {% elif comment.unit.is_source %}
             {% translate "Source string comment" %}
@@ -19,7 +23,7 @@
         <div class="comment-content{% if comment.resolved %} comment-resolved{% elif comment.unit.is_source %} comment-source{% endif %}"
              lang="{{ comment.unit.translation.language.code }}"
              dir="{{ comment.unit.translation.language.direction }}">
-          {% user_markdown comment.comment %}
+          {% comment_markdown comment %}
           <span class="float-end text-muted">{{ comment.timestamp|naturaltime }}</span>
           <div class="clearfix"></div>
         </div>

@@ -51,6 +51,7 @@
     <script defer src="{% static 'js/date-range-picker.js' %}"></script>
     <script defer src="{% static 'loader-bootstrap.js' %}"></script>
     <script defer src="{% static 'js/screenshots/manage.js' %}"></script>
+    <script defer src="{% static 'js/table-sorting.js' %}"></script>
     <script defer src="{% static 'js/flag-editor.js' %}"></script>
     <script defer src="{% static 'js/keyboard-shortcuts.js' %}"></script>
     <script defer src="{% static 'js/urls.js' %}"></script>
@@ -346,7 +347,8 @@
                         </li>
                         {% if payment_enabled %}
                           <li>
-                            <a class="dropdown-item" href="{% url 'trial' %}">{% translate "Try Weblate for free" %}</a>
+                            <a class="dropdown-item"
+                               href="{% url 'trial' %}">{% translate "Gratis trial for commercial hosting" %}</a>
                           </li>
                         {% endif %}
                         <li>

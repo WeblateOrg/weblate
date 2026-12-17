@@ -12,10 +12,12 @@ from threading import Barrier, Event
 from time import monotonic, sleep
 from typing import TYPE_CHECKING
 
+from django.contrib.auth import SESSION_KEY
 from django.core.exceptions import ValidationError
 from django.db import close_old_connections, connection, transaction
 from django.http import Http404
-from django.test import TransactionTestCase
+from django.test import Client, TransactionTestCase
+from django.urls import reverse
 
 from weblate.accounts.utils import remove_user
 from weblate.auth.audit import audit_team_changes, lock_team_for_audit
@@ -28,6 +30,7 @@ from weblate.auth.models import (
 )
 from weblate.lang.models import Language
 from weblate.trans.models import Component, ComponentList, Project
+from weblate.trans.tests.utils import clear_users_cache
 from weblate.trans.views.acl import lock_project_member
 from weblate.utils.change_origin import acting_user_context
 
@@ -252,6 +255,52 @@ class GroupConcurrencyTest(TransactionTestCase):
         first = Group.objects.create(name="First", defining_project=self.project)
         second = Group.objects.create(name="Second", defining_project=self.project)
         self.check_race((first.pk, second.pk))
+
+    def test_concurrent_local_password_signup(self) -> None:
+        # A previous transaction test can leave a cached anonymous actor
+        # whose primary key no longer exists when commit callbacks run.
+        clear_users_cache()
+        self.addCleanup(clear_users_cache)
+        author = User.objects.create_user("inviter", is_superuser=True)
+        team = Group.objects.create(name="Deployment team")
+        invitation = Invitation.objects.create(
+            author=author,
+            group=team,
+            email="new-admin@example.com",
+            is_superuser=True,
+            allow_local_password=True,
+        )
+        ready = Barrier(2)
+
+        def register(username: str) -> str | None:
+            try:
+                client = Client()
+                response = client.post(
+                    invitation.get_absolute_url(), {"action": "accept-local-password"}
+                )
+                self.assertEqual(response.status_code, 302)
+                ready.wait(timeout=10)
+                response = client.post(
+                    reverse("invitation-password"),
+                    {"username": username, "full_name": username},
+                )
+                if SESSION_KEY in client.session:
+                    self.assertEqual(response["Location"], reverse("password"))
+                    return client.session[SESSION_KEY]
+                self.assertIn(response.status_code, (302, 404))
+                return None
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            first = executor.submit(register, "first-admin")
+            second = executor.submit(register, "second-admin")
+            sessions = [first.result(timeout=10), second.result(timeout=10)]
+        user = User.objects.get(email=invitation.email)
+        self.assertCountEqual(sessions, [str(user.pk), None])
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.groups.filter(pk=team.pk).exists())
+        self.assertFalse(Invitation.objects.filter(pk=invitation.pk).exists())
 
     def test_invitation_acceptance_waits_before_locking_invitation(self) -> None:
         actor = User.objects.create_user("invitation-manager", "manager@example.org")

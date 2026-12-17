@@ -636,7 +636,11 @@
         },
         body: new URLSearchParams({ csrfmiddlewaretoken: this.csrfToken }),
       })
-        .then((response) => {
+        .then(async (response) => {
+          if (response.status === 400 && dismissAll) {
+            const data = await response.json();
+            throw new Error(data.error);
+          }
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
           }
@@ -644,6 +648,7 @@
         })
         .then((data) => {
           if (dismissAll) {
+            check.remove();
             const { extra_flags, all_flags } = data;
             const extraFlags = document.getElementById("id_source_flags");
             if (extraFlags) {
@@ -660,9 +665,7 @@
         .catch((error) => {
           addAlert(error.message);
         });
-      if (dismissAll) {
-        check.remove();
-      } else {
+      if (!dismissAll) {
         check.classList.toggle("check-dismissed");
       }
     });
@@ -814,22 +817,23 @@
       const cloneElement = document.querySelector(
         ".source-language-group [data-clone-value]",
       );
-      if (cloneElement !== null) {
-        const source = cloneElement.getAttribute("data-clone-value");
+      const source = cloneElement?.getAttribute("data-clone-value");
+      if (source && source.length < 200) {
         const termSource = document
           .getElementById("div_id_add_term_source")
-          .querySelector("textarea");
+          ?.querySelector("textarea");
         const termTarget = document
           .getElementById("div_id_add_term_target")
-          .querySelector("textarea");
-        if (source.length < 200) {
+          ?.querySelector("textarea");
+        if (termSource) {
           termSource.value = source;
-          termTarget.value = document.querySelector(
-            ".translation-editor",
-          ).value;
+          termSource.dispatchEvent(new Event("input"));
         }
-        termSource.dispatchEvent(new Event("input"));
-        termTarget.dispatchEvent(new Event("input"));
+        if (termTarget) {
+          termTarget.value =
+            document.querySelector(".translation-editor")?.value ?? "";
+          termTarget.dispatchEvent(new Event("input"));
+        }
       }
       e.target.setAttribute("data-shown", true);
     });
@@ -839,10 +843,14 @@
 
     /* Inline glossary adding */
     delegate(document, "submit", ".add-dict-inline", (e) => {
+      e.preventDefault();
       const form = e.target.closest(".add-dict-inline");
-
+      if (form.dataset.submitting) {
+        return;
+      }
+      form.dataset.submitting = "true";
       increaseLoading("glossary-add");
-      bootstrap.Modal.getOrCreateInstance(glossaryDialog)?.hide();
+      const feedback = document.getElementById("glossary-add-feedback");
       fetch(form.getAttribute("action"), {
         method: "POST",
         credentials: "same-origin",
@@ -850,12 +858,13 @@
           "X-Requested-With": "XMLHttpRequest",
           Accept: "application/json",
         },
-        body: new URLSearchParams(new FormData(form)),
+        body: new URLSearchParams(new FormData(form, e.submitter)),
       })
         .then((response) => response.json())
         .then((data) => {
-          decreaseLoading("glossary-add");
           if (data.responseCode === 200) {
+            bootstrap.Modal.getOrCreateInstance(glossaryDialog).hide();
+            feedback.replaceChildren();
             const terms = document.getElementById("glossary-terms");
             if (terms) {
               terms.innerHTML = data.results;
@@ -866,15 +875,22 @@
             }
             form.reset();
           } else {
-            addAlert(data.responseDetails);
+            if (data.feedback) {
+              feedback.innerHTML = data.feedback;
+            } else {
+              feedback.textContent = data.responseDetails;
+            }
+            feedback.focus();
           }
         })
         .catch((error) => {
-          addAlert(error.message);
+          feedback.textContent = error.message;
+          feedback.focus();
+        })
+        .finally(() => {
+          delete form.dataset.submitting;
           decreaseLoading("glossary-add");
         });
-      e.preventDefault();
-      return false;
     });
   };
 

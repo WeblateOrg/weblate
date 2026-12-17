@@ -42,6 +42,7 @@ from weblate.accounts.flows import (
 from weblate.accounts.forms import UniqueEmailMixin
 from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.accounts.notifications import send_notification_email
+from weblate.accounts.strategy import InvitationStrategy
 from weblate.accounts.templatetags.authnames import get_auth_name
 from weblate.accounts.utils import (
     SESSION_FIRST_FACTOR_SSO,
@@ -65,7 +66,8 @@ from weblate.auth.models import (
     User,
     get_anonymous,
 )
-from weblate.trans.defines import FULLNAME_LENGTH
+from weblate.auth.utils import get_auth_keys
+from weblate.trans.defines import FULLNAME_LENGTH, USERNAME_LENGTH
 from weblate.utils import messages
 from weblate.utils.email import email_key
 from weblate.utils.ratelimit import reset_rate_limit
@@ -74,6 +76,7 @@ from weblate.utils.validators import (
     USERNAME_MATCHER,
     EmailValidator,
     clean_fullname,
+    validate_username,
 )
 
 if TYPE_CHECKING:
@@ -337,6 +340,24 @@ def require_email(
     return None
 
 
+def validate_invited_address(
+    strategy, backend, details, invitation_pk, user, is_new, **kwargs
+) -> None:
+    """Verify that the invitation proves ownership for this new account."""
+    invitation = get_valid_invitation(strategy, backend, invitation_pk)
+    if (
+        not isinstance(strategy, InvitationStrategy)
+        or user is not None
+        or not is_new
+        or not invitation
+        or not invitation.permits_local_password_signup
+        or not invitation.matches_email(details.get("email", ""))
+    ):
+        invalid_invitation(
+            strategy, backend, gettext("The invitation link is no longer valid.")
+        )
+
+
 def validate_password_reset(
     backend: BaseAuth,
     details: dict[str, Any],
@@ -542,15 +563,19 @@ def store_params(
         action = "activation"
 
     invitation = None
-    if invitation_pk := session.get("invitation_link"):
+    if invitation_pk := (
+        strategy.invitation_id
+        if isinstance(strategy, InvitationStrategy)
+        else session.get("invitation_link")
+    ):
         try:
             invitation = Invitation.objects.get(pk=invitation_pk)
         except Invitation.DoesNotExist:
-            del session["invitation_link"]
+            session.pop("invitation_link", None)
             invitation_pk = None
         else:
             if invitation.is_expired():
-                del session["invitation_link"]
+                session.pop("invitation_link", None)
                 invitation = None
                 invitation_pk = None
 
@@ -714,6 +739,8 @@ def ensure_valid(
 
 def associate_by_email(strategy, backend, details, user=None, **kwargs):
     """Only rebind a signed-out third-party identity when explicitly enabled."""
+    if isinstance(strategy, InvitationStrategy):
+        return None
     if (
         user is None
         and backend.name != "email"
@@ -874,6 +901,20 @@ def handle_invite(
     is_new=False,
     **kwargs,
 ) -> None:
+    if isinstance(strategy, InvitationStrategy):
+        invitation = get_valid_invitation(strategy, backend, invitation_pk)
+        if not invitation or not is_new or not user or user.has_usable_password():
+            invalid_invitation(
+                strategy, backend, gettext("The invitation link is no longer valid.")
+            )
+        invitation.accept(
+            cast("AuthenticatedHttpRequest", strategy.request),
+            user,
+            local_password_signup=True,
+        )
+        strategy.accepted_user = user
+        invitation_pk = None
+
     # Accept triggering invitation
     if invitation_pk:
         invitation = Invitation.objects.filter(pk=invitation_pk).first()
@@ -920,7 +961,9 @@ def handle_invite(
                     ),
                 )
     # Merge possibly pending invitations for this e-mail address
-    Invitation.objects.filter(email=user.email).update(user=user, email="")
+    Invitation.objects.filter(email=user.email, allow_local_password=False).update(
+        user=user, email=""
+    )
 
 
 def notify_connect(
@@ -973,6 +1016,78 @@ def notify_connect(
     session = strategy.request.session
     if PARTIAL_TOKEN_SESSION_NAME in session:
         strategy.clean_partial_pipeline(session[PARTIAL_TOKEN_SESSION_NAME])
+
+
+def should_sync_username(backend: BaseAuth) -> bool:
+    if backend.name == "email":
+        return False
+    enabled = backend.setting("SYNC_USERNAME")
+    if enabled is not None:
+        return enabled is True
+    if get_auth_keys() - {"email"} != {backend.name}:
+        return False
+    return backend.name != "saml" or len(backend.setting("ENABLED_IDPS", {})) == 1
+
+
+def sync_username(
+    strategy: WeblateStrategy,
+    backend: BaseAuth,
+    details: Mapping[str, object],
+    user: User,
+    weblate_action: str,
+    *,
+    is_new: bool,
+    new_association: bool,
+    **kwargs: object,
+) -> None:
+    """Refresh a returning user's username after second-factor verification."""
+    if (
+        is_new
+        or new_association
+        or weblate_action != "activation"
+        or strategy.request is None
+        or strategy.request.user.is_authenticated
+        or not should_sync_username(backend)
+    ):
+        return
+
+    value = details.get("username")
+    if not isinstance(value, str) or not value:
+        return
+    username = slugify_username(
+        strategy.storage.user.clean_username(value[:USERNAME_LENGTH])
+    )
+    if username == user.username:
+        return
+    try:
+        validate_username(username)
+    except ValidationError:
+        return
+
+    with transaction.atomic():
+        current = User.objects.select_for_update().get(pk=user.pk)
+        old = current.username
+        user.username = old
+        if (
+            old == username
+            or not current.is_active
+            or current.is_bot
+            or current.is_anonymous
+        ):
+            return
+        current.username = username
+        try:
+            with transaction.atomic():
+                current.save(update_fields={"username"})
+        except IntegrityError:
+            # The case-insensitive unique constraint also handles concurrent claims.
+            if User.objects.filter(username=username).exclude(pk=user.pk).exists():
+                return
+            raise
+        AuditLog.objects.create(
+            current, strategy.request, "username", old=old, new=username
+        )
+        user.username = username
 
 
 def user_full_name(strategy, details, username, user=None, **kwargs) -> None:
