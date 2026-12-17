@@ -123,7 +123,6 @@ from weblate.vcs.permissions import (
     user_can_install_github_app_in_workspace,
     user_can_use_github_app_in_workspace,
 )
-from weblate.wladmin.views import MENU
 from weblate.workspaces.models import (
     WORKSPACE_OWNERS_GROUP,
     Workspace,
@@ -143,7 +142,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-_MENU_CONTEXT = {"menu_items": MENU, "menu_page": "github"}
+_MENU_CONTEXT = {"management_page": "manage-github-accounts"}
 _GITHUB_APP_STATE_SALT = "weblate.vcs.github.install"
 _GITHUB_APP_STATE_MAX_AGE = 60 * 60
 _GITHUB_APP_REGISTER_SALT = "weblate.vcs.github.register"
@@ -633,7 +632,7 @@ def github_connections(request):
                 if not host or host == name
             ],
             "has_workspaces": Workspace.objects.exists(),
-            **_MENU_CONTEXT,
+            "management_page": "manage-github-connections",
         },
     )
 
@@ -785,6 +784,9 @@ class GitHubInstallationDetailView(View):
             request,
             "vcs/github_installation_detail.html",
             {
+                "management_page": "manage-github-connections"
+                if request.user.has_perm("management.use")
+                else None,
                 "installation": installation,
                 "bread_image": "project.svg",
                 "repositories": repositories,
