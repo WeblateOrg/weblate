@@ -453,7 +453,7 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
         blank=True,
         null=True,
         related_name="project_secondary_languages",
-        on_delete=models.deletion.CASCADE,
+        on_delete=models.deletion.SET_NULL,
     )
     check_flags = models.TextField(
         verbose_name=gettext_lazy("Translation flags"),
