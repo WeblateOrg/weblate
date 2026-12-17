@@ -6,18 +6,25 @@ from __future__ import annotations
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Event
 from unittest.mock import patch
 
+from django.conf import settings
+from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils.timezone import now
 from social_core.exceptions import AuthSessionError
 from social_django.models import DjangoStorage, UserSocialAuth
+from social_django.views import disconnect
 
-from weblate.accounts.models import VerifiedEmail
+from weblate.accounts.models import UserSession, VerifiedEmail
 from weblate.accounts.pipeline import bind_identity
+from weblate.accounts.sessions import SESSION_ID, cleanup_sessions
 from weblate.accounts.strategy import WeblateStrategy
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.auth.models import User
@@ -100,13 +107,30 @@ class DisconnectTest(TestCase):
     def test_cache_unavailable(self) -> None:
         self.check_disconnect("retired", None)
 
+    def test_resume_with_reloaded_user(self) -> None:
+        user, url = create_identity("github", "secret")
+        strategy = WeblateStrategy(DjangoStorage)
+        backend = strategy.get_backend("github")
+        social = user.social_auth.get(provider="github")
+        evidence = bind_identity(backend, user, social)
+        self.assertEqual(verified_client(user).post(url).status_code, 302)
+        user.refresh_from_db()
+        with self.assertRaises(AuthSessionError):
+            strategy.authenticate(backend, user=user, social=social, **evidence)
+
     def test_rollback(self) -> None:
         user, url = create_identity("github", None)
         client = verified_client(user)
         other = verified_client(user)
         old_key = client.session.session_key
+
+        def fail_after_deletion(*args: object) -> None:
+            disconnect(*args)
+            self.assertFalse(user.social_auth.filter(provider="github").exists())
+            raise RuntimeError
+
         with (
-            patch("weblate.accounts.views.disconnect", side_effect=RuntimeError),
+            patch("weblate.accounts.views.disconnect", side_effect=fail_after_deletion),
             self.assertRaises(RuntimeError),
         ):
             client.post(url)
@@ -147,3 +171,152 @@ class ConcurrentLoginTest(TransactionTestCase):
                 disconnected.set()
             with self.assertRaises(AuthSessionError):
                 future.result(timeout=30)
+
+
+def legacy_client(user: User) -> Client:
+    client = Client()
+    session = client.session
+    session[SESSION_KEY] = str(user.pk)
+    session[BACKEND_SESSION_KEY] = "weblate.accounts.auth.WeblateUserBackend"
+    session[HASH_SESSION_KEY] = user.get_session_auth_hash()
+    session.save()
+    client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
+    return client
+
+
+class RegistryTest(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user("sessions", password="secret")
+
+    def test_activity(self) -> None:
+        self.client.force_login(self.user)
+        self.client.get("/about/")
+        record = UserSession.objects.get(user=self.user)
+        previous = record.last_activity
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/about/", REMOTE_ADDR="192.0.2.1")
+        self.assertTrue(response.wsgi_request.user.is_authenticated)
+        registry_queries = [
+            query["sql"] for query in queries if "accounts_usersession" in query["sql"]
+        ]
+        self.assertEqual(len(registry_queries), 1)
+        self.assertTrue(registry_queries[0].startswith("SELECT"))
+        record.refresh_from_db()
+        self.assertEqual(previous, record.last_activity)
+        UserSession.objects.filter(user=self.user).update(
+            last_activity=previous - timedelta(minutes=6)
+        )
+        self.client.get(
+            "/about/", REMOTE_ADDR="192.0.2.1", headers={"user-agent": "Firefox/130.0"}
+        )
+        record.refresh_from_db()
+        self.assertGreater(record.last_activity, previous)
+        self.assertEqual(record.address, "192.0.2.1")
+        self.assertIn("Firefox", record.user_agent)
+        self.client.logout()
+        self.assertFalse(UserSession.objects.filter(user=self.user).exists())
+
+    def test_fixed_oidc_deadline(self) -> None:
+        self.client.force_login(self.user)
+        session = self.client.session
+        session["oidc_only"] = True
+        session.save()
+        self.client.get("/about/")
+        record = UserSession.objects.get(user=self.user)
+        deadline = record.expires_at
+        self.assertTrue(record.oidc_only)
+        self.assertLessEqual(deadline, now() + timedelta(minutes=1))
+        self.client.get("/about/")
+        record.refresh_from_db()
+        self.assertEqual(record.expires_at, deadline)
+
+    def test_expiry(self) -> None:
+        self.client.force_login(self.user)
+        other = verified_client(self.user)
+        UserSession.objects.filter(pk=self.client.session[SESSION_ID]).update(
+            expires_at=now() - timedelta(seconds=1)
+        )
+        self.assertFalse(self.client.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertTrue(other.get("/about/").wsgi_request.user.is_authenticated)
+        User.objects.filter(pk=self.user.pk).update(session_generation=1)
+        cleanup_sessions()
+        self.assertFalse(UserSession.objects.filter(user=self.user).exists())
+
+    def test_secret_rotation(self) -> None:
+        self.client.force_login(self.user)
+        session = self.client.session
+        original_id = session[SESSION_ID]
+        with self.settings(
+            SECRET_KEY_FALLBACKS=[settings.SECRET_KEY], SECRET_KEY="new"
+        ):
+            self.assertTrue(
+                self.client.get("/about/").wsgi_request.user.is_authenticated
+            )
+            self.assertNotEqual(session.session_key, self.client.session.session_key)
+            self.assertEqual(original_id, self.client.session[SESSION_ID])
+            UserSession.objects.filter(user=self.user).delete()
+            self.assertFalse(
+                self.client.get("/about/").wsgi_request.user.is_authenticated
+            )
+
+    def test_legacy_replay(self) -> None:
+        client = legacy_client(self.user)
+        stale = client.session
+        self.assertNotIn(SESSION_ID, stale)
+        self.assertTrue(client.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertIn(SESSION_ID, client.session)
+        UserSession.objects.filter(user=self.user).delete()
+        stale.save()
+        self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertFalse(UserSession.objects.filter(user=self.user).exists())
+
+    def test_legacy_disconnect(self) -> None:
+        user = self.user
+        email = user.social_auth.create(provider="email", uid="address", id_key="email")
+        VerifiedEmail.objects.create(social=email, email="address@example.org")
+        identity = user.social_auth.create(provider="retired", uid="old", id_key="id")
+        client = legacy_client(user)
+        other = verified_client(user)
+        other.post(
+            reverse("social:disconnect_individual", args=("retired", identity.pk))
+        )
+        self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertTrue(other.get("/about/").wsgi_request.user.is_authenticated)
+
+    def test_stale_rotation(self) -> None:
+        self.client.force_login(self.user)
+        stale = self.client.session
+        identifier = stale[SESSION_ID]
+        UserSession.objects.filter(pk=identifier).delete()
+        stale.cycle_key()
+        stale.save()
+        self.client.cookies[settings.SESSION_COOKIE_NAME] = stale.session_key
+        self.assertFalse(self.client.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertFalse(UserSession.objects.filter(user=self.user).exists())
+
+    def test_anonymous_and_api_token(self) -> None:
+        self.client.get("/about/")
+        self.client.get(
+            reverse("api:api-root"),
+            headers={"authorization": f"Token {self.user.auth_token.key}"},
+        )
+        self.assertFalse(UserSession.objects.exists())
+
+
+@override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
+class CacheRegistryTest(RegistryTest):
+    pass
+
+
+@override_settings(SESSION_ENGINE="django.contrib.sessions.backends.signed_cookies")
+class SignedCookieTest(TestCase):
+    def test_replay(self) -> None:
+        user = User.objects.create_user("sessions", password="secret")
+        client = legacy_client(user)
+        original = client.cookies[settings.SESSION_COOKIE_NAME].value
+        self.assertTrue(client.get("/about/").wsgi_request.user.is_authenticated)
+        registered = client.cookies[settings.SESSION_COOKIE_NAME].value
+        client.logout()
+        for value in (original, registered):
+            client.cookies[settings.SESSION_COOKIE_NAME] = value
+            self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)

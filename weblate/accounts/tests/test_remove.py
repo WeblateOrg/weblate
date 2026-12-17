@@ -14,6 +14,7 @@ from django.test import RequestFactory
 from django.urls import reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from weblate.accounts.models import UserSession
 from weblate.accounts.utils import (
     SECOND_FACTOR_VERIFY_SECONDS,
     SESSION_SECOND_FACTOR_TIMESTAMP,
@@ -70,6 +71,7 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
         self.assertFalse(User.objects.filter(username="testuser").exists())
 
     def test_removal(self) -> None:
+        self.assertTrue(UserSession.objects.filter(user=self.user).exists())
         personal = self.user.savedsearch_set.create(
             name="Private", description="My notes", query="state:empty"
         )
@@ -83,6 +85,7 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
         )
         self.verify_removal(response)
         self.assertFalse(SavedSearch.objects.filter(pk=personal.pk).exists())
+        self.assertFalse(UserSession.objects.filter(user=self.user).exists())
         shared.refresh_from_db()
         unrelated.refresh_from_db()
 

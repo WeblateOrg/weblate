@@ -29,7 +29,14 @@ from django_otp_webauthn.models import WebAuthnCredential, WebAuthnUserHandle
 from rest_framework.authtoken.models import Token
 from social_django.models import Code
 
-from weblate.accounts.models import AccountActivity, AuditLog, Profile, VerifiedEmail
+from weblate.accounts.models import (
+    AccountActivity,
+    AuditLog,
+    LegacySession,
+    Profile,
+    UserSession,
+    VerifiedEmail,
+)
 from weblate.auth.audit import audit_actor, lock_teams_for_audit
 from weblate.auth.models import (
     BOT_NOREPLY_EMAIL_SUFFIX,
@@ -428,6 +435,8 @@ def _anonymize_user(
     TOTPDevice.objects.filter(user=user).delete()
     WebAuthnCredential.objects.filter(user=user).delete()
     WebAuthnUserHandle.objects.filter(user=user).delete()
+    UserSession.objects.filter(user=user).delete()
+    LegacySession.objects.filter(user=user).delete()
     AccountActivity.objects.filter(user=user).delete()
 
 
@@ -507,6 +516,12 @@ def invalidate_reset_codes(user=None, entries=None, emails=None) -> None:
 
 def cycle_session_keys(request: AuthenticatedHttpRequest, user: User) -> None:
     """Keep the current session after a password change."""
+    from weblate.accounts.sessions import session_id  # ruff: ignore[import-outside-top-level]
+
+    sessions = UserSession.objects.filter(user=user)
+    if request.user == user:
+        sessions = sessions.exclude(pk=session_id(request))
+    sessions.delete()
     update_session_auth_hash(request, user)
 
 
@@ -615,6 +630,7 @@ def adjust_session_expiry(
         request.session.set_expiry(timezone.now() + timedelta(seconds=expiry_age))
     else:
         request.session.set_expiry(expiry_age)
+    request.__dict__["weblate_expiry_changed"] = True
     request.session[SESSION_EXPIRY_SCOPE] = scope
     request.session[SESSION_EXPIRY_AGE] = expiry_age
     request.session[SESSION_EXPIRY_REFRESHED] = now

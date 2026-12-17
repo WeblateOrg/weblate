@@ -280,9 +280,12 @@ class ProofTest(SimpleTestCase):
         self.assertEqual(self.middleware_response(middleware, request).status_code, 200)
         request = self.request()
         request.COOKIES["sessionid"] = "session"
-        with patch(
-            "weblate.utils.bot_protection.auth.get_user",
-            return_value=Mock(is_authenticated=True),
+        with (
+            patch(
+                "weblate.utils.bot_protection.auth.get_user",
+                return_value=Mock(is_authenticated=True),
+            ),
+            patch("weblate.utils.bot_protection.validate_session", return_value=True),
         ):
             self.assertEqual(
                 self.middleware_response(middleware, request).status_code, 200

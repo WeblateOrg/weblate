@@ -6,17 +6,31 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING
+from uuid import UUID
 
-from django.contrib.auth import HASH_SESSION_KEY, update_session_auth_hash
+from django.conf import settings
+from django.contrib.auth import (
+    BACKEND_SESSION_KEY,
+    HASH_SESSION_KEY,
+    update_session_auth_hash,
+)
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.utils.crypto import constant_time_compare
+from django.db.models import F, Q
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.utils.timezone import now
 
+from weblate.accounts.models import LegacySession, UserSession
 from weblate.auth.models import User
+from weblate.utils.request import get_ip_address, get_user_agent
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from django.db.models import QuerySet
+    from django.http import HttpRequest
 
     from weblate.auth.models import AuthenticatedHttpRequest
 
@@ -26,6 +40,13 @@ def lock_session_user(request: AuthenticatedHttpRequest) -> User:
     user = User.objects.select_for_update().get(pk=request.user.pk)
     if not user.is_active or not constant_time_compare(
         request.session.get(HASH_SESSION_KEY, ""), user.get_session_auth_hash()
+    ):
+        raise PermissionDenied
+    if (
+        not active_sessions(user)
+        .select_for_update()
+        .filter(pk=session_id(request))
+        .exists()
     ):
         raise PermissionDenied
     return user
@@ -38,11 +59,157 @@ def revoke_other_sessions[T](
     with transaction.atomic(durable=True):
         user = lock_session_user(request)
         result = operation(user)
+        identifier = session_id(request)
+        if (
+            not active_sessions(user)
+            .filter(pk=identifier)
+            .update(generation=user.session_generation + 1)
+        ):
+            raise PermissionDenied
+        UserSession.objects.filter(user=user).exclude(pk=identifier).delete()
+        LegacySession.objects.filter(user=user).delete()
         user.session_generation += 1
         User.objects.filter(pk=user.pk).update(
             session_generation=user.session_generation
         )
 
     request.user.session_generation = user.session_generation
+    request.weblate_cached_user = request.user
     update_session_auth_hash(request, user)
     return result
+
+
+SESSION_ID = "weblate:session_id"
+ACTIVITY_INTERVAL = timedelta(minutes=5)
+
+
+def session_id(request: HttpRequest) -> UUID | None:
+    value = request.session.get(SESSION_ID)
+    if isinstance(value, str):
+        try:
+            return UUID(value)
+        except ValueError:
+            return None
+    return None
+
+
+def active_sessions(user: User) -> QuerySet[UserSession]:
+    return UserSession.objects.filter(
+        user=user, generation=user.session_generation, expires_at__gt=now()
+    )
+
+
+def create_session(request: HttpRequest, user: User) -> UserSession:
+    return UserSession.objects.create(
+        user=user,
+        generation=user.session_generation,
+        expires_at=request.session.get_expiry_date(),
+        address=get_ip_address(request) or None,
+        user_agent=get_user_agent(request),
+        backend=request.session.get(BACKEND_SESSION_KEY, ""),
+        oidc_only=request.session.get("oidc_only", False),
+    )
+
+
+@transaction.atomic
+def register_login(request: HttpRequest, user: User) -> bool:
+    """Never upgrade stale login evidence to a newly loaded user's generation."""
+    current = User.objects.select_for_update().get(pk=user.pk)
+    if not current.is_active or not constant_time_compare(
+        request.session[HASH_SESSION_KEY], current.get_session_auth_hash()
+    ):
+        return False
+    if SESSION_ID in request.session:
+        # Django also emits login for second-factor confirmation.
+        return validate_session(request, current)
+    record = create_session(request, current)
+    request.session[SESSION_ID] = str(record.pk)
+    request.__dict__["weblate_session"] = record
+    request.__dict__["weblate_expiry_changed"] = True
+    return True
+
+
+@transaction.atomic
+def adopt_session(request: HttpRequest, user: User) -> UserSession | None:
+    """Converge concurrent pre-upgrade requests on one logical session."""
+    key = (
+        request.COOKIES.get(settings.SESSION_COOKIE_NAME) or request.session.session_key
+    )
+    if user.session_generation or not key:
+        return None
+    current = User.objects.select_for_update().get(pk=user.pk)
+    if current.session_generation or current.password != user.password:
+        return None
+    # Stable across SECRET_KEY rotation. Never persist a reusable cookie.
+    fingerprint = salted_hmac(
+        "weblate.accounts.legacy", key, secret=current.password, algorithm="sha256"
+    ).hexdigest()
+    prior = LegacySession.objects.filter(user=user, pk=fingerprint).first()
+    if prior is not None:
+        return active_sessions(user).filter(pk=prior.session_id).first()
+    record = create_session(request, user)
+    LegacySession.objects.create(
+        user=user,
+        fingerprint=fingerprint,
+        session_id=record.pk,
+        expires_at=max(
+            record.expires_at,
+            now() + timedelta(seconds=settings.SESSION_COOKIE_AGE_AUTHENTICATED),
+        ),
+    )
+    return record
+
+
+def validate_session(request: HttpRequest, user: User) -> bool:
+    """Reject missing records and enroll only markerless legacy sessions."""
+    if SESSION_ID in request.session:
+        record = active_sessions(user).filter(pk=session_id(request)).first()
+    else:
+        record = adopt_session(request, user)
+        if record is not None:
+            request.session[SESSION_ID] = str(record.pk)
+    request.__dict__["weblate_session"] = record
+    return record is not None
+
+
+def refresh_session(request: HttpRequest) -> None:
+    """Follow Weblate's expiry scope after login, OTP and provider processing."""
+    record = getattr(request, "weblate_session", None)
+    if record is None or session_id(request) != record.pk:
+        return
+    timestamp = now()
+    if timestamp - record.last_activity < ACTIVITY_INTERVAL and not getattr(
+        request, "weblate_expiry_changed", False
+    ):
+        return
+    expiry = request.session.get_expiry_date(modification=timestamp)
+    # An in-flight response must never recreate a revoked row, move activity
+    # backwards or update a session retained under a newer generation.
+    UserSession.objects.filter(
+        pk=record.pk,
+        generation=record.generation,
+        last_activity=record.last_activity,
+        expires_at__gt=timestamp,
+    ).update(
+        last_activity=timestamp,
+        address=get_ip_address(request) or None,
+        user_agent=get_user_agent(request),
+        expires_at=expiry if request.session.modified else record.expires_at,
+        oidc_only=request.session.get("oidc_only", False),
+    )
+
+
+def forget_session(request: HttpRequest, user: User) -> None:
+    if user.is_authenticated and (identifier := session_id(request)):
+        UserSession.objects.filter(
+            user=user, generation=user.session_generation, pk=identifier
+        ).delete()
+
+
+def cleanup_sessions() -> None:
+    UserSession.objects.filter(
+        Q(expires_at__lte=now()) | ~Q(generation=F("user__session_generation"))
+    ).delete()
+    LegacySession.objects.filter(
+        Q(expires_at__lte=now()) | Q(user__session_generation__gt=0)
+    ).delete()
