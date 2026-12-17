@@ -167,7 +167,12 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.oidc import prepare_oidc_login
 from weblate.accounts.pipeline import adjust_primary_mail
-from weblate.accounts.sessions import revoke_other_sessions
+from weblate.accounts.sessions import (
+    active_sessions,
+    lock_session_user,
+    revoke_other_sessions,
+    session_id,
+)
 from weblate.accounts.strategy import (
     InvitationStrategy,
     RemovalStrategy,
@@ -261,6 +266,7 @@ from weblate.utils.zammad import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from uuid import UUID
 
     from django.forms import Form
 
@@ -699,6 +705,9 @@ def profile_settings(
             "new_backends": new_backends,
             "has_email_auth": "email" in all_backends,
             "auditlog": user.auditlog_set.order()[:20],
+            "active_sessions": active_sessions(user)
+            .annotate(is_current=Q(pk=session_id(request)))
+            .order_by("-is_current", "-last_activity", "pk"),
             "saved_searches": user.savedsearch_set.order(),
             "totp_keys": user.totpdevice_set.filter(confirmed=True),
             "webauthn_keys": user.webauthncredential_set.all(),
@@ -2197,6 +2206,63 @@ def store_userid(
     if not reset:
         request.session.pop(PASSWORD_RESET_EMAIL_SESSION, None)
         request.session.pop(PASSWORD_RESET_USER_SESSION, None)
+
+
+@require_POST
+@login_required
+@csrf_protect
+def terminate_sessions(
+    request: AuthenticatedHttpRequest, identifier: UUID | None = None
+):
+    """Authorize a browser session action before staging verification."""
+    if identifier is not None and (
+        identifier == session_id(request)
+        or not active_sessions(request.user).filter(pk=identifier).exists()
+    ):
+        raise Http404
+    if not has_recent_sensitive_verification(request):
+        return stage_sensitive_submission(
+            request,
+            "terminate-sessions",
+            f"{reverse('profile')}#security",
+            identifier=identifier,
+        )
+    return submit_termination(
+        request, Submission(request.POST, request.GET), identifier
+    )
+
+
+@sensitive_operation("terminate-sessions")
+def submit_termination(
+    request: AuthenticatedHttpRequest,
+    _submission: Submission,
+    identifier: UUID | str | None,
+):
+    def terminate(user: User) -> None:
+        request.user = user
+        if not has_recent_sensitive_verification(request):
+            raise PermissionDenied
+        if identifier is None:
+            AuditLog.objects.create(user, request, "sessions-end")
+            return
+        deleted, _ = (
+            active_sessions(user)
+            .exclude(pk=session_id(request))
+            .filter(pk=identifier)
+            .delete()
+        )
+        if not deleted:
+            raise Http404
+        AuditLog.objects.create(user, request, "session-end")
+
+    if identifier is None:
+        revoke_other_sessions(request, terminate)
+        messages.success(request, gettext("All other sessions have been signed out."))
+    else:
+        with transaction.atomic():
+            terminate(lock_session_user(request))
+        messages.success(request, gettext("The session has been signed out."))
+    return redirect_profile("#security")
 
 
 class DisconnectRejectedError(Exception):

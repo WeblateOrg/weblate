@@ -1423,7 +1423,7 @@ class User(AbstractBaseUser):
 
     def _get_session_auth_hash(self, secret: str | None = None) -> str:
         # Django also calls this for each SECRET_KEY_FALLBACKS entry.
-        password_hash = super()._get_session_auth_hash(secret)
+        password_hash = super()._get_session_auth_hash(secret)  # type: ignore[misc]
         if not self.session_generation:
             return password_hash
         return salted_hmac(

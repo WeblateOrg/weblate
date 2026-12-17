@@ -352,6 +352,10 @@ ACCOUNT_ACTIVITY = {
     # Translators: Audit log entry
     "auth-connect": gettext_lazy("Configured sign in using {method} ({name})."),
     # Translators: Audit log entry
+    "session-end": gettext_lazy("Signed out another session."),
+    # Translators: Audit log entry
+    "sessions-end": gettext_lazy("Signed out all other sessions."),
+    # Translators: Audit log entry
     "auth-disconnect": gettext_lazy("Removed sign in using {method} ({name})."),
     # Translators: Audit log entry
     "login": gettext_lazy("Signed in using {method} ({name})."),
@@ -729,6 +733,14 @@ class TeamAuditLog(models.Model):
         return f"{self.event}: {self.team_name}"
 
 
+def display_user_agent(value: str) -> str:
+    """Localize the device type in the formatted user agent."""
+    parts = value.split(" / ")
+    device_type = parts[0].strip()
+    parts[0] = str(USER_AGENT_DEVICE_TYPES.get(device_type, device_type))
+    return " / ".join(parts)
+
+
 class UserSession(models.Model):
     """Logical browser session, independent of the Django session key."""
 
@@ -748,6 +760,9 @@ class UserSession(models.Model):
 
     def __str__(self) -> str:
         return f"Session for account {self.user_id} from {self.address}"
+
+    def get_user_agent_display(self) -> str:
+        return display_user_agent(self.user_agent)
 
 
 class LegacySession(models.Model):
@@ -894,16 +909,7 @@ class AuditLog(models.Model):
         return format_html_join(" ", "{}", ((message,) for message in extra_messages))
 
     def get_user_agent_display(self) -> str:
-        """Return a user agent string with a localized first device-type segment."""
-        ua_string = self.user_agent
-        if not ua_string:
-            return ""
-
-        parts = ua_string.split(" / ")
-        device_type = parts[0].strip()
-        parts[0] = str(USER_AGENT_DEVICE_TYPES.get(device_type, device_type))
-
-        return " / ".join(parts)
+        return display_user_agent(self.user_agent)
 
     def should_notify(self) -> bool:
         return (
