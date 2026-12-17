@@ -85,7 +85,7 @@ def normalize_category_path(raw: str | None) -> tuple[str, ...]:
         return ()
     return tuple(part.strip() for part in raw.split("/") if part.strip())
 
-  
+
 def validate_discovery_exclusions(value: str) -> None:
     patterns = [
         (i, line) for i, line in enumerate(value.splitlines(), 1) if line.strip()
@@ -1194,7 +1194,7 @@ class ComponentDiscovery:
         self._category_validation_cache: dict[
             tuple[int | None, tuple[str, ...]], str | None
         ] = {}
-          
+
     @classmethod
     def for_repository_import(
         cls,
