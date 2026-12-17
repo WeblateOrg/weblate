@@ -118,7 +118,6 @@ def create_session(request: HttpRequest, user: User) -> UserSession:
     )
 
 
-@transaction.atomic
 def register_login(request: HttpRequest, user: User) -> bool:
     """Never upgrade stale login evidence to a newly loaded user's generation."""
     current = User.objects.select_for_update().get(pk=user.pk)
