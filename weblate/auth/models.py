@@ -32,6 +32,7 @@ from django.dispatch import receiver
 from django.http import Http404, HttpRequest
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy, pgettext
 
@@ -1202,6 +1203,8 @@ class GroupManyToManyField(models.ManyToManyField):
 
 
 class User(AbstractBaseUser):
+    session_generation = models.PositiveBigIntegerField(default=0, editable=False)
+
     contributor_visibility: dict[tuple[object, ...], bool]
 
     @dataclass
@@ -1307,6 +1310,17 @@ class User(AbstractBaseUser):
         original = None
         if self.pk:
             original = User.objects.get(pk=self.pk)
+            # Only explicit revocation advances this field. Even a full save
+            # from an older request must leave the database value untouched.
+            fields = kwargs.get("update_fields")
+            if fields is None:
+                deferred = self.get_deferred_fields()
+                fields = {
+                    field.attname
+                    for field in self._meta.concrete_fields
+                    if not field.primary_key and field.attname not in deferred
+                }
+            kwargs["update_fields"] = set(fields) - {"session_generation"}
         if self.is_anonymous:
             self.is_active = False
         # Generate full name from parts
@@ -1406,6 +1420,18 @@ class User(AbstractBaseUser):
         for name in perm_caches:
             if name in self.__dict__:
                 del self.__dict__[name]
+
+    def _get_session_auth_hash(self, secret: str | None = None) -> str:
+        # Django also calls this for each SECRET_KEY_FALLBACKS entry.
+        password_hash = super()._get_session_auth_hash(secret)
+        if not self.session_generation:
+            return password_hash
+        return salted_hmac(
+            "weblate.auth.User.session_generation",
+            f"{self.session_generation}:{password_hash}",
+            secret=secret,
+            algorithm="sha256",
+        ).hexdigest()
 
     def has_usable_password(self):
         # For some reason Django says that empty string is a valid password
