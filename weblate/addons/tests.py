@@ -7048,6 +7048,7 @@ class ViewTests(ViewTestCase):
     def test_list(self) -> None:
         response = self.client.get(reverse("addons", kwargs=self.kw_component))
         self.assertContains(response, "Generate MO files")
+        self.assertNotContains(response, 'id="management-menu"')
 
     def test_nonexisting(self) -> None:
         identifier = "weblate.addon.nonexisting"
@@ -7314,6 +7315,7 @@ class ViewTests(ViewTestCase):
         response = self.client.get(reverse("addons", kwargs=self.kw_project_path))
 
         self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="management-menu"')
         targets = {change.target for change in response.context["last_changes"]}
         self.assertIn(project_target, targets)
         self.assertNotIn(component_target, targets)
@@ -12885,6 +12887,7 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                     reverse("manage-addons"), {"name": addon_class.name}
                 )
                 self.assertContains(response, text)
+                self.assertContains(response, 'id="management-menu"')
                 self.assertContains(response, "Integration instructions", count=1)
                 content = response.content.decode()
                 self.assertLess(
@@ -13588,6 +13591,7 @@ class SiteWideAddonsTest(ViewTestCase):
             response = self.client.get(reverse("manage-addons"))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="management-menu"')
         targets = {change.target for change in response.context["last_changes"]}
         self.assertIn(sitewide_target, targets)
         self.assertNotIn(project_target, targets)
@@ -13622,12 +13626,14 @@ class SiteWideAddonsTest(ViewTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse("manage"))
         self.assertContains(response, reverse("manage-addons"))
+        self.assertContains(response, 'id="management-menu"')
         self.assertContains(response, detail_url)
         self.assertContains(response, logs_url)
         response = self.client.get(logs_url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse("manage"))
         self.assertContains(response, reverse("manage-addons"))
+        self.assertContains(response, 'id="management-menu"')
         self.assertContains(response, detail_url)
         self.assertContains(response, logs_url)
 

@@ -30,6 +30,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
+from django.template import Context, Template
 from django.templatetags.static import static
 from django.test import Client
 from django.test import TestCase as DjangoTestCase
@@ -809,6 +810,32 @@ class ManagementAccessControlTest(ViewTestCase):
             "manage-performance", method="post", data={"pk": "1", "ignore": "1"}
         )
 
+    def test_management_navigation_permissions(self) -> None:
+        self.grant_global_permissions("management.use", "user.view")
+        response = self.client.get(reverse("manage-users"))
+        menu = html.fromstring(response.content).get_element_by_id("management-menu")
+        self.assertEqual(
+            menu.xpath('.//a[@aria-current="page"]/@href'), [reverse("manage-users")]
+        )
+        links = menu.xpath(".//a/@href")
+        self.assertIn(reverse("manage-api-tokens"), links)
+        for view in (
+            "manage-security",
+            "manage-teams",
+            "manage-appearance",
+            "manage-addons",
+            "manage-billing",
+        ):
+            self.assertNotIn(reverse(view), links)
+        self.assertNotIn("Translation", menu.xpath(".//h2/text()"))
+
+        # Management access already loaded the user's site-wide permissions.
+        template = Template(
+            '{% load management %}{% management_navigation user "manage-users" %}'
+        )
+        with self.assertNumQueries(0):
+            template.render(Context({"user": response.wsgi_request.user}))
+
     def test_management_use_requires_enforced_2fa(self) -> None:
         self.grant_global_permissions("management.use", enforced_2fa=True)
 
@@ -1066,6 +1093,9 @@ class ManagementAccessControlTest(ViewTestCase):
         self.assertEqual(group.name, "Custom team")
 
         self.grant_global_permissions("management.use")
+        self.assertContains(
+            self.client.get(group.get_absolute_url()), 'id="management-menu"'
+        )
 
         response = self.client.post(group.get_absolute_url(), edit_payload)
         self.assertEqual(response.status_code, 302)
@@ -1426,6 +1456,11 @@ class AdminTest(ReusableViewTestCase):
         response = self.client.get(reverse("manage"))
         self.assertContains(response, "SSH")
         self.assertContains(response, "Discover Weblate")
+        menu = html.fromstring(response.content).get_element_by_id("management-menu")
+        self.assertIn(reverse("manage-billing"), menu.xpath(".//a/@href"))
+        self.assertEqual(
+            menu.xpath('.//a[@aria-current="page"]/@href'), [reverse("manage")]
+        )
         self.assertContains(response, "Enable Discover Weblate")
         self.assertContains(response, reverse("manage-discovery-register"))
         self.assertNotContains(response, "Register on weblate.org")

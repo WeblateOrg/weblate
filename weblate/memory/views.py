@@ -32,7 +32,6 @@ from weblate.trans.models import Component, Project
 from weblate.utils import messages
 from weblate.utils.ratelimit import check_rate_limit
 from weblate.utils.views import ErrorFormView, parse_path
-from weblate.wladmin.views import MENU
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -523,8 +522,7 @@ class MemoryView(TemplateView):
             context["upload_url"] = self.get_url("memory-upload")
             context["upload_form"] = UploadForm()
         if "from_file" in self.objects:
-            context["menu_items"] = MENU
-            context["menu_page"] = "memory"
+            context["management_page"] = "manage-memory"
         if "from_file" in self.objects or (
             "project" in self.objects and self.objects["project"].use_shared_tm
         ):

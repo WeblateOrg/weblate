@@ -131,6 +131,70 @@ h1 {
   margin-top: 0;
 }
 
+@media (min-width: 992px) {
+  .management-layout {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+.management-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.management-nav h2 {
+  padding-inline: 0.75rem;
+  margin-bottom: 0.375rem;
+}
+
+.management-nav ul + h2 {
+  border-top: 1px solid var(--bs-border-color);
+  margin-top: 0.75rem;
+  padding-top: 0.875rem;
+}
+
+.management-nav .nav-link {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  color: var(--bs-body-color);
+  border-inline-start: 0.2rem solid transparent;
+  border-radius: var(--bs-border-radius);
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.management-nav .nav-link:hover,
+.management-nav .nav-link.active {
+  background: var(--bs-secondary-bg);
+}
+
+.management-nav .nav-link.active {
+  border-inline-start-color: var(--bs-link-color);
+  font-weight: bold;
+}
+
+.management-nav ul ul .nav-link {
+  padding-inline-start: 2.5rem;
+}
+
+.management-nav svg {
+  color: var(--bs-secondary-color);
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+.management-nav [aria-expanded="false"]:dir(rtl) svg {
+  transform: rotate(180deg);
+}
+
+.management-nav [aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
 .main-content {
   margin: 15px;
 }

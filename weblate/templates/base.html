@@ -1,4 +1,4 @@
-{% load i18n icons permissions static translations user_display %}
+{% load i18n icons management permissions static translations user_display %}
 
 <!DOCTYPE html>
 
@@ -520,6 +520,11 @@
         {% endfor %}
       {% endif %}
 
+      {% if management_page %}
+        <div class="management-layout">
+          {% management_navigation user management_page %}
+          <div class="management-content">
+      {% endif %}
       {% if menu_items %}
         {% include "snippets/menu.html" %}
       {% endif %}
@@ -529,6 +534,11 @@
 
       {% block content %}
       {% endblock content %}
+
+      {% if management_page %}
+        </div>
+        </div>
+      {% endif %}
 
     </div>
     <form id="link-post" method="post">

@@ -1,0 +1,66 @@
+{% load i18n icons %}
+
+<button type="button"
+        class="btn btn-outline-secondary d-lg-none mb-3"
+        data-bs-toggle="offcanvas"
+        data-bs-target="#management-menu"
+        aria-controls="management-menu">{% icon "wrench.svg" %} {% translate "Management menu" %}</button>
+<div class="offcanvas-lg offcanvas-start"
+     id="management-menu"
+     tabindex="-1"
+     aria-labelledby="management-title">
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title h5" id="management-title">{% translate "Management menu" %}</h2>
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="offcanvas"
+            data-bs-target="#management-menu"
+            aria-label="{% translate 'Close'|force_escape %}"></button>
+  </div>
+  <div class="offcanvas-body">
+    <nav aria-label="{% translate 'Management'|force_escape %}"
+         class="management-nav w-100">
+      {% for title, items in sections %}
+        {% if items %}
+          <h2 class="small fw-bold text-body-secondary">{{ title }}</h2>
+          <ul class="nav flex-column">
+            {% for item in items %}
+              <li class="nav-item">
+                <div class="d-flex">
+                  <a class="nav-link flex-grow-1{% if current == item.view %} active{% endif %}"
+                     href="{% url item.view %}"
+                     {% if current == item.view %}aria-current="page"{% endif %}>
+                    <span aria-hidden="true">{% icon item.icon %}</span>{{ item.label }}
+                  </a>
+                  {% if item.children %}
+                    <button type="button"
+                            class="btn btn-link text-body"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#{{ item.view }}-links"
+                            aria-controls="{{ item.view }}-links"
+                            aria-expanded="{% if item.view in expanded %}true{% else %}false{% endif %}">
+                      <span class="visually-hidden">{% blocktranslate with label=item.label %}Toggle {{ label }} navigation{% endblocktranslate %}</span>
+                      <span aria-hidden="true">{% icon "page-next.svg" %}</span>
+                    </button>
+                  {% endif %}
+                </div>
+                {% if item.children %}
+                  <ul class="list-unstyled collapse{% if item.view in expanded %} show{% endif %}"
+                      id="{{ item.view }}-links">
+                    {% for child in item.children %}
+                      <li>
+                        <a class="nav-link{% if current == child.view %} active{% endif %}"
+                           href="{% url child.view %}"
+                           {% if current == child.view %}aria-current="page"{% endif %}>{{ child.label }}</a>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endfor %}
+    </nav>
+  </div>
+</div>

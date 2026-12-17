@@ -3,13 +3,17 @@
 Management interface
 ====================
 
-The management interface offer administration settings under the
+The management interface offers administration settings under the
 :file:`/manage/` URL. It is available for users signed in with admin
 privileges, accessible by using the wrench icon top right:
 
 .. image:: /screenshots/support.webp
 
-It includes basic overview of your Weblate:
+The sidebar groups pages by task and shows the options available to your account.
+Use the arrow next to :guilabel:`Users` or :guilabel:`Code-hosting connections` to show additional pages.
+On smaller screens, select :guilabel:`Management menu` to open the sidebar.
+
+The management interface includes:
 
 * Support status, see :doc:`support`.
 * Backups, see :doc:`backup`.
