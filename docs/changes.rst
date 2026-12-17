@@ -27,6 +27,8 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Hide contributor names from shared background task logs while retaining actor attribution in history.
+
 .. rubric:: Bug fixes
 
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
