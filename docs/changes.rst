@@ -27,6 +27,7 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Hide contributor names from shared background task logs while retaining actor attribution in history.
 * Bounded ITS rule namespace and attribute processing during add-on validation.
 
 .. rubric:: Bug fixes
