@@ -15,7 +15,11 @@ from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Div, Field, Fieldset, Layout, Submit
 from django import forms
 from django.conf import settings
-from django.contrib.auth import authenticate, password_validation
+from django.contrib.auth import (
+    authenticate,
+    password_validation,
+    update_session_auth_hash,
+)
 from django.contrib.auth.forms import SetPasswordForm as DjangoSetPasswordForm
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
@@ -54,10 +58,10 @@ from weblate.accounts.models import (
     validate_listing_columns,
 )
 from weblate.accounts.notifications import NOTIFICATIONS
+from weblate.accounts.sessions import retain_password_session
 from weblate.accounts.utils import (
     adjust_session_expiry,
     bound_bot_basename,
-    cycle_session_keys,
     get_all_user_mails,
     get_totp_device_label,
     invalidate_reset_codes,
@@ -952,11 +956,9 @@ class SetPasswordForm(DjangoSetPasswordForm):
         # Change the password
         password = self.cleaned_data["new_password1"]
         self.user.set_password(password)
-        self.user.save(update_fields=["password"])
-
-        # Updating the password logs out all other sessions for the user
-        # except the current one and change key for current session
-        cycle_session_keys(request, self.user)
+        with retain_password_session(request):
+            self.user.save(update_fields=["password"])
+        update_session_auth_hash(request, self.user)
 
         # Invalidate password reset codes
         invalidate_reset_codes(self.user)

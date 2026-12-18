@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import timedelta
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -28,7 +30,7 @@ from weblate.auth.models import User
 from weblate.utils.request import get_ip_address, get_user_agent
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
 
     from django.db.models import QuerySet
     from django.http import HttpRequest
@@ -106,6 +108,29 @@ def read_session_id(request: HttpRequest) -> UUID | None:
         except ValueError:
             return None
     return None
+
+
+_retained_session: ContextVar[UUID | None] = ContextVar(
+    "retained_session", default=None
+)
+
+
+@contextmanager
+def retain_password_session(request: HttpRequest) -> Generator[None, None, None]:
+    """Match Django's update_session_auth_hash in profile and admin forms."""
+    token = _retained_session.set(read_session_id(request))
+    try:
+        yield
+    finally:
+        _retained_session.reset(token)
+
+
+def clear_password_sessions(user: User, using: str) -> None:
+    """Remove sessions invalidated by a persisted password hash change."""
+    sessions = UserSession.objects.using(using).filter(user=user)
+    if identifier := _retained_session.get():
+        sessions = sessions.exclude(pk=identifier)
+    sessions.delete()
 
 
 def active_sessions(user: User) -> QuerySet[UserSession]:
