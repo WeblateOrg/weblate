@@ -2784,6 +2784,60 @@ class AndroidMarkupFormatTest(TempDirMixin, SimpleTestCase):
         self.assertTrue(add)
         self.assertNotIn("xml-text", unit.flags)
 
+    def test_plural_clone_does_not_leak_source_items(self) -> None:
+        template_dir = Path(self.tempdir) / "values"
+        ja_dir = Path(self.tempdir) / "values-ja"
+        uk_dir = Path(self.tempdir) / "values-uk"
+        template_dir.mkdir(parents=True, exist_ok=True)
+        ja_dir.mkdir(parents=True, exist_ok=True)
+        uk_dir.mkdir(parents=True, exist_ok=True)
+
+        template_file = template_dir / "strings.xml"
+        ja_file = ja_dir / "strings.xml"
+        uk_file = uk_dir / "strings.xml"
+        template_xml = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+</resources>
+"""
+        template_file.write_text(template_xml, encoding="utf-8")
+        ja_file.write_text(self.empty_resources, encoding="utf-8")
+        uk_file.write_text(self.empty_resources, encoding="utf-8")
+
+        template_storage = CMPFormat(template_file.as_posix(), is_template=True)
+        template_unit = template_storage.all_units[0]
+
+        ja_storage = CMPFormat(ja_file.as_posix(), template_store=template_storage)
+        ja_unit, ja_add = ja_storage.find_unit(
+            template_unit.context, template_unit.source
+        )
+        self.assertTrue(ja_add)
+        ja_storage.add_unit(ja_unit)
+        ja_unit.set_target(["%1$d 件"])
+        ja_storage.save()
+
+        ja_saved = ja_file.read_text(encoding="utf-8")
+        self.assertIn('<item quantity="other">%1$d 件</item>', ja_saved)
+        self.assertNotIn('quantity="one"', ja_saved)
+        self.assertNotIn("%1$d item", ja_saved)
+
+        uk_storage = CMPFormat(uk_file.as_posix(), template_store=template_storage)
+        uk_unit, uk_add = uk_storage.find_unit(
+            template_unit.context, template_unit.source
+        )
+        self.assertTrue(uk_add)
+        uk_storage.add_unit(uk_unit)
+        uk_unit.set_target(["1-uk", "f-uk", "m-uk"])
+        uk_storage.save()
+
+        uk_saved = uk_file.read_text(encoding="utf-8")
+        self.assertIn('<item quantity="other">m-uk</item>', uk_saved)
+        self.assertNotIn("%1$d items", uk_saved)
+        self.assertEqual(template_file.read_text(encoding="utf-8"), template_xml)
+
 
 class XliffFormatTest(XMLMixin, BaseFormatTest):
     format_class: type[TranslationFormat] = XliffFormat
