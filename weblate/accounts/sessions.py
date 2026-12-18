@@ -57,30 +57,33 @@ def revoke_other_sessions[T](
     request: AuthenticatedHttpRequest, operation: Callable[[User], T]
 ) -> T:
     """Commit a credential operation and revocation before rotating the store."""
-    with transaction.atomic(durable=True):
+    with transaction.atomic():
         user = lock_session_user(request)
         result = operation(user)
         identifier = session_id(request)
+        generation = user.session_generation + 1
         if (
             not active_sessions(user)
             .filter(pk=identifier)
-            .update(generation=user.session_generation + 1)
+            .update(generation=generation)
         ):
             raise PermissionDenied
         UserSession.objects.filter(user=user).exclude(pk=identifier).delete()
         LegacySession.objects.filter(user=user).delete()
-        user.session_generation += 1
-        User.objects.filter(pk=user.pk).update(
-            session_generation=user.session_generation
-        )
+        User.objects.filter(pk=user.pk).update(session_generation=generation)
 
-    # Response processing still needs to persist any activity or expiry refresh.
-    record = getattr(request, "weblate_session", None)
-    if record is not None and record.pk == identifier:
-        record.generation = user.session_generation
-    request.user.session_generation = user.session_generation
-    request.weblate_cached_user = request.user
-    update_session_auth_hash(request, user)
+        def rotate() -> None:
+            # ATOMIC_REQUESTS commits before response middleware refreshes
+            # metadata and persists the rotated Django session.
+            user.session_generation = generation
+            record = getattr(request, "weblate_session", None)
+            if record is not None and record.pk == identifier:
+                record.generation = user.session_generation
+            request.user.session_generation = user.session_generation
+            request.weblate_cached_user = request.user
+            update_session_auth_hash(request, user)
+
+        transaction.on_commit(rotate)
     return result
 
 
