@@ -272,7 +272,7 @@ class BasicViewTest(FixtureTestCase):
         backend = "weblate.accounts.auth.WeblateUserBackend"
         # Start with a new installation, then make its existing changes old enough.
         Change.objects.update(timestamp=timezone.now())
-        self.user.is_superuser = True
+        User.objects.filter(pk=self.user.pk).update(is_superuser=True)
         login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
         Change.objects.update(timestamp=timezone.now() - timedelta(days=15))
@@ -281,11 +281,11 @@ class BasicViewTest(FixtureTestCase):
             login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
-        self.user.is_superuser = False
+        User.objects.filter(pk=self.user.pk).update(is_superuser=False)
         login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
-        self.user.is_superuser = True
+        User.objects.filter(pk=self.user.pk).update(is_superuser=True)
         support_status.return_value = {"has_support": True}
         login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
@@ -298,7 +298,7 @@ class BasicViewTest(FixtureTestCase):
         login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
-        self.anotheruser.is_superuser = True
+        User.objects.filter(pk=self.anotheruser.pk).update(is_superuser=True)
         login(request, self.anotheruser, backend=backend)
         self.assertTrue(request.session.pop("redirect_to_donate"))
 

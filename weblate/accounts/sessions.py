@@ -151,21 +151,21 @@ def create_session(request: HttpRequest, user: User) -> UserSession:
     )
 
 
-def register_login(request: HttpRequest, user: User) -> bool:
-    """Never upgrade stale login evidence to a newly loaded user's generation."""
+def register_login(request: HttpRequest, user: User) -> User | None:
+    """Return the locked account only if the original login evidence is valid."""
     current = User.objects.select_for_update().get(pk=user.pk)
     if not current.is_active or not constant_time_compare(
         request.session[HASH_SESSION_KEY], current.get_session_auth_hash()
     ):
-        return False
+        return None
     if SESSION_ID in request.session:
         # Django also emits login for second-factor confirmation.
-        return validate_session(request, current)
+        return current if validate_session(request, current) else None
     record = create_session(request, current)
     request.session[SESSION_ID] = str(record.pk)
     request.__dict__["weblate_session"] = record
     request.__dict__["weblate_expiry_changed"] = True
-    return True
+    return current
 
 
 @transaction.atomic

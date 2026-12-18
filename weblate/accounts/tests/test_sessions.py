@@ -236,6 +236,35 @@ class RegistryTest(TestCase):
     def setUp(self) -> None:
         self.user = User.objects.create_user("sessions", password="secret")
 
+    def check_concurrent_profile_update(self) -> None:
+        account = User.objects.filter(pk=self.user.pk)
+        account.update(full_name="", email="old@example.org")
+        authenticated = account.get()
+        # Another request commits after authentication but before user_logged_in.
+        account.update(full_name="New Name", email="new@example.org")
+        self.client.force_login(
+            authenticated, backend="weblate.accounts.auth.WeblateUserBackend"
+        )
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.full_name, "New Name")
+        self.assertEqual(self.user.email, "new@example.org")
+        social = self.user.social_auth.get(provider="email")
+        self.assertEqual(social.uid, self.user.email)
+        self.assertEqual(
+            VerifiedEmail.objects.get(social=social).email, self.user.email
+        )
+
+    def test_concurrent_profile_update_at_login(self) -> None:
+        self.check_concurrent_profile_update()
+
+    def test_concurrent_profile_update_at_second_factor(self) -> None:
+        self.client.force_login(self.user)
+        identifier = self.client.session[SESSION_ID]
+        # Second-factor confirmation calls Django login again on the same session.
+        self.check_concurrent_profile_update()
+        self.assertEqual(self.client.session[SESSION_ID], identifier)
+
     def test_activity(self) -> None:
         self.client.force_login(self.user)
         self.client.get("/about/")

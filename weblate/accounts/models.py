@@ -1835,14 +1835,15 @@ def remove_session(sender, request, user, **kwargs) -> None:
 @transaction.atomic
 def register_account_login(
     request: AuthenticatedHttpRequest, user: User, *, is_email_auth: bool
-) -> None:
+) -> User:
     """Validate login and finish account writes under the same user lock."""
     from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
     from weblate.accounts.sessions import register_login  # ruff: ignore[import-outside-top-level]
 
     # Retain the account lock through e-mail migration below. Otherwise a
     # concurrent disconnect can be undone by this already stale login.
-    if not register_login(request, user) or not record_account_activity(user):
+    current = register_login(request, user)
+    if current is None or not record_account_activity(current):
         logout(request)
         request.user = request.weblate_cached_user = get_anonymous()
         raise PermissionDenied
@@ -1851,19 +1852,20 @@ def register_account_login(
     # and handle external authentication such as LDAP
     if (
         is_email_auth
-        and user.has_usable_password()
-        and user.email
-        and not user.social_auth.filter(provider="email").exists()
+        and current.has_usable_password()
+        and current.email
+        and not current.social_auth.filter(provider="email").exists()
     ):
-        social = user.social_auth.create(
-            provider="email", uid=user.email, id_key="email"
+        social = current.social_auth.create(
+            provider="email", uid=current.email, id_key="email"
         )
-        VerifiedEmail.objects.create(social=social, email=user.email)
+        VerifiedEmail.objects.create(social=social, email=current.email)
 
     # Fixup accounts with empty name
-    if not user.full_name:
-        user.full_name = user.username
-        user.save(update_fields=["full_name"])
+    if not current.full_name:
+        current.full_name = current.username
+        current.save(update_fields=["full_name"])
+    return current
 
 
 @receiver(user_logged_in)
@@ -1883,7 +1885,7 @@ def post_login_handler(
     backend_name = getattr(user, "backend", "")
     is_email_auth = backend_name.endswith((".EmailAuth", ".WeblateUserBackend"))
 
-    register_account_login(request, user, is_email_auth=is_email_auth)
+    user = register_account_login(request, user, is_email_auth=is_email_auth)
 
     # Warning about setting password
     request.session.pop("show_set_password", None)
