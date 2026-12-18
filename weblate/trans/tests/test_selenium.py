@@ -8265,25 +8265,34 @@ class SeleniumTests(
 
         self.create_temp()
         self.addCleanup(self.remove_temp)
-        with patch("django.utils.timezone.now", return_value=fixed_timestamp):
-            self.open_manage()
-            with self.wait_for_page_load():
-                self.click("Backups")
-            element = self.driver.find_element(By.ID, "id_repository")
-            element.send_keys(self.tempdir)
-            with self.wait_for_page_load():
-                element.submit()
-            self.submit_sensitive_password()
-            with self.wait_for_page_load():
-                self.click(self.driver.find_element(By.NAME, "trigger"))
+        self.open_manage()
+        with self.wait_for_page_load():
+            self.click("Backups")
+        element = self.driver.find_element(By.ID, "id_repository")
+        element.send_keys(self.tempdir)
+        with self.wait_for_page_load():
+            element.submit()
+        self.submit_sensitive_password()
+        with self.wait_for_page_load():
+            self.click(self.driver.find_element(By.NAME, "trigger"))
 
-            service = BackupService.objects.get()
-            service.repository = display_repository
-            service.passphrase = display_passphrase
-            service.timestamp = fixed_timestamp
-            service.save(update_fields=("repository", "passphrase", "timestamp"))
-            service.backuplog_set.update(timestamp=fixed_timestamp)
+        # Fix only the displayed timestamps so session expiry uses the real clock.
+        service = BackupService.objects.get()
+        service.repository = display_repository
+        service.passphrase = display_passphrase
+        service.timestamp = fixed_timestamp
+        service.save(update_fields=("repository", "passphrase", "timestamp"))
+        service.backuplog_set.update(timestamp=fixed_timestamp)
 
+        with self.wait_for_page_load():
+            self.driver.refresh()
+        self.screenshot("backups.png")
+        with self.wait_for_page_load():
+            self.click("Backup service credentials")
+        self.assert_text_contains("table", display_passphrase)
+
+        SupportStatus.objects.create(secret="123", name="community")
+        with self.stable_git_revision():
             with self.wait_for_page_load():
                 self.driver.refresh()
             self.screenshot("backups.png")
@@ -8296,7 +8305,7 @@ class SeleniumTests(
             with self.stable_git_revision():
                 with self.wait_for_page_load():
                     self.click("Weblate status")
-                self.assert_text_contains("h2.card-title", "Weblate support status")
+                self.assert_text_contains("h4.card-title", "Weblate support status")
                 self.screenshot("support-discovery.png")
 
     def test_manage(self) -> None:
