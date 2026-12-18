@@ -2334,15 +2334,58 @@ class BaseLLMTranslation(BatchMachineTranslation):
         )
 
     @staticmethod
+    def _get_structured_segment_regions(
+        ordered_parts: list[LLMPlaceholderPart],
+        placeholder_specs: dict[str, Highlight],
+    ) -> list[int]:
+        """
+        Group text segments which can exchange text.
+
+        Word order can move text across a complete markup pair, but not into or
+        out of it, nor across any other placeholder.
+        """
+        groups = [
+            None
+            if "close_id" in part or part["id"] not in placeholder_specs
+            else placeholder_specs[part["id"]].group
+            for part in ordered_parts
+        ]
+        paired = {group for group, count in Counter(groups).items() if count == 2}
+
+        opened: set[str] = set()
+        stack = [0]
+        regions = [0]
+        for index, (part, group) in enumerate(
+            zip(ordered_parts, groups, strict=True), start=1
+        ):
+            if group is not None and group in paired:
+                if group in opened:
+                    stack.pop()
+                else:
+                    opened.add(group)
+                    stack.append(index)
+            elif "close_id" not in part:
+                stack[-1] = index
+            regions.append(stack[-1])
+        return regions
+
+    @staticmethod
     def _has_structured_segment_text_mismatch(
-        actual_segment_has_text: list[bool], expected_segment_has_text: list[bool]
+        actual_segment_has_text: list[bool],
+        expected_segment_has_text: list[bool],
+        segment_regions: list[int],
     ) -> bool:
-        return any(
-            actual != expected
-            for actual, expected in zip(
-                actual_segment_has_text, expected_segment_has_text, strict=True
+        actual, expected = (
+            Counter(
+                region
+                for region, has_text in zip(segment_regions, segments, strict=True)
+                if has_text
             )
+            for segments in (actual_segment_has_text, expected_segment_has_text)
         )
+        # Text can move within a region, but fewer text segments suggest that
+        # part of the string was dropped.
+        return actual.keys() != expected.keys() or bool(expected - actual)
 
     @classmethod
     def _normalize_structured_translation(
@@ -2375,6 +2418,9 @@ class BaseLLMTranslation(BatchMachineTranslation):
             expected_reorderable_placeholder_parts,
             expected_segment_has_text,
         ) = cls._get_structured_expected_part_state(expected_parts, protected_texts)
+        segment_regions = cls._get_structured_segment_regions(
+            expected_ordered_placeholder_parts, placeholder_specs
+        )
 
         current_segment = 0
         actual_segment_has_text = [False for _segment in expected_segment_has_text]
@@ -2428,7 +2474,7 @@ class BaseLLMTranslation(BatchMachineTranslation):
         if (
             actual_text_atomic_counts - expected_text_atomic_counts
             or cls._has_structured_segment_text_mismatch(
-                actual_segment_has_text, expected_segment_has_text
+                actual_segment_has_text, expected_segment_has_text, segment_regions
             )
             or expected_ordered_placeholder_parts
             or expected_reorderable_placeholder_parts
