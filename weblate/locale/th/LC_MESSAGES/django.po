@@ -23,7 +23,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-09 14:42+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1274,7 +1274,9 @@ msgstr[0] "รหัสผ่านของคุณต้องไม่เก
 msgid "Can not reuse previously used password."
 msgstr "ไม่สามารถใช้รหัสผ่านเดิมที่เคยใช้แล้ว"
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "รหัสผ่านของคุณต้องไม่ซ้ำกับรหัสผ่านที่เคยใช้"
 
 msgid "The registration link has been invalidated."
@@ -1391,6 +1393,9 @@ msgstr "อัปเดตโปรไฟล์ของคุณแล้ว"
 msgid "User profile"
 msgstr "โปรไฟล์ผู้ใช้"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "ลบบัญชีของคุณแล้ว"
 
@@ -1468,6 +1473,11 @@ msgstr "ตั้งค่ารหัสผ่าน"
 
 msgid "Password reset has been already completed."
 msgstr "รีเซ็ตรหัสผ่านเรียบร้อยแล้ว"
+
+#, fuzzy
+#| msgid "Too many messages sent, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "ส่งข้อความมากเกินไป โปรดลองอีกครั้งภายหลัง"
 
 msgid "Request the export again after verification."
 msgstr "โปรดขอส่งออกอีกครั้งหลังจากยืนยันแล้ว"
@@ -2250,6 +2260,42 @@ msgstr "ฉันยืนยันว่าการดำเนินการ
 msgid "Please review and confirm the missing language changes."
 msgstr "โปรดตรวจสอบและยืนยันการเปลี่ยนแปลงส่วนภาษาที่ขาดหายไป"
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "ค้นพบ Weblate"
+
+msgid "Regular expression"
+msgstr "นิพจน์ปกติ"
+
+msgid "File format"
+msgstr "รูปแบบไฟล์"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "ดาวน์โหลด"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "ชื่อผู้ใช้"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "นิพจน์ทั่วไป (Regular expression) เพื่อจับคู่ไฟล์คำแปล"
 
@@ -2263,14 +2309,14 @@ msgstr ""
 "และต้องกำหนดกลุ่มที่มีชื่อสำหรับภาษาด้วยในกรณีที่จับคู่กับไฟล์การแปล หากตั้งค่าไฟล์มาสก์ไว้ "
 "ให้ละส่วนของภาษาออกไป แล้วเปลี่ยนไปจับคู่กับไฟล์ฐานภาษาเดียว หรือไฟล์ฐานใหม่แทน"
 
-msgid "File format"
-msgstr "รูปแบบไฟล์"
-
 msgid "Customize the component name"
 msgstr "กำหนดชื่อส่วนประกอบเอง"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
-msgstr "ใช้ไวยากรณ์เทมเพลต Django เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
+msgstr ""
 
 msgid "Define the monolingual base filename"
 msgstr "กำหนดชื่อไฟล์ฐานภาษาเดียว"
@@ -2349,6 +2395,11 @@ msgstr "การตั้งค่าทั่วไป: %(name)s [%(details)s]
 msgid "format not preset"
 msgstr "ไม่ได้ตั้งค่ารูปแบบ"
 
+#, fuzzy
+#| msgid "Administration"
+msgid "Automatically detect file masks and base files."
+msgstr "การดูแลระบบ"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "ไฟล์ฐานภาษาเดียว: %(base)s"
@@ -2404,6 +2455,34 @@ msgid ""
 "template."
 msgstr ""
 "จับคู่โครงสร้างพร็อพเพอร์ตี้แบบซ้อนกันใน Java พร้อมทั้งเติมข้อมูลลงในเทมเพลตชื่อส่วนประกอบ"
+
+#, fuzzy, python-format
+#| msgid "Administration"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "การดูแลระบบ"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Delete"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "ลบ"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "การจัดรูปแบบส่วนประกอบ Automattic"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3185,9 +3264,6 @@ msgstr "ไม่สามารถล็อกเพื่อดำเนิน
 msgid "Specified unit id is not a translation source unit."
 msgstr "ID หน่วยที่ระบุไม่ใช่หน่วยต้นฉบับการแปล"
 
-msgid "Regular expression is too complex."
-msgstr "นิพจน์ทั่วไปซับซ้อนเกินไป"
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "ไม่สามารถล็อกคลังโค้ดสำหรับ %s เพื่อดำเนินการได้"
@@ -3743,6 +3819,12 @@ msgstr "%(details)s และอีก %(count)d"
 msgid "User invitation e-mail was sent."
 msgstr "ส่งอีเมลเชิญผู้ใช้แล้ว"
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 msgid "E-mail addresses"
 msgstr "ที่อยู่อีเมล"
 
@@ -3964,6 +4046,14 @@ msgstr "แนะนำชื่อผู้ใช้ให้ผู้ใช้
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "แนะนำชื่อ-นามสกุลให้ผู้ใช้ สามารถเปลี่ยนได้ในภายหลัง"
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "คุณไม่มีสิทธิ์แก้ไขรายการอภิธานศัพท์"
 
@@ -4087,6 +4177,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr "ไม่สามารถลบคำแปลศัพท์บัญญัติได้ ให้ลบข้อความต้นฉบับแทน"
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "การเพิ่มคำแปลใหม่ถูกปิดใช้งานในการกำหนดค่าส่วนประกอบ"
 
@@ -4154,6 +4247,11 @@ msgstr "คำเชิญนี้ถูกตอบรับหรือลบ
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "ให้เอาการบล็อกโครงการออกก่อนที่จะตอบรับคำเชิญนี้"
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Create account"
+msgstr "ลบบัญชีนี้"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -5570,14 +5668,16 @@ msgstr "Safe MDX"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "นิพจน์ JSX ในคำแปลไม่ตรงกับต้นฉบับ"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "ตัวยึดตำแหน่ง"
 
 msgid "Translation is missing some placeholders."
 msgstr "คำแปลขาดตัวยึดตำแหน่งบางตัว"
-
-msgid "Regular expression"
-msgstr "นิพจน์ปกติ"
 
 msgid "Translation does not match regular expression."
 msgstr "คำแปลไม่ตรงกับนิพจน์ทั่วไป"
@@ -5663,6 +5763,14 @@ msgstr "ไม่ได้แปลมานานแล้ว"
 
 msgid "The string has not been translated for a long time."
 msgstr "ข้อความนี้ไม่ได้ถูกแปลมาเป็นเวลานานแล้ว"
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "รายงานปัญหา"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "จุดที่ต้องตรวจสอบความผิดพลาด"
@@ -6213,11 +6321,78 @@ msgstr "รายการจำนวนเต็มไม่ถูกต้อ
 msgid "Glossary"
 msgstr "อภิธานศัพท์"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "ข้อความต้นฉบับ"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "บริบท"
+
+#, fuzzy
+#| msgid "Translation"
+msgid "Explanation"
+msgstr "คำแปล"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "คำแนะนำการแปล"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Select an existing term in this glossary."
+msgstr "ค้นหา"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "A translation key is required."
+msgstr "การดูแลระบบ"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "สิทธิอนุญาตถูกปฏิเสธ"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "ไม่สามารถเพิ่มคำศัพท์ในอภิธานศัพท์ได้เนื่องจากมีการดำเนินการเบื้องหลังอยู่ โปรดลองอีกครั้งภายหลัง"
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "คอมโพเนนต์นี้ถูกล็อกอยู่ในขณะนี้"
+
+#, fuzzy
+#| msgid "This service is already installed here."
+msgid "This term is already awaiting review."
+msgstr "บริการนี้ติดตั้งไว้ที่นี่อยู่แล้ว"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "การแปลมาถึงจุดสิ้นสุดแล้ว"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "อภิธานศัพท์"
 
 msgid "Maximum build age (days)"
 msgstr "อายุบิลด์สูงสุด (วัน)"
@@ -7882,6 +8057,11 @@ msgstr "ใช้ที่อยู่อีเมลของบัญชี"
 msgid "Confirm"
 msgstr "กำหนดค่า"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not send message to administrator."
 msgid "Contact server administrators"
@@ -9486,6 +9666,9 @@ msgstr "สร้าง"
 msgid "Matched files"
 msgstr "สร้าง"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following errors were found:"
 msgid "The following errors were found"
@@ -9506,6 +9689,11 @@ msgstr "การดูแลระบบ"
 #| msgid "Administration"
 msgid "The following components would be created"
 msgstr "การดูแลระบบ"
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "ชื่อผู้ใช้"
 
 #, fuzzy
 #| msgid "Administration"
@@ -9959,9 +10147,6 @@ msgstr "เพิ่มส่วนประกอบการแปลใหม
 
 msgid "Start new translation"
 msgstr "เริ่มการแปลใหม่"
-
-msgid "Try Weblate for free"
-msgstr ""
 
 msgid "Billing overview"
 msgstr "ภาพรวมการเรียกเก็บเงิน"
@@ -10996,6 +11181,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "เป็นผู้สนับสนุน Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "อนุมัติแล้ว"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "สตริงที่อนุมัติแล้ว"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "โครงการ"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add glossary entry"
+msgid "Propose a glossary term"
+msgstr "เพิ่มรายการอภิธานศัพท์"
+
+#, fuzzy
+#| msgid "Add glossary entry"
+msgid "Add a glossary term"
+msgstr "เพิ่มรายการอภิธานศัพท์"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary entry"
+msgid "Existing glossary terms"
+msgstr "แก้ไขรายการอภิธานศัพท์"
+
+#, fuzzy
+#| msgid "Create translation"
+msgid "Open translation"
+msgstr "สร้างคำแปล"
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Add translation for this term"
+msgstr "การดูแลระบบ"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "เพิ่มข้อความใหม่"
+
 #, fuzzy
 #| msgid "Administration"
 msgid "Some repository operations require additional permissions"
@@ -11447,6 +11691,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "เครื่องมือ"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Resolved source issue"
+msgstr "ค้นหา"
 
 #, fuzzy
 #| msgid "Delete"
@@ -13385,7 +13634,7 @@ msgstr "สถานะของหน่วยความจำคำแปล
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "จำนวนรายการสำหรับ %(project)s"
 
 #, python-format
@@ -13834,16 +14083,6 @@ msgstr "เอกสารประกอบ"
 msgid "Sort By"
 msgstr ""
 
-#, fuzzy
-#| msgid "Browse pending"
-msgid "Ascending"
-msgstr "เรียกดูที่ค้างอยู่"
-
-#, fuzzy
-#| msgid "Browse pending"
-msgid "Descending"
-msgstr "เรียกดูที่ค้างอยู่"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14025,6 +14264,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr "การแปลแบบอัตโนมัติผ่านการแปลด้วยเครื่องจะใข้เครื่องมือการแปลด้วยเครื่องแบบแอ็กทีฟเพื่อให้ได้คำแปลที่ดีที่สุดเท่าที่จะเป็นไปได้และนำไปใช้ในโครงการนี้"
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "เลือกโครงการหรือพื้นที่ทำงานอย่างใดอย่างหนึ่ง"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -14181,6 +14428,11 @@ msgstr "ค้นหา"
 
 msgid "Loading results…"
 msgstr "กำลังโหลดผลลัพธ์…"
+
+#, fuzzy, python-format
+#| msgid "Translation services"
+msgid "Translate “%(source)s”"
+msgstr "บริการแปลภาษา"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -14993,6 +15245,10 @@ msgstr "ไม่มีส่วนเสริมที่ติดตั้ง
 msgid "Report history pagination"
 msgstr "การดูแลระบบ"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -15082,6 +15338,21 @@ msgstr "หน้ามีส่วนร่วม"
 
 msgid "Status widgets"
 msgstr "วิดเจ็ตสถานะ"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Sort descending"
+msgstr "เรียกดูที่ค้างอยู่"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Ascending"
+msgstr "เรียกดูที่ค้างอยู่"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Descending"
+msgstr "เรียกดูที่ค้างอยู่"
 
 #, fuzzy, python-format
 #| msgid "Public SSH key"
@@ -15376,11 +15647,6 @@ msgstr "การยืนยันความเป็นมนุษย์"
 #| msgid "Resend invitation"
 msgid "Accept invitation"
 msgstr "ส่งคำเชิญซ้ำ"
-
-#, fuzzy
-#| msgid "Delete this account"
-msgid "Create account"
-msgstr "ลบบัญชีนี้"
 
 #, fuzzy, python-format
 #| msgid "Configure addon"
@@ -15924,6 +16190,15 @@ msgstr ""
 msgid "Push the repository"
 msgstr "รุ่น"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "การเปลี่ยนแปลงคลังเก็บ"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -15934,11 +16209,6 @@ msgid_plural ""
 msgstr[0] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -16488,6 +16758,38 @@ msgstr ""
 msgid "Edit source"
 msgstr "แก้ไขต้นฉบับ"
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "เปลี่ยนสัญญาอนุญาตแล้ว"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Allow changes to the local repository"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "อนุญาตการเปลี่ยนแปลงไปยังคลังเก็บภายใน"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "กุญแจ SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -16528,11 +16830,6 @@ msgstr "การเปลี่ยนแปลงต้นฉบับ"
 
 msgid "Intermediate language"
 msgstr "ภาษากลาง"
-
-#, fuzzy
-#| msgid "Translation"
-msgid "Explanation"
-msgstr "คำแปล"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -16801,9 +17098,19 @@ msgid "Last approver"
 msgstr "การดูแลระบบ"
 
 #, fuzzy
+#| msgid "Translation"
+msgid "Edit explanation"
+msgstr "คำแปล"
+
+#, fuzzy
 #| msgid "This translation is currently locked."
 msgid "No explanation currently provided."
 msgstr "คำแปลนี้ถูกล็อกอยู่ในขณะนี้"
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "แก้ไขป้ายชื่อ"
 
 #, fuzzy
 #| msgid "No flags currently set!"
@@ -17189,7 +17496,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Delete this account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "ลบบัญชีนี้"
 
 msgid ""
@@ -17597,6 +17904,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "คำเชิญไปยัง %(site_title)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "วิดเจ็ต"
 
@@ -17684,8 +18000,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -18649,6 +18965,13 @@ msgstr "ปรับปรุงคลังเก็บ VCS"
 msgid "Update quality checks"
 msgstr "ปรับปรุงการตรวจสอบคุณภาพ"
 
+#, fuzzy
+#| msgid "Could not authenticate due to invalid session state."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "ไม่สามารถรับรองความถูกต้องได้เนื่องจากมีสถานะเซสชันที่ไม่ถูกต้อง"
+
 msgid "Administrators"
 msgstr "ผู้ดูแลระบบ"
 
@@ -19216,6 +19539,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "การดูแลระบบ"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19359,10 +19690,6 @@ msgid "%(count)d character edited"
 msgid_plural "%(count)d characters edited"
 msgstr[0] "การดูแลระบบ"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "บริบท"
-
 #, fuzzy
 #| msgid "Backups"
 msgid "Backup file"
@@ -19460,6 +19787,15 @@ msgstr "ความปลอดภัย"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 #, fuzzy
 #| msgid "Weblate configuration"
 msgid "Discovery configuration"
@@ -19495,6 +19831,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "การดูแลระบบ"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "การดูแลระบบ"
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "สแกนไฟล์คำแปลทั้งหมดในคลังโค้ด Weblate อีกครั้ง"
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Translation discovery reached a resource limit."
+msgstr "การดูแลระบบ"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21041,6 +21398,12 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "ดำเนินการหลายรายการในคลังโค้ดแล้ว"
+
+#, fuzzy
 #| msgid "A user with that username already exists."
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -21395,9 +21758,15 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
-#| msgid "Source has been removed."
-msgid "Source needs review"
-msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
+#| msgid "New comment"
+msgid "General comment"
+msgstr "ข้อคิดเห็นใหม่"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "ต้นฉบับ"
 
 msgid "Merge"
 msgstr ""
@@ -21753,6 +22122,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "ข้อความต้นฉบับ"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "อภิธานศัพท์"
@@ -21783,14 +22160,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "คลังเก็บภายในมีการอัปเดตข้อมูลล่าสุดแล้ว"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -22470,6 +22846,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "การดูแลระบบ"
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "ไฟล์ที่อัปโหลดมาไม่ใช่ข้อมูลผู้ใช้ที่ถูกต้อง: %s"
+
+#, fuzzy, python-format
 #| msgid "The string has not been translated for a long time"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -22510,11 +22891,6 @@ msgstr ""
 #| msgid "Administration"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "การดูแลระบบ"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "สิทธิอนุญาตถูกปฏิเสธ"
 
 #, fuzzy
 #| msgid "Administration"
@@ -22721,11 +23097,6 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Administration"
-msgid "A translation key is required."
-msgstr "การดูแลระบบ"
-
-#, fuzzy
-#| msgid "Administration"
 msgid "Could not find the string in the translation file."
 msgstr "การดูแลระบบ"
 
@@ -22826,15 +23197,15 @@ msgstr[0] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "เปลี่ยนสัญญาอนุญาตแล้ว"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23122,6 +23493,11 @@ msgstr "การส่งเสริมโครงการแปล"
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "โคลนไปยังคำแปล"
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "คุณไม่มีสิทธิ์แก้ไขข้อความต้นฉบับ"
 
 msgid "Source upload is only supported on the source language."
 msgstr ""
@@ -23479,21 +23855,16 @@ msgid "Comment has been resolved."
 msgstr "การดูแลระบบ"
 
 #, fuzzy
-#| msgid "Could not authenticate due to invalid session state."
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "ไม่สามารถรับรองความถูกต้องได้เนื่องจากมีสถานะเซสชันที่ไม่ถูกต้อง"
-
-#, fuzzy
 #| msgid "Administration"
 msgid "New string has been added."
 msgstr "การดูแลระบบ"
 
 #, fuzzy
-#| msgid "This component is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "คอมโพเนนต์นี้ถูกล็อกอยู่ในขณะนี้"
+#| msgid "Could not authenticate due to invalid session state."
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "ไม่สามารถรับรองความถูกต้องได้เนื่องจากมีสถานะเซสชันที่ไม่ถูกต้อง"
 
 #, fuzzy
 #| msgid "Source string age"
@@ -23528,13 +23899,6 @@ msgstr ""
 #| msgid "Administration"
 msgid "Another repository operation is already in progress."
 msgstr "การดูแลระบบ"
-
-#, fuzzy
-#| msgid "Could not authenticate due to invalid session state."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr "ไม่สามารถรับรองความถูกต้องได้เนื่องจากมีสถานะเซสชันที่ไม่ถูกต้อง"
 
 #, fuzzy
 #| msgctxt "Notification name"
@@ -24630,6 +24994,9 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+msgid "Regular expression is too complex."
+msgstr "นิพจน์ทั่วไปซับซ้อนเกินไป"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -26591,6 +26958,15 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr "ใช้ไวยากรณ์เทมเพลต Django เทมเพลตนี้ต้องรวม {{ component }} ด้วย"
+
+#, fuzzy
+#~| msgid "Source has been removed."
+#~ msgid "Source needs review"
+#~ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
+
 #~ msgid "Delete entry"
 #~ msgstr "ลบรายการ"
 
@@ -26915,9 +27291,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 #~| msgid "Delete"
 #~ msgid "Configure component"
 #~ msgstr "ลบ"
-
-#~ msgid "Report issue"
-#~ msgstr "รายงานปัญหา"
 
 #, fuzzy
 #~| msgid "Repository maintenance"
@@ -27610,11 +27983,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 #~ msgid "Please provide valid component slug!"
 #~ msgstr "ข้อผิดพลาดการแยกวิเคราะห์ใน %(component)s"
 
-#, fuzzy
-#~| msgid "Add glossary entry"
-#~ msgid "Add new glossary term"
-#~ msgstr "เพิ่มรายการอภิธานศัพท์"
-
 #, fuzzy, python-format
 #~| msgid "Hosting translations"
 #~ msgid "Forbidden translation: %s"
@@ -27729,9 +28097,6 @@ msgstr "ต้นฉบับได้ถูกเอาออกแล้ว"
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "แก้ไขสตริง"
-
-#~ msgid "Approved string"
-#~ msgstr "สตริงที่อนุมัติแล้ว"
 
 #~ msgid "New language"
 #~ msgstr "ภาษาใหม่"

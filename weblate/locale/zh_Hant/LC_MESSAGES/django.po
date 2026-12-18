@@ -36,7 +36,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-09 14:44+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1271,7 +1271,9 @@ msgstr[0] "您的密碼最多只能包含 %(max_length)d 個字元。"
 msgid "Can not reuse previously used password."
 msgstr "無法重複使用先前用過的密碼。"
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "您的密碼不能和您以往用過的密碼相同。"
 
 msgid "The registration link has been invalidated."
@@ -1388,6 +1390,9 @@ msgstr "您的個人檔案已更新。"
 msgid "User profile"
 msgstr "使用者個人檔案"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "您的帳號已被移除。"
 
@@ -1465,6 +1470,11 @@ msgstr "設定密碼"
 
 msgid "Password reset has been already completed."
 msgstr "密碼重設已經完成。"
+
+#, fuzzy
+#| msgid "Too many branch requests. Please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "分支請求過多。請稍後再試。"
 
 msgid "Request the export again after verification."
 msgstr "完成驗證後，請重新要求匯出。"
@@ -2238,6 +2248,42 @@ msgstr "我確認上述動作看起來沒問題"
 msgid "Please review and confirm the missing language changes."
 msgstr "請檢查並確認缺漏語言的變動。"
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "探索 Weblate"
+
+msgid "Regular expression"
+msgstr "正規表達式"
+
+msgid "File format"
+msgstr "檔案格式"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Included user days"
+msgid "Included paths"
+msgstr "納入計算的使用者天數"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Excluded paths"
+msgstr "未納入計算的使用者天數"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "用來比對翻譯檔案的正規表達式"
 
@@ -2250,14 +2296,14 @@ msgstr ""
 "正規表達式必須為 component 定義具名群組。比對翻譯檔案時，也要為 language 定義"
 "具名群組。設定檔案遮罩時，請省略 language，改為比對單語基底檔案或新基底檔案。"
 
-msgid "File format"
-msgstr "檔案格式"
-
 msgid "Customize the component name"
 msgstr "自訂組件名稱"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
-msgstr "使用 Django 範本語法。此範本必須包含 {{ component }}。"
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
+msgstr ""
 
 msgid "Define the monolingual base filename"
 msgstr "定義單語言的基礎檔案名稱"
@@ -2334,6 +2380,11 @@ msgstr "一般預設集：%(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "格式不是預設集"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "自動加入語言檔"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "單語言基底檔：%(base)s"
@@ -2388,6 +2439,35 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr "比對巢狀 Java properties 結構，並填入組件名稱範本。"
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "有 %(count)s 組復原碼可用。"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "受限組件"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Automattic 組件格式設定"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3162,9 +3242,6 @@ msgstr "無法取得鎖定以執行操作。"
 msgid "Specified unit id is not a translation source unit."
 msgstr "指定的 ID 並未指向來源單元。"
 
-msgid "Regular expression is too complex."
-msgstr "正規表達式過於複雜。"
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "無法取得 %s 的儲存庫鎖定來執行操作。"
@@ -3719,6 +3796,14 @@ msgstr "%(details)s；以及另外 %(count)d 個"
 msgid "User invitation e-mail was sent."
 msgstr "已寄送使用者邀請 E-mail。"
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+#, fuzzy
+#| msgid "No repositories available from connected accounts."
+msgid "Local password setup is only available for new accounts."
+msgstr "已連結的帳號沒有可用的儲存庫。"
+
 msgid "E-mail addresses"
 msgstr "電子郵件位址"
 
@@ -3938,6 +4023,14 @@ msgstr "向使用者提供名稱建議。使用者名稱之後可以變更。"
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "向使用者提供全名建議。全名之後可以變更。"
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "您沒有編輯詞彙表條目的權限。"
 
@@ -4060,6 +4153,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr "無法移除專有名詞的翻譯。請改移除來源字串。"
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "組件設定已關閉新增翻譯功能。"
 
@@ -4125,6 +4221,9 @@ msgstr "這份邀請已接受或已移除。"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "請先解除此專案對您的封鎖，再接受這份邀請。"
+
+msgid "Create account"
+msgstr "建立帳號"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -5535,14 +5634,16 @@ msgstr "安全的 MDX"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "翻譯中的 JSX 運算式與來源不符。"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "佔位符號"
 
 msgid "Translation is missing some placeholders."
 msgstr "翻譯缺少一些佔位符號。"
-
-msgid "Regular expression"
-msgstr "正規表達式"
 
 msgid "Translation does not match regular expression."
 msgstr "翻譯不符合正規表達式。"
@@ -5627,6 +5728,14 @@ msgstr "長期未翻譯"
 
 msgid "The string has not been translated for a long time."
 msgstr "字串很久都沒有翻譯。"
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "報告問題"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "未通過檢查"
@@ -6174,10 +6283,69 @@ msgstr "無效的整數清單！"
 msgid "Glossary"
 msgstr "詞彙表"
 
+#, fuzzy
+#| msgid "Source terms"
+msgid "Source term"
+msgstr "來源語言術語"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "情境"
+
+msgid "Explanation"
+msgstr "解釋"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "建議的翻譯"
+
+#, fuzzy
+#| msgid "Select all strings on this page"
+msgid "Select an existing term in this glossary."
+msgstr "選取此頁所有字串"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+msgid "A translation key is required."
+msgstr "必須提供翻譯索引鍵。"
+
+msgid "Permission denied."
+msgstr "權限不足。"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "由於另一個背景作業正在進行，無法新增詞彙表字詞。請稍後再試。"
+
+msgid "The component is busy. Please try again."
+msgstr "此組件目前忙碌。請稍後再試。"
+
+#, fuzzy
+#| msgid "This service is already installed here."
+msgid "This term is already awaiting review."
+msgstr "此處已安裝此服務。"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "可在哪裡測試翻譯，以及何時發行。"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "詞彙表字詞"
 
 msgid "Maximum build age (days)"
 msgstr "建置結果最長保留天數"
@@ -7796,6 +7964,11 @@ msgstr "新增電子郵件地址"
 msgid "Confirm"
 msgstr "確認"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "聯絡伺服器管理員"
 
@@ -9138,6 +9311,9 @@ msgstr "通用"
 msgid "Matched files"
 msgstr "符合的檔案"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "找到下列錯誤"
 
@@ -9152,6 +9328,11 @@ msgstr "會移除下列組件"
 
 msgid "The following components would be created"
 msgstr "會建立下列組件"
+
+#, fuzzy
+#| msgid "Exclude"
+msgid "Exclude path"
+msgstr "排除"
 
 msgid "The following components matched existing ones"
 msgstr "下列組件符合現有組件"
@@ -9577,9 +9758,6 @@ msgstr "新增翻譯組件"
 
 msgid "Start new translation"
 msgstr "開展新翻譯"
-
-msgid "Try Weblate for free"
-msgstr "免費試用 Weblate"
 
 msgid "Billing overview"
 msgstr "帳單概覽"
@@ -10456,6 +10634,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "成為 Weblate 的支持者"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "已核可"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "已核可字串"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "專案"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "禁止的詞彙表字詞"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "新增詞彙表字詞"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "編輯詞彙表字詞"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "有新的翻譯"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "新增翻譯字串"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "新增新字串"
+
 msgid "Some repository operations require additional permissions"
 msgstr "部分儲存庫操作需要額外權限"
 
@@ -10812,6 +11049,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "工具"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "有標籤的來源字串"
 
 msgid "Resolved comment"
 msgstr "解決的評論"
@@ -12437,8 +12679,9 @@ msgstr "顯示的語言"
 msgid "Translation memory status"
 msgstr "翻譯記憶狀態"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "%(workspace)s 的條目數"
 
 #, python-format
@@ -12812,12 +13055,6 @@ msgstr "螢幕擷圖搜尋說明文件"
 msgid "Sort By"
 msgstr "排序依據"
 
-msgid "Ascending"
-msgstr "升冪"
-
-msgid "Descending"
-msgstr "降冪"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -12950,6 +13187,16 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr "自動翻譯會使用啟用中的翻譯服務，取得盡可能理想的譯文，並套用至此專案。"
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "您已超出付費方案的上限。"
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "請選擇專案或工作空間，兩者擇一。"
+
 msgid "This might be caused by missing subscription."
 msgstr "這可能是因為訂購紀錄遺失。"
 
@@ -13072,6 +13319,11 @@ msgstr "目標字串"
 
 msgid "Loading results…"
 msgstr "載入結果中…"
+
+#, fuzzy, python-format
+#| msgid "Translation services"
+msgid "Translate “%(source)s”"
+msgstr "翻譯服務"
 
 msgid "Configure two-factor authentication"
 msgstr "設定雙重要素身分驗證"
@@ -13726,6 +13978,10 @@ msgstr "尚未產生任何報告。"
 msgid "Report history pagination"
 msgstr "報告歷史紀錄分頁"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 msgid "Reviews are enabled for this language."
 msgstr "此語言已啟用檢閱功能。"
 
@@ -13799,6 +14055,17 @@ msgstr "參與頁面"
 
 msgid "Status widgets"
 msgstr "狀態小元件"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "降冪"
+
+msgid "Ascending"
+msgstr "升冪"
+
+msgid "Descending"
+msgstr "降冪"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -14035,9 +14302,6 @@ msgstr "繼續驗證電子郵件"
 
 msgid "Accept invitation"
 msgstr "接受邀請"
-
-msgid "Create account"
-msgstr "建立帳號"
 
 #, python-format
 msgid "Configure %(addon)s"
@@ -14611,6 +14875,22 @@ msgstr "Weblate 無法將變更推送至上游儲存庫。"
 msgid "Push the repository"
 msgstr "推送儲存庫"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "專案已經活躍開發至少有三個月。"
+
+#, fuzzy
+#| msgid ""
+#| "The repository has %(count)s outgoing commit compared to the tracked "
+#| "upstream branch."
+#| msgid_plural ""
+#| "The repository has %(count)s outgoing commits compared to the tracked "
+#| "upstream branch."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "此儲存庫比所追蹤的上游分支多出 %(count)s 筆提交。"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -14622,13 +14902,6 @@ msgstr[0] "此儲存庫比所追蹤的上游分支多出 %(count)s 筆提交。"
 
 msgid "Please merge the changes manually or set up push to automate this."
 msgstr "請手動合併變更，或設定推送以自動處理。"
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
-msgstr ""
-"相較於上游，VCS 儲存庫已有許多變更。請手動合併變更，或是設定推送自動完成作"
-"業。"
 
 msgid "Weblate could not recover an interrupted repository operation."
 msgstr "Weblate 無法復原中斷的儲存庫操作。"
@@ -15132,6 +15405,44 @@ msgstr ""
 msgid "Edit source"
 msgstr "編輯來源字串"
 
+#, fuzzy
+#| msgid "The target or permissions changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "操作對象或權限已變更。"
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"儲存庫的 SSH 主機金鑰已變更。請驗證新的指紋特徵、移除已儲存的主機金鑰，並在管"
+"理介面的 SSH 頁面加入新的金鑰。"
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate 無法將變更推送至上游儲存庫。"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH 金鑰"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "進一步瞭解如何從 Weblate 推送變更。"
 
@@ -15165,9 +15476,6 @@ msgstr "來源變更"
 
 msgid "Intermediate language"
 msgstr "中間語言"
-
-msgid "Explanation"
-msgstr "解釋"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -15369,8 +15677,18 @@ msgstr "上次翻譯者"
 msgid "Last approver"
 msgstr "上次核准者"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "解釋"
+
 msgid "No explanation currently provided."
 msgstr "目前未提供解釋。"
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "編輯標籤"
 
 msgid "No labels currently set."
 msgstr "目前未設定標籤。"
@@ -15711,8 +16029,9 @@ msgstr "選擇要連結至 %(hostname)s 的工作空間"
 msgid "Connect GitHub account"
 msgstr "連結 GitHub 帳號"
 
-#, python-format
-msgid "Connect a GitHub account to %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "將 GitHub 帳號連結到 %(workspace)s"
 
 msgid ""
@@ -16041,6 +16360,15 @@ msgstr "這個邀請屬於另一名使用者。"
 msgid "Invitation to %(project_name)s"
 msgstr "加入 %(project_name)s 專案的邀請"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "小元件"
 
@@ -16111,10 +16439,13 @@ msgstr "已與計費項目建立關聯的工作空間無法移除。"
 msgid "I understand the consequences, delete this workspace"
 msgstr "我瞭解所有後果，確認刪除此工作空間"
 
-#, python-format
+#, fuzzy, python-format
+#| msgid ""
+#| "This action cannot be undone. This will permanently delete the %(object)s "
+#| "workspace and all related workspace data."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "這項操作無法復原。系統將永久刪除 %(object)s 工作空間及所有相關的工作空間資"
 "料。"
@@ -16753,6 +17084,11 @@ msgstr "更新 VCS 儲存庫"
 msgid "Update quality checks"
 msgstr "更新品質檢查"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "儲存庫似乎有作業正在進行。請稍後再試。"
+
 msgid "Administrators"
 msgstr "管理員"
 
@@ -17222,6 +17558,14 @@ msgid ""
 "%(source)s."
 msgstr "語言 %(language)s 與複數來源字串 %(source)s 之間沒有相容的複數規則。"
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "ZIP 檔案包含的項目數量過多。"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -17342,10 +17686,6 @@ msgid "%(count)d character edited"
 msgid_plural "%(count)d characters edited"
 msgstr[0] "編輯了 %(count)d 個字元"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "情境"
-
 msgid "Backup file"
 msgstr "備份檔案"
 
@@ -17410,6 +17750,15 @@ msgstr "嚴重程度"
 msgid "Actionable by me"
 msgstr "可由我處理"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Line %(line)d: %(message)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "第 %(line)d 行：%(message)s"
+
 msgid "Discovery configuration"
 msgstr "探索設定"
 
@@ -17440,6 +17789,32 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "用於探索的檔案遮罩過於複雜，評估所需時間過長。"
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because matching translation files would "
+#| "require too many comparisons."
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr "組件探索已停止，因為比對翻譯檔案需要進行太多比較。"
+
+#, fuzzy
+#| msgid "The file mask is too complex and took too long to evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "檔案遮罩過於複雜，評估時間過長。"
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid "Could not detect translation files in the repository."
+msgstr "從儲存庫中的翻譯檔案匯入。"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "透過上傳來源更新了翻譯"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -18702,6 +19077,12 @@ msgstr ""
 "允許匿名存取「私人」與「自訂」專案的互動頁面及狀態小工具。「公開」與「受保"
 "護」專案一律公開分享，不受此設定影響。"
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "在儲存庫執行了多個操作"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr "此層級已有 URL 代稱相同的組件或類別。"
@@ -18977,8 +19358,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "由 Weblate 建立，但未記錄發起這項變更的請求。"
 
-msgid "Source needs review"
-msgstr "來源需要檢閱"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "有新評論"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "來源"
 
 msgid "Merge"
 msgstr "合併"
@@ -19294,6 +19683,14 @@ msgid ""
 "and share consistent terminology."
 msgstr "詞彙表不同於常規翻譯，但有助於追蹤和共享一致的術語或專有名詞。"
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "檢閱 %s 的來源字串"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "詞彙表色彩"
 
@@ -19314,18 +19711,26 @@ msgstr "使用類別或專案中設定的第二語言。"
 msgid "The linked repository path is ambiguous."
 msgstr "連結的儲存庫路徑符合多個組件，無法確定連結目標。"
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr "無法驗證 SSH 主機金鑰。請將其加入管理介面中的 SSH 頁面。"
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "儲存庫的 SSH 主機金鑰已變更。請驗證新的指紋特徵、移除已儲存的主機金鑰，並在管"
 "理介面的 SSH 頁面加入新的金鑰。"
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr "無法驗證 SSH 主機金鑰。請將其加入管理介面中的 SSH 頁面。"
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -19905,6 +20310,11 @@ msgstr "上傳的檔案缺少複數形式 %d。"
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr "上傳的檔案中有一個字串太長：%s"
 
+#, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "上傳的檔案不是有效的使用者資料：%s"
+
 #, python-format
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -19941,9 +20351,6 @@ msgstr "每次上傳的建議最多可包含 %d 個字串。"
 #, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "無法新增 %(language)s 翻譯：%(reason)s"
-
-msgid "Permission denied."
-msgstr "權限不足。"
 
 msgid "You do not have permission to edit string flags."
 msgstr "您沒有編輯字串旗標的權限。"
@@ -20093,9 +20500,6 @@ msgstr "此檔案格式不支援這項編輯。"
 msgid "Keep the existing number of nonempty source forms."
 msgstr "保留現有非空白來源形式的數量。"
 
-msgid "A translation key is required."
-msgstr "必須提供翻譯索引鍵。"
-
 msgid "Could not find the string in the translation file."
 msgstr "在翻譯檔中找不到此字串。"
 
@@ -20185,12 +20589,12 @@ msgstr[0] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "批次編輯參數已失效。"
 
+msgid "The target or permissions changed."
+msgstr "操作對象或權限已變更。"
+
 #, python-format
 msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
 msgstr "處理 %(count)d 個字串後，批次編輯失敗：%(error)s"
-
-msgid "The target or permissions changed."
-msgstr "操作對象或權限已變更。"
 
 #, python-format
 msgid ""
@@ -20415,6 +20819,11 @@ msgstr "參與翻譯，或開始翻譯您自己的專案。"
 
 msgid "Join the translation."
 msgstr "參與翻譯。"
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "您沒有編輯來源字串的權限。"
 
 msgid "Source upload is only supported on the source language."
 msgstr "只有來源語言支援來源上傳。"
@@ -20708,16 +21117,13 @@ msgstr "已刪除評論。"
 msgid "Comment has been resolved."
 msgstr "已解決評論。"
 
+msgid "New string has been added."
+msgstr "新增了新的字串。"
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "由於另一個背景作業正在進行中，無法加入字串。請稍後再試。"
-
-msgid "New string has been added."
-msgstr "新增了新的字串。"
-
-msgid "The component is busy. Please try again."
-msgstr "此組件目前忙碌。請稍後再試。"
 
 msgid "Source string updated."
 msgstr "來源字串已更新。"
@@ -20743,11 +21149,6 @@ msgstr "請使用儲存庫狀態頁面上的按鈕執行此動作。"
 
 msgid "Another repository operation is already in progress."
 msgstr "另一項儲存庫操作已在進行中。"
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr "儲存庫似乎有作業正在進行。請稍後再試。"
 
 msgid "This repository operation is already queued."
 msgstr "這項儲存庫操作已排入佇列。"
@@ -21620,6 +22021,9 @@ msgstr "序列化後的值超過 %(limit)d 位元組的大小上限。"
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr "無法從提供的 URL 下載資產（HTTP 狀態碼：%(code)s）。"
+
+msgid "Regular expression is too complex."
+msgstr "正規表達式過於複雜。"
 
 msgid "Search query is too complex."
 msgstr "搜尋查詢太複雜了。"
@@ -23263,6 +23667,23 @@ msgstr "工作空間仍在使用中，因此無法移除。"
 msgid "The workspace has been removed."
 msgstr "工作空間已移除。"
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr "使用 Django 範本語法。此範本必須包含 {{ component }}。"
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "免費試用 Weblate"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "相較於上游，VCS 儲存庫已有許多變更。請手動合併變更，或是設定推送自動完成作"
+#~ "業。"
+
+#~ msgid "Source needs review"
+#~ msgstr "來源需要檢閱"
+
 #~ msgid "Delete entry"
 #~ msgstr "刪除項目"
 
@@ -23928,9 +24349,6 @@ msgstr "工作空間已移除。"
 
 #~ msgid "Configure component"
 #~ msgstr "設定組件"
-
-#~ msgid "Report issue"
-#~ msgstr "報告問題"
 
 #, python-format
 #~ msgid ""
@@ -24796,9 +25214,6 @@ msgstr "工作空間已移除。"
 #~ msgid "I confirm logout"
 #~ msgstr "我確認登出"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "新增詞彙表字詞"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "禁止的翻譯：%s"
@@ -24841,9 +25256,6 @@ msgstr "工作空間已移除。"
 
 #~ msgid "Please request support through other means."
 #~ msgstr "請透過其他方式請求支援。"
-
-#~ msgid "New translation"
-#~ msgstr "有新的翻譯"
 
 #~ msgid "Committed changes"
 #~ msgstr "送交了更動"
@@ -24965,9 +25377,6 @@ msgstr "工作空間已移除。"
 
 #~ msgid "Edited string"
 #~ msgstr "有編輯字串"
-
-#~ msgid "Approved string"
-#~ msgstr "已核可字串"
 
 #~ msgid "New language"
 #~ msgstr "新增語言"
@@ -26192,9 +26601,6 @@ msgstr "工作空間已移除。"
 #~ msgid "Dictionaries"
 #~ msgstr "字典"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "檢閱 %s 的來源字串"
-
 #~ msgid "Message needs edit"
 #~ msgstr "需要編輯的訊息"
 
@@ -26326,9 +26732,6 @@ msgstr "工作空間已移除。"
 
 #~ msgid "Host:"
 #~ msgstr "主機："
-
-#~ msgid "Automatically add language file"
-#~ msgstr "自動加入語言檔"
 
 #~ msgid "No language additions"
 #~ msgstr "沒有新增的語言"
