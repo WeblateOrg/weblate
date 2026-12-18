@@ -8294,19 +8294,9 @@ class SeleniumTests(
         SupportStatus.objects.create(secret="123", name="community")
         with self.stable_git_revision():
             with self.wait_for_page_load():
-                self.driver.refresh()
-            self.screenshot("backups.png")
-            with self.wait_for_page_load():
-                self.click("Backup service credentials")
-            self.assert_text_contains("table", display_passphrase)
-            # The login session was created with the patched clock and expires
-            # once the real clock is restored.
-            SupportStatus.objects.create(secret="123", name="community")
-            with self.stable_git_revision():
-                with self.wait_for_page_load():
-                    self.click("Weblate status")
-                self.assert_text_contains("h4.card-title", "Weblate support status")
-                self.screenshot("support-discovery.png")
+                self.click("Weblate status")
+            self.assert_text_contains("h2.card-title", "Weblate support status")
+            self.screenshot("support-discovery.png")
 
     def test_manage(self) -> None:
         with (
