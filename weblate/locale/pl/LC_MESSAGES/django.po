@@ -24,7 +24,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-11 07:24+0000\n"
+"PO-Revision-Date: 2026-12-18 05:48+0000\n"
 "Last-Translator: Matthaiks <kityn@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Polish <https://hosted.weblate.org/projects/weblate/"
 "application/pl/>\n"
@@ -34,7 +34,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 "
 "|| n%100>=20) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -1362,10 +1362,8 @@ msgstr[2] "Twoje hasło musi zawierać maksymalnie %(max_length)d znaków."
 msgid "Can not reuse previously used password."
 msgstr "Nie można ponownie użyć poprzednio używanego hasła."
 
-#, fuzzy
-#| msgid "Your password can't match a password you have used in the past."
 msgid "Your password can't match one of your recent passwords."
-msgstr "Twoje hasło nie może odpowiadać hasłu, którego używałeś w przeszłości."
+msgstr "Twoje hasło nie może być takie samo jak jedno z Twoich ostatnich haseł."
 
 msgid "The registration link has been invalidated."
 msgstr "Odsyłacz rejestracyjny utracił ważność."
@@ -1492,6 +1490,8 @@ msgstr "Profil użytkownika"
 
 msgid "An account e-mail address is required to confirm account removal."
 msgstr ""
+"Do potwierdzenia usunięcia konta wymagany jest adres e-mail przypisany do "
+"konta."
 
 msgid "Your account has been removed."
 msgstr "Konto zostało usunięte."
@@ -1576,10 +1576,8 @@ msgstr "Ustal hasło"
 msgid "Password reset has been already completed."
 msgstr "Resetowanie hasła zostało zakończone."
 
-#, fuzzy
-#| msgid "Too many branch requests. Please try again later."
 msgid "Too many password reset attempts. Please try again later."
-msgstr "Zbyt wiele żądań dotyczących gałęzi. Spróbuj ponownie później."
+msgstr "Zbyt wiele prób zresetowania hasła. Spróbuj ponownie później."
 
 msgid "Request the export again after verification."
 msgstr "Po sprawdzeniu ponownie poproś o eksport."
@@ -2443,10 +2441,8 @@ msgstr "Potwierdzam, że powyższe działania wyglądają prawidłowo"
 msgid "Please review and confirm the missing language changes."
 msgstr "Przejrzyj i potwierdź brakujące zmiany językowe."
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgid "Discovery method"
-msgstr "Odkryj Weblate"
+msgstr "Metoda odkrywania"
 
 msgid "Regular expression"
 msgstr "Wyrażenie regularne"
@@ -2458,26 +2454,29 @@ msgid ""
 "Discover components using a regular expression or automatically detect files "
 "of the selected format."
 msgstr ""
+"Wyszukuj komponenty za pomocą wyrażenia regularnego lub automatycznie "
+"wykrywaj pliki w wybranym formacie."
 
-#, fuzzy
-#| msgid "Included user days"
 msgid "Included paths"
-msgstr "Uwzględnione dni użytkownika"
+msgstr "Uwzględnione ścieżki"
 
 msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Opcjonalne wyrażenie regularne dopasowujące całą ścieżkę bazową względem "
+"repozytorium lub maskę pliku w trybie formatu plików."
 
-#, fuzzy
-#| msgid "Excluded user days"
 msgid "Excluded paths"
-msgstr "Wykluczone dni użytkownika"
+msgstr "Wykluczone ścieżki"
 
 msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Wprowadź jedno wyrażenie regularne w każdym wierszu. Każde z nich dopasowuje "
+"pełną ścieżkę względem repozytorium. Wykluczenie ścieżki powoduje zachowanie "
+"istniejących komponentów."
 
 msgid "Regular expression to match translation files against"
 msgstr "Wyrażenie regularne dopasowujące pliki tłumaczeń"
@@ -2501,6 +2500,9 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
+"W trybie wyrażeń regularnych uwzględnij {{ component }}. W trybie formatu "
+"pliku użyj {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} lub {"
+"{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Zdefiniuj jednojęzyczną bazową nazwę pliku"
@@ -2584,10 +2586,8 @@ msgstr "Ogólne predefiniowane ustawienie: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "Bez predefiniowanego ustawienia formatu"
 
-#, fuzzy
-#| msgid "Automatically add language file"
 msgid "Automatically detect file masks and base files."
-msgstr "Automatycznie dodaj pliki języków"
+msgstr "Automatycznie wykrywaj maski plików oraz pliki bazowe."
 
 #, python-format
 msgid "monolingual base: %(base)s"
@@ -2646,40 +2646,35 @@ msgstr ""
 "Dopasowuje do zagnieżdżonych układów właściwości Javy i także wypełnia "
 "szablon nazwy komponentu."
 
-#, fuzzy, python-format
-#| msgid "%(count)s recovery code available."
-#| msgid_plural "%(count)s recovery codes available."
+#, python-format
 msgid "%(count)s detected source file"
 msgid_plural "%(count)s detected source files"
-msgstr[0] "Jest dostępny %(count)s kod odzyskiwania."
-msgstr[1] "Są dostępne %(count)s kody odzyskiwania."
-msgstr[2] "Jest dostępnych %(count)s kodów odzyskiwania."
+msgstr[0] "%(count)s wykryty plik źródłowy"
+msgstr[1] "%(count)s wykryte pliki źródłowe"
+msgstr[2] "%(count)s wykrytych plików źródłowych"
 
 msgid "Also matches new source files with this layout."
-msgstr ""
+msgstr "Dopasowuje również nowe pliki źródłowe o takim układzie."
 
 msgid "Matches the source files found during detection."
-msgstr ""
+msgstr "Odpowiada plikom źródłowym wykrytym podczas procesu wykrywania."
 
-#, fuzzy, python-format
-#| msgid "Restricted component"
+#, python-format
 msgid "%d detected component"
 msgid_plural "%d detected components"
-msgstr[0] "Ograniczony komponent"
-msgstr[1] "Ograniczony komponent"
-msgstr[2] "Ograniczony komponent"
+msgstr[0] "%d wykryty komponent"
+msgstr[1] "%d wykryte komponenty"
+msgstr[2] "%d wykrytych komponentów"
 
-#, fuzzy
-#| msgid "Automattic components formatting"
 msgid "Automatically discover new components of this file format."
-msgstr "Automatyczne formatowanie komponentów"
+msgstr "Automatycznie wykrywaj nowe elementy tego formatu pliku."
 
 #, python-format
 msgid "%d excluded path"
 msgid_plural "%d excluded paths"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%d wykluczona ścieżka"
+msgstr[1] "%d wykluczone ścieżki"
+msgstr[2] "%d wykluczonych ścieżek"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -4074,12 +4069,10 @@ msgid "User invitation e-mail was sent."
 msgstr "E-mail z zaproszeniem użytkownika został wysłany."
 
 msgid "Local password setup requires superuser status."
-msgstr ""
+msgstr "Konfiguracja lokalnego hasła wymaga uprawnień superużytkownika."
 
-#, fuzzy
-#| msgid "No repositories available from connected accounts."
 msgid "Local password setup is only available for new accounts."
-msgstr "Brak dostępnych repozytoriów na połączonych kontach."
+msgstr "Ustawienie lokalnego hasła jest dostępne tylko w przypadku nowych kont."
 
 msgid "E-mail addresses"
 msgstr "Adresy e-mail"
@@ -4320,12 +4313,14 @@ msgid "Suggest full name for the user. It can be changed later."
 msgstr "Zaproponuj pełną nazwę użytkownika. Można ją później zmienić."
 
 msgid "Allow local password setup"
-msgstr ""
+msgstr "Zezwalaj na ustawienie lokalnego hasła"
 
 msgid ""
 "Let a new superuser set a password for the administration sign-in page using "
 "the invitation link."
 msgstr ""
+"Pozwól nowemu superużytkownikowi ustawić hasło do strony logowania "
+"administratora, korzystając z linku zaproszenia."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Nie masz uprawnień do edycji wpisów w słowniku."
@@ -4460,7 +4455,7 @@ msgstr ""
 "Nie można usunąć tłumaczenia terminologii. Zamiast tego usuń ciąg źródłowy."
 
 msgid "Propose this source term for review before adding it."
-msgstr ""
+msgstr "Zaproponuj ten termin źródłowy do weryfikacji przed jego dodaniem."
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Dodawanie nowych tłumaczeń jest wyłączone w konfiguracji komponentu."
@@ -6025,6 +6020,8 @@ msgstr "Wyrażenia JSX w tłumaczeniu nie pasują do źródła."
 msgid ""
 "Translation flags can contain at most %d unquoted commas and colons in total."
 msgstr ""
+"Flagi tłumaczenia mogą zawierać łącznie co najwyżej %d przecinków i "
+"dwukropków nieujętych w cudzysłów."
 
 msgid "Placeholders"
 msgstr "Symbole zastępcze"
@@ -6120,10 +6117,8 @@ msgstr "Długo nieprzetłumaczone"
 msgid "The string has not been translated for a long time."
 msgstr "Ciąg nie był tłumaczony przez długi czas."
 
-#, fuzzy
-#| msgid "Report issue"
 msgid "Reported source issue"
-msgstr "Zgłoś problem"
+msgstr "Zgłoszony problem ze źródłem"
 
 msgid "Review the unresolved source issue in the comments."
 msgstr ""
