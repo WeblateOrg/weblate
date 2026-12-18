@@ -76,10 +76,18 @@ class BillingPolicyTest(BaseTestCase):
         Billing.objects.filter(pk=self.billing.pk).update(customer_name="")
         self.assertContains(self.client.get(url), 'name="change_plan"')
 
+        with patch(f"{__name__}.allows_local", return_value=False):
+            response = self.client.get(url)
+            self.assertContains(response, "temporarily unavailable")
+            self.assertNotContains(response, 'name="change_plan"')
+            self.assertEqual(self.client.post(url, {"change_plan": 1}).status_code, 403)
+
     def test_merge_and_admin(self) -> None:
         other = Billing.objects.create(plan=self.billing.plan)
         for source, target in ((self.billing, other), (other, self.billing)):
-            with self.assertRaises(ValidationError):
+            with self.assertRaisesMessage(
+                ValidationError, "Cannot merge such a billing."
+            ):
                 merge_billings(source, target, self.user)
         request = RequestFactory().post("/")
         request.user = self.user

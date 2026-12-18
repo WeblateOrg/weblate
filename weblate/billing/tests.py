@@ -4070,11 +4070,13 @@ class HostingTest(RepoTestCase):
 
         # Valid for libre
         self.assertTrue(billing.valid_libre)
-        response = self.client.post(
-            billing.get_absolute_url(),
-            {"request": "1", "message": "msg"},
-            follow=True,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                billing.get_absolute_url(),
+                {"request": "1", "message": "msg"},
+                follow=True,
+            )
+            self.assertEqual(len(mail.outbox), 0)
         self.assertContains(response, "Pending approval")
 
         # Verify message

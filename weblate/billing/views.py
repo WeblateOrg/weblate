@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from datetime import timedelta
+from functools import partial
 from typing import TYPE_CHECKING
 
 from django.conf import settings
@@ -251,22 +252,25 @@ def handle_post(request: AuthenticatedHttpRequest, billing: Billing) -> None:
                 billing.billinglog_set.create(
                     event=BillingEvent.LIBRE_REQUEST, summary=subject, user=request.user
                 )
-                mail_admins_contact(
-                    request,
-                    subject=subject,
-                    message=HOSTING_TEMPLATE,
-                    context={
-                        "billing": billing,
-                        "name": request.user.full_name,
-                        "email": request.user.email,
-                        "project": project,
-                        "url": project.web,
-                        "message": form.cleaned_data["message"],
-                        "billing_url": billing.get_absolute_url(),
-                    },
-                    name=request.user.get_visible_name(),
-                    email=request.user.email,
-                    to=settings.ADMINS_HOSTING,
+                transaction.on_commit(
+                    partial(
+                        mail_admins_contact,
+                        request,
+                        subject=subject,
+                        message=HOSTING_TEMPLATE,
+                        context={
+                            "billing": billing,
+                            "name": request.user.full_name,
+                            "email": request.user.email,
+                            "project": project,
+                            "url": project.web,
+                            "message": form.cleaned_data["message"],
+                            "billing_url": billing.get_absolute_url(),
+                        },
+                        name=request.user.get_visible_name(),
+                        email=request.user.email,
+                        to=settings.ADMINS_HOSTING,
+                    )
                 )
             else:
                 show_form_errors(request, form)
@@ -307,12 +311,11 @@ def merge_billings(billing: Billing, other: Billing, user: User) -> None:
     }
     billing = locked_billings[billing.pk]
     other = locked_billings[other.pk]
-    if (
-        Billing.PaymentMode.EXTERNAL in {billing.payment_mode, other.payment_mode}
-        or not policy.allows_local(billing)
-        or not policy.allows_local(other)
-    ):
+    if Billing.PaymentMode.EXTERNAL in {billing.payment_mode, other.payment_mode}:
         msg = gettext("Externally managed billings cannot be merged.")
+        raise ValidationError(msg)
+    if not policy.allows_local(billing) or not policy.allows_local(other):
+        msg = gettext("Cannot merge such a billing.")
         raise ValidationError(msg)
 
     source_details = {"id": billing.pk, "name": str(billing)}
