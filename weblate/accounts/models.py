@@ -1832,8 +1832,41 @@ def remove_session(sender, request, user, **kwargs) -> None:
         forget_session(request, user)
 
 
-@receiver(user_logged_in)
 @transaction.atomic
+def register_account_login(
+    request: AuthenticatedHttpRequest, user: User, *, is_email_auth: bool
+) -> None:
+    """Validate login and finish account writes under the same user lock."""
+    from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
+    from weblate.accounts.sessions import register_login  # ruff: ignore[import-outside-top-level]
+
+    # Retain the account lock through e-mail migration below. Otherwise a
+    # concurrent disconnect can be undone by this already stale login.
+    if not register_login(request, user) or not record_account_activity(user):
+        logout(request)
+        request.user = request.weblate_cached_user = get_anonymous()
+        raise PermissionDenied
+
+    # Migrate django-registration based verification to python-social-auth
+    # and handle external authentication such as LDAP
+    if (
+        is_email_auth
+        and user.has_usable_password()
+        and user.email
+        and not user.social_auth.filter(provider="email").exists()
+    ):
+        social = user.social_auth.create(
+            provider="email", uid=user.email, id_key="email"
+        )
+        VerifiedEmail.objects.create(social=social, email=user.email)
+
+    # Fixup accounts with empty name
+    if not user.full_name:
+        user.full_name = user.username
+        user.save(update_fields=["full_name"])
+
+
+@receiver(user_logged_in)
 def post_login_handler(
     sender, request: AuthenticatedHttpRequest, user: User, **kwargs
 ) -> None:
@@ -1842,21 +1875,15 @@ def post_login_handler(
 
     It sets user language and migrates profile if needed.
     """
-    from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
-    from weblate.accounts.sessions import register_login  # ruff: ignore[import-outside-top-level]
     from weblate.accounts.utils import (  # ruff: ignore[import-outside-top-level]
         SESSION_SENSITIVE_FACTOR_GRANT,
         grant_sensitive_verification,
     )
 
-    # Retain the account lock through e-mail migration below. Otherwise a
-    # concurrent disconnect can be undone by this already stale login.
-    if not register_login(request, user) or not record_account_activity(user):
-        logout(request)
-        request.user = request.weblate_cached_user = get_anonymous()
-        raise PermissionDenied
     backend_name = getattr(user, "backend", "")
     is_email_auth = backend_name.endswith((".EmailAuth", ".WeblateUserBackend"))
+
+    register_account_login(request, user, is_email_auth=is_email_auth)
 
     # Warning about setting password
     request.session.pop("show_set_password", None)
@@ -1879,24 +1906,6 @@ def post_login_handler(
         and Change.objects.filter(timestamp__lt=now() - timedelta(days=14)).exists()
     ):
         request.session["redirect_to_donate"] = True
-
-    # Migrate django-registration based verification to python-social-auth
-    # and handle external authentication such as LDAP
-    if (
-        is_email_auth
-        and user.has_usable_password()
-        and user.email
-        and not user.social_auth.filter(provider="email").exists()
-    ):
-        social = user.social_auth.create(
-            provider="email", uid=user.email, id_key="email"
-        )
-        VerifiedEmail.objects.create(social=social, email=user.email)
-
-    # Fixup accounts with empty name
-    if not user.full_name:
-        user.full_name = user.username
-        user.save(update_fields=["full_name"])
 
     # Warn about not set e-mail
     if not user.email:

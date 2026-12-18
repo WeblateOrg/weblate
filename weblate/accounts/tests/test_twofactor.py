@@ -1111,9 +1111,10 @@ class TwoFactorTestCase(FixtureTestCase):
         self.assertContains(
             self.client.get(reverse("password_reset")), "Reset my password"
         )
-        response = self.client.post(
-            reverse("password_reset"), {"email": self.user.email}
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("password_reset"), {"email": self.user.email}
+            )
         self.assertRedirects(response, reverse("email-sent"))
         self.assertEqual(len(mail.outbox), 1)
 
