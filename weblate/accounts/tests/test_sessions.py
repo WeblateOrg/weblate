@@ -15,6 +15,7 @@ from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
 from django.contrib.auth.hashers import PBKDF2PasswordHasher, check_password
 from django.contrib.auth.models import User as DjangoUser
+from django.contrib.messages import get_messages
 from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
 from django.test import (
@@ -31,6 +32,7 @@ from social_core.exceptions import AuthSessionError
 from social_django.models import DjangoStorage, UserSocialAuth
 from social_django.views import disconnect
 
+from weblate.accounts.continuation import SESSION_PENDING
 from weblate.accounts.models import UserSession, VerifiedEmail
 from weblate.accounts.pipeline import bind_identity
 from weblate.accounts.sessions import (
@@ -128,17 +130,21 @@ class PasswordUpgradeTest(TestCase):
         self.assertEqual(self.client.get("/about/").wsgi_request.user, self.user)
         self.assertFalse(self.other.get("/about/").wsgi_request.user.is_authenticated)
 
-    def confirm_password(self, password: str) -> _MonkeyPatchedWSGIResponse:
+    def clear_verification(self) -> None:
         session = self.client.session
         del session[SESSION_SENSITIVE_FACTOR_GRANT]
         session.save()
+
+    def confirm_password(self, password: str) -> _MonkeyPatchedWSGIResponse:
+        self.clear_verification()
         return self.client.post(
             reverse("first-factor-verify"),
             {"target": "sensitive", "password": password},
         )
 
-    def test_sensitive_confirmation(self) -> None:
-        response = self.confirm_password("secret")
+    def assert_upgraded_confirmation(
+        self, response: _MonkeyPatchedWSGIResponse
+    ) -> None:
         self.assertRedirects(
             response, reverse("profile"), fetch_redirect_response=False
         )
@@ -148,6 +154,63 @@ class PasswordUpgradeTest(TestCase):
             self.client.session[SESSION_SENSITIVE_FACTOR_GRANT]["hash"],
             self.user.get_session_auth_hash(),
         )
+
+    def test_sensitive_confirmation(self) -> None:
+        self.assert_upgraded_confirmation(self.confirm_password("secret"))
+
+    def stage_sign_out(self) -> str:
+        self.clear_verification()
+        response = self.client.post(reverse("terminate-other-sessions"))
+        self.assertIn(SESSION_PENDING, self.client.session)
+        self.assertIn("target=sensitive", response["Location"])
+        return response["Location"]
+
+    def test_hash_upgrade_requires_resubmission(self) -> None:
+        verification_url = self.stage_sign_out()
+        response = self.client.post(verification_url, {"password": "secret"})
+        self.assert_upgraded_confirmation(response)
+        self.assertNotIn(SESSION_PENDING, self.client.session)
+        self.assertIn(
+            "The saved submission could not be completed. Please submit it again.",
+            [str(message) for message in get_messages(response.wsgi_request)],
+        )
+        # The hash upgrade itself already invalidated the other session.
+        # Only an explicit sign-out advances the generation and logs the action.
+        events = self.user.auditlog_set.filter(activity="sessions-end")
+        self.assertFalse(events.exists())
+        self.assertEqual(self.user.session_generation, 0)
+
+        response = self.client.post(reverse("terminate-other-sessions"))
+        self.assertRedirects(
+            response, f"{reverse('profile')}#security", fetch_redirect_response=False
+        )
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.session_generation, 1)
+        self.assertEqual(events.count(), 1)
+
+    def assert_staged_sign_out_rejected(self, url: str, password: str) -> None:
+        response = self.client.post(url, {"password": password})
+        self.assertFalse(response.wsgi_request.user.is_authenticated)
+        self.assertNotIn(SESSION_PENDING, self.client.session)
+        self.assertNotIn(SESSION_SENSITIVE_FACTOR_GRANT, self.client.session)
+        self.assertFalse(
+            self.user.auditlog_set.filter(activity="sessions-end").exists()
+        )
+
+    def test_password_change_invalidates_staged_sign_out(self) -> None:
+        verification_url = self.stage_sign_out()
+        self.user.set_password("changed")
+        self.user.save(update_fields=["password"])
+        self.assert_staged_sign_out_rejected(verification_url, "changed")
+
+    def test_revocation_invalidates_staged_sign_out(self) -> None:
+        verification_url = self.stage_sign_out()
+        response = self.other.post(
+            reverse("terminate-session", args=(self.identifier,))
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assert_staged_sign_out_rejected(verification_url, "secret")
+        self.assertEqual(self.other.get("/about/").wsgi_request.user, self.user)
 
     def test_wrong_password(self) -> None:
         self.confirm_password("wrong")
