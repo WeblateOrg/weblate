@@ -147,6 +147,10 @@ class SourceMaxLengthCheckTest(TestCase):
         self.assertFalse(self.check.check_source(["x" * 82], unit))
         self.assertTrue(self.check.check_source(["x" * 82 + "%s"], unit))
 
+    def test_replacement_expansion_limit(self) -> None:
+        unit = self.get_unit(f"max-length:10000000, replacements:a:{'x' * 100000}")
+        self.assertTrue(self.check.check_source(["a" * 11], unit))
+
     def test_invalid_replacements(self) -> None:
         unit = self.get_unit("max-length:100, replacements:%s")
 
