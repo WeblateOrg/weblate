@@ -19,6 +19,7 @@ from django.contrib.auth import (
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import F, Q
+from django.db.models.functions import Least
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.timezone import now
 
@@ -195,21 +196,34 @@ def refresh_session(request: HttpRequest) -> None:
         request, "weblate_expiry_changed", False
     ):
         return
-    expiry = request.session.get_expiry_date(modification=timestamp)
-    # An in-flight response must never recreate a revoked row, move activity
-    # backwards or update a session retained under a newer generation.
-    UserSession.objects.filter(
+    # Activity and expiry advance independently. A competing activity update
+    # must not suppress a scope change or restore the old deadline.
+    sessions = UserSession.objects.filter(
         pk=record.pk,
         generation=record.generation,
-        last_activity=record.last_activity,
         expires_at__gt=timestamp,
+    )
+    sessions.filter(
+        last_activity=record.last_activity, last_activity__lt=timestamp
     ).update(
         last_activity=timestamp,
         address=get_ip_address(request) or None,
         user_agent=get_user_agent(request),
-        expires_at=expiry if request.session.modified else record.expires_at,
-        oidc_only=request.session.get("oidc_only", False),
     )
+    if not request.session.modified:
+        return
+
+    expiry = request.session.get_expiry_date(modification=timestamp)
+    if request.session.get("oidc_only"):
+        # A fixed deadline may shorten a sliding session, never extend it.
+        sessions.update(oidc_only=True, expires_at=Least("expires_at", expiry))
+    elif not record.oidc_only:
+        # Apply an explicit shortening to the original or a concurrently
+        # extended deadline. Never undo another request's shorter scope.
+        candidates = sessions.filter(oidc_only=False, expires_at__gte=record.expires_at)
+        if expiry >= record.expires_at:
+            candidates = candidates.filter(expires_at__lt=expiry)
+        candidates.update(expires_at=expiry)
 
 
 def forget_session(request: HttpRequest, user: User) -> None:
