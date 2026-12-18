@@ -77,7 +77,8 @@ def create_identity(provider: str, password: str | None) -> tuple[User, str]:
     return user, url
 
 
-class DisconnectTest(TestCase):
+@override_settings(SESSION_ENGINE="django.contrib.sessions.backends.db")
+class DisconnectSuccessTest(TransactionTestCase):
     def check_disconnect(self, provider: str, password: str | None) -> None:
         user, url = create_identity(provider, password)
         original = user.password
@@ -100,14 +101,19 @@ class DisconnectTest(TestCase):
     def test_unavailable(self) -> None:
         self.check_disconnect("retired", "secret")
 
-    @override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
-    def test_cache_configured(self) -> None:
-        self.check_disconnect("github", "secret")
+    def test_configured_passwordless(self) -> None:
+        self.check_disconnect("github", None)
 
-    @override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
-    def test_cache_unavailable(self) -> None:
+    def test_unavailable_passwordless(self) -> None:
         self.check_disconnect("retired", None)
 
+
+@override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
+class CacheDisconnectSuccessTest(DisconnectSuccessTest):
+    pass
+
+
+class DisconnectTest(TestCase):
     def test_rejected_disconnect_keeps_both_sessions(self) -> None:
         user, url = create_identity("github", "secret")
         client = verified_client(user)
