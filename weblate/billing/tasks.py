@@ -21,6 +21,7 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.tasks import queue_mails
 from weblate.auth.bots import InternalBot
+from weblate.billing import policy
 from weblate.billing.defines import (
     LIBRE_CLEANUP_TRIAL_PERIOD,
     LIBRE_PROBLEM_PERIOD,
@@ -67,6 +68,12 @@ def billing_notify() -> None:
         .prefetch()
     )
 
+    if policy.configured():
+        due = [bill for bill in due if policy.allows_local(bill)]
+        inactive_recurring = [
+            bill for bill in inactive_recurring if policy.allows_local(bill)
+        ]
+
     with_project = filter_with_projects(Billing.objects.all())
     toremove = with_project.exclude(removal=None).order_by("removal")
     trial = with_project.filter(removal=None, state=Billing.STATE_TRIAL).order_by(
@@ -105,35 +112,49 @@ def notify_expired() -> None:
         )
     )
     for bill in possible_billings:
-        if bill.state == Billing.STATE_ACTIVE and bill.check_payment_status(now=True):
+        if not policy.configured():
+            notify_expired_billing(bill)
             continue
-        if bill.plan.price:
-            note = gettext(
-                "You will stop receiving this notification once "
-                "you pay the bills or the project is removed."
+        with transaction.atomic():
+            current = (
+                possible_billings.select_for_update(of=("self",))
+                .filter(pk=bill.pk)
+                .first()
             )
-        else:
-            note = gettext(
-                "You will stop receiving this notification once "
-                "you change to regular subscription or the project is removed."
-            )
+            if current and policy.allows_local(current):
+                notify_expired_billing(current)
 
-        for user in bill.get_notify_users():
-            bill.billinglog_set.create(
-                event=BillingEvent.EMAIL, summary="Billing expired", user=user
-            )
-            send_notification_email(
-                user.profile.language,
-                [user.email],
-                "billing_expired",
-                context={
-                    "billing": bill,
-                    "payment_enabled": getattr(settings, "PAYMENT_ENABLED", False),
-                    "unsubscribe_note": note,
-                },
-                info=str(bill),
-                user=user,
-            )
+
+def notify_expired_billing(bill: Billing) -> None:
+    if bill.state == Billing.STATE_ACTIVE and bill.check_payment_status(now=True):
+        return
+    if bill.plan.price:
+        note = gettext(
+            "You will stop receiving this notification once "
+            "you pay the bills or the project is removed."
+        )
+    else:
+        note = gettext(
+            "You will stop receiving this notification once "
+            "you change to regular subscription or the project is removed."
+        )
+
+    for user in bill.get_notify_users():
+        bill.billinglog_set.create(
+            event=BillingEvent.EMAIL, summary="Billing expired", user=user
+        )
+        send_notification_email(
+            user.profile.language,
+            [user.email],
+            "billing_expired",
+            context={
+                "billing": bill,
+                "payment_enabled": getattr(settings, "PAYMENT_ENABLED", False),
+                "unsubscribe_note": note,
+            },
+            info=str(bill),
+            user=user,
+        )
 
 
 def notify_inactive_recurring(bill: Billing, status: dict[str, datetime]) -> None:
@@ -187,6 +208,8 @@ def inactive_recurring_check() -> None:
                 .prefetch_related("workspace__projects")
                 .get(pk=billing_id)
             )
+            if not policy.allows_local(bill):
+                continue
             status = bill.get_inactive_recurring_status(now)
             if status is None:
                 bill.clear_inactive_recurring_status()
@@ -354,7 +377,9 @@ def schedule_removal() -> None:
 @transaction.atomic
 def remove_single_billing(billing_id: int) -> None:
     bill = Billing.objects.select_for_update().get(pk=billing_id)
-    if bill.payment_mode == Billing.PaymentMode.EXTERNAL:
+    if bill.payment_mode == Billing.PaymentMode.EXTERNAL or not policy.allows_local(
+        bill
+    ):
         # A newer entitlement can cancel or postpone a queued removal.
         if bill.is_terminated or bill.removal is None or bill.removal > timezone.now():
             return
