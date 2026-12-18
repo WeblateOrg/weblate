@@ -26,12 +26,6 @@ class TaskLogEntry(TypedDict):
     repository_ids: list[int]
 
 
-def get_log_user_label(user: User) -> str:
-    if "@" in user.username:
-        return f"<User:{user.pk}>" if user.pk else "<User>"
-    return user.username
-
-
 def make_task_log_entry(
     component: Component,
     message: str,
