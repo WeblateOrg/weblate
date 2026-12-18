@@ -2761,7 +2761,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 note=attributes["note"],
                 location=attributes["location"],
                 explanation=attributes["source_explanation"],
-                flags=attributes["flags"].format(),
+                flags=attributes["flags"].format_for_storage(),
                 details={
                     "tbx_terms": {
                         side: deepcopy(attributes["tbx_terms"]["source"])
@@ -3269,16 +3269,16 @@ class Component(  # ruff: ignore[too-many-public-methods]
         return {"error": stored_error, "diagnoses": diagnoses}
 
     @staticmethod
-    def get_ssh_host_key_error_message() -> str:
-        return gettext(
-            "Could not verify the SSH host key. Please add it on the SSH page in the admin interface."
-        )
-
-    @staticmethod
-    def get_ssh_host_key_mismatch_error_message() -> str:
-        return gettext(
-            "The SSH host key for the repository has changed. Verify the new fingerprint, remove the stored host key, and add the new one on the SSH page in the admin interface."
-        )
+    def ssh_host_key_error(*, mismatch: bool) -> ValidationError:
+        if mismatch:
+            message = gettext(
+                "The SSH host key for the repository has changed. A server administrator must verify the new fingerprint before replacing the stored host key."
+            )
+        else:
+            message = gettext(
+                "Could not verify the SSH host key. A server administrator must verify and add it."
+            )
+        return ValidationError({"repo": ValidationError(message, code="ssh_host_key")})
 
     def add_ssh_host_key(self) -> None:
         """
@@ -3354,15 +3354,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
 
     def handle_update_error(self, error_text: str, retry: bool) -> None:
         if is_ssh_host_key_mismatch_error(error_text):
-            raise ValidationError(
-                {"repo": self.get_ssh_host_key_mismatch_error_message()}
-            )
+            raise self.ssh_host_key_error(mismatch=True)
         if is_ssh_host_key_verification_error(error_text):
             if retry:
                 # Add ssh key and retry
                 self.add_ssh_host_key()
                 return
-            raise ValidationError({"repo": self.get_ssh_host_key_error_message()})
+            raise self.ssh_host_key_error(mismatch=False)
         if "terminal prompts disabled" in error_text:
             raise ValidationError(
                 {
@@ -6580,13 +6578,9 @@ class Component(  # ruff: ignore[too-many-public-methods]
         except RepositoryError as error:
             text = self.error_text(error)
             if is_ssh_host_key_mismatch_error(text):
-                raise ValidationError(
-                    {"repo": self.get_ssh_host_key_mismatch_error_message()}
-                ) from error
+                raise self.ssh_host_key_error(mismatch=True) from error
             if is_ssh_host_key_verification_error(text):
-                raise ValidationError(
-                    {"repo": self.get_ssh_host_key_error_message()}
-                ) from error
+                raise self.ssh_host_key_error(mismatch=False) from error
             if "terminal prompts disabled" in text:
                 raise ValidationError(
                     {
@@ -8203,6 +8197,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         except RepositoryError as error:
             return f"{gettext('Could not get repository status!')}\n\n{error}"
 
+    @source_operation_method
     def update_enforced_checks(self) -> None:
         from weblate.checks.tasks import (  # ruff: ignore[import-outside-top-level]
             PROPAGATED_CHECK_REFRESH_BATCH_SIZE,
@@ -8217,13 +8212,17 @@ class Component(  # ruff: ignore[too-many-public-methods]
         )
 
         locked_units = units.select_for_update()
+        if "source_issue" in effective:
+            locked_units = locked_units.prefetch_all_checks()
         for batch in batched(locked_units, PROPAGATED_CHECK_REFRESH_BATCH_SIZE):
             with coalesce_pending_propagated_check_refreshes():
                 for unit in batch:
                     unit.translate(
                         self.get_update_user(None),
                         unit.get_target_plurals(),
-                        STATE_NEEDS_REWRITING,
+                        unit.state_with_enforced_checks(unit.state, effective)
+                        if "source_issue" in effective
+                        else STATE_NEEDS_REWRITING,
                         change_action=ActionEvents.ENFORCED_CHECK,
                         propagate=False,
                     )

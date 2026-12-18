@@ -636,7 +636,11 @@
         },
         body: new URLSearchParams({ csrfmiddlewaretoken: this.csrfToken }),
       })
-        .then((response) => {
+        .then(async (response) => {
+          if (response.status === 400 && dismissAll) {
+            const data = await response.json();
+            throw new Error(data.error);
+          }
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
           }
@@ -644,6 +648,7 @@
         })
         .then((data) => {
           if (dismissAll) {
+            check.remove();
             const { extra_flags, all_flags } = data;
             const extraFlags = document.getElementById("id_source_flags");
             if (extraFlags) {
@@ -660,9 +665,7 @@
         .catch((error) => {
           addAlert(error.message);
         });
-      if (dismissAll) {
-        check.remove();
-      } else {
+      if (!dismissAll) {
         check.classList.toggle("check-dismissed");
       }
     });

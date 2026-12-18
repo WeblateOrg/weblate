@@ -148,6 +148,15 @@ if [ "$removed_profile_contact_migrate" -eq 0 ]; then
     check
 fi
 
+semver_compare "2026.12" "<=" "$1" && semver_compare "$1" "<" "2027.1.0"
+source_issue_migrate=$?
+if [ "$source_issue_migrate" -eq 0 ]; then
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-source-issues.py"
+    check
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-comment-mentions.py"
+    check
+fi
+
 # Add a pending unit
 semver_compare "$1" "<" "5.12"
 pending_migration_test=$?
@@ -337,6 +346,18 @@ if [ "$user_kind_migrate" -eq 0 ]; then
     ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-user-kind.py"
     check
 fi
+# Exercise both reuse (2026.11) and creation (2026.12) of the alerts bot.
+semver_compare "2026.11" "<=" "$1" && semver_compare "$1" "<" "2027.1.0"
+terminated_recurring_migrate=$?
+if [ "$terminated_recurring_migrate" -eq 0 ]; then
+    if semver_compare "$1" "<" "2026.12"; then
+        export BILLING_TEST_EXISTING_BOT=1
+    else
+        export BILLING_TEST_EXISTING_BOT=0
+    fi
+    ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/setup-terminated-recurring.py"
+    check
+fi
 
 git reset --hard
 check
@@ -370,6 +391,10 @@ if [ "$case_insensitive_slugs_migrate" -eq 0 ]; then
 fi
 run_coverage ./manage.py migrate
 check
+if [ "$terminated_recurring_migrate" -eq 0 ]; then
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-terminated-recurring.py"
+    check
+fi
 if [ "$change_projects_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-change-projects.py"
     check
@@ -386,6 +411,13 @@ if [ "$user_kind_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-user-kind.py"
     check
 fi
+if [ "$source_issue_migrate" -eq 0 ]; then
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-source-issues.py"
+    check
+    uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-comment-mentions.py"
+    check
+fi
+
 if [ "$removed_profile_contact_migrate" -eq 0 ]; then
     uv run --all-extras ./manage.py shell < "$MIGRATE_DIR/migrate-scripts/assert-removed-profile-contact.py"
     check

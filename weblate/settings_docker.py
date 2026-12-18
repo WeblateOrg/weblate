@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+import re
 from email.utils import formataddr
 from html import escape
 from logging.handlers import SysLogHandler
@@ -722,6 +723,7 @@ SOCIAL_AUTH_PIPELINE = [
     "social_core.pipeline.social_auth.associate_user",
     "social_core.pipeline.social_auth.load_extra_data",
     "weblate.accounts.pipeline.second_factor",
+    "weblate.accounts.pipeline.sync_username",
     "weblate.accounts.pipeline.user_full_name",
     "weblate.accounts.pipeline.store_email",
     "weblate.accounts.pipeline.handle_invite",
@@ -758,6 +760,12 @@ SOCIAL_AUTH_EMAIL_VALIDATION_URL = f"{URL_PREFIX}/accounts/email-sent/"
 SOCIAL_AUTH_LOGIN_ERROR_URL = f"{URL_PREFIX}/accounts/login/"
 SOCIAL_AUTH_EMAIL_FORM_URL = f"{URL_PREFIX}/accounts/email/"
 SOCIAL_AUTH_NEW_ASSOCIATION_REDIRECT_URL = f"{URL_PREFIX}/accounts/profile/#account"
+# Keep unset options absent so backend settings inherit the global default.
+for variable in os.environ:
+    option = variable.removesuffix("_FILE")
+    if re.fullmatch(r"WEBLATE_SOCIAL_AUTH_(?:[A-Z0-9_]+_)?SYNC_USERNAME", option):
+        globals()[option.removeprefix("WEBLATE_")] = get_env_bool(option)
+
 SOCIAL_AUTH_PROTECTED_USER_FIELDS = ("email",)
 SOCIAL_AUTH_SLUGIFY_USERNAMES = True
 SOCIAL_AUTH_SLUGIFY_FUNCTION = "weblate.accounts.pipeline.slugify_username"

@@ -2135,7 +2135,7 @@ def update_checks(pk: int, update_token: str, update_state: bool = False) -> Non
         source_translation,
     )
     for translation in translations:
-        units = translation.unit_set.prefetch_related(
+        units = translation.unit_set.with_source_issues().prefetch_related(
             Prefetch("check_set", queryset=Check.objects.order(), to_attr="all_checks")
         )
         if update_state:

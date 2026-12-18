@@ -203,6 +203,7 @@ from weblate.trans.validators import (
     MAX_NEW_TEXT_LENGTH,
     SUGGESTION_REJECTION_REASON_LENGTH,
     get_translation_text_max_length,
+    validate_check_flags,
 )
 from weblate.utils.celery import (
     TASK_METADATA_TTL,
@@ -460,6 +461,24 @@ class AuthenticationAPITest(APITestCase):
                         self.assertEqual(user, self.user)
                     else:
                         self.assertFalse(user.is_authenticated)
+
+
+class EffectiveFlagsTest(SimpleTestCase):
+    def test_component_inherited_flags_exceed_single_list_limit(self) -> None:
+        project_flags = "placeholders" + ":word" * 600
+        component_flags = "replacements" + ":old:new" * 300
+        validate_check_flags(project_flags)
+        validate_check_flags(component_flags)
+        component = Component(
+            project=Project(check_flags=project_flags),
+            source_language=Language(code="en"),
+            file_format="po",
+            check_flags=component_flags,
+        )
+        self.assertEqual(
+            ComponentSerializer().get_effective_check_flags(component),
+            f"{project_flags}, {component_flags}",
+        )
 
 
 class FlagAuthorizationOrderTest(SimpleTestCase):
@@ -20807,7 +20826,8 @@ class UnitAPITest(APIBaseTest):
             code=201,
         )
         parent.refresh_from_db()
-        self.assertEqual(parent.state, STATE_NEEDS_REWRITING)
+        self.assertEqual(parent.state, STATE_TRANSLATED)
+        self.assertTrue(parent.check_set.filter(name="source_issue").exists())
         self.assertTrue(parent.comment_set.filter(comment="Parent issue").exists())
 
     def test_custom_source_language(self) -> None:
@@ -22060,6 +22080,7 @@ class UnitAPITest(APIBaseTest):
             code=201,
         )
         self.assertIn("id", response.data)
+        self.assertEqual(response.data["classification"], "source_issue")
         comment = response.data
         self.assertIn("id", comment)
         self.assertEqual(comment["comment"], "Hello World!")
@@ -22071,12 +22092,17 @@ class UnitAPITest(APIBaseTest):
         )
         response = self.do_request(
             reverse("api:unit-comments", kwargs={"pk": unit_cs.pk}),
-            request={"scope": "global", "comment": "Hello World Global!"},
+            request={
+                "scope": "global",
+                "comment": "Hello World Global!",
+                "classification": "source_issue",
+            },
             method="post",
             code=201,
         )
         self.assertIn("id", response.data)
 
+        self.assertEqual(response.data["classification"], "general")
         # Reload the object from database
         unit = Unit.objects.get(
             translation__language_code="en", source="Thank you for using Weblate."
@@ -22123,6 +22149,25 @@ class UnitAPITest(APIBaseTest):
             response.data["errors"][0]["detail"],
             "You do not have permission to perform this action.",
         )
+
+    def test_comment_mentions(self) -> None:
+        unit = Unit.objects.get(
+            translation__language_code="en", source="Thank you for using Weblate."
+        )
+        response = self.do_request(
+            reverse("api:unit-comments", kwargs={"pk": unit.pk}),
+            request={
+                "scope": "global",
+                "comment": "@ApiTest",
+                "mentions": {"apitest": -1},
+            },
+            format="json",
+            method="post",
+            code=201,
+        )
+        self.assertNotIn("mentions", response.data)
+        comment = Comment.objects.get(pk=response.data["id"])
+        self.assertEqual(comment.mentions, {"apitest": self.user.pk})
 
     def test_import_comment(self) -> None:
         unit = Unit.objects.get(

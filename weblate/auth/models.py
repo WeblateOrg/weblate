@@ -12,7 +12,7 @@ from datetime import timedelta
 from functools import cache as functools_cache
 from functools import partial
 from time import monotonic
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypedDict, cast
+from typing import TYPE_CHECKING, Any, Literal, Self, TypedDict, cast
 
 import regex
 from appconf import AppConf
@@ -1583,12 +1583,7 @@ class User(AbstractBaseUser):
 
         # Compatibility API for admin interface
         if is_django_permission(perm):
-            if not self.is_superuser:
-                return False
-
-            # Check permissions restrictions
-            allowed = settings.AUTH_RESTRICT_ADMINS.get(self.username)
-            return allowed is None or perm in allowed
+            return self.is_superuser
 
         # Validate perms
         if perm not in SPECIALS and perm not in PERMISSION_NAMES:
@@ -3168,10 +3163,6 @@ class Invitation(models.Model):
 
 class WeblateAuthConf(AppConf):
     """Authentication settings."""
-
-    AUTH_RESTRICT_ADMINS: ClassVar[dict] = dict(
-        auth_defaults.DEFAULT_AUTH_RESTRICT_ADMINS
-    )
 
     # Anonymous user name
     ANONYMOUS_USER_NAME = auth_defaults.DEFAULT_ANONYMOUS_USER_NAME

@@ -199,136 +199,6 @@ hotkeys("ctrl+enter,command+enter", (e) => {
   return submitForm(e);
 });
 
-function getNumber(n) {
-  const parsed = Number.parseFloat(n.replace(",", "."));
-  if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
-    return parsed;
-  }
-  return null;
-}
-
-function extractText(cell) {
-  const value = cell.getAttribute("data-value");
-  if (value !== null) {
-    return value;
-  }
-  return cell.textContent;
-}
-
-function _compareValues(a, b) {
-  if (a === b) {
-    return 0;
-  }
-  if (a > b) {
-    return 1;
-  }
-  return -1;
-}
-
-function compareCells(a, b) {
-  if (typeof a === "number" && typeof b === "number") {
-    return _compareValues(a, b);
-  }
-  if (a.indexOf("%") !== -1 && b.indexOf("%") !== -1) {
-    return _compareValues(
-      Number.parseFloat(a.replace(",", ".")),
-      Number.parseFloat(b.replace(",", ".")),
-    );
-  }
-  const parsedA = getNumber(a);
-  const parsedB = getNumber(b);
-  if (parsedA !== null && parsedB !== null) {
-    return _compareValues(parsedA, parsedB);
-  }
-  if (typeof a === "string" && typeof b === "string") {
-    return _compareValues(a.toLowerCase(), b.toLowerCase());
-  }
-  return _compareValues(a, b);
-}
-
-function loadTableSorting() {
-  document.querySelectorAll("table.sort").forEach((table) => {
-    const tbody = table.querySelector("tbody");
-    const thead = table.querySelector("thead");
-    let thIndex = 0;
-
-    table.querySelectorAll("thead th").forEach((th) => {
-      let inverse = 1;
-
-      // handle colspan
-      if (th.getAttribute("colspan")) {
-        thIndex += Number.parseInt(th.getAttribute("colspan"), 10) - 1;
-      }
-      // skip empty cells and cells with icon (probably already processed)
-      if (
-        th.textContent !== "" &&
-        !th.classList.contains("sort-init") &&
-        !th.classList.contains("sort-skip")
-      ) {
-        // Store index copy
-        const myIndex = thIndex;
-        // Add icon, title and class
-        th.classList.add("sort-init");
-        if (!th.classList.contains("sort-cell")) {
-          // Skip statically initialized parts (when server side ordering is supported)
-          th.setAttribute("title", gettext("Sort this column"));
-          th.classList.add("sort-cell");
-          if (th.classList.contains("number")) {
-            const icon = document.createElement("span");
-            icon.classList.add("sort-icon");
-            icon.textContent = " ";
-            th.prepend(icon);
-          } else {
-            th.insertAdjacentHTML(
-              "beforeend",
-              '<span class="sort-icon"></span>',
-            );
-          }
-        }
-
-        // Click handler
-        th.addEventListener("click", function () {
-          const sorted = Array.from(tbody.querySelectorAll("tr")).sort(
-            (a, b) => {
-              let rowA = a;
-              let rowB = b;
-              const parentA = a.dataset.parent;
-              const parentB = b.dataset.parent;
-              if (parentA) {
-                rowA = tbody.querySelector(`#${CSS.escape(parentA)}`) || rowA;
-              }
-              if (parentB) {
-                rowB = tbody.querySelector(`#${CSS.escape(parentB)}`) || rowB;
-              }
-              return (
-                inverse *
-                compareCells(
-                  extractText(rowA.querySelectorAll("td,th")[myIndex]),
-                  extractText(rowB.querySelectorAll("td,th")[myIndex]),
-                )
-              );
-            },
-          );
-          for (const row of sorted) {
-            tbody.appendChild(row);
-          }
-          thead.querySelectorAll(".sort-icon").forEach((icon) => {
-            icon.classList.remove("sort-down", "sort-up");
-          });
-          const icon = this.querySelector(".sort-icon");
-          if (icon) {
-            icon.classList.add(inverse === 1 ? "sort-down" : "sort-up");
-          }
-
-          inverse *= -1;
-        });
-      }
-      // Increase index
-      thIndex += 1;
-    });
-  });
-}
-
 /* Thin wrappers for django to avoid problems when i18n js can not be loaded */
 function gettext(msgid) {
   if (typeof django !== "undefined") {
@@ -347,48 +217,6 @@ function interpolate(fmt, obj, named) {
     return django.interpolate(fmt, obj, named);
   }
   return fmt.replace(/%s/g, () => String(obj.shift()));
-}
-
-function loadMatrix() {
-  const loadingNext = document.getElementById("loading-next");
-  const loader = document.getElementById("matrix-load");
-  const offset = Number.parseInt(loader.dataset.offset, 10);
-
-  if (
-    document.getElementById("last-section") !== null ||
-    loadingNext === null ||
-    getComputedStyle(loadingNext).display !== "none"
-  ) {
-    return;
-  }
-  show(loadingNext);
-
-  loader.dataset.offset = 20 + offset;
-
-  fetch(`${loader.getAttribute("href")}&offset=${offset}`, {
-    headers: { "X-Requested-With": "XMLHttpRequest" },
-  })
-    .then((response) => response.text())
-    .then((data) => {
-      hide(loadingNext);
-      document
-        .querySelector(".matrix tbody")
-        ?.insertAdjacentHTML("beforeend", data);
-    });
-}
-
-function adjustColspan() {
-  document.querySelectorAll("table.autocolspan").forEach((table) => {
-    let numOfVisibleCols = Array.from(
-      table.querySelectorAll("thead th"),
-    ).filter((th) => th.getClientRects().length > 0).length;
-    if (numOfVisibleCols === 0) {
-      numOfVisibleCols = 3;
-    }
-    table.querySelectorAll("td.autocolspan").forEach((td) => {
-      td.setAttribute("colspan", numOfVisibleCols - 1);
-    });
-  });
 }
 
 function quoteSearch(value) {
@@ -803,10 +631,6 @@ onReady(() => {
     });
   });
 
-  adjustColspan();
-  window.addEventListener("resize", adjustColspan);
-  document.addEventListener("shown.bs.tab", adjustColspan);
-
   /* AJAX loading of tabs/pills */
   const loadTabContent = async (target, content) => {
     try {
@@ -1006,22 +830,6 @@ onReady(() => {
     });
   });
 
-  /* Table sorting */
-  loadTableSorting();
-
-  /* Matrix mode handling */
-  if (document.querySelector(".matrix") !== null) {
-    loadMatrix();
-    window.addEventListener("scroll", () => {
-      if (
-        window.scrollY >=
-        document.documentElement.scrollHeight - 2 * window.innerHeight
-      ) {
-        loadMatrix();
-      }
-    });
-  }
-
   /* Social auth disconnect */
   document.querySelectorAll("a.disconnect").forEach((link) => {
     link.addEventListener("click", function (e) {
@@ -1115,6 +923,7 @@ onReady(() => {
     e.preventDefault();
     const preview = document.getElementById("imagepreview");
     if (preview !== null) {
+      preview.alt = thumbnail.querySelector("img")?.alt ?? thumbnail.title;
       preview.setAttribute("src", thumbnail.getAttribute("href"));
     }
     const modalTitle = document.getElementById("screenshotModal");
@@ -1269,6 +1078,19 @@ onReady(() => {
     return elements;
   };
 
+  const initializeTomSelect = (el, options) => {
+    // Tom Select retargets the label to its input. Keep the original select named too.
+    const label = el.labels[0];
+    new TomSelect(el, options);
+    if (
+      label?.id &&
+      !el.hasAttribute("aria-labelledby") &&
+      !el.hasAttribute("aria-label")
+    ) {
+      el.setAttribute("aria-labelledby", label.id);
+    }
+  };
+
   const initializeMultipleSelects = (root = document) => {
     findElements(root, "select[multiple]").forEach((el) => {
       if (el.tomselect) {
@@ -1285,7 +1107,7 @@ onReady(() => {
       if (el.dataset.maxOptions === "none") {
         options.maxOptions = null;
       }
-      new TomSelect(el, options);
+      initializeTomSelect(el, options);
     });
   };
 
@@ -1423,7 +1245,7 @@ onReady(() => {
           },
         });
       }
-      new TomSelect(el, options);
+      initializeTomSelect(el, options);
     });
   };
 
@@ -1821,52 +1643,6 @@ onReady(() => {
     });
   });
 
-  // Show the correct toggle button
-  if (document.querySelector(".sort-field") !== null) {
-    const sortLabel = document.querySelector(
-      "#query-sort-dropdown span.search-label",
-    );
-    const sortName = sortLabel !== null ? sortLabel.textContent : "";
-    const sortLink = Array.from(
-      document.querySelectorAll(".sort-field li a"),
-    ).find((link) => link.textContent === sortName);
-    const sortDropdownValue = sortLink?.dataset.sort;
-    const sortByElement = document.getElementById("id_sort_by");
-    const sortValue = sortByElement !== null ? sortByElement.value : "";
-    if (sortDropdownValue) {
-      if (
-        sortValue.replace("-", "") === sortDropdownValue.replace("-", "") &&
-        sortValue !== sortDropdownValue
-      ) {
-        document.querySelectorAll("span.search-icon").forEach((icon) => {
-          icon.classList.toggle("active");
-        });
-      }
-    }
-  }
-
-  function updateSearchSortBy() {
-    const sortByElement = document.getElementById("id_sort_by");
-    const sortValue = sortByElement !== null ? sortByElement.value : "";
-    const link = Array.from(document.querySelectorAll(".sort-field li a")).find(
-      (element) => element.dataset.sort === sortValue,
-    );
-    const label = link ? link.textContent : "";
-    if (label !== "") {
-      const sortLabel = document.querySelector(
-        "#query-sort-dropdown span.search-label",
-      );
-      if (sortLabel !== null) {
-        sortLabel.textContent = gettext(label);
-      }
-    }
-  }
-  const sortByLabelObserver = new MutationObserver(updateSearchSortBy);
-  const sortByElement = document.getElementById("id_sort_by");
-  if (sortByElement !== null) {
-    sortByLabelObserver.observe(sortByElement, { attributes: true });
-  }
-
   /* Branch loading */
   document.querySelectorAll(".branch-loader").forEach((form) => {
     const componentSelect = form.querySelector("select[name=component]");
@@ -2098,6 +1874,13 @@ onReady(() => {
     });
 
   /* Advanced search */
+  function setSort(group, value) {
+    group.querySelector("input[name=sort_by]").value = value;
+    group
+      .querySelector(".query-sort-toggle")
+      .setAttribute("aria-pressed", String(value.startsWith("-")));
+  }
+
   document
     .querySelectorAll(".search-group li a:not([data-save-search])")
     .forEach((link) => {
@@ -2118,10 +1901,8 @@ onReady(() => {
         }
 
         if (group.classList.contains("sort-field")) {
-          const sortByInput = group.querySelector("input[name=sort_by]");
-          if (sortByInput !== null) {
-            sortByInput.value = link.dataset.sort ?? "";
-          }
+          setSort(group, link.dataset.sort);
+          group.querySelector(".search-label").textContent = text;
           if (link.closest(".result-page-form") !== null) {
             link.closest("form").submit();
           }
@@ -2159,31 +1940,12 @@ onReady(() => {
     });
   document.querySelectorAll(".query-sort-toggle").forEach((toggle) => {
     toggle.addEventListener("click", () => {
-      const input = toggle
-        .closest(".search-group")
-        .querySelector("input[name=sort_by]");
-      const sortParams = input.value.split(",");
-      sortParams.forEach((param, index) => {
-        if (param.indexOf("-") !== -1) {
-          sortParams[index] = param.replace("-", "");
-        } else {
-          sortParams[index] = `-${param}`;
-        }
-      });
-      input.value = sortParams.join(",");
-      // Toggle active class on icons
-      toggle.querySelectorAll(".search-icon").forEach((icon) => {
-        icon.classList.toggle("active");
-      });
-      // Ensure only one icon is active at a time
-      const asc = toggle.querySelector(".search-icon.asc");
-      const desc = toggle.querySelector(".search-icon.desc");
-      if (asc !== null) {
-        asc.classList.toggle("active", !desc?.classList.contains("active"));
-      }
-      if (desc !== null) {
-        desc.classList.toggle("active", !asc?.classList.contains("active"));
-      }
+      const group = toggle.closest(".sort-field");
+      const input = group.querySelector("input[name=sort_by]");
+      const reversed = input.value
+        .split(",")
+        .map((key) => (key.startsWith("-") ? key.slice(1) : `-${key}`));
+      setSort(group, reversed.join(","));
       if (toggle.closest(".result-page-form") !== null) {
         toggle.closest("form").submit();
       }
@@ -2710,6 +2472,11 @@ onReady(() => {
       },
     },
   });
+
+  siteSearch.wrapper.setAttribute(
+    "aria-label",
+    siteSearch.input.getAttribute("aria-label"),
+  );
 
   /* Workflow customization form */
   document.querySelectorAll("#id_workflow-enable").forEach((enableInput) => {

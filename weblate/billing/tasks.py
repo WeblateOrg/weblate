@@ -354,13 +354,13 @@ def schedule_removal() -> None:
 @transaction.atomic
 def remove_single_billing(billing_id: int) -> None:
     bill = Billing.objects.select_for_update().get(pk=billing_id)
-    if (
-        bill.payment_mode == Billing.PaymentMode.EXTERNAL
-        and bill.state == Billing.STATE_ACTIVE
-        and bill.check_payment_status()
-    ):
-        bill.check_limits()
-        return
+    if bill.payment_mode == Billing.PaymentMode.EXTERNAL:
+        # A newer entitlement can cancel or postpone a queued removal.
+        if bill.is_terminated or bill.removal is None or bill.removal > timezone.now():
+            return
+        if bill.state == Billing.STATE_ACTIVE and bill.check_payment_status():
+            bill.check_limits()
+            return
     for user in bill.get_notify_users():
         bill.billinglog_set.create(
             event=BillingEvent.EMAIL, summary="Billing removed", user=user
@@ -382,7 +382,7 @@ def remove_single_billing(billing_id: int) -> None:
         project_removal.delay(prj.id, None, backup=False)
     bill.removal = None
     bill.state = Billing.STATE_TERMINATED
-    bill.save()
+    bill.save(termination_user=InternalBot.ALERTS.get_user())
     bill.billinglog_set.create(event=BillingEvent.REMOVED, summary="Terminated billing")
 
 

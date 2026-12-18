@@ -78,12 +78,15 @@ class SourceMaxLengthCheck(SourceCheck):
         except ValueError:
             return True
 
-        replace = self.get_replacement_function(unit)
-        if unit.translation.component.source_language.is_base({"en"}):
-            return any(
-                len(replace(source)) * 100 > max_length * 85 for source in sources
-            )
-        return any(len(replace(source)) > max_length for source in sources)
+        try:
+            replace = self.get_replacement_function(unit)
+            if unit.translation.component.source_language.is_base({"en"}):
+                return any(
+                    len(replace(source)) * 100 > max_length * 85 for source in sources
+                )
+            return any(len(replace(source)) > max_length for source in sources)
+        except ValueError:
+            return True
 
 
 class MultipleFailingCheck(SourceCheck, BatchCheckMixin):

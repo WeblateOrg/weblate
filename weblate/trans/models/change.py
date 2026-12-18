@@ -54,7 +54,6 @@ from weblate.utils.state import (
     StringState,
 )
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
-from weblate.utils.task_log import get_log_user_label
 from weblate.utils.tracing import start_span
 
 if TYPE_CHECKING:
@@ -842,6 +841,9 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
     target = models.TextField(default="", blank=True)
     old = models.TextField(default="", blank=True)
     details = models.JSONField(default=dict)
+    # Private snapshot for comment history, including after the comment is deleted.
+    mentions = models.JSONField(null=True, editable=False)
+    mention_users: dict[int, User] | None = None
 
     objects = ChangeManager.from_queryset(ChangeQuerySet)()
 
@@ -1021,10 +1023,8 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
     def log_event(self) -> None:
         if self.action in ACTIONS_LOG:
             message = self.get_action_display()
-            if self.user:
-                message = f"{message} ({get_log_user_label(self.user)})"
-            if self.author and self.author != self.user:
-                message = f"{message} ({get_log_user_label(self.author)})"
+            # Task logs are visible without contribution.view_author. History
+            # keeps the actor and author for viewers allowed to see them.
             if self.target:
                 message = f"{message}: {self.target}"
             if self.translation:

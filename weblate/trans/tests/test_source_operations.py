@@ -10,15 +10,15 @@ from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
 from threading import Barrier, Event
 from time import monotonic, sleep
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import close_old_connections, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TransactionTestCase
+from django.test import RequestFactory, TransactionTestCase
 
 from weblate.lang.models import Language
-from weblate.trans.models import Component, Project, Unit, WorkflowSetting
+from weblate.trans.models import Comment, Component, Project, Unit, WorkflowSetting
 from weblate.trans.models.source import (
     source_operation,
     source_project_gate,
@@ -29,6 +29,8 @@ from weblate.utils.state import STATE_NEEDS_REWRITING, STATE_TRANSLATED
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from weblate.auth.models import AuthenticatedHttpRequest
 
 
 def connected(operation: Callable[[], None]) -> None:
@@ -177,6 +179,50 @@ class SourceOperationConcurrencyTest(RepoTestMixin, TransactionTestCase):
 
     def test_edit_then_delete(self) -> None:
         self.check_switch_race("delete", edit_first=True)
+
+    def test_report_waits_for_workflow_before_locking_parent(self) -> None:
+        self.component.inherit_enforced_checks = False
+        self.component.enforced_checks = ["source_issue"]
+        self.component.save(
+            update_fields=["inherit_enforced_checks", "enforced_checks"]
+        )
+        workflow = WorkflowSetting.objects.create(
+            project=self.component.project,
+            language=self.child.translation.language,
+            source_language=self.parent.translation.language,
+        )
+        self.child.refresh_from_db()
+        self.assertEqual(self.child.effective_source_unit, self.parent)
+        actor = get_test_actor(self)
+        pid_queue: Queue[int] = Queue()
+
+        def report() -> None:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_backend_pid()")
+                pid_queue.put(cursor.fetchone()[0])
+            Comment.objects.add(
+                cast("AuthenticatedHttpRequest", RequestFactory().post("/")),
+                self.child,
+                "Review parent",
+                "report",
+                user=actor,
+            )
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with source_project_gate([self.component.project_id], exclusive=True):
+                future = executor.submit(connected, report)
+                self.wait_for_blocked(pid_queue.get(timeout=15))
+                # The waiting report must not already hold the parent row lock.
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT id FROM trans_unit WHERE id = %s FOR NO KEY UPDATE NOWAIT",
+                        [self.parent.pk],
+                    )
+                workflow.delete()
+            with self.assertRaises(PermissionDenied):
+                future.result(timeout=15)
+        self.assertFalse(Comment.objects.filter(comment="Review parent").exists())
+        self.assert_source_consistent(configured=False)
 
     def test_shared_gates_allow_concurrent_edits(self) -> None:
         ready = Barrier(2)

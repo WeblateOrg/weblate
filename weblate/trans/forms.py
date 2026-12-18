@@ -2357,9 +2357,11 @@ class TranslatorWorkReportsForm(forms.Form):
         return cleaned
 
 
-class CleanRepoMixin:
-    cleaned_data: dict[str, Any]
+class CleanRepoMixin(forms.Form):
     request: AuthenticatedHttpRequest
+
+    def has_ssh_host_key_error(self) -> bool:
+        return self.has_error("repo", "ssh_host_key")
 
     def clean_repo(self) -> str | None:
         repo = self.cleaned_data.get("repo")
@@ -4608,7 +4610,7 @@ class NewUnitBaseForm(forms.Form):
             "context": context,
             "source": self.cleaned_data["source"],
             "target": self.cleaned_data.get("target"),
-            "extra_flags": flags.format(),
+            "extra_flags": flags.format_for_storage(),
             "explanation": self.cleaned_data.get("explanation", ""),
             "auto_context": self.cleaned_data.get("auto_context", False),
         }

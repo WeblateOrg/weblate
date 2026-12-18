@@ -133,7 +133,6 @@ from weblate.utils.state import (
     STATE_TRANSLATED,
 )
 from weblate.utils.stats import GhostStats, TranslationStats
-from weblate.utils.task_log import get_log_user_label
 from weblate.utils.tracing import start_span
 from weblate.utils.version import GIT_VERSION
 
@@ -251,7 +250,7 @@ def normalize_translation_check_flags(check_flags: str, *, needs_readonly: bool)
         flags.merge("read-only")
     else:
         flags.remove("read-only")
-    return flags.format()
+    return flags.format_for_storage()
 
 
 class TranslationManager(models.Manager):
@@ -1983,14 +1982,8 @@ class Translation(
                 store_hash=store_hash,
             )
             if committed:
-                if log_author is None or not log_author.pk:
-                    self.log_info("committed %s", files)
-                else:
-                    self.log_info(
-                        "committed %s as %s",
-                        files,
-                        get_log_user_label(log_author),
-                    )
+                # Task logs are visible without contribution.view_author.
+                self.log_info("committed %s", files)
                 if user is None:
                     user = InternalBot.COMMIT.get_user()
                 attribution = {"user": user, "author": log_author or user}
@@ -2407,7 +2400,7 @@ class Translation(
         yield unit.explanation
         yield unit.source_explanation
         yield unit.previous_source
-        yield unit.flags.format()
+        yield unit.flags.format_for_storage()
         yield from iter_nested_strings(getattr(unit, "tbx_terms", None))
 
     def get_upload_unit_too_long_texts(self, unit: TranslationUnit) -> set[str]:
@@ -3380,11 +3373,7 @@ class Translation(
             self.__dict__.pop("filenames", None)
             filenames = self.filenames
             # Log
-            self.log_info(
-                "removing %s as %s",
-                filenames,
-                get_log_user_label(user),
-            )
+            self.log_info("removing %s", filenames)
 
             # Build commit message before deleting (needs stats from DB)
             if commit_message is None:
@@ -3780,7 +3769,6 @@ class Translation(
                         )
                     flags = Flags(unit.extra_flags)
                     flags.merge(extra_flags)
-                    new_flags = flags.format()
                     if (
                         not skip_existing
                         and not update_source
@@ -3789,6 +3777,9 @@ class Translation(
                         raise ValidationError(
                             gettext("You do not have permission to edit string flags.")
                         )
+                    new_flags = (
+                        flags.format_for_edit() if update_source else unit.extra_flags
+                    )
                     if update_source and (
                         unit.extra_flags != new_flags
                         or unit.explanation != source_explanation
@@ -3856,7 +3847,7 @@ class Translation(
                         unit_state = STATE_READONLY
                 unit = Unit(
                     details=details,
-                    flags=original_unit.flags.format()
+                    flags=original_unit.flags.format_for_storage()
                     if original_unit is not None
                     else "",
                     note=original_unit.notes if original_unit is not None else "",

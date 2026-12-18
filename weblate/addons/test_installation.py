@@ -91,6 +91,9 @@ INSTALLATION_CASES = {
     ),
     "weblate.discovery.discovery": InstallationCase(
         {
+            "discovery_method": "regex",
+            "include": "",
+            "exclude": "",
             "match": r"(?P<component>po)/(?P<language>[^/.]*)\.po",
             "file_format": "po",
             "name_template": "{{ component }}",

@@ -370,6 +370,31 @@ Confirmation links can expire sooner if the
 In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`.
 
 
+.. setting:: SOCIAL_AUTH_SYNC_USERNAME
+
+SOCIAL_AUTH_SYNC_USERNAME
+-------------------------
+
+.. versionadded:: 2027.1
+
+Controls whether Weblate updates an existing username on sign-in from an
+:doc:`authentication provider <auth>`.
+
+* ``None`` (default) enables synchronization when exactly one social authentication
+  provider is configured. Each SAML identity provider counts separately.
+  E-mail, local passwords, and LDAP do not count.
+* ``True`` enables synchronization for all social authentication providers.
+* ``False`` disables synchronization.
+
+A backend-specific setting takes precedence. For example, to synchronize
+usernames only from SUSEID even if other providers are enabled::
+
+    SOCIAL_AUTH_SYNC_USERNAME = False
+    SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME = True
+
+In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_SYNC_USERNAME`.
+
+
 .. setting:: AUTH_PASSWORD_DAYS
 
 AUTH_PASSWORD_DAYS

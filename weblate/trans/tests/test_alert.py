@@ -3603,27 +3603,58 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
         )
         self.assertNotIn("non-existing location", rendered)
 
-    def test_update_failure_analysis_uses_component_host_key_message(self) -> None:
-        component = SimpleNamespace(
-            get_ssh_host_key_mismatch_error_message=lambda: "host key changed",
-            get_ssh_host_key_error_message=lambda: "host key missing",
-            push="",
-            repo="",
-            vcs="git",
-            merge_style="merge",
-            push_branch="",
+    def test_ssh_host_key_guidance(self) -> None:
+        instance = cast(
+            "Alert",
+            SimpleNamespace(
+                component=SimpleNamespace(vcs="git"), details={}, timestamp=None
+            ),
         )
-        alert = UpdateFailure(
-            cast("Alert", SimpleNamespace(component=component)),
-            "REMOTE HOST IDENTIFICATION HAS CHANGED!\nHost key verification failed.\n",
-        )
-
-        self.assertEqual(alert.get_analysis()["host_key_message"], "host key changed")
+        for error, instruction, advice in (
+            (
+                "REMOTE HOST IDENTIFICATION HAS CHANGED!\nHost key verification failed.",
+                "Verify the new fingerprint, remove the stored host key",
+                "Ask the server administrators to verify the new fingerprint",
+            ),
+            (
+                "Host key verification failed.",
+                "Verify the fingerprint and add the host key.",
+                "Ask the server administrators to verify the fingerprint and add the host key.",
+            ),
+        ):
+            alert = UpdateFailure(instance, error)
+            for permissions, contact_form, can_manage in (
+                ({"management.use", "management.configure"}, "reply-to", True),
+                ({"management.use"}, "reply-to", False),
+                ({"management.configure"}, "reply-to", False),
+                (set(), "reply-to", False),
+                (set(), "disabled", False),
+            ):
+                user = cast(
+                    "User",
+                    SimpleNamespace(
+                        has_perm=lambda perm, _obj=None, permissions=permissions: (
+                            perm in permissions
+                        )
+                    ),
+                )
+                with (
+                    self.subTest(
+                        error=error, permissions=permissions, contact_form=contact_form
+                    ),
+                    override_settings(CONTACT_FORM=contact_form),
+                ):
+                    rendered = alert.render(user)
+                    self.assertEqual(instruction in rendered, can_manage)
+                    self.assertEqual(advice in rendered, not can_manage)
+                    self.assertEqual(reverse("manage-ssh") in rendered, can_manage)
+                    self.assertEqual(
+                        f"{reverse('contact')}?t=ssh" in rendered,
+                        not can_manage and contact_form != "disabled",
+                    )
 
     def test_repository_alert_uses_structured_diagnoses(self) -> None:
         component = SimpleNamespace(
-            get_ssh_host_key_mismatch_error_message=lambda: "host key changed",
-            get_ssh_host_key_error_message=lambda: "host key missing",
             push="",
             repo="",
             vcs="git",
@@ -3640,8 +3671,6 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
 
     def test_repository_alert_legacy_diagnosis_fallback(self) -> None:
         component = SimpleNamespace(
-            get_ssh_host_key_mismatch_error_message=lambda: "host key changed",
-            get_ssh_host_key_error_message=lambda: "host key missing",
             push="",
             repo="",
             vcs="git",
@@ -3671,8 +3700,6 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
 
     def test_git_lfs_diagnosis_links_documentation(self) -> None:
         component = SimpleNamespace(
-            get_ssh_host_key_mismatch_error_message=lambda: "host key changed",
-            get_ssh_host_key_error_message=lambda: "host key missing",
             push="",
             repo="",
             vcs="git",
@@ -3978,31 +4005,4 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
             RepositoryErrorAlert.get_dismissal_fingerprint(
                 SimpleNamespace(), current_details
             ),
-        )
-
-    def test_common_repo_renders_host_key_mismatch_message(self) -> None:
-        rendered = render_to_string(
-            "trans/alert/common-repo.html",
-            {
-                "analysis": {
-                    "behind": False,
-                    "force_push_suggestion": False,
-                    "gerrit": False,
-                    "host_key_message": (
-                        "The SSH host key for the repository has changed. "
-                        "Verify the new fingerprint, remove the stored host key, "
-                        "and add the new one on the SSH page in the admin interface."
-                    ),
-                    "not_found": False,
-                    "permission": False,
-                    "repo_suggestion": None,
-                    "temporary": False,
-                    "terminal": False,
-                }
-            },
-        )
-
-        self.assertIn(
-            "The SSH host key for the repository has changed.",
-            rendered,
         )

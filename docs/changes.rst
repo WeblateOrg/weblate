@@ -5,6 +5,9 @@ Weblate 2027.1.0
 
 .. rubric:: New features
 
+* Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
+* Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
+
 * Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
 * Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
 * Added optional :ref:`review of new glossary terms <glossary-term-review>` and made adding a second meaning an explicit action.
@@ -19,21 +22,52 @@ Weblate 2027.1.0
 * Reduced database queries when displaying categorized components in :ref:`change history <translation-history>` and the :http:get:`project changes API </api/projects/(string:project)/changes/>`.
 * Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
 * Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
+* Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
+* Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.
+* Added claim names, parameter names, and recognized failure reasons to :doc:`authentication provider <admin/auth>` logs.
+* Track :ref:`source issue reports <source-reviews>` with a persistent :ref:`check-source-issue` check across file formats.
+
 * Raised the default :ref:`rate limits <rate-limit>` to 120 interactive translation service requests and 60 editor submissions per minute. Reduced the default submission lockout to 60 seconds.
 * Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
-* Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` for source files in nested directories, including components that have no translations yet.
+* Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` to group nested source files, suggest exclusions and include components without translations.
 * Added confirmation before running destructive :ref:`repository maintenance <repository-maintenance>` actions.
 
 .. rubric:: Security fixes
 
+* Shared one diff-rendering time budget across all forms of a translation.
+* Bounded replacement expansion in maximum length and line quality checks.
+* Hide contributor names from shared background task logs while retaining actor attribution in history.
+* Bounded ITS rule namespace and attribute processing during add-on validation.
+
 .. rubric:: Bug fixes
 
+* Restored the Libre hosting link when creating or importing a project with an existing subscription.
+* Fixed account removal when :ref:`e-mail authentication is disabled <disable-email-auth>` and hid the password field for users without a password.
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
 
 .. rubric:: Compatibility
 
+* Removed the undocumented ``AUTH_RESTRICT_ADMINS`` setting for the :ref:`Django admin interface <admin-interface>`.
+* Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading. The limit applies to each saved list separately, so combined inherited flags can exceed it.
+
 .. rubric:: Upgrading
+
+Weblate now ignores ``AUTH_RESTRICT_ADMINS``. Before upgrading, review the
+listed accounts and remove the setting. All superusers will have full Django
+admin model permissions. For users who only need selected administrative
+permissions, revoke superuser status and grant the appropriate
+:ref:`roles through teams <access-control>`.
+
+With a single social authentication provider, the next sign-in can overwrite
+a locally chosen username. Set :setting:`SOCIAL_AUTH_SYNC_USERNAME` to
+``False`` before upgrading to preserve local usernames.
+
+Source reports now preserve approval by default. To reopen reported strings,
+enforce :ref:`check-source-issue`. The upgrade converts each assignment of the
+:guilabel:`Source needs review` label into a check and a system comment.
+Resolve the comment after reviewing the string. Update saved searches using
+that label to use ``check:source_issue``.
 
 Please follow :ref:`generic-upgrade-instructions` in order to perform update.
 

@@ -202,27 +202,12 @@ class PermissionsTest(FixtureComponentTestCase):
         self.assertTrue(self.admin.has_perm("comment.delete", comment))
         self.assertFalse(self.user.has_perm("comment.delete", comment))
 
-    @override_settings(AUTH_RESTRICT_ADMINS={"super": ("trans.add_project",)})
-    def test_restrict_super(self) -> None:
-        self.assertFalse(self.superuser.has_perm("trans.change_project"))
-        self.assertFalse(self.admin.has_perm("trans.change_project"))
-        self.assertFalse(self.user.has_perm("trans.change_project"))
-        self.assertTrue(self.superuser.has_perm("trans.add_project"))
-        self.assertFalse(self.admin.has_perm("trans.add_project"))
-        self.assertFalse(self.user.has_perm("trans.add_project"))
-        # Should have no effect here
-        self.test_delete_comment()
-
-    @override_settings(AUTH_RESTRICT_ADMINS={"admin": ("trans.add_project",)})
-    def test_restrict_admin(self) -> None:
-        self.assertTrue(self.superuser.has_perm("trans.change_project"))
-        self.assertFalse(self.admin.has_perm("trans.change_project"))
-        self.assertFalse(self.user.has_perm("trans.change_project"))
-        self.assertTrue(self.superuser.has_perm("trans.add_project"))
-        self.assertFalse(self.admin.has_perm("trans.add_project"))
-        self.assertFalse(self.user.has_perm("trans.add_project"))
-        # Should have no effect here
-        self.test_delete_comment()
+    def test_django_admin_permissions(self) -> None:
+        for permission in ("trans.add_project", "trans.change_project"):
+            with self.subTest(permission=permission):
+                self.assertTrue(self.superuser.has_perm(permission))
+                self.assertFalse(self.admin.has_perm(permission))
+                self.assertFalse(self.user.has_perm(permission))
 
     def test_global_perms(self) -> None:
         self.assertTrue(self.superuser.has_perm("management.use"))
