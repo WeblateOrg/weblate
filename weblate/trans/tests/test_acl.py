@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
@@ -59,10 +60,12 @@ from weblate.utils.state import STATE_APPROVED, STATE_EMPTY, STATE_TRANSLATED
 from weblate.utils.stats import TranslationStats
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
     from django.db.models import QuerySet
 
     from weblate.accounts.models import AuditLog
-    from weblate.trans.models import Translation
+    from weblate.trans.models import Component, Translation, Unit
 
 
 class ACLTest(FixtureTestCase, RegistrationTestMixin):
@@ -1828,6 +1831,47 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         self.assertFalse(
             Change.objects.filter(unit=unit, action=ActionEvents.USER_REVERT).exists()
         )
+
+    def test_revert_user_edits_acquires_source_gate_before_check_boundary(self) -> None:
+        from weblate.checks.locks import check_project_read_lock  # ruff: ignore[import-outside-top-level]
+        from weblate.trans.models.source import current_source_workflows  # ruff: ignore[import-outside-top-level]
+
+        unit = self.get_unit()
+        self.change_unit("Original\n", user=self.user)
+        self.change_unit("Edited\n", user=self.second_user)
+        change = (
+            Change.objects.filter(unit=unit, user=self.second_user)
+            .order_by("-pk")
+            .first()
+        )
+        self.assertIsNotNone(change)
+        change = cast("Change", change)
+        stale_component = cast("Unit", change.unit).translation.component
+        self.assertEqual(stale_component.project_id, self.project.pk)
+
+        destination = Project.objects.create(
+            name="Destination", slug="destination", web="https://weblate.org/"
+        )
+        moved_component = stale_component.__class__.objects.get(pk=stale_component.pk)
+        moved_component.project = destination
+        moved_component.save(update_fields=["project"])
+
+        gate_projects: list[int] = []
+
+        @contextmanager
+        def verify_gate(component: Component) -> Generator[bool]:
+            if component.pk == stale_component.pk:
+                gate_projects.append(component.project_id)
+                self.assertIsNotNone(current_source_workflows(component.project_id))
+            with check_project_read_lock(component) as changed:
+                yield changed
+
+        with patch("weblate.checks.locks.check_project_read_lock", verify_gate):
+            self.assertTrue(change.revert_user_edits(self.user, project=destination))
+
+        self.assertEqual(gate_projects[:2], [self.project.pk, destination.pk])
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Original\n")
 
     def test_revert_user_edits_counters_when_component_enters_scope(self) -> None:
         unit = self.get_unit()
