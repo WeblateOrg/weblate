@@ -3426,6 +3426,30 @@ class ManagedProjectFormMixin:
         return project
 
 
+def validate_restricted_project_move(
+    instance: Component | Category, project: Project, user: User
+) -> None:
+    """Keep restricted content out of projects with public-only billing plans."""
+    if project.pk == instance.project_id or user.is_superuser:
+        return
+    # Avoid an import cycle between auth permissions and translation forms.
+    from weblate.auth.permissions import billing_plan_allows_access_control  # ruff: ignore[import-outside-top-level]
+
+    if billing_plan_allows_access_control(project):
+        return
+    restricted = (
+        instance.restricted
+        if isinstance(instance, Component)
+        else instance.all_components.filter(restricted=True).exists()
+    )
+    if restricted:
+        raise ValidationError(
+            gettext(
+                "The target project's billing plan does not allow restricted components."
+            )
+        )
+
+
 class ComponentProjectForm(ManagedProjectFormMixin, ComponentNameForm):
     project = forms.ModelChoiceField(
         queryset=Project.objects.none(), label=gettext_lazy("Project")
@@ -3763,7 +3787,9 @@ class ComponentRenameForm(
     def clean_project(self) -> Project:
         # The rename view checks source and destination project permissions
         # after it can distinguish a name change from a storage path change.
-        return self.cleaned_data["project"]
+        project = self.cleaned_data["project"]
+        validate_restricted_project_move(self.instance, project, self.request.user)
+        return project
 
 
 class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):
@@ -3870,6 +3896,11 @@ class CategoryRenameForm(ManagedProjectFormMixin, SettingsBaseForm):
         self.fields["category"].queryset = self.instance.project.category_set.exclude(
             pk=self.instance.pk
         )
+
+    def clean_project(self) -> Project:
+        project = super().clean_project()
+        validate_restricted_project_move(self.instance, project, self.request.user)
+        return project
 
 
 class AddCategoryForm(SettingsBaseForm):
