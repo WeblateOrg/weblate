@@ -173,6 +173,8 @@ when appropriate, and exclude externally managed billings from local checkout
 and recurring payment processing. Local recurring payment inactivity assessment
 does not apply to externally managed billings.
 
+.. _billing-policy:
+
 Commercial billing policy
 +++++++++++++++++++++++++
 
