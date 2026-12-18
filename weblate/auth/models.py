@@ -1339,35 +1339,46 @@ class User(AbstractBaseUser):
         if not self.is_active:
             self.date_expires = None
         update_fields = kwargs.get("update_fields")
-        if (
+        password_changed = (
+            original is not None
+            and (update_fields is None or "password" in update_fields)
+            and original.password != self.password
+        )
+        email_changed = (
             original is not None
             and original.email != self.email
             and (update_fields is None or "email" in update_fields)
             and not self.is_bot
             and not self.is_anonymous
             and (self.is_active or self.full_name != "Deleted User")
-        ):
-            from weblate.accounts.inactivity import account_expiry_days  # ruff: ignore[import-outside-top-level]
+        )
+        if password_changed or email_changed:
+            # ruff: ignore[import-outside-top-level]
+            from weblate.accounts.inactivity import account_expiry_days
+            from weblate.accounts.sessions import clear_password_sessions  # ruff: ignore[import-outside-top-level]
 
             using = kwargs.get("using") or router.db_for_write(
                 type(self), instance=self
             )
             with transaction.atomic(using=using):
                 super().save(*args, **kwargs)
-                activity_fields = {
-                    "last_activity": timezone.now(),
-                    "removal_at": None,
-                    "reminded": False,
-                }
-                activity_states = AccountActivity.objects.using(using)
-                if account_expiry_days():
-                    activity_states.update_or_create(
-                        user_id=self.pk, defaults=activity_fields
-                    )
-                else:
-                    activity_states.filter(
-                        user_id=self.pk, removal_at__isnull=False
-                    ).update(**activity_fields)
+                if password_changed:
+                    clear_password_sessions(self, using)
+                if email_changed:
+                    activity_fields = {
+                        "last_activity": timezone.now(),
+                        "removal_at": None,
+                        "reminded": False,
+                    }
+                    activity_states = AccountActivity.objects.using(using)
+                    if account_expiry_days():
+                        activity_states.update_or_create(
+                            user_id=self.pk, defaults=activity_fields
+                        )
+                    else:
+                        activity_states.filter(
+                            user_id=self.pk, removal_at__isnull=False
+                        ).update(**activity_fields)
         else:
             super().save(*args, **kwargs)
         self.clear_permissions_cache()

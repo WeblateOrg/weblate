@@ -325,6 +325,15 @@ class RegistryTest(TestCase):
         cleanup_sessions()
         self.assertFalse(UserSession.objects.filter(user=self.user).exists())
 
+    def test_external_password_change(self) -> None:
+        self.client.force_login(self.user)
+        self.user.set_password("changed")
+        self.user.save(update_fields=["full_name"])
+        self.assertTrue(UserSession.objects.filter(user=self.user).exists())
+        self.user.save(update_fields=["password"])
+        self.assertFalse(UserSession.objects.filter(user=self.user).exists())
+        self.assertFalse(self.client.get("/about/").wsgi_request.user.is_authenticated)
+
     def test_secret_rotation(self) -> None:
         self.client.force_login(self.user)
         session = self.client.session

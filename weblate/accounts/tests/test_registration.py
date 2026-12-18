@@ -48,7 +48,7 @@ from weblate.accounts.flows import (
     sign_password_reset_scope,
 )
 from weblate.accounts.forms import SetPasswordForm, UniqueEmailMixin
-from weblate.accounts.models import AuditLog, VerifiedEmail
+from weblate.accounts.models import AuditLog, UserSession, VerifiedEmail
 from weblate.accounts.pipeline import (
     ensure_valid,
     handle_invite,
@@ -2539,8 +2539,10 @@ class RegistrationTest(BaseRegistrationTest):
         user = User.objects.create_user("testuser", "test@example.com", "x")
         client2 = Client()
 
-        # Confirm first reset, but do not complete it
+        Client().force_login(user)
+        self.assertTrue(UserSession.objects.filter(user=user).exists())
         self.confirm_password_reset(self.client)
+        self.assertFalse(UserSession.objects.filter(user=user).exists())
 
         # Complete second reset
         self.confirm_password_reset(client2)

@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Q
@@ -512,17 +511,6 @@ def invalidate_reset_codes(user=None, entries=None, emails=None) -> None:
         Code.objects.alias(normalized_email=email_key_expression("email")).filter(
             email_query
         ).delete()
-
-
-def cycle_session_keys(request: AuthenticatedHttpRequest, user: User) -> None:
-    """Keep the current session after a password change."""
-    from weblate.accounts.sessions import session_id  # ruff: ignore[import-outside-top-level]
-
-    sessions = UserSession.objects.filter(user=user)
-    if request.user == user:
-        sessions = sessions.exclude(pk=session_id(request))
-    sessions.delete()
-    update_session_auth_hash(request, user)
 
 
 def get_session_expiry_refresh_seconds(expiry_age: int) -> int:
