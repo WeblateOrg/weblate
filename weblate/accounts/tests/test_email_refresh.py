@@ -267,9 +267,7 @@ class OAuthEmailRecoveryTest(BaseRegistrationTest):
         VerifiedEmail.objects.create(social=self.social, email=self.user.email)
 
     def request_recovery(self) -> str:
-        response = self.client.post(
-            reverse("password_reset"), {"email": "old@example.org"}
-        )
+        response = self.request_password_reset("old@example.org")
         self.assertRedirects(response, reverse("email-sent"))
         return self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
 
@@ -576,7 +574,8 @@ class OAuthEmailRecoveryTest(BaseRegistrationTest):
         invitation = self.create_invitation(email="new@example.org")
         self.mock_github("new@example.org")
 
-        response = self.github_login(authenticated=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.github_login(authenticated=False)
 
         self.assertRedirects(response, reverse("email-sent"))
         url = self.assert_registration_mailbox()
@@ -609,7 +608,8 @@ class OAuthEmailRecoveryTest(BaseRegistrationTest):
             self.user, backend="social_core.backends.email.EmailAuth"
         )
 
-        response = self.github_login(signed_out=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.github_login(signed_out=False)
 
         self.assertRedirects(response, reverse("email-sent"))
         url = self.assert_registration_mailbox(

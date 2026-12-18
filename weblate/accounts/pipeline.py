@@ -438,8 +438,10 @@ def send_validation(strategy, backend, code, partial_token) -> None:
     )
 
     # The validation URL is a credential and must not be included in log context.
-    send_notification_email(
-        None, [code.email], template, info=backend.name, context=context
+    transaction.on_commit(
+        lambda: send_notification_email(
+            None, [code.email], template, info=backend.name, context=context
+        )
     )
 
 

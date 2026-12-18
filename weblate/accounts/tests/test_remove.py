@@ -80,9 +80,10 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
             name="Private", query="state:empty"
         )
         unrelated = other.savedsearch_set.create(name="Private", query="state:empty")
-        response = self.client.post(
-            reverse("remove"), {"password": "testpassword"}, follow=True
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("remove"), {"password": "testpassword"}, follow=True
+            )
         self.verify_removal(response)
         self.assertFalse(SavedSearch.objects.filter(pk=personal.pk).exists())
         self.assertFalse(UserSession.objects.filter(user=self.user).exists())
@@ -120,7 +121,8 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
         self.assertNotContains(
             response, "Leave empty if you have not set a password yet."
         )
-        response = self.client.post(reverse("remove"), follow=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse("remove"), follow=True)
         self.verify_removal(response)
 
     def test_removal_nopass(self) -> None:
@@ -138,9 +140,9 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
             response = self.client.post(url, {"password": password})
             self.assertContains(response, "You have entered an invalid password.")
         self.assertEqual(len(mail.outbox), 0)
-        self.verify_removal(
-            self.client.post(url, {"password": "testpassword"}, follow=True)
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(url, {"password": "testpassword"}, follow=True)
+        self.verify_removal(response)
 
     @without_email_auth()
     def test_removal_requires_account_email(self) -> None:
@@ -159,7 +161,8 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
 
     @without_email_auth()
     def test_removal_link_requires_same_user(self) -> None:
-        self.client.post(reverse("remove"), {"password": "testpassword"})
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("remove"), {"password": "testpassword"})
         url = self.assert_registration_mailbox("[Weblate] Account removal on Weblate")
         other = User.objects.create_user("other-removal-user")
         self.client.force_login(other)
@@ -202,7 +205,8 @@ class AccountRemovalTest(ViewTestCase, RegistrationTestMixin):
             "time": int(time.time()),
         }
         session.save()
-        response = self.client.post(url, {"password": ""}, follow=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(url, {"password": ""}, follow=True)
         self.assertRedirects(response, reverse("email-sent"))
         confirmation_url = self.assert_registration_mailbox(
             "[Weblate] Account removal on Weblate"
