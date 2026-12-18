@@ -318,6 +318,27 @@ class WeblateUserAdminTest(TestCase):
         self.assertEqual(self.target.email, changed_email)
         self.assertTrue(self.target.check_password(new_password))
 
+    def test_site_password_change_retains_current_session(self) -> None:
+        self.client.force_login(self.actor)
+        self.grant_admin_verification()
+        other = Client()
+        other.force_login(self.actor)
+        old_key = self.client.session.session_key
+        password = "new-admin-verified-password"
+        response = self.client.post(
+            reverse("admin:password_change"),
+            {"old_password": "x", "new_password1": password, "new_password2": password},
+        )
+        self.assertRedirects(
+            response,
+            reverse("admin:password_change_done"),
+            fetch_redirect_response=False,
+        )
+        self.assertNotEqual(self.client.session.session_key, old_key)
+        self.assertEqual(UserSession.objects.filter(user=self.actor).count(), 1)
+        self.assertEqual(self.client.get("/about/").wsgi_request.user, self.actor)
+        self.assertFalse(other.get("/about/").wsgi_request.user.is_authenticated)
+
     def test_admin_password_change_retains_current_session(self) -> None:
         self.client.force_login(self.actor)
         self.grant_admin_verification()
