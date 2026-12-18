@@ -8,6 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Event
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from django.conf import settings
@@ -15,7 +16,13 @@ from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_K
 from django.contrib.auth.models import User as DjangoUser
 from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
-from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test import (
+    Client,
+    RequestFactory,
+    TestCase,
+    TransactionTestCase,
+    override_settings,
+)
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.timezone import now
@@ -25,10 +32,13 @@ from social_django.views import disconnect
 
 from weblate.accounts.models import UserSession, VerifiedEmail
 from weblate.accounts.pipeline import bind_identity
-from weblate.accounts.sessions import SESSION_ID, cleanup_sessions
+from weblate.accounts.sessions import SESSION_ID, cleanup_sessions, refresh_session
 from weblate.accounts.strategy import WeblateStrategy
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.auth.models import User
+
+if TYPE_CHECKING:
+    from django.http import HttpRequest
 
 
 class SessionHashTest(TestCase):
@@ -246,6 +256,43 @@ class RegistryTest(TestCase):
         self.assertIn("Firefox", record.user_agent)
         self.client.logout()
         self.assertFalse(UserSession.objects.filter(user=self.user).exists())
+
+    def test_concurrent_expiry(self) -> None:
+        self.client.force_login(self.user)
+        timestamp = now()
+        record = UserSession.objects.get(user=self.user)
+
+        def snapshot() -> HttpRequest:
+            request = RequestFactory().get("/about/")
+            request.session = self.client.session
+            request.__dict__["weblate_session"] = UserSession.objects.get(pk=record.pk)
+            return request
+
+        for oidc in (False, True):
+            for activity_first in (True, False):
+                with self.subTest(oidc=oidc, activity_first=activity_first):
+                    UserSession.objects.filter(pk=record.pk).update(
+                        last_activity=timestamp - timedelta(minutes=10),
+                        expires_at=timestamp + timedelta(minutes=10),
+                        oidc_only=False,
+                    )
+                    activity = snapshot()
+                    change = snapshot()
+                    change.__dict__["weblate_expiry_changed"] = True
+                    deadline = timestamp + timedelta(seconds=60 if oidc else 3600)
+                    change.session.set_expiry(deadline)
+                    if oidc:
+                        change.session["oidc_only"] = True
+                        activity.session.set_expiry(7200)
+                    if activity_first:
+                        refresh_session(activity)
+                    refresh_session(change)
+                    if not activity_first:
+                        refresh_session(activity)
+                    record.refresh_from_db()
+                    self.assertEqual(record.expires_at, deadline)
+                    self.assertEqual(record.oidc_only, oidc)
+                    self.assertGreaterEqual(record.last_activity, timestamp)
 
     def test_fixed_oidc_deadline(self) -> None:
         self.client.force_login(self.user)
