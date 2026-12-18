@@ -32,7 +32,12 @@ from social_django.views import disconnect
 
 from weblate.accounts.models import UserSession, VerifiedEmail
 from weblate.accounts.pipeline import bind_identity
-from weblate.accounts.sessions import SESSION_ID, cleanup_sessions, refresh_session
+from weblate.accounts.sessions import (
+    SESSION_ID,
+    cleanup_sessions,
+    refresh_session,
+    revoke_other_sessions,
+)
 from weblate.accounts.strategy import WeblateStrategy
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.auth.models import User
@@ -136,18 +141,6 @@ class DisconnectTest(TestCase):
         for browser in (client, other):
             self.assertTrue(browser.get("/about/").wsgi_request.user.is_authenticated)
 
-    def test_disconnect_before_login_signal(self) -> None:
-        user, url = create_identity("github", "secret")
-        initiating = verified_client(user)
-        stale = User.objects.get(pk=user.pk)
-        self.assertEqual(initiating.post(url).status_code, 302)
-        with self.assertRaises(PermissionDenied):
-            self.client.force_login(
-                stale, backend="social_core.backends.github.GithubOAuth2"
-            )
-        self.assertEqual(UserSession.objects.filter(user=user).count(), 1)
-        self.assertTrue(initiating.get("/about/").wsgi_request.user.is_authenticated)
-
     def test_resume_with_reloaded_user(self) -> None:
         user, url = create_identity("github", "secret")
         strategy = WeblateStrategy(DjangoStorage)
@@ -183,6 +176,18 @@ class DisconnectTest(TestCase):
 
 
 class ConcurrentLoginTest(TransactionTestCase):
+    def test_disconnect_before_login_signal(self) -> None:
+        user, url = create_identity("github", "secret")
+        initiating = verified_client(user)
+        stale = User.objects.get(pk=user.pk)
+        self.assertEqual(initiating.post(url).status_code, 302)
+        with self.assertRaises(PermissionDenied):
+            self.client.force_login(
+                stale, backend="social_core.backends.github.GithubOAuth2"
+            )
+        self.assertEqual(UserSession.objects.filter(user=user).count(), 1)
+        self.assertTrue(initiating.get("/about/").wsgi_request.user.is_authenticated)
+
     def test_disconnect_before_identity_lock(self) -> None:
         user, url = create_identity("github", "secret")
         client = verified_client(user)
@@ -348,19 +353,6 @@ class RegistryTest(TestCase):
         self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)
         self.assertFalse(UserSession.objects.filter(user=self.user).exists())
 
-    def test_legacy_disconnect(self) -> None:
-        user = self.user
-        email = user.social_auth.create(provider="email", uid="address", id_key="email")
-        VerifiedEmail.objects.create(social=email, email="address@example.org")
-        identity = user.social_auth.create(provider="retired", uid="old", id_key="id")
-        client = legacy_client(user)
-        other = verified_client(user)
-        other.post(
-            reverse("social:disconnect_individual", args=("retired", identity.pk))
-        )
-        self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)
-        self.assertTrue(other.get("/about/").wsgi_request.user.is_authenticated)
-
     def test_stale_rotation(self) -> None:
         self.client.force_login(self.user)
         stale = self.client.session
@@ -443,28 +435,6 @@ class SessionManagementTest(TestCase):
             self.user.auditlog_set.filter(activity="sessions-end").exists()
         )
 
-    @override_settings(SESSION_COOKIE_AGE_AUTHENTICATED=172800)
-    def test_end_all_refreshes_retained_session(self) -> None:
-        previous = now() - timedelta(minutes=10)
-        UserSession.objects.filter(pk=self.current_id).update(
-            last_activity=previous, expires_at=now() + timedelta(minutes=10)
-        )
-        self.assertEqual(self.client.post(self.all_url).status_code, 302)
-        retained = UserSession.objects.get(pk=self.current_id)
-        self.assertGreater(retained.last_activity, previous)
-        self.assertGreater(retained.expires_at, now() + timedelta(days=1))
-
-    def test_end_all(self) -> None:
-        legacy = legacy_client(self.user)
-        original = self.client.session.session_key
-        self.assertEqual(self.client.post(self.all_url).status_code, 302)
-        self.assertEqual(self.client.session[SESSION_ID], self.current_id)
-        self.assertNotEqual(original, self.client.session.session_key)
-        self.assertTrue(self.user.auditlog_set.filter(activity="sessions-end").exists())
-        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
-        for client in (self.other, legacy):
-            self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)
-
     def test_authorization(self) -> None:
         outsider = verified_client(User.objects.create_user("outsider"))
         self.assertNotContains(outsider.get(reverse("profile")), self.other_id)
@@ -490,4 +460,66 @@ class SessionManagementTest(TestCase):
 
 @override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
 class CacheSessionManagementTest(SessionManagementTest):
+    pass
+
+
+class RevocationTransactionTest(TransactionTestCase):
+    def setUp(self) -> None:
+        self.user, self.disconnect_url = create_identity("github", "secret")
+        self.client = verified_client(self.user)
+        self.other = verified_client(self.user)
+        self.current_id = self.client.session[SESSION_ID]
+        self.all_url = reverse("terminate-other-sessions")
+        self.enterContext(patch.dict(connection.settings_dict, ATOMIC_REQUESTS=True))
+
+    def test_disconnect(self) -> None:
+        original = self.client.session.session_key
+        self.assertEqual(self.client.post(self.disconnect_url).status_code, 302)
+        self.assertNotEqual(original, self.client.session.session_key)
+        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertFalse(self.other.get("/about/").wsgi_request.user.is_authenticated)
+
+    def test_legacy_disconnect(self) -> None:
+        legacy = legacy_client(self.user)
+        self.client.post(self.disconnect_url)
+        self.assertFalse(legacy.get("/about/").wsgi_request.user.is_authenticated)
+        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
+
+    def test_outer_rollback(self) -> None:
+        request = self.client.get("/about/").wsgi_request
+        original = request.session.session_key
+        with transaction.atomic():
+            revoke_other_sessions(request, lambda _user: None)
+            self.assertEqual(request.session.session_key, original)
+            transaction.set_rollback(True)
+        self.assertEqual(request.session.session_key, original)
+        self.assertEqual(request.user.session_generation, 0)
+        for browser in (self.client, self.other):
+            self.assertTrue(browser.get("/about/").wsgi_request.user.is_authenticated)
+
+    @override_settings(SESSION_COOKIE_AGE_AUTHENTICATED=172800)
+    def test_end_all_refreshes_retained_session(self) -> None:
+        previous = now() - timedelta(minutes=10)
+        UserSession.objects.filter(pk=self.current_id).update(
+            last_activity=previous, expires_at=now() + timedelta(minutes=10)
+        )
+        self.assertEqual(self.client.post(self.all_url).status_code, 302)
+        retained = UserSession.objects.get(pk=self.current_id)
+        self.assertGreater(retained.last_activity, previous)
+        self.assertGreater(retained.expires_at, now() + timedelta(days=1))
+
+    def test_end_all(self) -> None:
+        legacy = legacy_client(self.user)
+        original = self.client.session.session_key
+        self.assertEqual(self.client.post(self.all_url).status_code, 302)
+        self.assertEqual(self.client.session[SESSION_ID], self.current_id)
+        self.assertNotEqual(original, self.client.session.session_key)
+        self.assertTrue(self.user.auditlog_set.filter(activity="sessions-end").exists())
+        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
+        for client in (self.other, legacy):
+            self.assertFalse(client.get("/about/").wsgi_request.user.is_authenticated)
+
+
+@override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
+class CacheRevocationTransactionTest(RevocationTransactionTest):
     pass
