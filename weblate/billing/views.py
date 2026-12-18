@@ -34,6 +34,7 @@ from weblate.utils.data import data_path
 from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.views import get_paginator, show_form_errors
 
+from . import policy
 from .defines import REMOVAL_EXTENSION_DAYS, TRIAL_DAYS
 from .forms import (
     BillingMergeConfirmForm,
@@ -285,6 +286,9 @@ def overview(request: AuthenticatedHttpRequest) -> HttpResponse:
         "billing/overview.html",
         {
             "billings": billings,
+            "policy_billing_list": policy.configured()
+            and bool(billings)
+            and not any(policy.allows_local(bill) for bill in billings),
             "active_billing_count": billings.filter(
                 state__in=(Billing.STATE_ACTIVE, Billing.STATE_TRIAL)
             ).count(),
@@ -303,7 +307,11 @@ def merge_billings(billing: Billing, other: Billing, user: User) -> None:
     }
     billing = locked_billings[billing.pk]
     other = locked_billings[other.pk]
-    if Billing.PaymentMode.EXTERNAL in {billing.payment_mode, other.payment_mode}:
+    if (
+        Billing.PaymentMode.EXTERNAL in {billing.payment_mode, other.payment_mode}
+        or not policy.allows_local(billing)
+        or not policy.allows_local(other)
+    ):
         msg = gettext("Externally managed billings cannot be merged.")
         raise ValidationError(msg)
 
@@ -356,6 +364,8 @@ def merge(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
         if (
             not merge_form.is_valid()
             or merge_form.cleaned_data["other"].pk == billing.pk
+            or not policy.allows_local(billing)
+            or not policy.allows_local(merge_form.cleaned_data["other"])
         ):
             messages.error(request, gettext("Cannot merge such a billing."))
             return redirect(billing)
@@ -413,15 +423,18 @@ def logs(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
 
 
 @login_required
+@transaction.atomic
 def detail(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
-    billing = get_object_or_404(
-        Billing.objects.select_related("plan", "workspace"), pk=pk
-    )
+    queryset = Billing.objects.select_related("plan", "workspace")
+    if request.method == "POST":
+        queryset = queryset.select_for_update(of=("self",))
+    billing = get_object_or_404(queryset, pk=pk)
 
     if not request.user.has_perm("meta:billing.view", billing):
         raise PermissionDenied
 
     if request.method == "POST":
+        policy.require_local(billing)
         handle_post(request, billing)
         return redirect(billing)
 
@@ -442,6 +455,7 @@ def detail(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
 
     user_can_manage_billing = request.user.has_perm("billing.manage")
     context: dict[str, object] = {
+        **policy.presentation(billing, request.user),
         "billing": billing,
         "billing_logs": (
             billing.billinglog_set.recent().select_related("user")

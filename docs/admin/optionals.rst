@@ -173,6 +173,27 @@ when appropriate, and exclude externally managed billings from local checkout
 and recurring payment processing. Local recurring payment inactivity assessment
 does not apply to externally managed billings.
 
+Commercial billing policy
++++++++++++++++++++++++++
+
+Leave ``BILLING_POLICY`` unset for the built-in billing workflow. An integration
+can set it to the dotted path of a trusted Python module implementing policy
+version 1, advertised by ``weblate.billing.models.BILLING_POLICY_VERSION``.
+
+* ``allows_local(billing)`` must return ``True`` to permit local commercial
+  changes. Weblate rechecks this decision under the billing lock before
+  changes, merges, administrative writes and recurring cancellation.
+* ``authority(billing)`` returns ``local``, ``reserved``, ``external`` or
+  ``inconsistent``. For reserved and external billing, ``checkout_url(billing,
+  user)`` returns an authorized management URL or ``None``. The integration
+  must check workspace permissions and use a trusted destination.
+
+Protected billings retain invoices and recurring references. Weblate suppresses
+local payment prompts and renewal automation while continuing to enforce trial
+expiry, plan limits, grace and scheduled removal. Configure the provider on all
+web and worker processes before protecting a billing. Keep it configured during
+checkout pauses. The integration owns payment processing and entitlement updates.
+
 Usage
 +++++
 

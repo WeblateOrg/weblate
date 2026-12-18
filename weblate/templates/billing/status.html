@@ -6,7 +6,14 @@
       <th>{% translate "Current plan" %}</th>
       <td>{{ plan.name }} ({{ billing.get_state_display }})</td>
       <td>
-        {% if payment_enabled and billing.can_be_paid %}
+        {% if protected_billing %}
+          {% if checkout_url %}
+            <a class="btn btn-primary"
+               href="{{ checkout_url }}">{% translate "Manage subscription on the Weblate website" %}</a>
+          {% else %}
+            {% translate "Subscription management is temporarily unavailable." %}
+          {% endif %}
+        {% elif payment_enabled and billing.can_be_paid %}
           <a href="{% url 'create-billing' %}?billing={{ billing.pk }}&amp;upgrade=1"
              class="btn btn-primary float-end">{% translate "Change plan" %}</a>
         {% endif %}
@@ -23,7 +30,7 @@
         <th>{% translate "Trial expiry date" %}</th>
         <td>{{ billing.expiry|naturaltime }}</td>
         <td>
-          {% if user_can_manage_billing %}
+          {% if user_can_manage_billing and not protected_billing %}
             <a href=""
                class="btn btn-primary float-end link-post"
                data-href="{{ billing.get_absolute_url }}"
@@ -37,7 +44,7 @@
         <th>{% translate "Scheduled removal" %}</th>
         <td>{{ billing.removal|naturaltime }}</td>
         <td>
-          {% if user_can_manage_billing %}
+          {% if user_can_manage_billing and not protected_billing %}
             <a href=""
                class="btn btn-primary float-end link-post"
                data-href="{{ billing.get_absolute_url }}"
@@ -46,40 +53,42 @@
         </td>
       </tr>
     {% endif %}
-    <tr>
-      <th>{% translate "Monthly price" %}</th>
-      <td>{{ plan.price|intcomma }} EUR</td>
-      <td>
-        {% if payment_enabled and billing.can_be_paid and plan.price %}
-          <form class="form-inline" method="post" action="{% url 'create-billing' %}">
-            {% csrf_token %}
-            <input type="hidden" name="plan" value="{{ plan.id }}" />
-            <input type="hidden" name="billing" value="{{ billing.id }}" />
-            <input type="hidden" name="period" value="m" />
-            <input type="submit"
-                   value="{% translate "New payment"|force_escape %}"
-                   class="btn btn-primary float-end" />
-          </form>
-        {% endif %}
-      </td>
-    </tr>
-    <tr>
-      <th>{% translate "Yearly price" %}</th>
-      <td>{{ plan.yearly_price|intcomma }} EUR</td>
-      <td>
-        {% if payment_enabled and billing.can_be_paid and plan.yearly_price %}
-          <form class="form-inline" method="post" action="{% url 'create-billing' %}">
-            {% csrf_token %}
-            <input type="hidden" name="plan" value="{{ plan.id }}" />
-            <input type="hidden" name="billing" value="{{ billing.id }}" />
-            <input type="hidden" name="period" value="y" />
-            <input type="submit"
-                   value="{% translate "New payment"|force_escape %}"
-                   class="btn btn-primary float-end" />
-          </form>
-        {% endif %}
-      </td>
-    </tr>
+    {% if not protected_billing %}
+      <tr>
+        <th>{% translate "Monthly price" %}</th>
+        <td>{{ plan.price|intcomma }} EUR</td>
+        <td>
+          {% if payment_enabled and billing.can_be_paid and plan.price %}
+            <form class="form-inline" method="post" action="{% url 'create-billing' %}">
+              {% csrf_token %}
+              <input type="hidden" name="plan" value="{{ plan.id }}" />
+              <input type="hidden" name="billing" value="{{ billing.id }}" />
+              <input type="hidden" name="period" value="m" />
+              <input type="submit"
+                     value="{% translate "New payment"|force_escape %}"
+                     class="btn btn-primary float-end" />
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      <tr>
+        <th>{% translate "Yearly price" %}</th>
+        <td>{{ plan.yearly_price|intcomma }} EUR</td>
+        <td>
+          {% if payment_enabled and billing.can_be_paid and plan.yearly_price %}
+            <form class="form-inline" method="post" action="{% url 'create-billing' %}">
+              {% csrf_token %}
+              <input type="hidden" name="plan" value="{{ plan.id }}" />
+              <input type="hidden" name="billing" value="{{ billing.id }}" />
+              <input type="hidden" name="period" value="y" />
+              <input type="submit"
+                     value="{% translate "New payment"|force_escape %}"
+                     class="btn btn-primary float-end" />
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endif %}
     {% if plan.display_limit_hosted_strings %}
       <tr>
         <th>{% translate "Hosted strings limit" %}</th>
