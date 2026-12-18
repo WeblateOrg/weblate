@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-10-16 04:34+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1527,7 +1527,7 @@ msgstr[1] ""
 msgid "Can not reuse previously used password."
 msgstr "Nij wachtwurd"
 
-msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 
 #, fuzzy
@@ -1653,6 +1653,9 @@ msgstr ""
 msgid "User profile"
 msgstr "Brûkersprofyl"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr ""
 
@@ -1745,6 +1748,11 @@ msgstr ""
 #| msgid "Translation license"
 msgid "Password reset has been already completed."
 msgstr "Oersettingslisinsje"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Nije oersetting"
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2655,6 +2663,44 @@ msgid "Please review and confirm the missing language changes."
 msgstr ""
 
 #, fuzzy
+#| msgid "About Weblate"
+msgid "Discovery method"
+msgstr "Oer Weblate"
+
+#, fuzzy
+#| msgid "Components"
+msgid "Regular expression"
+msgstr "Underdielen"
+
+msgid "File format"
+msgstr "Triemformaat"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "Download"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Author name"
+msgid "Excluded paths"
+msgstr "Namme auteur"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
 #| msgid "Translation file"
 msgid "Regular expression to match translation files against"
 msgstr "Oersettingstriem"
@@ -2666,15 +2712,15 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Triemformaat"
-
 #, fuzzy
 #| msgid "Components"
 msgid "Customize the component name"
 msgstr "Underdielen"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2765,6 +2811,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Berjochtstyl"
 
+#, fuzzy
+#| msgid "New translation"
+msgid "Automatically detect file masks and base files."
+msgstr "Nije oersetting"
+
 #, fuzzy, python-format
 #| msgid "Machine translation"
 msgid "monolingual base: %(base)s"
@@ -2830,6 +2881,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s vote"
+#| msgid_plural "%(count)s votes"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s stim"
+msgstr[1] "%(count)s stimmen"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Other components"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Oare ûnderdielen"
+msgstr[1] "Oare ûnderdielen"
+
+#, fuzzy
+#| msgid "Components"
+msgid "Automatically discover new components of this file format."
+msgstr "Underdielen"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3761,11 +3844,6 @@ msgstr "Berjochtstyl"
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Components"
-msgid "Regular expression is too complex."
-msgstr "Underdielen"
-
 #, fuzzy, python-format
 #| msgid "Merge style"
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4511,6 +4589,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr ""
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Email addresses"
 msgid "E-mail addresses"
@@ -4769,6 +4853,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "New translation in %(translation)s"
 msgid "You do not have permission to edit glossary entries."
@@ -4928,6 +5020,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 #, fuzzy
 #| msgid "Project Information"
 msgid "Adding new translations is turned off in the component configuration."
@@ -5011,6 +5106,11 @@ msgstr "Oersettingslisinsje"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Other components"
+msgid "Create account"
+msgstr "Oare ûnderdielen"
 
 #, fuzzy, python-format
 #| msgid "Administration"
@@ -6820,6 +6920,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Oersettingslisinsje"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6827,11 +6932,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Translation is missing some placeholders."
 msgstr "Oersetstatus"
-
-#, fuzzy
-#| msgid "Components"
-msgid "Regular expression"
-msgstr "Underdielen"
 
 #, fuzzy
 #| msgid "Translation license"
@@ -6950,6 +7050,14 @@ msgstr "oerset"
 #| msgid "Other translations"
 msgid "The string has not been translated for a long time."
 msgstr "Oare oersettings"
+
+#, fuzzy
+#| msgid "Import"
+msgid "Reported source issue"
+msgstr "Ymportearje"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr ""
@@ -7631,11 +7739,78 @@ msgid "Glossary"
 msgstr "Wurdlist"
 
 #, fuzzy
+#| msgid "Source change"
+msgid "Source term"
+msgstr "Boarnewiziging"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Kontekst"
+
+#, fuzzy
+#| msgid "Translation"
+msgid "Explanation"
+msgstr "Tersetting"
+
+#, fuzzy
+#| msgid "Other translations"
+msgid "Suggested translation"
+msgstr "Oare oersettings"
+
+#, fuzzy
+#| msgid "Source change"
+msgid "Select an existing term in this glossary."
+msgstr "Boarnewiziging"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation license"
+msgid "A translation key is required."
+msgstr "Oersettingslisinsje"
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Permission denied."
+msgstr "Ferzjes"
+
+#, fuzzy
 #| msgid "Merge style"
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Berjochtstyl"
+
+#, fuzzy
+#| msgid "Translation license"
+msgid "The component is busy. Please try again."
+msgstr "Oersettingslisinsje"
+
+#, fuzzy
+#| msgid "Other translations"
+msgid "This term is already awaiting review."
+msgstr "Oare oersettings"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation license"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Oersettingslisinsje"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "Wurdlist"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9531,6 +9706,11 @@ msgstr "Brûkersnamme of e-mail"
 msgid "Confirm"
 msgstr ""
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Site administrator"
 msgid "Contact server administrators"
@@ -11097,6 +11277,9 @@ msgstr "Generearje"
 msgid "Matched files"
 msgstr "Projekten"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation license"
 msgid "The following errors were found"
@@ -11119,6 +11302,11 @@ msgstr "Oersettingslisinsje"
 #| msgid "Translation license"
 msgid "The following components would be created"
 msgstr "Oersettingslisinsje"
+
+#, fuzzy
+#| msgid "Author name"
+msgid "Exclude path"
+msgstr "Namme auteur"
 
 #, fuzzy
 #| msgid "Translation license"
@@ -11602,9 +11790,6 @@ msgid "Add new translation component"
 msgstr "Oare oersettings"
 
 msgid "Start new translation"
-msgstr ""
-
-msgid "Try Weblate for free"
 msgstr ""
 
 #, fuzzy
@@ -12640,6 +12825,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Oer Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Source change"
+msgid "Approve"
+msgstr "Boarnewiziging"
+
+#, fuzzy
+#| msgid "Source change"
+msgid "Approve source term only"
+msgstr "Boarnewiziging"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Projekt"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "glossaries"
+msgid "Propose a glossary term"
+msgstr "wurdlisten"
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Add a glossary term"
+msgstr "Wurdlist"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Existing glossary terms"
+msgstr "Wurdlist"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Nije oersetting"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Add translation for this term"
+msgstr "Nije oersetting"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password"
+msgid "Add another meaning"
+msgstr "Nij wachtwurd"
+
 #, fuzzy
 #| msgid "Merge style"
 msgid "Some repository operations require additional permissions"
@@ -13101,6 +13345,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Ark"
+
+#, fuzzy
+#| msgid "Source change"
+msgid "Resolved source issue"
+msgstr "Boarnewiziging"
 
 #, fuzzy
 #| msgid "Other components"
@@ -15082,7 +15331,7 @@ msgstr "Oersetstatus"
 
 #, fuzzy, python-format
 #| msgid "Other components"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Oare ûnderdielen"
 
 #, fuzzy, python-format
@@ -15558,16 +15807,6 @@ msgstr "Dokumintaasje"
 msgid "Sort By"
 msgstr ""
 
-#, fuzzy
-#| msgid "Browse"
-msgid "Ascending"
-msgstr "Ferkenne"
-
-#, fuzzy
-#| msgid "Browse"
-msgid "Descending"
-msgstr "Ferkenne"
-
 #, fuzzy, python-format
 #| msgid "Other translations"
 msgid "%(count)s string"
@@ -15733,6 +15972,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation in %(translation)s"
+msgid "You can start another Libre project in a new workspace."
+msgstr "Nije oersetting yn %(translation)s"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15890,6 +16137,11 @@ msgstr "Boarnewiziging"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Oersettingslisinsje"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16732,6 +16984,10 @@ msgstr "Oersettingslisinsje"
 msgid "Report history pagination"
 msgstr "Oare oersettings"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Source change"
 msgid "Reviews are enabled for this language."
@@ -16817,6 +17073,21 @@ msgstr ""
 
 msgid "Status widgets"
 msgstr ""
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Sort descending"
+msgstr "Ferkenne"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Ascending"
+msgstr "Ferkenne"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Descending"
+msgstr "Ferkenne"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -17114,11 +17385,6 @@ msgstr "Oersettingsynstruksjes"
 #| msgid "Administration"
 msgid "Accept invitation"
 msgstr "Administraasje"
-
-#, fuzzy
-#| msgid "Other components"
-msgid "Create account"
-msgstr "Oare ûnderdielen"
 
 #, fuzzy, python-format
 #| msgid "Change password"
@@ -17666,6 +17932,15 @@ msgstr "Berjochtstyl"
 msgid "Push the repository"
 msgstr "Berjochtstyl"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Source change"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Boarnewiziging"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17677,11 +17952,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -18234,6 +18504,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "Boarne"
 
+#, fuzzy
+#| msgid "Source change"
+msgid "The SSH host key for the repository has changed."
+msgstr "Boarnewiziging"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Merge style"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Berjochtstyl"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH-kaaien"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -18274,11 +18575,6 @@ msgstr "Boarnewiziging"
 #| msgid "Nahuatl languages"
 msgid "Intermediate language"
 msgstr "Nahuatl talen"
-
-#, fuzzy
-#| msgid "Translation"
-msgid "Explanation"
-msgstr "Tersetting"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18571,9 +18867,19 @@ msgid "Last approver"
 msgstr "Tersettings"
 
 #, fuzzy
+#| msgid "Translation"
+msgid "Edit explanation"
+msgstr "Tersetting"
+
+#, fuzzy
 #| msgid "Translation license"
 msgid "No explanation currently provided."
 msgstr "Oersettingslisinsje"
+
+#, fuzzy
+#| msgid "Nahuatl languages"
+msgid "Edit labels"
+msgstr "Nahuatl talen"
 
 msgid "No labels currently set."
 msgstr ""
@@ -18964,7 +19270,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "New translation"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Nije oersetting"
 
 msgid ""
@@ -19374,6 +19680,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "Oare ûnderdielen"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr ""
 
@@ -19454,8 +19769,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -20416,6 +20731,13 @@ msgid "Update quality checks"
 msgstr ""
 
 #, fuzzy
+#| msgid "Merge style"
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Berjochtstyl"
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Administrators"
 msgstr "Administraasje"
@@ -20995,6 +21317,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Nije oersetting"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -21140,10 +21470,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)s stim"
 msgstr[1] "%(count)s stimmen"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Kontekst"
-
 #, fuzzy
 #| msgid "JSON file"
 msgid "Backup file"
@@ -21233,6 +21559,15 @@ msgstr ""
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "New translation"
+msgid "Line %(line)d: %(error)s"
+msgstr "Nije oersetting"
+
 #, fuzzy
 #| msgid "Other translations"
 msgid "Discovery configuration"
@@ -21268,6 +21603,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Oersettingstriem"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation file"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Oersettingstriem"
+
+#, fuzzy
+#| msgid "New translation in %(translation)s"
+msgid "Could not detect translation files in the repository."
+msgstr "Nije oersetting yn %(translation)s"
+
+#, fuzzy
+#| msgid "Translation license"
+msgid "Translation discovery reached a resource limit."
+msgstr "Oersettingslisinsje"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22822,6 +23178,11 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Merge style"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Berjochtstyl"
+
+#, fuzzy
 #| msgid "Translation file"
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -23178,9 +23539,14 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
-#| msgid "Translation license"
-msgid "Source needs review"
-msgstr "Oersettingslisinsje"
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Nije opmerking"
+
+#, fuzzy
+#| msgid "Source"
+msgid "Source issue"
+msgstr "Boarne"
 
 msgid "Merge"
 msgstr ""
@@ -23522,6 +23888,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source change"
+msgid "Review new source terms"
+msgstr "Boarnewiziging"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Wurdlist"
@@ -23552,14 +23926,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Oersettingstriem"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -24253,6 +24626,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Nije oersetting"
 
 #, fuzzy, python-format
+#| msgid "New translation"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Nije oersetting"
+
+#, fuzzy, python-format
 #| msgid "Other translations"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -24294,11 +24672,6 @@ msgstr ""
 #| msgid "New translation"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Nije oersetting"
-
-#, fuzzy
-#| msgid "Versions"
-msgid "Permission denied."
-msgstr "Ferzjes"
 
 #, fuzzy
 #| msgid "New translation in %(translation)s"
@@ -24502,11 +24875,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Translation license"
-msgid "A translation key is required."
-msgstr "Oersettingslisinsje"
-
-#, fuzzy
 #| msgid "New translation"
 msgid "Could not find the string in the translation file."
 msgstr "Nije oersetting"
@@ -24609,14 +24977,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "Source change"
 msgid "The target or permissions changed."
 msgstr "Boarnewiziging"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24914,6 +25282,11 @@ msgstr "oerset"
 #| msgid "Other translations"
 msgid "Join the translation."
 msgstr "Oare oersettings"
+
+#, fuzzy
+#| msgid "New translation in %(translation)s"
+msgid "You do not have permission to introduce source terms."
+msgstr "Nije oersetting yn %(translation)s"
 
 msgid "Source upload is only supported on the source language."
 msgstr ""
@@ -25282,21 +25655,16 @@ msgid "Comment has been resolved."
 msgstr "Oersettingslisinsje"
 
 #, fuzzy
-#| msgid "Merge style"
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "Berjochtstyl"
-
-#, fuzzy
 #| msgid "Translation license"
 msgid "New string has been added."
 msgstr "Oersettingslisinsje"
 
 #, fuzzy
-#| msgid "Translation license"
-msgid "The component is busy. Please try again."
-msgstr "Oersettingslisinsje"
+#| msgid "Merge style"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "Berjochtstyl"
 
 #, fuzzy
 #| msgid "Source change"
@@ -25330,13 +25698,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Merge style"
 msgid "Another repository operation is already in progress."
-msgstr "Berjochtstyl"
-
-#, fuzzy
-#| msgid "Merge style"
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Berjochtstyl"
 
 #, fuzzy
@@ -26425,6 +26786,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Components"
+msgid "Regular expression is too complex."
+msgstr "Underdielen"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -28383,6 +28749,11 @@ msgid "The workspace has been removed."
 msgstr "Oersettingslisinsje"
 
 #, fuzzy
+#~| msgid "Translation license"
+#~ msgid "Source needs review"
+#~ msgstr "Oersettingslisinsje"
+
+#, fuzzy
 #~| msgid "New comment"
 #~ msgid "Delete entry"
 #~ msgstr "Nije opmerking"
@@ -28655,11 +29026,6 @@ msgstr "Oersettingslisinsje"
 #~| msgid "Other components"
 #~ msgid "Configure component"
 #~ msgstr "Oare ûnderdielen"
-
-#, fuzzy
-#~| msgid "Import"
-#~ msgid "Report issue"
-#~ msgstr "Ymportearje"
 
 #, fuzzy
 #~| msgid "Source change"
@@ -29175,9 +29541,6 @@ msgstr "Oersettingslisinsje"
 #~ msgid "Tweet this translation"
 #~ msgstr "Tersetting"
 
-#~ msgid "New translation"
-#~ msgstr "Nije oersetting"
-
 #, fuzzy
 #~| msgid "Source change"
 #~ msgid "Committed changes"
@@ -29260,11 +29623,6 @@ msgstr "Oersettingslisinsje"
 #, fuzzy
 #~| msgid "Source change"
 #~ msgid "Edited string"
-#~ msgstr "Boarnewiziging"
-
-#, fuzzy
-#~| msgid "Source change"
-#~ msgid "Approved string"
 #~ msgstr "Boarnewiziging"
 
 #, fuzzy
