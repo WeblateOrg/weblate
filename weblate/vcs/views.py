@@ -116,6 +116,7 @@ from weblate.vcs.github import (
     normalize_github_installation_id,
     remove_github_installation,
 )
+from weblate.vcs.installation_removal import InstallationRemovalForm
 from weblate.vcs.params import strip_unused_vcs_params
 from weblate.vcs.permissions import (
     github_app_installation_workspaces,
@@ -717,8 +718,6 @@ def workspace_integrations(request, workspace_id):
             "hostname", "target_login", "pk"
         )
     )
-    if can_manage:
-        GitHubInstallation.objects.prefetch_components(installations)
     for installation in installations:
         installations_by_host[installation.hostname].append(installation)
 
@@ -799,11 +798,95 @@ class GitHubInstallationDetailView(View):
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def remove_installation(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
+    if request.method == "GET":
+        installation = get_object_or_404(GitHubInstallation, pk=pk)
+        _require_installation_access(request, installation)
+        return _render_installation_removal(
+            request,
+            installation,
+            InstallationRemovalForm(installation, request.user),
+            request.GET.get("next", ""),
+        )
     return submit_remove_installation(
         request, Submission(request.POST, request.GET), pk
     )
+
+
+def _installation_removal_next(
+    request: AuthenticatedHttpRequest, installation: GitHubInstallation, next_url: str
+) -> str:
+    return _get_redirect_url(
+        request,
+        (
+            reverse("manage-github-connections", query={"host": installation.hostname})
+            if request.user.has_perm("management.use")
+            else _get_installation_repository_url(installation)
+        ),
+        next_url=next_url,
+    )
+
+
+def _render_installation_removal(
+    request: AuthenticatedHttpRequest,
+    installation: GitHubInstallation,
+    form: InstallationRemovalForm,
+    next_url: str,
+) -> HttpResponse:
+    listed_components = (
+        form.components if form.can_edit and len(form.components) <= 10 else []
+    )
+    listed_links = form.linked if form.can_remove and len(form.linked) <= 10 else []
+    prefetch_related_objects(
+        [*listed_components, *listed_links], *component_settings_lookups(defer=True)
+    )
+    return render(
+        request,
+        "vcs/github_installation_remove.html",
+        {
+            "installation": installation,
+            "form": form,
+            "listed_components": listed_components,
+            "listed_links": listed_links,
+            "next_url": _installation_removal_next(request, installation, next_url),
+        },
+    )
+
+
+@transaction.atomic
+def _apply_installation_removal(
+    request: AuthenticatedHttpRequest,
+    installation: GitHubInstallation,
+    submission: Submission,
+) -> InstallationRemoval | InstallationRemovalForm:
+    # Other connections may share the installation or provide repository access.
+    connections = (
+        GitHubInstallation.objects.filter(
+            Q(workspace_id=installation.workspace_id)
+            | Q(installation_id=installation.installation_id),
+            hostname=installation.hostname,
+        )
+        .order_by("pk")
+        .select_for_update()
+        .values_list("pk", flat=True)
+    )
+    if installation.pk not in set(connections):
+        raise Http404
+    installation.refresh_from_db()
+    _require_installation_access(request, installation)
+    form = InstallationRemovalForm(installation, request.user, submission.data)
+    if not form.is_valid():
+        return form
+    form.apply(request.user)
+    result = remove_github_installation(installation)
+    if result == InstallationRemoval.FAILED:
+        transaction.set_rollback(True)
+    elif form.cleaned_data.get("action") == "remove":
+        messages.success(
+            request, gettext("The affected components have been scheduled for removal.")
+        )
+    return result
 
 
 @sensitive_operation("remove-github-installation")
@@ -819,17 +902,32 @@ def submit_remove_installation(
             _get_installation_repository_url(installation),
             pk=installation.pk,
         )
-    next_url = _get_redirect_url(
-        request,
-        (
-            reverse("manage-github-connections", query={"host": installation.hostname})
-            if request.user.has_perm("management.use")
-            else _get_installation_repository_url(installation)
-        ),
-        next_url=submission.data.get("next", ""),
+    next_url = _installation_removal_next(
+        request, installation, submission.data.get("next", "")
     )
     target = str(installation)
-    result = remove_github_installation(installation)
+    try:
+        result = _apply_installation_removal(request, installation, submission)
+    except (
+        ValidationError,
+        RepositoryError,
+        WeblateLockTimeoutError,
+        Component.DoesNotExist,
+    ) as error:
+        messages.error(
+            request,
+            gettext("Could not remove the GitHub connection: %(error)s")
+            % {
+                "error": " ".join(error.messages)
+                if isinstance(error, ValidationError)
+                else str(error),
+            },
+        )
+        return redirect(
+            reverse("manage-github-account-remove", args=[pk], query={"next": next_url})
+        )
+    if isinstance(result, InstallationRemovalForm):
+        return _render_installation_removal(request, installation, result, next_url)
     if result == InstallationRemoval.FAILED:
         messages.error(
             request,
@@ -1675,7 +1773,9 @@ def _apply_component_migration(
             continue
         authorized_component = None
         try:
-            with source.locked_for_update(lock_project_boundary=True) as component:
+            with source.locked_for_update(
+                project_boundary_ids={source.project_id}
+            ) as component:
                 request.user.clear_permissions_cache()
                 if (
                     component.project_id == source.project_id
@@ -2073,8 +2173,6 @@ def github_app_repository_list(request, *, for_creation=False):
         request.GET.get("accounts_page")
     )
     can_manage = _user_can_install_in_workspace(user, selected_workspace)
-    if can_manage:
-        GitHubInstallation.objects.prefetch_components(account_page)
     # Only index repositories for the accounts shown on this page.
     indexed: list[tuple[int, str, dict]] = []
     for installation in account_page:

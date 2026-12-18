@@ -467,9 +467,9 @@ def component_settings_lookups(*, defer: bool) -> list[str | models.Prefetch]:
 
 class ComponentQuerySet(models.QuerySet["Component", "Component"]):
     # pylint: disable-next=arguments-differ
-    def select_for_update(self) -> ComponentQuerySet:  # type: ignore[override]
-        # Use weaker locking and limit locking to the Component table only.
-        return super().select_for_update(no_key=True, of=("self",))
+    def select_for_update(self, *, no_key: bool = True) -> ComponentQuerySet:  # type: ignore[override]
+        # By default, allow foreign-key references while updating a component.
+        return super().select_for_update(no_key=no_key, of=("self",))
 
     def get_for_update(self, *args, **kwargs) -> Component:
         return self.select_for_update().get(*args, **kwargs)
@@ -2002,27 +2002,32 @@ class Component(  # ruff: ignore[too-many-public-methods]
         self,
         *,
         queryset: ComponentQuerySet | None = None,
-        lock_project_boundary: bool = False,
+        project_boundary_ids: set[int] | None = None,
     ) -> Generator[Component]:
         """
-        Lock repository and database row in a consistent order for component writes.
+        Yield a freshly loaded component locked for writing.
 
-        Some write paths validate or save through repository-backed operations,
-        while background revision updates already lock in repository -> row order.
-        Reuse the same ordering here to avoid deadlocks while still validating on a
-        freshly loaded component instance. Operations scoped to the project's
-        workspace can lock that boundary before taking the row lock.
+        Lock the repository first, as revision updates do, then any reviewed
+        projects, then the component row.
         """
         if queryset is None:
             queryset = Component.objects.all()
         repository = self.repository
         with repository.lock, transaction.atomic():
-            if lock_project_boundary:
+            if project_boundary_ids is not None:
                 from weblate.checks.locks import (  # ruff: ignore[import-outside-top-level]
                     lock_check_projects,
                 )
+                from weblate.trans.models import Project  # ruff: ignore[import-outside-top-level]
 
-                lock_check_projects({self.project_id}, exclusive=False)
+                lock_check_projects(project_boundary_ids, exclusive=False)
+                # Billing can move projects with a bulk update.
+                list(
+                    Project.objects.filter(pk__in=project_boundary_ids)
+                    .order_by("pk")
+                    .select_for_update(no_key=True)
+                    .values_list("pk", flat=True)
+                )
                 queryset = queryset.select_related("project__workspace")
             locked_component = queryset.get_for_update(pk=self.pk)
             locked_component.__dict__["repository"] = locked_component.build_repository(

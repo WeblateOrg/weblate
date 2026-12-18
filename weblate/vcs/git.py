@@ -3579,7 +3579,7 @@ class GithubRepository(GitMergeRequestBase):
         "This will push changes and create a GitHub pull request."
     )
 
-    def format_api_host(self, host):
+    def format_api_host(self, host: str) -> str:
         if host == "github.com":
             return "api.github.com"
         return host

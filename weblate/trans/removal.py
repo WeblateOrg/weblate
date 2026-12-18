@@ -4,13 +4,15 @@
 
 from __future__ import annotations
 
+import json
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
 from celery import current_task
 from django.db import transaction
+from django.utils.crypto import salted_hmac
 
 from weblate.logger import LOGGER
 
@@ -23,6 +25,32 @@ if TYPE_CHECKING:
 CURRENT_REMOVAL_BATCH: ContextVar[RemovalBatch | None] = ContextVar(
     "current_removal_batch", default=None
 )
+
+
+class ComponentRemovalScope(TypedDict):
+    project_ids: list[int]
+    fingerprint: str
+
+
+def component_removal_scope(components: Iterable[Component]) -> ComponentRemovalScope:
+    """Identify the reviewed components and their repository and project boundaries."""
+    targets = sorted(
+        (
+            item.pk,
+            item.project_id,
+            str(item.project.workspace_id),
+            item.linked_component_id,
+            item.repo,
+            item.vcs,
+        )
+        for item in components
+    )
+    return {
+        "project_ids": sorted({target[1] for target in targets}),
+        "fingerprint": salted_hmac(
+            "weblate.component-removal", json.dumps(targets)
+        ).hexdigest(),
+    }
 
 
 def logged_removal(model: type[Component | Category | Project]) -> Callable:
