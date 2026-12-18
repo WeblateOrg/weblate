@@ -44,7 +44,7 @@ def presentation(billing: Billing, user: User) -> dict[str, object]:
     if provider is None:
         return {}
     state = provider.authority(billing)
-    if state == "local":
+    if state == "local" and allows_local(billing):
         return {}
     return {
         "protected_billing": True,

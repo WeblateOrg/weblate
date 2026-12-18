@@ -12,8 +12,9 @@ from time import monotonic, sleep
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+from django.core.management import call_command
 from django.db import OperationalError, connection, connections, transaction
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 
 from weblate.billing.models import Billing, BillingEvent, BillingLog, Plan
@@ -82,12 +83,7 @@ class BillingLockTest(TransactionTestCase):
         self.assertEqual(project.workspace_id, self.billing.workspace_id)
         update_stats.assert_not_called()
 
-    def test_recurring_check_does_not_lock_shared_plan(self) -> None:
-        Billing.objects.filter(pk=self.billing.pk).update(
-            payment={"recurring": "payment"}
-        )
-        original = Billing.get_inactive_recurring_status
-
+    def assert_only_billing_locked(self) -> None:
         def probe() -> None:
             with transaction.atomic():
                 Plan.objects.select_for_update(nowait=True).get(pk=self.billing.plan_id)
@@ -97,11 +93,37 @@ class BillingLockTest(TransactionTestCase):
             ):
                 Billing.objects.select_for_update(nowait=True).get(pk=self.billing.pk)
 
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            executor.submit(self.connected, probe).result(timeout=10)
+
+    @override_settings(BILLING_POLICY="weblate.billing.test_policy")
+    def test_pending_extension_does_not_lock_shared_plan(self) -> None:
+        Plan.objects.filter(pk=self.billing.plan_id).update(price=0)
+        Billing.objects.filter(pk=self.billing.pk).update(
+            state=Billing.STATE_TRIAL, libre_request_pending=True
+        )
+
+        def check_policy(billing: Billing) -> bool:
+            self.assertEqual(billing.pk, self.billing.pk)
+            self.assert_only_billing_locked()
+            return True
+
+        with patch(
+            "weblate.billing.test_policy.allows_local", side_effect=check_policy
+        ) as check:
+            call_command("extend_pending")
+        check.assert_called_once()
+
+    def test_recurring_check_does_not_lock_shared_plan(self) -> None:
+        Billing.objects.filter(pk=self.billing.pk).update(
+            payment={"recurring": "payment"}
+        )
+        original = Billing.get_inactive_recurring_status
+
         def status(
             bill: Billing, now: datetime | None = None
         ) -> dict[str, datetime] | None:
-            with ThreadPoolExecutor(max_workers=1) as executor:
-                executor.submit(self.connected, probe).result(timeout=10)
+            self.assert_only_billing_locked()
             return original(bill, now)
 
         with patch.object(Billing, "get_inactive_recurring_status", status):

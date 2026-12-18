@@ -29,6 +29,6 @@ class Command(BaseCommand):
             return
         for pk in pending.values_list("pk", flat=True).iterator():
             with transaction.atomic():
-                billing = pending.select_for_update().filter(pk=pk).first()
+                billing = pending.select_for_update(of=("self",)).filter(pk=pk).first()
                 if billing and policy.allows_local(billing):
                     pending.filter(pk=pk).update(expiry=expiry, removal=None)
