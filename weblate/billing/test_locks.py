@@ -18,7 +18,11 @@ from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 
 from weblate.billing.models import Billing, BillingEvent, BillingLog, Plan
-from weblate.billing.tasks import inactive_recurring_check, schedule_removal
+from weblate.billing.tasks import (
+    inactive_recurring_check,
+    notify_expired,
+    schedule_removal,
+)
 from weblate.trans.models import Project
 from weblate.trans.tests.utils import (
     clear_users_cache,
@@ -113,6 +117,39 @@ class BillingLockTest(TransactionTestCase):
         ) as check:
             call_command("extend_pending")
         check.assert_called_once()
+
+    @override_settings(BILLING_POLICY="weblate.billing.test_policy")
+    def test_expiry_rechecks_after_lock_wait(self) -> None:
+        self.billing.add_project(Project.objects.create(name="Due", slug="due"))
+        for change in ("reserved", "paid"):
+            with self.subTest(change=change):
+                Billing.objects.filter(pk=self.billing.pk).update(customer_name="")
+                pids: Queue[int] = Queue()
+                with (
+                    patch("weblate.billing.tasks.send_notification_email") as send,
+                    ThreadPoolExecutor(max_workers=1) as executor,
+                ):
+                    with transaction.atomic():
+                        bill = Billing.objects.select_for_update().get(
+                            pk=self.billing.pk
+                        )
+                        future = executor.submit(self.connected, notify_expired, pids)
+                        self.wait_for_blocked(pids.get(timeout=5))
+                        if change == "reserved":
+                            Billing.objects.filter(pk=bill.pk).update(
+                                customer_name="reserved"
+                            )
+                        else:
+                            bill.invoice_set.create(
+                                start=timezone.now().date(),
+                                end=timezone.now().date() + timedelta(days=1),
+                                amount=19,
+                            )
+                    future.result(timeout=10)
+                    send.assert_not_called()
+                self.assertFalse(
+                    bill.billinglog_set.filter(event=BillingEvent.EMAIL).exists()
+                )
 
     def test_recurring_check_does_not_lock_shared_plan(self) -> None:
         Billing.objects.filter(pk=self.billing.pk).update(

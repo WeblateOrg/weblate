@@ -11,12 +11,15 @@ from unittest.mock import patch
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
+from django.db import connection
 from django.test import RequestFactory, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from weblate.billing.admin import BillingAdmin, InvoiceAdmin
-from weblate.billing.models import Billing, BillingEvent, Invoice
+from weblate.billing.models import Billing, BillingEvent, Invoice, Plan
 from weblate.billing.tasks import (
+    billing_notify,
     inactive_recurring_check,
     notify_expired,
     remove_single_billing,
@@ -133,6 +136,109 @@ class BillingPolicyTest(BaseTestCase):
                 event=BillingEvent.DISABLED_RECURRING
             ).exists()
         )
+
+    def invoiced_billing(self) -> Billing:
+        bill = Billing.objects.create(plan=self.billing.plan)
+        today = timezone.now().date()
+        bill.invoice_set.create(
+            start=today - timedelta(days=2), end=today + timedelta(days=1), amount=19
+        )
+        return bill
+
+    def test_paid_expiry_scan(self) -> None:
+        now = timezone.now()
+        free = Billing.objects.create(
+            plan=Plan.objects.create(name="Free", slug="free")
+        )
+        external = Billing.objects.create(
+            plan=self.billing.plan,
+            payment_mode=Billing.PaymentMode.EXTERNAL,
+            external_paid_until=now + timedelta(days=1),
+        )
+        invoiced = [self.invoiced_billing() for _unused in range(3)]
+        for index, bill in enumerate([free, external, *invoiced]):
+            bill.add_project(
+                Project.objects.create(name=f"Paid {index}", slug=f"paid-{index}")
+            )
+        Billing.objects.filter(pk=invoiced[0].pk).update(removal=now, paid=False)
+
+        with (
+            patch(f"{__name__}.allows_local") as check,
+            patch("weblate.billing.tasks.send_notification_email") as send,
+            self.assertNumQueries(1),
+        ):
+            notify_expired()
+        check.assert_not_called()
+        send.assert_not_called()
+
+    def test_expired_payment_and_protected_reminders(self) -> None:
+        now = timezone.now()
+        local = self.invoiced_billing()
+        local.workspace.add_owner(self.user)
+        external = self.invoiced_billing()
+        for index, bill in enumerate((local, external, self.billing)):
+            bill.add_project(
+                Project.objects.create(name=f"Due {index}", slug=f"due-{index}")
+            )
+        local.invoice_set.update(end=(now - timedelta(days=1)).date())
+        Billing.objects.filter(pk=local.pk).update(paid=True)
+        # A local invoice cannot extend an external entitlement.
+        Billing.objects.filter(pk=external.pk).update(
+            customer_name="external",
+            payment_mode=Billing.PaymentMode.EXTERNAL,
+            external_paid_until=now - timedelta(days=1),
+        )
+        with (
+            patch(f"{__name__}.allows_local", wraps=allows_local) as check,
+            patch("weblate.billing.tasks.send_notification_email") as send,
+        ):
+            notify_expired()
+        self.assertCountEqual(
+            [call.args[0] for call in check.call_args_list],
+            [local, external, self.billing],
+        )
+        send.assert_called_once()
+        self.assertEqual(send.call_args.kwargs["context"]["billing"], local)
+        for bill in (external, self.billing):
+            self.assertFalse(
+                bill.billinglog_set.filter(event=BillingEvent.EMAIL).exists()
+            )
+
+    def test_report_policy_queries(self) -> None:
+        local = Billing.objects.create(plan=self.billing.plan)
+        paid = self.invoiced_billing()
+        Billing.objects.filter(pk__in=[local.pk, self.billing.pk]).update(paid=False)
+        Billing.objects.filter(pk__in=[local.pk, paid.pk, self.billing.pk]).update(
+            inactive_recurring_disable=timezone.now(), payment={"recurring": "test"}
+        )
+
+        def database_policy(bill: Billing) -> bool:
+            return Billing.objects.filter(pk=bill.pk, customer_name="").exists()
+
+        def report_queries() -> int:
+            with (
+                patch("weblate.billing.tasks.billing_check"),
+                patch(f"{__name__}.allows_local", side_effect=database_policy),
+                patch("weblate.billing.tasks.send_notification_email") as send,
+                CaptureQueriesContext(connection) as queries,
+            ):
+                billing_notify()
+            send.assert_called_once()
+            context = send.call_args.kwargs["context"]
+            self.assertEqual(context["due"], [local])
+            self.assertCountEqual(context["inactive_recurring"], [local, paid])
+            return len(queries)
+
+        baseline = report_queries()
+        for _unused in range(3):
+            protected = Billing.objects.create(plan=self.billing.plan)
+            Billing.objects.filter(pk=protected.pk).update(
+                customer_name="reserved",
+                paid=False,
+                inactive_recurring_disable=timezone.now(),
+                payment={"recurring": "test"},
+            )
+        self.assertEqual(report_queries(), baseline + 3)
 
     def test_pending_extension(self) -> None:
         expiry = timezone.now() + timedelta(days=1)
