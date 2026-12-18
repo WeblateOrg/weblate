@@ -7,6 +7,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from queue import Queue
+from smtplib import SMTPException
 from threading import Event
 from time import monotonic, sleep
 from typing import TYPE_CHECKING
@@ -23,15 +24,105 @@ from weblate.billing.tasks import (
     notify_expired,
     schedule_removal,
 )
+from weblate.billing.views import record_libre_delivery_failure
 from weblate.trans.models import Project
 from weblate.trans.tests.utils import (
     clear_users_cache,
     create_test_billing,
     create_test_user,
 )
+from weblate.utils.zammad import ZammadError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+
+@override_settings(
+    OFFER_HOSTING=True,
+    ADMINS=["admin@example.org"],
+    ADMINS_HOSTING=["hosting@weblate.org"],
+    ZAMMAD_URL="",
+)
+class LibreDeliveryTest(TransactionTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        clear_users_cache()
+        self.addCleanup(clear_users_cache)
+        user = create_test_user()
+        self.client.force_login(user)
+        self.billing = create_test_billing(user, invoice=False)
+        self.billing.add_project(Project.objects.create(name="Libre", slug="libre"))
+        Plan.objects.filter(pk=self.billing.plan_id).update(price=0, yearly_price=0)
+        Billing.objects.filter(pk=self.billing.pk).update(state=Billing.STATE_TRIAL)
+        self.requests = self.billing.billinglog_set.filter(
+            event=BillingEvent.LIBRE_REQUEST
+        )
+
+    def submit(self) -> None:
+        with patch.object(Billing, "valid_libre", True):
+            response = self.client.post(
+                self.billing.get_absolute_url(),
+                {"request": "1", "message": "Please review"},
+            )
+        self.assertEqual(response.status_code, 302)
+        self.billing.refresh_from_db()
+
+    def test_smtp_failure_and_retry(self) -> None:
+        def fail(**_kwargs: object) -> None:
+            self.assertFalse(connection.in_atomic_block)
+            self.assertEqual(self.requests.count(), 1)
+            self.submit()
+            self.assertTrue(self.billing.libre_request_pending)
+            msg = "Delivery failed"
+            raise SMTPException(msg)
+
+        with (
+            patch("weblate.accounts.views.EmailMessage.send", side_effect=fail) as send,
+            patch("weblate.billing.views.report_error"),
+        ):
+            self.submit()
+            send.assert_called_once()
+        self.assertFalse(self.billing.libre_request_pending)
+        failed = self.requests.get()
+        self.assertTrue(failed.details["delivery_failed"])
+        with patch("weblate.accounts.views.EmailMessage.send", return_value=1) as send:
+            self.submit()
+            self.submit()
+            send.assert_called_once()
+        self.assertTrue(self.billing.libre_request_pending)
+        record_libre_delivery_failure(failed)
+        self.billing.refresh_from_db()
+        self.assertTrue(self.billing.libre_request_pending)
+        self.assertEqual(self.requests.count(), 2)
+
+    @override_settings(ZAMMAD_URL="https://support.example.org")
+    def test_zammad_failure_and_retry(self) -> None:
+        def fail(**_kwargs: object) -> None:
+            self.assertFalse(connection.in_atomic_block)
+            msg = "Unavailable"
+            raise ZammadError(msg)
+
+        with patch("weblate.accounts.views.submit_zammad_ticket", side_effect=fail):
+            self.submit()
+        self.assertFalse(self.billing.libre_request_pending)
+        self.assertTrue(self.requests.get().details["delivery_failed"])
+        with patch("weblate.accounts.views.submit_zammad_ticket") as submit:
+            self.submit()
+            submit.assert_called_once()
+        self.assertTrue(self.billing.libre_request_pending)
+
+    def test_approval_during_delivery(self) -> None:
+        def approve(**_kwargs: object) -> int:
+            self.billing.refresh_from_db()
+            self.billing.state = Billing.STATE_ACTIVE
+            self.billing.save(update_fields=["state"])
+            return 0
+
+        with patch("weblate.accounts.views.EmailMessage.send", side_effect=approve):
+            self.submit()
+        self.assertEqual(self.billing.state, Billing.STATE_ACTIVE)
+        self.assertFalse(self.billing.libre_request_pending)
+        self.assertTrue(self.requests.get().details["delivery_failed"])
 
 
 class BillingLockTest(TransactionTestCase):

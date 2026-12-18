@@ -32,6 +32,7 @@ from weblate.trans.models import Project
 from weblate.trans.models.project import prefetch_project_flags
 from weblate.utils import messages
 from weblate.utils.data import data_path
+from weblate.utils.errors import report_error
 from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.views import get_paginator, show_form_errors
 
@@ -55,6 +56,8 @@ if TYPE_CHECKING:
     from django.http import HttpResponse, HttpResponseBase
 
     from weblate.auth.models import AuthenticatedHttpRequest, User
+
+    from .models import BillingLog
 
 HOSTING_TEMPLATE = """
 %(name)s <%(email)s> wants to host %(project)s
@@ -174,6 +177,52 @@ def handle_termination(request: AuthenticatedHttpRequest, billing: Billing) -> N
     billing.billinglog_set.create(event=BillingEvent.TERMINATED, user=request.user)
 
 
+@transaction.atomic
+def record_libre_delivery_failure(log: BillingLog) -> None:
+    billing = Billing.objects.select_for_update().filter(pk=log.billing_id).first()
+    if billing is None:
+        return
+    requests = billing.billinglog_set.filter(event=BillingEvent.LIBRE_REQUEST)
+    if not requests.filter(pk=log.pk).update(
+        details={**log.details, "delivery_failed": True}
+    ):
+        return
+    # Approval or a new submission can race with the external delivery.
+    if billing.libre_request_pending and not requests.filter(pk__gt=log.pk).exists():
+        billing.libre_request_pending = False
+        billing.save(update_fields=["libre_request_pending"], skip_limits=True)
+
+
+def deliver_libre_request(
+    request: AuthenticatedHttpRequest, log: BillingLog, project: Project, message: str
+) -> None:
+    delivered = False
+    try:
+        delivered = mail_admins_contact(
+            request,
+            subject=log.summary,
+            message=HOSTING_TEMPLATE,
+            context={
+                "billing": log.billing,
+                "name": request.user.full_name,
+                "email": request.user.email,
+                "project": project,
+                "url": project.web,
+                "message": message,
+                "billing_url": log.billing.get_absolute_url(),
+            },
+            name=request.user.get_visible_name(),
+            email=request.user.email,
+            to=settings.ADMINS_HOSTING,
+        )
+    except OSError:
+        report_error("Could not deliver Libre hosting request")
+        messages.error(request, gettext("Could not send message to administrator."))
+    finally:
+        if not delivered:
+            record_libre_delivery_failure(log)
+
+
 def handle_post(request: AuthenticatedHttpRequest, billing: Billing) -> None:
     if "extend" in request.POST and request.user.has_perm("billing.manage"):
         now = timezone.now()
@@ -249,27 +298,16 @@ def handle_post(request: AuthenticatedHttpRequest, billing: Billing) -> None:
                 subject = f"Hosting request for {project}"
                 billing.libre_request_pending = True
                 billing.save(update_fields=["libre_request_pending"])
-                billing.billinglog_set.create(
+                log = billing.billinglog_set.create(
                     event=BillingEvent.LIBRE_REQUEST, summary=subject, user=request.user
                 )
                 transaction.on_commit(
                     partial(
-                        mail_admins_contact,
+                        deliver_libre_request,
                         request,
-                        subject=subject,
-                        message=HOSTING_TEMPLATE,
-                        context={
-                            "billing": billing,
-                            "name": request.user.full_name,
-                            "email": request.user.email,
-                            "project": project,
-                            "url": project.web,
-                            "message": form.cleaned_data["message"],
-                            "billing_url": billing.get_absolute_url(),
-                        },
-                        name=request.user.get_visible_name(),
-                        email=request.user.email,
-                        to=settings.ADMINS_HOSTING,
+                        log,
+                        project,
+                        form.cleaned_data["message"],
                     )
                 )
             else:
