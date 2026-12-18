@@ -297,6 +297,28 @@ class GitHubAppOutboundTest(SimpleTestCase):
                 self.assertEqual(len(http_mock.calls), 1)
 
     @http_mock.activate
+    async def test_installation_lists_skip_null_entries(self) -> None:
+        installation = {
+            "id": 2,
+            "account": {"login": "owner", "type": "Organization"},
+        }
+        for path in ("user/installations", "orgs/owner/installations"):
+            http_mock.register(
+                "GET",
+                f"https://github.example.com/api/v3/{path}?per_page=100",
+                json={"installations": [None, installation]},
+            )
+        self.assertTrue(
+            await user_can_administer_org_installation(
+                self.config, "user-token", "owner", "2"
+            )
+        )
+        self.assertEqual(
+            await get_user_admin_installation(self.config, "user-token", "2"),
+            installation,
+        )
+
+    @http_mock.activate
     async def test_private_host_exemptions(self) -> None:
         self.resolve.return_value = [(0, 0, 0, "", ("10.0.0.1", 443))]
         http_mock.register(
