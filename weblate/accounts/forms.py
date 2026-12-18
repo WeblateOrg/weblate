@@ -997,11 +997,15 @@ class PasswordConfirmForm(EmptyConfirmForm):
         required=False,
     )
 
+    def check_password(self, password: str) -> bool:
+        with retain_password_session(self.request):
+            return self.user.check_password(password)
+
     def clean_password(self) -> None:
         cur_password = self.cleaned_data["password"]
         valid = False
         if self.user.has_usable_password():
-            valid = self.user.check_password(cur_password)
+            valid = self.check_password(cur_password)
         elif not cur_password:
             valid = True
         if not valid:
@@ -1016,7 +1020,7 @@ class FirstFactorPasswordForm(PasswordConfirmForm):
 
     def clean_password(self) -> None:
         password = self.cleaned_data["password"]
-        if self.user.has_usable_password() and self.user.check_password(password):
+        if self.user.has_usable_password() and self.check_password(password):
             return
         authenticated = authenticate(
             self.request, username=self.user.username, password=password
