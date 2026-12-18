@@ -847,15 +847,16 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         self.assertContains(response, "You were invited")
 
         # Perform registration
-        response = user_client.post(
-            reverse("register"),
-            {
-                "email": "user@example.com",
-                "username": "example-username",
-                "fullname": "name",
-            },
-            follow=True,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = user_client.post(
+                reverse("register"),
+                {
+                    "email": "user@example.com",
+                    "username": "example-username",
+                    "fullname": "name",
+                },
+                follow=True,
+            )
         url = self.assert_registration_mailbox()
         response = self.confirm_registration_url(url, user_client, follow=True)
 

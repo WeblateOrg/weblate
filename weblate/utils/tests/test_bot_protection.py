@@ -26,6 +26,7 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 from django.urls import include, path, resolve, reverse
 from django.utils.translation import get_language
 
+from weblate.accounts.models import UserSession
 from weblate.auth.models import User
 from weblate.oidc.urls import urlpatterns as oidc_patterns
 from weblate.trans.models import Project
@@ -280,9 +281,12 @@ class ProofTest(SimpleTestCase):
         self.assertEqual(self.middleware_response(middleware, request).status_code, 200)
         request = self.request()
         request.COOKIES["sessionid"] = "session"
-        with patch(
-            "weblate.utils.bot_protection.auth.get_user",
-            return_value=Mock(is_authenticated=True),
+        with (
+            patch(
+                "weblate.utils.bot_protection.auth.get_user",
+                return_value=Mock(is_authenticated=True),
+            ),
+            patch("weblate.utils.bot_protection.validate_session", return_value=True),
         ):
             self.assertEqual(
                 self.middleware_response(middleware, request).status_code, 200
@@ -1330,6 +1334,14 @@ class SessionProofTest(TestCase):
         )
         shared_url = reverse("engage", kwargs={"path": shared_project.get_url_path()})
         self.assertContains(self.client.get(shared_url), shared_project.name)
+
+    def test_revoked_session_does_not_bypass_challenge(self) -> None:
+        user = User.objects.create_user(username="revoked", password="testpass")
+        self.client.force_login(user)
+        UserSession.objects.filter(user=user).delete()
+        self.assertEqual(
+            self.client.get("/", headers={"accept": "text/html"}).status_code, 403
+        )
 
     def test_login_logout_and_expiration(self) -> None:
         user = User.objects.create_user(

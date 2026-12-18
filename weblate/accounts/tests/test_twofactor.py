@@ -1111,9 +1111,10 @@ class TwoFactorTestCase(FixtureTestCase):
         self.assertContains(
             self.client.get(reverse("password_reset")), "Reset my password"
         )
-        response = self.client.post(
-            reverse("password_reset"), {"email": self.user.email}
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("password_reset"), {"email": self.user.email}
+            )
         self.assertRedirects(response, reverse("email-sent"))
         self.assertEqual(len(mail.outbox), 1)
 
@@ -1739,6 +1740,13 @@ class TwoFactorTestCase(FixtureTestCase):
         response = client.get(second_factor_url)
 
         self.assertEqual(response.status_code, 404)
+        self.assertNotIn(SESSION_SECOND_FACTOR_USER, client.session)
+
+    def test_revocation_invalidates_pending_second_factor(self) -> None:
+        self.create_totp_device()
+        client, second_factor_url = self.start_second_factor_login()
+        User.objects.filter(pk=self.user.pk).update(session_generation=1)
+        self.assertEqual(client.get(second_factor_url).status_code, 404)
         self.assertNotIn(SESSION_SECOND_FACTOR_USER, client.session)
 
     def test_password_change_invalidates_pending_second_factor(self) -> None:

@@ -32,6 +32,7 @@ from django.dispatch import receiver
 from django.http import Http404, HttpRequest
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy, pgettext
 
@@ -1202,6 +1203,8 @@ class GroupManyToManyField(models.ManyToManyField):
 
 
 class User(AbstractBaseUser):
+    session_generation = models.PositiveBigIntegerField(default=0, editable=False)
+
     contributor_visibility: dict[tuple[object, ...], bool]
 
     @dataclass
@@ -1307,6 +1310,17 @@ class User(AbstractBaseUser):
         original = None
         if self.pk:
             original = User.objects.get(pk=self.pk)
+            # Only explicit revocation advances this field. Even a full save
+            # from an older request must leave the database value untouched.
+            fields = kwargs.get("update_fields")
+            if fields is None:
+                deferred = self.get_deferred_fields()
+                fields = {
+                    field.attname
+                    for field in self._meta.concrete_fields
+                    if not field.primary_key and field.attname not in deferred
+                }
+            kwargs["update_fields"] = set(fields) - {"session_generation"}
         if self.is_anonymous:
             self.is_active = False
         # Generate full name from parts
@@ -1325,35 +1339,46 @@ class User(AbstractBaseUser):
         if not self.is_active:
             self.date_expires = None
         update_fields = kwargs.get("update_fields")
-        if (
+        password_changed = (
+            original is not None
+            and (update_fields is None or "password" in update_fields)
+            and original.password != self.password
+        )
+        email_changed = (
             original is not None
             and original.email != self.email
             and (update_fields is None or "email" in update_fields)
             and not self.is_bot
             and not self.is_anonymous
             and (self.is_active or self.full_name != "Deleted User")
-        ):
-            from weblate.accounts.inactivity import account_expiry_days  # ruff: ignore[import-outside-top-level]
+        )
+        if password_changed or email_changed:
+            # ruff: ignore[import-outside-top-level]
+            from weblate.accounts.inactivity import account_expiry_days
+            from weblate.accounts.sessions import clear_password_sessions  # ruff: ignore[import-outside-top-level]
 
             using = kwargs.get("using") or router.db_for_write(
                 type(self), instance=self
             )
             with transaction.atomic(using=using):
                 super().save(*args, **kwargs)
-                activity_fields = {
-                    "last_activity": timezone.now(),
-                    "removal_at": None,
-                    "reminded": False,
-                }
-                activity_states = AccountActivity.objects.using(using)
-                if account_expiry_days():
-                    activity_states.update_or_create(
-                        user_id=self.pk, defaults=activity_fields
-                    )
-                else:
-                    activity_states.filter(
-                        user_id=self.pk, removal_at__isnull=False
-                    ).update(**activity_fields)
+                if password_changed:
+                    clear_password_sessions(self, using)
+                if email_changed:
+                    activity_fields = {
+                        "last_activity": timezone.now(),
+                        "removal_at": None,
+                        "reminded": False,
+                    }
+                    activity_states = AccountActivity.objects.using(using)
+                    if account_expiry_days():
+                        activity_states.update_or_create(
+                            user_id=self.pk, defaults=activity_fields
+                        )
+                    else:
+                        activity_states.filter(
+                            user_id=self.pk, removal_at__isnull=False
+                        ).update(**activity_fields)
         else:
             super().save(*args, **kwargs)
         self.clear_permissions_cache()
@@ -1406,6 +1431,18 @@ class User(AbstractBaseUser):
         for name in perm_caches:
             if name in self.__dict__:
                 del self.__dict__[name]
+
+    def _get_session_auth_hash(self, secret: str | None = None) -> str:
+        # Django also calls this for each SECRET_KEY_FALLBACKS entry.
+        password_hash = super()._get_session_auth_hash(secret)  # type: ignore[misc]
+        if not self.session_generation:
+            return password_hash
+        return salted_hmac(
+            "weblate.auth.User.session_generation",
+            f"{self.session_generation}:{password_hash}",
+            secret=secret,
+            algorithm="sha256",
+        ).hexdigest()
 
     def has_usable_password(self):
         # For some reason Django says that empty string is a valid password

@@ -5,6 +5,8 @@ Weblate 2027.1.0
 
 .. rubric:: New features
 
+* Added :ref:`active session management <active-sessions>` to the user profile.
+
 * Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
 * Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
 
@@ -36,6 +38,7 @@ Weblate 2027.1.0
 * Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
 * Prevent moving restricted components into projects with public-only billing plans.
 * Hide inaccessible project and component names from personal data exports.
+* Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 
 .. rubric:: Bug fixes
 

@@ -17,7 +17,7 @@ from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from weblate.accounts.models import TeamAuditLog
+from weblate.accounts.models import TeamAuditLog, UserSession
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT, remove_user
 from weblate.auth.admin import WeblateGroupAdmin, WeblateUserAdmin
 from weblate.auth.forms import UserEditForm
@@ -310,10 +310,50 @@ class WeblateUserAdminTest(TestCase):
         )
         changed = self.client.post(change_url, change_data)
         self.assertEqual(changed.status_code, 302)
+        Client().force_login(self.target)
+        self.assertTrue(UserSession.objects.filter(user=self.target).exists())
         self.assertRedirects(self.client.post(password_url, password_data), change_url)
+        self.assertFalse(UserSession.objects.filter(user=self.target).exists())
         self.target.refresh_from_db()
         self.assertEqual(self.target.email, changed_email)
         self.assertTrue(self.target.check_password(new_password))
+
+    def test_site_password_change_retains_current_session(self) -> None:
+        self.client.force_login(self.actor)
+        self.grant_admin_verification()
+        other = Client()
+        other.force_login(self.actor)
+        old_key = self.client.session.session_key
+        password = "new-admin-verified-password"
+        response = self.client.post(
+            reverse("admin:password_change"),
+            {"old_password": "x", "new_password1": password, "new_password2": password},
+        )
+        self.assertRedirects(
+            response,
+            reverse("admin:password_change_done"),
+            fetch_redirect_response=False,
+        )
+        self.assertNotEqual(self.client.session.session_key, old_key)
+        self.assertEqual(UserSession.objects.filter(user=self.actor).count(), 1)
+        self.assertEqual(self.client.get("/about/").wsgi_request.user, self.actor)
+        self.assertFalse(other.get("/about/").wsgi_request.user.is_authenticated)
+
+    def test_admin_password_change_retains_current_session(self) -> None:
+        self.client.force_login(self.actor)
+        self.grant_admin_verification()
+        Client().force_login(self.actor)
+        response = self.client.post(
+            reverse("admin:auth_user_password_change", args=[self.actor.pk]),
+            {
+                "password1": "new-admin-verified-password",
+                "password2": "new-admin-verified-password",
+                "usable_password": "true",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(UserSession.objects.filter(user=self.actor).count(), 1)
+        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
 
     def test_generated_token_identity_fields_are_disabled(self) -> None:
         bot = User.objects.create(
