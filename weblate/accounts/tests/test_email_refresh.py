@@ -35,6 +35,7 @@ from weblate.accounts.tests.test_registration import GH_BACKENDS, BaseRegistrati
 from weblate.accounts.views import send_password_reset_email
 from weblate.auth.models import Group, Invitation, User
 from weblate.trans.tests.utils import social_core_override_settings
+from weblate.utils.ratelimit import reset_rate_limit
 
 if TYPE_CHECKING:
     from django.test.client import _MonkeyPatchedWSGIResponse
@@ -516,6 +517,8 @@ class OAuthEmailRecoveryTest(BaseRegistrationTest):
     @responses.activate
     @social_core_override_settings(AUTHENTICATION_BACKENDS=GH_BACKENDS)
     def test_second_factor_resume_reconciles_before_handling_invitations(self) -> None:
+        reset_rate_limit("second_factor", address="127.0.0.1")
+        self.addCleanup(reset_rate_limit, "second_factor", address="127.0.0.1")
         device = TOTPDevice.objects.create(user=self.user, name="test", confirmed=True)
         invitation = self.create_invitation(user_bound=True)
         stale = Invitation.objects.create(
