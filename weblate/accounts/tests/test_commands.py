@@ -56,7 +56,9 @@ class CommandTest(TestCase, TempDirMixin):
         self.assertTrue(profile.watched.exists())
 
     def test_dumpuserdata_batches_subscription_categories(self) -> None:
-        project = Project.objects.create(name="Export", slug="export")
+        project = Project.objects.create(
+            name="Export", slug="export", access_control=Project.ACCESS_PRIVATE
+        )
         parent = Category(name="Parent", slug="parent", project=project)
         Category.objects.bulk_create([parent])
         child = Category(name="Child", slug="child", project=project, category=parent)
@@ -87,6 +89,7 @@ class CommandTest(TestCase, TempDirMixin):
             User.objects.create_user("bot", "bot@example.com", "x", is_bot=True),
         ]
         for user in [*users, *excluded]:
+            user.profile.watched.add(project)
             SavedSearch.objects.create(user=user, name="Search", query="has:comment")
             user.subscription_set.create(
                 notification=NOTIFICATIONS[0].get_name(),
@@ -105,6 +108,7 @@ class CommandTest(TestCase, TempDirMixin):
             exported = {item["basic"]["username"]: item for item in json.load(handle)}
         for user in users:
             self.assertIn(user.username, exported)
+            self.assertEqual(exported[user.username]["profile"]["watched"], ["export"])
             self.assertEqual(
                 exported[user.username]["saved_searches"],
                 [{"name": "Search", "query": "has:comment", "description": ""}],
