@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
+from django.contrib.auth.hashers import PBKDF2PasswordHasher, check_password
 from django.contrib.auth.models import User as DjangoUser
 from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
@@ -44,6 +45,7 @@ from weblate.auth.models import User
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
+    from django.test.client import _MonkeyPatchedWSGIResponse
 
     from weblate.auth.models import AuthenticatedHttpRequest
 
@@ -92,6 +94,114 @@ def create_identity(provider: str, password: str | None) -> tuple[User, str]:
     identity = user.social_auth.create(provider=provider, uid="123", id_key="id")
     url = reverse("social:disconnect_individual", args=(provider, identity.pk))
     return user, url
+
+
+@override_settings(
+    PASSWORD_HASHERS=[
+        "django.contrib.auth.hashers.MD5PasswordHasher",
+        "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    ]
+)
+class PasswordUpgradeTest(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user("upgrade", "upgrade@example.org")
+        self.legacy = PBKDF2PasswordHasher().encode(
+            "secret", "upgrade-salt", iterations=1
+        )
+        self.user.password = self.legacy
+        self.user.save(update_fields=["password"])
+        self.client = verified_client(self.user)
+        self.identifier = self.client.session[SESSION_ID]
+        self.old_key = self.client.session.session_key
+        self.other = verified_client(self.user)
+
+    def assert_upgraded_session(self, password: str) -> None:
+        self.user.refresh_from_db()
+        self.assertNotEqual(self.user.password, self.legacy)
+        self.assertTrue(check_password(password, self.user.password))
+        session = self.client.session
+        self.assertEqual(session[HASH_SESSION_KEY], self.user.get_session_auth_hash())
+        self.assertEqual(session[SESSION_ID], self.identifier)
+        record = UserSession.objects.get(user=self.user)
+        self.assertEqual(str(record.pk), self.identifier)
+        self.assertEqual(record.generation, self.user.session_generation)
+        self.assertEqual(self.client.get("/about/").wsgi_request.user, self.user)
+        self.assertFalse(self.other.get("/about/").wsgi_request.user.is_authenticated)
+
+    def confirm_password(self, password: str) -> _MonkeyPatchedWSGIResponse:
+        session = self.client.session
+        del session[SESSION_SENSITIVE_FACTOR_GRANT]
+        session.save()
+        return self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": password},
+        )
+
+    def test_sensitive_confirmation(self) -> None:
+        response = self.confirm_password("secret")
+        self.assertRedirects(
+            response, reverse("profile"), fetch_redirect_response=False
+        )
+        self.assertNotEqual(self.client.session.session_key, self.old_key)
+        self.assert_upgraded_session("secret")
+        self.assertEqual(
+            self.client.session[SESSION_SENSITIVE_FACTOR_GRANT]["hash"],
+            self.user.get_session_auth_hash(),
+        )
+
+    def test_wrong_password(self) -> None:
+        self.confirm_password("wrong")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.password, self.legacy)
+        self.assertNotIn(SESSION_SENSITIVE_FACTOR_GRANT, self.client.session)
+        self.assertEqual(UserSession.objects.filter(user=self.user).count(), 2)
+
+    def change_password(
+        self, confirmation: str, *, admin: bool = False
+    ) -> _MonkeyPatchedWSGIResponse:
+        if admin:
+            User.objects.filter(pk=self.user.pk).update(is_superuser=True)
+        return self.client.post(
+            reverse("admin:password_change" if admin else "password"),
+            {
+                "old_password" if admin else "password": "secret",
+                "new_password1": "new-verified-password",
+                "new_password2": confirmation,
+            },
+        )
+
+    def test_password_change(self) -> None:
+        response = self.change_password("new-verified-password")
+        self.assertRedirects(
+            response, f"{reverse('profile')}#security", fetch_redirect_response=False
+        )
+        self.assertNotEqual(self.client.session.session_key, self.old_key)
+        self.assert_upgraded_session("new-verified-password")
+
+    def test_mismatched_new_passwords(self) -> None:
+        response = self.change_password("different")
+        self.assertEqual(response.status_code, 200)
+        self.assert_upgraded_session("secret")
+
+    def test_admin_password_change(self) -> None:
+        response = self.change_password("new-verified-password", admin=True)
+        self.assertRedirects(
+            response,
+            reverse("admin:password_change_done"),
+            fetch_redirect_response=False,
+        )
+        self.assertNotEqual(self.client.session.session_key, self.old_key)
+        self.assert_upgraded_session("new-verified-password")
+
+    def test_admin_mismatched_new_passwords(self) -> None:
+        response = self.change_password("different", admin=True)
+        self.assertEqual(response.status_code, 200)
+        self.assert_upgraded_session("secret")
+
+
+@override_settings(SESSION_ENGINE="django.contrib.sessions.backends.cache")
+class CachePasswordUpgradeTest(PasswordUpgradeTest):
+    pass
 
 
 @override_settings(SESSION_ENGINE="django.contrib.sessions.backends.db")

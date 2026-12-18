@@ -110,15 +110,15 @@ def read_session_id(request: HttpRequest) -> UUID | None:
     return None
 
 
-_retained_session: ContextVar[UUID | None] = ContextVar(
+_retained_session: ContextVar[HttpRequest | None] = ContextVar(
     "retained_session", default=None
 )
 
 
 @contextmanager
 def retain_password_session(request: HttpRequest) -> Generator[None, None, None]:
-    """Match Django's update_session_auth_hash in profile and admin forms."""
-    token = _retained_session.set(read_session_id(request))
+    """Retain the initiating session during password checks and changes."""
+    token = _retained_session.set(request)
     try:
         yield
     finally:
@@ -128,8 +128,17 @@ def retain_password_session(request: HttpRequest) -> Generator[None, None, None]
 def clear_password_sessions(user: User, using: str) -> None:
     """Remove sessions invalidated by a persisted password hash change."""
     sessions = UserSession.objects.using(using).filter(user=user)
-    if identifier := _retained_session.get():
+    request = _retained_session.get()
+    if (
+        request is not None
+        and request.user == user
+        and (identifier := read_session_id(request)) is not None
+    ):
         sessions = sessions.exclude(pk=identifier)
+        # Checking the current password can persist a stronger hash even if
+        # validation of a new password later fails. The views still rotate
+        # the session key when granting verification or changing passwords.
+        request.session[HASH_SESSION_KEY] = user.get_session_auth_hash()
     sessions.delete()
 
 
