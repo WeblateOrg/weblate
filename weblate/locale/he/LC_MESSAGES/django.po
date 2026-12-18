@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-11-27 02:47+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -1315,7 +1315,9 @@ msgstr[3] "הסיסמה שלך חייבת להיות באורך של %(max_lengt
 msgid "Can not reuse previously used password."
 msgstr "לא ניתן להשתמש בסיסמה קודמת."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "הסיסמה שלך לא יכולה להיות זהה לסיסמה שכבר השתמשת בה בעבר."
 
 msgid "The registration link has been invalidated."
@@ -1441,6 +1443,9 @@ msgstr "הפרופיל שלך עודכן."
 msgid "User profile"
 msgstr "פרופיל משתמש"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "חשבונך הוסר."
 
@@ -1527,6 +1532,11 @@ msgstr "הגדרת סיסמה"
 
 msgid "Password reset has been already completed."
 msgstr "איפוס הסיסמה כבר הושלם."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "יותר מדי שאילתות חיפוש, נא לנסות שוב מאוחר יותר."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2415,6 +2425,42 @@ msgstr "ההתאמות שלהלן נראות תקינות לעניות דעתי"
 msgid "Please review and confirm the missing language changes."
 msgstr "נא לסקור ולאשר את הרכיבים שעלו בחיפוש."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "לגלות את Weblate"
+
+msgid "Regular expression"
+msgstr "ביטוי רגולרי"
+
+msgid "File format"
+msgstr "תבנית קובץ"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "הורדת נתוני משתמש"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Excluded paths"
+msgstr "החרגת המחבר/ת (שם משתמש/ת)"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "ביטוי רגולרי להתאמת קובצי תרגום מולם"
 
@@ -2425,13 +2471,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "תבנית קובץ"
-
 msgid "Customize the component name"
 msgstr "התאמת שם הרכיב"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2525,6 +2571,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "איפוס מאגר"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "הוספת קובץ השפה אוטומטית"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "בסיס חד־לשוני: %(base)s"
@@ -2591,6 +2642,44 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "קוד לשחזור זמין."
+msgstr[1] "%(count)s קודים לשחזור זמינים."
+msgstr[2] "%(count)s קודים לשחזור זמינים."
+msgstr[3] "%(count)s קודים לשחזור זמינים."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "רכיב מוגבל"
+msgstr[1] "רכיב מוגבל"
+msgstr[2] "רכיב מוגבל"
+msgstr[3] "רכיב מוגבל"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "עיצוב רכיבים של Automattic"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3512,11 +3601,6 @@ msgstr "לא ניתן לתפוס נעילה לביצוע הפעולה."
 msgid "Specified unit id is not a translation source unit."
 msgstr "מזהה היחידה אינו יחידת מקור תרגום."
 
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "ביטוי רגולרי"
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "לא ניתן לתפוס נעילת מאגר על %s לביצוע הפעולה."
@@ -4116,6 +4200,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "נשלחה הזמנה למשתמש דרך דוא״ל."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Email addresses"
 msgid "E-mail addresses"
@@ -4342,6 +4432,14 @@ msgstr "הצעת שם משתמש למשתמש. אפשר לשנות אותו אח
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "הצעת שם מלא למשתמש. אפשר לשנות אותו אחר כך."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "You do not have permission to accept suggestions."
 msgid "You do not have permission to edit glossary entries."
@@ -4483,6 +4581,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr "לא ניתן להסיר את תרגום המינוח, נא להסיר את מחרוזת המקור במקום."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "הוספת תרגומים חדשים כבויה בהגדרות הרכיב."
 
@@ -4564,6 +4665,11 @@ msgstr "ההזמנה למשתמש הוסרה."
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "נא להשלים את ההרשמה כדי לקבל את ההזמנה."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "יצירת חשבון עם:"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6200,14 +6306,16 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "תגי XML בתרגום לא תואמים למקור."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "ממלאי מקום"
 
 msgid "Translation is missing some placeholders."
 msgstr "לתרגום חסרים ממלאי מקום."
-
-msgid "Regular expression"
-msgstr "ביטוי רגולרי"
 
 msgid "Translation does not match regular expression."
 msgstr "התרגום אינו תואם לביטוי הרגולרי."
@@ -6298,6 +6406,14 @@ msgstr "לא תורגמו במשך זמן רב"
 
 msgid "The string has not been translated for a long time."
 msgstr "המחרוזת לא תורגמה מזה זמן רב."
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "דיווח על תקלה"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "בדיקות שנכשלו"
@@ -6879,11 +6995,76 @@ msgid "Glossary"
 msgstr "מונחון"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "מחרוזות מקור"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "הקשר"
+
+msgid "Explanation"
+msgstr "הסבר"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "תרגומים מוצעים"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Select an existing term in this glossary."
+msgstr "חיפוש בתוך מחרוזות מקור"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "מיזם התרגום שלך הוסר"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "הגישה נדחתה"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "לא ניתן לנעול את המאגר, מתבצעת כרגע פעולה אחרת."
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "הרכיב הזה נעול כרגע."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "השירות הזה מותקן לכלל האתר."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "התרגום הגיע לקצו."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "מונח במונחון"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -8716,6 +8897,11 @@ msgstr "אימות כתובת דוא״ל חדשה"
 msgid "Confirm"
 msgstr "אישור"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "יצירת קשר עם מנהלי השרת"
 
@@ -10283,6 +10469,9 @@ msgstr "יצירה"
 msgid "Matched files"
 msgstr "קבצים שנמצאו"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "השגיאות הבאות נמצאו"
 
@@ -10297,6 +10486,11 @@ msgstr "הרכיבים הבאים יימחקו"
 
 msgid "The following components would be created"
 msgstr "הרכיבים הבאים ייווצרו"
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Exclude path"
+msgstr "החרגת המחבר/ת (שם משתמש/ת)"
 
 msgid "The following components matched existing ones"
 msgstr "הרכיבים הבאים תואמים לקיימים"
@@ -10738,9 +10932,6 @@ msgstr "הוספת רכיב תרגום חדש"
 
 msgid "Start new translation"
 msgstr "התחלת תרגום חדש"
-
-msgid "Try Weblate for free"
-msgstr "אפשר להתנסות ב־Weblate בחינם"
 
 msgid "Billing overview"
 msgstr "סקירת חיוב"
@@ -11733,6 +11924,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "הצטרפות לתמיכה ב־Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "אושרה"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "אושרה מחרוזת"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "מיזם"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "מונח אסור במונחון"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "הוספת מונח חדש למונחון"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "עריכת מונח במונחון"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "תרגום חדש"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "הוספת מחרוזת תרגום חדשה"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "הוספת מחרוזת חדשה"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -12191,6 +12441,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "כלים"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "מחרוזות מקור עם תווית"
 
 msgid "Resolved comment"
 msgstr "הערה שנפתרה"
@@ -14073,7 +14328,7 @@ msgstr "מצב זיכרון תרגום"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "מספר הרשומות עבור %(project)s"
 
 #, python-format
@@ -14515,12 +14770,6 @@ msgstr "תיעוד על מהירות הייבוא"
 msgid "Sort By"
 msgstr "מיון לפי"
 
-msgid "Ascending"
-msgstr "עולה"
-
-msgid "Descending"
-msgstr "יורד"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14701,6 +14950,16 @@ msgstr ""
 "תרגום אוטומטית באמצעות תרגום מכונה משתמש במנועי תרגום פעילים כדי לקבל את "
 "התרגומים הטובים ביותר ולהחיל אותם על המיזם הזה."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "תכנית החיוב שלך חרגה מגבולותיה."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "תורם למאגר התרגום המשותף בין מיזמים."
+
 msgid "This might be caused by missing subscription."
 msgstr "יתכן שבעיה זו קרתה עקב מינוי חסר."
 
@@ -14862,6 +15121,11 @@ msgstr "מחרוזת יעד"
 
 msgid "Loading results…"
 msgstr "התוצאות נטענות…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "רישיון תרגום"
 
 msgid "Configure two-factor authentication"
 msgstr "הגדרת אימות דו־שלבי"
@@ -15590,6 +15854,10 @@ msgstr "לא נוצרו קודים לשחזור עדיין."
 msgid "Report history pagination"
 msgstr "חניכת מאגר"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -15684,6 +15952,17 @@ msgstr "עמוד מעורבות"
 
 msgid "Status widgets"
 msgstr "וידג׳טים לתמונת מצב"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "יורד"
+
+msgid "Ascending"
+msgstr "עולה"
+
+msgid "Descending"
+msgstr "יורד"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -15970,11 +16249,6 @@ msgstr "אימות אנושי"
 
 msgid "Accept invitation"
 msgstr "אישור ההזמנה"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "יצירת חשבון עם:"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -16555,6 +16829,17 @@ msgstr "ל־Weblate אין אפשרות לדחוף את השינויים למא�
 msgid "Push the repository"
 msgstr "דחיפת המאגר"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "יש פעילות פיתוח במיזם בשלושה החודשים האחרונים לפחות."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "שינויים במאגר"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16572,13 +16857,6 @@ msgstr[3] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"במאגר מערכת בקרת הגרסאות חלו שינויים רבים מדי ביחס למקור. נא למזג את "
-"השינויים האלה ידנית או להגדיר דחיפה כדי להפוך את התהליך לאוטומטי."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "במאגר מערכת בקרת הגרסאות חלו שינויים רבים מדי ביחס למקור. נא למזג את "
 "השינויים האלה ידנית או להגדיר דחיפה כדי להפוך את התהליך לאוטומטי."
@@ -17141,6 +17419,38 @@ msgid "Edit source"
 msgstr "עריכת מקור"
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "הרישיון השתנה"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "ל־Weblate אין אפשרות לדחוף את השינויים למאגר המקור."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "מפתחות SSH"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr "כתובת של מאגר ממנו יכולים משתמשים לקבל שינויים מ־Weblate"
@@ -17174,9 +17484,6 @@ msgstr "שינוי במקור"
 
 msgid "Intermediate language"
 msgstr "שפת ביניים"
-
-msgid "Explanation"
-msgstr "הסבר"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17426,8 +17733,18 @@ msgstr "תרגום יעד"
 msgid "Last approver"
 msgstr "תרגום אושר"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "הסבר"
+
 msgid "No explanation currently provided."
 msgstr "לא סופק הסבר עדיין."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "עריכת תווית"
 
 msgid "No labels currently set."
 msgstr "לא הוגדרו תוויות עדיין."
@@ -17805,7 +18122,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Created user account {}."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "נוצר חשבון המשתמש {}."
 
 msgid ""
@@ -18219,6 +18536,15 @@ msgstr "ההזמנה הזאת שייכת למשתמש אחר."
 msgid "Invitation to %(project_name)s"
 msgstr "הזמנה אל %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "וידג׳טים"
 
@@ -18299,8 +18625,8 @@ msgstr "ההשלכות ברורות לי, נא למחוק את התרגום הז
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "לא ניתן לבטל את הפעולה הזאת. הפעולה תמחק לצמיתות את התרגום לרכיב %(object)s "
 "ואת כל התוכן שקשור אליו."
@@ -19154,6 +19480,13 @@ msgstr "עדכון מאגר הקוד"
 msgid "Update quality checks"
 msgstr "עדכון בדיקות איכות"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "לא ניתן לנעול את המאגר, מתבצעת כרגע פעולה אחרת."
+
 msgid "Administrators"
 msgstr "מנהלים"
 
@@ -19716,6 +20049,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "קובץ ה־ZIP מכיל יותר מדי רשומות."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19872,10 +20213,6 @@ msgstr[1] "שני תווים נערכו"
 msgstr[2] "%(count)d תווים נערכו"
 msgstr[3] "%(count)d תווים נערכו"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "הקשר"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -19965,6 +20302,15 @@ msgstr "חומרה"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "לא ניתן לדחוף את %(component)s‏: %(error_text)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -20006,6 +20352,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "הביטוי הרגולרי לא יכול ללכוד מחרוזת ריקה."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "הביטוי הרגולרי לא יכול ללכוד מחרוזת ריקה."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "לסרוק מחדש את כל קובצי התרגום במאגר ה־Weblate"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "קובץ תרגום עודכן בהעלאת מקור"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21421,6 +21788,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "בוצעו פעולות במאגר"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr "כבר קיימים רכיב או קטגוריה עם הכתובת הייצוגית הזאת ברמה הזאת."
@@ -21757,8 +22130,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "המקור זקוק לסקירה"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "הערה חדשה"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "מקורות"
 
 msgid "Merge"
 msgstr "מיזוג"
@@ -22110,6 +22491,14 @@ msgid ""
 "and share consistent terminology."
 msgstr "מונחונים שונים מתרגומים רגילים אבל מסייעים לעקוב ולשתף מינוח עקבי."
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "סקירת מחרוזות המקור תחת %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "צבע מונחון"
 
@@ -22135,20 +22524,19 @@ msgstr "הוגדרה שפה משנית במיזם או רכיב"
 msgid "The linked repository path is ambiguous."
 msgstr "המאגר המקומי עדכני."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr "לא ניתן לאמת את מפתח ה־SSH, נא להוסיף אות בעמוד ה־SSH בממשק הניהול."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -22842,6 +23230,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "הקובץ שהועלה מכיל יותר מדי הגדרות."
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "הקובץ שהועלה אינו נתוני משתמש תקפים: %s"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -22885,11 +23278,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "לא ניתן לפענח את קובצי התרגום."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "הגישה נדחתה"
 
 #, fuzzy
 #| msgid "You do not have permission to accept suggestions."
@@ -23096,11 +23484,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "מיזם התרגום שלך הוסר"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "לא ניתן להוסיף קובץ תרגום חדש."
@@ -23215,15 +23598,15 @@ msgstr[3] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "העריכה הכמותית הושלמה, לא עודכנו מחרוזות כלל."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "הרישיון השתנה"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23535,6 +23918,11 @@ msgstr ""
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "שכפול לתרגום"
+
+#, fuzzy
+#| msgid "You do not have permission to accept suggestions."
+msgid "You do not have permission to introduce source terms."
+msgstr "אין לך הרשאות לקבל הצעות."
 
 msgid "Source upload is only supported on the source language."
 msgstr "העלאת מקור נתמכת רק בשפת המקור."
@@ -23897,20 +24285,15 @@ msgstr "ההערה נמחקה."
 msgid "Comment has been resolved."
 msgstr "ההערה נפתרה."
 
+msgid "New string has been added."
+msgstr "נוספה מחרוזת חדשה."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "לא ניתן לנעול את המאגר, מתבצעת כרגע פעולה אחרת."
-
-msgid "New string has been added."
-msgstr "נוספה מחרוזת חדשה."
-
-#, fuzzy
-#| msgid "This component is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "הרכיב הזה נעול כרגע."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -23941,13 +24324,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "לא ניתן לנעול את המאגר, מתבצעת כרגע פעולה אחרת."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "לא ניתן לנעול את המאגר, מתבצעת כרגע פעולה אחרת."
 
 #, fuzzy
@@ -25017,6 +25393,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr "לא ניתן להוריד תמונה מה כתובת שסופקה (קוד מצב HTTP‏: %(code)s)."
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "ביטוי רגולרי"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -26912,6 +27293,19 @@ msgstr "אי אפשר להסיר את מרחב העבודה כיוון שהוא 
 msgid "The workspace has been removed."
 msgstr "מרחב העבודה הוסר."
 
+#~ msgid "Try Weblate for free"
+#~ msgstr "אפשר להתנסות ב־Weblate בחינם"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "במאגר מערכת בקרת הגרסאות חלו שינויים רבים מדי ביחס למקור. נא למזג את "
+#~ "השינויים האלה ידנית או להגדיר דחיפה כדי להפוך את התהליך לאוטומטי."
+
+#~ msgid "Source needs review"
+#~ msgstr "המקור זקוק לסקירה"
+
 #~ msgid "Delete entry"
 #~ msgstr "מחיקת רשומה"
 
@@ -27498,9 +27892,6 @@ msgstr "מרחב העבודה הוסר."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "יצירת רכיב"
-
-#~ msgid "Report issue"
-#~ msgstr "דיווח על תקלה"
 
 #, python-format
 #~ msgid ""
@@ -28413,9 +28804,6 @@ msgstr "מרחב העבודה הוסר."
 #~ msgid "I confirm logout"
 #~ msgstr "רוצה לצאת"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "הוספת מונח חדש למונחון"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "תרגום אסור: %s"
@@ -28458,9 +28846,6 @@ msgstr "מרחב העבודה הוסר."
 
 #~ msgid "Please request support through other means."
 #~ msgstr "נא לבקש תמיכה בדרכים אחרות."
-
-#~ msgid "New translation"
-#~ msgstr "תרגום חדש"
 
 #~ msgid "Committed changes"
 #~ msgstr "בוצעו שינויים"
@@ -28586,9 +28971,6 @@ msgstr "מרחב העבודה הוסר."
 
 #~ msgid "Edited string"
 #~ msgstr "מחרוזת שנערכה"
-
-#~ msgid "Approved string"
-#~ msgstr "אושרה מחרוזת"
 
 #~ msgid "New language"
 #~ msgstr "שפה חדשה"
@@ -29885,9 +30267,6 @@ msgstr "מרחב העבודה הוסר."
 #~ msgid "Dictionaries"
 #~ msgstr "מילונים"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "סקירת מחרוזות המקור תחת %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "ההודעה טעונת שיפור"
 
@@ -30020,9 +30399,6 @@ msgstr "מרחב העבודה הוסר."
 
 #~ msgid "Host:"
 #~ msgstr "מארח:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "הוספת קובץ השפה אוטומטית"
 
 #~ msgid "No language additions"
 #~ msgstr "אין תוספת שפות"

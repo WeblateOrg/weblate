@@ -11,7 +11,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-11-27 02:48+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -1481,7 +1481,9 @@ msgstr[2] "Vaš paroĺ nie moža skladakka z adnaho simvala ki toĺki prahalaŭ.
 msgid "Can not reuse previously used password."
 msgstr "Nel'ga vy'kary'stoўvacz' papyare'dnі parol'."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "Vaš paroĺ nie moža supadać z paroliem, jaki vy vykarystoŭvali raniej."
 
 msgid "The registration link has been invalidated."
@@ -1614,6 +1616,9 @@ msgstr "Vaš ulіkovy zapіs abnoŭlieny."
 msgid "User profile"
 msgstr "Ulіkovy zapіs"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Ulіkovy zapіs vydalieny."
 
@@ -1711,6 +1716,11 @@ msgstr "Pastavіć paroĺ"
 
 msgid "Password reset has been already completed."
 msgstr "Parol' uzho skіnuty'."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Zanadta šmat pašukovych zapytaŭ. Kali laska, pasprabujcie pazniej."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2696,6 +2706,42 @@ msgstr ""
 msgid "Please review and confirm the missing language changes."
 msgstr "Kalі laska, praglyadzіcze і paczverdzіcze adpavedny'ya kampanenty'."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Susvet Weblate"
+
+msgid "Regular expression"
+msgstr "Rehuliarny vyraz"
+
+msgid "File format"
+msgstr "Farmat fajla"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Spampavacz' dany'ya kary'stal'nіka"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Excluded paths"
+msgstr "Іmya kary'stal'nіka aўtara"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Re'gulyarny' vy'raz dlya supastaўlennya fajlaў perakladu"
 
@@ -2706,13 +2752,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Farmat fajla"
-
 msgid "Customize the component name"
 msgstr "Naladzić nazvu kampanienta"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2813,6 +2859,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Braŭzar repazіtorizha"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "Aŭtamatyčna dadać fajl pierakladu"
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -2870,6 +2921,41 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s vote"
+#| msgid_plural "%(count)s votes"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "[X0X] holas"
+msgstr[1] "[X0X] halasi"
+msgstr[2] "[X0X] halasoŭ"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Abmezhavany' kampanent"
+msgstr[1] "Abmezhavany' kampanent"
+msgstr[2] "Abmezhavany' kampanent"
+
+#, fuzzy
+#| msgid "Automatic assignments"
+msgid "Automatically discover new components of this file format."
+msgstr "Aŭtamatičnizha priznačenni hrupi"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3818,11 +3904,6 @@ msgstr ""
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "Rehuliarny vyraz"
-
 #, fuzzy, python-format
 #| msgid "Failed to lock the repository, another operation in progress."
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4448,6 +4529,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Lіst z zaprashe'nnem kary'stal'nіka adpraўleny'."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Email addresses"
 msgid "E-mail addresses"
@@ -4681,6 +4768,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
 msgid "You do not have permission to edit glossary entries."
@@ -4825,6 +4920,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Niepadtrimlivazhemi farmat fajla."
 
@@ -4910,6 +5008,11 @@ msgid "Remove the project block before accepting this invitation."
 msgstr ""
 "Kalі laska, uvyadzіcze token akty'vaczy'і, atry'many' pry' afarmlennі "
 "padpіskі."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Stvary'cz' ulіkovy' zapіs pry' dapamoze:"
 
 #, fuzzy, python-format
 #| msgid "Administration"
@@ -6645,6 +6748,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "XML-tahі ŭ pierakladzie nie adpaviadajuć kliuču"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Zapaўnyal'nіkі"
 
@@ -6652,9 +6760,6 @@ msgstr "Zapaўnyal'nіkі"
 #| msgid "Translation is missing some placeholders"
 msgid "Translation is missing some placeholders."
 msgstr "Peraklady' z adsutny'mі kіroўny'mі sіmvalamі"
-
-msgid "Regular expression"
-msgstr "Rehuliarny vyraz"
 
 #, fuzzy
 #| msgid "Translation does not match regular expression"
@@ -6764,6 +6869,14 @@ msgstr "Daўno ne perakladalasya"
 #| msgid "The string has not been translated for a long time"
 msgid "The string has not been translated for a long time."
 msgstr "Ge'ty' radok daўno ne perakladaўsya"
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Paviedamić pra prabliemu"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Niaprojdzienyja pravierkі"
@@ -7369,12 +7482,77 @@ msgid "Glossary"
 msgstr "Hlasaryj"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Zychdnyja radki"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Kantekst"
+
+msgid "Explanation"
+msgstr "Tlumache'nne"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Prapanavanyja pieraklady"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Šukać u kliučach"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "Vash praekt perakladu by'ў vy'daleny'"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "U dostupie admoŭliena"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Nie atrimalasia zablakavać repazitorij bo vikonvazhekka іnšazha apierakizha."
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Heti pieraklad zablakavani."
+
+#, fuzzy
+#| msgid "The add-on can only be installed on the component."
+msgid "This term is already awaiting review."
+msgstr "Isnuzhe niekaĺki papiaredžanniaŭ dlia hetaha kampanienta"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Pieraklad padyjšoŭ da kanca."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Dadadziena ŭ hlasarij"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9233,6 +9411,11 @@ msgstr "Rehіstrakizha el. pošti"
 msgid "Confirm"
 msgstr "Naladzić"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Admіnіstratar sajta"
 
@@ -10823,6 +11006,9 @@ msgstr "Zhienieravać"
 msgid "Matched files"
 msgstr "Adpaviednyja fajly"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following errors were found:"
 msgid "The following errors were found"
@@ -10839,6 +11025,11 @@ msgstr "Nastupnizha kampanienti buduć vidalienizha"
 
 msgid "The following components would be created"
 msgstr "Nastupnizha kampanienti buduć stvoranizha"
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Exclude path"
+msgstr "Іmya kary'stal'nіka aўtara"
 
 msgid "The following components matched existing ones"
 msgstr "Nastupnizha kampanienti adpaviadazhuć nazhaŭnim"
@@ -11289,9 +11480,6 @@ msgstr "Dadać novy kampanient pierakladu"
 
 msgid "Start new translation"
 msgstr "Pačać novy pieraklad"
-
-msgid "Try Weblate for free"
-msgstr ""
 
 msgid "Billing overview"
 msgstr "Ahliad aplaty"
@@ -12324,6 +12512,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Padtrimka Veblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Uchvalieny"
+
+#, fuzzy
+#| msgid "Approved strings"
+msgid "Approve source term only"
+msgstr "Uchvalienyja radki"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Prajekt"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Dadać zapis u hlasarij"
+
+#, fuzzy
+#| msgid "Add glossary entry"
+msgid "Add a glossary term"
+msgstr "Dadać zapis u hlasaryj"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Redahavać zapis u hlasari"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Novy pieraklad"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Dadać novy radok pierakladu"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Dadać novy radok"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -12781,6 +13028,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Іnstrumienty"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Redahavać zichodnizha radki"
 
 msgid "Resolved comment"
 msgstr "Kamentar z vy'rashanaj prablemaj"
@@ -14718,7 +14970,7 @@ msgstr "Stan pamiaci pierakladu"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Koĺkaść zapisaŭ dlia %(project)s"
 
 #, python-format
@@ -15169,12 +15421,6 @@ msgstr "Impartavać dakumientacyju ab chutkasci"
 msgid "Sort By"
 msgstr "Sartavacz' pa"
 
-msgid "Ascending"
-msgstr "Prahliadzieć čarhu zmien"
-
-msgid "Descending"
-msgstr "Prahliadzieć čarhu zmien"
-
 #, fuzzy, python-format
 #| msgid "Your translations"
 msgid "%(count)s string"
@@ -15360,6 +15606,16 @@ msgstr ""
 "ruchaviki mašynnaha pierakladu, kab atrymać najliepš udalyja pieraklady i "
 "dapasavać ich da hetaha prajekta."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Vaš taryfny plan vyčarpaŭ svaje abmiežavanni."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Papaўnyae nabor agul'ny'x perakladaў rozny'x praektaў."
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 "Heta moža bić viklikana adsutnaskiu padpiski abo praterminoŭkaj niekatorich "
@@ -15526,6 +15782,11 @@ msgstr "Metavizha radki"
 
 msgid "Loading results…"
 msgstr "Zahruzka vynikaŭ…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Lіcenzіja pierakladu"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16264,6 +16525,10 @@ msgstr "Niama ŭstaliavanich dadatkaŭ."
 msgid "Report history pagination"
 msgstr "Re'pazіtory'j іnіczy'yalіzavany'"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -16348,6 +16613,17 @@ msgstr "Staronka padačy zajavy"
 
 msgid "Status widgets"
 msgstr "Vіdžety-stanu"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Prahliadzieć čarhu zmien"
+
+msgid "Ascending"
+msgstr "Prahliadzieć čarhu zmien"
+
+msgid "Descending"
+msgstr "Prahliadzieć čarhu zmien"
 
 #, fuzzy, python-format
 #| msgid "Public SSH key"
@@ -16638,11 +16914,6 @@ msgstr "Apaviaščenni pierakladu"
 
 msgid "Accept invitation"
 msgstr "Administravannie"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Stvary'cz' ulіkovy' zapіs pry' dapamoze:"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -17205,6 +17476,17 @@ msgstr "Weblate ne zmog unesczі zmeny' ў asnoўny' re'pazіtory'j."
 msgid "Push the repository"
 msgstr "Skinuć repazitorij"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Praekt akty'ўna razvіvaeczcza pry'namsі 3 mesyaczy'."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Zmieny repazitoryja"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17221,14 +17503,6 @@ msgstr[2] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"VCS-repazitoryj maje šmat zmien u paraŭnanni z haloŭnym repazitoryjam. Kali "
-"laska, abjadnajcie zmieny ŭručnuju ci naladźcie aŭtamatyčnaje "
-"prašturchoŭvannie."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "VCS-repazitoryj maje šmat zmien u paraŭnanni z haloŭnym repazitoryjam. Kali "
 "laska, abjadnajcie zmieny ŭručnuju ci naladźcie aŭtamatyčnaje "
@@ -17824,6 +18098,38 @@ msgid "Edit source"
 msgstr "Redahavannie zychodnaha radka"
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Apošnіzha zmieni"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate ne zmog unesczі zmeny' ў asnoўny' re'pazіtory'j."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH-kliučy"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
@@ -17858,9 +18164,6 @@ msgstr "Zmiena kliuča"
 
 msgid "Intermediate language"
 msgstr "Pramezhkavaya mova"
-
-msgid "Explanation"
-msgstr "Tlumache'nne"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18112,8 +18415,18 @@ msgstr "Me'tavy' peraklad"
 msgid "Last approver"
 msgstr "Pieraklad uchvalieny"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Tlumache'nne"
+
 msgid "No explanation currently provided."
 msgstr "Na dadzeny' momant tlumache'nnі adsutnіchayucz'."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Re'dagavacz' admeczіnu"
 
 msgid "No labels currently set."
 msgstr "Zaraz ne vy'znachana nіvodnaj admeczіny'."
@@ -18495,7 +18808,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Delete this account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Vydalіć hety ŭlіkovy zapіs"
 
 msgid ""
@@ -18909,6 +19222,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "Vašazha rehіstrakizha na [X23X]"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Vіdžety"
 
@@ -18999,8 +19321,8 @@ msgstr "Ja razumieju nastupstvy — vydalić hety pierklad"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Ge'tae dzeyanne nel'ga skasavacz'. Kampanent %(object)s і ўsyo zvyazanae "
 "zmesczіva vy'dalyaczcza."
@@ -19878,6 +20200,14 @@ msgstr "Abnavić VCS-repazitoryj"
 msgid "Update quality checks"
 msgstr "Abnavić pravierki jakasci"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Nie atrimalasia zablakavać repazitorij bo vikonvazhekka іnšazha apierakizha."
+
 msgid "Administrators"
 msgstr "Administratary"
 
@@ -20444,6 +20774,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Fajl ZIP z perakladamі"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -20594,10 +20932,6 @@ msgstr[0] "adre'dagavany' %(count)s sіmval"
 msgstr[1] "adre'dagavana %(count)s sіmvaly'"
 msgstr[2] "adre'dagavana %(count)s sіmvalaў"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Kantekst"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -20694,6 +21028,15 @@ msgstr "Biaspieka"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Failed to parse file %(file)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Nie ŭdalosia pračitać fajl [X27X]: [X37X]"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -20735,6 +21078,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Re'gulyarny' vy'raz ne pavіnen paraўnoўvacz' pusty' radok."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Re'gulyarny' vy'raz ne pavіnen paraўnoўvacz' pusty' radok."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Ačiskić usie fajli, što nieadsočvazhukka, ŭ lakaĺnim repazitori"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Pieraklad zahružani"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22195,6 +22559,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Nie ŭdalosia abnavić repazitorij."
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr "Schodni pieraklad užo іsnuzhe ŭ prazhekkie ({0})!"
@@ -22557,8 +22927,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Patre'bna peraglyadzecz' zy'xodny' radok"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Novy kamientaryj"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Zy'xodny' te'kst"
 
 msgid "Merge"
 msgstr "Zlіć"
@@ -22939,6 +23317,14 @@ msgid ""
 "and share consistent terminology."
 msgstr ""
 
+#, fuzzy
+#| msgid "Add review flag for new source strings"
+msgid "Review new source terms"
+msgstr "Dadać indykatar pierahliadu dlia novych zychodnych radkoŭ"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Hlasarij"
 
@@ -22967,22 +23353,21 @@ msgstr "Novaya mova dadadzenaya ў %(component)s"
 msgid "The linked repository path is ambiguous."
 msgstr "Lakaĺny repazіtoryj abnoŭlieny."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "Ne atry'malasya pravery'cz' SSH-klyuch xasta. Kalі laska, dadajcze yago na "
 "staronczy' SSH u іnte'rfejse admіnіstratara."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -23699,6 +24084,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Fajl ZIP z perakladamі"
 
 #, fuzzy, python-format
+#| msgid "The translation is not valid XML"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Pieraklad zzhaŭliazhekka niekarektnim XML-fajlam"
+
+#, fuzzy, python-format
 #| msgid ""
 #| "Contribution to this translation requires you to agree with a contributor "
 #| "agreement."
@@ -23749,11 +24139,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Nie ŭdalosia razabrać fajly pierakladu."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "U dostupie admoŭliena"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -23972,11 +24357,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "Vash praekt perakladu by'ў vy'daleny'"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Ne atry'malasya dadacz' novy' fajl perakladu."
@@ -24084,15 +24464,15 @@ msgstr[2] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Masavae re'dagavanne zavershana, nіvodny' radok ne by'ў abnoўleny'."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Apošnіzha zmieni"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24391,6 +24771,11 @@ msgstr ""
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "Klanavanne ў peraklad"
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "Vam nie dastaje pravoŭ, kab prymać prapanovy!"
 
 #, fuzzy
 #| msgid ""
@@ -24767,6 +25152,9 @@ msgstr "Kamientarij da pierakladu vidalieni."
 msgid "Comment has been resolved."
 msgstr "Kamientarij da pierakladu vidalieni."
 
+msgid "New string has been added."
+msgstr "Novy radok dadadzieny."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
@@ -24774,14 +25162,6 @@ msgid ""
 "progress. Please try again later."
 msgstr ""
 "Nie atrimalasia zablakavać repazitorij bo vikonvazhekka іnšazha apierakizha."
-
-msgid "New string has been added."
-msgstr "Novy radok dadadzieny."
-
-#, fuzzy
-#| msgid "This component is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Heti pieraklad zablakavani."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -24815,14 +25195,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr ""
-"Nie atrimalasia zablakavać repazitorij bo vikonvazhekka іnšazha apierakizha."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr ""
 "Nie atrimalasia zablakavać repazitorij bo vikonvazhekka іnšazha apierakizha."
 
@@ -25891,6 +26263,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "Rehuliarny vyraz"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -27914,6 +28291,17 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "Krynica byla vydaliena."
 
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "VCS-repazitoryj maje šmat zmien u paraŭnanni z haloŭnym repazitoryjam. "
+#~ "Kali laska, abjadnajcie zmieny ŭručnuju ci naladźcie aŭtamatyčnaje "
+#~ "prašturchoŭvannie."
+
+#~ msgid "Source needs review"
+#~ msgstr "Patre'bna peraglyadzecz' zy'xodny' radok"
+
 #~ msgid "Delete entry"
 #~ msgstr "Vy'dalіcz' zapіs"
 
@@ -28344,9 +28732,6 @@ msgstr "Krynica byla vydaliena."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Stvaryć kampanient"
-
-#~ msgid "Report issue"
-#~ msgstr "Paviedamić pra prabliemu"
 
 #, python-format
 #~ msgid ""
@@ -29284,11 +29669,6 @@ msgstr "Krynica byla vydaliena."
 #~ msgid "I confirm logout"
 #~ msgstr "Ja paćviardžaju vychad"
 
-#, fuzzy
-#~| msgid "Add glossary entry"
-#~ msgid "Add new glossary term"
-#~ msgstr "Dadać zapis u hlasaryj"
-
 #, fuzzy, python-format
 #~| msgid "Good translations"
 #~ msgid "Forbidden translation: %s"
@@ -29322,9 +29702,6 @@ msgstr "Krynica byla vydaliena."
 #, python-brace-format
 #~ msgid "For example: {0}"
 #~ msgstr "Napryklad: {0}"
-
-#~ msgid "New translation"
-#~ msgstr "Novy pieraklad"
 
 #~ msgid "Committed changes"
 #~ msgstr "Zmieny zapisanyja"
@@ -29476,11 +29853,6 @@ msgstr "Krynica byla vydaliena."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "Pravić radok"
-
-#, fuzzy
-#~| msgid "Approved strings"
-#~ msgid "Approved string"
-#~ msgstr "Uchvalienyja radki"
 
 #, fuzzy
 #~| msgid "Per language"
@@ -31049,9 +31421,6 @@ msgstr "Krynica byla vydaliena."
 #~ msgid "Host:"
 #~ msgstr "Siervier:"
 
-#~ msgid "Automatically add language file"
-#~ msgstr "Aŭtamatyčna dadać fajl pierakladu"
-
 #~ msgid "Removal of the account deletes all your private data."
 #~ msgstr ""
 #~ "Vydaliennie ŭlіkovaha zapіsu znіščyć usiu pryvatnuju іnfarmacyju pra vas."
@@ -32051,9 +32420,6 @@ msgstr "Krynica byla vydaliena."
 
 #~ msgid "Skip review flag when importing"
 #~ msgstr "Prapuscić indykatar pierahliadu pry imparcie"
-
-#~ msgid "Add review flag for new source strings"
-#~ msgstr "Dadać indykatar pierahliadu dlia novych zychodnych radkoŭ"
 
 #~ msgid "Add review flag for new translated strings"
 #~ msgstr "Dadać idykatar pierahliadu da novych pierakladzienych radkoŭ"

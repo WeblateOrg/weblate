@@ -14,8 +14,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
-"PO-Revision-Date: 2026-12-12 07:25+0000\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"PO-Revision-Date: 2026-12-18 05:48+0000\n"
 "Last-Translator: Peter Vančo <peva@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Slovak <https://hosted.weblate.org/projects/weblate/"
 "application/sk/>\n"
@@ -1328,8 +1328,8 @@ msgstr[2] "Vaše heslo musí obsahovať najviac %(max_length)d znakov."
 msgid "Can not reuse previously used password."
 msgstr "Nemožno znova použiť predtým použité heslo."
 
-msgid "Your password can't match a password you have used in the past."
-msgstr "Vaše heslo sa nemôže zhodovať s heslom, ktoré ste použili v minulosti."
+msgid "Your password can't match one of your recent passwords."
+msgstr "Heslo sa nesmie zhodovať so žiadnym z nedávnych hesiel."
 
 msgid "The registration link has been invalidated."
 msgstr "Registračný odkaz bol zneplatnený."
@@ -1448,6 +1448,9 @@ msgstr "Váš profil bol aktualizovaný."
 msgid "User profile"
 msgstr "Používateľský profil"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr "Na potvrdenie odstránenia účtu sa vyžaduje e-mailová adresa účtu."
+
 msgid "Your account has been removed."
 msgstr "Váš účet bol odstránený."
 
@@ -1528,6 +1531,9 @@ msgstr "Nastaviť heslo"
 
 msgid "Password reset has been already completed."
 msgstr "Obnovenie hesla už bolo dokončené."
+
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Príliš veľa pokusov o obnovenie hesla. Skúste to znova neskôr."
 
 msgid "Request the export again after verification."
 msgstr "Po overení požiadajte o export znova."
@@ -2373,6 +2379,42 @@ msgstr "Potvrdzujem, že vyššie uvedené akcie vyzerajú správne"
 msgid "Please review and confirm the missing language changes."
 msgstr "Prosím, skontrolujte a potvrďte chýbajúce zmeny jazyka."
 
+msgid "Discovery method"
+msgstr "Metóda objavovania"
+
+msgid "Regular expression"
+msgstr "Regulárny výraz"
+
+msgid "File format"
+msgstr "Formát súboru"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+"Objavovať komponenty pomocou regulárneho výrazu alebo automaticky zistiť "
+"súbory vybraného formátu."
+
+msgid "Included paths"
+msgstr "Zahrnuté cesty"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+"Voliteľný regulárny výraz zodpovedajúci celej základnej ceste relatívnej k "
+"repozitáru alebo maske súboru v režime formátu súboru."
+
+msgid "Excluded paths"
+msgstr "Vylúčené cesty"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+"Zadajte jeden regulárny výraz na riadok. Každý zodpovedá celej ceste "
+"relatívnej k repozitáru. Vylúčenie cesty zachová existujúce komponenty."
+
 msgid "Regular expression to match translation files against"
 msgstr "Regulárny výraz na porovnanie súborov prekladov"
 
@@ -2387,15 +2429,17 @@ msgstr ""
 "Keď je nastavená maska súboru, vynechajte jazyk a namiesto toho spárujte "
 "jednojazyčný základný alebo nový základný súbor."
 
-msgid "File format"
-msgstr "Formát súboru"
-
 msgid "Customize the component name"
 msgstr "Prispôsobiť názov komponentu"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Použite syntax šablóny Django. Táto šablóna musí obsahovať {{ component }}."
+"V režime regulárneho výrazu zahrňte {{ component }}. V režime formátu súboru "
+"použite {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} alebo {"
+"{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Definovať názov jednojazyčného základného súboru"
@@ -2478,6 +2522,9 @@ msgstr "Všeobecná predvoľba: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "formát nie je predvoľba"
 
+msgid "Automatically detect file masks and base files."
+msgstr "Automaticky zistiť masky súborov a základné súbory."
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "jednojazyčný základ: %(base)s"
@@ -2534,6 +2581,36 @@ msgid ""
 msgstr ""
 "Zodpovedá vnoreným rozloženiam Java properties a tiež vyplňuje šablónu názvu "
 "komponentu."
+
+#, python-format
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s zistený zdrojový súbor"
+msgstr[1] "%(count)s zistené zdrojové súbory"
+msgstr[2] "%(count)s zistených zdrojových súborov"
+
+msgid "Also matches new source files with this layout."
+msgstr "Zodpovedá aj novým zdrojovým súborom s týmto rozložením."
+
+msgid "Matches the source files found during detection."
+msgstr "Zodpovedá zdrojovým súborom nájdeným počas detekcie."
+
+#, python-format
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "%d zistený komponent"
+msgstr[1] "%d zistené komponenty"
+msgstr[2] "%d zistených komponentov"
+
+msgid "Automatically discover new components of this file format."
+msgstr "Automaticky objavovať nové komponenty tohto formátu súboru."
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] "%d vylúčená cesta"
+msgstr[1] "%d vylúčené cesty"
+msgstr[2] "%d vylúčených ciest"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3349,9 +3426,6 @@ msgstr "Nepodarilo sa získať zámok na vykonanie operácie."
 msgid "Specified unit id is not a translation source unit."
 msgstr "Zadané ID jednotky nie je zdrojová jednotka prekladu."
 
-msgid "Regular expression is too complex."
-msgstr "Regulárny výraz je príliš zložitý."
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "Nepodarilo sa získať zámok repozitára pre %s na vykonanie operácie."
@@ -3913,6 +3987,12 @@ msgstr "%(details)s; a %(count)d ďalšie"
 msgid "User invitation e-mail was sent."
 msgstr "E-mail s pozvánkou používateľa bol odoslaný."
 
+msgid "Local password setup requires superuser status."
+msgstr "Nastavenie lokálneho hesla vyžaduje stav superpoužívateľa."
+
+msgid "Local password setup is only available for new accounts."
+msgstr "Nastavenie lokálneho hesla je dostupné len pre nové účty."
+
 msgid "E-mail addresses"
 msgstr "E-mailové adresy"
 
@@ -4150,6 +4230,16 @@ msgstr "Navrhnúť používateľské meno pre používateľa. Môže byť neskô
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Navrhnúť celé meno pre používateľa. Môže byť neskôr zmenené."
 
+msgid "Allow local password setup"
+msgstr "Povoliť nastavenie lokálneho hesla"
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+"Umožniť novému superpoužívateľovi nastaviť heslo pre prihlasovaciu stránku "
+"administrácie pomocou odkazu pozvánky."
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "Nemáte oprávnenie na úpravu položiek slovníka."
 
@@ -4282,6 +4372,9 @@ msgstr ""
 "Nemožno odstrániť preklad terminológie. Namiesto toho odstráňte zdrojový "
 "reťazec."
 
+msgid "Propose this source term for review before adding it."
+msgstr "Navrhnúť tento zdrojový termín na kontrolu pred pridaním."
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Pridávanie nových prekladov je vypnuté v konfigurácii komponentu."
 
@@ -4355,6 +4448,9 @@ msgstr "Táto pozvánka už bola prijatá alebo odstránená."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "Pred prijatím tejto pozvánky odstráňte blokovanie projektu."
+
+msgid "Create account"
+msgstr "Vytvoriť účet"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -5814,14 +5910,18 @@ msgstr "Bezpečný MDX"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Výrazy JSX v preklade sa nezhodujú so zdrojom."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+"Príznaky prekladu môžu obsahovať najviac %d neuzavretých čiarok a dvojbodiek "
+"spolu."
+
 msgid "Placeholders"
 msgstr "Zástupné symboly"
 
 msgid "Translation is missing some placeholders."
 msgstr "V preklade chýbajú niektoré zástupné symboly."
-
-msgid "Regular expression"
-msgstr "Regulárny výraz"
 
 msgid "Translation does not match regular expression."
 msgstr "Preklad sa nezhoduje s regulárnym výrazom."
@@ -5910,6 +6010,12 @@ msgstr "Dlhodobo nepreložený"
 
 msgid "The string has not been translated for a long time."
 msgstr "Reťazec nebol preložený dlhý čas."
+
+msgid "Reported source issue"
+msgstr "Nahlásený problém zdroja"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr "Skontrolujte nevyriešený problém zdroja v komentároch."
 
 msgid "Failing checks"
 msgstr "Zlyhávajúce kontroly"
@@ -6462,12 +6568,61 @@ msgstr "Neplatný zoznam celých čísel!"
 msgid "Glossary"
 msgstr "Slovník"
 
+msgid "Source term"
+msgstr "Zdrojový termín"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Kontext"
+
+msgid "Explanation"
+msgstr "Vysvetlenie"
+
+msgid "Suggested translation"
+msgstr "Navrhovaný preklad"
+
+msgid "Select an existing term in this glossary."
+msgstr "Vyberte existujúci termín v tomto slovníku."
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+"Tento termín už existuje. Použite existujúcu položku alebo uveďte iný "
+"kontext a vysvetlenie pre ďalší význam."
+
+msgid "A translation key is required."
+msgstr "Je vyžadovaný kľúč prekladu."
+
+msgid "Permission denied."
+msgstr "Prístup zamietnutý."
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Nepodarilo sa pridať výraz do slovníka, pretože práve prebieha iná operácia "
 "na pozadí. Skúste to prosím znova neskôr."
+
+msgid "The component is busy. Please try again."
+msgstr "Komponent je zaneprázdnený. Prosím, skúste to znova."
+
+msgid "This term is already awaiting review."
+msgstr "Tento termín už čaká na kontrolu."
+
+msgid "Glossary term submitted for review."
+msgstr "Termín slovníka odoslaný na kontrolu."
+
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Preklad už nemožno navrhnúť. Môžete schváliť samotný zdrojový termín."
+
+msgid "Glossary term proposal rejected."
+msgstr "Návrh termínu slovníka zamietnutý."
+
+msgid "Glossary term approved."
+msgstr "Termín slovníka schválený."
 
 msgid "Maximum build age (days)"
 msgstr "Maximálny vek zostavy (dni)"
@@ -8180,6 +8335,13 @@ msgstr "Pridať e-mailovú adresu"
 msgid "Confirm"
 msgstr "Potvrdiť"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+"Môžete začať ďalší Libre projekt v novom pracovnom priestore bez žiadosti o "
+"predĺženie skúšobnej lehoty."
+
 msgid "Contact server administrators"
 msgstr "Kontaktovať správcov servera"
 
@@ -9668,6 +9830,9 @@ msgstr "Všeobecné"
 msgid "Matched files"
 msgstr "Zodpovedajúce súbory"
 
+msgid "Excluded paths and matching expressions"
+msgstr "Vylúčené cesty a zodpovedajúce výrazy"
+
 msgid "The following errors were found"
 msgstr "Boli nájdené nasledujúce chyby"
 
@@ -9682,6 +9847,9 @@ msgstr "Nasledujúce komponenty by boli vymazané"
 
 msgid "The following components would be created"
 msgstr "Nasledujúce komponenty by boli vytvorené"
+
+msgid "Exclude path"
+msgstr "Vylúčiť cestu"
 
 msgid "The following components matched existing ones"
 msgstr "Nasledujúce komponenty zodpovedajú existujúcim"
@@ -10172,9 +10340,6 @@ msgstr "Pridať nový prekladový komponent"
 
 msgid "Start new translation"
 msgstr "Začať nový preklad"
-
-msgid "Try Weblate for free"
-msgstr "Vyskúšajte Weblate zadarmo"
 
 msgid "Billing overview"
 msgstr "Prehľad fakturácie"
@@ -11115,6 +11280,48 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Staňte sa podporovateľom Weblate"
 
+msgid "Review glossary proposals"
+msgstr "Skontrolovať návrhy slovníka"
+
+msgid "Approve"
+msgstr "Schváliť"
+
+msgid "Approve source term only"
+msgstr "Schváliť len zdrojový termín"
+
+msgid "Reject"
+msgstr "Zamietnuť"
+
+msgid "There are no glossary terms awaiting review."
+msgstr "Žiadne termíny slovníka nečakajú na kontrolu."
+
+msgid "Propose a glossary term"
+msgstr "Navrhnúť termín slovníka"
+
+msgid "Add a glossary term"
+msgstr "Pridať termín slovníka"
+
+msgid "Submit proposal"
+msgstr "Odoslať návrh"
+
+msgid "Existing glossary terms"
+msgstr "Existujúce termíny slovníka"
+
+msgid "Open translation"
+msgstr "Otvoriť preklad"
+
+msgid "Add translation for this term"
+msgstr "Pridať preklad pre tento termín"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+"Na pridanie ďalšieho významu zadajte iný kontext a vysvetlite význam termínu."
+
+msgid "Add another meaning"
+msgstr "Pridať ďalší význam"
+
 msgid "Some repository operations require additional permissions"
 msgstr "Niektoré operácie repozitára vyžadujú ďalšie oprávnenia"
 
@@ -11507,6 +11714,9 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Nástroje"
+
+msgid "Resolved source issue"
+msgstr "Vyriešený problém zdroja"
 
 msgid "Resolved comment"
 msgstr "Vyriešený komentár"
@@ -13244,8 +13454,8 @@ msgid "Translation memory status"
 msgstr "Stav prekladovej pamäte"
 
 #, python-format
-msgid "Number of entries for %(workspace)s"
-msgstr "Počet položiek pre %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
+msgstr "Počet položiek pre %(workspace_name)s"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -13659,12 +13869,6 @@ msgstr "Dokumentácia vyhľadávania snímok obrazovky"
 msgid "Sort By"
 msgstr "Zoradiť podľa"
 
-msgid "Ascending"
-msgstr "Vzostupne"
-
-msgid "Descending"
-msgstr "Zostupne"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -13812,6 +14016,12 @@ msgstr ""
 "Automatický preklad využíva aktívne prekladové služby na získanie najlepších "
 "možných prekladov a aplikuje ich v tomto projekte."
 
+msgid "Your subscription may be past due or over its limits."
+msgstr "Predplatné môže byť po splatnosti alebo prekračuje limity."
+
+msgid "You can start another Libre project in a new workspace."
+msgstr "Môžete začať ďalší Libre projekt v novom pracovnom priestore."
+
 msgid "This might be caused by missing subscription."
 msgstr "Toto môže byť spôsobené chýbajúcim predplatným."
 
@@ -13951,6 +14161,10 @@ msgstr "Cieľový reťazec"
 
 msgid "Loading results…"
 msgstr "Načítavajú sa výsledky…"
+
+#, python-format
+msgid "Translate “%(source)s”"
+msgstr "Preložiť „%(source)s“"
 
 msgid "Configure two-factor authentication"
 msgstr "Konfigurovať dvojfaktorové overenie"
@@ -14634,6 +14848,10 @@ msgstr "Zatiaľ neboli vygenerované žiadne správy."
 msgid "Report history pagination"
 msgstr "Stránkovanie histórie správ"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr "Operáciu „%(label)s“ nemožno prerušiť ani vrátiť späť."
+
 msgid "Reviews are enabled for this language."
 msgstr "Kontroly sú pre tento jazyk povolené."
 
@@ -14712,6 +14930,15 @@ msgstr "Stránka zapojenia"
 
 msgid "Status widgets"
 msgstr "Stavové widgety"
+
+msgid "Sort descending"
+msgstr "Zoradiť zostupne"
+
+msgid "Ascending"
+msgstr "Vzostupne"
+
+msgid "Descending"
+msgstr "Zostupne"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -14971,9 +15198,6 @@ msgstr "Pokračovať v overení e-mailu"
 
 msgid "Accept invitation"
 msgstr "Prijať pozvánku"
-
-msgid "Create account"
-msgstr "Vytvoriť účet"
 
 #, python-format
 msgid "Configure %(addon)s"
@@ -15648,6 +15872,13 @@ msgstr "Weblate nemohol odoslať zmeny do hlavného repozitára."
 msgid "Push the repository"
 msgstr "Odoslať repozitár"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Repozitár má zápisy čakajúce na odoslanie najmenej tri dni."
+
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Repozitár VCS má oproti hlavnému repozitáru veľa zmien."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -15667,13 +15898,6 @@ msgstr[2] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
 msgstr "Zlúčte zmeny manuálne alebo nastavte odosielanie na automatizáciu."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
-msgstr ""
-"Repozitár VCS obsahuje množstvo zmien oproti hlavnej vetve. Prosím, zlúčte "
-"ich manuálne alebo nakonfigurujte automatické zlúčenie pri odoslaní."
 
 msgid "Weblate could not recover an interrupted repository operation."
 msgstr "Weblate nemohol obnoviť prerušenú operáciu repozitára."
@@ -16246,6 +16470,34 @@ msgstr ""
 msgid "Edit source"
 msgstr "Upraviť zdroj"
 
+msgid "The SSH host key for the repository has changed."
+msgstr "Kľúč hostiteľa SSH pre repozitár sa zmenil."
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr "Overte nový odtlačok, odstráňte uložený kľúč hostiteľa a pridajte nový."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+"Požiadajte správcov servera o overenie nového odtlačku a aktualizáciu "
+"uloženého kľúča hostiteľa."
+
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate nemohol overiť kľúč hostiteľa SSH pre repozitár."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr "Overte odtlačok a pridajte kľúč hostiteľa."
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+"Požiadajte správcov servera o overenie odtlačku a pridanie kľúča hostiteľa."
+
+msgid "Manage SSH keys"
+msgstr "Spravovať SSH kľúče"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Zistite viac o odosielaní zmien z Weblate."
 
@@ -16280,9 +16532,6 @@ msgstr "Zmena zdroja"
 
 msgid "Intermediate language"
 msgstr "Medziľahlý jazyk"
-
-msgid "Explanation"
-msgstr "Vysvetlenie"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -16500,8 +16749,14 @@ msgstr "Posledný prekladateľ"
 msgid "Last approver"
 msgstr "Posledný schvaľovateľ"
 
+msgid "Edit explanation"
+msgstr "Upraviť vysvetlenie"
+
 msgid "No explanation currently provided."
 msgstr "V súčasnosti nie je poskytnuté žiadne vysvetlenie."
+
+msgid "Edit labels"
+msgstr "Upraviť štítky"
 
 msgid "No labels currently set."
 msgstr "V súčasnosti nie sú nastavené žiadne štítky."
@@ -16870,8 +17125,8 @@ msgid "Connect GitHub account"
 msgstr "Pripojiť účet GitHub"
 
 #, python-format
-msgid "Connect a GitHub account to %(workspace)s"
-msgstr "Pripojiť účet GitHub k %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
+msgstr "Pripojiť účet GitHub k %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -17239,6 +17494,17 @@ msgstr "Táto pozvánka patrí inému používateľovi."
 msgid "Invitation to %(project_name)s"
 msgstr "Pozvánka do %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+"Táto pozvánka udeľuje prístup superpoužívateľa. Prijmite ju na nastavenie "
+"hesla pre prihlasovaciu stránku administrácie."
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr "Vytvoriť účet superpoužívateľa pre %(invited_email)s."
+
 msgid "Widgets"
 msgstr "Widgety"
 
@@ -17316,11 +17582,11 @@ msgstr "Rozumiem dôsledkom, vymazať tento pracovný priestor"
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Túto akciu nemožno vrátiť späť. Tým sa trvalo vymaže pracovný priestor "
-"%(object)s a všetky súvisiace údaje pracovného priestoru."
+"Túto akciu nemožno vrátiť späť. Trvalo sa tým odstráni pracovný priestor %"
+"(workspace_label)s a všetky súvisiace údaje pracovného priestoru."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -17965,6 +18231,12 @@ msgstr "Aktualizovať repozitár VCS"
 msgid "Update quality checks"
 msgstr "Aktualizovať kontroly kvality"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Zdá sa, že na repozitári prebieha operácia. Prosím, skúste to znova neskôr."
+
 msgid "Administrators"
 msgstr "Správcovia"
 
@@ -18470,6 +18742,12 @@ msgstr ""
 "Žiadne kompatibilné pravidlo množného čísla pre jazyk %(language)s a zdroj "
 "množného čísla %(source)s."
 
+msgid "A glossary proposal references an invalid target language."
+msgstr "Návrh slovníka odkazuje na neplatný cieľový jazyk."
+
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Záloha obsahuje duplicitné návrhy termínov slovníka."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -18603,10 +18881,6 @@ msgstr[0] "%(count)d znak upravený"
 msgstr[1] "%(count)d znaky upravené"
 msgstr[2] "%(count)d znakov upravených"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Kontext"
-
 msgid "Backup file"
 msgstr "Súbor zálohy"
 
@@ -18673,6 +18947,14 @@ msgstr "Závažnosť"
 msgid "Actionable by me"
 msgstr "Riešiteľné mnou"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr "Zadajte najviac %d vylučovacích výrazov."
+
+#, python-format
+msgid "Line %(line)d: %(error)s"
+msgstr "Riadok %(line)d: %(error)s"
+
 msgid "Discovery configuration"
 msgstr "Konfigurácia objavovania"
 
@@ -18713,6 +18995,23 @@ msgid ""
 msgstr ""
 "Maska súboru použitá na objavovanie je príliš zložitá a jej vyhodnotenie "
 "trvalo príliš dlho."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+"Objavovanie komponentov sa zastavilo po príliš veľa porovnaniach filtra "
+"ciest."
+
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Vyhodnotenie filtra ciest objavovania trvalo príliš dlho."
+
+msgid "Could not detect translation files in the repository."
+msgstr "V repozitári sa nepodarilo zistiť prekladové súbory."
+
+msgid "Translation discovery reached a resource limit."
+msgstr "Objavovanie prekladov dosiahlo limit zdrojov."
+
+msgid "Multiple detected components use the same file mask."
+msgstr "Viaceré zistené komponenty používajú rovnakú masku súboru."
 
 #, python-format
 msgid ""
@@ -20073,6 +20372,9 @@ msgstr ""
 "súkromné a vlastné projekty. Verejné a chránené projekty sú vždy verejne "
 "zdieľané bez ohľadu na toto nastavenie."
 
+msgid "Finish repository recovery before moving the repository."
+msgstr "Pred presunutím repozitára dokončite jeho obnovu."
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr ""
@@ -20381,8 +20683,11 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Vytvorené Weblate bez zaznamenaného iniciačného požiadavku."
 
-msgid "Source needs review"
-msgstr "Zdroj potrebuje kontrolu"
+msgid "General comment"
+msgstr "Všeobecný komentár"
+
+msgid "Source issue"
+msgstr "Problém zdroja"
 
 msgid "Merge"
 msgstr "Zlúčiť"
@@ -20750,6 +21055,14 @@ msgstr ""
 "Slovníky sa líšia od bežných prekladov, ale pomáhajú sledovať a zdieľať "
 "konzistentnú terminológiu."
 
+msgid "Review new source terms"
+msgstr "Kontrolovať nové zdrojové termíny"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+"Vyžadovať kontrolu nových zdrojových termínov navrhnutých prispievateľmi "
+"slovníka."
+
 msgid "Glossary color"
 msgstr "Farba slovníka"
 
@@ -20773,20 +21086,18 @@ msgid "The linked repository path is ambiguous."
 msgstr "Cesta prepojeného repozitára je nejednoznačná."
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
-"Nepodarilo sa overiť SSH kľúč hostiteľa. Prosím, pridajte ho na stránke SSH "
-"v rozhraní administrátora."
+"Kľúč hostiteľa SSH pre repozitár sa zmenil. Správca servera musí pred "
+"nahradením uloženého kľúča hostiteľa overiť nový odtlačok."
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
-"SSH kľúč hostiteľa pre repozitár sa zmenil. Overte nový odtlačok, odstráňte "
-"uložený kľúč hostiteľa a pridajte nový na stránke SSH v rozhraní "
-"administrátora."
+"Kľúč hostiteľa SSH sa nepodarilo overiť. Správca servera ho musí overiť a "
+"pridať."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21488,6 +21799,10 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Nahraný súbor obsahuje príliš dlhý reťazec: %s"
 
 #, python-format
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Nahraný súbor obsahuje neplatný kľúč %(key)s: %(error)s"
+
+#, python-format
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
 msgstr[0] "%d reťazec sa nepodarilo šíriť do všetkých komponentov."
@@ -21526,9 +21841,6 @@ msgstr "Nahrávanie návrhov je obmedzené na %d reťazcov."
 #, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Nepodarilo sa pridať preklad do %(language)s: %(reason)s"
-
-msgid "Permission denied."
-msgstr "Prístup zamietnutý."
 
 msgid "You do not have permission to edit string flags."
 msgstr "Nemáte oprávnenie na úpravu príznakov reťazca."
@@ -21687,9 +21999,6 @@ msgstr "Formát súboru nepodporuje túto úpravu."
 msgid "Keep the existing number of nonempty source forms."
 msgstr "Zachovať existujúci počet neprázdnych zdrojových formulárov."
 
-msgid "A translation key is required."
-msgstr "Je vyžadovaný kľúč prekladu."
-
 msgid "Could not find the string in the translation file."
 msgstr "Nepodarilo sa nájsť reťazec v prekladovom súbore."
 
@@ -21789,12 +22098,12 @@ msgstr[2] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Parametre hromadnej úpravy už nie sú platné."
 
+msgid "The target or permissions changed."
+msgstr "Cieľ alebo oprávnenia sa zmenili."
+
 #, python-format
 msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
 msgstr "Hromadná úprava zlyhala po spracovaní %(count)d reťazcov: %(error)s"
-
-msgid "The target or permissions changed."
-msgstr "Cieľ alebo oprávnenia sa zmenili."
 
 #, python-format
 msgid ""
@@ -22043,6 +22352,9 @@ msgstr "Pripojte sa k prekladu alebo začnite prekladať svoj vlastný projekt."
 
 msgid "Join the translation."
 msgstr "Pripojiť sa k prekladu."
+
+msgid "You do not have permission to introduce source terms."
+msgstr "Nemáte oprávnenie pridávať zdrojové termíny."
 
 msgid "Source upload is only supported on the source language."
 msgstr "Nahrávanie zdroja je podporované iba na zdrojovom jazyku."
@@ -22383,18 +22695,15 @@ msgstr "Komentár bol vymazaný."
 msgid "Comment has been resolved."
 msgstr "Komentár bol vyriešený."
 
+msgid "New string has been added."
+msgstr "Nový reťazec bol pridaný."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Nepodarilo sa pridať reťazec, pretože prebieha iná operácia na pozadí. "
 "Skúste to prosím znova neskôr."
-
-msgid "New string has been added."
-msgstr "Nový reťazec bol pridaný."
-
-msgid "The component is busy. Please try again."
-msgstr "Komponent je zaneprázdnený. Prosím, skúste to znova."
 
 msgid "Source string updated."
 msgstr "Zdrojový reťazec aktualizovaný."
@@ -22420,12 +22729,6 @@ msgstr "Na spustenie tejto akcie použite tlačidlo na stránke stavu repozitár
 
 msgid "Another repository operation is already in progress."
 msgstr "Iná operácia repozitára už prebieha."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Zdá sa, že na repozitári prebieha operácia. Prosím, skúste to znova neskôr."
 
 msgid "This repository operation is already queued."
 msgstr "Táto operácia repozitára je už vo fronte."
@@ -23359,6 +23662,9 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 "Nepodarilo sa stiahnuť zdroj z poskytnutej URL (HTTP stavový kód: %(code)s)."
+
+msgid "Regular expression is too complex."
+msgstr "Regulárny výraz je príliš zložitý."
 
 msgid "Search query is too complex."
 msgstr "Hľadaný dotaz je príliš zložitý."
@@ -25119,6 +25425,26 @@ msgstr "Pracovný priestor nemožno odstrániť, pretože sa stále používa."
 msgid "The workspace has been removed."
 msgstr "Pracovný priestor bol odstránený."
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Použite syntax šablóny Django. Táto šablóna musí obsahovať "
+#~ "{{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Vyskúšajte Weblate zadarmo"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "Repozitár VCS obsahuje množstvo zmien oproti hlavnej vetve. Prosím, "
+#~ "zlúčte ich manuálne alebo nakonfigurujte automatické zlúčenie pri "
+#~ "odoslaní."
+
+#~ msgid "Source needs review"
+#~ msgstr "Zdroj potrebuje kontrolu"
+
 #~ msgid "Delete entry"
 #~ msgstr "Odstrániť položku"
 
@@ -25893,9 +26219,6 @@ msgstr "Pracovný priestor bol odstránený."
 
 #~ msgid "Configure component"
 #~ msgstr "Konfigurovať komponent"
-
-#~ msgid "Report issue"
-#~ msgstr "Nahlásiť chybu"
 
 #, python-format
 #~ msgid ""
@@ -26845,9 +27168,6 @@ msgstr "Pracovný priestor bol odstránený."
 #~ msgid "I confirm logout"
 #~ msgstr "Potvrdzujem odhlásenie"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Pridať nový výraz do slovníka"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Zakázaný preklad: %s"
@@ -26884,9 +27204,6 @@ msgstr "Pracovný priestor bol odstránený."
 
 #~ msgid "Please request support through other means."
 #~ msgstr "Prosím požiadajte o podporu inými prostriedkami."
-
-#~ msgid "New translation"
-#~ msgstr "Nový preklad"
 
 #~ msgid "Committed changes"
 #~ msgstr "Zapísané zmeny"
@@ -27012,9 +27329,6 @@ msgstr "Pracovný priestor bol odstránený."
 
 #~ msgid "Edited string"
 #~ msgstr "Upraviť reťazec"
-
-#~ msgid "Approved string"
-#~ msgstr "Schválený reťazec"
 
 #~ msgid "New language"
 #~ msgstr "Nový jazyk"
@@ -28470,9 +28784,6 @@ msgstr "Pracovný priestor bol odstránený."
 #~ msgid "Dictionaries"
 #~ msgstr "Slovníky"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Skontrolovať zdrojové reťazce v %s"
-
 #, fuzzy
 #~| msgid "Message has comments"
 #~ msgid "Message needs edit"
@@ -28626,9 +28937,6 @@ msgstr "Pracovný priestor bol odstránený."
 
 #~ msgid "Host:"
 #~ msgstr "Server:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Automaticky pridať súbor s prekladom"
 
 #, fuzzy
 #~| msgid "Your languages"

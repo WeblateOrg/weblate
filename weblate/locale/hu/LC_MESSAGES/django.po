@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-09 14:44+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -1395,7 +1395,9 @@ msgstr[1] "A jelszónak legfeljebb %(max_length)d karaktert kell tartalmaznia."
 msgid "Can not reuse previously used password."
 msgstr "Nem lehet újrahasználni a korábban használt jelszót."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "A jelszava nem egyezhet meg egy olyan jelszóval, amelyet régebben használt."
 
@@ -1535,6 +1537,9 @@ msgstr "A profilja frissítve lett."
 msgid "User profile"
 msgstr "Felhasználói profil"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "A fiókja el lett távolítva."
 
@@ -1625,6 +1630,11 @@ msgstr "Jelszó beállítása"
 
 msgid "Password reset has been already completed."
 msgstr "A jelszó visszaállítása már befejeződött."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Túl sok keresési lekérdezés, próbálja meg később újra."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2573,6 +2583,42 @@ msgstr "Megerősítem, hogy a fenti egyezések helyesek"
 msgid "Please review and confirm the missing language changes."
 msgstr "Nézze át és erősítse meg az illesztett összetevőket."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Weblate-felfedezés"
+
+msgid "Regular expression"
+msgstr "Reguláris kifejezés"
+
+msgid "File format"
+msgstr "Fájlformátum"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Felhasználóadatok letöltése"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Excluded paths"
+msgstr "Szerző (felhasználónév) kizárása"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Reguláris kifejezés, amellyel a fordítási fájlokat egyezteti"
 
@@ -2583,16 +2629,14 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Fájlformátum"
-
 msgid "Customize the component name"
 msgstr "Az összetevő nevének testreszabása"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Használjon Django sablonszintaxist. A sablonnak tartalmaznia kell a "
-"következőt: {{ component }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Az egynyelvű alapfájlnév meghatározása"
@@ -2684,6 +2728,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Tároló visszaállítva"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "Nyelvi fájl automatikus hozzáadása"
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -2741,6 +2790,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s visszaszerzési kód érhető el."
+msgstr[1] "%(count)s visszaszerzési kód érhető el."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Korlátozott összetevő"
+msgstr[1] "Korlátozott összetevő"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Automattic-összetevők formázása"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3685,11 +3766,6 @@ msgstr "Nem sikerült beszerezni a zárolást a művelet végrehajtásához."
 msgid "Specified unit id is not a translation source unit."
 msgstr "A megadott egységazonosító nem fordítási forrásegység."
 
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "Reguláris kifejezés"
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr ""
@@ -4296,6 +4372,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "A felhasználó-meghívási e-mail el lett küldve."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP addresses"
 msgid "E-mail addresses"
@@ -4530,6 +4612,14 @@ msgstr "Felhasználónév ajánlása a felhasználónak. Később megváltoztath
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Teljes név ajánlása a felhasználónak. Később megváltoztatható."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "You do not have permission to accept suggestions."
 msgid "You do not have permission to edit glossary entries."
@@ -4676,6 +4766,9 @@ msgstr ""
 "Nem lehet eltávolítani a terminológia fordítását. Távolítsa el a "
 "forrásszöveget helyette."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
 "Az új fordítások hozzáadása ki van kapcsolva az összetevő beállításaiban."
@@ -4758,6 +4851,11 @@ msgstr "A felhasználó meghívása el lett távolítva."
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Fejezze be a regisztrációt a meghívás elfogadásához."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Fiók létrehozása ennek használatával:"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6452,14 +6550,16 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "A fordításban szereplő XML-címkék nem egyeznek meg a forrással."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Helyettesítők"
 
 msgid "Translation is missing some placeholders."
 msgstr "A fordításból hiányoznak egyes helyettesítők."
-
-msgid "Regular expression"
-msgstr "Reguláris kifejezés"
 
 msgid "Translation does not match regular expression."
 msgstr "A fordítás nem egyezik a reguláris kifejezéssel."
@@ -6555,6 +6655,14 @@ msgstr "Régóta lefordítatlan"
 
 msgid "The string has not been translated for a long time."
 msgstr "A szöveg hosszú ideje nincs lefordítva."
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Hiba jelentése"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Sikertelen ellenőrzések"
@@ -7143,11 +7251,76 @@ msgid "Glossary"
 msgstr "Szójegyzék"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Forrásszövegek"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Környezet"
+
+msgid "Explanation"
+msgstr "Magyarázat"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Javasolt fordítások"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Címkézett forrásszövegek"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "A fordítási projektje eltávolításra került"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Hozzáférés megtagadva"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Nem sikerült zárolni a tárolót, egy másik művelet folyamatban van."
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Ez az összetevő jelenleg zárolva van."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Ez a szolgáltatás webhelyszinten van telepítve."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "A fordítás a végéhez ért."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Szójegyzék-kifejezés"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9030,6 +9203,11 @@ msgstr "Új e-mail-cím ellenőrzése"
 msgid "Confirm"
 msgstr "Megerősítés"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Kapcsolatfelvétel a kiszolgáló adminisztrátoraival"
 
@@ -10620,6 +10798,9 @@ msgstr "Előállítás"
 msgid "Matched files"
 msgstr "Egyező fájlok"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following errors were found:"
 msgid "The following errors were found"
@@ -10636,6 +10817,11 @@ msgstr "A következő összetevők lesznek törölve"
 
 msgid "The following components would be created"
 msgstr "A következő összetevők lesznek létrehozva"
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Exclude path"
+msgstr "Szerző (felhasználónév) kizárása"
 
 msgid "The following components matched existing ones"
 msgstr "A következő összetevők illeszkedtek a meglévőkre"
@@ -11078,9 +11264,6 @@ msgstr "Új fordítási összetevő hozzáadása"
 
 msgid "Start new translation"
 msgstr "Új fordítás indítása"
-
-msgid "Try Weblate for free"
-msgstr "Próbálja ki a Weblate-et ingyen"
 
 msgid "Billing overview"
 msgstr "Számlázás áttekintése"
@@ -12076,6 +12259,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Legyen a Weblate támogatója"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Jóváhagyva"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Jóváhagyott szöveg"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Projekt"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Tiltott szójegyzék-kifejezés"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Új szójegyzék-kifejezés hozzáadása"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Szójegyzék-kifejezés szerkesztése"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Új fordítás"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Új fordítási szöveg hozzáadása"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Új szöveg hozzáadása"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -12529,6 +12771,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Eszközök"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Címkézett forrásszövegek"
 
 msgid "Resolved comment"
 msgstr "Megoldott megjegyzés"
@@ -14454,7 +14701,7 @@ msgstr "Fordítási memória állapota"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "%(project)s bejegyzések száma"
 
 #, python-format
@@ -14905,12 +15152,6 @@ msgstr "Importálási sebesség dokumentációja"
 msgid "Sort By"
 msgstr "Rendezési sorrend"
 
-msgid "Ascending"
-msgstr "Növekvő"
-
-msgid "Descending"
-msgstr "Csökkenő"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -15096,6 +15337,16 @@ msgstr ""
 "fordítómotorokat használ a lehető legjobb fordítások beszerzéséhez, és "
 "alkalmazza azokat ebben a projektben."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "A számlázási csomagja elérte a korlátjait."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Közreműködik a projektek között megosztott fordítások tárolójában."
+
 msgid "This might be caused by missing subscription."
 msgstr "Ezt hiányzó előfizetés okozhatja."
 
@@ -15258,6 +15509,11 @@ msgstr "Célszöveg"
 
 msgid "Loading results…"
 msgstr "Eredmények betöltése…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Fordítási licenc"
 
 msgid "Configure two-factor authentication"
 msgstr "Kétlépcsős hitelesítés beállítása"
@@ -16008,6 +16264,10 @@ msgstr "Még nincsenek visszaszerzési kódok előállítva."
 msgid "Report history pagination"
 msgstr "Tároló előkészítése"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -16102,6 +16362,17 @@ msgstr "Részvételi oldal"
 
 msgid "Status widgets"
 msgstr "Állapot felületi elemek"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Csökkenő"
+
+msgid "Ascending"
+msgstr "Növekvő"
+
+msgid "Descending"
+msgstr "Csökkenő"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -16385,11 +16656,6 @@ msgstr "Emberi ellenőrzés"
 
 msgid "Accept invitation"
 msgstr "Meghívás elfogadása"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Fiók létrehozása ennek használatával:"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -16997,6 +17263,17 @@ msgstr "A Weblate nem tudta felküldeni a változtatásokat a távoli tárolóba
 msgid "Push the repository"
 msgstr "A tároló felküldése"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "A projekt legalább három hónapja aktívan fejlesztett."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Tároló változtatásai"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17012,14 +17289,6 @@ msgstr[1] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"A VCS (verziókezelő) tároló számos módosítást tartalmaz az eredeti forráshoz "
-"képest. Egyesítse a változtatásokat manuálisan vagy állítsa be a feltöltést "
-"az automatizáláshoz."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "A VCS (verziókezelő) tároló számos módosítást tartalmaz az eredeti forráshoz "
 "képest. Egyesítse a változtatásokat manuálisan vagy állítsa be a feltöltést "
@@ -17606,6 +17875,38 @@ msgid "Edit source"
 msgstr "Forrás szerkesztése"
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "A licenc meg lett változtatva"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "A Weblate nem tudta felküldeni a változtatásokat a távoli tárolóba."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH-kulcsok"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
@@ -17641,9 +17942,6 @@ msgstr "Forrás változtatása"
 
 msgid "Intermediate language"
 msgstr "Köztes nyelv"
-
-msgid "Explanation"
-msgstr "Magyarázat"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17887,8 +18185,18 @@ msgstr "Célfordítás"
 msgid "Last approver"
 msgstr "Fordítás jóváhagyva"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Magyarázat"
+
 msgid "No explanation currently provided."
 msgstr "Jelenleg nincs magyarázat megadva."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Címke szerkesztése"
 
 msgid "No labels currently set."
 msgstr "Jelenleg nincsenek címkék beállítva."
@@ -18276,7 +18584,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Created user account {}."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Felhasználói fiók létrehozva: {}."
 
 msgid ""
@@ -18684,6 +18992,15 @@ msgstr "Ez a meghívás egy másik felhasználóhoz tartozik."
 msgid "Invitation to %(project_name)s"
 msgstr "Meghívás a(z) %(project_name)s projektbe"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Felületi elemek"
 
@@ -18766,8 +19083,8 @@ msgstr "Tisztában vagyok a következményekkel, törölje ezt a fordítást"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Ezt a műveletet nem lehet visszavonni. Ez véglegesen törli a(z) %(object)s "
 "összetevőt és az összes kapcsolódó tartalmat."
@@ -19613,6 +19930,13 @@ msgstr "VCS (verziókezelő) tároló frissítése"
 msgid "Update quality checks"
 msgstr "Minőség-ellenőrzések frissítése"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Nem sikerült zárolni a tárolót, egy másik művelet folyamatban van."
+
 msgid "Administrators"
 msgstr "Adminisztrátorok"
 
@@ -20172,6 +20496,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Fordításokat tartalmazó ZIP-fájl"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -20320,10 +20652,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d karakter szerkesztve"
 msgstr[1] "%(count)d karakter szerkesztve"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Környezet"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -20414,6 +20742,15 @@ msgstr "Súlyosság"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Nem sikerült felküldeni a(z) %(component)s összetevőt: %(error_text)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -20458,6 +20795,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "A reguláris kifejezés nem illeszkedhet üres szövegre."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "A reguláris kifejezés nem illeszkedhet üres szövegre."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Az összes fordítási fájl újraolvasása a Weblate tárolójában"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Fordítás frissítve forrás feltöltésével"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21905,6 +22263,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Javaslatok hozzá lettek adva"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr ""
@@ -22251,8 +22615,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "A forrás felülvizsgálatot igényel"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Új megjegyzés"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Források"
 
 msgid "Merge"
 msgstr "Egyesítés (merge)"
@@ -22643,6 +23015,14 @@ msgstr ""
 "A szójegyzékek eltérnek a hagyományos fordításoktól, de segítenek a "
 "következetes terminológia nyomon követésében és megosztásában."
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Forrásszövegek felülvizsgálata itt: %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Szójegyzék színe"
 
@@ -22670,22 +23050,21 @@ msgstr "A projektben vagy összetevőben meghatározott másodlagos nyelv"
 msgid "The linked repository path is ambiguous."
 msgstr "A helyi tároló naprakész."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "Nem sikerült ellenőrizni az gép SSH-kulcsát. Adja hozzá az adminisztrátori "
 "felületen lévő SSH oldalon."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -23416,6 +23795,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Fordításokat tartalmazó ZIP-fájl"
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "A feltöltött fájl nem érvényes felhasználói adat: %s"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -23456,11 +23840,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Nem sikerült feldolgozni a fordítási fájlokat."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Hozzáférés megtagadva"
 
 #, fuzzy
 #| msgid "You do not have permission to accept suggestions."
@@ -23669,11 +24048,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "A fordítási projektje eltávolításra került"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Nem sikerült új fordítási fájlt hozzáadni."
@@ -23780,15 +24154,15 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "A tömeges szerkesztés befejeződött, egyetlen szöveg sem frissült."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "A licenc meg lett változtatva"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24090,6 +24464,11 @@ msgstr ""
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "Klónozás a fordításhoz"
+
+#, fuzzy
+#| msgid "You do not have permission to accept suggestions."
+msgid "You do not have permission to introduce source terms."
+msgstr "Nincs jogosultsága javaslatok elfogadására."
 
 msgid "Source upload is only supported on the source language."
 msgstr "A forrás feltöltése csak a forrásnyelven támogatott."
@@ -24446,20 +24825,15 @@ msgstr "A megjegyzés törölve lett."
 msgid "Comment has been resolved."
 msgstr "A megjegyzés meg lett oldva."
 
+msgid "New string has been added."
+msgstr "Új szöveg került hozzáadásra."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "Nem sikerült zárolni a tárolót, egy másik művelet folyamatban van."
-
-msgid "New string has been added."
-msgstr "Új szöveg került hozzáadásra."
-
-#, fuzzy
-#| msgid "This component is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Ez az összetevő jelenleg zárolva van."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -24490,13 +24864,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "Nem sikerült zárolni a tárolót, egy másik művelet folyamatban van."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Nem sikerült zárolni a tárolót, egy másik művelet folyamatban van."
 
 #, fuzzy
@@ -25564,6 +25931,11 @@ msgid ""
 msgstr ""
 "Nem lehet letölteni a képet a megadott URL-címről (HTTP állapotkód: "
 "%(code)s)."
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "Reguláris kifejezés"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -27554,6 +27926,26 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "A forrás el lett távolítva."
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Használjon Django sablonszintaxist. A sablonnak tartalmaznia kell a "
+#~ "következőt: {{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Próbálja ki a Weblate-et ingyen"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "A VCS (verziókezelő) tároló számos módosítást tartalmaz az eredeti "
+#~ "forráshoz képest. Egyesítse a változtatásokat manuálisan vagy állítsa be "
+#~ "a feltöltést az automatizáláshoz."
+
+#~ msgid "Source needs review"
+#~ msgstr "A forrás felülvizsgálatot igényel"
+
 #~ msgid "Delete entry"
 #~ msgstr "Bejegyzés törlése"
 
@@ -28177,9 +28569,6 @@ msgstr "A forrás el lett távolítva."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Összetevő létrehozása"
-
-#~ msgid "Report issue"
-#~ msgstr "Hiba jelentése"
 
 #, python-format
 #~ msgid ""
@@ -29128,9 +29517,6 @@ msgstr "A forrás el lett távolítva."
 #~ msgid "I confirm logout"
 #~ msgstr "Megerősítem a kijelentkezést"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Új szójegyzék-kifejezés hozzáadása"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Tiltott fordítás: %s"
@@ -29175,9 +29561,6 @@ msgstr "A forrás el lett távolítva."
 
 #~ msgid "Please request support through other means."
 #~ msgstr "Más módon kérjen támogatást."
-
-#~ msgid "New translation"
-#~ msgstr "Új fordítás"
 
 #~ msgid "Committed changes"
 #~ msgstr "Változtatások véglegesítve"
@@ -29295,9 +29678,6 @@ msgstr "A forrás el lett távolítva."
 
 #~ msgid "Edited string"
 #~ msgstr "Szerkesztett szöveg"
-
-#~ msgid "Approved string"
-#~ msgstr "Jóváhagyott szöveg"
 
 #~ msgid "New language"
 #~ msgstr "Új nyelv"
@@ -30614,9 +30994,6 @@ msgstr "A forrás el lett távolítva."
 #~ msgid "Dictionaries"
 #~ msgstr "Szótárak"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Forrásszövegek felülvizsgálata itt: %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "Az üzenet szerkesztést igényel"
 
@@ -30753,9 +31130,6 @@ msgstr "A forrás el lett távolítva."
 
 #~ msgid "Host:"
 #~ msgstr "Gép:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Nyelvi fájl automatikus hozzáadása"
 
 #~ msgid "No language additions"
 #~ msgstr "Nincsenek nyelvi kiegészítések"

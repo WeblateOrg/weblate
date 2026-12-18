@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-11-13 08:12+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -1402,7 +1402,7 @@ msgstr[1] ""
 msgid "Can not reuse previously used password."
 msgstr ""
 
-msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 
 msgid "The registration link has been invalidated."
@@ -1522,6 +1522,9 @@ msgstr ""
 msgid "User profile"
 msgstr ""
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr ""
 
@@ -1607,6 +1610,11 @@ msgstr ""
 
 msgid "Password reset has been already completed."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Rewşa wergerê"
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2466,6 +2474,40 @@ msgid "Please review and confirm the missing language changes."
 msgstr ""
 
 #, fuzzy
+#| msgid "Donate to Weblate"
+msgid "Discovery method"
+msgstr "Ji Weblateyê re bexşek bike"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "Daxîne"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+msgid "Excluded paths"
+msgstr ""
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
 #| msgid "Translation status"
 msgid "Regular expression to match translation files against"
 msgstr "Rewşa wergerê"
@@ -2477,13 +2519,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2568,6 +2610,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Rewşa wergerê"
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "Automatically detect file masks and base files."
+msgstr "Rewşa wergerê"
+
 #, fuzzy, python-format
 #| msgid "Translation status"
 msgid "monolingual base: %(base)s"
@@ -2633,6 +2680,37 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Rewşa wergerê"
+msgstr[1] "Rewşa wergerê"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Rewşa wergerê"
+msgstr[1] "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Automatically discover new components of this file format."
+msgstr "Rewşa wergerê"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3514,11 +3592,6 @@ msgstr "Rewşa wergerê"
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Translation status"
-msgid "Regular expression is too complex."
-msgstr "Rewşa wergerê"
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr ""
@@ -4179,6 +4252,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr ""
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "E-mail addresses"
@@ -4410,6 +4489,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "You do not have permission to edit glossary entries."
@@ -4563,6 +4650,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
 
@@ -4642,6 +4732,11 @@ msgstr "Rewşa wergerê"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Create account"
+msgstr "Rewşa wergerê"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6312,6 +6407,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Rewşa wergerê"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6319,9 +6419,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Translation is missing some placeholders."
 msgstr "Rewşa wergerê"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
@@ -6432,6 +6529,14 @@ msgstr "wergerîne"
 #| msgid "Translation status"
 msgid "The string has not been translated for a long time."
 msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Donate to Weblate"
+msgid "Reported source issue"
+msgstr "Ji Weblateyê re bexşek bike"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr ""
@@ -7028,10 +7133,75 @@ msgstr ""
 msgid "Glossary"
 msgstr "Ferheng"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Rêzên çavkaniyê"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Explanation"
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Suggested translation"
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Select an existing term in this glossary."
+msgstr "Rewşa wergerê"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "A translation key is required."
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Permissions"
+msgid "Permission denied."
+msgstr "Maf"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
+
+msgid "The component is busy. Please try again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "This term is already awaiting review."
+msgstr "Rewşa wergerê"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Rewşa wergerê"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "Ferheng"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -8793,6 +8963,11 @@ msgstr "Rewşa wergerê"
 msgid "Confirm"
 msgstr ""
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "Contact server administrators"
@@ -10262,6 +10437,9 @@ msgstr ""
 msgid "Matched files"
 msgstr ""
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "The following errors were found"
@@ -10282,6 +10460,9 @@ msgstr "Rewşa wergerê"
 #| msgid "Translation status"
 msgid "The following components would be created"
 msgstr "Rewşa wergerê"
+
+msgid "Exclude path"
+msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
@@ -10723,9 +10904,6 @@ msgid "Add new translation component"
 msgstr ""
 
 msgid "Start new translation"
-msgstr ""
-
-msgid "Try Weblate for free"
 msgstr ""
 
 msgid "Billing overview"
@@ -11703,6 +11881,63 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Ji Weblateyê re bexşek bike"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Pejirandî"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Approve source term only"
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Proje"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Propose a glossary term"
+msgstr "Ferheng"
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Add a glossary term"
+msgstr "Ferheng"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Existing glossary terms"
+msgstr "Ferheng"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Open translation"
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Add translation for this term"
+msgstr "Rewşa wergerê"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+msgid "Add another meaning"
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "Some repository operations require additional permissions"
@@ -12136,6 +12371,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Alav"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Resolved source issue"
+msgstr "Rewşa wergerê"
 
 #, fuzzy
 #| msgid "Translation status"
@@ -13976,9 +14216,10 @@ msgstr ""
 msgid "Translation memory status"
 msgstr "Rewşa wergerê"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
-msgstr ""
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "Number of entries for %(workspace_name)s"
+msgstr "Rewşa wergerê"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -14419,12 +14660,6 @@ msgstr "Rewşa wergerê"
 msgid "Sort By"
 msgstr ""
 
-msgid "Ascending"
-msgstr ""
-
-msgid "Descending"
-msgstr ""
-
 #, fuzzy, python-format
 #| msgid "Translation status"
 msgid "%(count)s string"
@@ -14575,6 +14810,14 @@ msgid ""
 "Automatic translation uses active translation services to get the best "
 "possible translations and applies them in this project."
 msgstr ""
+
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "You can start another Libre project in a new workspace."
+msgstr "Rewşa wergerê"
 
 msgid "This might be caused by missing subscription."
 msgstr ""
@@ -14729,6 +14972,11 @@ msgstr "Rewşa wergerê"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation files"
+msgid "Translate “%(source)s”"
+msgstr "Pelên wergerê"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -15492,6 +15740,10 @@ msgstr "Rewşa wergerê"
 msgid "Report history pagination"
 msgstr "Rewşa wergerê"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "Reviews are enabled for this language."
@@ -15575,6 +15827,17 @@ msgstr ""
 
 msgid "Status widgets"
 msgstr "Rewşa alavokan"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Sort descending"
+msgstr "Rewşa wergerê"
+
+msgid "Ascending"
+msgstr ""
+
+msgid "Descending"
+msgstr ""
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -15847,11 +16110,6 @@ msgstr "Rewşa wergerê"
 
 msgid "Accept invitation"
 msgstr ""
-
-#, fuzzy
-#| msgid "Translation status"
-msgid "Create account"
-msgstr "Rewşa wergerê"
 
 #, fuzzy, python-format
 #| msgid "Translation status"
@@ -16385,6 +16643,15 @@ msgstr ""
 msgid "Push the repository"
 msgstr "Rewşa wergerê"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Rewşa wergerê"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16396,11 +16663,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -16918,6 +17180,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "Wergerîne"
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "The SSH host key for the repository has changed."
+msgstr "Rewşa wergerê"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Rewşa wergerê"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Manage SSH keys"
+msgstr "Rewşa wergerê"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -16953,11 +17246,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Translation status"
 msgid "Intermediate language"
-msgstr "Rewşa wergerê"
-
-#, fuzzy
-#| msgid "Translation status"
-msgid "Explanation"
 msgstr "Rewşa wergerê"
 
 msgid ""
@@ -17229,8 +17517,18 @@ msgstr "Rewşa wergerê"
 msgid "Last approver"
 msgstr "Rewşa wergerê"
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "Edit explanation"
+msgstr "Rewşa wergerê"
+
 msgid "No explanation currently provided."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Edit labels"
+msgstr "Rewşa wergerê"
 
 msgid "No labels currently set."
 msgstr ""
@@ -17599,7 +17897,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Translation status"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Rewşa wergerê"
 
 msgid ""
@@ -18001,6 +18299,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr ""
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr ""
 
@@ -18073,8 +18380,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -18980,6 +19287,11 @@ msgstr ""
 msgid "Update quality checks"
 msgstr ""
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+
 msgid "Administrators"
 msgstr ""
 
@@ -19526,6 +19838,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Rewşa wergerê"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19663,10 +19983,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "Rewşa wergerê"
 msgstr[1] "Rewşa wergerê"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 msgid "Backup file"
 msgstr ""
 
@@ -19748,6 +20064,15 @@ msgstr ""
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "Line %(line)d: %(error)s"
+msgstr "Rewşa wergerê"
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "Discovery configuration"
@@ -19783,6 +20108,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Rewşa wergerê"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Could not detect translation files in the repository."
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Translation discovery reached a resource limit."
+msgstr "Rewşa wergerê"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21222,6 +21568,11 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Translation status"
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr "Rewşa wergerê"
@@ -21552,8 +21903,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr ""
+#, fuzzy
+#| msgid "Translation status"
+msgid "General comment"
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Çavkanî"
 
 msgid "Merge"
 msgstr ""
@@ -21879,6 +22238,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Rêzên çavkaniyê"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Ferheng"
@@ -21905,14 +22272,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Rewşa wergerê"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -22555,6 +22921,11 @@ msgstr "Rewşa wergerê"
 
 #, fuzzy, python-format
 #| msgid "Translation status"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Rewşa wergerê"
+
+#, fuzzy, python-format
+#| msgid "Translation status"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
 msgstr[0] "Rewşa wergerê"
@@ -22595,11 +22966,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Rewşa wergerê"
-
-#, fuzzy
-#| msgid "Permissions"
-msgid "Permission denied."
-msgstr "Maf"
 
 #, fuzzy
 #| msgid "Translation status"
@@ -22800,11 +23166,6 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
-msgid "A translation key is required."
-msgstr "Rewşa wergerê"
-
-#, fuzzy
-#| msgid "Translation status"
 msgid "Could not find the string in the translation file."
 msgstr "Rewşa wergerê"
 
@@ -22906,14 +23267,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "Translation status"
 msgid "The target or permissions changed."
 msgstr "Rewşa wergerê"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23195,6 +23556,11 @@ msgstr "Rewşa wergerê"
 #, fuzzy
 #| msgid "Translation status"
 msgid "Join the translation."
+msgstr "Rewşa wergerê"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "You do not have permission to introduce source terms."
 msgstr "Rewşa wergerê"
 
 msgid "Source upload is only supported on the source language."
@@ -23535,15 +23901,12 @@ msgstr "Rewşa wergerê"
 msgid "Comment has been resolved."
 msgstr "Rewşa wergerê"
 
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr ""
-
 msgid "New string has been added."
 msgstr ""
 
-msgid "The component is busy. Please try again."
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
 msgstr ""
 
 #, fuzzy
@@ -23579,11 +23942,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Another repository operation is already in progress."
 msgstr "Rewşa wergerê"
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
@@ -24638,6 +24996,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Regular expression is too complex."
+msgstr "Rewşa wergerê"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -26686,11 +27049,6 @@ msgstr "Rewşa wergerê"
 #~ msgstr "Rewşa wergerê"
 
 #, fuzzy
-#~| msgid "Donate to Weblate"
-#~ msgid "Report issue"
-#~ msgstr "Ji Weblateyê re bexşek bike"
-
-#, fuzzy
 #~| msgid "Components"
 #~ msgid "component"
 #~ msgstr "Hêman"
@@ -26846,11 +27204,6 @@ msgstr "Rewşa wergerê"
 #, fuzzy
 #~| msgid "Translation status"
 #~ msgid "Comment on own translation"
-#~ msgstr "Rewşa wergerê"
-
-#, fuzzy
-#~| msgid "Translation status"
-#~ msgid "Approved string"
 #~ msgstr "Rewşa wergerê"
 
 #, fuzzy

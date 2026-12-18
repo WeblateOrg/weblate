@@ -45,6 +45,7 @@ FixupType = (
     tuple[Literal["regex"], str, str, str] | tuple[Literal["plurals"], list[str]]
 )
 type HighlightKind = Literal["grammar", "markup", "syntax"]
+MAX_REPLACEMENT_LENGTH = 1_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -437,10 +438,12 @@ class BaseCheck(ClassLoaderProtocol, DocVersionsMixin):
         replacements = dict(
             replacements[pos : pos + 2] for pos in range(0, len(replacements), 2)
         )
+        replacement_limit = (
+            max_length if max_length is not None else MAX_REPLACEMENT_LENGTH
+        )
         if (
-            max_length is not None
-            and sum(len(key) + len(value) for key, value in replacements.items())
-            > max_length
+            sum(len(key) + len(value) for key, value in replacements.items())
+            > replacement_limit
         ):
             msg = "Replacement expansion limit exceeded"
             raise ValueError(msg)
@@ -449,21 +452,25 @@ class BaseCheck(ClassLoaderProtocol, DocVersionsMixin):
         pattern = re.compile("|".join(re.escape(key) for key in replacements))
 
         def replace_text(text: str) -> str:
+            if len(text) > replacement_limit:
+                msg = "Replacement expansion limit exceeded"
+                raise ValueError(msg)
             content = validate_length(replacement(text))
-            if max_length is None:
-                return pattern.sub(lambda m: replacements[m.group(0)], content)
+            if len(content) > replacement_limit:
+                msg = "Replacement expansion limit exceeded"
+                raise ValueError(msg)
             parts: list[str] = []
             length = 0
             previous = 0
             for match in pattern.finditer(content):
                 value = replacements[match.group(0)]
                 length += match.start() - previous + len(value)
-                if length > max_length:
+                if length > replacement_limit:
                     msg = "Replacement expansion limit exceeded"
                     raise ValueError(msg)
                 parts.extend((content[previous : match.start()], value))
                 previous = match.end()
-            if length + len(content) - previous > max_length:
+            if length + len(content) - previous > replacement_limit:
                 msg = "Replacement expansion limit exceeded"
                 raise ValueError(msg)
             parts.append(content[previous:])

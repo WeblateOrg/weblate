@@ -28,6 +28,13 @@ Weblate 2027.1.0
 .. rubric:: Security fixes
 
 * Scoped user edit reverts to the project that currently owns the string.
+* Shared one diff-rendering time budget across all forms of a translation.
+* Bounded replacement expansion in maximum length and line quality checks.
+* Hide contributor names from shared background task logs while retaining actor attribution in history.
+* Bounded ITS rule namespace and attribute processing during add-on validation.
+* Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
+* Prevent moving restricted components into projects with public-only billing plans.
+* Hide inaccessible project and component names from personal data exports.
 
 .. rubric:: Bug fixes
 

@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-11-27 02:48+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -1457,7 +1457,9 @@ msgstr[1] "Lykilorðið þitt má ekki innihalda meira en %(max_length)d staftá
 msgid "Can not reuse previously used password."
 msgstr "Get ekki endurnýtt áður notað lykilorð."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "Lykilorðið þitt má ekki samsvara lykilorði sem þú hefur áður notað."
 
 msgid "The registration link has been invalidated."
@@ -1587,6 +1589,9 @@ msgstr "Notandasnið þitt hefur verið uppfært."
 msgid "User profile"
 msgstr "Notandasnið"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Aðgangur þinn hefur verið fjarlægður."
 
@@ -1679,6 +1684,11 @@ msgstr "Skrá lykilorð"
 
 msgid "Password reset has been already completed."
 msgstr "Endurstillingu lykilorðs er þegar lokið."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Of margar leitarbeiðnir., reyndu aftur síðar."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2637,6 +2647,42 @@ msgstr ""
 msgid "Please review and confirm the missing language changes."
 msgstr ""
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Kynnast Weblate"
+
+msgid "Regular expression"
+msgstr "Regluleg segð"
+
+msgid "File format"
+msgstr "Skráasnið"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Sækja notandagögn"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Excluded paths"
+msgstr "Undanskilja höfund (notandanafn)"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Regluleg segð til þess máta við þýðingaskjöl"
 
@@ -2647,13 +2693,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Skráasnið"
-
 msgid "Customize the component name"
 msgstr "Sérsníða heiti þýðingarhluta"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2743,6 +2789,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Endurstilling gagnasafns"
 
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "Ekki tókst að bæta við nýrri þýðingaskrá."
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -2810,6 +2861,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s endurheimtukóði er til taks."
+msgstr[1] "%(count)s endurheimtukóðar eru til taks."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Takmarkaður þýðingarhluti"
+msgstr[1] "Takmarkaður þýðingarhluti"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Snið Automattic-þýðingarhluta"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3716,11 +3799,6 @@ msgstr "Mistókst að fá læsingu til að framkvæma aðgerðina."
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "Regluleg segð"
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "Mistókst að læsa gagnasafninu fyrir %s til að framkvæma aðgerðina."
@@ -4340,6 +4418,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Boðspóstur til notanda var sendur."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP addresses"
 msgid "E-mail addresses"
@@ -4573,6 +4657,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Stinga upp á fullu nafni fyrir notandann. Hægt er að breyta því síðar."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
 msgid "You do not have permission to edit glossary entries."
@@ -4716,6 +4808,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
 
@@ -4795,6 +4890,11 @@ msgstr "Boð til notanda var fjarlægt."
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Ljúktu við að skrá þig til að samþykkja boðið."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Stofnaðu aðgang með:"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6400,14 +6500,16 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "XML-merki í þýðingu samsvara ekki frumtexta."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Ígildisbreytur"
 
 msgid "Translation is missing some placeholders."
 msgstr "Þýðingu vantar einhver frátökutákn."
-
-msgid "Regular expression"
-msgstr "Regluleg segð"
 
 msgid "Translation does not match regular expression."
 msgstr "Þýðing samsvarar ekki reglulegri segð."
@@ -6498,6 +6600,14 @@ msgstr "Lengi óþýtt"
 
 msgid "The string has not been translated for a long time."
 msgstr "Þessi strengur hefur ekki verið þýddur lengi."
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Tilkynna vandamál"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Fell á prófunum"
@@ -7092,11 +7202,76 @@ msgid "Glossary"
 msgstr "Orðasafn"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Upprunastrengir"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Samhengi"
+
+msgid "Explanation"
+msgstr "Útskýring"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Þýðingar sem stungið hefur verið upp á"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Merktir upprunastrengir"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "Þýðingaverkefnið þitt var fjarlægt"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Heimild hafnað"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Mistókst að læsa gagnasafninu, önnur aðgerð er þegar í gangi."
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Þessi þýðingarhluti er í augnablikinu læst."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Þessi þjónusta er sett upp á öllu vefsvæðinu."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Þýðingunni er lokið."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Hugtak í orðasafni"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -8923,6 +9098,11 @@ msgstr "Sannreyna nýja tölvupóstfangið"
 msgid "Confirm"
 msgstr "Staðfesta"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Hafa samband við kerfisstjóra"
 
@@ -10494,6 +10674,9 @@ msgstr "Útbúa"
 msgid "Matched files"
 msgstr "Samsvarandi skrár"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following errors were found:"
 msgid "The following errors were found"
@@ -10510,6 +10693,11 @@ msgstr "Eftirfarandi þýðingarhlutum yrði eytt"
 
 msgid "The following components would be created"
 msgstr "Eftirfarandi þýðingarhlutar yrðu búnir til"
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Exclude path"
+msgstr "Undanskilja höfund (notandanafn)"
 
 msgid "The following components matched existing ones"
 msgstr "Eftirfarandi þýðingarhlutar samsvöruðu öðrum fyrirliggjandi"
@@ -10933,9 +11121,6 @@ msgstr "Bæta við nýjum þýðingarhluta"
 
 msgid "Start new translation"
 msgstr "Byrja nýja þýðingu"
-
-msgid "Try Weblate for free"
-msgstr "Prófaðu Weblate án kvaða"
 
 msgid "Billing overview"
 msgstr "Greiðsluyfirlit"
@@ -11889,6 +12074,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Vertu stuðningsaðili Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Samþykkt"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Samþykktur strengur"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Verkefni"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Bönnuð færsla í orðasafni"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Bæta færslu í orðasafn"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Breyta færslu í orðasafni"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Ný þýðing"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Bæta við nýjum þýðingastreng"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Bæta við nýjum streng"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -12318,6 +12562,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Verkfæri"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Merktir upprunastrengir"
 
 msgid "Resolved comment"
 msgstr "Leyst athugasemd"
@@ -14170,7 +14419,7 @@ msgstr "Staða þýðingaminnis"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Fjöldi færslna í %(project)s"
 
 #, python-format
@@ -14607,12 +14856,6 @@ msgstr "Skoðaðu leiðbeiningar um prófanir"
 msgid "Sort By"
 msgstr "Raða eftir"
 
-msgid "Ascending"
-msgstr "Hækkandi"
-
-msgid "Descending"
-msgstr "Lækkandi"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14763,6 +15006,16 @@ msgid ""
 "Automatic translation uses active translation services to get the best "
 "possible translations and applies them in this project."
 msgstr ""
+
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Áskriftin þín er komin að mörkum þess sem samið var um."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Gefur í safn af sameiginlegum þýðingum milli þýðingaverkefna."
 
 msgid "This might be caused by missing subscription."
 msgstr ""
@@ -14921,6 +15174,11 @@ msgstr "Markstrengur"
 
 msgid "Loading results…"
 msgstr "Hleð inn niðurstöðum …"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Notkunarleyfi þýðingar"
 
 msgid "Configure two-factor authentication"
 msgstr "Stilla tveggja-þátta auðkenningu"
@@ -15640,6 +15898,10 @@ msgstr "Engir endurheimtukóðar útbúnir ennþá."
 msgid "Report history pagination"
 msgstr "Frumstilling gagnasafns"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Browse all changes for this language"
 msgid "Reviews are enabled for this language."
@@ -15720,6 +15982,17 @@ msgstr "Hvatningarsíða"
 
 msgid "Status widgets"
 msgstr "Viðmótshlutar fyrir stöðu"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Lækkandi"
+
+msgid "Ascending"
+msgstr "Hækkandi"
+
+msgid "Descending"
+msgstr "Lækkandi"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -16005,11 +16278,6 @@ msgstr "Mannleg sannvottun"
 
 msgid "Accept invitation"
 msgstr "Samþykkja boðið"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Stofnaðu aðgang með:"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -16550,6 +16818,15 @@ msgstr "Weblate tókst ekki að ýta breytingum yfir í yfirgagnasafnið."
 msgid "Push the repository"
 msgstr "Ýta inn gagnasafnið"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Breytingar í gagnasafni"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16561,11 +16838,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -17101,6 +17373,38 @@ msgstr ""
 msgid "Edit source"
 msgstr "Breyta frumtexta"
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Notkunarleyfi breyttist"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate tókst ekki að ýta breytingum yfir í yfirgagnasafnið."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH-lyklar"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -17133,9 +17437,6 @@ msgstr "Breyting í frumtexta"
 
 msgid "Intermediate language"
 msgstr "Millistigs-tungumál"
-
-msgid "Explanation"
-msgstr "Útskýring"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17379,8 +17680,18 @@ msgstr "Markþýðing"
 msgid "Last approver"
 msgstr "Þýðing samþykkt"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Útskýring"
+
 msgid "No explanation currently provided."
 msgstr "Engin útskýring hefur verið gefin."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Breyta merkingu"
 
 msgid "No labels currently set."
 msgstr "Engar merkingar eru núna stilltar."
@@ -17759,7 +18070,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Created user account {}."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Stofnaði notandaaðganginn {}."
 
 msgid ""
@@ -18167,6 +18478,15 @@ msgstr "Þetta boð tilheyrir öðrum notanda."
 msgid "Invitation to %(project_name)s"
 msgstr "Boð um þátttöku í %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Viðmótshlutar (widgets)"
 
@@ -18249,8 +18569,8 @@ msgstr "Ég skil afleiðingarnar, eyða þessari þýðingu"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Það er ekki hægt að afturkalla við þessa aðgerð. Þetta mun eyða endanlega "
 "%(object)s þýðingarhlutanum ásamt öllu tengdu efni."
@@ -19106,6 +19426,13 @@ msgstr "Uppfæra VCS-gagnasafn"
 msgid "Update quality checks"
 msgstr "Uppfæra gæðaprófanir"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Mistókst að læsa gagnasafninu, önnur aðgerð er þegar í gangi."
+
 msgid "Administrators"
 msgstr "Stjórnendur"
 
@@ -19657,6 +19984,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "ZIP-skrá sem inniheldur þýðingar"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19805,10 +20140,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d staf breytt"
 msgstr[1] "%(count)d stöfum breytt"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Samhengi"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -19895,6 +20226,15 @@ msgstr "Alvarleiki"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Mistókst að ýta %(component)s: %(error_text)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -19927,6 +20267,25 @@ msgstr ""
 msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
+msgstr ""
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+msgid "The discovery path filter took too long to evaluate."
+msgstr ""
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Endurlesa allar þýðingaskrár í Weblate-gagnasafninu"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Þýðing uppfærð með innsendri frumskrá"
+
+msgid "Multiple detected components use the same file mask."
 msgstr ""
 
 #, python-format
@@ -21338,6 +21697,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Aðgerð var framkvæmd í gagnasafninu"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr ""
@@ -21670,8 +22035,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Frumtexti þarfnast yfirferðar"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Ný athugasemd"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Uppruni"
 
 msgid "Merge"
 msgstr "Sameina"
@@ -22014,6 +22387,14 @@ msgid ""
 "and share consistent terminology."
 msgstr ""
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Upprunastrengir"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Litur orðasafns"
 
@@ -22042,14 +22423,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Staðvært gagnasafn er uppfært."
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -22712,6 +23092,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "ZIP-skrá sem inniheldur þýðingar"
 
 #, fuzzy, python-format
+#| msgid "The context vector is not valid: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Samhengisábendingin er ekki gild: %s"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -22753,11 +23138,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Ekki tókst að þátta þýðingaskrár."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Heimild hafnað"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -22958,11 +23338,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "Þýðingaverkefnið þitt var fjarlægt"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Ekki tókst að bæta við nýrri þýðingaskrá."
@@ -23068,15 +23443,15 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Magnvinnslu lokið, engir strengir voru uppfærðir."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Notkunarleyfi breyttist"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23369,6 +23744,11 @@ msgstr ""
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "Klóna yfir í þýðingu"
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "Þú hefur ekki heimild til að samþykkja tillögur!"
 
 msgid "Source upload is only supported on the source language."
 msgstr ""
@@ -23727,20 +24107,15 @@ msgstr "Athugasemd hefur verið eytt."
 msgid "Comment has been resolved."
 msgstr "Athugasemd hefur verið leyst."
 
+msgid "New string has been added."
+msgstr "Nýjum streng hefur verið bætt við."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "Mistókst að læsa gagnasafninu, önnur aðgerð er þegar í gangi."
-
-msgid "New string has been added."
-msgstr "Nýjum streng hefur verið bætt við."
-
-#, fuzzy
-#| msgid "This component is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Þessi þýðingarhluti er í augnablikinu læst."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -23771,13 +24146,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "Mistókst að læsa gagnasafninu, önnur aðgerð er þegar í gangi."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Mistókst að læsa gagnasafninu, önnur aðgerð er þegar í gangi."
 
 #, fuzzy
@@ -24827,6 +25195,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "Regluleg segð"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -26778,6 +27151,12 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "Frummyndin hefur verið fjarlægð."
 
+#~ msgid "Try Weblate for free"
+#~ msgstr "Prófaðu Weblate án kvaða"
+
+#~ msgid "Source needs review"
+#~ msgstr "Frumtexti þarfnast yfirferðar"
+
 #~ msgid "Delete entry"
 #~ msgstr "Eyða færslu"
 
@@ -27188,9 +27567,6 @@ msgstr "Frummyndin hefur verið fjarlægð."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Búa til þýðingarhluta"
-
-#~ msgid "Report issue"
-#~ msgstr "Tilkynna vandamál"
 
 #, python-format
 #~ msgid ""
@@ -27988,9 +28364,6 @@ msgstr "Frummyndin hefur verið fjarlægð."
 #~ msgid "I confirm logout"
 #~ msgstr "Ég staðfesti útskráninguna"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Bæta færslu í orðasafn"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Bönnuð þýðing: %s"
@@ -28021,9 +28394,6 @@ msgstr "Frummyndin hefur verið fjarlægð."
 #, python-brace-format
 #~ msgid "For example: {0}"
 #~ msgstr "Til dæmis: {0}"
-
-#~ msgid "New translation"
-#~ msgstr "Ný þýðing"
 
 #~ msgid "Committed changes"
 #~ msgstr "Sendi breytingar inn í gagnasafn"
@@ -28114,9 +28484,6 @@ msgstr "Frummyndin hefur verið fjarlægð."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "Breyta streng"
-
-#~ msgid "Approved string"
-#~ msgstr "Samþykktur strengur"
 
 #~ msgid "New language"
 #~ msgstr "Nýtt tungumál"

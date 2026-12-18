@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: Weblate / Application\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-09 14:45+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1318,7 +1318,9 @@ msgstr[0] "ລະຫັດຜ່ານຂອງທ່ານຕ້ອງມີຢ
 msgid "Can not reuse previously used password."
 msgstr "ບໍ່ສາມາດໃຊ້ລະຫັດຜ່ານທີ່ເຄີຍໃຊ້ແລ້ວໄດ້ອີກ."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "ລະຫັດຜ່ານຂອງທ່ານບໍ່ສາມາດຊ້ຳກັບລະຫັດຜ່ານທີ່ທ່ານເຄີຍໃຊ້ໃນອະດີດ."
 
 msgid "The registration link has been invalidated."
@@ -1441,6 +1443,9 @@ msgstr "ໂປຣໄຟລ໌ຂອງທ່ານຖືກປັບປຸງແ
 msgid "User profile"
 msgstr "ໂປຣໄຟລ໌ຜູ້ໃຊ້"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "ບັນຊີຂອງທ່ານຖືກລຶບອອກແລ້ວ."
 
@@ -1523,6 +1528,11 @@ msgstr "ຕັ້ງລະຫັດຜ່ານ"
 
 msgid "Password reset has been already completed."
 msgstr "ການຕັ້ງລະຫັດຜ່ານໃໝ່ສຳເລັດແລ້ວ."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "ມີການຄົ້ນຫາຫຼາຍເກີນໄປ, ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2347,6 +2357,42 @@ msgstr "ຂ້າພະເຈົ້າຢືນຢັນວ່າການດຳ
 msgid "Please review and confirm the missing language changes."
 msgstr "ກະລຸນາກວດກາ ແລະ ຢືນຢັນການປ່ຽນແປງພາສາທີ່ຂາດຫາຍ."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "ຄົ້ນພົບ Weblate"
+
+msgid "Regular expression"
+msgstr "ເຣກູລາເອັກເພຣດຊັນ"
+
+msgid "File format"
+msgstr "ຮູບແບບໄຟລ໌"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Included user days"
+msgid "Included paths"
+msgstr "ຈຳນວນມື້ຂອງຜູ້ໃຊ້ທີ່ລວມເຂົ້າ"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Excluded paths"
+msgstr "ຈຳນວນມື້ຂອງຜູ້ໃຊ້ທີ່ບໍ່ລວມເຂົ້າ"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Regular expression ສຳລັບໃຊ້ຈັບຄູ່ກັບໄຟລ໌ການແປ"
 
@@ -2360,14 +2406,14 @@ msgstr ""
 "group ສຳລັບ language ເມື່ອມີການຈັບຄູ່ໄຟລ໌ການແປ. ເມື່ອມີການຕັ້ງຄ່າ file mask, ໃຫ້ລະເວັ້ນ "
 "language ແລະ ຈັບຄູ່ກັບໄຟລ໌ພື້ນຖານ monolingual ຫຼື ໄຟລ໌ພື້ນຖານໃໝ່ແທນ."
 
-msgid "File format"
-msgstr "ຮູບແບບໄຟລ໌"
-
 msgid "Customize the component name"
 msgstr "ປັບແຕ່ງຊື່ສ່ວນປະກອບ"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
-msgstr "ໃຊ້ໄວຍາກອນແມ່ແບບ Django. ແມ່ແບບນີ້ຕ້ອງມີ {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
+msgstr ""
 
 msgid "Define the monolingual base filename"
 msgstr "ກຳນົດຊື່ໄຟລ໌ພື້ນຖານແບບພາສາເວີຊັນດຽວ"
@@ -2452,6 +2498,11 @@ msgstr "ຄ່າທີ່ຕັ້ງໄວ້ທົ່ວໄປ: %(name)s [%(d
 msgid "format not preset"
 msgstr "ບໍ່ໄດ້ຕັ້ງຮູບແບບໄວ້"
 
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "ບໍ່ສາມາດເພີ່ມໄຟລ໌ການແປໃໝ່ໄດ້."
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "ພື້ນຖານພາສາເວີຊັນດຽວ: %(base)s"
@@ -2506,6 +2557,35 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr "ກົງກັບຮູບແບບ Java properties ແບບຊ້ອນກັນ ແລະ ຕື່ມຂໍ້ມູນໃສ່ແມ່ແບບຊື່ສ່ວນປະກອບ."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "ມີລະຫັດກູ້ຄືນ %(count)s ລະຫັດທີ່ໃຊ້ໄດ້."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "ສ່ວນປະກອບທີ່ຖືກຈຳກັດ"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "ຮູບແບບສ່ວນປະກອບຂອງ Automattic"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3340,11 +3420,6 @@ msgstr "ບໍ່ສາມາດໄດ້ຮັບສິດລັອກ (lock) �
 msgid "Specified unit id is not a translation source unit."
 msgstr "Unit id ທີ່ລະບຸບໍ່ແມ່ນ unit ຕົ້ນສະບັບຂອງການແປ."
 
-#, fuzzy
-#| msgid "Search query is too complex."
-msgid "Regular expression is too complex."
-msgstr "ຄຳຄົ້ນຫາຊັບຊ້ອນເກີນໄປ."
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "ບໍ່ສາມາດໄດ້ຮັບສິດລັອກຄັງເກັບລະຫັດສຳລັບ %s ເພື່ອດຳເນີນການ."
@@ -3918,6 +3993,14 @@ msgstr "%(details)s; ແລະ ອີກ %(count)d ລາຍການ"
 msgid "User invitation e-mail was sent."
 msgstr "ສົ່ງອີເມວເຊື້ອເຊີນຜູ້ໃຊ້ແລ້ວ."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+#, fuzzy
+#| msgid "No repositories available from connected accounts."
+msgid "Local password setup is only available for new accounts."
+msgstr "ບໍ່ມີຄັງເກັບຂໍ້ມູນຈາກບັນຊີທີ່ເຊື່ອມຕໍ່."
+
 msgid "E-mail addresses"
 msgstr "ທີ່ຢູອີເມວ"
 
@@ -4135,6 +4218,14 @@ msgstr "ແນະນຳຊື່ຜູ້ໃຊ້ສຳລັບຜູ້ໃຊ
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "ແນະນຳຊື່ເຕັມສຳລັບຜູ້ໃຊ້. ສາມາດປ່ຽນແປງໄດ້ໃນພາຍຫຼັງ."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "ທ່ານບໍ່ມີສິດອະນຸຍາດໃນການແກ້ໄຂລາຍການພົດຈະນານຸກົມ."
 
@@ -4264,6 +4355,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr "ບໍ່ສາມາດລຶບການແປຄຳສັບສະເພາະໄດ້. ໃຫ້ລຶບຂໍ້ຄວາມຕົ້ນສະບັບແທນ."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "ການເພີ່ມການແປໃໝ່ຖືກປິດໄວ້ໃນການຕັ້ງຄ່າສ່ວນປະກອບ."
 
@@ -4343,6 +4437,9 @@ msgstr "ຄຳເຊີນຜູ້ໃຊ້ຖືກລຶບອອກແລ້
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "ກະລຸນາລົງທະບຽນໃຫ້ສຳເລັດເພື່ອຮັບຄຳເຊີນ."
+
+msgid "Create account"
+msgstr "ສ້າງບັນຊີ"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -5872,14 +5969,16 @@ msgstr "MDX ທີ່ປອດໄພ"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "JSX expressions ໃນການແປບໍ່ກົງກັບຕົ້ນສະບັບ."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "ຕົວແທນ (Placeholders)"
 
 msgid "Translation is missing some placeholders."
 msgstr "ການແປຂາດຕົວແທນບາງອັນ."
-
-msgid "Regular expression"
-msgstr "ເຣກູລາເອັກເພຣດຊັນ"
 
 msgid "Translation does not match regular expression."
 msgstr "ການແປບໍ່ກົງກັບ Regular expression."
@@ -5969,6 +6068,14 @@ msgstr "ບໍ່ໄດ້ຮັບການແປເປັນເວລານາ
 
 msgid "The string has not been translated for a long time."
 msgstr "ຂໍ້ຄວາມນີ້ບໍ່ໄດ້ຖືກແປມາເປັນເວລານານແລ້ວ."
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "ລາຍງານບັນຫາ"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "ການກວດສອບທີ່ບໍ່ຜ່ານ"
@@ -6543,12 +6650,77 @@ msgstr "ລາຍການເລກຖ້ວນບໍ່ຖືກຕ້ອງ!"
 msgid "Glossary"
 msgstr "ຄຳສັບສະເພາະ"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "ຂໍ້ຄວາມຕົ້ນສະບັບ"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "ບໍລິບົດ"
+
+msgid "Explanation"
+msgstr "ຄຳອະທິບາຍ"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "ການແປທີ່ແນະນຳ"
+
+#, fuzzy
+#| msgid "Select all source strings"
+msgid "Select an existing term in this glossary."
+msgstr "ເລືອກຂໍ້ຄວາມຕົ້ນສະບັບທັງໝົດ"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "A translation project was removed."
+msgid "A translation key is required."
+msgstr "ໂຄງການການແປຖືກລຶບອອກແລ້ວ."
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "ການອະນຸຍາດຖືກປະຕິເສດ"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "ບໍ່ສາມາດເພີ່ມຄຳສັບສະເພາະໄດ້ ເນື່ອງຈາກມີການເຮັດວຽກເບື້ອງຫຼັງອື່ນກຳລັງດຳເນີນການຢູ່. "
 "ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
+
+#, fuzzy
+#| msgid "This component is already shared in %s."
+msgid "The component is busy. Please try again."
+msgstr "ສ່ວນປະກອບນີ້ຖືກແບ່ງປັນໃນ %s ຢູ່ແລ້ວ."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "ບໍລິການນີ້ຖືກຕິດຕັ້ງໄວ້ສຳລັບທັງເວັບໄຊ."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "ບ່ອນທີ່ສາມາດທົດສອບການແປ ຫຼື ເວລາທີ່ຈະປ່ອຍອອກມາ."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "ຄຳສັບໃນປະມວນສັບ"
 
 #, fuzzy
 #| msgid "Maximum changes per day"
@@ -8285,6 +8457,11 @@ msgstr "ຢືນຢັນອີເມລໃໝ່"
 msgid "Confirm"
 msgstr "ຢືນຢັນ"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "ຕິດຕໍ່ຜູ້ດູແລເຊີບເວີ"
 
@@ -9735,6 +9912,9 @@ msgstr "ທົ່ວໄປ"
 msgid "Matched files"
 msgstr "ໄຟລ໌ທີ່ກົງກັນ"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "ພົບຂໍ້ຜິດພາດຕໍ່ໄປນີ້"
 
@@ -9749,6 +9929,11 @@ msgstr "ຄອມໂພເນນຕໍ່ໄປນີ້ຈະຖືກລຶບ
 
 msgid "The following components would be created"
 msgstr "ຄອມໂພເນນຕໍ່ໄປນີ້ຈະຖືກສ້າງຂຶ້ນ"
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Exclude path"
+msgstr "ຈຳນວນມື້ຂອງຜູ້ໃຊ້ທີ່ບໍ່ລວມເຂົ້າ"
 
 msgid "The following components matched existing ones"
 msgstr "ຄອມໂພເນນຕໍ່ໄປນີ້ກົງກັບທີ່ມີຢູ່ແລ້ວ"
@@ -10179,9 +10364,6 @@ msgstr "ເພີ່ມຄອມໂພເນນການແປໃໝ່"
 
 msgid "Start new translation"
 msgstr "ເລີ່ມການແປພາສາໃໝ່"
-
-msgid "Try Weblate for free"
-msgstr "ທົດລອງໃຊ້ Weblate ຟຣີ"
 
 msgid "Billing overview"
 msgstr "ພາບລວມການຮຽກເກັບເງິນ"
@@ -11099,6 +11281,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "ເຂົ້າຮ່ວມເປັນຜູ້ສະໜັບສະໜູນ Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "ອະນຸມັດແລ້ວ"
+
+#, fuzzy
+#| msgid "Approved strings"
+msgid "Approve source term only"
+msgstr "ຂໍ້ຄວາມທີ່ອະນຸມັດແລ້ວ"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "ໂຄງການ"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "ຄຳສັບໃນປະມວນສັບທີ່ຕ້ອງຫ້າມ"
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Add a glossary term"
+msgstr "ແກ້ໄຂຄຳສັບໃນພົດຈະນານຸກົມ"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "ແກ້ໄຂຄຳສັບໃນພົດຈະນານຸກົມ"
+
+#, fuzzy
+#| msgid "Current translation"
+msgid "Open translation"
+msgstr "ການແປປັດຈຸບັນ"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "ເພີ່ມຂໍ້ຄວາມການແປໃໝ່"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "ເພີ່ມຂໍ້ຄວາມໃໝ່"
+
 #, fuzzy
 #| msgid "Another repository operation is already in progress."
 msgid "Some repository operations require additional permissions"
@@ -11518,6 +11759,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "ເຄື່ອງມື"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "ຂໍ້ຄວາມຕົ້ນສະບັບທີ່ຕິດປ້າຍກຳກັບ"
 
 msgid "Resolved comment"
 msgstr "ຄຳຄິດເຫັນທີ່ແກ້ໄຂແລ້ວ"
@@ -13310,8 +13556,9 @@ msgstr "ພາສາທີ່ສະແດງ"
 msgid "Translation memory status"
 msgstr "ສະຖານະໜ່ວຍຄວາມຈຳການແປ"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "ຈຳນວນລາຍການສຳລັບ %(workspace)s"
 
 #, python-format
@@ -13713,12 +13960,6 @@ msgstr "ເອກະສານແນະນຳການຄົ້ນຫາພາບ
 msgid "Sort By"
 msgstr "ຈັດລຽງໂດຍ"
 
-msgid "Ascending"
-msgstr "ຈາກນ້ອຍໄປຫາຫຼາຍ"
-
-msgid "Descending"
-msgstr "ຈາກຫຼາຍໄປຫານ້ອຍ"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -13880,6 +14121,16 @@ msgstr ""
 "ການແປອັດຕະໂນມັດຜ່ານລະບົບການແປດ້ວຍເຄື່ອງ ຈະໃຊ້ເຄື່ອງຈັກການແປທີ່ເປີດໃຊ້ງານຢູ່ "
 "ເພື່ອໃຫ້ໄດ້ຜົນການແປທີ່ດີທີ່ສຸດ ແລະ ນຳມາໃຊ້ໃນໂຄງການນີ້."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "ແພັກເກດການຊຳລະເງິນຂອງທ່ານເກີນຂີດຈຳກັດແລ້ວ."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "ເລືອກໂຄງການ ຫຼື ພື້ນທີ່ເຮັດວຽກ (workspace) ຢ່າງໃດຢ່າງໜຶ່ງ."
+
 msgid "This might be caused by missing subscription."
 msgstr "ນີ້ອາດຈະເກີດຈາກການທີ່ຍັງບໍ່ໄດ້ສະໝັກສະມາຊິກ."
 
@@ -14020,6 +14271,11 @@ msgstr "ຂໍ້ຄວາມປາຍທາງ"
 
 msgid "Loading results…"
 msgstr "ກຳລັງໂຫຼດຜົນລັດ…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "ໃບອະນຸຍາດການແປ"
 
 msgid "Configure two-factor authentication"
 msgstr "ຕັ້ງຄ່າການຢືນຢັນຕົວຕົນແບບສອງຊັ້ນ"
@@ -14718,6 +14974,10 @@ msgstr "ຍັງບໍ່ທັນມີການສ້າງລາຍງານ
 msgid "Report history pagination"
 msgstr "ການແບ່ງໜ້າປະຫວັດລາຍງານ"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Browse all changes for this language"
 msgid "Reviews are enabled for this language."
@@ -14800,6 +15060,17 @@ msgstr "ໜ້າການມີສ່ວນຮ່ວມ"
 
 msgid "Status widgets"
 msgstr "ວິດເຈັດສະຖານະ"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "ຈາກຫຼາຍໄປຫານ້ອຍ"
+
+msgid "Ascending"
+msgstr "ຈາກນ້ອຍໄປຫາຫຼາຍ"
+
+msgid "Descending"
+msgstr "ຈາກຫຼາຍໄປຫານ້ອຍ"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -15056,9 +15327,6 @@ msgstr "ການກວດສອບຄວາມເປັນມະນຸດ"
 
 msgid "Accept invitation"
 msgstr "ຮັບຄຳເຊີນ"
-
-msgid "Create account"
-msgstr "ສ້າງບັນຊີ"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -15656,6 +15924,17 @@ msgstr "Weblate ບໍ່ສາມາດສົ່ງ (push) ການປ່ຽ�
 msgid "Push the repository"
 msgstr "ສົ່ງ (push) ຄັງເກັບຂໍ້ມູນ"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "ໂຄງການມີການພັດທະນາຢ່າງຕໍ່ເນື່ອງມາເປັນເວລາຢ່າງໜ້ອຍສາມເດືອນ."
+
+#, fuzzy
+#| msgid "Repository changes were pushed upstream."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "ການປ່ຽນແປງໃນຄັງເກັບຂໍ້ມູນຖືກສົ່ງ (push) ໄປຕົ້ນທາງແລ້ວ."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -15670,13 +15949,6 @@ msgstr[0] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"ຄັງເກັບຂໍ້ມູນ VCS ມີການປ່ຽນແປງຫຼາຍເມື່ອທຽບກັບຕົ້ນທາງ. ກະລຸນາຮວມການປ່ຽນແປງດ້ວຍຕົນເອງ ຫຼື "
-"ຕັ້ງຄ່າການສົ່ງ (push) ອັດຕະໂນມັດ."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "ຄັງເກັບຂໍ້ມູນ VCS ມີການປ່ຽນແປງຫຼາຍເມື່ອທຽບກັບຕົ້ນທາງ. ກະລຸນາຮວມການປ່ຽນແປງດ້ວຍຕົນເອງ ຫຼື "
 "ຕັ້ງຄ່າການສົ່ງ (push) ອັດຕະໂນມັດ."
@@ -16217,6 +16489,44 @@ msgstr ""
 msgid "Edit source"
 msgstr "ແກ້ໄຂຕົ້ນສະບັບ"
 
+#, fuzzy
+#| msgid "A user's access permissions were changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "ສິດການເຂົ້າເຖິງຂອງຜູ້ໃຊ້ຖືກປ່ຽນແປງ."
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"ຄີ SSH host ສຳລັບຄັງເກັບມີການປ່ຽນແປງ. ກະລຸນາຢືນຢັນລາຍນິ້ວມືໃໝ່, ລຶບຄີ host ທີ່ເກັບໄວ້, ແລະ "
+"ເເພີ່ມຄີໃໝ່ໃນໜ້າ SSH ໃນສ່ວນຜູ້ດູແລ."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate ບໍ່ສາມາດສົ່ງ (push) ການປ່ຽນແປງໄປຍັງຄັງເກັບຂໍ້ມູນຕົ້ນທາງໄດ້."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "ຄີ SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "ຮຽນຮູ້ເພີ່ມເຕີມກ່ຽວກັບການສົ່ງ (push) ການປ່ຽນແປງຈາກ Weblate."
 
@@ -16249,9 +16559,6 @@ msgstr "ການປ່ຽນແປງຕົ້ນສະບັບ"
 
 msgid "Intermediate language"
 msgstr "ພາສາກາງ"
-
-msgid "Explanation"
-msgstr "ຄຳອະທິບາຍ"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -16475,8 +16782,18 @@ msgstr "ການແປເປົ້າໝາຍ"
 msgid "Last approver"
 msgstr "ການແປຖືກອະນຸມັດແລ້ວ"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "ຄຳອະທິບາຍ"
+
 msgid "No explanation currently provided."
 msgstr "ປະຈຸບັນຍັງບໍ່ມີຄຳອະທິບາຍ."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "ແກ້ໄຂປ້າຍກຳກັບ"
 
 msgid "No labels currently set."
 msgstr "ປະຈຸບັນຍັງບໍ່ມີການຕັ້ງປ້າຍຊື່ (labels)."
@@ -16840,7 +17157,7 @@ msgstr "ເຊື່ອມຕໍ່ບັນຊີ GitHub"
 
 #, fuzzy, python-format
 #| msgid "Connected GitHub account: %(login)s"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "ບັນຊີ GitHub ທີ່ເຊື່ອມຕໍ່: %(login)s"
 
 msgid ""
@@ -17229,6 +17546,15 @@ msgstr "ຄຳເຊີນນີ້ເປັນຂອງຜູ້ໃຊ້ອື
 msgid "Invitation to %(project_name)s"
 msgstr "ຄຳເຊີນເຂົ້າຮ່ວມ %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "ວິດເຈັດ (Widgets)"
 
@@ -17300,10 +17626,13 @@ msgstr "ພື້ນທີ່ເຮັດວຽກທີ່ກ່ຽວຂ້ອ
 msgid "I understand the consequences, delete this workspace"
 msgstr "ຂ້ອຍເຂົ້າໃຈຜົນທີ່ຕາມມາ, ລຶບພື້ນທີ່ເຮັດວຽກນີ້"
 
-#, python-format
+#, fuzzy, python-format
+#| msgid ""
+#| "This action cannot be undone. This will permanently delete the %(object)s "
+#| "workspace and all related workspace data."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "ການກະທຳນີ້ບໍ່ສາມາດຍົກເລີກໄດ້. ນີ້ຈະລຶບພື້ນທີ່ເຮັດວຽກ %(object)s ແລະ "
 "ຂໍ້ມູນພື້ນທີ່ເຮັດວຽກທີ່ກ່ຽວຂ້ອງທັງໝົດຢ່າງຖາວອນ."
@@ -17948,6 +18277,11 @@ msgstr "ອັບເດດຄັງເກັບຂໍ້ມູນ VCS"
 msgid "Update quality checks"
 msgstr "ອັບເດດການກວດສອບຄຸນນະພາບ"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "ເບິ່ງຄືວ່າມີການດຳເນີນການຢູ່ໃນຄັງເກັບ. ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
+
 msgid "Administrators"
 msgstr "ຜູ້ດູແລລະບົບ"
 
@@ -18447,6 +18781,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "ໄຟລ໌ ZIP ມີຈຳນວນລາຍການຫຼາຍເກີນໄປ."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -18573,10 +18915,6 @@ msgid "%(count)d character edited"
 msgid_plural "%(count)d characters edited"
 msgstr[0] "ແກ້ໄຂແລ້ວ %(count)d ຕົວອັກສອນ"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "ບໍລິບົດ"
-
 msgid "Backup file"
 msgstr "ໄຟລ໌ສຳຮອງ"
 
@@ -18647,6 +18985,15 @@ msgstr "ລະດັບຄວາມຮຸນແຮງ"
 msgid "Actionable by me"
 msgstr "ທີ່ຂ້ອຍສາມາດດຳເນີນການໄດ້"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 msgid "Discovery configuration"
 msgstr "ການຕັ້ງຄ່າການຄົ້ນຫາ"
 
@@ -18679,6 +19026,33 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "ຮູບແບບຊື່ໄຟລ໌ທີ່ໃຊ້ໃນການຄົ້ນຫາແມ່ນຊັບຊ້ອນເກີນໄປ ແລະ ໃຊ້ເວລາໃນການປະມວນຜົນດົນເກີນໄປ."
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because matching translation files would "
+#| "require too many comparisons."
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr "ການຄົ້ນຫາສ່ວນປະກອບຢຸດລົງ ເພາະວ່າການຈັບຄູ່ໄຟລ໌ການແປຈະຕ້ອງມີການປຽບທຽບຫຼາຍເກີນໄປ."
+
+#, fuzzy
+#| msgid ""
+#| "The file mask used for discovery is too complex and took too long to "
+#| "evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "ຮູບແບບຊື່ໄຟລ໌ທີ່ໃຊ້ໃນການຄົ້ນຫາແມ່ນຊັບຊ້ອນເກີນໄປ ແລະ ໃຊ້ເວລາໃນການປະມວນຜົນດົນເກີນໄປ."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "ສະແກນໄຟລ໌ການແປທັງໝົດໃນຄັງເກັບລະຫັດ Weblate ຄືນໃໝ່"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "ການແປຖືກອັບເດດໂດຍການອັບໂຫຼດຕົ້ນສະບັບ"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -20019,6 +20393,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "ມີການດຳເນີນການຕ່າງໆໃນບ່ອນເກັບຂໍ້ມູນ"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr "ສ່ວນປະກອບ ຫຼື ໝວດໝູ່ທີ່ມີ URL slug ຄືກັນມີຢູ່ແລ້ວໃນລະດັບນີ້."
@@ -20314,8 +20694,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "ຕົ້ນສະບັບຕ້ອງການການກວດສອບ"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "ຄຳຄິດເຫັນໃໝ່"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "ຕົ້ນສະບັບ"
 
 msgid "Merge"
 msgstr "ລວມ (Merge)"
@@ -20648,6 +21036,14 @@ msgid ""
 "and share consistent terminology."
 msgstr "ອະພິທານສັບແຕກຕ່າງຈາກການແປທົ່ວໄປ ແຕ່ຊ່ວຍໃຫ້ຕິດຕາມ ແລະ ແບ່ງປັນຄຳສັບທີ່ສອດຄ່ອງກັນ."
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "ຂໍ້ຄວາມຕົ້ນສະບັບ"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "ສີອະພິທານສັບ"
 
@@ -20670,18 +21066,26 @@ msgstr "ໃຊ້ພາສາທີສອງທີ່ກຳນົດໄວ້ໃ
 msgid "The linked repository path is ambiguous."
 msgstr "ໂຟນເດີຄັງເກັບຂໍ້ມູນໂຄງການມີຢູ່ແລ້ວ."
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr "ບໍ່ສາມາດຢືນຢັນຄີ SSH host ໄດ້. ກະລຸນາເພີ່ມມັນຢູ່ໃນໜ້າ SSH ໃນສ່ວນຜູ້ດູແລ."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "ຄີ SSH host ສຳລັບຄັງເກັບມີການປ່ຽນແປງ. ກະລຸນາຢືນຢັນລາຍນິ້ວມືໃໝ່, ລຶບຄີ host ທີ່ເກັບໄວ້, ແລະ "
 "ເເພີ່ມຄີໃໝ່ໃນໜ້າ SSH ໃນສ່ວນຜູ້ດູແລ."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr "ບໍ່ສາມາດຢືນຢັນຄີ SSH host ໄດ້. ກະລຸນາເພີ່ມມັນຢູ່ໃນໜ້າ SSH ໃນສ່ວນຜູ້ດູແລ."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21292,6 +21696,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "ໄຟລ໌ ZIP ມີຈຳນວນລາຍການຫຼາຍເກີນໄປ."
 
 #, fuzzy, python-format
+#| msgid "The uploaded image was invalid."
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "ຮູບພາບທີ່ອັບໂຫຼດບໍ່ຖືກຕ້ອງ."
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -21330,11 +21739,6 @@ msgstr ""
 #| msgid "Could not parse translation file: %s"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "ບໍ່ສາມາດອ່ານວິເຄາະໄຟລ໌ແປໄດ້: %s"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "ການອະນຸຍາດຖືກປະຕິເສດ"
 
 #, fuzzy
 #| msgid "You do not have permission to edit source strings."
@@ -21539,11 +21943,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "A translation project was removed."
-msgid "A translation key is required."
-msgstr "ໂຄງການການແປຖືກລຶບອອກແລ້ວ."
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "ບໍ່ສາມາດເພີ່ມໄຟລ໌ການແປໃໝ່ໄດ້."
@@ -21637,14 +22036,14 @@ msgstr[0] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "ການແກ້ໄຂແບບກຸ່ມສຳເລັດແລ້ວ, ບໍ່ມີຂໍ້ຄວາມໃດຖືກອັບເດດ."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "A user's access permissions were changed."
 msgid "The target or permissions changed."
 msgstr "ສິດການເຂົ້າເຖິງຂອງຜູ້ໃຊ້ຖືກປ່ຽນແປງ."
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21900,6 +22299,11 @@ msgstr "ເຂົ້າຮ່ວມການແປ ຫຼື ເລີ່ມຕ�
 
 msgid "Join the translation."
 msgstr "ເຂົ້າຮ່ວມການແປ."
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "ທ່ານບໍ່ມີສິດໃນການແກ້ໄຂຂໍ້ຄວາມຕົ້ນສະບັບ."
 
 msgid "Source upload is only supported on the source language."
 msgstr "ການອັບໂຫຼດຕົ້ນສະບັບຮອງຮັບສະເພາະພາສາຕົ້ນສະບັບເທົ່ານັ້ນ."
@@ -22206,18 +22610,13 @@ msgstr "ຄຳເຫັນຖືກລຶບແລ້ວ."
 msgid "Comment has been resolved."
 msgstr "ຄຳເຫັນໄດ້ຮັບການແກ້ໄຂແລ້ວ."
 
+msgid "New string has been added."
+msgstr "ເພີ່ມຂໍ້ຄວາມໃໝ່ແລ້ວ."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "ບໍ່ສາມາດເພີ່ມຂໍ້ຄວາມໄດ້ເນື່ອງຈາກມີການເຮັດວຽກເບື້ອງຫຼັງອື່ນກຳລັງດຳເນີນຢູ່. ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
-
-msgid "New string has been added."
-msgstr "ເພີ່ມຂໍ້ຄວາມໃໝ່ແລ້ວ."
-
-#, fuzzy
-#| msgid "This component is already shared in %s."
-msgid "The component is busy. Please try again."
-msgstr "ສ່ວນປະກອບນີ້ຖືກແບ່ງປັນໃນ %s ຢູ່ແລ້ວ."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -22247,11 +22646,6 @@ msgstr "ໃຊ້ປຸ່ມຢູ່ໃນໜ້າສະຖານະຂອງ
 
 msgid "Another repository operation is already in progress."
 msgstr "ການດຳເນີນການອື່ນກັບຄັງເກັບຂໍ້ມູນກຳລັງເຮັດວຽກຢູ່."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr "ເບິ່ງຄືວ່າມີການດຳເນີນການຢູ່ໃນຄັງເກັບ. ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
 
 msgid "This repository operation is already queued."
 msgstr "ການດຳເນີນການກັບຄັງເກັບຂໍ້ມູນນີ້ຢູ່ໃນຄິວແລ້ວ."
@@ -23235,6 +23629,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr "ບໍ່ສາມາດດາວໂຫຼດໄຟລ໌ຈາກ URL ທີ່ລະບຸໄດ້ (HTTP status code: %(code)s)."
+
+#, fuzzy
+#| msgid "Search query is too complex."
+msgid "Regular expression is too complex."
+msgstr "ຄຳຄົ້ນຫາຊັບຊ້ອນເກີນໄປ."
 
 msgid "Search query is too complex."
 msgstr "ຄຳຄົ້ນຫາຊັບຊ້ອນເກີນໄປ."
@@ -25045,6 +25444,23 @@ msgstr "ພື້ນທີ່ເຮັດວຽກບໍ່ສາມາດລຶ
 msgid "The workspace has been removed."
 msgstr "ພື້ນທີ່ເຮັດວຽກຖືກລຶບອອກແລ້ວ."
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr "ໃຊ້ໄວຍາກອນແມ່ແບບ Django. ແມ່ແບບນີ້ຕ້ອງມີ {{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "ທົດລອງໃຊ້ Weblate ຟຣີ"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "ຄັງເກັບຂໍ້ມູນ VCS ມີການປ່ຽນແປງຫຼາຍເມື່ອທຽບກັບຕົ້ນທາງ. ກະລຸນາຮວມການປ່ຽນແປງດ້ວຍຕົນເອງ ຫຼື "
+#~ "ຕັ້ງຄ່າການສົ່ງ (push) ອັດຕະໂນມັດ."
+
+#~ msgid "Source needs review"
+#~ msgstr "ຕົ້ນສະບັບຕ້ອງການການກວດສອບ"
+
 #~ msgid "Delete entry"
 #~ msgstr "ລົບລາຍການ"
 
@@ -25700,9 +26116,6 @@ msgstr "ພື້ນທີ່ເຮັດວຽກຖືກລຶບອອກແ
 
 #~ msgid "Configure component"
 #~ msgstr "ກຳນົດຄ່າສ່ວນປະກອບ"
-
-#~ msgid "Report issue"
-#~ msgstr "ລາຍງານບັນຫາ"
 
 #, python-format
 #~ msgid ""
