@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Event
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
 
 from django.conf import settings
@@ -44,6 +44,8 @@ from weblate.auth.models import User
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
+
+    from weblate.auth.models import AuthenticatedHttpRequest
 
 
 class SessionHashTest(TestCase):
@@ -273,9 +275,9 @@ class RegistryTest(TestCase):
             request.__dict__["weblate_session"] = UserSession.objects.get(pk=record.pk)
             return request
 
-        for oidc in (False, True):
+        for scope in ("authenticated", "2fa", "oidc"):
             for activity_first in (True, False):
-                with self.subTest(oidc=oidc, activity_first=activity_first):
+                with self.subTest(scope=scope, activity_first=activity_first):
                     UserSession.objects.filter(pk=record.pk).update(
                         last_activity=timestamp - timedelta(minutes=10),
                         expires_at=timestamp + timedelta(minutes=10),
@@ -284,10 +286,12 @@ class RegistryTest(TestCase):
                     activity = snapshot()
                     change = snapshot()
                     change.__dict__["weblate_expiry_changed"] = True
-                    deadline = timestamp + timedelta(seconds=60 if oidc else 3600)
+                    seconds = {"authenticated": 3600, "2fa": 300, "oidc": 60}[scope]
+                    deadline = timestamp + timedelta(seconds=seconds)
                     change.session.set_expiry(deadline)
-                    if oidc:
+                    if scope == "oidc":
                         change.session["oidc_only"] = True
+                    if scope != "authenticated":
                         activity.session.set_expiry(7200)
                     if activity_first:
                         refresh_session(activity)
@@ -296,8 +300,24 @@ class RegistryTest(TestCase):
                         refresh_session(activity)
                     record.refresh_from_db()
                     self.assertEqual(record.expires_at, deadline)
-                    self.assertEqual(record.oidc_only, oidc)
+                    self.assertEqual(record.oidc_only, scope == "oidc")
                     self.assertGreaterEqual(record.last_activity, timestamp)
+
+    def test_stale_expiry_after_revocation(self) -> None:
+        self.client.force_login(self.user)
+        request = self.client.get("/about/").wsgi_request
+        record = UserSession.objects.get(user=self.user)
+        request.session.set_expiry(60)
+        request.__dict__["weblate_expiry_changed"] = True
+        sessions = UserSession.objects.filter(pk=record.pk)
+        sessions.update(generation=record.generation + 1)
+        refresh_session(request)
+        retained = sessions.get()
+        self.assertEqual(retained.expires_at, record.expires_at)
+        self.assertEqual(retained.last_activity, record.last_activity)
+        sessions.delete()
+        refresh_session(request)
+        self.assertFalse(sessions.exists())
 
     def test_fixed_oidc_deadline(self) -> None:
         self.client.force_login(self.user)
@@ -495,7 +515,9 @@ class RevocationTransactionTest(TransactionTestCase):
         self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
 
     def test_outer_rollback(self) -> None:
-        request = self.client.get("/about/").wsgi_request
+        request = cast(
+            "AuthenticatedHttpRequest", self.client.get("/about/").wsgi_request
+        )
         original = request.session.session_key
         with transaction.atomic():
             revoke_other_sessions(request, lambda _user: None)
