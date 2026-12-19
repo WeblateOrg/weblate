@@ -11144,6 +11144,33 @@ class WeblateTranslationTest(FixtureComponentTestCase):
                         {("application", "aplikace"), ("application", "program")},
                     )
 
+    def test_very_long_sources_require_exact_matches(self) -> None:
+        unit = self.get_unit(language="cs")
+        machine = WeblateTranslation({})
+        text = ("<item>Save 10% on [product_name].</item>\n" * 700)[:25002]
+        base = Unit.objects.filter(pk=unit.pk)
+        boundary = text[:4096]
+        base.update(source=boundary + "!", target="translation", state=STATE_TRANSLATED)
+        self.assertEqual(list(machine.get_matching_units(base, boundary, 75)), [unit])
+        base.update(source=text)
+        self.assertEqual(list(machine.get_matching_units(base, text, 75)), [unit])
+        base.update(source=text + "!")
+        self.assertFalse(list(machine.get_matching_units(base, text, 75)))
+
+        type(unit.translation.component).objects.filter(
+            pk=unit.translation.component_id
+        ).update(file_format="tbx")
+        for threshold in (75, 100):
+            with self.subTest(threshold=threshold):
+                base.update(source=join_plural(["first", text, "last"]))
+                self.assertEqual(
+                    list(machine.get_matching_units(base, text, threshold)), [unit]
+                )
+                base.update(source=join_plural(["first", text + "!", "last"]))
+                self.assertFalse(
+                    list(machine.get_matching_units(base, text, threshold))
+                )
+
     def test_multivalue_candidate_ranking_uses_matching_alias(self) -> None:
         unit = self.get_unit(language="cs")
         type(unit.translation.component).objects.filter(

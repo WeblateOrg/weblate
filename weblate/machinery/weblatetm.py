@@ -8,8 +8,19 @@ import re
 from typing import TYPE_CHECKING
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import TrigramSimilarity, TrigramWordSimilarity
-from django.db.models import Case, F, FloatField, IntegerField, Q, Value, When
+from django.db.models import (
+    Case,
+    F,
+    FloatField,
+    Func,
+    IntegerField,
+    Q,
+    TextField,
+    Value,
+    When,
+)
 from django.db.models.functions import MD5, Cast, Length, Lower
 
 from weblate.formats.models import FILE_FORMATS
@@ -35,6 +46,7 @@ class WeblateTranslation(InternalMachineTranslation):
     # Results depend on the user's access and must not be shared through the cache.
     cache_translations = False
     candidate_limit = 50
+    max_fuzzy_length = 4096
 
     def download_translations(
         self,
@@ -129,6 +141,10 @@ class WeblateTranslation(InternalMachineTranslation):
         return units, translations
 
     def get_matching_units(self, base, text: str, threshold: int, *, translations=None):
+        # A long word-similarity lookup can occupy a suggestion slot for
+        # minutes even when only a small glossary has multiple alternatives.
+        if len(text) > self.max_fuzzy_length:
+            threshold = 100
         formats = [
             key
             for key, format_cls in FILE_FORMATS.items()
@@ -244,15 +260,26 @@ class WeblateTranslation(InternalMachineTranslation):
                 )
                 queryset = queryset.order_by("-match_similarity", "pk")
         else:
-            queryset = base.filter(
-                Q(check_source__lower__md5=MD5(Lower(Value(text))), check_source=text)
-                | (
-                    multivalue
-                    & Q(
-                        check_source__regex=rf"(^|{PLURAL_SEPARATOR}){re.escape(text)}({PLURAL_SEPARATOR}|$)"
+            # Check complete aliases without compiling the input as a potentially
+            # very large regular expression.
+            queryset = (
+                base.alias(
+                    source_terms=Func(
+                        F("check_source"),
+                        Value(PLURAL_SEPARATOR),
+                        function="string_to_array",
+                        output_field=ArrayField(TextField()),
                     )
                 )
-            ).order_by("pk")
+                .filter(
+                    Q(
+                        check_source__lower__md5=MD5(Lower(Value(text))),
+                        check_source=text,
+                    )
+                    | (multivalue & Q(source_terms__contains=[text]))
+                )
+                .order_by("pk")
+            )
 
         return queryset.exclude(target="")
 
