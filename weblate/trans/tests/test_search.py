@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from inspect import getattr_static
 from types import SimpleNamespace
@@ -25,6 +26,7 @@ from lxml import html
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import Group, Role, User
 from weblate.checks.models import Check
+from weblate.checks.parser import MAX_FLAG_SEPARATORS
 from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ActionEvents
 from weblate.trans.bulk import BulkUnitEdit, bulk_perform
@@ -133,15 +135,15 @@ class SearchViewTest(ReusableViewTestCase):
         response = self.client.get(reverse("search"), {"q": "hello"})
         self.assertContains(response, '<span class="hlmatch">Hello</span>, world')
         response = self.client.get(reverse("search"), {"q": 'source:r"^Hello"'})
-        self.assertContains(response, "Hello, world")
+        self.assertContains(response, '<span class="hlmatch">Hello</span>, world')
         response = self.client.get(reverse("search"), {"q": 'source:r"^(Hello"'})
         self.assertContains(response, "Invalid regular expression")
         response = self.client.get(
             reverse("search"), {"q": "hello AND state:<translated"}
         )
-        self.assertContains(response, "Hello, world")
+        self.assertContains(response, '<span class="hlmatch">Hello</span>, world')
         response = self.client.get(reverse("search"), {"q": "hello AND state:empty"})
-        self.assertContains(response, "Hello, world")
+        self.assertContains(response, '<span class="hlmatch">Hello</span>, world')
         response = self.client.get(reverse("search"), {"q": "check:php_format"})
         self.assertContains(response, "No matching strings found.")
         response = self.client.get(
@@ -149,6 +151,21 @@ class SearchViewTest(ReusableViewTestCase):
         )
         self.assertContains(response, "No matching strings found.")
         self.do_search_url(reverse("search"))
+
+    @override_settings(RATELIMIT_SEARCH_ATTEMPTS=20000)
+    def test_search_highlight_terms(self) -> None:
+        url = reverse("search", kwargs={"path": self.translation.get_url_path()})
+        response = self.client.get(url, {"q": "world hello"})
+        self.assertContains(
+            response,
+            '<span class="hlmatch">Hello</span>, <span class="hlmatch">world</span>',
+        )
+        response = self.client.get(url, {"q": "source:world"})
+        self.assertContains(response, 'Hello, <span class="hlmatch">world</span>')
+        # Context is not searched by the source term
+        response = self.client.get(url, {"q": "key:hello OR source:world"})
+        self.assertContains(response, 'Hello, <span class="hlmatch">world</span>')
+        self.assertNotContains(response, '<span class="hlmatch">Hello</span>')
 
     @override_settings(RATELIMIT_SEARCH_ATTEMPTS=20000)
     def test_bulk_edit_selection_rendering(self) -> None:
@@ -1464,6 +1481,16 @@ class BulkEditTest(ReusableViewTestCase):
         self.unit = self.get_unit()
         self.make_manager()
 
+    def confirm_preview(self, response, url):
+        return self.client.post(
+            url,
+            {
+                "bulk_confirmation": response.context["confirmation"],
+                "preview_units": [self.unit.pk],
+            },
+            follow=True,
+        )
+
     def create_extra_bulk_unit(self) -> Unit:
         return Unit.objects.bulk_create(
             [
@@ -1514,6 +1541,100 @@ class BulkEditTest(ReusableViewTestCase):
         self.assertTrue(
             PendingUnitChange.objects.filter(unit=self.unit, author=self.user).exists()
         )
+
+    def test_confirmation_skips_edited_strings(self) -> None:
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        url = reverse("bulk-edit", kwargs=self.kw_translation)
+        for params in ({"search": "Nazdar", "replacement": "Ahoj"}, {}):
+            with self.subTest(params=params):
+                self.unit.translate(self.user, "Nazdar svete!\n", STATE_TRANSLATED)
+                response = self.client.post(
+                    url,
+                    {
+                        "q": f"id:{self.unit.pk}",
+                        "state": STATE_APPROVED,
+                        "preview": "1",
+                        **params,
+                    },
+                )
+                self.assertEqual(response.context["matching"][0].state, STATE_APPROVED)
+                # Edited by another user between the preview and its confirmation
+                self.unit.translate(
+                    self.anotheruser, "Nazdar, unseen!\n", STATE_TRANSLATED
+                )
+                response = self.confirm_preview(response, url)
+                self.assertContains(response, "no strings were updated")
+                self.assertContains(
+                    response,
+                    "1 string was left unchanged because it changed after the preview.",
+                )
+                self.unit.refresh_from_db()
+                self.assertEqual(
+                    (self.unit.target, self.unit.state),
+                    ("Nazdar, unseen!\n", STATE_TRANSLATED),
+                )
+
+    def test_confirmation_skips_changed_effective_source(self) -> None:
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        parent = self.unit.source_unit
+        self.unit.translation_parent = parent
+        self.unit.save(update_fields=["translation_parent"])
+        url = reverse("bulk-edit", kwargs=self.kw_translation)
+        response = self.client.post(
+            url,
+            {"q": f"id:{self.unit.pk}", "state": STATE_APPROVED, "preview": "1"},
+        )
+        self.assertEqual(response.context["matching"][0].state, STATE_APPROVED)
+        Unit.objects.filter(pk=parent.pk).update(target="Changed source after preview")
+
+        response = self.confirm_preview(response, url)
+
+        self.assertContains(response, "no strings were updated")
+        self.assertContains(response, "changed after the preview")
+        self.unit.refresh_from_db()
+        self.assertNotEqual(self.unit.state, STATE_APPROVED)
+
+    def test_confirmation_keeps_metadata_for_edited_strings(self) -> None:
+        url = reverse("bulk-edit", kwargs=self.kw_translation)
+        response = self.client.post(
+            url,
+            {
+                "q": f"id:{self.unit.pk}",
+                "state": -1,
+                "preview": "1",
+                "add_translation_flags": "max-length:100",
+            },
+        )
+        self.unit.translate(self.anotheruser, "Nazdar, unseen!\n", STATE_TRANSLATED)
+        response = self.confirm_preview(response, url)
+        self.assertContains(response, "Bulk edit completed, 1 string was updated.")
+        self.unit.refresh_from_db()
+        self.assertEqual(self.unit.target, "Nazdar, unseen!\n")
+        self.assertIn("max-length:100", self.unit.extra_flags)
+
+    def test_bulk_edit_task_skips_edited_strings(self) -> None:
+        from weblate.trans.tasks import bulk_edit_task  # ruff: ignore[import-outside-top-level]
+
+        url = reverse("bulk-edit", kwargs=self.kw_translation)
+        response = self.client.post(
+            url, {"q": f"id:{self.unit.pk}", "state": STATE_EMPTY, "preview": "1"}
+        )
+        with (
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch("weblate.trans.tasks.bulk_edit_task.delay") as delay,
+        ):
+            delay.return_value.id = "bulk-edit-task"
+            self.confirm_preview(response, url)
+        self.unit.translate(self.anotheruser, "Nazdar, unseen!\n", STATE_TRANSLATED)
+        # Celery passes the arguments serialized as JSON
+        result = bulk_edit_task(**json.loads(json.dumps(delay.call_args.kwargs)))
+        self.assertEqual(result["updated"], 0)
+        self.assertEqual(result["completion_message"]["level"], "warning")
+        self.assertIn("changed after the preview", result["message"])
+        self.unit.refresh_from_db()
+        self.assertEqual(self.unit.target, "Nazdar, unseen!\n")
 
     def test_preview_breadcrumbs_have_a_list_parent(self) -> None:
         response = self.client.post(
@@ -1921,6 +2042,32 @@ class BulkEditTest(ReusableViewTestCase):
         self.assertEqual(delay.call_args.kwargs["user_id"], self.user.pk)
         self.unit.refresh_from_db()
         self.assertEqual(self.unit.target, "Nazdar svete!\n")
+
+    def test_bulk_edit_merged_flag_limit(self) -> None:
+        from weblate.trans.tasks import bulk_edit_task  # ruff: ignore[import-outside-top-level]
+
+        flags = "placeholders" + ":word" * MAX_FLAG_SEPARATORS
+        Unit.objects.filter(pk=self.unit.pk).update(extra_flags=flags)
+        data = {
+            "q": f"id:{self.unit.pk}",
+            "state": "-1",
+            "add_translation_flags": "read-only",
+        }
+        response = self.client.post(
+            reverse("bulk-edit", kwargs=self.kw_translation),
+            {**data, "preview": "1"},
+            follow=True,
+        )
+        self.assertContains(response, "unquoted commas and colons")
+        result = bulk_edit_task(
+            user_id=self.user.pk,
+            path=self.kw_translation["path"],
+            data={key: [value] for key, value in data.items()},
+        )
+        self.assertEqual(result["updated"], 0)
+        self.assertIn("unquoted commas and colons", result["message"])
+        self.unit.refresh_from_db()
+        self.assertEqual(self.unit.extra_flags, flags)
 
     def test_bulk_edit_task_applies_with_initiating_actor(self) -> None:
         from weblate.trans.tasks import bulk_edit_task  # ruff: ignore[import-outside-top-level]

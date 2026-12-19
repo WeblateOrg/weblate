@@ -16,6 +16,7 @@ from weblate.checks.chars import (
     PunctuationSpacingCheck,
     ZeroWidthSpaceCheck,
 )
+from weblate.checks.markup import MAX_RST_CHECK_LENGTH
 from weblate.checks.utils import highlight_string
 from weblate.formats.helpers import CONTROLCHARS_TRANS
 from weblate.trans.autofixes.base import AutoFix
@@ -110,6 +111,8 @@ class PunctuationSpacing(AutoFix):
     def fix_single_target(
         self, target: str, source: str, unit: Unit
     ) -> tuple[str, bool]:
+        if "rst-text" in unit.all_flags and len(target) > MAX_RST_CHECK_LENGTH:
+            return target, False
         if (
             unit.translation.language.is_base({"fr"})
             and unit.translation.language.code != "fr_CA"

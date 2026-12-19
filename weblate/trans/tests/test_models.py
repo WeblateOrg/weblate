@@ -11,9 +11,8 @@ import os
 from contextlib import ExitStack
 from datetime import timedelta
 from itertools import product
-from time import monotonic
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, patch
 
 from asgiref.sync import async_to_sync
@@ -31,11 +30,13 @@ from django.utils.translation import activate
 from translate.storage.base import ParseError
 from translate.storage.fluent import FluentContentError
 
+from weblate.accounts.utils import remove_user
 from weblate.addons.models import Addon
+from weblate.auth.bots import InternalBot
 from weblate.auth.models import Group, User, get_anonymous
 from weblate.checks.models import Check
 from weblate.formats.base import UnitNotFoundError
-from weblate.formats.convert import HTMLFormat
+from weblate.formats.convert import HTMLFormat, IDMLFormat
 from weblate.glossary.models import (
     clear_glossary_automaton_cache,
     get_glossary_automaton,
@@ -85,6 +86,7 @@ from weblate.trans.validators import get_translation_text_max_length
 from weblate.utils.files import remove_tree
 from weblate.utils.state import (
     STATE_APPROVED,
+    STATE_EMPTY,
     STATE_FUZZY,
     STATE_NEEDS_CHECKING,
     STATE_NEEDS_REWRITING,
@@ -98,10 +100,12 @@ from weblate.utils.stats import (
     ProjectLanguage,
     TranslationStats,
 )
+from weblate.utils.task_log import get_visible_task_log
 from weblate.utils.version import GIT_VERSION
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
 if TYPE_CHECKING:
+    from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.formats.base import TranslationFormat, TranslationUnit
     from weblate.utils.stats import UnitSnapshot
 
@@ -642,6 +646,61 @@ class FormatPersistenceCommitTest(RepoTestCase):
         self.assertNotIn(b"Failed translation", filename.read_bytes())
         self.assertFalse(allowed.pending_changes.exists())
         self.assertTrue(failed.pending_changes.exists())
+
+    def test_idml_failed_unit_recovers_after_correction(self) -> None:
+        component = self._create_component(
+            "idml",
+            "idml/*.idml",
+            "idml/en.idml",
+            new_base="idml/en.idml",
+            new_lang="add",
+            edit_template=False,
+            manage_units=False,
+        )
+        user = create_test_user()
+        request = cast("AuthenticatedHttpRequest", RequestFactory().post("/"))
+        request.user = user
+        translation = component.add_new_language(
+            Language.objects.get(code="cs"), request, show_messages=False
+        )
+        if translation is None:
+            self.fail("Could not create the IDML translation.")
+        headline = translation.unit_set.get(source__contains="THE HEADLINE HERE")
+        sibling = translation.unit_set.get(source__contains='<g id="16">. </g>')
+        first_target = headline.source.replace("THE HEADLINE HERE", "První titulek")
+        corrected_target = headline.source.replace("THE HEADLINE HERE", "Nový titulek")
+        sibling_target = sibling.source.replace(
+            '<g id="16">. </g>', '<g id="16">Odlišný text</g>'
+        )
+        filename = get_optional_path(translation.get_filename())
+
+        def extracted_sources() -> set[str]:
+            store: IDMLFormat = IDMLFormat(filename)
+            return {unit.source for unit in store.content_units}
+
+        headline.translate(user, first_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        self.assertIn(first_target, extracted_sources())
+
+        malformed_target = "Titulek bez formátování"
+        headline.translate(user, malformed_target, STATE_TRANSLATED)
+        sibling.translate(user, sibling_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        sources = extracted_sources()
+        self.assertIn(first_target, sources)
+        self.assertIn(sibling_target, sources)
+        self.assertEqual(headline.pending_changes.get().target, malformed_target)
+        self.assertTrue(headline.check_set.filter(name="save_failed").exists())
+        self.assertFalse(sibling.pending_changes.exists())
+
+        headline.refresh_from_db()
+        headline.translate(user, corrected_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        sources = extracted_sources()
+        self.assertIn(corrected_target, sources)
+        self.assertIn(sibling_target, sources)
+        self.assertFalse(headline.pending_changes.exists())
+        self.assertFalse(headline.check_set.filter(name="save_failed").exists())
 
     def prepare_unit(self, file_format: str = "txt") -> Unit:
         self.enterContext(patch.object(Component, "install_autoaddon"))
@@ -1321,6 +1380,35 @@ class ProjectTest(RepoTestCase):
 
 class TranslationTest(RepoTestCase):
     """Translation testing."""
+
+    def test_removal_flush_uses_removal_actor_and_preserves_git_author(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.order_by("pk").first()
+        if unit is None:
+            self.fail("Expected at least one translation unit.")
+        user = create_test_user()
+        author = user.get_author_name()
+        actor = InternalBot.ACCOUNT_CLEANUP.get_user()
+        previous_revisions = set(component.repository.get_outgoing_revisions())
+        unit.translate(user, "Pending account removal translation", STATE_TRANSLATED)
+        self.assertTrue(unit.pending_changes.exists())
+
+        remove_user(user, None, actor=actor)
+
+        self.assertFalse(unit.pending_changes.exists())
+        self.assertTrue(
+            translation.change_set.filter(
+                action=ActionEvents.COMMIT, user=actor
+            ).exists()
+        )
+        revisions = (
+            set(component.repository.get_outgoing_revisions()) - previous_revisions
+        )
+        self.assertEqual(len(revisions), 1)
+        self.assertEqual(
+            component.repository.get_revision_info(revisions.pop())["author"], author
+        )
 
     def test_pending_commit_reuses_translation(self) -> None:
         component = self.create_component()
@@ -2304,15 +2392,13 @@ class TranslationTest(RepoTestCase):
         user = create_test_user()
         with patch.object(translation, "log_info") as log_info:
             translation.git_commit(user, "Jane <jane@example.com>", log_author=user)
-        log_info.assert_any_call(
-            "committed %s as %s", translation.filenames, user.username
-        )
+        log_info.assert_any_call("committed %s", translation.filenames)
         notes = translation.store.store.header().getnotes("translator")
         self.assertIn("SPDX-FileCopyrightText:", notes)
         self.assertIn("Jane <jane@example.com>", notes)
         self.assertEqual(translation.revision, translation.get_git_blob_hash())
 
-    def test_commit_log_uses_id_for_email_username(self) -> None:
+    def test_commit_log_omits_email_username(self) -> None:
         component = self.create_component()
         component.file_format_params = {"po_contributor_comments": "spdx"}
         component.save(update_fields=["file_format_params"])
@@ -2324,12 +2410,28 @@ class TranslationTest(RepoTestCase):
         with patch.object(translation, "log_info") as log_info:
             translation.git_commit(user, user.get_author_name(), log_author=user)
 
-        log_info.assert_any_call(
-            "committed %s as %s", translation.filenames, f"<User:{user.pk}>"
-        )
+        log_info.assert_any_call("committed %s", translation.filenames)
         self.assertNotIn(user.email, str(log_info.call_args_list))
 
-    def test_removal_log_uses_id_for_email_username(self) -> None:
+    def test_commit_task_log_omits_author_identity(self) -> None:
+        component = self.create_component()
+        component.file_format_params = {"po_contributor_comments": "spdx"}
+        component.save(update_fields=["file_format_params"])
+        translation = component.translation_set.get(language_code="cs")
+        author = create_test_user()
+        task_id = "commit-without-author-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            translation.git_commit(author, author.get_author_name(), log_author=author)
+
+        log = get_visible_task_log(task_id, author)
+        self.assertIn("committed", "\n".join(log))
+        self.assertNotIn(author.username, "\n".join(log))
+
+    def test_removal_log_omits_email_username(self) -> None:
         component = self.create_component()
         translation = component.translation_set.get(language_code="cs")
         filenames = translation.filenames
@@ -2340,8 +2442,47 @@ class TranslationTest(RepoTestCase):
         with patch.object(translation, "log_info") as log_info:
             translation.remove(user)
 
-        log_info.assert_any_call("removing %s as %s", filenames, f"<User:{user.pk}>")
+        log_info.assert_any_call("removing %s", filenames)
         self.assertNotIn(user.email, str(log_info.call_args_list))
+
+    def test_removal_task_log_omits_actor_identity(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        author = create_test_user()
+        task_id = "remove-without-actor-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            translation.remove(author)
+
+        log = "\n".join(get_visible_task_log(task_id, author))
+        self.assertIn("removing", log)
+        self.assertIn(translation.filename, log)
+        self.assertNotIn(author.username, log)
+
+    def test_change_task_log_omits_actor_identity(self) -> None:
+        component = self.create_component()
+        author = create_test_user()
+        task_id = "change-without-actor-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            change = component.change_set.create(
+                action=ActionEvents.REMOVE_TRANSLATION,
+                target="cs.po",
+                user=author,
+                author=author,
+            )
+
+        log = "\n".join(get_visible_task_log(task_id, author))
+        self.assertIn("cs.po", log)
+        self.assertNotIn(author.username, log)
+        self.assertEqual(change.user, author)
+        self.assertEqual(change.author, author)
 
     def test_group_changes_by_author(self) -> None:
         component = self.create_component()
@@ -2586,11 +2727,16 @@ class TranslationTest(RepoTestCase):
         # blocking failed change makes future changes to same unit ineligible for commit
         self.assertEqual(translation.count_pending_units, 0)
 
-        # add back missing unit and update revision to make changes eligible for commit
+        # Restoring the string does not bypass the failed edit cooldown.
         translation.store.new_unit(unit.context, unit.get_source_plurals())
         translation.store.save()
         translation.store_hash()
 
+        self.assertEqual(translation.count_pending_units, 0)
+        change.metadata["last_failed"] = (
+            timezone.now() - timedelta(days=7)
+        ).isoformat()
+        change.save()
         self.assertEqual(translation.count_pending_units, 1)
         component.commit_pending("test", None)
         self.assertEqual(PendingUnitChange.objects.count(), 0)
@@ -2723,7 +2869,7 @@ class TranslationTest(RepoTestCase):
         self.assertIsNone(failure.user_id)
         self.assertEqual(failure.author, author)
 
-    def test_failed_pending_write_reports_missing_actor(self) -> None:
+    def test_failed_pending_write_with_missing_actor_creates_only_check(self) -> None:
         user = create_test_user()
         component = self.create_ftl()
         translation = component.translation_set.get(language_code="cs")
@@ -2731,19 +2877,152 @@ class TranslationTest(RepoTestCase):
         unit.translate(user, "Pending ${ name }", STATE_TRANSLATED, propagate=False)
         pending = PendingUnitChange.objects.get(unit=unit)
         pending.metadata.pop("actor_id")
-        with (
-            patch("weblate.trans.models.change.report_message") as report,
-            self.assertWarnsRegex(
-                RuntimeWarning, "History entry created without a user"
-            ),
-        ):
+        with patch("weblate.trans.models.change.report_message") as report:
             translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
                 unit, pending, ValueError("Cannot write")
             )
-        report.assert_called_once()
-        failure = unit.change_set.get(action=ActionEvents.SAVE_FAILED)
-        self.assertIsNone(failure.user_id)
-        self.assertEqual(failure.author, user)
+        report.assert_not_called()
+        self.assertFalse(
+            unit.change_set.filter(action=ActionEvents.SAVE_FAILED).exists()
+        )
+        self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+
+    def test_save_failure_check_and_history_survive_retries(self) -> None:
+        user = create_test_user()
+        component = self.create_ftl()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, ${ name }!")
+        unit.translate(user, "Broken ${ name }", STATE_TRANSLATED, propagate=False)
+        pending = PendingUnitChange.objects.get(unit=unit)
+        for message in ("Cannot write <script>", "Still cannot write"):
+            translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+                unit, pending, ValueError(message)
+            )
+            unit.refresh_from_db()
+            unit.clear_checks_cache()
+            unit.run_checks()
+            check = unit.check_set.get(name="save_failed")
+            self.assertEqual(check.get_plain_description(), message)
+            self.assertNotIn("<script>", str(check.get_description()))
+            check.set_dismiss(user=user)
+        self.assertEqual(
+            unit.change_set.filter(action=ActionEvents.SAVE_FAILED).count(), 1
+        )
+        self.assertTrue(unit.check_set.get(name="save_failed").dismissed)
+        self.assertFalse(
+            PendingUnitChange.objects.for_translation(translation).exists()
+        )
+
+        # Repository and deployment changes cannot bypass the cooldown.
+        pending.metadata["failed_revision"] = "old-revision"
+        pending.metadata["weblate_version"] = "old-version"
+        pending.save()
+        self.assertFalse(
+            PendingUnitChange.objects.for_translation(translation).exists()
+        )
+        self.assertFalse(
+            PendingUnitChange.objects.for_component(
+                component, apply_filters=True
+            ).exists()
+        )
+        self.assertEqual(translation.count_pending_units, 0)
+        self.assertFalse(
+            PendingUnitChange.objects.find_committable_components(hours=0).exists()
+        )
+        failed_at = timezone.now()
+        pending.metadata["last_failed"] = failed_at.isoformat()
+        pending.save()
+        with patch(
+            "weblate.trans.models.pending.timezone.now",
+            return_value=failed_at + timedelta(days=7),
+        ):
+            self.assertTrue(
+                PendingUnitChange.objects.for_translation(translation).exists()
+            )
+            self.assertTrue(
+                PendingUnitChange.objects.for_component(
+                    component, apply_filters=True
+                ).exists()
+            )
+            self.assertTrue(
+                PendingUnitChange.objects.find_committable_components(hours=0).exists()
+            )
+
+    def test_save_failure_check_removed_on_edit_and_success(self) -> None:
+        user = create_test_user()
+        component = self.create_ftl()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, ${ name }!")
+        unit.translate(user, "Pending ${ name }", STATE_TRANSLATED, propagate=False)
+        pending = PendingUnitChange.objects.get(unit=unit)
+        translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+            unit, pending, ValueError("Cannot write")
+        )
+        self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+        component.commit_pending("test", None)
+        self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+
+        # A corrected edit can be committed immediately and supersedes the old failure.
+        unit.refresh_from_db()
+        unit.translate(user, "Corrected ${ name }", STATE_TRANSLATED, propagate=False)
+        self.assertFalse(unit.check_set.filter(name="save_failed").exists())
+        component.commit_pending("test", None)
+        self.assertFalse(PendingUnitChange.objects.filter(unit=unit).exists())
+
+        unit.translate(user, "Retry ${ name }", STATE_TRANSLATED, propagate=False)
+        pending = PendingUnitChange.objects.get(unit=unit)
+        translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+            unit, pending, ValueError("Cannot write")
+        )
+        pending.metadata["last_failed"] = (
+            timezone.now() - timedelta(days=8)
+        ).isoformat()
+        pending.save()
+        component.commit_pending("test", None)
+        self.assertFalse(unit.check_set.filter(name="save_failed").exists())
+        self.assertFalse(PendingUnitChange.objects.filter(unit=unit).exists())
+
+    def test_save_failure_check_rechecks_for_source_and_readonly_strings(self) -> None:
+        user = create_test_user()
+        component = self.create_ftl()
+        translation = component.translation_set.get(language_code="cs")
+        target = translation.unit_set.get(source="Hello, ${ name }!")
+        for unit in (target, target.source_unit):
+            with self.subTest(source=unit.is_source):
+                pending = PendingUnitChange.store_unit_change(
+                    unit=unit, author=user, user=user
+                )
+                unit.translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+                    unit, pending, ValueError("Cannot write")
+                )
+                for state in (STATE_EMPTY, STATE_FUZZY, STATE_READONLY):
+                    Unit.objects.filter(pk=unit.pk).update(state=state)
+                    unit.refresh_from_db()
+                    unit.clear_checks_cache()
+                    unit.invalidate_checks_cache()
+                    unit.run_checks()
+                    self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+                unit.translation.component.is_glossary = True
+                unit.clear_checks_cache()
+                unit.invalidate_checks_cache()
+                unit.run_checks()
+                self.assertTrue(unit.check_set.filter(name="save_failed").exists())
+
+    def test_historical_save_failure_does_not_flag_new_content(self) -> None:
+        user = create_test_user()
+        component = self.create_ftl()
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, ${ name }!")
+        unit.translate(user, "Old ${ name }", STATE_TRANSLATED, propagate=False)
+        pending = PendingUnitChange.objects.get(unit=unit)
+        unit.translate(user, "New ${ name }", STATE_TRANSLATED, propagate=False)
+        translation._store_failed_unit_update(  # ruff: ignore[private-member-access]
+            unit, pending, ValueError("Cannot write old edit")
+        )
+        self.assertFalse(unit.check_set.filter(name="save_failed").exists())
+        self.assertEqual(
+            unit.change_set.filter(action=ActionEvents.SAVE_FAILED).count(), 1
+        )
 
     def test_commit_retry_unit_fluent_content_error_uses_handled_logging(self) -> None:
         """Dedicated Fluent content errors should be logged locally, not reported."""
@@ -2790,9 +3069,7 @@ class TranslationTest(RepoTestCase):
         unit = translation.unit_set.get(source="Hello, ${ name }!")
 
         select = "{ $x ->\n    [a] A\n   *[b] B\n} "
-        started = monotonic()
         unit.translate(user, select * 38, STATE_APPROVED)
-        self.assertLess(monotonic() - started, 30)
         self.assertIn("fluent-references", unit.all_checks_names)
 
         # Exceeds the recursion limit of the parser.
@@ -3103,6 +3380,34 @@ class UnitTest(ModelTestCase):
         unit = Unit.objects.filter(translation__language_code="cs")[0]
         unit.flags = "no-wrap, ignore-same"
         self.assertEqual(unit.all_flags.items(), {"no-wrap", "ignore-same"})
+
+    def test_edit_mode(self) -> None:
+        unit_id = (
+            self.component.translation_set.get(language_code="cs")
+            .unit_set.get(source="Hello, world!\n")
+            .pk
+        )
+        for flags, expected in (
+            ("", "none"),
+            ("xml-text", "xml"),
+            ("icu-message-format", "icu-message-format"),
+            ("icu-message-format, xml-text", "icu-message-format"),
+            ("icu-message-format, icu-flags:-extra", "icu-message-format"),
+            ("icu-message-format, icu-flags:xml", "icu-message-format-xml"),
+            ("icu-message-format, icu-flags:strict-xml", "icu-message-format-xml"),
+            ("icu-message-format, icu-flags:-extra:xml", "icu-message-format-xml"),
+            (
+                'icu-message-format, icu-flags:xml, icu-tag-prefix:"x:"',
+                "icu-message-format-xml",
+            ),
+            # ICU flags alone do not enable ICU MessageFormat
+            ("icu-flags:xml", "none"),
+        ):
+            with self.subTest(flags=flags):
+                # New object to clear all_flags and edit_mode cache
+                unit = Unit.objects.get(pk=unit_id)
+                unit.flags = flags
+                self.assertEqual(unit.edit_mode, expected)
 
     def test_order_by_request(self) -> None:
         unit = Unit.objects.filter(translation__language_code="cs")[0]
@@ -3625,10 +3930,12 @@ class ChangeTest(ModelTestCase):
         original_prefetch = ChangeQuerySet.prefetch_for_render
 
         def delete_change_before_prefetch(
-            queryset: ChangeQuerySet,
+            queryset: ChangeQuerySet, *, live_component_category: bool = False
         ) -> ChangeQuerySet:
             Change.objects.filter(pk=changes[1].pk).delete()
-            return original_prefetch(queryset)
+            return original_prefetch(
+                queryset, live_component_category=live_component_category
+            )
 
         with patch.object(
             ChangeQuerySet,

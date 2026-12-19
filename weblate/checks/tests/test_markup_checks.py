@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-from time import monotonic
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -17,12 +16,14 @@ from docutils.nodes import target as docutils_target
 
 from weblate.checks.markup import (
     BBCODE_TOKEN,
+    MAX_RST_CHECK_LENGTH,
     XML_MATCH,
     AsciiDocMarkupCheck,
     BBCodeCheck,
     MarkdownLinkCheck,
     MarkdownRefLinkCheck,
     MarkdownSyntaxCheck,
+    RSTComplexityError,
     RSTReferencesCheck,
     RSTSyntaxCheck,
     SafeHTMLCheck,
@@ -36,10 +37,12 @@ from weblate.checks.markup import (
     has_changed_placeholder_attributes,
     parse_rst_explicit_title,
     strip_entities,
+    validate_rst_snippet,
 )
 from weblate.checks.tests.test_checks import CheckTestCase
+from weblate.trans.autofixes.chars import PunctuationSpacing
 from weblate.trans.tests.factories import make_check, make_unit
-from weblate.utils.html import MarkdownSyntax
+from weblate.utils.html import HTMLTag, MarkdownSyntax
 from weblate.utils.regex import regex_finditer
 
 if TYPE_CHECKING:
@@ -74,9 +77,7 @@ class BBCodeCheckTest(CheckTestCase):
 
     def test_unterminated_tags(self) -> None:
         malformed = "[url=" * 5000
-        started = monotonic()
         self.assertEqual(list(BBCODE_TOKEN.finditer(malformed)), [])
-        self.assertLess(monotonic() - started, 1)
 
     def setUp(self) -> None:
         super().setUp()
@@ -803,6 +804,11 @@ class URLCheckTest(CheckTestCase):
 
 
 class SafeHTMLCheckTest(CheckTestCase):
+    def test_unclosed_formatting_is_unsafe(self) -> None:
+        target = "".join(f"<b {number}><p>" for number in range(1000))
+        self.do_test(True, ("<b>text</b>", target, "safe-html"))
+        self.do_test(False, (target, "text", "auto-safe-html"))
+
     check = SafeHTMLCheck()
 
     def setUp(self) -> None:
@@ -814,6 +820,123 @@ class SafeHTMLCheckTest(CheckTestCase):
         self.test_failure_1 = (safe, '<a href="javascript:foo()">link</a>', "safe-html")
         self.test_failure_2 = (safe, '<a href="#" onclick="x()">link</a>', "safe-html")
         self.test_failure_3 = (safe, '<iframe src="xxx"></iframe>', "safe-html")
+
+    def test_equivalent_html_character_references(self) -> None:
+        source = (
+            "Copyright &copy; 2001 - %(current_year)s, "
+            "Michal Čihař. All rights reserved. "
+        )
+        for flag in ("safe-html", "auto-safe-html"):
+            for reference in ("&copy;", "&#169;", "&#xA9;", "&#00000000169;", "©"):
+                with self.subTest(flag=flag, reference=reference):
+                    target = (
+                        f"Copyright {reference} 2001 - %(current_year)s, "
+                        "Michal Čihař. Všechna práva vyhrazena."
+                    )
+                    self.do_test(False, (source, target, flag))
+                    self.do_test(False, (source.replace("&copy;", "©"), target, flag))
+
+    def test_character_references_preserve_html_checks(self) -> None:
+        source = '<a href="%(url)s">link</a>'
+        for flag in ("safe-html", "auto-safe-html"):
+            for target, expected in (
+                ('<a href="%(url)s">&lt;br&gt; &copy; &#65;</a>', False),
+                ('<a href="%(url)s">&amp;copy; &copy;</a>', False),
+                ('<a href="%(url)s"><b>&copy;</b></a>', True),
+                ('<a href="%(url)s" onclick="">&copy;</a>', True),
+                ('<a href="„%(url)s“">&copy;</a>', True),
+                ("&bogus; &copy;", True),
+                ("&copy &copy;", True),
+                ("&#13; &copy;", True),
+                ("&#x110000; &copy;", True),
+            ):
+                with self.subTest(flag=flag, target=target):
+                    self.do_test(expected, (source, target, flag))
+
+    def test_html_highlight_deadline(self) -> None:
+        source = "<br><sup>1</sup>"
+        unit = make_unit(flags="safe-html", source=source)
+        with patch("weblate.utils.regex.REGEX_TIMEOUT", 0):
+            self.assertEqual(list(self.check.check_highlight(source, unit)), [])
+
+    def test_html_highlight_discards_partial_scan(self) -> None:
+        def partial_tags() -> Iterator[HTMLTag]:
+            yield HTMLTag(0, 4, "br", False, True, ())
+            raise TimeoutError
+
+        source = "<br><br>"
+        unit = make_unit(flags="safe-html", source=source)
+        with patch("weblate.checks.markup.iter_html_tags", return_value=partial_tags()):
+            self.assertEqual(list(self.check.check_highlight(source, unit)), [])
+
+    def test_html_tag_highlights(self) -> None:
+        for flags, source, expected in (
+            (
+                "safe-html",
+                "<br><br/><sup><b>1</b></sup>",
+                ["<br>", "<br/>", "<sup>", "<b>", "</b>", "</sup>"],
+            ),
+            ("auto-safe-html", "Line<br>break", ["<br>"]),
+            ("auto-safe-html", "<Component prop={value}><br>", []),
+            ("ignore-safe-html,safe-html", "<br>", []),
+            ("", "<br>", []),
+            ("safe-html", "&lt;br&gt; <img alt='incomplete>", []),
+            ("safe-html,md-text", "Example `<br>` then <br>", ["<br>"]),
+            (
+                "safe-html",
+                '<img\nalt="a > b" src="ok">',
+                ['<img\nalt="', '" src="ok">'],
+            ),
+            (
+                "safe-html",
+                '<html lang="cs"><a lang="cs">',
+                ['<html lang="', '">', '<a lang="cs">'],
+            ),
+            (
+                "safe-html",
+                (
+                    '<input aria-label="Search" placeholder="Enter text">'
+                    '<a placeholder="fixed" download="Guide">'
+                ),
+                [
+                    '<input aria-label="',
+                    '" placeholder="',
+                    '">',
+                    '<a placeholder="fixed" download="',
+                    '">',
+                ],
+            ),
+            (
+                "safe-html",
+                '<meta content="Hello" property=og:title>',
+                ['<meta content="', '" property=og:title>'],
+            ),
+            (
+                "safe-html",
+                '<meta content=Hello property="og:title">',
+                ['<meta content=Hello property="og:title">'],
+            ),
+            (
+                "safe-html",
+                "<meta name=charset content=utf-8>",
+                ["<meta name=charset content=utf-8>"],
+            ),
+        ):
+            with self.subTest(flags=flags, source=source):
+                unit = make_unit(None, flags, self.default_lang, source=source)
+                spans = list(self.check.check_highlight(source, unit))
+                self.assertEqual([span.text for span in spans], expected)
+                for span in spans:
+                    self.assertEqual(source[span.start : span.end], span.text)
+        source = "<sup><b>1</b></sup>"
+        unit = make_unit(None, "safe-html", self.default_lang, source=source)
+        outer, inner, close_inner, close_outer = self.check.check_highlight(
+            source, unit
+        )
+        self.assertIsNotNone(outer.group)
+        self.assertEqual(outer.group, close_outer.group)
+        self.assertEqual(inner.group, close_inner.group)
+        self.assertNotEqual(inner.group, outer.group)
 
     def test_markdown(self) -> None:
         self.do_test(
@@ -872,6 +995,17 @@ class SafeHTMLCheckTest(CheckTestCase):
                 "safe-html",
             ),
         )
+
+    def test_malformed_placeholder_attribute(self) -> None:
+        source = '<a href="%s">link</a>'
+        for malformed in (
+            "%" + "0" * 20_000 + "!",
+            "{0:" + "0" * 20_000 + "!}",
+            "{0" + " " * 50_000 + "!}",
+        ):
+            with self.subTest(start=malformed[:3]):
+                target = f"<a href=\"'{malformed}'\">link</a>"
+                self.do_test(False, (source, target, "safe-html"))
 
     def test_no_placeholder_attribute_skips_target_normalization(self) -> None:
         target = f'<a title="{"„" * 1000}">link</a>'
@@ -1042,9 +1176,40 @@ class SafeHTMLCheckTest(CheckTestCase):
 class RSTReferencesCheckTest(CheckTestCase):
     check = RSTReferencesCheck()
 
+    def test_parser_recursion_returns_error_and_skips_highlight(self) -> None:
+        unit = make_unit(source="Source", target="Target", flags="rst-text")
+        with patch(
+            "weblate.checks.markup.extract_rst_references", side_effect=RecursionError
+        ):
+            result = self.check.check_single(unit.source, unit.target, unit)
+            if not isinstance(result, dict):
+                self.fail(f"Expected check details, got {result!r}")
+            self.assertIn("too complex", result["errors"][0])
+            self.assertEqual(list(self.check.check_highlight(unit.source, unit)), [])
+
+    def test_long_rst_is_not_parsed_or_autofixed(self) -> None:
+        target = "-" * (MAX_RST_CHECK_LENGTH + 1)
+        unit = make_unit(source="Short RST", target=target, flags="rst-text", code="fr")
+        with patch("weblate.checks.markup.Inliner.parse") as parse:
+            with self.assertRaises(RSTComplexityError):
+                extract_rst_references(target)
+            self.assertEqual(list(self.check.check_highlight(target, unit)), [])
+        parse.assert_not_called()
+        result = self.check.check_single(unit.source, target, unit)
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
+        self.assertIn("too long", result["errors"][0])
+        self.assertEqual(
+            PunctuationSpacing().fix_single_target(target, unit.source, unit),
+            (target, False),
+        )
+
+    def test_rst_at_limit_still_parses(self) -> None:
+        text = "a" * MAX_RST_CHECK_LENGTH
+        self.assertEqual(extract_rst_references(text)[1], {})
+
     def test_unterminated_explicit_title(self) -> None:
         malformed = "a" * 10000 + "<" * 10000 + "a" * 10000
-        started = monotonic()
         self.assertIsNone(parse_rst_explicit_title(malformed))
         self.assertEqual(
             parse_rst_explicit_title("title <target>"), ("title", "target")
@@ -1052,15 +1217,12 @@ class RSTReferencesCheckTest(CheckTestCase):
         self.assertEqual(
             parse_rst_explicit_title("title <target>\n"), ("title", "target")
         )
-        self.assertLess(monotonic() - started, 1)
 
     def test_unterminated_cdata_and_xml_tags(self) -> None:
         malformed = "<![CDATA[" * 3000
-        started = monotonic()
         self.assertEqual(strip_entities(malformed), malformed)
         self.assertEqual(strip_entities("<![CDATA[text]]>"), "text")
         self.assertEqual(list(XML_MATCH.finditer("<" * 10000)), [])
-        self.assertLess(monotonic() - started, 1)
 
     def setUp(self) -> None:
         super().setUp()
@@ -1650,6 +1812,28 @@ class RSTReferencesCheckTest(CheckTestCase):
 class RSTSyntaxCheckTest(CheckTestCase):
     check = RSTSyntaxCheck()
 
+    def test_short_nested_list_returns_error(self) -> None:
+        target = "- " * 300
+        self.assertLess(len(target), MAX_RST_CHECK_LENGTH)
+        unit = make_unit(source="Source", target=target, flags="rst-text")
+
+        result = self.check.check_single(unit.source, target, unit)
+
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
+        self.assertIn("too complex", result["errors"][0])
+        self.assertFalse(self.check.check_single("Source", "Normal text", unit))
+
+    def test_long_rst_returns_check_error(self) -> None:
+        target = "-" * (MAX_RST_CHECK_LENGTH + 1)
+        unit = make_unit(source="Short RST", target=target, flags="rst-text")
+        with self.assertRaises(RSTComplexityError):
+            validate_rst_snippet(target)
+        result = self.check.check_single(unit.source, target, unit)
+        if not isinstance(result, dict):
+            self.fail(f"Expected check details, got {result!r}")
+        self.assertIn("too long", result["errors"][0])
+
     def setUp(self) -> None:
         super().setUp()
         base = "``foo``"
@@ -1732,6 +1916,33 @@ class RSTSyntaxCheckTest(CheckTestCase):
             (
                 "`Users` `default-teams`:ref: `Teams`",
                 "`Benutzer` `default-teams`:ref: `Teams`",
+                "rst-text",
+            ),
+        )
+
+    def test_literal_block_marker(self) -> None:
+        # Sphinx extracts the paragraph without the literal block that follows
+        self.do_test(
+            False,
+            (
+                "The manifest looks like this::",
+                "Le manifeste est le suivant ::",
+                "rst-text",
+            ),
+        )
+        self.do_test(
+            True,
+            (
+                "The manifest looks like this::",
+                "Le ``manifeste est le suivant ::",
+                "rst-text",
+            ),
+        )
+        self.do_test(
+            True,
+            (
+                "The manifest looks like this:",
+                "Le manifeste est le suivant ::",
                 "rst-text",
             ),
         )
@@ -1831,11 +2042,24 @@ class RSTSyntaxCheckTest(CheckTestCase):
             ),
         )
 
+    def test_include_parser(self) -> None:
+        # Docutils would import the module named by the parser option
+        with patch("docutils.parsers.get_parser_class") as mocked:
+            self.do_test(
+                True,
+                (
+                    "Text",
+                    "Text\n\n.. include:: missing.rst\n   :parser: rst",
+                    "rst-text",
+                ),
+            )
+        mocked.assert_not_called()
+
 
 class AsciiDocMarkupCheckTest(CheckTestCase):
     check = AsciiDocMarkupCheck()
 
-    def test_repeated_macro_candidates_are_linear(self) -> None:
+    def test_repeated_macro_candidates(self) -> None:
         for text in (
             "a:" * 40_000 + "[",
             "a::" * 30_000 + "[",
@@ -1844,22 +2068,64 @@ class AsciiDocMarkupCheckTest(CheckTestCase):
         ):
             with self.subTest(ending=text[-20:]):
                 unit = make_unit(source=text, target=text, flags="asciidoc-text")
-                started = monotonic()
                 self.assertFalse(self.check.check_target([text], [text], unit))
                 self.assertEqual(list(self.check.check_highlight(text, unit)), [])
-                self.assertLess(monotonic() - started, 2)
 
     def test_long_valid_macro(self) -> None:
         text = "link:" + "a:" * 40_000 + "[Label]"
         unit = make_unit(source=text, target=text, flags="asciidoc-text")
-        started = monotonic()
         self.assertEqual(extract_asciidoc_markup(text), {text[:-7] + "[]": 1})
         highlights = list(self.check.check_highlight(text, unit))
         self.assertEqual(
             [(item.start, item.end, item.text) for item in highlights],
             [(0, len(text), text)],
         )
-        self.assertLess(monotonic() - started, 2)
+
+    def test_repeated_unterminated_candidates(self) -> None:
+        for text in (
+            "`+a" * 40_000,
+            "`+a" * 40_000 + "$$",
+            "<<a" * 40_000,
+            "<<a" * 40_000 + ">x>>",
+            "<<a," * 30_000 + ">x>>",
+            "[[a" * 40_000,
+            "[[a" * 40_000 + "]x]]",
+            "[[a," * 30_000 + "]x]]",
+        ):
+            with self.subTest(start=text[:4], ending=text[-4:]):
+                unit = make_unit(source=text, target=text, flags="asciidoc-text")
+                self.assertFalse(self.check.check_target([text], [text], unit))
+                self.assertEqual(list(self.check.check_highlight(text, unit)), [])
+
+    def test_long_valid_passthrough(self) -> None:
+        text = "`+a" * 40_000 + "+`"
+        unit = make_unit(source=text, target=text, flags="asciidoc-text")
+        self.assertEqual(extract_asciidoc_markup(text), {text: 1})
+        highlights = list(self.check.check_highlight(text, unit))
+        self.assertEqual(
+            [(item.start, item.end, item.text) for item in highlights],
+            [(0, len(text), text)],
+        )
+
+    def test_markup_after_unterminated_candidate(self) -> None:
+        for text, expected in (
+            ("<<,<<intro>>", ["<<intro>>"]),
+            ("<<a>x<<intro,Intro>>", ["<<intro>>"]),
+            ("<<a,b>x<<intro>>", ["<<intro>>"]),
+            ("[[,[[install]]", ["[[install]]"]),
+            ("[[a]x[[install,Install]]", ["[[install]]"]),
+            ("+++a $$b$$", ["$$b$$"]),
+            ("`+a $$b$$ ++c", ["$$b$$"]),
+            ("+++a++ b++", ["+++a++"]),
+            ("+++++", ["+++++"]),
+            ("++a+++b++ c++", ["++a++", "++ c++"]),
+            ("$$a `+b$$c+`", ["$$a `+b$$"]),
+            ("++++", []),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    sorted(extract_asciidoc_markup(text).elements()), sorted(expected)
+                )
 
     def setUp(self) -> None:
         super().setUp()

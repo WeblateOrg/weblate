@@ -3,14 +3,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+import errno
 import os
 import shutil
 import stat
 from bisect import bisect_left
+from collections import deque
 from contextlib import suppress
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from glob import has_magic
+from itertools import starmap
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from time import monotonic
 from typing import TYPE_CHECKING
@@ -125,15 +128,46 @@ def bounded_glob(root: str, pattern: str, *, budget: PathMatchBudget) -> list[st
         if not has_magic(segment):
             visit(directory / segment, index, ancestors)
             continue
+        is_last = index == len(parts) - 1
         with suppress(OSError), os.scandir(directory) as entries:
             for entry in entries:
                 budget.check(1)
                 if entry.name.startswith(".") and not segment.startswith("."):
                     continue
-                if fnmatchcase(entry.name, segment):
-                    visit(directory / entry.name, index, ancestors)
+                if not fnmatchcase(entry.name, segment):
+                    continue
+                # Intermediate segments can only match directories; skip files
+                # here instead of resolving and checking each one in visit().
+                if not is_last:
+                    try:
+                        if not entry.is_dir():
+                            continue
+                    except OSError:
+                        continue
+                visit(directory / entry.name, index, ancestors)
     budget.check()
     return matches
+
+
+def match_path_pattern(path: str, pattern: str) -> bool:
+    """
+    Match a repository-relative path against a glob pattern.
+
+    Follows PurePosixPath.match: segments are compared from the right and
+    wildcards do not cross directory separators. The segments are compared
+    using fnmatchcase, which unlike PurePosixPath.match does not backtrack
+    exponentially on repeated wildcards.
+    """
+    path_parts = PurePosixPath(path).parts
+    pattern_parts = PurePosixPath(pattern).parts
+    if not pattern_parts or len(path_parts) < len(pattern_parts):
+        return False
+    return all(
+        starmap(
+            fnmatchcase,
+            zip(reversed(path_parts), reversed(pattern_parts), strict=False),
+        )
+    )
 
 
 class FileUploadMethod(TextChoices):
@@ -314,6 +348,70 @@ def is_managed_vcs_metadata_path(
     )
 
 
+def _realpath_allow_missing(path: str) -> str:
+    """
+    Resolve existing components strictly and permit only missing trailing names.
+
+    Reject parent references after a missing component instead of collapsing
+    them, including on Python versions that provide os.path.ALLOW_MISSING.
+    """
+    original_path = path
+    if not os.path.isabs(path):
+        path = os.path.join(os.getcwd(), path)
+    parts = deque(path.split(os.sep))
+    if path.endswith(os.sep):
+        parts.append(os.curdir)
+    resolved = os.sep
+    missing: list[str] = []
+    links = 0
+    while parts:
+        part = parts.popleft()
+        if not part or part == os.curdir:
+            continue
+        if part == os.pardir:
+            if missing:
+                raise FileNotFoundError(
+                    errno.ENOENT, "Parent reference after a missing path", original_path
+                )
+            resolved = os.path.dirname(resolved)
+            continue
+        if missing:
+            missing.append(part)
+            continue
+        candidate = os.path.join(resolved, part)
+        try:
+            mode = os.lstat(candidate).st_mode
+        except FileNotFoundError:
+            missing.append(part)
+            continue
+        if stat.S_ISLNK(mode):
+            links += 1
+            if links > 40:
+                raise OSError(errno.ELOOP, os.strerror(errno.ELOOP), original_path)
+            target = os.readlink(candidate)
+            if os.path.isabs(target):
+                resolved = os.sep
+            parts.extendleft(reversed(target.split(os.sep)))
+        else:
+            if parts and not stat.S_ISDIR(mode):
+                raise OSError(errno.ENOTDIR, os.strerror(errno.ENOTDIR), candidate)
+            resolved = candidate
+    return os.path.join(resolved, *missing)
+
+
+def resolve_path(path: str | os.PathLike[str]) -> Path:
+    """
+    Resolve symlinks in a path whose trailing components might not exist.
+
+    Non-strict os.path.realpath() and Path.resolve() silently keep any
+    component they fail to inspect (for example with ENAMETOOLONG or ELOOP),
+    while the kernel might still follow it as a symlink. This tolerates missing
+    components only and raises OSError otherwise, so that the result can be
+    used to validate where the path really points to.
+    """
+    return Path(_realpath_allow_missing(os.fspath(path)))
+
+
 def is_path_within_directory(
     path: str | os.PathLike[str], directory: str | os.PathLike[str]
 ) -> bool:
@@ -330,7 +428,7 @@ def is_path_within_resolved_directory(
 ) -> bool:
     """Check whether resolved path is contained within a resolved directory."""
     try:
-        resolved_path = Path(path).resolve(strict=False)
+        resolved_path = resolve_path(path)
     except OSError:
         return False
     return resolved_path.is_relative_to(resolved_directory)

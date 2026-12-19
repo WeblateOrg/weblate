@@ -17,14 +17,23 @@ MAX_RENDER_CHARACTERS = 16_000
 
 
 class RenderLimitError(ValueError):
-    def __init__(self) -> None:
-        super().__init__(render_limit_message())
+    def __init__(self, message: str | None = None) -> None:
+        super().__init__(message or render_limit_message())
 
 
 def render_limit_message() -> str:
     return gettext(
         "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 px fonts, and 2,048 px preview dimensions."
     )
+
+
+def font_render_error_message() -> str:
+    return gettext("The selected font cannot be rendered.")
+
+
+class FontRenderError(RenderLimitError):
+    def __init__(self) -> None:
+        super().__init__(font_render_error_message())
 
 
 def validate_render_text(text: str) -> None:

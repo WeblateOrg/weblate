@@ -5,8 +5,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
+from django.utils import timezone
 from django.utils.translation import gettext
 from drf_spectacular.authentication import SessionScheme
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
@@ -25,13 +26,29 @@ if TYPE_CHECKING:
     from rest_framework.authtoken.models import Token
     from rest_framework.request import Request
 
+    from weblate.auth.models import User
+
 
 class WeblateTokenAuthentication(TokenAuthentication):
     """Record the channel only after token authentication succeeds."""
 
+    def authenticate_credentials(self, key: str) -> tuple[AbstractBaseUser, Token]:
+        user, token = super().authenticate_credentials(key)
+        # reject expired tokens when date has passed instead of waiting for cleanup
+        expires = getattr(user, "date_expires", None)
+        if expires is not None and expires <= timezone.now():
+            msg = "Invalid token."
+            raise AuthenticationFailed(msg)
+        return user, token
+
     def authenticate(self, request: Request) -> tuple[AbstractBaseUser, Token] | None:
         result = super().authenticate(request)
         if result is not None:
+            from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
+
+            if not record_account_activity(cast("User", result[0])):
+                msg = "User inactive or deleted."
+                raise AuthenticationFailed(msg)
             # Token.pk is currently the credential, not a safe token identifier.
             change_origin.set({"scope": "api"})
             set_acting_user(result[0])
@@ -98,10 +115,14 @@ class BearerScheme(OpenApiAuthenticationExtension):
         project_token = gettext(
             "It is possible to create project tokens whose access to the API is limited to operations to their associated project. These tokens have the `wlp_` prefix."
         )
+        site_token = gettext(
+            "Site administrators can create site-wide tokens in the management interface. These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
+        )
         return f"""{intro}
 
 - {user_token}
 - {project_token}
+- {site_token}
         """
 
     def get_security_definition(self, auto_schema: AutoSchema) -> dict[str, str]:

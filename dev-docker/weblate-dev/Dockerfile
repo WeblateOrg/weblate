@@ -2,11 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-FROM node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 AS node
+FROM node:26.15.1-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e AS node
 # Yarn Classic matches client/yarn.lock; recent Node images omit Yarn.
 RUN npm install --global yarn@1.22.22
 
-FROM weblate/weblate:2026.11.2.0@sha256:559bb57e2cae8471386ac646cb852c615996d199d02a3f8894d004acb03a1b77 AS common
+FROM weblate/weblate:2026.12.2.0@sha256:16900ec3e38ca194e097cb68af140a04a40b803b85f81f83db29a6e641d2bf39 AS common
 
 ##########
 # WARNING!
@@ -94,7 +94,7 @@ RUN ln -sf "$(uv --no-cache python find --system --managed-python --no-python-do
 
 # Compose selects this target with the existing small development context.
 FROM common AS development
-COPY --link --chmod=0755 start-dev /app/bin/
+COPY start-dev /app/bin/
 COPY --from=node /usr/local/ /opt/node/
 ENV PATH=/app/venv/bin:/opt/node/bin:/usr/local/bin:/usr/bin:/bin:/sbin:/usr/sbin
 RUN apt-get update --error-on=any \
@@ -124,6 +124,7 @@ FROM common AS scanner
 USER root
 ENV DEBIAN_FRONTEND=noninteractive
 # The inherited PGDG source targets noble; use this image's Ubuntu packages.
+# Keep the PostgreSQL major version in sync with .oss-scanner/start-services.
 RUN rm -f /etc/apt/sources.list.d/pgdg.list \
     && printf '%s\n' 'Package: postgresql*' 'Pin: release o=Ubuntu' 'Pin-Priority: 1001' \
         > /etc/apt/preferences.d/oss-scanner-postgresql \

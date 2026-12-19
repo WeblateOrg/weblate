@@ -21,6 +21,7 @@ from django.db.models import Manager, Model
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
 
@@ -29,19 +30,23 @@ from weblate.accounts.notifications import (
     DIGEST_MAX_ITEMS,
     RECIPIENT_USERNAME_HEADER,
     SUBSCRIPTION_CACHE_SIZE,
+    ChangedStringNotificaton,
     LastAuthorCommentNotificaton,
     MergeFailureNotification,
+    NewAlertNotificaton,
     NewComponentNotificaton,
     Notification,
     NotificationFrequency,
     NotificationScope,
     PendingSuggestionsNotification,
     RepositoryNotification,
+    TranslatedStringNotificaton,
     TranslationActivitySummaryNotification,
     get_email_headers,
     get_notification_emails,
 )
 from weblate.accounts.tasks import (
+    NotificationFactory,
     get_digest_projects,
     notify_changes,
     notify_daily,
@@ -62,6 +67,7 @@ from weblate.trans.models import (
     Category,
     Change,
     Comment,
+    Component,
     Project,
     Suggestion,
     Translation,
@@ -342,6 +348,111 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             Subscription.objects.filter(notification="LockNotification").exists()
         )
 
+    def test_onetime_subscription_survives_render_error(self) -> None:
+        Subscription.objects.filter(notification="LockNotification").delete()
+        subscription = Subscription.objects.create(
+            user=self.user,
+            scope=NotificationScope.SCOPE_WATCHED,
+            notification="LockNotification",
+            frequency=NotificationFrequency.FREQ_INSTANT,
+            onetime=True,
+        )
+        render_template = Notification.render_template
+
+        def failing_render_template(
+            notification: Notification,
+            suffix: str,
+            context: dict,
+            digest: bool = False,
+        ) -> str:
+            if suffix == ".html":
+                msg = "Render failure"
+                raise ValueError(msg)
+            return render_template(notification, suffix, context, digest)
+
+        with (
+            patch.object(Notification, "render_template", failing_render_template),
+            patch("weblate.accounts.notifications.report_error"),
+        ):
+            self.create_with_callbacks(
+                self.component.change_set, action=ActionEvents.UNLOCK
+            )
+
+        self.validate_notifications(0)
+        self.assertTrue(Subscription.objects.filter(pk=subscription.pk).exists())
+        self.create_with_callbacks(
+            self.component.change_set, action=ActionEvents.UNLOCK
+        )
+        self.validate_notifications(1, "[Weblate] Component Test/Test was unlocked")
+        self.assertFalse(Subscription.objects.filter(pk=subscription.pk).exists())
+
+    def test_notify_onetime_batch(self) -> None:
+        Subscription.objects.filter(notification="LockNotification").delete()
+        Subscription.objects.create(
+            user=self.user,
+            scope=NotificationScope.SCOPE_WATCHED,
+            notification="LockNotification",
+            frequency=NotificationFrequency.FREQ_INSTANT,
+            onetime=True,
+        )
+        changes = [
+            self.component.change_set.create(action=action, user=self.automation_user)
+            for action in (ActionEvents.LOCK, ActionEvents.UNLOCK)
+        ]
+        notify_changes([change.pk for change in changes])
+        self.validate_notifications(1)
+        self.assertFalse(
+            Subscription.objects.filter(notification="LockNotification").exists()
+        )
+
+    def test_onetime_subscription_invalidates_skip_cache(self) -> None:
+        Subscription.objects.filter(
+            user=self.user, notification="ApprovedStringNotificaton"
+        ).delete()
+        Subscription.objects.filter(
+            user=self.user, notification="TranslatedStringNotificaton"
+        ).update(onetime=True)
+        change = self.get_unit().change_set.create(
+            action=ActionEvents.CHANGE, user=self.anotheruser, old=""
+        )
+        factory = NotificationFactory()
+        notifications = {
+            type(notification): notification
+            for notification in factory.for_action(ActionEvents.CHANGE)
+        }
+        parent = notifications[ChangedStringNotificaton]
+        child = notifications[TranslatedStringNotificaton]
+
+        self.assertTrue(parent.should_skip(self.user, change))
+        self.assertIn(child, parent.child_notify or [])
+        child.notify_immediate(change)
+        self.assertFalse(
+            Subscription.objects.filter(
+                user=self.user, notification="TranslatedStringNotificaton"
+            ).exists()
+        )
+        self.assertTrue(parent.should_skip(self.user, change))
+        factory.finish_change()
+        self.assertFalse(parent.should_skip(self.user, change))
+
+    def test_onetime_subscription_suppresses_same_change_duplicate(self) -> None:
+        Subscription.objects.filter(
+            user=self.user, notification="ApprovedStringNotificaton"
+        ).delete()
+        Subscription.objects.filter(
+            user=self.user, notification="TranslatedStringNotificaton"
+        ).update(onetime=True)
+        changes = [
+            self.get_unit().change_set.create(
+                action=ActionEvents.CHANGE, user=self.anotheruser, old=""
+            )
+            for _ in range(2)
+        ]
+
+        notify_changes([change.pk for change in changes])
+
+        self.validate_notifications(2)
+
     def test_notify_license(self) -> None:
         self.component.license = "WTFPL"
         self.save_with_callbacks(self.component)
@@ -364,12 +475,27 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         # Check mail
         self.assertEqual(len(mail.outbox), 1)
 
+        self.assertIn(
+            "How to resolve merge conflicts", get_html_content(mail.outbox[0])
+        )
+
         # Add project owner
         self.component.project.add_user(self.anotheruser, "Administration")
         notify_changes([change.pk])
 
         # Check mail
         self.validate_notifications(2, "[Weblate] Repository failure in Test/Test")
+
+    def test_notify_push_failure_omits_merge_instructions(self) -> None:
+        self.create_with_callbacks(
+            self.component.change_set,
+            details={"error": "Failed push", "status": "Error"},
+            action=ActionEvents.FAILED_PUSH,
+        )
+        self.validate_notifications(1, "[Weblate] Repository failure in Test/Test")
+        content = get_html_content(mail.outbox[0])
+        self.assertIn("Failed push", content)
+        self.assertNotIn("How to resolve merge conflicts", content)
 
     def test_notification_category_navigation(self) -> None:
         parent = None
@@ -383,6 +509,7 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             )
             categories.append(parent)
         self.component.category = parent
+        self.component.save(update_fields=["category"])
         change = self.component.change_set.create(
             action=ActionEvents.MERGE,
             user=self.user,
@@ -514,6 +641,71 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             f'href="https://source.example.com/{translation.filename}#L1"',
             get_html_content(mail.outbox[0]),
         )
+
+    def test_notify_parse_error_repository_link_permission(self) -> None:
+        """The link derived from the repository follows the recipient's permissions."""
+        # No repository browser configured, the link is derived from the repository
+        self.component.repo = "https://github.com/WeblateOrg/test.git"
+        self.component.repoweb = ""
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=self.component.repo, repoweb=""
+        )
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        self.project.add_user(self.user, "Translate")
+        self.project.add_user(self.anotheruser, "Administration")
+        translation = self.get_translation()
+        link = (
+            'href="https://github.com/WeblateOrg/test/blob/'
+            f'{self.component.branch}/{translation.filename}#L1"'
+        )
+
+        def get_content() -> str:
+            (message,) = (
+                message for message in mail.outbox if message.to == [self.user.email]
+            )
+            return get_html_content(message)
+
+        # Triggered by a user who can view the repository location
+        self.assertFalse(self.user.has_perm("vcs.view", self.component))
+        self.assertTrue(self.anotheruser.has_perm("vcs.view", self.component))
+        with acting_user_context(self.anotheruser):
+            self.trigger_parse_error(translation=translation)
+        self.assertIn(translation.filename, get_content())
+        self.assertNotIn("github.com", get_content())
+
+        # Triggered by a bot that cannot view the repository location
+        self.assertFalse(self.automation_user.has_perm("vcs.view", self.component))
+        mail.outbox.clear()
+        self.project.add_user(self.user, "Administration")
+        self.trigger_parse_error(translation=translation)
+        self.assertIn(link, get_content())
+
+    def test_parse_error_preview_uses_viewer_permissions(self) -> None:
+        self.component.repo = "https://github.com/WeblateOrg/test.git"
+        self.component.repoweb = ""
+        Component.objects.filter(pk=self.component.pk).update(
+            repo=self.component.repo, repoweb=""
+        )
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        self.project.add_user(self.user, "Translate")
+        self.project.add_user(self.anotheruser, "Administration")
+        translation = self.get_translation()
+        change = self.trigger_parse_error(translation=translation)
+        url = reverse("show_change", kwargs={"pk": change.pk})
+
+        self.assertFalse(self.user.has_perm("vcs.view", self.component))
+        self.assertTrue(self.anotheruser.has_perm("vcs.view", self.component))
+        self.client.force_login(self.user)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "github.com/WeblateOrg/test/blob/")
+
+        self.client.force_login(self.anotheruser)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "github.com/WeblateOrg/test/blob/")
 
     def test_notify_new_string(self) -> None:
         unit = self.get_unit()
@@ -654,6 +846,49 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         self.test_notify_new_comment(
             2, f"Hello @{self.anotheruser.username} and @invalid"
         )
+
+    def test_notify_mention_after_rename(self) -> None:
+        unit = self.get_unit(language="en")
+        username = self.anotheruser.username
+        comment = Comment.objects.create(unit=unit, comment=f"Hello @{username}")
+        self.anotheruser.username = "renamed-recipient"
+        self.anotheruser.save()
+        User.objects.create_user(username, "replacement@example.org")
+        with self.captureOnCommitCallbacks(execute=True):
+            unit.change_set.create(
+                comment=comment, user=self.thirduser, action=ActionEvents.COMMENT
+            )
+        self.validate_notifications(2)
+        recipients = {address for message in mail.outbox for address in message.to}
+        self.assertIn(self.anotheruser.email, recipients)
+        for message in mail.outbox:
+            html = get_html_content(message)
+            self.assertIn(self.anotheruser.get_absolute_url(), html)
+            self.assertIn(f"@{username}</a>", html)
+
+    def test_notify_new_comment_render_error(self) -> None:
+        render_template = Notification.render_template
+
+        def failing_render_template(
+            notification: Notification,
+            suffix: str,
+            context: dict,
+            digest: bool = False,
+        ) -> str:
+            if suffix == ".html" and context["subscription_user"] == self.user:
+                msg = "Render failure"
+                raise ValueError(msg)
+            return render_template(notification, suffix, context, digest)
+
+        with (
+            patch.object(Notification, "render_template", failing_render_template),
+            patch("weblate.accounts.notifications.report_error") as report_error,
+        ):
+            self.add_comment(comment=f"Hello @{self.anotheruser.username}")
+
+        report_error.assert_called_once()
+        self.validate_notifications(1, "[Weblate] New comment in Test/Test")
+        self.assertEqual(mail.outbox[0].to, [self.anotheruser.email])
 
     def test_notify_new_comment_author(self) -> None:
         self.edit_unit("Hello, world!\n", "Ahoj svete!\n")
@@ -973,6 +1208,50 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         # User removed
         self.component.project.remove_user(self.user)
         trigger_alert(0)
+
+    def create_alert_change(self, frequency: NotificationFrequency) -> Change:
+        self.project.add_user(self.user, "Administration")
+        self.user.subscription_set.filter(
+            notification=NewAlertNotificaton.get_name()
+        ).delete()
+        self.user.subscription_set.create(
+            scope=NotificationScope.SCOPE_PROJECT,
+            project=self.project,
+            notification=NewAlertNotificaton.get_name(),
+            frequency=frequency,
+        )
+        self.component.add_alert("RepositoryOutdated")
+        return self.component.change_set.get(
+            action=ActionEvents.ALERT, alert__name="RepositoryOutdated"
+        )
+
+    def test_notify_alert_without_component(self) -> None:
+        change = self.create_alert_change(NotificationFrequency.FREQ_INSTANT)
+        change.component = None
+        notification = NewAlertNotificaton([])
+
+        notification.notify_immediate(change)
+
+        self.assertEqual(notification.outgoing, [])
+
+    def test_digest_skips_alert_without_component(self) -> None:
+        valid = self.create_alert_change(NotificationFrequency.FREQ_DAILY)
+        incomplete = Change.objects.create(
+            action=ActionEvents.ALERT_REOPENED,
+            user=self.automation_user,
+            project=self.project,
+            alert=valid.alert,
+        )
+        changes = Change.objects.filter(
+            pk__in=[valid.pk, incomplete.pk]
+        ).prefetch_for_render()
+        notification = NewAlertNotificaton([])
+
+        with patch.object(notification, "send_digest") as send_digest:
+            notification.notify_digest(NotificationFrequency.FREQ_DAILY, changes)
+
+        send_digest.assert_called_once()
+        self.assertEqual(send_digest.call_args.kwargs["changes"], [valid])
 
     def test_notify_actionable_alerts_only(self) -> None:
         with self.captureOnCommitCallbacks(execute=True):
@@ -1822,7 +2101,7 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
                 TranslationActivitySummaryNotification,
                 "get_activity_change_rows",
                 return_value=SimpleNamespace(
-                    # ruff: ignore[unused-lambda-argument]
+                    # ruff: ignore[unused-lambda-parameter]
                     iterator=lambda chunk_size: iter(rows)
                 ),
             ),
@@ -2206,6 +2485,51 @@ class NotificationSubjectTest(SimpleTestCase):
 
 
 class SendMailsTest(SimpleTestCase):
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+        EMAIL_USE_SSL=False,
+        EMAIL_USE_TLS=False,
+    )
+    def test_smtp_preserves_mailbox_domains(self) -> None:
+        with (
+            patch(
+                "django.core.mail.backends.smtp.DNS_NAME.get_fqdn",
+                return_value="localhost",
+            ),
+            patch("django.core.mail.backends.smtp.smtplib.SMTP") as smtp,
+        ):
+            send_mails(
+                [
+                    {
+                        "address": address,
+                        "subject": "Notification",
+                        "body": "<p>Notification</p>",
+                        "headers": {},
+                    }
+                    for address in (
+                        "Recipient@K.example",
+                        "Traductéur <Recipient@straße.example>",
+                        "équipe@example.test",
+                        "Other@xn--strae-oqa.example",
+                        "Third@EXAMPLE.COM",
+                    )
+                ]
+            )
+
+        sends = smtp.return_value.sendmail.call_args_list
+        self.assertEqual(
+            [send.args[1] for send in sends],
+            [
+                ["Recipient@xn--strae-oqa.example"],
+                ["Other@xn--strae-oqa.example"],
+                ["Third@EXAMPLE.COM"],
+            ],
+        )
+        message = BytesParser(policy=policy.default).parsebytes(sends[0].args[2])
+        self.assertEqual(
+            str(message["To"]), "Traductéur <Recipient@xn--strae-oqa.example>"
+        )
+
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_inline_images(self) -> None:
         subject = "Překlad změněn"

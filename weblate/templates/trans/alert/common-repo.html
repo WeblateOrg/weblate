@@ -60,6 +60,12 @@
   </p>
 {% endif %}
 
+{% if analysis.azure_devops_ssh_key_expired %}
+  <p>
+    <a href="https://aka.ms/ado-ssh-public-key-expired">{% translate "Replace the expired SSH key in Azure DevOps" %}</a>
+  </p>
+{% endif %}
+
 {% if analysis.permission %}
   <p>
     {% translate "The upstream repository could not be accessed. Please check whether it is accessible to Weblate." %}
@@ -127,7 +133,9 @@
   <p>{% translate "The upstream repository could not be temporarily accessed. Please try it again later." %}</p>
 {% endif %}
 
-{% if analysis.host_key_message %}<p>{{ analysis.host_key_message }}</p>{% endif %}
+{% if analysis.ssh_host_key_mismatch or analysis.ssh_host_key_unverified %}
+  {% include "trans/ssh-host-key.html" %}
+{% endif %}
 
 {% if analysis.terminal %}
   <p>

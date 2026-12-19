@@ -8,12 +8,14 @@ from typing import TYPE_CHECKING, cast
 
 from django import forms
 from django.core.exceptions import ValidationError
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 
 from weblate.trans.forms import NewBilingualGlossaryUnitForm
 from weblate.trans.models import Translation, Unit
 
 if TYPE_CHECKING:
+    from django.http import QueryDict
+
     from weblate.auth.models import User
     from weblate.trans.models.translation import NewUnitParams, TranslationQuerySet
 
@@ -98,17 +100,23 @@ class TermForm(NewBilingualGlossaryUnitForm, forms.ModelForm):
 
     def patch_fields(self) -> None:
         super().patch_fields()
-        self.fields["translation"].queryset = self.glossaries
+        self.patch_glossary_fields()
+        cast(
+            "GlossaryModelChoiceField", self.fields["translation"]
+        ).queryset = self.glossaries
         self.fields["translation"].label = gettext("Glossary")
         if len(self.glossaries) == 1:
             self.fields["translation"].initial = self.glossaries[0]
 
-        if self.unit.is_source:
-            self.fields["terminology"].initial = True
+        if self.unit.is_source and len(self.glossaries) == 1:
+            self.fields["terminology"].initial = self.user.has_perm(
+                "glossary.terminology", self.glossaries[0]
+            )
 
         if self.unit.translation.is_source:
-            self.fields["target"].required = False
-            self.fields["target"].widget = forms.HiddenInput()
+            self.fields["target"] = forms.CharField(
+                required=False, widget=forms.HiddenInput()
+            )
 
     def clean(self) -> None:
         self.translation = cast("Translation", self.cleaned_data.get("translation"))
@@ -119,6 +127,31 @@ class TermForm(NewBilingualGlossaryUnitForm, forms.ModelForm):
     def as_kwargs(self) -> NewUnitParams:
         result = super().as_kwargs()
         if self.cleaned_data["translation"].is_source:
-            result["target"] = result["source"]
+            result["target"] = None
         result["skip_existing"] = bool(self.cleaned_data.get("terminology"))
         return result
+
+
+class GlossaryTermProposalForm(forms.Form):
+    source = forms.CharField(label=gettext_lazy("Source term"))
+    context = forms.CharField(label=gettext_lazy("Context"), required=False)
+    explanation = forms.CharField(
+        label=gettext_lazy("Explanation"), widget=forms.Textarea, required=False
+    )
+    target = forms.CharField(
+        label=gettext_lazy("Suggested translation"), required=False
+    )
+    glossary_meaning = forms.BooleanField(widget=forms.HiddenInput, required=False)
+
+    def __init__(
+        self,
+        translation: Translation,
+        data: QueryDict | None = None,
+        *,
+        initial: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(data=data, initial=initial)
+        self.fields["context"].label = translation.component.context_label
+        self.fields["context"].required = translation.component.has_template()
+        if translation.is_source:
+            del self.fields["target"]

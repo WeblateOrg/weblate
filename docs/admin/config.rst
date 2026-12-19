@@ -252,6 +252,9 @@ This is currently applied in the following locations:
 * Password reset. Prevents new e-mails from being sent, avoiding spamming
   users with too many password-reset attempts.
 
+The account lockout applies per account, even when requests arrive
+concurrently or from different addresses.
+
 Defaults to 10.
 
 .. seealso::
@@ -352,31 +355,65 @@ Codeberg's Forgejo-backed avatar service)::
    * :setting:`ENABLE_AVATARS`
    * :ref:`avatars`
 
-.. setting:: AUTH_TOKEN_VALID
+.. setting:: SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
 
-AUTH_TOKEN_VALID
-----------------
+SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
+----------------------------------------------
 
-How long the authentication token and temporary password from password reset e-mails is valid for.
-Set in number of seconds, defaulting to 172800 (2 days).
-E-mail validation codes are checked against this lifetime when used, even if
-scheduled cleanup has not yet removed them. This does not set a deadline for
-other authentication pipeline steps.
+Lifetime in seconds for e-mail verification codes, team invitations, and
+signed password-reset scope tokens. Defaults to ``172800`` (two days).
+Set it to ``0`` or ``None`` to disable expiry for those items.
+Weblate checks expiry when they are used, independently of scheduled cleanup.
+Confirmation links can expire sooner if the
+:ref:`paused authentication flow <authentication-storage-cleanup>` expires first.
 
+In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`.
+
+
+.. setting:: SOCIAL_AUTH_SYNC_USERNAME
+
+SOCIAL_AUTH_SYNC_USERNAME
+-------------------------
+
+.. versionadded:: 2027.1
+
+Controls whether Weblate updates an existing username on sign-in from an
+:doc:`authentication provider <auth>`.
+
+* ``None`` (default) enables synchronization when exactly one social authentication
+  provider is configured. Each SAML identity provider counts separately.
+  E-mail, local passwords, and LDAP do not count.
+* ``True`` enables synchronization for all social authentication providers.
+* ``False`` disables synchronization.
+
+A backend-specific setting takes precedence. For example, to synchronize
+usernames only from SUSEID even if other providers are enabled::
+
+    SOCIAL_AUTH_SYNC_USERNAME = False
+    SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME = True
+
+In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_SYNC_USERNAME`.
+
+
+.. setting:: AUTH_PASSWORD_DAYS
 
 AUTH_PASSWORD_DAYS
 ------------------
 
-How many days Weblate rejects reusing a previously used password for a user.
+The number of days of password history Weblate checks for reuse. Weblate
+checks the current password if usable, then up to 16 of the most recent usable
+passwords from this period.
 
-The checking is based on the audit log, :setting:`AUDITLOG_EXPIRY` needs to be
-at least same as this.
+The check uses the audit log. Set :setting:`AUDITLOG_EXPIRY` to at least this
+many days to retain history for the full period.
 
 .. note::
 
     Password changes made prior to Weblate 2.15 will not be accounted for in this policy.
 
 Defaults to 180 days.
+
+Confirmed password-reset form submissions are rate-limited per account.
 
 .. setting:: AUTOFIX_LIST
 
@@ -839,6 +876,10 @@ This identifies Weblate as the committer, separately from the translator recorde
 as the author. To make translators' author e-mail addresses private by default,
 set :setting:`PRIVATE_COMMIT_EMAIL_OPT_IN` to ``False``.
 
+For Git, Weblate applies this address to new commits in all checkouts after
+you restart its services. It takes precedence over the checkout's committer
+configuration.
+
 .. seealso::
 
    :setting:`DEFAULT_COMMITER_NAME`
@@ -853,6 +894,10 @@ Committer name, defaulting to ``Weblate``.
 This identifies Weblate as the committer, separately from the translator recorded
 as the author. To make translators' author names private by default, set
 :setting:`PRIVATE_COMMIT_NAME_OPT_IN` to ``False``.
+
+For Git, Weblate applies this name to new commits in all checkouts after you
+restart its services. It takes precedence over the checkout's committer
+configuration.
 
 .. seealso::
 
@@ -1247,7 +1292,9 @@ BITBUCKETCLOUD_CREDENTIALS
 
 .. versionadded:: 5.8
 
-List for credentials for Bitbucket Cloud servers.
+Credentials for Bitbucket Cloud. Use ``bitbucket.org`` as the key, including
+for repositories cloned over SSH from ``ssh.bitbucket.org``. Weblate sends API
+requests to ``api.bitbucket.org``.
 
 .. code-block:: python
 
@@ -1258,10 +1305,6 @@ List for credentials for Bitbucket Cloud servers.
             "token": "your-api-token",
         },
     }
-
-The configuration dictionary consists of credentials defined for each API host.
-The API host might be different from what you use in the web browser, for
-example GitHub API is accessed as ``api.github.com``.
 
 The following configuration is available for each host:
 
@@ -1393,6 +1436,37 @@ HIDE_VERSION
 
 Compatibility alias for :setting:`VERSION_DISPLAY`. Set this to ``True`` to
 get the same behavior as ``VERSION_DISPLAY = "hide"``.
+
+.. setting:: INACTIVE_ACCOUNT_EXPIRY
+
+INACTIVE_ACCOUNT_EXPIRY
+-----------------------
+
+The number of days of inactivity before Weblate schedules account removal.
+The default is ``0``, which disables automatic account removal.
+
+Weblate checks active accounts with an e-mail address daily. It excludes bots,
+superusers, and accounts past their configured expiry. It queues a warning
+30 days before removal, a reminder at least five days before removal, and a
+final notice after anonymization. The notice periods start when Weblate queues
+each message. Delivery is best effort. Signing in or using an authenticated
+browser session or Weblate API token, including for Git exports, cancels
+pending removal. Changing the account's primary e-mail address also counts
+as activity and cancels pending removal.
+
+Weblate records authenticated account use at most once per hour per account,
+including read-only browser and API requests, even when this policy is disabled.
+Before scheduling or removing an account that appears stale, Weblate also checks
+the account's most recent recorded change. Browsing and read-only API requests
+before activity recording was enabled may have left no activity record. Accounts
+with no recent activity on record can receive a warning on the first check.
+
+Disabling the policy clears pending removals at the next check.
+:setting:`AUDITLOG_EXPIRY` controls how long removal audit entries are retained.
+
+.. seealso::
+
+   :doc:`/admin/privacy`
 
 .. setting:: INTERNAL_BOT_EMAIL_TEMPLATE
 
@@ -2021,6 +2095,22 @@ In Docker, configure this using the
 
    :ref:`projectbackup`
 
+.. setting:: PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+
+PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+------------------------------------------
+
+Limits estimated memory use while parsing JSON files in an imported project
+backup. Defaults to 1073741824 bytes (1 GiB). Before parsing, Weblate charges
+twice the JSON source size, 256 bytes per object opening, and 64 bytes per
+string, array opening, member separator, or element separator. Punctuation
+inside strings is excluded. The charges accumulate across JSON files in the
+archive. This limit is separate from the ZIP size limit and can be increased
+for unusually large projects.
+
+In Docker, configure this using the
+``WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE`` environment variable.
+
 .. setting:: PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
 
 PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
@@ -2461,11 +2551,11 @@ to 60.
 RATELIMIT_UPLOAD_ATTEMPTS
 -------------------------
 
-Maximum translation and translation-memory upload attempts per user during
-:setting:`RATELIMIT_UPLOAD_WINDOW`. Defaults to 10. Browser and API uploads share
-this budget with browser translation-memory uploads, including synchronous and
-background API translation uploads. Superusers are exempt. Uploads rejected
-before the upload permission check do not count.
+Maximum translation and translation-memory upload attempts per user through the
+web interface during :setting:`RATELIMIT_UPLOAD_WINDOW`. Defaults to 10.
+Superusers are exempt. Uploads rejected before the upload permission check do
+not count.
+REST translation uploads count toward :ref:`api-rate`.
 
 .. setting:: RATELIMIT_UPLOAD_WINDOW
 
@@ -2488,8 +2578,13 @@ RATELIMIT_MACHINERY_ATTEMPTS
 ----------------------------
 
 Maximum interactive machine-translation requests per user during
-:setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 30. The usual superuser
+:setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 120. The usual superuser
 rate-limit exemption applies.
+
+The editor sends one request per service when loading automatic suggestions.
+For example, loading suggestions from three services for 30 strings uses 90
+requests. Translation memory searches in the editor also count towards this
+limit.
 
 Interactive requests also allow at most two concurrent calls per user per
 configured service installation. Other installations remain available. Excess
@@ -2513,6 +2608,34 @@ RATELIMIT_MACHINERY_LOCKOUT
 
 Lockout after exceeding the interactive machine-translation rate limit, in
 seconds. Defaults to 60.
+
+.. setting:: RATELIMIT_TRANSLATE_ATTEMPTS
+
+RATELIMIT_TRANSLATE_ATTEMPTS
+----------------------------
+
+Maximum number of translation or suggestion submissions per user during
+:setting:`RATELIMIT_TRANSLATE_WINDOW`. Defaults to 60. The classic and Zen
+editors share this limit.
+
+.. setting:: RATELIMIT_TRANSLATE_WINDOW
+
+RATELIMIT_TRANSLATE_WINDOW
+--------------------------
+
+Window for translation and suggestion submissions, in seconds. Defaults to 60.
+
+.. setting:: RATELIMIT_TRANSLATE_LOCKOUT
+
+RATELIMIT_TRANSLATE_LOCKOUT
+---------------------------
+
+Lockout after exceeding the translation submission limit, in seconds.
+Defaults to 60. Each rejected submission restarts the lockout.
+
+.. versionchanged:: 2027.1.0
+
+   The default no longer inherits :setting:`RATELIMIT_LOCKOUT`.
 
 .. setting:: RATELIMIT_OCR_ATTEMPTS
 
@@ -2675,8 +2798,9 @@ REPOSITORY_ALERT_THRESHOLD
 
 .. versionadded:: 4.0.2
 
-Threshold for triggering an alert for outdated repositories, or ones that
-contain too many changes. Defaults to 25.
+Threshold for triggering an alert when Weblate's checkout is missing upstream
+commits. The alert is raised when the number of missing commits exceeds this
+setting, which defaults to 25.
 
 .. seealso::
 
@@ -2839,14 +2963,31 @@ SENTRY_MONITOR_BEAT_TASKS
 
 .. versionadded:: 5.13
 
-Configure whether to monitor Celery Beat tasks with Sentry. Defaults to ``True``.
+Choose which Celery Beat tasks to monitor with Sentry.
+
+``none``
+    Disable Celery Beat check-ins.
+``heartbeat`` (default)
+    Monitor the two-minute Celery heartbeat. Hosted Weblate also monitors
+    ``pending-payments`` and ``recurring-payments``.
+``all``
+    Monitor all Celery Beat tasks supported by the Sentry SDK.
+
+Existing boolean settings still work. ``True`` selects ``all`` and ``False``
+selects ``none``. For existing Sentry monitors that no longer receive check-ins,
+disable them in Sentry to stop missed check-in alerts and free quota for the
+next billing cycle.
 
 .. setting:: SENTRY_PROFILES_SAMPLE_RATE
 
 SENTRY_PROFILES_SAMPLE_RATE
 ---------------------------
 
-Configure sampling rate for performance monitoring. Set to 1 to profile all traced events (the default), 0 disables profiling.
+Configure Sentry's profiler session sampling rate. At ``1`` (the default),
+sampled traces start profiling. At ``0``, profiling is disabled. The profiler
+captures Python stacks across the process while sampled spans are active,
+so overlapping requests can share a profiler session. Fractional rates
+select profiler sessions when the SDK initializes.
 
 .. seealso::
 
@@ -2857,7 +2998,9 @@ Configure sampling rate for performance monitoring. Set to 1 to profile all trac
 SENTRY_SEND_PII
 ---------------
 
-Allow Sentry to collect certain personally identifiable information. Turned off by default.
+Allow Sentry to collect user information, incoming request bodies, and
+non-sensitive cookies. Turned off by default. Weblate filters known credentials
+in both modes.
 
 .. versionchanged:: 5.7
 
@@ -2868,7 +3011,8 @@ Allow Sentry to collect certain personally identifiable information. Turned off 
 SENTRY_TRACES_SAMPLE_RATE
 -------------------------
 
-Configure sampling rate for profiling monitoring. Set to 1 to trace all events, 0 (the default) disables tracing.
+Configure the base sampling rate for :ref:`Sentry traces <sentry-integration>`.
+Set to ``0`` (the default) to disable sampling for new traces.
 
 .. seealso::
 
@@ -3076,6 +3220,12 @@ formats, the limit applies to each metadata file. When unset or ``None``, uses
 Uploads must also satisfy :setting:`TRANSLATION_UPLOAD_MAX_SIZE`, even when
 ``TRANSLATION_MAX_SIZE`` is higher. This byte limit does not bound decompression
 or other expansion performed by a parser.
+It also limits files generated by ``msgmerge`` when updating PO files against
+a POT template. PO files containing a ``Plural-Forms`` value with more than 10
+forms are rejected before running ``msgmerge``.
+Updating translations from a POT template has a five-minute total merge limit.
+If the limit is reached, the uploaded template and its merged translation files
+are left unchanged.
 
 Translation files must also satisfy :setting:`TRANSLATION_MAX_UNITS`.
 
@@ -3092,7 +3242,8 @@ Maximum number of logical content strings in a translation file before
 database synchronization or import. Set this to a positive integer. Defaults
 to 200,000.
 
-The same limit applies to data rows while parsing :ref:`CSV files <csv>`,
+The limit also applies while parsing JSON and Flat XML translation files,
+to data rows while parsing :ref:`CSV files <csv>`,
 worksheet rows while reading :ref:`XLSX files <xlsx>`, and entries in
 :doc:`translation-memory imports </admin/memory>`. File size, compressed
 format extraction, and suggestion uploads have separate limits.
@@ -3182,6 +3333,10 @@ When using a URL prefix, expose Weblate's prefixed ``robots.txt`` at the origin'
 include the configured prefix. If other applications share the origin, merge
 their crawl rules in the proxy-served document as appropriate.
 
+The default rules allow Weblate's ``/static/`` directory. If you serve static
+assets from a custom path or a separate origin, allow the asset path in the
+``robots.txt`` served by that origin so crawlers can render public pages.
+
 .. setting:: VCS_ALLOW_HOSTS
 
 VCS_ALLOW_HOSTS
@@ -3239,6 +3394,9 @@ VCS_ALLOW_SCHEMES
 
 A set of URL schemes to allow when configuring VCS URL. Only ``https`` and
 ``ssh`` are allowed by default.
+
+Weblate also applies this setting when launching Git. Restart the Weblate
+services after changing it.
 
 The ``file`` scheme and bare filesystem paths are disabled for security reasons
 because they could allow component editors to access repositories on the server
@@ -3609,12 +3767,14 @@ images (including legacy image redirects), feeds, OIDC provider routes under
 Hosted integration API routes under ``/hosted/api/`` are exempt when
 ``wlhosted.integrations`` is installed; their signed-payload authentication
 remains in effect.
-Widget configuration pages remain protected. Public assets, including custom
-CSS, manifests, icons, and Open Graph images, are exempt. The JavaScript
-translation catalog and :ref:`git-exporter` protocol routes, including clone
-redirects, are also exempt so they can use their existing localization and
-authentication. Login exemptions and bot exemptions are independent; making a
-view public does not automatically bypass bot protection.
+GET and HEAD requests to Engage pages skip the proof-of-work challenge. The
+configured unwanted-agent denial policy still applies. Widget configuration
+pages remain protected. Public assets, including custom CSS, manifests, icons,
+and Open Graph images, are exempt. The JavaScript translation catalog and
+:ref:`git-exporter` protocol routes, including clone redirects, are also exempt
+so they can use their existing localization and authentication. Login exemptions
+and bot exemptions are independent; making a view public does not automatically
+bypass bot protection.
 
 .. setting:: BOT_PROTECTION_DIFFICULTY
 
@@ -3737,10 +3897,11 @@ and adds SeznamBot:
   services use reviewed bundled ranges, maintained with Weblate releases.
 
 Verification requires a matching User-Agent and source IP. Verified crawlers
-bypass protection only for GET and HEAD requests to paths allowed by the shared
-robots.txt crawl policy, including sitemap documents. Other requests follow the
-normal challenge or deny policy. Explicit endpoint exemptions, configured exempt
-paths, valid clearance, and authenticated sessions still take precedence.
+bypass protection only for GET and HEAD requests to URLs allowed by the shared
+robots.txt crawl policy, including paginated sitemap documents. Other requests
+follow the normal challenge or deny policy. Explicit endpoint exemptions,
+configured exempt paths, valid clearance, and authenticated sessions still take
+precedence.
 Internet Archive and Arquivo.pt deliberately allow their listed networks regardless of User-Agent,
 following Anubis so that browser-like archival requests work. These exceptions
 trust the service networks, not individual crawler processes. No crawler bypass

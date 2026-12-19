@@ -11,10 +11,10 @@
 {% block content %}
   <div class="card">
     <div class="card-header">
-      <h4 class="card-title">
+      <h2 class="h4 card-title">
         {% documentation_icon 'admin/support' right=True %}
         {% translate "Weblate support status" %}
-      </h4>
+      </h2>
     </div>
     <table class="table table-striped table-supportstatus">
       <tr>
@@ -68,7 +68,7 @@
     </table>
     {% if not support_status.has_support %}
       <div class="card-body">
-        <h5>{% translate "Professional support for your organization" %}</h5>
+        <h3 class="h5">{% translate "Professional support for your organization" %}</h3>
         <p>
           {% translate "Purchase professional support for expert help with setup, maintenance, and troubleshooting." %}
           {% translate "Your subscription also funds the ongoing development of Weblate." %}
@@ -99,7 +99,7 @@
     <form method="post" action="{% url 'manage-support' %}">
       <div class="card">
         <div class="card-header">
-          <h4 class="card-title">{% translate "Contact customer care" %}</h4>
+          <h2 class="h4 card-title">{% translate "Contact customer care" %}</h2>
         </div>
         <div class="card-body">
           {% csrf_token %}
@@ -118,10 +118,10 @@
 
   <div class="card">
     <div class="card-header">
-      <h4 class="card-title">
+      <h2 class="h4 card-title">
         {% documentation_icon 'admin/support' right=True %}
         {% translate "Discover Weblate" %}
-      </h4>
+      </h2>
     </div>
     <div class="card-body">
       <p>{% translate "Discover Weblate helps translators find Weblate sites and projects to contribute to." %}</p>
@@ -129,7 +129,7 @@
       {% if support.secret %}
         <p>
           {% if support.discoverable %}
-            {% translate "Your Weblate is listed on weblate.org" %}
+            {% translate "Discovery is enabled. New listings appear after weblate.org verifies this instance." %}
           {% else %}
             {% translate "Your Weblate is not listed on weblate.org" %}
           {% endif %}

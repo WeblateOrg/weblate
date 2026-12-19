@@ -19,6 +19,7 @@ import tempfile
 import urllib.parse
 from configparser import NoOptionError, NoSectionError, RawConfigParser
 from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 from dataclasses import dataclass
 from ipaddress import ip_address
 from json import dumps
@@ -82,6 +83,7 @@ from weblate.utils.zip import (
     validate_zip_members,
 )
 from weblate.vcs.base import (
+    LocalRepositoryInitializationConflictError,
     Repository,
     RepositoryCommandError,
     RepositoryDiagnosis,
@@ -90,9 +92,13 @@ from weblate.vcs.base import (
     RepositoryInternalError,
     RepositoryRecoveryEvent,
     RepositoryRedirectError,
+    RepositorySymlinkError,
     RepositoryValidationError,
     is_possible_checkout_error,
+    is_ssh_host_key_mismatch_error,
+    is_ssh_host_key_verification_error,
     is_valid_revision_hash,
+    try_add_ssh_host_key,
 )
 from weblate.vcs.gpg import get_gpg_sign_key
 from weblate.vcs.params import (
@@ -107,6 +113,7 @@ from weblate.vcs.params import (
     wants_pull_request_customization,
 )
 from weblate.vcs.ssh import SSH_WRAPPER, resolve_ssh_destination
+from weblate.vcs.worktree import BRANCH_UPDATE_DIR, GitUpdateWorktree
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
@@ -133,7 +140,10 @@ GITHUB_ENTERPRISE_SOCIAL_PROVIDERS = {
     "github-enterprise-team": "SOCIAL_AUTH_GITHUB_ENTERPRISE_TEAM_API_URL",
 }
 
-LOCK_ERROR = re.compile(r"Unable to create '([^']*\.git/[^']*\.lock)': File exists")
+# This is matched against complete command output, which includes text sent by
+# the remote. Keep a single unbounded repetition to avoid quadratic backtracking;
+# the lock location is validated by GitRepository.resolve_lock_path().
+LOCK_ERROR = re.compile(r"Unable to create '([^']*\.lock)': File exists")
 # Assume lock is stale after one hour
 LOCK_STALE_SECONDS = 3600
 TEMPORARY_BRANCHES = frozenset({"weblate-merge-tmp", "weblate-squash-tmp"})
@@ -321,19 +331,29 @@ def _get_git_probe_headers(
     return headers
 
 
-def _with_git_http_proxy(
+def git_protocol_config() -> Iterator[tuple[str, str]]:
+    """Yield Git's transport policy from the active Weblate settings."""
+    for protocol in ("file", "git", "http", "https", "ssh"):
+        yield (
+            f"protocol.{protocol}.allow",
+            "always" if protocol in settings.VCS_ALLOW_SCHEMES else "never",
+        )
+
+
+def with_git_config(
     environment: dict[str, str] | None,
-    proxy: str,
+    *entries: tuple[str, str],
 ) -> dict[str, str]:
-    """Configure Git's proxy without exposing it in command arguments."""
+    """Append command-specific Git configuration to a copy of the environment."""
     result = dict(environment or {})
     try:
         index = int(result.get("GIT_CONFIG_COUNT", "0"))
     except ValueError:
         index = 0
-    result["GIT_CONFIG_COUNT"] = str(index + 1)
-    result[f"GIT_CONFIG_KEY_{index}"] = "http.proxy"
-    result[f"GIT_CONFIG_VALUE_{index}"] = proxy
+    for position, (key, value) in enumerate(entries, start=index):
+        result[f"GIT_CONFIG_KEY_{position}"] = key
+        result[f"GIT_CONFIG_VALUE_{position}"] = value
+    result["GIT_CONFIG_COUNT"] = str(index + len(entries))
     return result
 
 
@@ -418,9 +438,17 @@ class GitAPIRequestError(RepositoryInternalError):
 
 
 class GitRepository(Repository):
+    isolates_branch_updates: ClassVar[bool] = True
     """Repository implementation for Git."""
 
+    _deferred_reset_lock: ClassVar[ContextVar[str | None]] = ContextVar(
+        "deferred_git_worktree_reset_lock", default=None
+    )
+
     metadata_dir_name: ClassVar[str] = ".git"
+    _repo_temp_cleanup_excludes: ClassVar[frozenset[str]] = frozenset(
+        {BRANCH_UPDATE_DIR}
+    )
     supports_remote_compatibility_validation: ClassVar[bool] = True
     remote_compatibility_deepen: ClassVar[int] = 50
     pinned_remote_schemes: ClassVar[frozenset[str]] = frozenset({"https", "ssh"})
@@ -639,10 +667,6 @@ class GitRepository(Repository):
                 component.branch,
                 fast=not component.id,
             )
-        staged.set_committer(
-            settings.DEFAULT_COMMITER_NAME, settings.DEFAULT_COMMITER_EMAIL
-        )
-        staged.check_config()
         if component.is_repo_local and original.is_dir():
             self.preserve_recovery_working_files(original, staged_path)
             staged.commit("Recovered local repository files")
@@ -680,15 +704,39 @@ class GitRepository(Repository):
         )
 
     def finalize_backup_restore(self) -> None:
-        """Rebuild the index excluded from restored backups."""
+        """Rebuild the index and restore filesystem metadata tracked by Git."""
+        root = Path(self.path)
+        environment = {
+            "GIT_DIR": str(root / ".git"),
+            "GIT_WORK_TREE": self.path,
+        }
         self.execute(
             ["read-tree", "--reset", "HEAD"],
             remote_op="none",
-            environment={
-                "GIT_DIR": str(Path(self.path) / ".git"),
-                "GIT_WORK_TREE": self.path,
-            },
+            environment=environment,
         )
+        entries = self.execute(
+            ["ls-files", "--stage", "-z"],
+            remote_op="none",
+            environment=environment,
+            raw=True,
+        )
+        for entry in entries.split(b"\0"):
+            metadata, _, filename = entry.partition(b"\t")
+            mode = metadata.split(b" ", 1)[0]
+            if mode not in {b"100755", b"160000"}:
+                continue
+            path = self.recovery_checkout_path(root, os.fsdecode(filename))
+            if mode == b"160000":
+                # Represent the gitlink without initializing the submodule.
+                with suppress(FileExistsError, NotADirectoryError):
+                    path.mkdir(parents=True, exist_ok=True)
+                continue
+            with suppress(FileNotFoundError, NotADirectoryError):
+                file_mode = path.lstat().st_mode
+                if stat.S_ISREG(file_mode):
+                    permissions = stat.S_IMODE(file_mode)
+                    path.chmod(permissions | ((permissions & 0o444) >> 2))
 
     @classmethod
     def create_blank_repository(cls, path: str) -> None:
@@ -704,8 +752,19 @@ class GitRepository(Repository):
         *,
         cwd: str | None = None,
     ) -> dict[str, str]:
-        """Generate a Git environment without unsupported LFS transfers."""
-        git_environment = dict(environment or {})
+        """Apply the current Weblate settings to managed Git commands."""
+        git_environment = with_git_config(
+            environment,
+            *git_protocol_config(),
+            ("user.name", settings.DEFAULT_COMMITER_NAME),
+            ("user.email", settings.DEFAULT_COMMITER_EMAIL),
+            ("committer.name", settings.DEFAULT_COMMITER_NAME),
+            ("committer.email", settings.DEFAULT_COMMITER_EMAIL),
+            # Weblate schedules repository maintenance under its own lock.
+            ("maintenance.auto", "0"),
+            ("gc.auto", "0"),
+            ("push.default", "current"),
+        )
         git_environment.update(
             {
                 "GIT_LFS_SKIP_PUSH": "1",
@@ -733,40 +792,31 @@ class GitRepository(Repository):
             return args, environment
 
         if target.scheme in {"http", "https"}:
-            proxy = target.proxy_url
-            if proxy is not None:
-                environment = _with_git_http_proxy(
-                    environment,
-                    proxy,
-                )
-                connection_options: list[str] = []
-            else:
-                connection_options = ["-c", "http.proxy="]
-                if target.requires_pinning:
-                    try:
-                        ip_address(target.hostname)
-                    except ValueError:
-                        resolve_hostname = idna_encode(
-                            target.hostname, uts46=True
-                        ).decode("ascii")
-                        addresses = ",".join(
-                            f"[{address}]" if ":" in address else address
-                            for address in target.addresses
+            config = [
+                ("http.proxy", target.proxy_url or ""),
+                ("http.followRedirects", "false"),
+            ]
+            if target.proxy_url is None and target.requires_pinning:
+                try:
+                    ip_address(target.hostname)
+                except ValueError:
+                    resolve_hostname = idna_encode(target.hostname, uts46=True).decode(
+                        "ascii"
+                    )
+                    addresses = ",".join(
+                        f"[{address}]" if ":" in address else address
+                        for address in target.addresses
+                    )
+                    config.extend(
+                        (
+                            ("http.curloptResolve", f"*:{target.port}:{addresses}"),
+                            (
+                                "http.curloptResolve",
+                                f"{resolve_hostname}:{target.port}:{addresses}",
+                            ),
                         )
-                        connection_options = [
-                            *connection_options,
-                            "-c",
-                            f"http.curloptResolve={resolve_hostname}:{target.port}:{addresses}",
-                        ]
-            return (
-                [
-                    *connection_options,
-                    "-c",
-                    "http.followRedirects=false",
-                    *args,
-                ],
-                environment,
-            )
+                    )
+            return args, with_git_config(environment, *config)
 
         if target.scheme == "ssh" and target.requires_pinning:
             pinned_environment = dict(environment or {})
@@ -938,12 +988,20 @@ class GitRepository(Repository):
     def should_retry_popen(cls, errormessage: str, *, cwd: str | None = None) -> bool:
         if cwd is None:
             return False
-        locks = LOCK_ERROR.findall(errormessage)
-        if locks and len(locks) == 1:
-            lock = Path(locks[0])
+        git_dir = Path(cwd) / ".git"
+        locks = []
+        for path in LOCK_ERROR.findall(errormessage):
+            if ".git/" not in path:
+                continue
+            lock = Path(path)
             if not lock.is_absolute():
                 lock = Path(cwd) / lock
-            return cls.cleanup_stale_lock(lock, Path(cwd) / ".git")
+            if cls.resolve_lock_path(lock, git_dir) is not None:
+                locks.append(lock)
+                if len(locks) > 1:
+                    return False
+        if len(locks) == 1:
+            return cls.cleanup_stale_lock(locks[0], git_dir)
         return False
 
     @classmethod
@@ -976,19 +1034,31 @@ class GitRepository(Repository):
         if not repo:
             return super().get_remote_branch(repo)
         target = cls.validate_remote_url(repo)
+        is_ssh = target is not None and target.scheme == "ssh"
+        if is_ssh:
+            SSH_WRAPPER.create()
         args, environment = cls.prepare_remote_command(
             ["ls-remote", "--symref", "--", repo, "HEAD"], None, target
         )
-        try:
-            result = cls._popen(args, environment=environment)
-        except RepositoryCommandError as error:
-            if target is not None:
-                cls.handle_remote_command_error(error, repo, target, environment)
-            report_error("Listing remote branch")
-            return super().get_remote_branch(repo)
-        except RepositoryError:
-            report_error("Listing remote branch")
-            return super().get_remote_branch(repo)
+        for retry in (True, False):
+            try:
+                result = cls._popen(args, environment=environment)
+            except RepositoryError as error:
+                if isinstance(error, RepositoryCommandError):
+                    if retry and try_add_ssh_host_key(target, error):
+                        continue
+                    if is_ssh and (
+                        is_ssh_host_key_mismatch_error(error.get_message())
+                        or is_ssh_host_key_verification_error(error.get_message())
+                    ):
+                        raise
+                    if target is not None:
+                        cls.handle_remote_command_error(
+                            error, repo, target, environment
+                        )
+                report_error("Listing remote branch")
+                return super().get_remote_branch(repo)
+            break
         for line in result.splitlines():
             if not line.startswith("ref: "):
                 continue
@@ -1037,30 +1107,53 @@ class GitRepository(Repository):
                 if value is not None:
                     config.set(section, key, value)
 
-    def config_update(self, *updates: tuple[str, str, str | None]) -> None:
+    def _checked_config_path(self) -> Path:
+        filename = Path(self.path) / ".git" / "config"
+        try:
+            metadata_mode = filename.parent.stat().st_mode
+        except (FileNotFoundError, NotADirectoryError) as error:
+            missing = self.checkout_is_missing()
+            raise RepositoryInternalError(
+                1,
+                "repository_checkout_missing"
+                if missing
+                else "repository_checkout_invalid",
+                diagnoses=[
+                    {"code": "checkout_missing" if missing else "checkout_invalid"}
+                ],
+            ) from error
+        except OSError as error:
+            raise RepositoryError(1, str(error)) from error
+        if not stat.S_ISDIR(metadata_mode):
+            raise RepositoryInternalError(
+                1,
+                "repository_checkout_invalid",
+                diagnoses=[{"code": "checkout_invalid"}],
+            )
+        return filename
+
+    def check_config(self) -> None:
+        """Validate the checkout and recreate a missing Git configuration."""
         with self.lock:
-            filename = Path(self.path) / ".git" / "config"
+            filename = self._checked_config_path()
             try:
-                metadata_mode = filename.parent.stat().st_mode
-            except (FileNotFoundError, NotADirectoryError) as error:
-                missing = self.checkout_is_missing()
-                raise RepositoryInternalError(
-                    1,
-                    "repository_checkout_missing"
-                    if missing
-                    else "repository_checkout_invalid",
-                    diagnoses=[
-                        {"code": "checkout_missing" if missing else "checkout_invalid"}
-                    ],
-                ) from error
+                mode = filename.lstat().st_mode
+            except FileNotFoundError:
+                # Recreate the checkout config without persisting runtime policy.
+                self.config_update(("core", "bare", "false"))
+                return
             except OSError as error:
                 raise RepositoryError(1, str(error)) from error
-            if not stat.S_ISDIR(metadata_mode):
+            if not (stat.S_ISREG(mode) or stat.S_ISLNK(mode)):
                 raise RepositoryInternalError(
                     1,
                     "repository_checkout_invalid",
                     diagnoses=[{"code": "checkout_invalid"}],
                 )
+
+    def config_update(self, *updates: tuple[str, str, str | None]) -> None:
+        with self.lock:
+            filename = self._checked_config_path()
             try:
                 self.git_config_update(filename, *updates)
             except OSError as error:
@@ -1081,14 +1174,6 @@ class GitRepository(Repository):
                         ],
                     ) from error
                 raise RepositoryError(1, str(error)) from error
-
-    def check_config(self) -> None:
-        """Check VCS configuration."""
-        self.config_update(
-            ("push", "default", "current"),
-            ("maintenance", "auto", "0"),
-            ("gc", "auto", "0"),
-        )
 
     def get_interrupted_operation(self) -> str | None:
         if self.has_git_file("rebase-apply") or self.has_git_file("rebase-merge"):
@@ -1133,16 +1218,31 @@ class GitRepository(Repository):
         self.clean_revision_cache()
 
     def read_needs_recovery(self) -> bool:
-        return super().read_needs_recovery() or (
-            self.is_valid()
-            and (
-                self.get_interrupted_operation() is not None
-                or self.get_current_branch() in TEMPORARY_BRANCHES
+        return (
+            GitUpdateWorktree(self).pending()
+            or super().read_needs_recovery()
+            or (
+                self.is_valid()
+                and (
+                    self.get_interrupted_operation() is not None
+                    or self.get_current_branch() in TEMPORARY_BRANCHES
+                )
             )
         )
 
+    def check_storage_move(self) -> None:
+        worktree = GitUpdateWorktree(self)
+        if worktree.pending() or (
+            (worktree.directory.exists() or worktree.directory.is_symlink())
+            and worktree.legacy_present()
+        ):
+            raise worktree.recovery_error()
+
     def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
-        recovery_events = super().recover_lock_session()
+        # A pending cleanup can coexist with a usable live checkout. Branch
+        # updates and storage moves check for pending state before proceeding.
+        recovery_events = GitUpdateWorktree(self).recover()
+        recovery_events.extend(super().recover_lock_session())
         if not self.is_valid():
             return recovery_events
         current_branch = self.get_current_branch()
@@ -1214,20 +1314,10 @@ class GitRepository(Repository):
             yield "--depth"
             yield str(settings.VCS_CLONE_DEPTH)
 
-    def _get_auth_args(self, repo: str) -> Iterator[str]:
-        if repo.startswith("https://"):
-            parsed = urlparse(repo)
-            if parsed.password:
-                # proactive HTTP authentication
-                yield "-c"
-                yield "http.proactiveAuth=auto"
-
-    def get_auth_args(self) -> list[str]:
-        if self.component:
-            return list(self._get_auth_args(self.component.repo))
-        return []
-
     def _get_auth_environment(self, repo: str) -> dict[str, str]:
+        if repo.startswith("https://") and urlparse(repo).password:
+            # Use URL credentials on the first HTTP request.
+            return with_git_config(None, ("http.proactiveAuth", "auto"))
         return {}
 
     def get_auth_environment(self) -> dict[str, str]:
@@ -1277,7 +1367,6 @@ class GitRepository(Repository):
         refspec = f"+refs/heads/{branch}:refs/remotes/origin/{branch}"
         self.execute(
             [
-                *self._get_auth_args(remote_url),
                 "fetch",
                 f"--deepen={self.remote_compatibility_deepen}",
                 "--no-tags",
@@ -1311,7 +1400,6 @@ class GitRepository(Repository):
             try:
                 self.execute(
                     [
-                        *self._get_auth_args(pull_url),
                         "fetch",
                         "--no-tags",
                         "--",
@@ -1369,7 +1457,6 @@ class GitRepository(Repository):
         branch = self.validate_branch_name(branch)
         args, environment = self.prepare_remote_command(
             [
-                *self._get_auth_args(source),
                 "clone",
                 *self.get_depth(),
                 "--no-tags",
@@ -1403,10 +1490,6 @@ class GitRepository(Repository):
             merge_err=False,
         ).strip()
 
-    def set_committer(self, name, mail) -> None:
-        """Configure committer name."""
-        self.config_update(("user", "name", name), ("user", "email", mail))
-
     def clear_interrupted_operation(self) -> None:
         """Clear interrupted Git operation metadata before a hard reset."""
         for directory in ("rebase-apply", "rebase-merge", "sequencer"):
@@ -1422,6 +1505,17 @@ class GitRepository(Repository):
         ):
             with suppress(OSError):
                 self.get_git_file_path(filename).unlink()
+
+    @contextmanager
+    def defer_worktree_reset(self) -> Generator[None]:
+        token = self._deferred_reset_lock.set(self.lock.name)
+        try:
+            yield
+        finally:
+            self._deferred_reset_lock.reset(token)
+
+    def supersede_worktree_publication_on_commit(self) -> None:
+        GitUpdateWorktree(self).supersede_publication_on_commit()
 
     def reset(self) -> None:
         """Reset working copy to match remote branch."""
@@ -1439,6 +1533,11 @@ class GitRepository(Repository):
         )
         self.clear_interrupted_operation()
         self.clean_revision_cache()
+        if self._deferred_reset_lock.get() != self.lock.name:
+            self.finish_worktree_reset()
+
+    def finish_worktree_reset(self) -> None:
+        GitUpdateWorktree(self).recover(reset=True)
 
     def reset_to_revision(self, revision: str) -> None:
         """Reset working copy to a local revision."""
@@ -1467,13 +1566,19 @@ class GitRepository(Repository):
     def cleanup_interrupted_abort_lock(self, message: str) -> bool:
         if not self.lock.is_locked or not message:
             return False
-        lock_paths = LOCK_ERROR.findall(message)
+        git_dir = self.get_git_file_path("")
+        lock_paths = [
+            Path(lock)
+            for lock in LOCK_ERROR.findall(message)
+            if ".git/" in lock
+            and self.resolve_lock_path(Path(lock), git_dir) is not None
+        ]
         if len(lock_paths) != 1:
             return False
-        lock = Path(lock_paths[0])
+        lock = lock_paths[0]
         if not self.is_recoverable_abort_lock(lock):
             return False
-        if not self.cleanup_stale_lock(lock, self.get_git_file_path("")):
+        if not self.cleanup_stale_lock(lock, git_dir):
             return False
         self.add_breadcrumb(
             "cleanup interrupted git abort lock",
@@ -1501,13 +1606,18 @@ class GitRepository(Repository):
         if abort:
             if self.has_git_file("rebase-apply") or self.has_git_file("rebase-merge"):
                 self.execute_abort(["rebase", "--abort"])
-            if self.needs_commit():
-                self.execute(["reset", "--hard"], remote_op="none")
+                if self.needs_commit():
+                    self.execute(["reset", "--hard"], remote_op="none")
         else:
-            cmd = ["rebase"]
-            cmd.extend(self.get_gpg_sign_args())
-            cmd.append(self.get_remote_branch_name())
-            self.execute(cmd, remote_op="none", environment={"WEBLATE_MERGE_SKIP": "1"})
+            GitUpdateWorktree(self).run(
+                operation="rebase",
+                arguments=[
+                    "--no-update-refs",
+                    "--no-autostash",
+                    *self.get_gpg_sign_args(),
+                ],
+                upstream_first=False,
+            )
         self.clean_revision_cache()
 
     def has_git_file(self, name):
@@ -1531,43 +1641,29 @@ class GitRepository(Repository):
         current_branch = self.validate_branch_name(self.branch)
         tmp = "weblate-merge-tmp"
         if abort:
-            # Abort merge if there is one to abort
-            if self.has_rev("MERGE_HEAD"):
+            interrupted = self.has_rev("MERGE_HEAD")
+            if interrupted:
                 self.execute_abort(["merge", "--abort"])
-            if self.needs_commit():
-                self.execute(["reset", "--hard"], remote_op="none")
-            # Checkout original branch (we might be on tmp)
-            self.execute(["checkout", current_branch], remote_op="none")
-        else:
+            if interrupted or self.get_current_branch() == tmp:
+                if self.needs_commit():
+                    self.execute(["reset", "--hard"], remote_op="none")
+                self.execute(["checkout", current_branch], remote_op="none")
             self.delete_branch(tmp)
-            # We don't do simple git merge origin/branch as that leads
-            # to different merge order than expected and most GUI tools
-            # then show confusing diff (not changes done by Weblate, but
-            # changes merged into Weblate)
+        else:
             remote = self.get_remote_branch_name()
-            # Create local branch for upstream
-            self.execute(["branch", tmp, remote], remote_op="none")
-            # Checkout upstream branch
-            self.execute(["checkout", tmp], remote_op="none")
-            # Merge current Weblate changes, this can lead to conflict
-            cmd = [
-                "merge",
+            # Put upstream first so merge commits show Weblate's changes.
+            arguments = [
+                "--no-autostash",
                 "--message",
                 message or f"Merge branch {remote!r} into Weblate",
             ]
             if no_ff:
-                cmd.append("--no-ff")
-            cmd.extend(self.get_gpg_sign_args())
-            cmd.append(current_branch)
-            self.execute(cmd, remote_op="none")
-            # Checkout branch with Weblate changes
-            self.execute(["checkout", current_branch], remote_op="none")
-            # Merge temporary branch (this is fast forward so does not create
-            # merge commit)
-            self.execute(["merge", tmp], remote_op="none")
-
-        # Delete temporary branch
-        self.delete_branch(tmp)
+                arguments.append("--no-ff")
+            GitUpdateWorktree(self).run(
+                operation="merge",
+                arguments=[*arguments, *self.get_gpg_sign_args()],
+                upstream_first=True,
+            )
         self.clean_revision_cache()
 
     def delete_branch(self, name) -> None:
@@ -1678,6 +1774,8 @@ class GitRepository(Repository):
         author: str | None = None,
         timestamp: datetime | None = None,
         files: list[str] | None = None,
+        *,
+        author_identity: tuple[str, str] | None = None,
     ) -> bool:
         """Create new revision."""
         if files == []:
@@ -1704,14 +1802,22 @@ class GitRepository(Repository):
 
         # Build the commit command
         cmd = ["commit", "--file", "-"]
-        if author:
+        if author and author_identity is None:
             cmd.extend(["--author", author])
         if timestamp is not None:
             cmd.extend(["--date", timestamp.isoformat()])
         cmd.extend(self.get_gpg_sign_args())
 
         # Execute it
-        self.execute(cmd, remote_op="none", stdin=message)
+        environment = (
+            {
+                "GIT_AUTHOR_NAME": author_identity[0],
+                "GIT_AUTHOR_EMAIL": author_identity[1],
+            }
+            if author_identity is not None
+            else None
+        )
+        self.execute(cmd, remote_op="none", stdin=message, environment=environment)
         # Clean cache
         self.clean_revision_cache()
 
@@ -1815,51 +1921,28 @@ class GitRepository(Repository):
         """Perform global settings."""
         home = data_path("home")
         merge_driver = cls.get_merge_driver("po")
-        # Sync protocol configuration with settings
-        updates: list[tuple[str, str, str]] = [
-            (
-                f'protocol "{protocol}"',
-                "allow",
-                "always" if protocol in settings.VCS_ALLOW_SCHEMES else "never",
-            )
-            for protocol in ("file", "git", "http", "https", "ssh")
-        ]
-        updates.extend(
-            (
-                # Default committer
-                ("user", "email", settings.DEFAULT_COMMITER_EMAIL),
-                ("user", "name", settings.DEFAULT_COMMITER_NAME),
-                # Weblate schedules repository maintenance under its own lock.
-                ("maintenance", "auto", "0"),
-                ("gc", "auto", "0"),
-            )
-        )
-        # Merge driver
         if merge_driver is not None:
-            updates.extend(
-                (
-                    (
-                        'merge "weblate-merge-gettext-po"',
-                        "name",
-                        "Weblate merge driver for gettext PO files",
-                    ),
-                    (
-                        'merge "weblate-merge-gettext-po"',
-                        "driver",
-                        f"{merge_driver} %O %A %B %P",
-                    ),
-                )
-            )
-
-        filename = home / ".gitconfig"
-        attempts = 0
-        while attempts < 5:
-            try:
-                cls.git_config_update(filename, *updates)
-                break
-            except OSError:
-                attempts += 1
-                sleep(attempts * 0.1)
+            filename = home / ".gitconfig"
+            attempts = 0
+            while attempts < 5:
+                try:
+                    cls.git_config_update(
+                        filename,
+                        (
+                            'merge "weblate-merge-gettext-po"',
+                            "name",
+                            "Weblate merge driver for gettext PO files",
+                        ),
+                        (
+                            'merge "weblate-merge-gettext-po"',
+                            "driver",
+                            f"{merge_driver} %O %A %B %P",
+                        ),
+                    )
+                    break
+                except OSError:
+                    attempts += 1
+                    sleep(attempts * 0.1)
 
         # Use it for *.po by default
         configfile = home / ".config" / "git" / "attributes"
@@ -1891,7 +1974,7 @@ class GitRepository(Repository):
             # Prune remote branches, this can fail if repository is unreachable
             with suppress(RepositoryCommandError):
                 self.execute(
-                    [*self.get_auth_args(), "remote", "prune", "origin"],
+                    ["remote", "prune", "origin"],
                     remote_op="pull",
                     environment=auth_environment,
                 )
@@ -1900,7 +1983,7 @@ class GitRepository(Repository):
         for branch in self.list_branches():
             if branch != local_branch:
                 self.execute(
-                    ["branch", "--delete", "--force", branch], remote_op="none"
+                    ["branch", "--delete", "--force", "--", branch], remote_op="none"
                 )
         # Remove any tags
         for tag in self.execute(
@@ -1917,7 +2000,7 @@ class GitRepository(Repository):
     def list_remote_branches(self, *, timeout: float = 3600) -> list[str]:
         """Return a list of remote branch names by querying the remote repository using 'git ls-remote --heads origin'."""
         branches = self.execute(
-            [*self.get_auth_args(), "ls-remote", "--heads", "origin"],
+            ["ls-remote", "--heads", "origin"],
             remote_op="pull",
             needs_lock=False,
             environment=self.get_auth_environment(),
@@ -1940,7 +2023,7 @@ class GitRepository(Repository):
         refspec = f"+refs/heads/{branch}:refs/remotes/origin/{branch}"
         # Update existing branch only, not changing depth
         self.execute(
-            [*self.get_auth_args(), "fetch", "--no-tags", "origin", refspec],
+            ["fetch", "--no-tags", "origin", refspec],
             remote_op="pull",
             environment=self.get_auth_environment(),
         )
@@ -1970,7 +2053,6 @@ class GitRepository(Repository):
         )
         self.execute(
             [
-                *self.get_auth_args(),
                 *self.get_push_command(force=force),
                 "origin",
                 refspec,
@@ -1983,7 +2065,7 @@ class GitRepository(Repository):
 
     def unshallow(self) -> None:
         self.execute(
-            [*self.get_auth_args(), "fetch", "--unshallow"],
+            ["fetch", "--unshallow"],
             remote_op="pull",
             environment=self.get_auth_environment(),
         )
@@ -2057,10 +2139,11 @@ class GitWithGerritRepository(GitRepository):
         if url is not None:
             if url.startswith("git@"):
                 return url.split(":")[-1].split("/")[0]
-            if url.startswith(("ssh://", "https://")) and "@" in url:
-                return url.split("//")[-1].split("@")[0]
             if url.startswith(("ssh://", "https://")):
-                return url.split("//")[-1].split("/")[1]
+                parsed = urlparse(url)
+                if parsed.username:
+                    return parsed.username
+                return parsed.path.split("/")[1]
             return ""
         return ""
 
@@ -2087,11 +2170,24 @@ class GitWithGerritRepository(GitRepository):
         self.config_update(
             ('remote "gerrit"', "fetch", self.get_gerrit_fetch_refspec(branch)),
             ('remote "gerrit"', "tagOpt", "--no-tags"),
+            ('remote "gerrit"', "pushurl", None),
+            ("gitreview", "usepushurl", "0"),
+            # Remote credentials are already in the validated URL. Clear a
+            # username that older versions may have stored with its password.
+            ("gitreview", "username", None),
         )
+
+    def validate_gitreview(self) -> None:
+        """Reject checkout configuration that could read outside the repository."""
+        try:
+            self.resolve_symlinks(".gitreview")
+        except RepositorySymlinkError as error:
+            raise RepositoryError(0, "Invalid .gitreview file") from error
 
     def push(self, branch: str, *, force: bool | None = None) -> None:
         target_branch = self.validate_review_target(branch or self.branch)
         if self.needs_push(branch):
+            self.validate_gitreview()
             self.configure_gerrit_target_branch(target_branch)
             try:
                 self.execute(
@@ -2112,16 +2208,21 @@ class GitWithGerritRepository(GitRepository):
                 ('remote "gerrit"', "url", push_url),
                 ('remote "gerrit"', "fetch", self.get_gerrit_fetch_refspec(branch)),
                 ('remote "gerrit"', "tagOpt", "--no-tags"),
+                ('remote "gerrit"', "pushurl", None),
                 ("gitreview", "username", gerrit_user),
+                ("gitreview", "usepushurl", "0"),
             )
         return (
             ('remote "gerrit"', "url", None),
             ('remote "gerrit"', "fetch", None),
             ('remote "gerrit"', "tagOpt", None),
+            ('remote "gerrit"', "pushurl", None),
+            ("gitreview", "usepushurl", "0"),
         )
 
 
 class SubversionRepository(GitRepository):
+    isolates_branch_updates: ClassVar[bool] = False
     name: ClassVar[StrOrPromise] = "Subversion"
     # The git-svn helper is installed in Git's exec path rather than PATH. Finding
     # it would require executing Git, while this check deliberately stays cheap.
@@ -2354,6 +2455,9 @@ class GitMergeRequestBase(GitRepository):
     REQUIRED_CONFIG: ClassVar[set[str]] = {"username", "token"}
     OPTIONAL_CONFIG: ClassVar[set[str]] = {"scheme"}
     fork_configuration_version: ClassVar[int | None] = None
+    supports_nested_slug: ClassVar[bool] = False
+    supports_nested_owner: ClassVar[bool] = False
+    allows_empty_owner: ClassVar[bool] = False
     direct_push_label: ClassVar[StrOrPromise] = gettext_lazy(
         "This will push changes to the upstream repository."
     )
@@ -2435,12 +2539,18 @@ class GitMergeRequestBase(GitRepository):
             # Needed for compatibility with original merge code
             self.execute(["checkout", current_branch], remote_op="none")
         else:
-            cmd = ["merge"]
+            remote = self.get_remote_branch_name()
+            default_message = (
+                f"Merge remote-tracking branch '{remote}' into {current_branch}"
+            )
+            arguments = ["--no-autostash", "--message", default_message]
             if no_ff:
-                cmd.append("--no-ff")
-            cmd.extend(self.get_gpg_sign_args())
-            cmd.append(self.get_remote_branch_name())
-            self.execute(cmd, remote_op="none")
+                arguments.append("--no-ff")
+            GitUpdateWorktree(self).run(
+                operation="merge",
+                arguments=[*arguments, *self.get_gpg_sign_args()],
+                upstream_first=False,
+            )
         self.clean_revision_cache()
 
     def parse_repo_url(
@@ -2486,15 +2596,40 @@ class GitMergeRequestBase(GitRepository):
     def format_url(
         self, scheme: str, hostname: str, owner: str, slug: str, **extra: str
     ) -> str:
+        self.validate_repo_path(owner, slug)
+        # Clone URLs can already contain escapes; normalize once after validation.
+        owner = urllib.parse.unquote(owner)
+        slug = urllib.parse.unquote(slug)
         return self.API_TEMPLATE.format(
             host=hostname,
-            owner=owner,
-            slug=slug,
+            owner=urllib.parse.quote(owner, safe="/"),
+            slug=urllib.parse.quote(slug, safe="/"),
             owner_url=urllib.parse.quote_plus(owner),
             slug_url=urllib.parse.quote_plus(slug),
             scheme=scheme,
             **extra,
         )
+
+    @classmethod
+    def validate_repo_path(cls, owner: str, slug: str) -> None:
+        """Keep repository names inside their expected hosting API path."""
+        for value, nested, allow_empty in (
+            (owner, cls.supports_nested_owner, cls.allows_empty_owner),
+            (slug, cls.supports_nested_slug, False),
+        ):
+            if not value and allow_empty:
+                continue
+            if not value or (not nested and "/" in value):
+                raise RepositoryError(0, "Invalid repository path")
+            for segment in value.split("/"):
+                decoded = urllib.parse.unquote(segment)
+                if (
+                    not segment
+                    or decoded in {".", ".."}
+                    or any(char in decoded for char in "/\\?#;%:")
+                    or any(ord(char) < 32 or ord(char) == 127 for char in decoded)
+                ):
+                    raise RepositoryError(0, "Invalid repository path")
 
     @classmethod
     def validate_configuration(cls) -> list[str]:
@@ -2550,6 +2685,7 @@ class GitMergeRequestBase(GitRepository):
 
     def get_credentials(self) -> GitCredentials:
         scheme, username, password, host, owner, slug = self.parse_repo_url()
+        self.validate_repo_path(owner, slug)
         hostname = self.format_api_host(host).lower()
         credentials = self.get_credentials_by_hostname(hostname)
 
@@ -2629,8 +2765,11 @@ class GitMergeRequestBase(GitRepository):
             push_url = ssh_url
         else:
             push_url = self.authenticate_url(http_url, credentials)
+        # The HTTP(S) push URL carries the forge token; the log must not.
+        safe_push_url = _strip_url_credentials(push_url)
         self.log(
-            f"Configuring fork remote '{remote_name}': {push_url}", level=logging.INFO
+            f"Configuring fork remote '{remote_name}': {safe_push_url}",
+            level=logging.INFO,
         )
         self.config_update(
             # Push url
@@ -2702,7 +2841,7 @@ class GitMergeRequestBase(GitRepository):
         self.validate_pull_url()
         if self.component is not None and self.component.push:
             self.validate_push_url()
-        credentials = self.get_credentials()
+        credentials = self.get_credentials() if self.creates_merge_request() else None
         if not self.should_use_fork(branch):
             fork_remote = "origin"
             fork_branch = branch
@@ -2716,13 +2855,18 @@ class GitMergeRequestBase(GitRepository):
                 else (bool(branch) and branch != self.branch),
             )
         else:
+            if credentials is None:
+                raise RepositoryError(0, "Missing merge request credentials")
             fork_remote = credentials["username"]
             self.fork(credentials)
             fork_branch = self.get_fork_branch_name()
             self.push_to_fork(credentials, current_branch, fork_branch)
         if self.creates_merge_request():
             return self.create_pull_request(
-                credentials, current_branch, fork_remote, fork_branch
+                credentials or self.get_credentials(),
+                current_branch,
+                fork_remote,
+                fork_branch,
             )
         return None
 
@@ -3135,6 +3279,7 @@ class AzureDevOpsRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("Azure DevOps pull request")
     api_service_name: ClassVar[str] = "Azure DevOps"
     identifier: ClassVar[str] = "azure_devops"
+    supports_nested_owner: ClassVar[bool] = True
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/{owner}/_apis/git/repositories/{slug}"
     )
@@ -4247,6 +4392,7 @@ class GiteaRepository(GitMergeRequestBase):
 
 
 class LocalRepository(GitRepository):
+    isolates_branch_updates: ClassVar[bool] = False
     """Local filesystem driver with no upstream repo."""
 
     name = gettext_lazy("No remote repository")
@@ -4290,7 +4436,7 @@ class LocalRepository(GitRepository):
         return
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_remote_branch(cls, repo: str):
         return cls.default_branch
 
@@ -4315,6 +4461,20 @@ class LocalRepository(GitRepository):
         """Create the local repository without validating an upstream URL."""
         self._clone("local:", self.path, self.branch)
 
+    @classmethod
+    def has_initialized_checkout(cls, path: str) -> bool:
+        """Check for a committed checkout without changing its Git state."""
+        try:
+            cls._popen(
+                ["--git-dir=.git", "rev-parse", "--verify", "HEAD^{commit}"],
+                cwd=path,
+                retry=False,
+                timeout=5,
+            )
+        except RepositoryError:
+            return False
+        return True
+
     @cached_property
     def last_remote_revision(self) -> str:
         return self.last_revision
@@ -4327,16 +4487,24 @@ class LocalRepository(GitRepository):
         commit_message: str,
         *,
         lock: RepositoryLock | None = None,
+        create_only: bool = False,
     ) -> Generator[Self, None, None]:
         repo = cls(target)
         if lock is not None:
             repo.lock.replace_lock(lock)
         with repo.lock:
-            # Create empty repo
-            if os.path.exists(target):
+            if not create_only and os.path.exists(target):
                 remove_tree(target)
+            # A stale lookup on shared storage can miss an existing checkout.
+            # Claim the directory before enabling cleanup of this build.
             try:
-                repo.clone_from("local:")
+                os.makedirs(target)
+            except FileExistsError as error:
+                if create_only:
+                    raise LocalRepositoryInitializationConflictError from error
+                raise
+            try:
+                repo.create_blank_repository(target)
                 # Populate files
                 yield repo
                 # Add to repository
@@ -4385,12 +4553,16 @@ class LocalRepository(GitRepository):
         files: dict[str, bytes],
         *,
         lock: RepositoryLock | None = None,
+        create_only: bool = False,
     ) -> Self:
         # Check all names before build_local_repo can replace an existing tree.
         for name in files:
             validate_filename(name)
         with cls.build_local_repo(
-            target, "Started translation using Weblate", lock=lock
+            target,
+            "Started translation using Weblate",
+            lock=lock,
+            create_only=create_only,
         ) as repo:
             # Create files
             for name, content in files.items():
@@ -4420,6 +4592,7 @@ class GitLabRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("GitLab merge request")
     api_service_name: ClassVar[str] = "GitLab"
     identifier: ClassVar[str] = "gitlab"
+    supports_nested_slug: ClassVar[bool] = True
     fork_configuration_version: ClassVar[int | None] = 1
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/api/v4/projects/{owner_url}%2F{slug_url}"
@@ -4621,6 +4794,8 @@ class GitLabRepository(GitMergeRequestBase):
 
 
 class PagureRepository(GitMergeRequestBase):
+    supports_nested_slug: ClassVar[bool] = True
+    allows_empty_owner: ClassVar[bool] = True
     name: ClassVar[StrOrPromise] = gettext_lazy("Pagure merge request")
     api_service_name: ClassVar[str] = "Pagure"
     identifier: ClassVar[str] = "pagure"
@@ -4769,12 +4944,22 @@ class BitbucketServerRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("Bitbucket Data Center pull request")
     api_service_name: ClassVar[str] = "Bitbucket Data Center"
     identifier: ClassVar[str] = "bitbucketserver"
+    # Reconfigure remotes saved before fork ownership was checked.
+    fork_configuration_version: ClassVar[int | None] = 1
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/rest/api/1.0/projects/{owner}/repos/{slug}"
     )
     push_label: ClassVar[StrOrPromise] = gettext_lazy(
         "This will push changes and create a Bitbucket Data Center pull request."
     )
+
+    def parse_repo_url(
+        self, repo: str | None = None
+    ) -> tuple[str | None, str | None, str | None, str, str, str]:
+        scheme, username, password, host, owner, slug = super().parse_repo_url(repo)
+        if owner == "scm" and "/" in slug:
+            owner, slug = slug.split("/", 1)
+        return scheme, username, password, host, owner, slug
 
     def __init__(
         self,
@@ -4792,11 +4977,21 @@ class BitbucketServerRepository(GitMergeRequestBase):
         headers["Authorization"] = f"Bearer {credentials['token']}"
         return headers
 
+    @staticmethod
+    def is_owned_fork(fork: dict, credentials: GitCredentials) -> bool:
+        """Bitbucket personal projects use ``~userSlug`` as their project key."""
+        project = fork.get("project")
+        return (
+            isinstance(project, dict)
+            and isinstance(project.get("key"), str)
+            and project["key"].casefold() == f"~{credentials['username']}".casefold()
+        )
+
     def create_fork(self, credentials: GitCredentials) -> None:
         bb_fork, response, error_message = self.request(
             "post", credentials, credentials["url"], json={}
         )
-        self.bb_fork = bb_fork
+        self.bb_fork = bb_fork if self.is_owned_fork(bb_fork, credentials) else {}
 
         # If A fork already exists, get forks from origin and find the user's fork.
         # Since Bitbucket uses projectKey which can be any string (that is not
@@ -4817,6 +5012,7 @@ class BitbucketServerRepository(GitMergeRequestBase):
                     if (
                         fork_slug == credentials["slug"]
                         and fork_project_key.upper() == credentials["owner"].upper()
+                        and self.is_owned_fork(fork, credentials)
                     ):
                         self.bb_fork = fork
                         break
@@ -4824,7 +5020,14 @@ class BitbucketServerRepository(GitMergeRequestBase):
                 if self.bb_fork or forks.get("isLastPage", True) or not values:
                     break
 
-                page += 1
+                next_page = forks.get("nextPageStart")
+                if (
+                    not isinstance(next_page, int)
+                    or isinstance(next_page, bool)
+                    or next_page <= page
+                ):
+                    break
+                page = next_page
 
         ssh_url = http_url = None
         if "links" in self.bb_fork:
@@ -4956,6 +5159,11 @@ class BitbucketCloudRepository(GitMergeRequestBase):
         "{scheme}://api.{host}/2.0/repositories/{owner}/{slug}"
     )
     REQUIRED_CONFIG: ClassVar[set[str]] = {"username", "token", "workspace"}
+
+    def format_api_host(self, host: str) -> str:
+        if host.lower() == "ssh.bitbucket.org":
+            return "bitbucket.org"
+        return host
 
     def get_credentials(self) -> GitCredentials:
         """Return credentials for Bitbucket Cloud."""

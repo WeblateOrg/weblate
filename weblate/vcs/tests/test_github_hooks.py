@@ -23,6 +23,7 @@ from rest_framework.test import APIClient
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Component
 from weblate.trans.tests.test_views import ViewTestCase
+from weblate.trans.tests.utils import allow_git_file_transport
 from weblate.utils.data import data_dir
 from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
@@ -73,6 +74,7 @@ class TestGitHubAppHooks(ViewTestCase):
 
     def setUp(self) -> None:
         super().setUp()
+        self.enterContext(allow_git_file_transport())
         self.enterContext(
             mock_dns("api.github.com", "github.com", "github.example.com")
         )
@@ -81,7 +83,7 @@ class TestGitHubAppHooks(ViewTestCase):
         self.workspace = Workspace.objects.create(name="Hook Workspace")
         _make_credentials("github.com", GITHUB_COM_TOKEN, webhook_secret="s3cret")
 
-    def _post(self, event_type, data, *, secret: str | None = "s3cret", url=None):  # ruff: ignore[hardcoded-password-default]
+    def _post(self, event_type, data, *, secret: str | None = "s3cret", url=None):  # ruff: ignore[hardcoded-password-parameter-default]
         body = json.dumps(data)
         headers = {"X-GitHub-Event": event_type}
         if secret:
@@ -765,6 +767,7 @@ class RefreshGitHubRepositoriesTest(ViewTestCase):
 
     def setUp(self) -> None:
         super().setUp()
+        self.enterContext(allow_git_file_transport())
         self.enterContext(
             mock_dns("api.github.com", "github.com", "github.example.com")
         )

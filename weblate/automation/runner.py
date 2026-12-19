@@ -24,6 +24,7 @@ from weblate.trans.automation import UnitSelection
 from weblate.trans.models import Unit
 from weblate.utils.bulk_regex import regex_session
 from weblate.utils.change_origin import acting_user_context, change_origin_context
+from weblate.utils.search_budget import with_search_budget
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -406,6 +407,7 @@ class Runner:
 
 
 @override("en")
+@with_search_budget
 def run_automation(activity_id: int) -> None:
     from weblate.addons.models import AddonActivityLog  # ruff: ignore[import-outside-top-level]
     from weblate.automation.definition import parse_workflow  # ruff: ignore[import-outside-top-level]

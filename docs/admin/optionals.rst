@@ -9,6 +9,12 @@ Git exporter
 ------------
 
 Provides you read-only access to the underlying Git repository using HTTP(S).
+Git fetch request bodies can use gzip compression; Weblate limits the decoded
+request body to 10 MiB before passing it to Git. Weblate also limits each fetch
+negotiation to 8,192 packets and 64 shallow-exclusion requests. A Git backend
+that stops producing output for 30 seconds is terminated; large fetches can
+continue as long as the backend keeps producing output. The initial HTTP
+headers must arrive within two minutes.
 
 Installation
 ++++++++++++
@@ -122,13 +128,15 @@ in the warning or its e-mail to see diagnostics, including dismissed ones. For
 subscriptions covering several projects, this link opens workspace diagnostics.
 In workspace and project diagnostics and on each component's alerts tab, the
 :guilabel:`May affect Libre hosting` badge identifies issues that can trigger
-a warning if they persist. Weblate locks all existing components in the
+a warning if they persist. Workspace and project diagnostics list these issues
+first. Weblate locks all existing components in the
 workspace for translation when it issues the warning. Maintainers can unlock
 them at any time, including after the warning clears or the trial starts.
 
 Fix the listed issues within 30 days to keep active Libre hosting. Moving the
-project to another billing resets the warning. If a listed issue persists, the
-subscription enters a 30-day Libre trial. Fix the Libre hosting checklist and
+project to another billing resets the warning. Once Weblate records the last
+qualifying issue as resolved, refresh the page to see the warning clear.
+If a listed issue persists, the subscription enters a 30-day Libre trial. Fix the Libre hosting checklist and
 request approval again from the billing page. An expired trial follows the usual removal grace period
 and backup process.
 
@@ -165,6 +173,29 @@ when appropriate, and exclude externally managed billings from local checkout
 and recurring payment processing. Local recurring payment inactivity assessment
 does not apply to externally managed billings.
 
+.. _billing-policy:
+
+Commercial billing policy
++++++++++++++++++++++++++
+
+Leave ``BILLING_POLICY`` unset for the built-in billing workflow. An integration
+can set it to the dotted path of a trusted Python module implementing policy
+version 1, advertised by ``weblate.billing.models.BILLING_POLICY_VERSION``.
+
+* ``allows_local(billing)`` must return ``True`` to permit local commercial
+  changes. Weblate rechecks this decision under the billing lock before
+  changes, merges, administrative writes and recurring cancellation.
+* ``authority(billing)`` returns ``local``, ``reserved``, ``external`` or
+  ``inconsistent``. For reserved and external billing, ``checkout_url(billing,
+  user)`` returns an authorized management URL or ``None``. The integration
+  must check workspace permissions and use a trusted destination.
+
+Protected billings retain invoices and recurring references. Weblate suppresses
+local payment prompts and renewal automation while continuing to enforce trial
+expiry, plan limits, grace and scheduled removal. Configure the provider on all
+web and worker processes before protecting a billing. Keep it configured during
+checkout pauses. The integration owns payment processing and entitlement updates.
+
 Usage
 +++++
 
@@ -185,11 +216,10 @@ possible when following conditions are met:
 * The user has :guilabel:`Add projects to workspace` permission for the
   workspace covered by the billing plan.
 
-Upon project creation user is able to choose which workspace should contain the
-project. Projects created in a workspace with billing count against the billing
-plan assigned to that workspace. Users with the :guilabel:`Edit workspace
-settings` permission can view and pay the billing plan; billing notification
-e-mails are sent to these users. See :ref:`workspace-billing` for details.
+When creating a project, users can choose which workspace should contain it.
+Projects created in a workspace with billing count against the billing plan
+assigned to that workspace. See :ref:`workspace-billing` for billing permissions
+and notifications.
 
 
 .. _legal:
@@ -401,6 +431,13 @@ configuration. Serve the CDN from a dedicated domain that is separate from
 Weblate and from the application consuming the translations. Do not share
 authentication cookies with the CDN domain.
 
+The Translation files CDN skips symbolic links in translation files and their
+parent directories. The next successful publication removes skipped files from
+the manifest and the CDN origin. For immediate cleanup after an upgrade, remove
+affected files from the origin and purge their URLs from the CDN cache. Removing
+origin files cannot revoke previously downloaded copies. Rotate any exposed
+credentials.
+
 Recommended server configuration:
 
 * Serve only the directory configured by :setting:`LOCALIZE_CDN_PATH`; do not
@@ -512,7 +549,9 @@ The following operations are subject to rate limiting:
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Screenshot image text suggestions  | ``OCR``                | 6                | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
-| Translating                        | ``TRANSLATE``          | 30               | 60               | 600            |
+| Translating                        | ``TRANSLATE``          | 60               | 60               | 60             |
++------------------------------------+------------------------+------------------+------------------+----------------+
+| Interactive machine translation    | ``MACHINERY``          | 120              | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Adding to glossary                 | ``GLOSSARY``           | 30               | 60               | 600            |
 +------------------------------------+------------------------+------------------+------------------+----------------+
@@ -528,8 +567,9 @@ The following operations are subject to rate limiting:
 | Rendering a Markdown preview       | ``MARKDOWN_PREVIEW``   | 60               | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 
-Within each scope, the rate limiting is based on sessions when user is signed in
-and on IP address if not.
+Within each scope, rate limiting is based on the user account when signed in
+and on IP address if not. The ``LOGIN`` scope is always based on IP address,
+because attempts can target any account.
 
 Strict enforcement across concurrent workers requires a cache backend with
 atomic increment and decrement operations. The standard :ref:`production-cache`

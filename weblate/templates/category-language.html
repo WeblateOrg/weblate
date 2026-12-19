@@ -102,13 +102,14 @@
 
     <div class="tab-pane active" id="translation">{% include "snippets/translation.html" %}</div>
     <div class="tab-pane" id="components">
-      {% include "snippets/list-objects.html" with objects=translation_objects list_categories=categories name_source="component_name" label=_("Component") %}
-
-      {% include "paginator.html" with page_obj=translations %}
+      {% with anchor="components" %}
+        {% include "snippets/list-objects.html" with objects=translation_objects list_categories=categories name_source="component_name" label=_("Component") %}
+        {% include "paginator.html" with page_obj=translations %}
+      {% endwith %}
     </div>
 
     <div class="tab-pane" id="information">
-      {% show_info project=category.project stats=language_stats metrics=object|metrics %}
+      {% show_info project=category.project contributor_scope=object stats=language_stats metrics=object|metrics %}
     </div>
 
     <div class="tab-pane" id="history">

@@ -28,12 +28,5 @@
       {% endfor %}
     </ul>
   </div>
-  <div class="btn-group" role="group">
-    <button type="button" class="btn btn-outline-primary search-field query-sort-toggle">
-      <span title="{% translate 'Ascending'|force_escape %}"
-            class="search-icon asc active">{% icon "sort-ascending.svg" %}</span>
-      <span title="{% translate 'Descending'|force_escape %}"
-            class="search-icon desc">{% icon "sort-descending.svg" %}</span>
-    </button>
-  </div>
+  <div class="btn-group" role="group">{% include "snippets/sort-toggle.html" with sort_query=form.sort_query %}</div>
 </div>

@@ -152,6 +152,11 @@ class AutoTranslateAddon(
                 threshold=conf["threshold"],
                 source_component_id=source_component_id,
                 user_id=task_user_id,
+                # The triggering user remains the actor, while machine
+                # translation reads sources with the add-on's access.
+                machinery_user_id=(
+                    self.user.id if conf["auto_source"] == "mt" else None
+                ),
                 unit_ids=unit_ids,
                 translation_id=translation_id,
                 activity_log_id=activity_log_id,
@@ -225,7 +230,11 @@ class AutoTranslateAddon(
             ActionEvents.SCREENSHOT_ADDED,
             ActionEvents.SCREENSHOT_REMOVED,
         }:
-            if change.screenshot is not None:
+            if change.unit is not None:
+                # Assignment and removal are recorded for one string.
+                units.append(change.unit)
+            elif change.screenshot is not None:
+                # Replacing the image affects all assigned strings.
                 units.extend(change.screenshot.units.all())
         elif change.action in {
             ActionEvents.SUGGESTION,

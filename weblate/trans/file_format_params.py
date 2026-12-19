@@ -284,7 +284,7 @@ class JSONOutputIndentation(JSONOutputCustomizationBaseParam):
     label = gettext_lazy("JSON indentation")
     field_class = forms.IntegerField
     default = 4
-    field_kwargs: ClassVar[FieldKwargsDict] = {"min_value": 0}
+    field_kwargs: ClassVar[FieldKwargsDict] = {"min_value": 0, "max_value": 16}
 
 
 @register_file_format_param

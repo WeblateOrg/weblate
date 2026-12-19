@@ -235,6 +235,16 @@ class ImportProjectTest(RepoTestCase):
         with self.assertRaises(CommandError):
             self.test_import_main_1("x-po")
 
+    def test_import_exclusions(self) -> None:
+        project = self.create_project()
+        self.do_import(exclude=["second-po/.*", "po-mono/.*"])
+        self.assertEqual(project.component_set.count(), 3)
+        self.assertFalse(
+            project.component_set.filter(
+                filemask__in=["second-po/*.po", "po-mono/*.po"]
+            ).exists()
+        )
+
     def test_import_filter(self) -> None:
         project = self.create_project()
         with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
@@ -405,7 +415,6 @@ class ImportProjectTest(RepoTestCase):
             translation.parent.mkdir()
             translation.write_text('msgid ""\nmsgstr ""\n', encoding="utf-8")
             with repository.lock:
-                repository.set_committer("Test", "test@example.com")
                 repository.commit(
                     "Add component",
                     "Test <test@example.com>",

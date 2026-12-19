@@ -183,15 +183,14 @@
 
   <div class="tab-content">
     <div class="tab-pane" id="components">
-
-      {% include "snippets/list-objects.html" with objects=components list_categories=categories name_source="name" label=_("Component") add_link="component-category" %}
-
-      {% include "paginator.html" with page_obj=components %}
-
+      {% with anchor="components" %}
+        {% include "snippets/list-objects.html" with objects=components list_categories=categories name_source="name" label=_("Component") add_link="component-category" %}
+        {% include "paginator.html" with page_obj=components %}
+      {% endwith %}
     </div>
 
     <div class="tab-pane" id="information">
-      {% show_info project=object.project stats=object.stats metrics=object|metrics show_source=True %}
+      {% show_info project=object.project contributor_scope=object stats=object.stats metrics=object|metrics show_source=True %}
     </div>
 
     <div class="tab-pane active" id="languages">

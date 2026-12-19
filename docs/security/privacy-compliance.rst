@@ -76,9 +76,11 @@ Right to erasure and correction
 - Users can request account removal from the :guilabel:`Account` tab. The
   removal flow requires confirmation and then deactivates and anonymizes the
   account.
-- Account removal clears private profile fields, API tokens, social-auth
-  associations, group memberships, notification subscriptions, watched
-  projects, and user translation memory.
+- Account removal resets profile preferences and clears private profile fields,
+  personal :ref:`saved searches <saved-searches>`, API tokens, two-factor devices
+  and recovery codes, social-auth associations, group memberships, invitations
+  addressed to the account, notification subscriptions, watched projects, and
+  user translation memory.
 - Historical project records can remain associated with an anonymized deleted
   account where needed to preserve translation history and auditability.
 
@@ -86,6 +88,9 @@ Data retention and deletion
 ---------------------------
 
 - Audit-log retention is configured using :setting:`AUDITLOG_EXPIRY`.
+- Site administrators can configure :setting:`INACTIVE_ACCOUNT_EXPIRY` to
+  anonymize inactive accounts after queuing advance notices for the account
+  holder.
 - To help administrators diagnose removed accounts, the account removal audit
   entry retains the former e-mail address until that entry expires.
 - Backups, reverse-proxy logs, mail server logs, and database retention are

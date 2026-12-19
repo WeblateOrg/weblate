@@ -117,16 +117,13 @@ def replace_component_checkout(
                 gettext("The source and destination checkouts must be different.")
             )
 
-        source_has_git_checkout = os.path.isdir(
-            os.path.join(source_component.full_path, ".git")
-        )
-        retain_target_git = not component.is_repo_local or not source_has_git_checkout
+        # The source Git metadata can contain remote credentials and hooks. A
+        # local copy must keep its own initialized repository instead.
         source_metadata_dir = source_component.repository.metadata_dir_name
         ignored_metadata_dirs = (
             set() if source_metadata_dir is None else {source_metadata_dir.casefold()}
         )
-        if retain_target_git:
-            ignored_metadata_dirs.add(".git")
+        ignored_metadata_dirs.add(".git")
 
         def ignore_vcs_metadata(_directory: str, names: list[str]) -> set[str]:
             return {name for name in names if name.casefold() in ignored_metadata_dirs}
@@ -134,7 +131,7 @@ def replace_component_checkout(
         with component.repository.lock:
             os.makedirs(component.full_path, exist_ok=True)
             for entry in os.listdir(component.full_path):
-                if entry == ".git" and retain_target_git:
+                if entry == ".git":
                     continue
                 target_name = os.path.join(component.full_path, entry)
                 if os.path.isdir(target_name) and not os.path.islink(target_name):
@@ -145,7 +142,7 @@ def replace_component_checkout(
                 source_component.full_path,
                 component.full_path,
                 dirs_exist_ok=True,
-                ignore=ignore_vcs_metadata if retain_target_git else None,
+                ignore=ignore_vcs_metadata,
                 symlinks=True,
             )
 

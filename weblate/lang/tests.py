@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.db import connection
+from django.db import connection, transaction
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext, override_settings
@@ -24,8 +24,10 @@ from weblate_language_data.languages import LANGUAGES
 from weblate_language_data.plurals import CLDRPLURALS, EXTRAPLURALS, QTPLURALS
 from weblate_language_data.population import POPULATION
 
+from weblate.auth.models import Group, Invitation
 from weblate.checks.models import CHECKS
 from weblate.lang import data
+from weblate.lang.forms import get_language_code_choices
 from weblate.lang.models import (
     PLURAL_COUNT_MAX,
     Language,
@@ -312,7 +314,7 @@ class BasicLanguagesTest(TestCase):
 
 class LanguageTestSequenceMeta(type):
     # pylint: disable-next=redefined-builtin
-    def __new__(mcs, name, bases, dict):  # ruff: ignore[builtin-argument-shadowing]
+    def __new__(mcs, name, bases, dict):  # ruff: ignore[builtin-parameter-shadowing]
         def gen_test(original, expected, direction, plural, name, create):
             def test(self) -> None:
                 self.run_create(original, expected, direction, plural, name, create)
@@ -343,6 +345,22 @@ class LanguageCodeValidationTest(SimpleTestCase):
                 Language(code=code, name="Test", direction="ltr").full_clean(
                     validate_unique=False
                 )
+
+
+class LanguageChoicesTest(SimpleTestCase):
+    def test_language_codes_are_ordered_by_displayed_name(self) -> None:
+        languages = [
+            Language(code="cs", name="Czech"),
+            Language(code="de", name="German"),
+        ]
+        translated_names = {"Czech": "Zulu label", "German": "Alpha label"}
+        with patch(
+            "weblate.lang.models.gettext", side_effect=translated_names.__getitem__
+        ):
+            self.assertEqual(
+                get_language_code_choices(languages),
+                [("de", "Alpha label (de)"), ("cs", "Zulu label (cs)")],
+            )
 
 
 class LanguagesTest(BaseTestCase, metaclass=LanguageTestSequenceMeta):
@@ -741,6 +759,42 @@ class LanguagesViewTest(FixtureTestCase):
         self.assertEqual(response.status_code, 200)
         response = self.client.post(reverse("show_language", kwargs={"lang": "br"}))
         self.assertRedirects(response, reverse("languages"))
+
+    def test_delete_last_limit_language(self) -> None:
+        custom = Language.objects.create(code="new_lang", name="New Language")
+        invitation = Invitation.objects.create(
+            author=self.user,
+            user=self.anotheruser,
+            group=Group.objects.get(name="Users"),
+        )
+        invitation.limit_languages.add(custom)
+        url = reverse("show_language", kwargs={"lang": custom.code})
+        self.user.is_superuser = True
+        self.user.save()
+
+        response = self.client.post(url)
+        self.assertContains(response, "Remove the language from team member")
+        response = self.client.post(
+            reverse("admin:lang_language_delete", args=(custom.pk,)),
+            {"post": "yes"},
+            follow=True,
+        )
+        self.assertContains(response, "Remove the language from team member")
+        output = StringIO()
+        call_command("cleanup_languages", delete=True, stdout=output, stderr=output)
+        self.assertIn("Remove the language from team member", output.getvalue())
+        self.assertCountEqual(invitation.limit_languages.all(), [custom])
+
+        # Removing all languages of a limit at once would lift it as well
+        breton = Language.objects.get(code="br")
+        invitation.limit_languages.add(breton)
+        with self.assertRaises(ValidationError), transaction.atomic():
+            Language.objects.filter(code__in=("new_lang", "br")).delete()
+        self.assertEqual(invitation.limit_languages.count(), 2)
+
+        response = self.client.post(url)
+        self.assertRedirects(response, reverse("languages"))
+        self.assertCountEqual(invitation.limit_languages.all(), [breton])
 
     def test_edit(self) -> None:
         language = Language.objects.get(code="cs")

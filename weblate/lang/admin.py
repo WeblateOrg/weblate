@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from django.contrib import admin
 
 from weblate.lang.models import Language, Plural
-from weblate.wladmin.models import WeblateModelAdmin
+from weblate.trans.admin import TeamScopeDeletionAdmin
 
 if TYPE_CHECKING:
     from weblate.auth.models import AuthenticatedHttpRequest
@@ -22,7 +22,7 @@ class PluralAdmin(admin.TabularInline):
 
 
 @admin.register(Language)
-class LanguageAdmin(WeblateModelAdmin):
+class LanguageAdmin(TeamScopeDeletionAdmin):
     list_display = ("name", "code", "direction")
     search_fields = ("name", "code")
     list_filter = ("direction",)

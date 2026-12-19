@@ -35,6 +35,8 @@ also remove it from :guilabel:`Users` and any other teams granting ``user.profil
 Restricted profile URLs return HTTP 404. Contributor displays with permitted attribution retain names,
 but omit profile links and use generic avatars when profile access is denied.
 Email and feed displays follow the profile permissions available to guests.
+Markdown automatically links a mention only if the viewer can open the
+mentioned profile. Otherwise, the mention is rendered as ordinary text.
 
 To require scoped HTML directory searches, remove :guilabel:`Discover users` from
 :guilabel:`Users` and assign a custom role containing only ``user.search``.
@@ -235,6 +237,11 @@ Users can export their data and request account removal through
 historical records or repository commits. The removal audit entry retains the
 former e-mail address until it expires under :setting:`AUDITLOG_EXPIRY`.
 Operators also control retention in backups, server logs, and external systems.
+
+Site administrators can enable :setting:`INACTIVE_ACCOUNT_EXPIRY` to anonymize
+inactive accounts automatically. Weblate uses the same account removal process
+after queuing advance notices and giving the account holder time to resume
+activity.
 
 Review external authentication, machine translation, analytics, error reporting,
 logging, avatar, and repository integrations for the data they receive.

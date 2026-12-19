@@ -50,6 +50,9 @@
     <script defer src="{% static 'prism-weblatesearch.js' %}"></script>
     <script defer src="{% static 'js/date-range-picker.js' %}"></script>
     <script defer src="{% static 'loader-bootstrap.js' %}"></script>
+    <script defer src="{% static 'js/screenshots/manage.js' %}"></script>
+    <script defer src="{% static 'js/matrix.js' %}"></script>
+    <script defer src="{% static 'js/table-sorting.js' %}"></script>
     <script defer src="{% static 'js/flag-editor.js' %}"></script>
     <script defer src="{% static 'js/keyboard-shortcuts.js' %}"></script>
     <script defer src="{% static 'js/urls.js' %}"></script>
@@ -72,7 +75,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta property="og:site_name" content="{{ site_title }}" />
     <meta property="og:title"
-          content="{% if title %}{{ title }}{% elif object %}{{ object }}{% elif page_user %}{{ page_user }}{% else %}{{ site_title }}{% endif %}" />
+          content="{% if title %}{{ title }}{% elif object %}{{ object|object_display_name }}{% elif page_user %}{{ page_user }}{% else %}{{ site_title }}{% endif %}" />
     <meta property="og:description" content="{{ description }}" />
 
     {% block extra_meta %}{% endblock %}
@@ -105,6 +108,7 @@
                 <input type="text"
                        class="form-control"
                        id="sitewide-search"
+                       aria-label="{% translate 'Search'|force_escape %}"
                        placeholder="{% translate "Search"|force_escape %}">
               </div>
             </form>
@@ -157,7 +161,8 @@
                   <ul class="dropdown-menu shadow" aria-labelledby="workspaces-menu">
                     {% for workspace in navigation_workspaces %}
                       <li>
-                        <a class="dropdown-item" href="{{ workspace.get_absolute_url }}">{{ workspace }}</a>
+                        <a class="dropdown-item"
+                           href="{{ workspace.get_absolute_url }}">{{ workspace.display_name }}</a>
                       </li>
                     {% endfor %}
                     <li>
@@ -309,7 +314,10 @@
                 {% endif %}
                 {% if user_can_add_project or user_can_add_workspace and not has_billing or user.managed_projects or user_can_add_translation|default:False or offer_hosting %}
                   <li class="nav-item dropdown">
-                    <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
+                    <a href="#"
+                       class="nav-link dropdown-toggle"
+                       data-bs-toggle="dropdown"
+                       aria-label="{% translate 'Add'|force_escape %}">
                       <span class="d-none d-sm-inline">{% icon "plus.svg" %}</span>
                       <span class="d-inline d-sm-none">{% translate "Add" %}</span>
                     </a>
@@ -344,7 +352,8 @@
                         </li>
                         {% if payment_enabled %}
                           <li>
-                            <a class="dropdown-item" href="{% url 'trial' %}">{% translate "Try Weblate for free" %}</a>
+                            <a class="dropdown-item"
+                               href="{% url 'trial' %}">{% translate "Gratis trial for commercial hosting" %}</a>
                           </li>
                         {% endif %}
                         <li>
@@ -499,7 +508,7 @@
 
     </header>
 
-    <div class="main-content {% block content_class %}{% endblock %}">
+    <main class="main-content {% block content_class %}{% endblock %}">
 
       {% if user.is_superuser and support_status.has_support and not support_status.in_limits %}
         {% translate "Your Weblate is exceeding service limits. Please upgrade the subscription." as msg %}
@@ -526,7 +535,7 @@
       {% block content %}
       {% endblock content %}
 
-    </div>
+    </main>
     <form id="link-post" method="post">
       {% csrf_token %}
     </form>
@@ -547,7 +556,7 @@
                     aria-label="{% translate "Close"|force_escape %}"></button>
           </div>
           <div class="modal-body">
-            <img id="imagepreview" class="img-fluid">
+            <img id="imagepreview" alt="" class="img-fluid">
           </div>
           <div class="modal-footer">
             <a class="btn btn-warning"

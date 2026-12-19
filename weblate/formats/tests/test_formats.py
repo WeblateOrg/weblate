@@ -46,6 +46,7 @@ from weblate.formats.ttkit import (
     AppleXliffFormat,
     CatkeysFormat,
     CMPFormat,
+    ContextIdIndex,
     CSVFormat,
     CSVSimpleFormat,
     DTDFormat,
@@ -317,13 +318,13 @@ class DummyBilingualUpdate(BilingualUpdateMixin):
     @classmethod
     def do_bilingual_update(
         cls,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         in_file: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         out_file: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         template: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         **kwargs,
     ) -> None:
         return
@@ -522,6 +523,7 @@ class AtomicWriteTempDirTest(SimpleTestCase):
                     return_value=self.context_manager,
                 ) as named_temp,
                 patch("weblate.formats.base.os.replace"),
+                patch("weblate.formats.base.shutil.copymode"),
                 patch(
                     "weblate.formats.base.os.path.exists", side_effect=self.temp_exists
                 ),
@@ -726,6 +728,101 @@ class HierarchicalContextValidationTest(SimpleTestCase):
             )
         storage.validate_new_context("test.title", pending_contexts=["test.key"])
 
+    def test_batch_validator(self) -> None:
+        storage = self.get_storage(
+            JSONNestedFormat, b'{"test": {"key": "value"}, "list": ["value"]}'
+        )
+        validate = storage.get_new_context_validator(["pending.key", "test.key"])
+
+        for context in ("test.title", "list[1]", "pending.title", "new.key"):
+            validate(context)
+        for context in (
+            # Keys in the file
+            "test",
+            "test.key.title",
+            "test[0]",
+            "list.key",
+            # Pending additions
+            "pending",
+            "pending.key.title",
+            # Keys validated earlier
+            "new",
+            "new.key.title",
+            "test.title.sub",
+        ):
+            with (
+                self.subTest(context=context),
+                self.assertRaisesRegex(ValidationError, "conflicts"),
+            ):
+                validate(context)
+        # Rejected keys are not tracked
+        validate("test.key2")
+        validate("new.key2")
+
+    def test_batch_validator_uses_parsed_existing_ids(self) -> None:
+        storage = self.get_storage(JSONNestedFormat, b'{"foo.bar": "literal"}')
+        for context in ("foo", "foo.bar.baz"):
+            storage.get_new_context_validator(["foo.bar"])(context)
+
+    def test_batch_validator_keeps_nested_json_limits(self) -> None:
+        storage = self.get_storage(JSONNestedFormat, b'{"list": ["value"]}')
+        validate = storage.get_new_context_validator()
+        validate("list[1]")
+        for context in ("list[10003]", "a." * 33 + "key"):
+            with self.subTest(context=context), self.assertRaises(ValidationError):
+                validate(context)
+        # A rejected sparse key must not conflict with a later valid parent.
+        validate("other[100]")
+        with self.assertRaisesRegex(ValidationError, "empty list entries"):
+            validate("rejected[20000]")
+        validate("rejected")
+
+        empty = self.get_storage(JSONNestedFormat, b"{}")
+        validate = empty.get_new_context_validator()
+        validate("first[6000]")
+        with self.assertRaisesRegex(ValidationError, "empty list entries"):
+            validate("second[6000]")
+
+    def test_batch_validator_flat(self) -> None:
+        storage = self.get_storage(JSONFormat, b'{"test": "value"}')
+        validate = storage.get_new_context_validator()
+        validate("test.key")
+        validate("test.key.title")
+
+    def test_context_index_matches_pairwise_validation(self) -> None:
+        contexts = [
+            "a",
+            "a.b",
+            "a.b.c",
+            "a.c",
+            "a[0]",
+            "a[0].b",
+            "a[1]",
+            "b.a",
+            "b[0][1]",
+            "b[0].a",
+            "[0]",
+            "c",
+        ]
+        parts = [
+            JSONNestedFormat.parse_new_context_id(context).parts for context in contexts
+        ]
+        # Pairs of indexed keys cover consistent as well as conflicting content
+        for first in parts:
+            for second in parts:
+                index = ContextIdIndex()
+                index.add(first)
+                index.add(second)
+                for new in parts:
+                    self.assertEqual(
+                        index.has_conflict(new),
+                        any(
+                            JSONNestedFormat.is_context_conflict(new, existing)
+                            for existing in (first, second)
+                        ),
+                        (first, second, new),
+                    )
+
     def test_flat_json_keeps_dotted_keys_literal(self) -> None:
         JSONFormat.validate_context("test.key")
 
@@ -831,6 +928,21 @@ class FormatFeatureBehaviorTest(SimpleTestCase):
                 self.assertEqual(
                     TranslationFormat.get_language_googleplay(code), "no-NO"
                 )
+
+    def test_valencian_android_language_code(self) -> None:
+        # Valencian has no ISO 639-1 code and no region code, so a plain
+        # Android qualifier would keep the "@" and produce a directory name
+        # the resource compiler rejects.
+        self.assertEqual(
+            AndroidFormat.get_language_android("ca@valencia"), "b+ca+valencia"
+        )
+        self.assertEqual(
+            AndroidFormat.get_language_filename(
+                "res/values-*/strings.xml",
+                AndroidFormat.get_language_code("ca@valencia"),
+            ),
+            "res/values-b+ca+valencia/strings.xml",
+        )
 
     CSV_PLURAL_CONTENT: ClassVar[bytes] = (
         b'"source","target","context","source_plural_form",'
@@ -1816,6 +1928,23 @@ class PoFormatTest(BaseFormatTest):
         with self.assertRaises(UpdateError):
             self.format_class.update_bilingual(test_file, TEST_POT_UNICODE)
         self.assertEqual(Path(test_file).stat().st_size, 340)
+
+    def test_msgmerge_updates_header_after_messages(self) -> None:
+        filename = Path(self.tempdir) / "test.po"
+        store = self.format_class(TEST_PO).store
+        last_translator = store.parseheader()["Last-Translator"]
+        header, message = store.units[:2]
+        store.units = [message, header]
+        filename.write_bytes(bytes(store))
+
+        language_team = "Czech <https://example.com/projects/test/new/cs/>"
+        self.format_class.update_bilingual(
+            str(filename), TEST_POT, language_team=language_team
+        )
+
+        headers = self.format_class(filename).store.parseheader()
+        self.assertEqual(headers["Language-Team"], language_team)
+        self.assertEqual(headers["Last-Translator"], last_translator)
 
     def test_obsolete(self) -> None:
         # Test adding unit matching obsolete one
@@ -4528,6 +4657,15 @@ class FluentFormatTest(BaseFormatTest):
             self.assertEqual(unit.target, original)
         unit.set_target("Ahoj { $name }")
         self.assertEqual(unit.target, "Ahoj { $name }")
+
+    def test_empty_fluent_patterns_rejected(self) -> None:
+        storage = self.parse_file(self.FILE)
+        unit = storage.find_unit(self.FIND_CONTEXT, "")[0]
+        original = unit.target
+        for value in ("\r", "x { $x ->\n   *[o] \r\r\n} y"):
+            with self.subTest(value=value), self.assertRaises(FluentContentError):
+                unit.set_target(value)
+            self.assertEqual(unit.target, original)
 
 
 class Xliff2FormatTestCase(BaseFormatTest):

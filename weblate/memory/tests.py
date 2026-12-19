@@ -10,7 +10,7 @@ from datetime import timedelta
 from io import BytesIO, StringIO
 from pathlib import Path
 from typing import Any, cast
-from unittest.mock import MagicMock, Mock, call, patch
+from unittest.mock import MagicMock, Mock, PropertyMock, call, patch
 
 from django.core.exceptions import FieldDoesNotExist, FieldError
 from django.core.management import call_command
@@ -19,20 +19,26 @@ from django.db import DatabaseError, connection, models, transaction
 from django.db.models import Q
 from django.db.models.functions import MD5
 from django.db.models.signals import post_save
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from jsonschema import validate
 from jsonschema.exceptions import ValidationError as JSONSchemaValidationError
+from translate.storage.tmx import tmxunit
 from weblate_schemas import load_schema
 
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
-from weblate.auth.models import Group, Permission, Role
+from weblate.auth.models import Group, Permission, Role, User
 from weblate.formats.helpers import NamedBytesIO
 from weblate.lang.data import FORMULA_WITH_ZERO
 from weblate.lang.models import Language, Plural
-from weblate.memory.machine import WeblateMemory
+from weblate.memory.machine import (
+    CONTEXT_MATCH_QUALITY,
+    DIFFERENT_CONTEXT_PENALTY_FACTOR,
+    PENDING_MEMORY_PENALTY_FACTOR,
+    WeblateMemory,
+)
 from weblate.memory.models import (
     MEMORY_IMPORT_BATCH_SIZE,
     MEMORY_LOOKUP_LIMIT,
@@ -158,6 +164,25 @@ class MemoryParserTest(SimpleTestCase):
         ):
             load_memory_json_data(b"[{}, {}]")
         validate_data.assert_not_called()
+
+    def test_json_schema_error_is_bounded(self) -> None:
+        # Rendering the schema error would pretty-print the whole rejected entry
+        content = b"[[" + b"[]," * 1000 + b"[]]]"
+        with (
+            BytesIO(content) as stream,
+            patch.object(
+                JSONSchemaValidationError, "__str__", side_effect=AssertionError
+            ),
+            self.assertLogs("weblate.errors", level="WARNING") as logs,
+            self.assertRaisesMessage(
+                MemoryImportError, "Could not parse JSON file: [[], []"
+            ) as raised,
+        ):
+            Memory.objects.import_json(
+                request=None, fileobj=stream, origin="memory.json"
+            )
+        self.assertLess(len(str(raised.exception)), 400)
+        self.assertLess(len("".join(logs.output)), 400)
 
     def test_json_entry_limit_boundary(self) -> None:
         content = Path(get_test_file("memory.json")).read_bytes()
@@ -332,6 +357,7 @@ class MemoryParserTest(SimpleTestCase):
         project_scope = MagicMock(
             scope=MemoryScope.SCOPE_PROJECT,
             project_id=1,
+            source_component_id=None,
         )
         return MagicMock(
             origin="origin",
@@ -368,6 +394,72 @@ class MemoryParserTest(SimpleTestCase):
     def assert_md5_value(self, expression: MD5, value: str) -> None:
         self.assertIsInstance(expression, MD5)
         self.assertEqual(cast("Any", expression.source_expressions[0]).value, value)
+
+
+class MemoryAdminTest(TestCase):
+    def test_workspace_labels_in_scope_changelist(self) -> None:
+        user = User.objects.create_superuser(
+            "memory-admin", "memory-admin@example.com", password="testpassword"
+        )
+        self.client.force_login(user)
+        verification = self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
+        self.assertRedirects(
+            verification, reverse("profile"), fetch_redirect_response=False
+        )
+        memory = Memory.objects.create(
+            source_language=Language.objects.get(code="en"),
+            target_language=Language.objects.get(code="cs"),
+            source="Memory admin source",
+            target="Memory admin target",
+        )
+        scopes = {}
+        for label in ("Zulu memory workspace", "Alpha memory workspace"):
+            workspace = Workspace.objects.create(name_managed=True)
+            project = Project.objects.create(
+                name=label,
+                slug=label.replace(" ", "-").lower(),
+                workspace=workspace,
+                access_control=Project.ACCESS_PUBLIC,
+            )
+            scopes[label] = MemoryScope.objects.create(
+                memory=memory,
+                scope=MemoryScope.SCOPE_WORKSPACE,
+                workspace=workspace,
+                source_project=project,
+            )
+
+        url = reverse("admin:memory_memoryscope_changelist")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        changelist = response.context["cl"]
+        workspace_filter = next(
+            spec
+            for spec in changelist.filter_specs
+            if getattr(spec, "field_path", None) == "workspace"
+        )
+        self.assertEqual(
+            workspace_filter.lookup_choices,
+            [(str(scopes[label].workspace_id), label) for label in sorted(scopes)],
+        )
+        for label in scopes:
+            self.assertContains(
+                response, f'<td class="field-workspace_label">{label}</td>', html=True
+            )
+        with self.assertNumQueries(1):
+            labels = [
+                changelist.model_admin.workspace_label(scope)
+                for scope in changelist.result_list.all()
+            ]
+        self.assertCountEqual(labels, list(scopes))
+
+        selected = scopes["Alpha memory workspace"]
+        response = self.client.get(
+            url, {"workspace__id__exact": str(selected.workspace_id)}
+        )
+        self.assertEqual(list(response.context["cl"].result_list), [selected])
 
 
 class MemoryModelTest(FixtureTestCase):
@@ -691,7 +783,7 @@ class MemoryModelTest(FixtureTestCase):
         self.user.userblock_set.create(project=self.project)
         self.user.clear_permissions_cache()
 
-        self.assertIn(self.component.id, self.user.component_permissions)
+        self.assertNotIn(self.component.id, self.user.component_permissions)
         self.assertFalse(self.user.can_access_component(self.component))
         self.assertTrue(self.user.can_access_project(destination))
         queryset = Memory.objects.filter_type(
@@ -1325,6 +1417,295 @@ class MemoryModelTest(FixtureTestCase):
 
         self.assertTrue(Memory.objects.filter(pk=memory.pk).exists())
 
+    def create_reused_origin_memory(
+        self, source: str, origin: str | None = None
+    ) -> list[Memory]:
+        """Create memory of a renamed project whose old path is now reused."""
+        renamed_project = Project.objects.get_or_create(
+            name="Renamed memory project",
+            slug="renamed-memory-project",
+        )[0]
+        result = []
+        for scope_kwargs in (
+            {"scope": MemoryScope.SCOPE_PROJECT, "project": renamed_project},
+            {"scope": MemoryScope.SCOPE_SHARED, "source_project": renamed_project},
+        ):
+            memory = Memory.objects.create(
+                source_language=Language.objects.get(code="en"),
+                target_language=Language.objects.get(code="cs"),
+                source=source,
+                target=f"{source} target",
+                origin=origin or self.component.full_slug,
+                status=Memory.STATUS_ACTIVE,
+            )
+            MemoryScope.objects.create(memory=memory, **scope_kwargs)
+            result.append(memory)
+        return result
+
+    def test_optional_component_memory_deletion_preserves_reused_origin(self) -> None:
+        removed = self.create_link_existing(
+            name="Reused origin component", slug="reused-origin-component"
+        )
+        memories = self.create_reused_origin_memory(
+            "Reused origin cleanup", removed.full_slug
+        )
+        legacy = Memory.objects.create(
+            source_language=Language.objects.get(code="en"),
+            target_language=Language.objects.get(code="cs"),
+            source="Reused origin legacy cleanup",
+            target="Reused origin legacy cleanup target",
+            origin=removed.full_slug,
+            legacy_project=memories[0].scopes.get().project,
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.filter(memory=legacy).delete()
+        legacy_unknown = Memory.objects.create(
+            source_language=legacy.source_language,
+            target_language=legacy.target_language,
+            source="Unknown owner legacy cleanup",
+            target="Unknown owner legacy cleanup target",
+            origin=removed.full_slug,
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.filter(memory=legacy_unknown).delete()
+        # Attributed to an existing component which used the path before
+        attributed = self.create_automatic_memory(
+            "Reused origin attributed cleanup",
+            MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+        )
+        unattributed = self.create_automatic_memory(
+            "Reused origin unattributed cleanup",
+            MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+        )
+        unattributed.scopes.update(source_component=None)
+        Memory.objects.filter(pk__in=(attributed.pk, unattributed.pk)).update(
+            origin=removed.full_slug
+        )
+
+        component_removal(removed.pk, self.user.pk, delete_memory=True)
+
+        for memory in (*memories, legacy, legacy_unknown, attributed):
+            self.assertTrue(Memory.objects.filter(pk=memory.pk).exists())
+        self.assertFalse(Memory.objects.filter(pk=unattributed.pk).exists())
+
+    def test_update_memory_preserves_reused_origin(self) -> None:
+        renamed_component = None
+        same_project_component = self.create_link_existing(
+            name="Other category memory component",
+            slug="other-category-memory-component",
+        )
+        for autoclean_tm, bulk in ((False, False), (False, True), (True, False)):
+            with self.subTest(autoclean_tm=autoclean_tm, bulk=bulk):
+                source = f"Reused origin update {autoclean_tm} {bulk}"
+                memories = self.create_reused_origin_memory(source)
+                same_project_memory = self.create_automatic_memory(
+                    source, MemoryScope.SCOPE_PROJECT, project=self.project
+                )
+                same_project_memory.scopes.update(
+                    source_component=same_project_component
+                )
+                if renamed_component is None:
+                    renamed_component = self.create_link_existing(
+                        name="Renamed memory component",
+                        slug="renamed-memory-component",
+                        project=memories[0].scopes.get().project,
+                    )
+                mixed = self.create_automatic_memory(
+                    source, MemoryScope.SCOPE_PROJECT, project=self.project
+                )
+                MemoryScope.objects.create(
+                    memory=mixed,
+                    scope=MemoryScope.SCOPE_PROJECT,
+                    project=memories[0].scopes.get().project,
+                    source_component=renamed_component,
+                )
+                # Personal scopes have no project, only the source component
+                personal = Memory.objects.create(
+                    source_language=memories[0].source_language,
+                    target_language=memories[0].target_language,
+                    source=source,
+                    target=memories[0].target,
+                    origin=self.component.full_slug,
+                    status=Memory.STATUS_ACTIVE,
+                )
+                MemoryScope.objects.create(
+                    memory=personal,
+                    scope=MemoryScope.SCOPE_USER,
+                    user=self.user,
+                    source_component=renamed_component,
+                )
+                unattributed_personal = Memory.objects.create(
+                    source_language=memories[0].source_language,
+                    target_language=memories[0].target_language,
+                    source=source,
+                    target=memories[0].target,
+                    origin=self.component.full_slug,
+                    status=Memory.STATUS_ACTIVE,
+                )
+                MemoryScope.objects.create(
+                    memory=unattributed_personal,
+                    scope=MemoryScope.SCOPE_USER,
+                    user=self.user,
+                )
+                unknown_owner = Memory.objects.create(
+                    source_language=memories[0].source_language,
+                    target_language=memories[0].target_language,
+                    source=source,
+                    target=memories[0].target,
+                    origin=self.component.full_slug,
+                    status=Memory.STATUS_ACTIVE,
+                )
+                MemoryScope.objects.filter(memory=unknown_owner).delete()
+                # Unreviewed translation makes matching entries pending, while
+                # autoclean applies to active entries only.
+                Project.objects.filter(pk=self.project.pk).update(
+                    autoclean_tm=autoclean_tm, translation_review=not autoclean_tm
+                )
+                payload = {
+                    "source_language_id": memories[0].source_language_id,
+                    "target_language_id": memories[0].target_language_id,
+                    "source": source,
+                    "context": "",
+                    "target": memories[0].target,
+                    "origin": self.component.full_slug,
+                    "add_shared": False,
+                    "add_workspace": False,
+                    "add_project": True,
+                    "add_user": False,
+                    "user_id": None,
+                    "workspace_id": None,
+                    "project_id": self.project.id,
+                    "component_id": self.component.id,
+                    "unit_state": STATE_TRANSLATED,
+                }
+
+                if bulk:
+                    update_memory_bulk([payload])
+                else:
+                    update_memory(**payload)
+
+                self.assertTrue(Memory.objects.filter(pk=unknown_owner.pk).exists())
+
+                for memory in memories:
+                    memory.refresh_from_db()
+                    self.assertEqual(memory.status, Memory.STATUS_ACTIVE)
+                    self.assertIsNone(memory.scopes.get().source_component_id)
+                same_project_memory.refresh_from_db()
+                self.assertEqual(same_project_memory.status, Memory.STATUS_ACTIVE)
+                self.assertEqual(
+                    same_project_memory.scopes.get().source_component_id,
+                    same_project_component.id,
+                )
+                mixed.refresh_from_db()
+                self.assertEqual(mixed.status, Memory.STATUS_ACTIVE)
+                self.assertEqual(
+                    list(mixed.scopes.values_list("project_id", flat=True)),
+                    [memories[0].scopes.get().project_id],
+                )
+                if not autoclean_tm:
+                    self.assertTrue(
+                        Memory.objects.filter(
+                            source=source,
+                            status=Memory.STATUS_PENDING,
+                            scopes__source_component=self.component,
+                            scopes__project=self.project,
+                        ).exists()
+                    )
+                personal.refresh_from_db()
+                self.assertEqual(personal.status, Memory.STATUS_ACTIVE)
+                self.assertEqual(
+                    personal.scopes.get().source_component_id, renamed_component.id
+                )
+                unattributed_personal.refresh_from_db()
+                self.assertEqual(unattributed_personal.status, Memory.STATUS_ACTIVE)
+                self.assertIsNone(
+                    unattributed_personal.scopes.get().source_component_id
+                )
+                self.assertTrue(
+                    Memory.objects.filter(
+                        source=source,
+                        scopes__scope=MemoryScope.SCOPE_PROJECT,
+                        scopes__project=self.project,
+                        scopes__source_component=self.component,
+                    ).exists()
+                )
+
+    def test_bulk_reused_origin_keeps_project_statuses_separate(self) -> None:
+        project_b = Project.objects.create(
+            name="Other memory project",
+            slug="other-memory-project",
+            translation_review=True,
+        )
+        component_b = self.create_link_existing(
+            name="Other memory component",
+            slug="other-memory-component",
+            project=project_b,
+        )
+        Project.objects.filter(pk=self.project.pk).update(translation_review=False)
+        origin = "reused/origin"
+        source = "Shared origin source"
+        target = "Shared origin target"
+        language = Language.objects.get(code="en")
+        translated_language = Language.objects.get(code="cs")
+        for project, component, status in (
+            (self.project, self.component, Memory.STATUS_ACTIVE),
+            (project_b, component_b, Memory.STATUS_PENDING),
+        ):
+            memory = Memory.objects.create(
+                source_language=language,
+                target_language=translated_language,
+                source=source,
+                target=target,
+                origin=origin,
+                status=status,
+            )
+            MemoryScope.objects.create(
+                memory=memory,
+                scope=MemoryScope.SCOPE_PROJECT,
+                project=project,
+                source_component=component,
+            )
+
+        def payload(project: Project, component: Component) -> dict:
+            return {
+                "source_language_id": language.id,
+                "target_language_id": translated_language.id,
+                "source": source,
+                "target": target,
+                "context": "",
+                "origin": origin,
+                "project_id": project.id,
+                "component_id": component.id,
+                "workspace_id": None,
+                "user_id": None,
+                "unit_state": STATE_TRANSLATED,
+                "add_project": True,
+                "add_shared": False,
+                "add_workspace": False,
+                "add_user": False,
+            }
+
+        with patch.object(
+            Component, "full_slug", new_callable=PropertyMock, return_value=origin
+        ):
+            update_memory_bulk(
+                [payload(self.project, self.component), payload(project_b, component_b)]
+            )
+
+        self.assertEqual(
+            set(
+                Memory.objects.filter(source=source).values_list(
+                    "scopes__project_id", "status"
+                )
+            ),
+            {
+                (self.project.pk, Memory.STATUS_ACTIVE),
+                (project_b.pk, Memory.STATUS_PENDING),
+            },
+        )
+
     def test_optional_category_memory_deletion_preserves_personal_scope(self) -> None:
         category = Category.objects.create(
             name="Deleted memory category",
@@ -1417,7 +1798,7 @@ class MemoryModelTest(FixtureTestCase):
             machine_translation.search(unit, "Hello", None),
             [
                 {
-                    "quality": 100,
+                    "quality": CONTEXT_MATCH_QUALITY,
                     "service": "Weblate Translation Memory",
                     "context": "",
                     "origin": "File: test",
@@ -1436,7 +1817,7 @@ class MemoryModelTest(FixtureTestCase):
             machine_translation.search(unit, "Hello", self.user),
             [
                 {
-                    "quality": 100,
+                    "quality": CONTEXT_MATCH_QUALITY,
                     "service": "Weblate Translation Memory",
                     "context": "",
                     "origin": "File: test",
@@ -1559,7 +1940,9 @@ class MemoryModelTest(FixtureTestCase):
         machine_translation.batch_translate([unit])
         machinery = unit.machinery
         del machinery["origin"]
-        self.assertEqual(machinery, {"quality": [100], "translation": ["Ahoj"]})
+        self.assertEqual(
+            machinery, {"quality": [CONTEXT_MATCH_QUALITY], "translation": ["Ahoj"]}
+        )
 
     def test_machine_plurals(self) -> None:
         unit = self.get_unit("Orangutan has %d banana.\n")
@@ -1781,6 +2164,107 @@ class MemoryModelTest(FixtureTestCase):
             )
         self.assertFalse(Memory.objects.filter(origin="invalid-language.tmx").exists())
 
+    def test_json_language_lookups_do_not_scale_queries(self) -> None:
+        def count_queries(languages: list[str], expected: int) -> int:
+            content = json.dumps(
+                [
+                    {
+                        "source_language": "en",
+                        "target_language": language,
+                        "source": "Hello",
+                        "target": "Ahoj",
+                        "origin": "test",
+                        "category": CATEGORY_FILE,
+                    }
+                    for language in languages
+                ]
+            )
+            with CaptureQueriesContext(connection) as queries:
+                processed = Memory.objects.import_json(
+                    request=None,
+                    fileobj=BytesIO(content.encode()),
+                    origin="languages.json",
+                    user=self.user,
+                )
+            self.assertEqual(processed, expected)
+            return len(queries)
+
+        # Repeated and distinct unknown codes, including alias expansion
+        self.assertEqual(
+            count_queries(["unknown-language"], 0),
+            count_queries(
+                ["unknown-language"] * 10
+                + ["eng_x-r_r+z"] * 10
+                + [f"unknown-{i}" for i in range(10)],
+                0,
+            ),
+        )
+        # Distinct spellings of a known code
+        count_queries(["cs"], 1)
+        self.assertEqual(
+            count_queries(["cs."], 1),
+            count_queries(["cs" + "." * i for i in range(1, 20)], 19),
+        )
+
+    def test_tmx_language_lookups_do_not_scale_queries(self) -> None:
+        def count_queries(languages: list[str]) -> int:
+            content = (
+                '<tmx version="1.4"><header srclang="en"/><body><tu>'
+                '<tuv xml:lang="en"><seg>Hello</seg></tuv>'
+                + "".join(
+                    f'<tuv xml:lang="{language}"><seg>Ahoj</seg></tuv>'
+                    for language in languages
+                )
+                + "</tu></body></tmx>"
+            )
+            with CaptureQueriesContext(connection) as queries:
+                processed = Memory.objects.import_tmx(
+                    request=None,
+                    fileobj=BytesIO(content.encode()),
+                    origin="languages.tmx",
+                    user=self.user,
+                )
+            self.assertEqual(processed, 1)
+            return len(queries)
+
+        count_queries(["cs"])
+        self.assertEqual(
+            count_queries(["cs."]),
+            count_queries(["cs" + "." * i for i in range(1, 20)]),
+        )
+
+    def test_tmx_context_is_read_once_per_unit(self) -> None:
+        content = (
+            b'<tmx version="1.4"><header srclang="en"/><body><tu>'
+            b'<prop type="x-context">example</prop>'
+            b'<tuv xml:lang="en"><seg>Hello</seg></tuv>'
+            b'<tuv xml:lang="cs"><seg>Ahoj</seg></tuv>'
+            b'<tuv xml:lang="de"><seg>Hallo</seg></tuv>'
+            b'<tuv xml:lang="fr"><seg>Bonjour</seg></tuv>'
+            b"</tu></body></tmx>"
+        )
+        original_getcontext = tmxunit.getcontext
+        with (
+            patch.object(
+                tmxunit,
+                "getcontext",
+                autospec=True,
+                side_effect=original_getcontext,
+            ) as getcontext,
+            patch.object(Memory.objects, "import_entries", return_value=3) as write,
+        ):
+            Memory.objects.import_tmx(
+                request=None,
+                fileobj=BytesIO(content),
+                origin="context.tmx",
+                user=self.user,
+            )
+
+        getcontext.assert_called_once()
+        entries = write.call_args.args[0]
+        self.assertEqual(len(entries), 3)
+        self.assertEqual({entry.context for entry in entries}, {"example"})
+
     @override_settings(TRANSLATION_MAX_SIZE=1)
     def test_import_command_enforces_size_limit(self) -> None:
         with self.assertRaisesMessage(CommandError, "maximum allowed size"):
@@ -1843,8 +2327,8 @@ class MemoryModelTest(FixtureTestCase):
         suggestion = self.search_suggestion(
             machine_translation, unit, "Hello, world!\n", origin="File"
         )
-        # quality of imported memory is not affected by penalty
-        self.assertEqual(suggestion["quality"], 100)
+        # Imported memory is not pending, so its context match is not penalized
+        self.assertEqual(suggestion["quality"], CONTEXT_MATCH_QUALITY)
 
         unit.context = "Different context"
         unit.save()
@@ -1852,10 +2336,10 @@ class MemoryModelTest(FixtureTestCase):
         suggestion = self.search_suggestion(
             machine_translation, unit, "Hello, world!\n", origin="File"
         )
-        self.assertEqual(suggestion["quality"], 95)
+        self.assertEqual(suggestion["quality"], 100)
 
     def test_machine_context(self) -> None:
-        """Memory context is exposed so that the penalty can be understood."""
+        """Memory context is exposed so that the score can be understood."""
         unit = self.get_unit()
         unit.context = "Unit Context"
         unit.save()
@@ -1876,17 +2360,17 @@ class MemoryModelTest(FixtureTestCase):
             machine_translation, unit, "Hello", origin="File"
         )
         self.assertEqual(suggestion["context"], "Unit Context")
-        self.assertEqual(suggestion["quality"], 100)
+        self.assertEqual(suggestion["quality"], CONTEXT_MATCH_QUALITY)
 
-        # A differing context is penalized and the context is still exposed,
-        # that is what explains the lowered score in the UI.
+        # A differing context is still an exact source match, and the context
+        # is still exposed, that is what tells the two apart in the UI.
         unit.context = "Different context"
         unit.save()
         suggestion = self.search_suggestion(
             machine_translation, unit, "Hello", origin="File"
         )
         self.assertEqual(suggestion["context"], "Unit Context")
-        self.assertEqual(suggestion["quality"], 95)
+        self.assertEqual(suggestion["quality"], 100)
 
     def test_machine_context_hidden_for_shared_scope(self) -> None:
         """Context of an entry from another project does not cross over."""
@@ -1924,7 +2408,170 @@ class MemoryModelTest(FixtureTestCase):
 
         self.assertEqual(suggestions[0]["origin"], f"Shared: {memory.origin}")
         self.assertEqual(suggestions[0]["context"], "")
-        self.assertEqual(suggestions[0]["quality"], 95)
+        self.assertEqual(suggestions[0]["quality"], 100)
+
+    def test_machine_context_match_hidden_for_shared_scope(self) -> None:
+        """A context hidden from the user is not revealed as a context match."""
+        unit = self.get_unit()
+        unit.context = "internal.key"
+        unit.save()
+        source_project = Project.objects.create(
+            name="Shared context match source",
+            slug="shared-context-match-source",
+            contribute_shared_tm=True,
+        )
+        self.project.use_shared_tm = True
+        self.project.save(update_fields=["use_shared_tm"])
+        memory = Memory.objects.create(
+            source_language=Language.objects.get(code="en"),
+            target_language=Language.objects.get(code="cs"),
+            source=unit.source,
+            target="Sdileny cil",
+            origin="shared-context-match-source/component",
+            context="internal.key",
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=source_project,
+        )
+        MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_SHARED,
+            source_project=source_project,
+        )
+
+        suggestions = list(WeblateMemory({}).search(unit, unit.source, None))
+
+        self.assertEqual(suggestions[0]["context"], "")
+        self.assertEqual(suggestions[0]["quality"], 100)
+
+        # The same entry in this project's own memory shows its context, so
+        # the match is not hidden either.
+        MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+        )
+        suggestions = list(WeblateMemory({}).search(unit, unit.source, None))
+
+        self.assertEqual(suggestions[0]["context"], "internal.key")
+        self.assertEqual(suggestions[0]["quality"], CONTEXT_MATCH_QUALITY)
+
+    def create_context_memory(
+        self, target: str, context: str, status: int = Memory.STATUS_ACTIVE
+    ) -> Memory:
+        return Memory.objects.create(
+            source_language=Language.objects.get(code="en"),
+            target_language=Language.objects.get(code="cs"),
+            source="Hello",
+            target=target,
+            origin="test",
+            context=context,
+            legacy_from_file=True,
+            legacy_shared=False,
+            status=status,
+        )
+
+    def get_context_unit(self, context: str):
+        unit = self.get_unit()
+        unit.context = context
+        unit.save()
+        unit.source = "Hello"
+        return unit
+
+    def get_qualities(self, unit, text: str = "Hello") -> dict[str, int]:
+        return {
+            result["text"]: result["quality"]
+            for result in WeblateMemory({}).search(unit, text, None)
+        }
+
+    def test_machine_context_match_scores_above_source_match(self) -> None:
+        """An exact source match scores 100% whatever its context."""
+        unit = self.get_context_unit("Unit Context")
+        self.create_context_memory("Ahoj kontext", "Unit Context")
+        self.create_context_memory("Ahoj jinde", "Different context")
+        self.create_context_memory("Ahoj bez", "")
+
+        self.assertEqual(
+            self.get_qualities(unit),
+            {
+                "Ahoj kontext": CONTEXT_MATCH_QUALITY,
+                "Ahoj jinde": 100,
+                "Ahoj bez": 100,
+            },
+        )
+
+    def test_machine_context_match_without_context(self) -> None:
+        """A string without context matches entries without context."""
+        unit = self.get_context_unit("")
+        self.create_context_memory("Ahoj bez", "")
+        self.create_context_memory("Ahoj jinde", "Different context")
+
+        self.assertEqual(
+            self.get_qualities(unit),
+            {"Ahoj bez": CONTEXT_MATCH_QUALITY, "Ahoj jinde": 100},
+        )
+
+    def test_machine_context_pending(self) -> None:
+        """A pending entry keeps its penalties and is never raised above 100%."""
+        unit = self.get_context_unit("Unit Context")
+        self.create_context_memory(
+            "Ahoj kontext", "Unit Context", Memory.STATUS_PENDING
+        )
+        self.create_context_memory(
+            "Ahoj jinde", "Different context", Memory.STATUS_PENDING
+        )
+
+        pending = round(100 * PENDING_MEMORY_PENALTY_FACTOR)
+        self.assertEqual(
+            self.get_qualities(unit),
+            {
+                "Ahoj kontext": pending,
+                "Ahoj jinde": round(pending * DIFFERENT_CONTEXT_PENALTY_FACTOR),
+            },
+        )
+
+    def test_machine_context_fuzzy(self) -> None:
+        """A partial match with a different context is still ranked lower."""
+        unit = self.get_context_unit("Unit Context")
+        self.create_context_memory("Ahoj kontext", "Unit Context")
+        self.create_context_memory("Ahoj jinde", "Different context")
+
+        similarity = WeblateMemory({}).comparer.similarity("Hello!", "Hello")
+        self.assertLess(similarity, 100)
+        self.assertEqual(
+            self.get_qualities(unit, "Hello!"),
+            {
+                "Ahoj kontext": similarity,
+                "Ahoj jinde": round(similarity * DIFFERENT_CONTEXT_PENALTY_FACTOR),
+            },
+        )
+
+    def test_machine_batch_context_match(self) -> None:
+        """Automatic translation prefers the context match among exact ones."""
+        unit = self.get_context_unit("Unit Context")
+        # Equal scores keep the last result, so the context match is created
+        # between the others: only its score can make it win.
+        self.create_context_memory("Ahoj jinde", "Different context")
+        self.create_context_memory("Ahoj kontext", "Unit Context")
+        self.create_context_memory("Ahoj bez", "")
+
+        WeblateMemory({}).batch_translate([unit])
+
+        self.assertEqual(unit.machinery["translation"], ["Ahoj kontext"])
+        self.assertEqual(unit.machinery["quality"], [CONTEXT_MATCH_QUALITY])
+
+    def test_machine_batch_source_match(self) -> None:
+        """An exact source match in another context is a 100% match."""
+        unit = self.get_context_unit("Unit Context")
+        self.create_context_memory("Ahoj jinde", "Different context")
+
+        WeblateMemory({}).batch_translate([unit])
+
+        self.assertEqual(unit.machinery["translation"], ["Ahoj jinde"])
+        self.assertEqual(unit.machinery["quality"], [100])
 
     def test_import_map(self) -> None:
         call_command(
@@ -4143,7 +4790,7 @@ msgstr "Nazdar svete!\n"
             # quality is less than 100% because of penalty
             self.assertLess(suggestion["quality"], 100)
         else:
-            self.assertEqual(suggestion["quality"], 100)
+            self.assertEqual(suggestion["quality"], CONTEXT_MATCH_QUALITY)
 
         if translation_review:
             self.approve_translation(unit, "Hello")
@@ -4156,7 +4803,7 @@ msgstr "Nazdar svete!\n"
             suggestion = self.search_suggestion(
                 machine_translation, unit, "Hello, world!\n"
             )
-            self.assertEqual(suggestion["quality"], 100)
+            self.assertEqual(suggestion["quality"], CONTEXT_MATCH_QUALITY)
 
             # mark the translation as needing editing
             self.approve_translation(unit, "Hello", review="10")
@@ -4256,7 +4903,7 @@ msgstr "Nazdar svete!\n"
         suggestion = self.search_suggestion(
             machine_translation, unit, "Hello, world!\n", text="Hello 1"
         )
-        self.assertEqual(suggestion["quality"], 100)
+        self.assertEqual(suggestion["quality"], CONTEXT_MATCH_QUALITY)
 
         if not autoclean_active:
             # check that the other pending memory has not been deleted
@@ -4897,7 +5544,7 @@ class MemoryViewTest(FixtureTestCase):
         self.assertEqual(memory.status, Memory.STATUS_ACTIVE)
         results = WeblateMemory({}).search(unit, unit.source, self.user)
         result = next(result for result in results if result["text"] == target)
-        self.assertEqual(result["quality"], 100)
+        self.assertEqual(result["quality"], CONTEXT_MATCH_QUALITY)
 
     def test_status_counts(self) -> None:
         source_language = Language.objects.get(code="en")

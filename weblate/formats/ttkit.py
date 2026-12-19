@@ -13,8 +13,10 @@ import importlib
 import inspect
 import os
 import re
+import signal
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
-from codecs import BOM_UTF16_LE, BOM_UTF32_LE, lookup
+import tempfile
+from codecs import BOM_UTF16_LE, BOM_UTF32_LE, escape_decode, lookup
 from copy import copy, deepcopy
 from io import BytesIO, StringIO
 from pathlib import Path
@@ -86,9 +88,13 @@ from weblate.formats.helpers import (
     CSV_TARGET_PLURAL_FORM,
     format_csv_id_hash,
 )
-from weblate.formats.limits import TranslationLimitError
+from weblate.formats.limits import (
+    TranslationLimitError,
+    toolkit_unit_limit,
+    translation_max_size,
+)
 from weblate.lang.data import FORMULA_WITH_ZERO, ZERO_PLURAL_TYPES
-from weblate.lang.models import Plural
+from weblate.lang.models import PLURAL_COUNT_MAX, Plural
 from weblate.trans.exceptions import is_expected_parse_error
 from weblate.trans.file_format_params import (
     CSVFormulaEscaping,
@@ -111,10 +117,18 @@ from weblate.trans.util import (
 )
 from weblate.utils.commands import get_clean_env
 from weblate.utils.csv import csv_starts_with_formula
-from weblate.utils.errors import report_error
+from weblate.utils.errors import report_error, report_message
 from weblate.utils.files import cleanup_error_message
-from weblate.utils.fluent import fluent_ast_is_too_complex
+from weblate.utils.fluent import (
+    fluent_ast_has_empty_pattern,
+    fluent_ast_is_too_complex,
+)
 from weblate.utils.hash import checksum_to_hash
+from weblate.utils.limited_command import (
+    COMMAND_NOT_FOUND,
+    MSGMERGE_TIMEOUT,
+    limited_command,
+)
 from weblate.utils.state import (
     FUZZY_STATES,
     STATE_APPROVED,
@@ -129,6 +143,7 @@ if TYPE_CHECKING:
 
     from translate.storage.aresource import AndroidResourceUnit
     from translate.storage.base import TranslationUnit as TranslateToolkitUnit
+    from translate.storage.csvl10n import Dialect
     from translate.storage.ini import inifile, iniunit
     from translate.storage.php import phpfile, phpunit
     from translate.storage.placeables import StringElem
@@ -830,6 +845,8 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
 class TTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     BaseTTKitFormat[S, U, T]
 ):
+    limit_parse_units: ClassVar[bool] = False
+
     @classmethod
     def validate_context(cls, context: str) -> None:
         """Validate keys using a new file when no existing store is available."""
@@ -904,7 +921,11 @@ class TTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
             content = storefile.read()
 
         # Parse the content
-        store.parse(content)
+        parse_limit = (
+            toolkit_unit_limit() if self.limit_parse_units else contextlib.nullcontext()
+        )
+        with parse_limit:
+            store.parse(content)
 
         return store
 
@@ -1652,12 +1673,18 @@ class WeblateCSVFile(csvfile):
         csvsrc: bytes,
         sample_length: int | None = 1024,
         *,
-        dialect: str | None = None,
+        dialect: Dialect | None = None,
+        has_header: bool | None = None,
     ) -> None:
         """Bound data rows while the parser builds the store."""
         self._parsed_rows = 0
         try:
-            super().parse(csvsrc, sample_length=sample_length, dialect=dialect)
+            super().parse(
+                csvsrc,
+                sample_length=sample_length,
+                dialect=dialect,
+                has_header=has_header,
+            )
         finally:
             self._parsed_rows = None
 
@@ -2139,6 +2166,92 @@ class BasePoFormat[S: pofile, U: pounit, T: BasePoUnit](
         super().save_content(handle)
 
 
+def _check_msgmerge_plural_header(chunks: list[bytes]) -> None:
+    """Check decoded plural count in one bounded PO header."""
+    command = "msgmerge"
+    try:
+        header, _ = escape_decode(b"".join(chunks))
+    except ValueError as error:
+        raise UpdateError(command, "Could not parse PO header escapes") from error
+    for line in header.splitlines():
+        line = line.lstrip()
+        if not line.lower().startswith(b"plural-forms:"):
+            continue
+        for match in re.finditer(
+            rb"\bnplurals[ \t]*=[ \t]*(\d+)", line, flags=re.IGNORECASE
+        ):
+            count = match.group(1).lstrip(b"0") or b"0"
+            if len(count) > 2 or int(count) > PLURAL_COUNT_MAX:
+                msg = f"PO plural count exceeds {PLURAL_COUNT_MAX}"
+                raise UpdateError(command, msg)
+
+
+def _msgmerge_header_size(size: int, line: bytes) -> int:
+    size += len(line)
+    if size > 65536:
+        command = "msgmerge"
+        raise UpdateError(command, "PO header is too large")
+    return size
+
+
+def check_msgmerge_plural_count(filename: str) -> None:
+    """Reject PO headers that would make msgmerge allocate huge plural arrays."""
+    command = "msgmerge"
+
+    state = "outside"
+    chunks: list[bytes] = []
+    header_size = 0
+    has_context = False
+    with open(filename, "rb") as stream:
+        for line in stream:
+            stripped = line.strip()
+            if state == "header":
+                if not stripped or (
+                    stripped.startswith(b'"') and stripped.endswith(b'"')
+                ):
+                    header_size = _msgmerge_header_size(header_size, line)
+                    if stripped:
+                        chunks.append(stripped[1:-1])
+                    continue
+                _check_msgmerge_plural_header(chunks)
+                state = "outside"
+            if state == "msgid":
+                if (
+                    stripped.startswith(b'"')
+                    and stripped.endswith(b'"')
+                    and stripped != b'""'
+                ):
+                    # A wrapped nonempty msgid is an ordinary entry.
+                    state = "outside"
+                    continue
+                header_size = _msgmerge_header_size(header_size, line)
+                if not stripped or stripped.startswith(b"#") or stripped == b'""':
+                    continue
+                if not stripped.startswith(b"msgstr"):
+                    raise UpdateError(command, "Could not parse PO header")
+                value = stripped[6:].strip()
+                if not value:
+                    chunks = []
+                    state = "header"
+                    continue
+                if not (value.startswith(b'"') and value.endswith(b'"')):
+                    raise UpdateError(command, "Could not parse PO header")
+                chunks = [value[1:-1]]
+                state = "header"
+                continue
+            if stripped.startswith(b"msgctxt") and stripped[7:8] in {b" ", b"\t"}:
+                has_context = True
+            elif stripped.startswith(b"msgid"):
+                if stripped[5:].strip() in {b"", b'""'} and not has_context:
+                    state = "msgid"
+                    header_size = _msgmerge_header_size(0, line)
+                has_context = False
+        if state == "msgid":
+            raise UpdateError(command, "Could not parse PO header")
+        if state == "header":
+            _check_msgmerge_plural_header(chunks)
+
+
 class PoFormat(BasePoFormat, BilingualUpdateMixin):
     # Translators: File format name
     name = gettext_lazy("gettext PO file")
@@ -2148,7 +2261,7 @@ class PoFormat(BasePoFormat, BilingualUpdateMixin):
     unit_class = PoUnit
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_new_file_content(cls, encoding: str | None = None) -> bytes:
         """Empty PO file content."""
         return b""
@@ -2163,27 +2276,72 @@ class PoFormat(BasePoFormat, BilingualUpdateMixin):
         Wrapper around msgmerge.
         """
         file_format_params = kwargs.pop("file_format_params", None)
-        cmd = [
-            "msgmerge",
-            *kwargs.pop("args", ["--previous"]),
-            "--output-file",
-            out_file,
-            in_file,
-            template,
-        ]
+        language_team = kwargs.pop("language_team", None)
+        args = kwargs.pop("args", ["--previous"])
+        timeout = kwargs.pop("timeout", MSGMERGE_TIMEOUT)
         if kwargs:
             msg = f"Unsupported arguments: {kwargs!r}"
             raise ValueError(msg)
 
-        try:
-            result = subprocess.run(
-                cmd,
-                env=get_clean_env(),
-                cwd=os.path.dirname(out_file),
-                capture_output=True,
-                check=True,
-                text=True,
-            )
+        check_msgmerge_plural_count(in_file)
+
+        with contextlib.ExitStack() as stack:
+            if language_team is not None:
+                original = cls(in_file, file_format_params=file_format_params)
+                original._ensure_po_header_first()
+                store = original._po_header_store()
+                if store.parseheader().get("Language-Team") != language_team:
+                    original._ensure_po_header_first(
+                        store.updateheader(add=True, language_team=language_team)
+                    )
+                    directory = stack.enter_context(
+                        tempfile.TemporaryDirectory(dir=os.path.dirname(out_file))
+                    )
+                    in_file = os.path.join(directory, os.path.basename(in_file))
+                    # Let msgmerge apply its wrapping to the staged PO.
+                    original.save_atomic(
+                        in_file, original.store.serialize, repo_temp_dir=directory
+                    )
+            cls._run_msgmerge(in_file, out_file, template, args, timeout)
+
+        if GettextRemoveObsolete.get_value(file_format_params):
+            cls(out_file, file_format_params=file_format_params).save()
+
+    @staticmethod
+    def _run_msgmerge(
+        in_file: str,
+        out_file: str,
+        template: str,
+        args: list[str],
+        timeout: float = MSGMERGE_TIMEOUT,
+    ) -> None:
+        cmd = ["msgmerge", *args, "--output-file", out_file, in_file, template]
+        env = get_clean_env()
+        env["OMP_NUM_THREADS"] = "1"
+        error_bytes = b""
+        error_output = ""
+        errors: list[str] = []
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            with tempfile.TemporaryFile() as stderr:
+                result = subprocess.run(
+                    limited_command(cmd, translation_max_size()),
+                    env=env,
+                    cwd=os.path.dirname(out_file),
+                    stdout=subprocess.DEVNULL,
+                    stderr=stderr,
+                    check=False,
+                    timeout=timeout,
+                )
+                stderr.seek(0)
+                if result.returncode:
+                    error_bytes = stderr.read(65537)
+                    error_output = error_bytes.decode(errors="replace")
+                else:
+                    errors = PoFormat._read_msgmerge_warnings(stderr, cmd)
+        except subprocess.TimeoutExpired as error:
+            report_error("Failed msgmerge")
+            msg = f"msgmerge timed out after {error.timeout} seconds"
+            raise UpdateError(" ".join(cmd), msg) from error
         except FileNotFoundError as error:
             report_error("Failed msgmerge")
             msg = "msgmerge not found, please install gettext"
@@ -2191,28 +2349,41 @@ class PoFormat(BasePoFormat, BilingualUpdateMixin):
         except OSError as error:
             report_error("Failed msgmerge")
             raise UpdateError(" ".join(cmd), error) from error
-        except subprocess.CalledProcessError as error:
-            error_output = error.output + error.stderr
-            raise UpdateError(
-                " ".join(cmd), cleanup_error_message(error_output)
-            ) from error
+        if result.returncode and len(error_bytes) > 65536:
+            msg = "msgmerge produced too much diagnostic output"
+            raise UpdateError(" ".join(cmd), msg)
+        if result.returncode == COMMAND_NOT_FOUND:
+            report_message("Failed msgmerge: command not found")
+            msg = "msgmerge not found, please install gettext"
+            raise UpdateError(msg, error_output)
+        if result.returncode == -signal.SIGXFSZ:
+            msg = "msgmerge output exceeds the maximum allowed translation size"
+            raise UpdateError(" ".join(cmd), msg)
+        if result.returncode:
+            raise UpdateError(" ".join(cmd), cleanup_error_message(error_output))
         # The warnings can cause corruption (for example in case
         # PO file header is missing ASCII encoding is assumed)
-        errors = []
-        for line in result.stderr.splitlines():
+        if errors:
+            raise UpdateError(" ".join(cmd), "\n".join(errors))
+
+    @staticmethod
+    def _read_msgmerge_warnings(stderr: IO[bytes], cmd: list[str]) -> list[str]:
+        """Discard harmless warnings while bounding actionable diagnostics."""
+        errors: list[str] = []
+        error_size = 0
+        for raw_line in stderr:
+            line = raw_line.decode(errors="replace").rstrip("\r\n")
             if (
                 "warning: internationalized messages should not contain the" in line
                 or ". done." in line
             ):
                 continue
+            error_size += len(raw_line)
+            if error_size > 65536:
+                msg = "msgmerge produced too much diagnostic output"
+                raise UpdateError(" ".join(cmd), msg)
             errors.append(line)
-        if errors:
-            raise UpdateError(" ".join(cmd), "\n".join(errors))
-        if GettextRemoveObsolete.get_value(file_format_params):
-            cls(
-                out_file,
-                file_format_params=file_format_params,
-            ).save()
+        return errors
 
 
 class PoMonoFormat(BasePoFormat):
@@ -2335,7 +2506,7 @@ class TS1Format(TranslationFormat[TS1Store, TS1Item, TS1Unit]):
         cls.save_atomic(filename, storage.save_content)
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def is_valid_base_for_new(
         cls,
         base: str,
@@ -2719,6 +2890,42 @@ class CMPFormat(AndroidFormat):
     loader = ("aresource", "CMPResourceFile")
 
 
+class ContextIdIndex:
+    """
+    Tree of hierarchical keys to look up conflicts with new keys.
+
+    The result matches ContextIdValidationMixin.is_context_conflict applied to
+    every indexed key, without iterating over all of them for each new key.
+    """
+
+    def __init__(self) -> None:
+        self.is_key = False
+        # Children grouped by element type, mixing the types is a conflict
+        self.children: dict[str, dict[str | int, ContextIdIndex]] = {}
+
+    def add(self, parts: list[tuple[str, str | int]]) -> None:
+        node = self
+        for element, name in parts:
+            siblings = node.children.setdefault(element, {})
+            if name not in siblings:
+                siblings[name] = ContextIdIndex()
+            node = siblings[name]
+        node.is_key = True
+
+    def has_conflict(self, parts: list[tuple[str, str | int]]) -> bool:
+        node = self
+        for element, name in parts:
+            # Child of an indexed key or element type differing from siblings
+            if node.is_key or any(other != element for other in node.children):
+                return True
+            try:
+                node = node.children[element][name]
+            except KeyError:
+                return False
+        # Parent of an indexed key
+        return bool(node.children)
+
+
 class ContextIdValidationMixin:
     has_hierarchical_contexts: ClassVar[bool] = False
 
@@ -2803,6 +3010,44 @@ class ContextIdValidationMixin:
                     gettext("This key conflicts with an existing hierarchical key.")
                 )
 
+    def get_context_index(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> ContextIdIndex:
+        """Index keys of the parsed file and of the pending additions."""
+        ttkit_format = cast("TTKitFormat", self)
+        unit_class = ttkit_format.get_unit_class(ttkit_format.file_format_params)
+        index = ContextIdIndex()
+        parsed_store_contexts: set[str] = set()
+        for existing_unit in ttkit_format.all_store_units:
+            parsed_store_contexts.add(
+                unit_class(ttkit_format, None, existing_unit).context
+            )
+            index.add(existing_unit.get_unitid().parts)
+        # Same as in validate_new_context, the parsed file takes precedence
+        for existing_context in pending_contexts or ():
+            if existing_context not in parsed_store_contexts:
+                index.add(self.parse_new_context_id(existing_context).parts)
+        return index
+
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        ttkit_format = cast("TTKitFormat", self)
+        if not self.has_hierarchical_contexts:
+            return ttkit_format.validate_new_context
+        index = self.get_context_index(pending_contexts)
+
+        def validate_batch_context(context: str) -> None:
+            TTKitFormat.validate_new_context(ttkit_format, context)
+            context_parts = self.parse_new_context_id(context).parts
+            if index.has_conflict(context_parts):
+                raise ValidationError(
+                    gettext("This key conflicts with an existing hierarchical key.")
+                )
+            index.add(context_parts)
+
+        return validate_batch_context
+
 
 class DictStoreFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     ContextIdValidationMixin, TTKitFormat[S, U, T]
@@ -2814,6 +3059,7 @@ class JSONFormat[S: JsonFile, U: BaseJsonUnit, T: JSONUnit](DictStoreFormat[S, U
     # Translators: File format name
     name = gettext_lazy("JSON file")
     format_id = "json"
+    limit_parse_units = True
     loader = JsonFile  # type: ignore[assignment]
     unit_class = JSONUnit  # type: ignore[assignment]
     autoload: tuple[str, ...] = ("*.json",)
@@ -2838,6 +3084,122 @@ class JSONNestedFormat(JSONFormat):
     loader = JsonNestedFile
     autoload: tuple[str, ...] = ()
     has_hierarchical_contexts = True
+    max_context_length = 65536
+    max_depth = 32
+    max_list_padding = 10000
+
+    @classmethod
+    def bounded_context_parts(cls, context: str) -> list[tuple[str, str | int]]:
+        """Parse a key only after a cheap bound on path allocation."""
+        if (
+            len(context) > cls.max_context_length
+            or context.count(".") + context.count("[") >= cls.max_depth
+        ):
+            raise ValidationError(gettext("The JSON key is too deeply nested."))
+        parts = cls.parse_new_context_id(context).parts
+        if len(parts) > cls.max_depth:
+            raise ValidationError(gettext("The JSON key is too deeply nested."))
+        return parts
+
+    @classmethod
+    def validate_context(cls, context: str) -> None:
+        """Check keys when there is no existing list to append to."""
+        parts = cls.bounded_context_parts(context)
+        cls.check_list_padding(parts, {}, cls.max_list_padding)
+
+    @classmethod
+    def check_list_padding(
+        cls,
+        parts: list[tuple[str, str | int]],
+        sizes: dict[tuple[tuple[str, str | int], ...], int],
+        remaining: int,
+    ) -> int:
+        for position, (_element, index) in enumerate(parts):
+            if not isinstance(index, int):
+                continue
+            path = tuple(parts[:position])
+            size = sizes.get(path, 0)
+            gap = max(index - size, 0)
+            if gap > remaining:
+                raise ValidationError(
+                    gettext("The JSON key leaves too many empty list entries.")
+                )
+            remaining -= gap
+            if index >= size:
+                sizes[path] = index + 1
+        return remaining
+
+    def validate_new_context(
+        self,
+        context: str,
+        pending_contexts: Iterable[str] | None = None,
+        *,
+        unit: TranslateToolkitUnit | None = None,
+    ) -> None:
+        """Allow dense appends while rejecting sparse or deeply nested keys."""
+        parts = self.bounded_context_parts(context)
+        pending = list(pending_contexts or ())
+        # The superclass parses pending paths, so reject oversized ones first.
+        for pending_context in pending:
+            self.bounded_context_parts(pending_context)
+        super().validate_new_context(context, pending_contexts=pending, unit=unit)
+        sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
+        for existing in self.all_store_units:
+            if existing is unit:
+                # setid() removes this unit from its old list position.
+                continue
+            existing_parts = existing.get_unitid().parts[: self.max_depth]
+            for position, (_element, index) in enumerate(existing_parts):
+                if isinstance(index, int):
+                    path = tuple(existing_parts[:position])
+                    sizes[path] = max(sizes.get(path, 0), index + 1)
+        remaining = self.max_list_padding
+        for pending_context in pending:
+            remaining = self.check_list_padding(
+                self.bounded_context_parts(pending_context), sizes, remaining
+            )
+        self.check_list_padding(parts, sizes, remaining)
+
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        """Apply nested JSON depth and list-gap limits to batched additions."""
+        pending = list(pending_contexts or ())
+        sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
+        for existing in self.all_store_units:
+            parts = existing.get_unitid().parts[: self.max_depth]
+            for position, (_element, index) in enumerate(parts):
+                if isinstance(index, int):
+                    path = tuple(parts[:position])
+                    sizes[path] = max(sizes.get(path, 0), index + 1)
+        remaining = self.max_list_padding
+        for context in pending:
+            remaining = self.check_list_padding(
+                self.bounded_context_parts(context), sizes, remaining
+            )
+        validate_hierarchy = super().get_new_context_validator(pending)
+
+        def validate_batch_context(context: str) -> None:
+            nonlocal remaining
+            parts = self.bounded_context_parts(context)
+            previous_sizes = {
+                tuple(parts[:position]): sizes.get(tuple(parts[:position]))
+                for position, (_element, index) in enumerate(parts)
+                if isinstance(index, int)
+            }
+            try:
+                new_remaining = self.check_list_padding(parts, sizes, remaining)
+                validate_hierarchy(context)
+            except ValidationError:
+                for path, old_size in previous_sizes.items():
+                    if old_size is None:
+                        sizes.pop(path, None)
+                    else:
+                        sizes[path] = old_size
+                raise
+            remaining = new_remaining
+
+        return validate_batch_context
 
 
 class WebExtensionJSONFormat(JSONFormat):
@@ -3505,6 +3867,7 @@ class FlatXMLFormat(TTKitFormat):
     # Translators: File format name
     name = gettext_lazy("Flat XML file")
     format_id = "flatxml"
+    limit_parse_units = True
     loader = ("flatxml", "FlatXMLFile")
     monolingual = True
     unit_class = FlatXMLUnit
@@ -4044,7 +4407,7 @@ class FluentUnit(MonolingualSimpleUnit):
 
     def _validate_entry(self) -> None:
         """Ensure the content can be written and read back."""
-        msg = "The value is too complex or nested too deeply"
+        msg = gettext("The value is too complex or nested too deeply")
         try:
             # This triggers serialization discovering any syntax issues
             entry = self.unit.to_entry()
@@ -4052,6 +4415,10 @@ class FluentUnit(MonolingualSimpleUnit):
             raise FluentContentError(msg) from error
         if entry is not None and fluent_ast_is_too_complex(entry):
             raise FluentContentError(msg)
+        if entry is not None and fluent_ast_has_empty_pattern(entry):
+            raise FluentContentError(
+                gettext("The value contains an empty Fluent pattern")
+            )
 
     @cached_property
     def flags(self):

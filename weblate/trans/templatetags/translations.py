@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any, NamedTuple
+from time import thread_time
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from django import template
 from django.contrib.auth.models import AnonymousUser
@@ -23,12 +24,18 @@ from weblate.accounts.avatar import get_user_display
 from weblate.accounts.models import DEFAULT_LISTING_COLUMNS, Profile
 from weblate.accounts.visibility import (
     can_browse_users,
-    can_search_scoped_users,
     can_view_contributor,
     prepare_contributor_visibility,
 )
 from weblate.auth.models import User
 from weblate.checks.models import CHECKS
+from weblate.lang.models import Language
+from weblate.metrics.contributors import (
+    can_view_contributor_ranking,
+    contributor_ranking,
+    load_ranked_contributors,
+)
+from weblate.metrics.models import ContributorCollection
 from weblate.trans.filter import FILTERS
 from weblate.trans.formatting import (
     format_language_string,
@@ -42,7 +49,6 @@ from weblate.trans.formatting import (
     unit_state_class,
     unit_state_title,
 )
-from weblate.trans.forms import FieldDocsMixin
 from weblate.trans.models import (
     Announcement,
     Component,
@@ -54,23 +60,27 @@ from weblate.trans.models import (
 from weblate.trans.models.alert import filter_visible_alerts
 from weblate.trans.models.project import CommitPolicyChoices
 from weblate.trans.models.translation import GhostTranslation
-from weblate.trans.util import translation_percent
+from weblate.trans.util import sort_unicode, translation_percent
 from weblate.utils.docs import get_doc_url
 from weblate.utils.formatting import (
     format_json,
     number_format,
     render_documentation_icon,
 )
+from weblate.utils.forms import FieldDocsMixin
 from weblate.utils.hash import hash_to_checksum
-from weblate.utils.markdown import render_markdown
+from weblate.utils.markdown import render_markdown, with_mention_users
 from weblate.utils.messages import get_message_kind as get_message_kind_impl
 from weblate.utils.random import get_random_identifier
+from weblate.utils.render_engine import RenderSeries, render_series
 from weblate.utils.stats import (
     BaseStats,
     ProjectLanguage,
+    WorkspaceLanguage,
 )
 from weblate.utils.templatetags.icons import icon
 from weblate.utils.views import SORT_CHOICES
+from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -82,19 +92,19 @@ if TYPE_CHECKING:
     from django.utils.safestring import SafeString
     from django_stubs_ext import StrOrPromise
 
-    from weblate.billing.models import LibreCheckAlert
-    from weblate.lang.models import Language
+    from weblate.billing.models import LibreCheck, LibreCheckAlert
+    from weblate.metrics.contributors import ContributorScope, RankedContributor
     from weblate.metrics.wrapper import MetricsWrapper
     from weblate.trans.models import (
         Alert,
         Change,
         ComponentList,
     )
+    from weblate.trans.models.suggestion import Suggestion
     from weblate.utils.stats import (
         GhostCategoryLanguageStats,
         GhostProjectLanguageStats,
     )
-    from weblate.workspaces.models import Workspace
 
 register = template.Library()
 
@@ -221,6 +231,22 @@ def show_message(tags, message):
         "task_id": task_id,
         "message": message,
         "progress": 0,
+    }
+
+
+@register.filter
+def auth_link_duration(seconds: int) -> str:
+    """Format an authentication lifetime without rounding."""
+    if seconds % 3600 == 0:
+        count = seconds // 3600
+        return ngettext("%(count)s hour", "%(count)s hours", count) % {"count": count}
+    if seconds % 60 == 0:
+        count = seconds // 60
+        return ngettext("%(count)s minute", "%(count)s minutes", count) % {
+            "count": count
+        }
+    return ngettext("%(count)s second", "%(count)s seconds", seconds) % {
+        "count": seconds
     }
 
 
@@ -399,8 +425,22 @@ unit_state_class = register.simple_tag(unit_state_class)
 unit_state_title = register.simple_tag(unit_state_title)
 
 
-@register.simple_tag
-def get_location_links(user: User | None, unit):
+SUGGESTION_CHECK_DISPLAY_CPU_SECONDS = 0.5
+
+
+@register.simple_tag(takes_context=True)
+def suggestion_display_checks(context: Context, suggestion: Suggestion):
+    """Share one CPU budget across suggestion check badges on a page."""
+    # Include nodes push their own render-context scope. The root survives all
+    # unit includes on a Zen page and is discarded after the response renders.
+    render_context = cast("dict[str, Any]", context.render_context.dicts[0])
+    key = "suggestion_check_deadline"
+    if key not in render_context:
+        render_context[key] = thread_time() + SUGGESTION_CHECK_DISPLAY_CPU_SECONDS
+    return suggestion.get_display_checks(render_context[key])
+
+
+def get_location_links(user: User | None, unit, series: RenderSeries | None = None):
     """Generate links to source files where translation was used."""
     # Fallback to source unit if it has more information
     if not unit.location and unit.source_unit.location:
@@ -414,15 +454,37 @@ def get_location_links(user: User | None, unit):
     if unit.location.isdigit():
         return gettext("string ID %s") % unit.location
 
-    # Go through all locations separated by comma
-    return format_html_join(
-        mark_safe('\n<span class="divisor">•</span>\n'),
-        "{}",
-        (
-            (try_linkify_filename(location, filename, line, unit, user, "wrap-text"),)
-            for location, filename, line in unit.get_locations()
-        ),
-    )
+    # Go through all locations separated by comma. The link template is user
+    # configurable, so all renders share one budget and the remaining locations
+    # are not linked once it is used up.
+    with render_series(series) as shared:
+        return format_html_join(
+            mark_safe('\n<span class="divisor">•</span>\n'),
+            "{}",
+            (
+                (
+                    try_linkify_filename(
+                        location,
+                        filename,
+                        line,
+                        unit,
+                        None if shared.exhausted else user,
+                        "wrap-text",
+                    ),
+                )
+                for location, filename, line in unit.get_locations()
+            ),
+        )
+
+
+@register.simple_tag(takes_context=True, name="get_location_links")
+def get_template_location_links(context: Context, user: User | None, unit):
+    """Generate location links sharing a render budget within the template."""
+    # Pages such as Zen list many strings, bound them together.
+    render_context = context.render_context
+    if "location_links" not in render_context:
+        render_context["location_links"] = RenderSeries()
+    return get_location_links(user, unit, render_context["location_links"])
 
 
 @register.simple_tag(takes_context=True)
@@ -589,6 +651,24 @@ def visible_billing_alerts(
         for alert in filter_visible_alerts((item.alert for item in items), user)
     }
     return [item for item in items if item.alert.pk in visible_ids]
+
+
+@register.filter
+def visible_libre_checks(checks: Iterable[LibreCheck], user: User) -> list[LibreCheck]:
+    """Hide Libre-hosting checklist rows for objects the user cannot access."""
+    return [
+        check
+        for check in checks
+        if (check.project is None or user.can_access_project(check.project))
+        and (check.component is None or user.can_access_component(check.component))
+        and (
+            check.restricted_components is None
+            or any(
+                user.can_access_component(component)
+                for component in check.restricted_components
+            )
+        )
+    ]
 
 
 def component_alerts(
@@ -867,6 +947,11 @@ def hash_text(name: str) -> str:
 
 
 @register.filter
+def sort_languages(languages: Iterable[Language]) -> list[Language]:
+    return sort_unicode(languages, str)
+
+
+@register.filter
 def toggle_sort(column: str, current: str | None) -> str:
     """Reverse an ascending column, or select a column in ascending order."""
     return f"-{column}" if current == column else column
@@ -913,21 +998,32 @@ def urlize_ugc(value: str, autoescape: bool = True) -> str:
 get_glossary_badge = register.simple_tag(get_glossary_badge)
 
 
+@register.filter
+def object_display_name(obj):
+    return obj.get_display_name() if isinstance(obj, Workspace) else obj
+
+
 @register.simple_tag
-def path_object_breadcrumbs(path_object, flags: bool = True):
+def path_object_breadcrumbs(
+    path_object, flags: bool = True, resolve_workspace: bool = True
+) -> SafeString:
     return format_html_join(
         "\n",
         '<li class="breadcrumb-item"><a href="{}">{}</a></li>',
-        get_breadcrumbs(path_object, flags=flags),
+        get_breadcrumbs(
+            path_object,
+            flags=flags,
+            resolve_workspace=resolve_workspace,
+        ),
     )
 
 
 @register.simple_tag
-def path_object_links(path_object, flags: bool = True):
+def path_object_links(path_object, flags: bool = True, resolve_workspace: bool = True):
     return format_html_join(
         "/",
         '<a href="{}">{}</a>',
-        get_breadcrumbs(path_object, flags=flags),
+        get_breadcrumbs(path_object, flags=flags, resolve_workspace=resolve_workspace),
     )
 
 
@@ -1146,7 +1242,7 @@ def list_objects_percent(
 
 
 @register.inclusion_tag("snippets/info.html", takes_context=True)
-def show_info(  # ruff: ignore[too-many-arguments]
+def show_info(  # ruff: ignore[too-many-parameters]
     context: Context,
     *,
     workspace: Workspace | None = None,
@@ -1162,6 +1258,7 @@ def show_info(  # ruff: ignore[too-many-arguments]
     show_full_language: bool = True,
     top_users: QuerySet[Profile] | None = None,
     total_translations: int | None = None,
+    contributor_scope: ContributorScope | None = None,
 ):
     """
     Render project information table.
@@ -1169,11 +1266,35 @@ def show_info(  # ruff: ignore[too-many-arguments]
     This merely exists to be able to pass default values to {% include %}.
     """
     user = context["user"]
+    directory_access = can_browse_users(user)
+    if contributor_scope is None and not componentlist:
+        contributor_scope = translation or component or project or language or workspace
+        if project and language and not (translation or component):
+            contributor_scope = ProjectLanguage(project, language)
+    contributor_url = (
+        reverse("user_list")
+        if (show_global or componentlist) and directory_access
+        else None
+    )
+    scoped_top_users: list[RankedContributor] = []
+    if contributor_scope and can_view_contributor_ranking(user, contributor_scope):
+        contributor_url = reverse(
+            "contributor_list", kwargs={"path": contributor_scope.get_url_path()}
+        )
+        if (
+            isinstance(
+                contributor_scope,
+                (Project, ProjectLanguage, Language, Workspace, WorkspaceLanguage),
+            )
+            and ContributorCollection.is_ready()
+        ):
+            scoped_top_users = load_ranked_contributors(
+                contributor_ranking(user, contributor_scope, top_only=True)[:10]
+            )
     return {
         "user": user,
         "profile_viewer": user,
-        "can_browse_users": can_browse_users(user),
-        "can_search_scoped_users": can_search_scoped_users(user),
+        "can_browse_users": directory_access,
         "workspace": workspace,
         "project": project,
         "component": component,
@@ -1185,9 +1306,13 @@ def show_info(  # ruff: ignore[too-many-arguments]
         "show_source": show_source,
         "show_global": show_global,
         "show_full_language": show_full_language,
-        "top_users": top_users,
-        "can_view_top_users": can_view_contributor(
-            user, translation or component or project
+        "top_users": scoped_top_users or top_users,
+        "contributor_url": contributor_url,
+        "top_contributor_url": contributor_url if scoped_top_users else None,
+        "can_view_top_users": bool(scoped_top_users)
+        or (
+            top_users is not None
+            and can_view_contributor(user, translation or component or project)
         ),
         "total_translations": total_translations,
     }
@@ -1204,11 +1329,12 @@ def format_headers(value: dict[str, str]) -> str:
 class PaginationQuery(NamedTuple):
     params: QueryDict
     items: list[tuple[str, list[str]]]
+    fragment: str
 
 
 @register.simple_tag(takes_context=True)
 def get_pagination_query(context: Context, page: Page) -> PaginationQuery:
-    """Share effective filters and sorting between pagination links and forms."""
+    """Share filters, sorting, and the active tab between links and forms."""
     params = context.get("query_params")
     if params is None:
         request = context.get("request")
@@ -1216,8 +1342,9 @@ def get_pagination_query(context: Context, page: Page) -> PaginationQuery:
     params = params.copy()
     if sort_by := getattr(page.paginator, "sort_by", None):
         params["sort_by"] = sort_by
+    anchor = context.get("anchor")
     # Resolve lists in Python so a query parameter named "lists" cannot shadow it.
-    return PaginationQuery(params, list(params.lists()))
+    return PaginationQuery(params, list(params.lists()), f"#{anchor}" if anchor else "")
 
 
 @register.inclusion_tag("snippets/last-changes-content.html")
@@ -1230,6 +1357,8 @@ def format_last_changes_content(
     offset: int | None = None,
     translate_url: str | None = None,
     full_content: bool = False,
+    *,
+    editor_unit_id: int | None = None,
 ) -> dict[str, Any]:
     """
     Format last changes content for display.
@@ -1244,12 +1373,17 @@ def format_last_changes_content(
     if user is None or isinstance(user, str):  # e.g in email digest
         user = AnonymousUser()
 
-    last_changes = list(last_changes)
+    last_changes = with_mention_users(last_changes)
     user = prepare_contributor_visibility(user, last_changes)
     processed_changes = []
     for change in last_changes:
+        has_detail = change.pk is not None
         # Permissions
-        can_revert = change.can_revert() and user.has_perm("unit.edit", change.unit)
+        can_revert = (
+            has_detail
+            and change.can_revert()
+            and user.has_perm("unit.edit", change.unit)
+        )
         can_block_user = (
             change.user
             and not change.user.is_anonymous
@@ -1261,6 +1395,14 @@ def format_last_changes_content(
         processed_changes.append(
             {
                 "change": change,
+                "show_change_link": has_detail and not full_content,
+                "show_notification_link": has_detail and debug,
+                "can_open_related": not in_email
+                and (
+                    change.unit_id != editor_unit_id
+                    if change.unit_id
+                    else bool(change.screenshot_id or change.path_object)
+                ),
                 "permissions": {
                     "can_revert": can_revert,
                     "can_block_user": can_block_user,
@@ -1285,7 +1427,6 @@ def format_last_changes_content(
         "profile_viewer": user,
         "subscription_user": user if in_email else None,
         "in_email": in_email,
-        "debug": debug,
         "query_params": QueryDict(search_url or ""),
         "offset": offset if search_url else None,
         "translate_url": translate_url,

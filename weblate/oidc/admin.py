@@ -11,16 +11,20 @@ from django.utils.translation import gettext_lazy
 from oauth2_provider.admin import ApplicationAdmin
 from oauth2_provider.models import Application
 
+from weblate.wladmin.mixins import SensitiveModelAdmin
+
 if TYPE_CHECKING:
     from django import forms
     from django.db.models import Field
     from django.http import HttpRequest
 
 
-class WeblateApplicationAdmin(ApplicationAdmin):
+class WeblateApplicationAdmin(SensitiveModelAdmin, ApplicationAdmin):
+    verify_changeform_reads = True
+
     def formfield_for_choice_field(
         self, db_field: Field, request: HttpRequest, **kwargs: object
-    ) -> forms.Field:
+    ) -> forms.TypedChoiceField | None:
         choices = {
             "client_type": [
                 (Application.CLIENT_CONFIDENTIAL, gettext_lazy("Confidential")),

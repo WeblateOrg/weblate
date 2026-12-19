@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+import json
 import os
 from contextlib import nullcontext, suppress
 from pathlib import Path
@@ -16,17 +17,22 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.crypto import salted_hmac
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.utils.http import urlencode
 from django.utils.translation import gettext
 from django.views.generic.edit import CreateView
 
+from weblate.accounts.continuation import (
+    Submission,
+    sensitive_operation,
+    stage_sensitive_submission,
+)
 from weblate.accounts.utils import (
     has_recent_sensitive_verification,
-    sensitive_verification_redirect,
 )
-from weblate.trans.backups import ProjectBackup
+from weblate.trans.backups import ProjectBackup, format_backup_error
 from weblate.trans.component_creation import (
     get_creation_components,
     get_creation_projects,
@@ -49,22 +55,21 @@ from weblate.trans.inherited_settings import (
     INHERITABLE_COMPONENT_SETTINGS,
     get_inherit_field_name,
 )
+from weblate.trans.mixins import RepositoryPathError
 from weblate.trans.models import Category, Component, Project
 from weblate.trans.tasks import import_project_backup, perform_update
 from weblate.utils import messages
 from weblate.utils.celery import store_task_metadata
 from weblate.utils.licenses import LICENSE_URLS, detect_license
 from weblate.utils.ratelimit import session_ratelimit_post
-from weblate.utils.views import create_component_from_doc, create_component_from_zip
-from weblate.vcs.base import RepositoryError
-from weblate.vcs.github import (
-    GitHubInstallation,
-    get_github_app_configurations,
-    get_github_repository_import_url,
-    github_app_is_configured,
+from weblate.utils.views import (
+    create_component_from_doc,
+    create_component_from_zip,
+    handle_repository_lock_timeout,
 )
+from weblate.vcs.base import RepositoryError
+from weblate.vcs.github import github_app_is_configured
 from weblate.vcs.models import VCS_REGISTRY
-from weblate.vcs.permissions import github_app_installation_workspaces
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
@@ -121,7 +126,9 @@ class CreateProject(BaseCreateView):
         form = super().get_form(form_class)
         if "workspace" in form.fields:
             workspace_field = form.fields["workspace"]
-            workspace_field.queryset = self.workspaces
+            workspace_field.queryset = (
+                self.workspaces.with_display_names().order_by_display_name()
+            )
             with suppress(ValueError, KeyError):
                 workspace_field.initial = self.request.GET["workspace"]
             workspace_field.required = False
@@ -225,7 +232,7 @@ class ImportProject(CreateProject):
                 self.projectbackup = ProjectBackup(request.session["import_project"])
                 # The backup is already validated at this point,
                 # but we need to load the info.
-                self.projectbackup.validate()
+                self.projectbackup.validate(preview=True)
         else:
             request.session.pop("import_project", None)
             request.session.pop("import_workspace", None)
@@ -273,15 +280,28 @@ class ImportProject(CreateProject):
                     form.cleaned_data["workspace"].pk
                 )
             return redirect("create-project-import")
+        projectbackup = self.projectbackup
+        if projectbackup is None:
+            msg = "Project backup preview is required before importing."
+            raise TypeError(msg)
         workspace = form.cleaned_data["workspace"]
         billing = self.get_billing(workspace)
+        try:
+            approved_repositories = projectbackup.validate_repository_integrations(
+                workspace, actor=self.request.user
+            )
+        except ValidationError as error:
+            form.add_error(None, ValidationError(format_backup_error(error)))
+            return self.form_invalid(form)
         task = import_project_backup.delay(
             project_name=form.cleaned_data["name"],
             project_slug=form.cleaned_data["slug"],
             user_id=self.request.user.id,
-            filename=self.projectbackup.filename,
+            filename=projectbackup.filename,
+            duplicate_scope=form.cleaned_data.get("duplicate_scope", ""),
             billing_id=billing.pk if billing else None,
             workspace_id=str(workspace.pk) if workspace else None,
+            approved_repositories=approved_repositories,
         )
         store_task_metadata(task.id, user_id=self.request.user.id)
         messages.success(
@@ -299,6 +319,7 @@ class CreateComponent(BaseCreateView):
     model = Component
     projects: ProjectQuerySet = Project.objects.none()
     stage = None
+    final_submission: Submission | None = None
     selected_project: int | None = None
     selected_category = None
     basic_fields = ("repo", "name", "slug", "vcs", "source_language")
@@ -347,16 +368,16 @@ class CreateComponent(BaseCreateView):
 
     def get_form_kwargs(self):
         result = super().get_form_kwargs()
-        if self.request.method != "POST":
-            if self.initial:
-                # When going from other form (for example ZIP import)
-                result.pop("data", None)
-                result.pop("files", None)
-            if self.has_all_fields() and not self.empty_form:
-                if SESSION_CREATE_KEY in self.request.session:
-                    result["data"] = self.request.session[SESSION_CREATE_KEY]
-                else:
-                    result["data"] = self.request.GET
+        if self.final_submission is not None:
+            result.update(
+                data=self.final_submission.data,
+                files=self.final_submission.files,
+                source_query=self.final_submission.query,
+            )
+        elif self.request.method != "POST" and self.initial:
+            # When going from other form (for example ZIP import)
+            result.pop("data", None)
+            result.pop("files", None)
         return result
 
     def get_success_url(self):
@@ -406,8 +427,13 @@ class CreateComponent(BaseCreateView):
             if self.exposes_restricted_source(
                 form
             ) and not has_recent_sensitive_verification(self.request):
-                return sensitive_verification_redirect(
-                    self.request, self.request.get_full_path()
+                return stage_sensitive_submission(
+                    self.request,
+                    "create-component",
+                    self.request.get_full_path(),
+                    origin=self.origin,
+                    project_id=form.cleaned_data["project"].pk,
+                    wizard_state=component_wizard_state(self.request, self.request.GET),
                 )
             project = form.cleaned_data["project"]
             if (
@@ -484,7 +510,7 @@ class CreateComponent(BaseCreateView):
             if (
                 self.has_billing
                 and self.stage == "create"
-                and self.request.method == "POST"
+                and (self.final_submission is not None or self.request.method == "POST")
                 and self.selected_project is not None
                 and not self.request.user.is_superuser
             ):
@@ -575,38 +601,54 @@ class CreateComponent(BaseCreateView):
         return kwargs
 
     def fetch_params(self, request: AuthenticatedHttpRequest) -> None:
+        query = (
+            self.final_submission.query
+            if self.final_submission is not None
+            else request.GET
+        )
+        data = (
+            self.final_submission.data
+            if self.final_submission is not None
+            else request.POST
+        )
+        session_data = {}
+        if SESSION_CREATE_KEY in query and SESSION_CREATE_KEY in request.session:
+            session_data = request.session[SESSION_CREATE_KEY]
         try:
             self.selected_project = int(
-                request.POST.get("project", request.GET.get("project", ""))
+                data.get(
+                    "project", query.get("project", session_data.get("project", ""))
+                )
             )
-        except ValueError:
+        except (ValueError, TypeError):
             self.selected_project = None
         try:
             self.selected_category = int(
-                request.POST.get("category", request.GET.get("category", ""))
+                data.get(
+                    "category", query.get("category", session_data.get("category", ""))
+                )
+                or ""
             )
-        except ValueError:
+        except (ValueError, TypeError):
             self.selected_category = None
         self.projects = get_creation_projects(request.user)
         self.initial = {}
-        session_data = {}
-        if SESSION_CREATE_KEY in request.GET and SESSION_CREATE_KEY in request.session:
-            session_data = request.session[SESSION_CREATE_KEY]
         self.integration_import_vcs = session_data.get(INTEGRATION_IMPORT_VCS_KEY, "")
         for field in self.initial_fields:
             if field in session_data:
                 self.initial[field] = session_data[field]
-            elif field in request.GET:
-                self.initial[field] = request.GET[field]
+            elif field in query:
+                self.initial[field] = query[field]
 
         try:
             self.duplicate_existing_component = int(
-                request.POST.get(
+                data.get(
                     "source_component",
-                    request.GET.get(
+                    query.get(
                         "source_component", session_data.get("source_component", "")
                     ),
                 )
+                or ""
             )
         except (ValueError, TypeError):
             self.duplicate_existing_component = None
@@ -640,18 +682,7 @@ class CreateComponent(BaseCreateView):
         if changed:
             self.request.session[SESSION_CREATE_KEY] = session_data
 
-    def has_all_fields(self) -> bool:
-        session_data = {}
-        if (
-            SESSION_CREATE_KEY in self.request.GET
-            and SESSION_CREATE_KEY in self.request.session
-        ):
-            session_data = self.request.session[SESSION_CREATE_KEY]
-        return self.stage == "init" and all(
-            field in session_data or field in self.request.GET
-            for field in self.basic_fields
-        )
-
+    @handle_repository_lock_timeout
     def dispatch(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
         if "new_base" in request.POST:
             self.stage = "create"
@@ -661,11 +692,6 @@ class CreateComponent(BaseCreateView):
             self.stage = "init"
 
         self.fetch_params(request)
-
-        # Proceed to post if all params are present
-        if self.has_all_fields():
-            return self.post(request, *args, **kwargs)
-
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -680,6 +706,11 @@ class CreateFromZip(CreateComponent):
 
         try:
             create_component_from_zip(form.cleaned_data)
+        except RepositoryPathError:
+            form.add_error(
+                "slug", gettext("Repository path for this component is not valid.")
+            )
+            return self.form_invalid(form)
         except (BadZipfile, OSError, RepositoryError):
             form.add_error("zipfile", gettext("Could not parse uploaded ZIP file."))
             return self.form_invalid(form)
@@ -704,11 +735,17 @@ class CreateFromDoc(CreateComponent):
         if self.stage != "init":
             return super().form_valid(form)
 
-        fake = create_component_from_doc(
-            form.cleaned_data,
-            form.cleaned_data.pop("docfile"),
-            form.cleaned_data.pop("target_language", None),
-        )
+        try:
+            fake = create_component_from_doc(
+                form.cleaned_data,
+                form.cleaned_data.pop("docfile"),
+                form.cleaned_data.pop("target_language", None),
+            )
+        except RepositoryPathError:
+            form.add_error(
+                "slug", gettext("Repository path for this component is not valid.")
+            )
+            return self.form_invalid(form)
         # Move to discover phase
         self.stage = "discover"
         self.update_initial(form.cleaned_data)
@@ -720,6 +757,47 @@ class CreateFromDoc(CreateComponent):
 
         self.request.method = "GET"
         return self.get(self.request)
+
+
+def component_wizard_state(request: AuthenticatedHttpRequest, query) -> str:
+    if SESSION_CREATE_KEY not in query:
+        return ""
+    return salted_hmac(
+        "component-wizard-state",
+        json.dumps(request.session.get(SESSION_CREATE_KEY), sort_keys=True),
+    ).hexdigest()
+
+
+@sensitive_operation("create-component")
+@handle_repository_lock_timeout
+def submit_component_creation(
+    request: AuthenticatedHttpRequest,
+    submission: Submission,
+    origin: str,
+    project_id: int,
+    wizard_state: str,
+) -> HttpResponse:
+    if (
+        "new_base" not in submission.data
+        or component_wizard_state(request, submission.query) != wizard_state
+    ):
+        raise PermissionDenied
+    view_class = {
+        "vcs": CreateComponent,
+        "zip": CreateFromZip,
+        "document": CreateFromDoc,
+    }[origin]
+    view = view_class()
+    view.setup(request)
+    view.stage = "create"
+    view.final_submission = submission
+    view.fetch_params(request)
+    if view.selected_project != project_id:
+        raise PermissionDenied
+    form = view.get_form()
+    if form.is_valid():
+        return view.form_valid(form)
+    return view.form_invalid(form)
 
 
 class CreateComponentSelection(CreateComponent):
@@ -770,84 +848,17 @@ class CreateComponentSelection(CreateComponent):
             kwargs["scratch_form"] = kwargs["form"]
         else:
             kwargs["existing_form"] = kwargs["form"]
-        workspace_ids = list(
-            self.projects.filter(workspace__isnull=False)
-            .values_list("workspace_id", flat=True)
-            .distinct()
-        )
-        configured_hosts = set(get_github_app_configurations())
-        installations = GitHubInstallation.objects.filter(
-            enabled=True,
-            hostname__in=configured_hosts,
-            workspace_id__in=workspace_ids,
-        ).select_related("workspace")
-        selected_project_obj = None
-        if self.selected_project:
-            selected_project_obj = self.projects.filter(
-                pk=self.selected_project
-            ).first()
-            if selected_project_obj is not None and selected_project_obj.workspace_id:
-                installations = installations.filter(
-                    workspace_id=selected_project_obj.workspace_id
-                )
-            else:
-                installations = installations.none()
-        installations = installations.order_by(
-            "workspace__name", "target_login", "hostname"
-        )
-        kwargs["github_app_available"] = github_app_is_configured() or (
-            installations.exists()
-        )
-        repositories: list[dict] = []
-        for installation in installations:
-            for repo in installation.repositories:
-                if repo.get("archived", False):
-                    continue
-                entry = dict(repo)
-                entry["account_name"] = installation.target_login
-                entry["workspace_id"] = str(installation.workspace_id)
-                entry["workspace_name"] = installation.workspace.name
-                entry["import_url"] = get_github_repository_import_url(
-                    entry,
-                    installation_id=installation.pk,
-                    project_id=(
-                        selected_project_obj.pk
-                        if selected_project_obj is not None
-                        else None
-                    ),
-                    category_id=self.selected_category,
-                )
-                repositories.append(entry)
-        kwargs["github_app_repositories"] = repositories
-        install_workspace_id = None
-        installation_workspaces = github_app_installation_workspaces(self.request.user)
-        if (
-            github_app_is_configured()
-            and selected_project_obj is not None
-            and selected_project_obj.workspace_id
-            and installation_workspaces.filter(
-                pk=selected_project_obj.workspace_id
-            ).exists()
-        ):
-            install_workspace_id = selected_project_obj.workspace_id
-        elif (
-            github_app_is_configured()
-            and selected_project_obj is None
-            and len(workspace_ids) == 1
-            and installation_workspaces.filter(pk=workspace_ids[0]).exists()
-        ):
-            install_workspace_id = workspace_ids[0]
-
-        if install_workspace_id is not None:
-            kwargs["github_app_install_url"] = (
-                reverse("github-app-install")
-                + "?"
-                + urlencode(
-                    {
-                        "next": f"{self.request.get_full_path()}#github",
-                        "workspace": install_workspace_id,
-                    }
-                )
+        if github_app_is_configured():
+            kwargs["github_app_import_url"] = reverse(
+                "github-app-creation-repositories",
+                query={
+                    name: value
+                    for name, value in (
+                        ("project", self.selected_project),
+                        ("category", self.selected_category),
+                    )
+                    if value is not None
+                },
             )
         return kwargs
 

@@ -17,8 +17,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "javascript/\n"
-"POT-Creation-Date: 2026-11-19 18:10-0600\n"
-"PO-Revision-Date: 2026-11-09 17:06+0000\n"
+"POT-Creation-Date: 2026-12-17 18:13-0600\n"
+"PO-Revision-Date: 2026-12-12 20:28+0000\n"
 "Last-Translator: Daniel Nylander "
 "<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/weblate/"
@@ -28,7 +28,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Unsaved changes!"
 msgstr "Osparade ändringar!"
@@ -72,6 +72,9 @@ msgstr "Tryck Cmd+I och sedan %s för att avvisa detta."
 #, javascript-format
 msgid "Press Ctrl+I then %s to dismiss this."
 msgstr "Tryck Ctrl+I och sedan %s för att avvisa detta."
+
+msgid "Context match"
+msgstr "Kontextmatchning"
 
 msgid "Slug"
 msgstr "Slug"
@@ -123,8 +126,10 @@ msgstr "Dölj förslag"
 msgid "Show suggestions"
 msgstr "Visa förslag"
 
-msgid "Processed %(processed)s of %(total)s entries."
-msgstr "Bearbetade %(processed)s av %(total)s poster."
+msgid "Processed %(processed)s of %(total)s entry."
+msgid_plural "Processed %(processed)s of %(total)s entries."
+msgstr[0] "Bearbetade %(processed)s av %(total)s post."
+msgstr[1] "Bearbetade %(processed)s av %(total)s poster."
 
 #, javascript-format
 msgid "Results of action %s"
@@ -372,6 +377,12 @@ msgstr ""
 "Ingen matchande flagga hittades för \\\"%s\\\"; tryck på Retur för att lägga "
 "till den som en egen flagga."
 
+msgid "Please sign in again."
+msgstr "Logga in igen."
+
+msgid "Error while loading page:"
+msgstr "Fel vid inläsning av sida:"
+
 msgid "Image Pasted!"
 msgstr "Bild inklistrad!"
 
@@ -380,6 +391,32 @@ msgstr "Tryck på Ctrl+V eller Kommando+V för att klistra in en bild."
 
 msgid "No image found in clipboard"
 msgstr "Ingen bild hittades i urklipp"
+
+msgid "Could not remove the source string."
+msgstr "Kunde inte ta bort källsträngen."
+
+msgid "Some source strings could not be assigned."
+msgstr "Vissa källsträngar kunde inte tilldelas."
+
+msgid "Error loading search results!"
+msgstr "Fel vid inläsning av sökresultat!"
+
+msgid "No new matching source strings found."
+msgstr "Inga nya matchande källsträngar hittades."
+
+msgid "Could not load text recognition progress. Please try again."
+msgstr "Kunde inte läsa in förloppet för textigenkänning. Försök igen."
+
+msgid "Could not load strings from the image. Please try again."
+msgstr "Kunde inte läsa in strängar från bilden. Försök igen."
+
+msgid "Finding strings in image…"
+msgstr "Söker efter strängar i bilden…"
+
+msgid "Finding strings is taking longer than expected. Please try again later."
+msgstr ""
+"Sökningen efter strängar i bilden tar längre tid än väntat. Försök igen "
+"senare."
 
 msgid "Loading screenshots…"
 msgstr "Läser in skärmbilder…"
@@ -392,6 +429,9 @@ msgstr "Lägger till skärmbild…"
 
 msgid "Could not add screenshot. Please try again."
 msgstr "Kunde inte lägga till skärmbild. Försök igen."
+
+msgid "Sort this column"
+msgstr "Sortera denna kolumn"
 
 msgid ""
 "A pull or merge request will be created from a branch in the repository."
@@ -455,38 +495,6 @@ msgstr "Text kopierad till urklipp."
 msgid "Error copying to clipboard."
 msgstr "Fel vid kopiering till urklipp."
 
-msgid "Could not remove the source string."
-msgstr "Kunde inte ta bort källsträngen."
-
-msgid "Some source strings could not be assigned."
-msgstr "Vissa källsträngar kunde inte tilldelas."
-
-msgid "Error loading search results!"
-msgstr "Fel vid inläsning av sökresultat!"
-
-msgid "No new matching source strings found."
-msgstr "Inga nya matchande källsträngar hittades."
-
-msgid "Sort this column"
-msgstr "Sortera denna kolumn"
-
-msgid "Error while loading page:"
-msgstr "Fel vid inläsning av sida:"
-
-msgid "Could not load text recognition progress. Please try again."
-msgstr "Kunde inte läsa in förloppet för textigenkänning. Försök igen."
-
-msgid "Could not load strings from the image. Please try again."
-msgstr "Kunde inte läsa in strängar från bilden. Försök igen."
-
-msgid "Finding strings in image…"
-msgstr "Söker efter strängar i bilden…"
-
-msgid "Finding strings is taking longer than expected. Please try again later."
-msgstr ""
-"Sökningen efter strängar i bilden tar längre tid än väntat. Försök igen "
-"senare."
-
 msgid "Please press Ctrl+C to copy."
 msgstr "Tryck på Ctrl+C för att kopiera."
 
@@ -525,9 +533,6 @@ msgstr "Weblate skannar nu arkivet, ha tålamod."
 
 msgid "Nothing to preview."
 msgstr "Inget att förhandsgranska."
-
-msgid "Please sign in again."
-msgstr "Logga in igen."
 
 msgid ""
 "Notification settings removed, please do not forget to save the changes."

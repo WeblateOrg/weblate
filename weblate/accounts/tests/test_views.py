@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 from datetime import timedelta
-from time import sleep
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest import mock
@@ -22,12 +21,15 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
+from django.db.models import Q
 from django.shortcuts import redirect
 from django.test.utils import CaptureQueriesContext, modify_settings, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from jsonschema import validate
+from jwt.exceptions import InvalidAlgorithmError
 from rest_framework.authtoken.models import Token
 from social_core.exceptions import (
     AuthAssociationError,
@@ -42,42 +44,66 @@ from social_core.exceptions import (
 )
 from weblate_schemas import load_schema
 
+from weblate.accounts.captcha import solve_altcha
 from weblate.accounts.forms import (
     CommitForm,
     GroupAddForm,
     ProfileForm,
+    UserForm,
     UserSettingsForm,
 )
-from weblate.accounts.models import Profile, Subscription, VerifiedEmail
+from weblate.accounts.models import (
+    AccountActivity,
+    AuditLog,
+    Profile,
+    Subscription,
+    VerifiedEmail,
+)
 from weblate.accounts.notifications import (
     NOTIFICATIONS,
     NotificationFrequency,
     NotificationScope,
 )
 from weblate.accounts.tests.visibility import VisibilityPermissions
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.accounts.views import (
     auth_token_error_message,
+    handle_auth_error,
     log_handled_auth_failure,
     team_search,
 )
+from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import Group, Permission, Role, User, UserBlock
 from weblate.billing.defines import TRIAL_PLAN_SLUG
 from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
-from weblate.trans.models import Category, Change, SavedSearch, Translation
+from weblate.trans.defines import CATEGORY_DEPTH
+from weblate.trans.models import (
+    Category,
+    Change,
+    ComponentList,
+    ContributorAgreement,
+    Project,
+    SavedSearch,
+    Translation,
+)
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.tests.test_models import RepoTestCase
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.trans.tests.utils import (
     create_test_billing,
+    enable_login_required_settings,
     social_core_modify_settings,
     social_core_override_settings,
 )
 from weblate.utils.const import SUPPORT_STATUS_CACHE_KEY
 from weblate.utils.docs import get_doc_url
+from weblate.utils.errors import ERROR_LOGGER
 from weblate.utils.ratelimit import reset_rate_limit
 from weblate.utils.state import STATE_TRANSLATED
-from weblate.utils.zammad import ZammadError
+from weblate.utils.tests import http_mock
+from weblate.utils.tests.cache_clock import controlled_cache_clock
 from weblate.wladmin.models import SupportStatus
 from weblate.workspaces.models import Workspace
 
@@ -190,17 +216,85 @@ class ViewTest(RepoTestCase):
         ADMINS_CONTACT=["noreply@weblate.org"],
         ZAMMAD_URL="https://support.example.com",
     )
+    @http_mock.activate
     def test_contact_handles_zammad_error(self) -> None:
-        with mock.patch(
-            "weblate.accounts.views.submit_zammad_ticket",
-            side_effect=ZammadError("Customer care is currently unavailable."),
-        ):
+        submit_url = f"{settings.ZAMMAD_URL}/api/v1/form_submit"
+        http_mock.register(
+            "POST",
+            f"{settings.ZAMMAD_URL}/api/v1/form_config",
+            json={"enabled": True, "endpoint": submit_url, "token": "token"},
+        )
+        http_mock.register(
+            "POST", submit_url, json={"errors": {"email": "Verification failed"}}
+        )
+        with mock.patch("weblate.utils.zammad.report_message") as report_message:
             response = self.client.post(reverse("contact"), CONTACT_DATA, follow=True)
 
-        self.assertContains(
-            response,
-            "Customer care is currently unavailable.",
+        self.assertContains(response, "Customer care is currently unavailable.")
+        self.assertNotContains(response, "Verification failed")
+        report_message.assert_called_once_with(
+            "Zammad ticket submission API error",
+            extra_log="Zammad errors: {'email': 'Verification failed'}",
         )
+
+    @override_settings(
+        REGISTRATION_CAPTCHA=True,
+        ENABLE_HTTPS=True,
+        ALTCHA_COST=1,
+        ALTCHA_MEMORY_COST=8,
+        ALTCHA_PARALLELISM=1,
+        ADMINS=("Weblate test <noreply@weblate.org>",),
+        ADMINS_CONTACT=["noreply@weblate.org"],
+        ZAMMAD_URL="https://support.example.com",
+    )
+    @http_mock.activate
+    def test_contact_can_retry_zammad_email_rejection(self) -> None:
+        config_url = f"{settings.ZAMMAD_URL}/api/v1/form_config"
+        submit_url = f"{settings.ZAMMAD_URL}/api/v1/form_submit"
+        http_mock.register(
+            "POST",
+            config_url,
+            json={"enabled": True, "endpoint": submit_url, "token": "token"},
+        )
+        http_mock.register("POST", submit_url, json={"errors": {"email": "invalid"}})
+        contact_url = reverse("contact")
+        response = self.client.get(contact_url, {"topic": "server"}, secure=True)
+        form = response.context["form"]
+        original_challenge = form.challenge
+        data = {
+            **CONTACT_DATA,
+            "captcha": form.mathcaptcha.result,
+            "altcha": solve_altcha(original_challenge),
+        }
+
+        with (
+            mock.patch("weblate.utils.zammad.report_message") as report_message,
+            mock.patch("weblate.utils.zammad.report_error") as report_error,
+        ):
+            response = self.client.post(contact_url, data, secure=True)
+
+        self.assertContains(response, "Customer care rejected this e-mail address.")
+        form = response.context["form"]
+        self.assertEqual(list(form.errors), ["email"])
+        for field, value in CONTACT_DATA.items():
+            self.assertEqual(form[field].value(), value)
+        self.assertIsNone(form["captcha"].value())
+        self.assertNotEqual(form.challenge.signature, original_challenge.signature)
+        report_message.assert_not_called()
+        report_error.assert_not_called()
+        http_mock.assert_call_count(submit_url, 1)
+
+        http_mock.replace(
+            "POST", submit_url, json={"ticket": {"id": 123, "number": 4123}}
+        )
+        data.update(
+            email="corrected@example.com",
+            captcha=form.mathcaptcha.result,
+            altcha=solve_altcha(form.challenge),
+        )
+        response = self.client.post(contact_url, data, secure=True)
+        self.assertRedirects(response, reverse("home"))
+        http_mock.assert_call_count(submit_url, 2)
 
     @override_settings(
         REGISTRATION_CAPTCHA=False, ADMINS_CONTACT=["noreply@example.com"]
@@ -216,13 +310,19 @@ class ViewTest(RepoTestCase):
         self.assertEqual(mail.outbox[0].subject, "[Weblate] Message from dark side")
         self.assertEqual(mail.outbox[0].to, ["noreply@example.com"])
 
-    @override_settings(REGISTRATION_CAPTCHA=False)
+    @override_settings(
+        REGISTRATION_CAPTCHA=False,
+        ADMINS_CONTACT=["noreply@weblate.org"],
+        ZAMMAD_URL="https://support.example.com",
+    )
     def test_contact_invalid(self) -> None:
         """Test for contact form."""
         # Sending message
         data = CONTACT_DATA.copy()
         data["email"] = "rejected&mail@example.com"
-        response = self.client.post(reverse("contact"), data)
+        with mock.patch("weblate.accounts.views.submit_zammad_ticket") as submit:
+            response = self.client.post(reverse("contact"), data)
+        submit.assert_not_called()
         self.assertContains(response, "Enter a valid e-mail address.")
 
     @override_settings(RATELIMIT_MESSAGE_ATTEMPTS=0)
@@ -231,15 +331,20 @@ class ViewTest(RepoTestCase):
         response = self.client.post(reverse("contact"), CONTACT_DATA)
         self.assertContains(response, "Too many messages sent, please try again later.")
 
-    @override_settings(RATELIMIT_MESSAGE_ATTEMPTS=1, RATELIMIT_WINDOW=1)
+    @override_settings(
+        RATELIMIT_MESSAGE_ATTEMPTS=1, RATELIMIT_WINDOW=1, RATELIMIT_LOCKOUT=1
+    )
     def test_contact_rate_window(self) -> None:
         """Test for contact form rate limiting."""
         message = "Too many messages sent, please try again later."
-        response = self.client.post(reverse("contact"), CONTACT_DATA)
-        self.assertNotContains(response, message)
-        sleep(1)
-        response = self.client.post(reverse("contact"), CONTACT_DATA)
-        self.assertNotContains(response, message)
+        with controlled_cache_clock() as advance:
+            response = self.client.post(reverse("contact"), CONTACT_DATA)
+            self.assertNotContains(response, message)
+            response = self.client.post(reverse("contact"), CONTACT_DATA)
+            self.assertContains(response, message)
+            advance(1)
+            response = self.client.post(reverse("contact"), CONTACT_DATA)
+            self.assertNotContains(response, message)
 
     @override_settings(CONTACT_FORM="disabled")
     def test_contact_disabled(self) -> None:
@@ -301,8 +406,17 @@ class ViewTest(RepoTestCase):
         self.assertEqual(billing.plan.slug, TRIAL_PLAN_SLUG)
 
         # Repeated attempt should fail
-        response = self.client.get(reverse("trial"))
-        self.assertRedirects(response, f"{reverse('contact')}?t=trial")
+        response = self.client.get(reverse("trial"), follow=True)
+        contact = f"{reverse('contact')}?t=trial"
+        self.assertRedirects(response, contact)
+        link = f'<a href="{reverse("hosting")}">Ask for Libre hosting</a>'
+        self.assertContains(response, link, html=True)
+        self.assertContains(response, f'action="{contact}"')
+
+        response = self.client.post(contact, {})
+        self.assertTrue(response.context["form"].errors)
+        self.assertContains(response, link, html=True)
+        self.assertContains(response, f'action="{contact}"')
 
     @override_settings(OFFER_HOSTING=True)
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
@@ -331,9 +445,13 @@ class ViewTest(RepoTestCase):
         self.assertEqual(billing.plan.slug, TRIAL_PLAN_SLUG)
 
     def test_contact_subject(self) -> None:
-        # With set subject
-        response = self.client.get(reverse("contact"), {"t": "reg"})
-        self.assertContains(response, "Registration problems")
+        for topic, subject in (
+            ("reg", "Registration problems"),
+            ("ssh", "SSH host key verification"),
+        ):
+            with self.subTest(topic=topic):
+                response = self.client.get(reverse("contact"), {"t": topic})
+                self.assertContains(response, f'value="{subject}"')
 
     def test_contact_user(self) -> None:
         user = self.get_user()
@@ -920,6 +1038,54 @@ class ViewTest(RepoTestCase):
             reportable=True,
         )
 
+    def test_social_complete_logs_oidc_signature_error(self) -> None:
+        path = reverse("social:complete", args=("oidc",))
+        for cause in (None, InvalidAlgorithmError("private-jwt-error")):
+            with self.subTest(has_cause=cause is not None):
+                error = AuthResponseError(
+                    self.get_backend("oidc"),
+                    "private-provider-detail",
+                    code="invalid_signature",
+                    stage="token_validation",
+                    claim="private-claim",
+                    parameter="private-parameter",
+                    context={"reason": "private-reason"},
+                )
+                error.__cause__ = cause
+                with (
+                    mock.patch("weblate.accounts.views.complete", side_effect=error),
+                    self.assertLogs(ERROR_LOGGER, level="WARNING") as logged,
+                ):
+                    response = self.client.get(
+                        path, {"code": "private-authorization-code"}, follow=True
+                    )
+
+                self.assertRedirects(response, reverse("login"))
+                self.assertContains(
+                    response,
+                    "Authentication could not be completed. Please contact the administrator.",
+                )
+                details = (
+                    f"backend=oidc, action=activation, path={path}, "
+                    "code=invalid_signature, source=provider_response, stage=token_validation"
+                )
+                if cause is not None:
+                    details += ", cause=InvalidAlgorithmError"
+                self.assertIn(
+                    f"Could not authenticate: AuthResponseError: {details}",
+                    [record.getMessage() for record in logged.records],
+                )
+                for private_value in (
+                    "private-jwt-error",
+                    "private-provider-detail",
+                    "private-authorization-code",
+                    "private-claim",
+                    "private-parameter",
+                    "private-reason",
+                ):
+                    self.assertNotIn(private_value, "\n".join(logged.output))
+                    self.assertNotContains(response, private_value)
+
     def test_auth_token_error_guidance(self) -> None:
         for code, text in (
             (
@@ -1000,7 +1166,13 @@ class ViewTest(RepoTestCase):
                     [str(message) for message in get_messages(response.wsgi_request)],
                     [auth_token_error_message(error)],
                 )
-                report.assert_called_once_with("Could not authenticate")
+                report.assert_called_once_with(
+                    "Could not authenticate",
+                    extra_log=(
+                        "backend=github, action=activation, path=/accounts/complete/github/, "
+                        "code=nonce_mismatch, source=provider_response, stage=token_validation"
+                    ),
+                )
                 handled.assert_not_called()
                 self.assertEqual(self.client.session["token_error_test"], "preserved")
                 if authenticated:
@@ -1037,11 +1209,22 @@ class ViewTest(RepoTestCase):
         )
 
     def test_social_complete_reports_provider_http_error(self) -> None:
-        self.assert_social_complete_result(
-            AuthProviderError(self.get_backend(), status_code=401),
-            expected_text="Authentication could not be completed. Please contact the administrator.",
-            reportable=True,
+        error = AuthProviderError(
+            self.get_backend(), stage="token_exchange", status_code=401
         )
+        with (
+            mock.patch("weblate.accounts.views.complete", side_effect=error),
+            self.assertLogs(ERROR_LOGGER, level="WARNING") as logged,
+        ):
+            response = self.client.get(
+                reverse("social:complete", args=("github",)), follow=True
+            )
+        self.assertRedirects(response, reverse("login"))
+        self.assertContains(
+            response,
+            "Authentication could not be completed. Please contact the administrator.",
+        )
+        self.assertIn("stage=token_exchange, status_code=401", "\n".join(logged.output))
 
     def test_social_complete_reports_transient_provider_errors(self) -> None:
         for code in ("connection_failed", "timeout", "rate_limited", "unavailable"):
@@ -1076,11 +1259,37 @@ class ViewTest(RepoTestCase):
                     "private description",
                     code="authorization_code_rejected",
                     stage="token_exchange",
+                    parameter="code",
+                    status_code=400,
                 ),
             )
         logged.assert_called_once_with(
             "Handled auth failure",
-            extra_log="backend=github, action=reset, path=/accounts/login/, code=authorization_code_rejected, source=provider_response, stage=token_exchange",
+            extra_log=(
+                "backend=github, action=reset, path=/accounts/login/, "
+                "code=authorization_code_rejected, source=provider_response, "
+                "stage=token_exchange, parameter=code, status_code=400"
+            ),
+        )
+
+    def test_auth_failure_logs_only_recognized_context(self) -> None:
+        request = self.client.get(reverse("login")).wsgi_request
+        error = AuthResponseError(
+            self.get_backend("oidc"),
+            code="invalid_claim",
+            stage="user_info",
+            claim="sub",
+            context={"reason": "userinfo_subject_mismatch", "uid": "private-uid"},
+        )
+        with mock.patch("weblate.accounts.views.report_error") as report:
+            handle_auth_error(request, "oidc", error)
+        report.assert_called_once_with(
+            "Could not authenticate",
+            extra_log=(
+                "backend=oidc, action=activation, path=/accounts/login/, "
+                "code=invalid_claim, source=provider_response, stage=user_info, "
+                "claim=sub, reason=userinfo_subject_mismatch"
+            ),
         )
 
     @override_settings(RATELIMIT_ATTEMPTS=20, AUTH_LOCK_ATTEMPTS=5)
@@ -1109,6 +1318,32 @@ class ViewTest(RepoTestCase):
     @override_settings(RATELIMIT_ATTEMPTS=10, AUTH_LOCK_ATTEMPTS=5)
     def test_login_ratelimit_login(self) -> None:
         self.test_login_ratelimit(True)
+
+    @override_settings(RATELIMIT_ATTEMPTS=5, AUTH_LOCK_ATTEMPTS=10)
+    def test_admin_login_ratelimit_signed_in(self) -> None:
+        user = self.get_user()
+        for username in ("ownuser", "otheruser"):
+            User.objects.create_user(username=username, password="ownpassword")
+        admin_url = reverse("admin:login")
+        data = {"username": "testuser", "password": "invalid"}
+        for _index in range(4):
+            response = self.client.post(admin_url, data)
+            self.assertContains(response, "Please enter the correct username")
+
+        self.assertTrue(self.client.login(username="ownuser", password="ownpassword"))
+        response = self.client.post(admin_url, data)
+        self.assertContains(response, "Please enter the correct username")
+        audit = AuditLog.objects.filter(user=user, activity="failed-auth").latest("pk")
+        self.assertEqual(audit.address, "127.0.0.1")
+        response = self.client.post(admin_url, data)
+        self.assertContains(response, "Too many authentication attempts")
+
+        self.assertTrue(self.client.login(username="otheruser", password="ownpassword"))
+        response = self.client.post(
+            admin_url, {"username": "testuser", "password": "testpassword"}
+        )
+        self.assertContains(response, "Too many authentication attempts")
+        self.assertFalse(AuditLog.objects.filter(user=user, activity="login").exists())
 
     @override_settings(RATELIMIT_ATTEMPTS=5, AUTH_LOCK_ATTEMPTS=10)
     def test_successful_login_does_not_clear_other_failures(self) -> None:
@@ -1145,19 +1380,24 @@ class ViewTest(RepoTestCase):
         self.confirm_sensitive_password()
         # Change without data
         response = self.client.post(reverse("password"))
-        self.assertContains(response, "This field is required.")
+        self.assertContains(response, "You have entered an invalid password.")
         response = self.client.get(reverse("password"))
         self.assertContains(response, "Current password")
         # Change with wrong password
-        response = self.client.post(
-            reverse("password"),
-            {
-                "password": "123456",
-                "new_password1": "123456",
-                "new_password2": "123456",
-            },
-        )
+        with mock.patch(
+            "weblate.accounts.password_validation.PastPasswordsValidator.validate"
+        ) as history_check:
+            response = self.client.post(
+                reverse("password"),
+                {
+                    "password": "123456",
+                    "new_password1": "123456",
+                    "new_password2": "123456",
+                },
+            )
+        history_check.assert_not_called()
         self.assertContains(response, "You have entered an invalid password.")
+        self.assertFalse(response.context["form"].initial["regenerate_api_key"])
         # Change
         response = self.client.post(
             reverse("password"),
@@ -1174,6 +1414,28 @@ class ViewTest(RepoTestCase):
         self.assertTrue(updated_user.check_password("1pa$$word!"))
         self.assertNotEqual(updated_user.auth_token.key, old_token)
         self.assertFalse(Token.objects.filter(key=old_token).exists())
+
+    def test_bot_cannot_change_own_password(self) -> None:
+        bot = self.get_user()
+        original_password = bot.password
+        bot.is_bot = True
+        bot.save(update_fields=["is_bot"])
+        self.client.force_login(bot)
+        self.confirm_sensitive_password()
+
+        url = reverse("password")
+        self.assertEqual(self.client.get(url).status_code, 403)
+        response = self.client.post(
+            url,
+            {
+                "password": "testpassword",
+                "new_password1": "1pa$$word!",
+                "new_password2": "1pa$$word!",
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+        bot.refresh_from_db()
+        self.assertEqual(bot.password, original_password)
 
     def test_password_keeps_api_key(self) -> None:
         user = self.get_user()
@@ -1217,11 +1479,67 @@ class ViewTest(RepoTestCase):
 
 
 class ProfileTest(FixtureTestCase):
+    def test_account_form_preserves_concurrent_deactivation(self) -> None:
+        user = self.user
+        form = UserForm(
+            {
+                "username": user.username,
+                "full_name": "Updated name",
+                "email": user.email,
+            },
+            instance=user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        User.objects.filter(pk=user.pk).update(is_active=False, password="locked")
+
+        form.save()
+
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertEqual(user.password, "locked")
+        self.assertEqual(user.full_name, "Updated name")
+
+    def test_unchanged_account_form_preserves_concurrent_removal(self) -> None:
+        user = self.user
+        form = UserForm(
+            {
+                "username": user.username,
+                "full_name": user.full_name,
+                "email": user.email,
+            },
+            instance=user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        User.objects.filter(pk=user.pk).update(
+            is_active=False,
+            username="deleted-account",
+            full_name="Deleted User",
+            email=None,
+        )
+
+        form.save()
+
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertEqual(user.username, "deleted-account")
+        self.assertEqual(user.full_name, "Deleted User")
+        self.assertIsNone(user.email)
+
     @staticmethod
     def get_muted_subscription_count() -> int:
         return sum(
             1 for notification in NOTIFICATIONS if not notification.ignore_watched
         )
+
+    def test_bot_cannot_edit_own_profile(self) -> None:
+        bot = User.objects.create(username="bot-profile", full_name="Bot", is_bot=True)
+        self.client.force_login(bot)
+        response = self.client.post(
+            reverse("profile"), {"activetab": "#profile", "location": "New location"}
+        )
+        self.assertEqual(response.status_code, 403)
+        bot.profile.refresh_from_db()
+        self.assertEqual(bot.profile.location, "")
 
     def test_profile(self) -> None:
         # Get profile page
@@ -1264,6 +1582,20 @@ class ProfileTest(FixtureTestCase):
         self.assertEqual(
             self.user.profile.listing_columns, ["total", "untranslated", "checks"]
         )
+
+    def test_profile_with_blank_language_and_no_active_translation(self) -> None:
+        profile = self.user.profile
+        profile.language = ""
+        profile.dashboard_view = Profile.DASHBOARD_COMPONENT_LIST
+        profile.save(update_fields=["language", "dashboard_view"])
+
+        with mock.patch("weblate.accounts.models.get_language", return_value=None):
+            response = self.client.get(reverse("profile"))
+
+        self.assertEqual(response.status_code, 200)
+        profile.refresh_from_db()
+        self.assertEqual(profile.language, "")
+        self.assertEqual(profile.dashboard_view, Profile.DASHBOARD_WATCHED)
 
     def test_profile_tab_navigation_and_identity_selects(self) -> None:
         response = self.client.get(reverse("profile"))
@@ -1311,8 +1643,8 @@ class ProfileTest(FixtureTestCase):
         self.assertIn(reverse("webauthn-register"), security)
         self.assertNotIn('id="passkey-registration-placeholder"', security)
         self.assertIn("Add sign-in method", security)
-        self.assertIn("Code-hosting connections", developer)
-        self.assertNotIn("Code-hosting connections", security)
+        self.assertIn("API access", developer)
+        self.assertNotIn("Code-hosting connections", content)
 
     def test_profile_saves_only_submitted_tab(self) -> None:
         original_theme = self.user.profile.theme
@@ -1502,6 +1834,51 @@ class ProfileTest(FixtureTestCase):
         self.assertContains(response, "MIT License")
         self.assertContains(response, 'class="license badge">MIT</span>')
 
+    def test_profile_agreement_links_load_nested_scopes_in_bulk(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        project = Project.objects.create(
+            name="Agreement workspace project",
+            slug="agreement-workspace-project",
+            workspace=workspace,
+            access_control=Project.ACCESS_PUBLIC,
+        )
+        categories: list[Category] = []
+        for depth in range(CATEGORY_DEPTH):
+            categories.append(
+                Category.objects.create(
+                    project=self.project,
+                    category=categories[-1] if categories else None,
+                    name=f"Agreement category {depth}",
+                    slug=f"agreement-category-{depth}",
+                )
+            )
+        leaf = categories[-1]
+        self.project.component_set.filter(pk=self.component.pk).update(category=leaf)
+        ContributorAgreement.objects.bulk_create(
+            [
+                ContributorAgreement(user=self.user, component=self.component),
+                ContributorAgreement(user=self.user, category=leaf),
+                ContributorAgreement(user=self.user, workspace=workspace),
+            ]
+        )
+
+        response = self.client.get(reverse("profile"))
+        with self.assertNumQueries(2):
+            links = []
+            for agreement in response.context["agreements"].all():
+                scope = agreement.component or agreement.category or agreement.workspace
+                label = (
+                    scope.display_name if isinstance(scope, Workspace) else str(scope)
+                )
+                url = reverse(
+                    "contributor-agreement", kwargs={"path": scope.get_url_path()}
+                )
+                links.append((url, label))
+        self.assertEqual(len(links), 3)
+        for url, label in links:
+            self.assertContains(response, f'<a href="{url}">{label}</a>', html=True)
+        self.assertContains(response, project.name)
+
     def test_profile_contact_rejects_direct_download(self) -> None:
         form = ProfileForm(
             {"contact": "https://example.org/file.zip"},
@@ -1638,6 +2015,36 @@ class ProfileTest(FixtureTestCase):
             ),
         )
 
+    @enable_login_required_settings()
+    def test_profile_links_require_login_when_enabled(self) -> None:
+        profile = self.anotheruser.profile
+        profile.website = "https://example.org/profile"
+        profile.contact = "https://example.org/contact"
+        profile.codesite = "https://codeberg.org/example"
+        profile.save(update_fields=["website", "contact", "codesite"])
+        urls = [
+            reverse("user_page", kwargs={"user": self.anotheruser.username}),
+            reverse("user_contact", kwargs={"user": self.anotheruser.username}),
+            *(
+                reverse(
+                    "user_profile_link",
+                    kwargs={"user": self.anotheruser.username, "link": link},
+                )
+                for link in ("website", "contact", "codesite")
+            ),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.logout()
+        for url in urls:
+            with self.subTest(url=url, anonymous=True):
+                self.assertRedirects(
+                    self.client.get(url),
+                    f"{reverse('login')}?next={url}",
+                    fetch_redirect_response=False,
+                )
+
     def test_user_profile_link_missing(self) -> None:
         for link in ("website", "contact", "codesite", "fediverse"):
             with self.subTest(link=link):
@@ -1673,6 +2080,66 @@ class ProfileTest(FixtureTestCase):
                 self.assertContains(
                     response, "This profile link is no longer available."
                 )
+
+    def test_profile_dashboard_restricted_component_list(self) -> None:
+        restricted = self.create_po(
+            project=self.project, name="Restricted", restricted=True
+        )
+        hidden = ComponentList.objects.create(
+            name="RestrictedCL", slug="restrictedcl", show_dashboard=True
+        )
+        hidden.components.add(restricted)
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component, restricted)
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
+        response = self.client.get(reverse("profile"))
+        self.assertContains(response, "Component list: VisibleCL")
+        self.assertNotContains(response, "RestrictedCL")
+
+    def test_profile_dashboard_empty_component_list_for_manager(self) -> None:
+        ComponentList.objects.create(
+            name="EmptyCL", slug="emptycl", show_dashboard=True
+        )
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component)
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
+
+    def test_profile_dashboard_restricted_list_for_list_manager(self) -> None:
+        restricted = self.create_po(
+            project=self.project, name="Restricted", restricted=True
+        )
+        hidden = ComponentList.objects.create(
+            name="RestrictedCL", slug="restrictedcl", show_dashboard=True
+        )
+        hidden.components.add(restricted)
+        visible = ComponentList.objects.create(
+            name="VisibleCL", slug="visiblecl", show_dashboard=True
+        )
+        visible.components.add(self.component)
+        group = Group.objects.create(
+            name="Component list managers", language_selection=SELECTION_ALL
+        )
+        role = Role.objects.create(name="Component list management")
+        role.permissions.add(Permission.objects.get(codename="componentlist.edit"))
+        group.roles.add(role)
+        self.user.groups.add(group)
+        self.user.clear_permissions_cache()
+
+        self.assertEqual(
+            list(self.user.profile.allowed_dashboard_component_lists), [visible]
+        )
 
     def test_profile_dashboard(self) -> None:
         # Save profile with invalid settings
@@ -1719,7 +2186,15 @@ class ProfileTest(FixtureTestCase):
             frequency=frequency,
             component=self.component,
         )
-        response = self.client.post(reverse("userdata"))
+        url = reverse("userdata")
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        response = self.client.post(url)
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        self.assertNotIn("Content-Disposition", response.headers)
+        self.client.post(response["Location"], {"password": "testpassword"})
+        response = self.client.post(url)
         self.assertContains(response, "basic")
 
         # Add more languages
@@ -1865,6 +2340,55 @@ class ProfileTest(FixtureTestCase):
         self.assertTrue(
             SavedSearch.objects.filter(project=self.project, name="Project").exists()
         )
+
+    def test_userdata_rejects_too_many_saved_searches(self) -> None:
+        data = self.user.profile.dump_data()
+        data["profile"]["theme"] = "dark"
+        data["saved_searches"] = [
+            {"name": f"Search {index}", "query": "a", "description": ""}
+            for index in range(MAX_SAVED_SEARCHES + 1)
+        ]
+        response = self.client.post(
+            reverse("import-userdata"),
+            {
+                "file": SimpleUploadedFile(
+                    "user.json", json.dumps(data, cls=DjangoJSONEncoder).encode()
+                )
+            },
+            follow=True,
+        )
+        self.assertContains(response, "too many saved searches")
+        self.assertFalse(SavedSearch.objects.filter(user=self.user).exists())
+        self.user.profile.refresh_from_db()
+        self.assertNotEqual(self.user.profile.theme, "dark")
+
+    def test_userdata_saved_searches_combined_limit(self) -> None:
+        SavedSearch.objects.bulk_create(
+            SavedSearch(user=self.user, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES - 1)
+        )
+        data = self.user.profile.dump_data()
+        data["saved_searches"] = [
+            {"name": "Search 0", "query": "has:check", "description": ""},
+            {"name": "New", "query": "has:comment", "description": ""},
+            {"name": "Extra", "query": "has:comment", "description": ""},
+        ]
+        response = self.client.post(
+            reverse("import-userdata"),
+            {
+                "file": SimpleUploadedFile(
+                    "user.json", json.dumps(data, cls=DjangoJSONEncoder).encode()
+                )
+            },
+            follow=True,
+        )
+        self.assertContains(response, "Saved search: Extra")
+        self.assertEqual(self.user.savedsearch_set.count(), MAX_SAVED_SEARCHES)
+        self.assertEqual(
+            self.user.savedsearch_set.get(name="Search 0").query, "has:check"
+        )
+        self.assertTrue(self.user.savedsearch_set.filter(name="New").exists())
+        self.assertFalse(self.user.savedsearch_set.filter(name="Extra").exists())
 
     def test_import_userdata_rejects_invalid_file(self) -> None:
         original_theme = self.user.profile.theme
@@ -2180,6 +2704,7 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"))
         self.assertNotContains(response, "Project: Test")
         self.assertNotContains(response, "Component: Test/Test")
+
         # Configure project
         response = self.client.get(
             reverse("profile"), {"notify_project": self.project.pk}
@@ -2200,6 +2725,31 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"), {"notify_project": "a"})
         self.assertNotContains(response, "Project: Test")
         self.assertNotContains(response, "Component: Test/Test")
+
+    def test_subscription_scope_names_render_as_text(self) -> None:
+        self.project.name = "Project & <name>"
+        self.project.save(update_fields=["name"])
+        self.component.name = "{{ user.username }} & <name>"
+        self.component.save(update_fields=["name"])
+        for parameter, pk, name in (
+            ("notify_project", self.project.pk, "Project &amp; &lt;name&gt;"),
+            (
+                "notify_component",
+                self.component.pk,
+                "Project &amp; &lt;name&gt;/{{ user.username }} &amp; &lt;name&gt;",
+            ),
+        ):
+            with self.subTest(scope=parameter):
+                response = self.client.get(reverse("profile"), {parameter: pk})
+                self.assertContains(
+                    response,
+                    f"You will receive a notification for every such event in {name}.",
+                )
+                self.assertContains(
+                    response,
+                    "You will only receive these notifications for your "
+                    f"translated languages in {name}.",
+                )
 
     def test_subscription_hides_inaccessible_scopes(self) -> None:
         self.project.name = "PRIVATE_TEST_PROJECT_12345"
@@ -2227,6 +2777,7 @@ class ProfileTest(FixtureTestCase):
         self.user.clear_permissions_cache()
 
         self.assertFalse(self.user.allowed_projects.filter(pk=self.project.pk).exists())
+        self.assertTrue(self.user.profile.watched.filter(pk=self.project.pk).exists())
         self.assertEqual(
             self.user.subscription_set.filter(
                 pk__in=[subscription.pk for subscription in subscriptions]
@@ -2236,6 +2787,26 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"))
         self.assertNotContains(response, self.project.name)
         self.assertNotContains(response, self.component.name)
+
+        # Retained watches and subscriptions must not reveal later renames
+        # through the account export after project access has been revoked.
+        self.project.slug = "renamed-private-project"
+        self.project.save(update_fields=["slug"])
+        self.component.slug = "renamed-private-component"
+        self.component.save(update_fields=["slug"])
+        data = self.user.profile.dump_data()
+        self.assertNotIn(self.project.slug, data["profile"]["watched"])
+        self.assertNotIn(
+            self.project.slug,
+            [subscription["project"] for subscription in data["notifications"]],
+        )
+        self.assertFalse(
+            any(
+                subscription["component"]
+                and self.component.slug in subscription["component"]
+                for subscription in data["notifications"]
+            )
+        )
 
     def test_subscription_additional_form_defaults_to_active_scope(self) -> None:
         initial_response = self.client.get(
@@ -2397,6 +2968,85 @@ class EditUserTest(FixtureTestCase):
         self.user.is_superuser = True
         self.user.save()
 
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=365)
+    def test_account_activity_and_removal_dates(self) -> None:
+        target = User.objects.create_user(username="target", email="target@example.org")
+        url = target.get_absolute_url()
+        response = self.client.get(url)
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
+
+        now = timezone.now()
+        last_login = now - timedelta(days=500)
+        last_activity = now - timedelta(days=400)
+        expires_at = now + timedelta(days=90)
+        User.objects.filter(pk=target.pk).update(
+            last_login=last_login, date_expires=expires_at
+        )
+        activity = AccountActivity.objects.create(
+            user=target, last_activity=last_activity
+        )
+        activity_label = (
+            f"Last activity on {date_format(timezone.localtime(last_activity))}"
+        )
+        for removal_at in (now + timedelta(days=10), now - timedelta(days=1), None):
+            with self.subTest(removal_at=removal_at):
+                activity.removal_at = removal_at
+                activity.save(update_fields=["removal_at"])
+                response = self.client.get(url)
+                self.assertContains(
+                    response,
+                    f"Last sign-in on {date_format(timezone.localtime(last_login))}",
+                )
+                self.assertContains(response, activity_label)
+                self.assertContains(
+                    response,
+                    f"Account expires on {date_format(timezone.localtime(expires_at))}",
+                )
+                if removal_at is None:
+                    self.assertNotContains(response, "Scheduled for removal on")
+                else:
+                    self.assertContains(
+                        response,
+                        f"Scheduled for removal on {date_format(timezone.localtime(removal_at))}",
+                    )
+
+        activity.removal_at = now + timedelta(days=10)
+        activity.save(update_fields=["removal_at"])
+        with override_settings(INACTIVE_ACCOUNT_EXPIRY=0):
+            response = self.client.get(url)
+        self.assertContains(response, activity_label)
+        self.assertNotContains(response, "Scheduled for removal on")
+
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=365)
+    def test_account_activity_and_removal_require_user_edit(self) -> None:
+        target = User.objects.create_user(username="target", email="target@example.org")
+        self.user.is_superuser = False
+        self.user.save(update_fields=["is_superuser"])
+        now = timezone.now()
+        activity = AccountActivity.objects.create(
+            user=target,
+            last_activity=now - timedelta(days=400),
+            removal_at=now + timedelta(days=10),
+        )
+        url = target.get_absolute_url()
+        with VisibilityPermissions(profile="authenticated"):
+            response = self.client.get(url)
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
+
+        self.client.force_login(target)
+        # Preserve the pending schedule so this request tests visibility.
+        activity.removal_at = now + timedelta(days=10)
+        activity.save(update_fields=["removal_at"])
+        with mock.patch(
+            "weblate.accounts.middleware.record_account_activity", return_value=True
+        ):
+            response = self.client.get(url)
+        self.assertContains(response, "Last sign-in on")
+        self.assertNotContains(response, "Last activity on")
+        self.assertNotContains(response, "Scheduled for removal on")
+
     def test_team_choices_are_loaded_on_demand(self) -> None:
         groups = [
             Group.objects.create(name=f"Large site team {index:02}")
@@ -2460,21 +3110,38 @@ class EditUserTest(FixtureTestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_team_search_query_count(self) -> None:
-        workspace = Workspace.objects.create(name="Query workspace")
+        workspace = Workspace.objects.create(name_managed=True)
+        project = Project.objects.create(
+            name="Query workspace",
+            slug="query-workspace",
+            workspace=workspace,
+            access_control=Project.ACCESS_PUBLIC,
+        )
         for index in range(3):
             Group.objects.create(
                 name=f"Query team {index}", defining_workspace=workspace
             )
+        project_team = Group.objects.create(
+            name="Project-only team", defining_project=project
+        )
         request = self.get_request()
-        request.GET = {"q": workspace.name}
+        request.GET = {"q": project.name}
         # Warm permission caches before measuring relation loading.
         request.user.has_perm("management.use")
         request.user.has_perm("user.edit")
         with self.assertNumQueries(1):
             response = team_search(request)
-        self.assertEqual(
-            len(json.loads(response.content)["results"]),
-            workspace.defined_groups.count(),
+        results = json.loads(response.content)["results"]
+        expected_ids = Group.objects.filter(
+            Q(defining_workspace=workspace) | Q(defining_project=project)
+        ).values_list("pk", flat=True)
+        self.assertCountEqual([item["id"] for item in results], expected_ids)
+        self.assertIn(
+            {"id": project_team.pk, "text": f"{project.name} / {project_team.name}"},
+            results,
+        )
+        self.assertTrue(
+            all(item["text"].startswith(f"{project.name} / ") for item in results)
         )
 
     def test_recent_contributions_are_distinct_and_limited(self) -> None:
@@ -2669,7 +3336,9 @@ class EditUserTest(FixtureTestCase):
 
     def test_remove_user_audits_administrator(self) -> None:
         target = User.objects.create_user("remove-target", "target@example.com", "x")
+        target.savedsearch_set.create(name="Private", query="state:empty")
         self.client.post(target.get_absolute_url(), {"remove_user": "1"})
+        self.assertFalse(target.savedsearch_set.exists())
         audit = target.auditlog_set.get(activity="removed")
         self.assertEqual(audit.params["username"], self.user.username)
         self.assertIsNone(audit.address)

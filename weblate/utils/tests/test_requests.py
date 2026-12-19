@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
@@ -17,9 +18,12 @@ from django.test.utils import override_settings
 
 from weblate.utils.outbound import get_environment_proxy
 from weblate.utils.requests import (
+    MAX_CONNECTION_ADDRESSES,
     PEER_IP_RESPONSE_ATTR,
+    OutboundTransportPool,
     _get_response_peer_ip,
     _prepare_outbound_request,
+    _route_outbound_request,
     _validate_response_peer,
     async_fetch_url,
     async_fetch_validated_url,
@@ -693,6 +697,124 @@ class GetUriErrorTest(SimpleTestCase):
         cache.clear()
 
     @http_mock.activate
+    def test_get_uri_error_uses_one_ten_second_deadline_across_redirects(self) -> None:
+        url = "https://example.com/source"
+        destination = "https://example.com/destination"
+        http_mock.register(
+            "GET", url, status_code=302, headers={"Location": destination}
+        )
+        http_mock.register("GET", destination, status_code=200)
+
+        with patch("weblate.utils.requests.asyncio", wraps=asyncio) as mocked_asyncio:
+            self.assertIsNone(get_uri_error(url))
+
+        mocked_asyncio.timeout.assert_called_once_with(10)
+        self.assertEqual(len(http_mock.calls), 2)
+
+    @patch("weblate.utils.requests._probe_validated_url")
+    @patch("weblate.utils.requests.time")
+    def test_get_uri_error_reports_persistent_timeouts(
+        self, clock: Mock, mocked_probe: Mock
+    ) -> None:
+        url = "https://example.com/source"
+        message = "HTTP request exceeded its total timeout."
+        total_timeout = httpx2.TimeoutException(message)
+        server_error = httpx2.HTTPStatusError(
+            "Unavailable",
+            request=httpx2.Request("GET", url),
+            response=httpx2.Response(503),
+        )
+        day = 24 * 3600
+        cache_clock = SimpleNamespace(time=clock)
+        with (
+            patch("django.core.cache.backends.base.time", cache_clock),
+            patch("django.core.cache.backends.locmem.time", cache_clock),
+        ):
+            for second_error in (httpx2.ReadTimeout("Read timed out"), server_error):
+                with self.subTest(second_error=type(second_error).__name__):
+                    cache.clear()
+                    mocked_probe.reset_mock()
+                    mocked_probe.side_effect = (
+                        total_timeout,
+                        second_error,
+                        total_timeout,
+                        total_timeout,
+                        None,
+                        total_timeout,
+                        total_timeout,
+                    )
+
+                    for check in range(3):
+                        clock.return_value = check * day
+                        self.assertIsNone(get_uri_error(url))
+                        self.assertIsNone(get_uri_error(url))
+
+                    clock.return_value = 3 * day
+                    self.assertEqual(get_uri_error(url), message)
+                    self.assertEqual(mocked_probe.call_count, 4)
+
+                    # A success clears the failure history before the next timeout.
+                    clock.return_value += 3600
+                    self.assertIsNone(get_uri_error(url))
+                    clock.return_value += 12 * 3600
+                    self.assertIsNone(get_uri_error(url))
+
+                    # A long gap starts a new grace period.
+                    clock.return_value += 3 * day
+                    self.assertIsNone(get_uri_error(url))
+                    self.assertEqual(mocked_probe.call_count, 7)
+
+    @http_mock.activate
+    @patch("weblate.utils.requests.time")
+    def test_get_uri_error_reports_persistent_server_errors(self, clock: Mock) -> None:
+        url = "https://example.com/source"
+        http_mock.register("GET", url, status_code=503)
+        day = 24 * 3600
+
+        cache_clock = SimpleNamespace(time=clock)
+        with (
+            patch("django.core.cache.backends.base.time", cache_clock),
+            patch("django.core.cache.backends.locmem.time", cache_clock),
+        ):
+            for check in range(3):
+                clock.return_value = check * day
+                self.assertIsNone(get_uri_error(url))
+                # Reuse the result during the retry interval.
+                self.assertIsNone(get_uri_error(url))
+
+            clock.return_value = 3 * day
+            self.assertIn("503", get_uri_error(url) or "")
+            self.assertEqual(len(http_mock.calls), 4)
+
+            # A long gap starts a new grace period.
+            clock.return_value += 2 * day
+            self.assertIsNone(get_uri_error(url))
+            self.assertEqual(len(http_mock.calls), 5)
+
+    @http_mock.activate
+    @patch("weblate.utils.requests.time")
+    def test_get_uri_error_resets_server_error_grace_period(self, clock: Mock) -> None:
+        url = "https://example.com/source"
+        statuses = iter((502, 502, 502, 502, 502, 200, 503, 429, 404))
+        http_mock.register_callback(
+            "GET", url, lambda _request: httpx2.Response(next(statuses))
+        )
+        cycle = 12 * 3600
+
+        cache_clock = SimpleNamespace(time=clock)
+        with (
+            patch("django.core.cache.backends.base.time", cache_clock),
+            patch("django.core.cache.backends.locmem.time", cache_clock),
+        ):
+            for check in range(7):
+                clock.return_value = check * cycle
+                self.assertIsNone(get_uri_error(url))
+            clock.return_value = 7 * cycle
+            self.assertIsNone(get_uri_error(url))
+            self.assertIn("404", get_uri_error(url) or "")
+        self.assertEqual(len(http_mock.calls), 9)
+
+    @http_mock.activate
     def test_get_uri_error_allows_internal_host_by_default(self) -> None:
         http_mock.register(
             "GET",
@@ -843,6 +965,71 @@ class FetchValidatedURLTest(SimpleTestCase):
         self.assertEqual(
             http_mock.calls[0].request.extensions["sni_hostname"],
             "public.example.com",
+        )
+        mocked_getaddrinfo.assert_called_once_with(
+            "public.example.com", None, 0, 1, 0, 0
+        )
+
+    def test_route_outbound_request_limits_pinned_addresses(self) -> None:
+        created: list[httpx2.AsyncBaseTransport] = []
+
+        def transport_factory(proxy: str | None) -> httpx2.AsyncBaseTransport:
+            self.assertIsNone(proxy)
+            transport = httpx2.AsyncBaseTransport()
+            created.append(transport)
+            return transport
+
+        addresses = tuple(
+            f"93.184.216.{index}" for index in range(MAX_CONNECTION_ADDRESSES + 4)
+        )
+
+        routes = _route_outbound_request(
+            OutboundTransportPool(None, transport_factory),
+            httpx2.Request("GET", "https://public.example.com/source"),
+            addresses,
+            proxy=None,
+        )
+
+        self.assertEqual(
+            [request.url.host for _transport, request in routes],
+            list(addresses[:MAX_CONNECTION_ADDRESSES]),
+        )
+        self.assertEqual([transport for transport, _request in routes], created)
+
+    @http_mock.activate
+    @patch(
+        "weblate.utils.outbound.socket.getaddrinfo",
+        return_value=[
+            (0, 0, 0, "", (f"93.184.216.{index}", 443))
+            for index in range(MAX_CONNECTION_ADDRESSES + 4)
+        ],
+    )
+    def test_fetch_validated_url_limits_validated_addresses(
+        self, mocked_getaddrinfo
+    ) -> None:
+        url = "https://public.example.com/source"
+        http_mock.register_exception(
+            "GET",
+            url,
+            exception=httpx2.ConnectError("Connection refused"),
+        )
+
+        with self.assertRaises(httpx2.ConnectError):
+            fetch_validated_url(
+                "get",
+                url,
+                allow_private_targets=False,
+            )
+
+        self.assertEqual(
+            [
+                str(http_mock.get_transport_url(call.request))
+                for call in http_mock.calls
+            ],
+            [
+                f"https://93.184.216.{index}/source"
+                for index in range(MAX_CONNECTION_ADDRESSES)
+            ],
         )
         mocked_getaddrinfo.assert_called_once_with(
             "public.example.com", None, 0, 1, 0, 0

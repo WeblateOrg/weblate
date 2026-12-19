@@ -14,7 +14,13 @@ from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, gettext_lazy
 
-from weblate.checks.base import Highlight, SourceCheck, TargetCheck, merge_diagnostics
+from weblate.checks.base import (
+    Highlight,
+    SourceCheck,
+    TargetCheck,
+    check_alternatives,
+    merge_diagnostics,
+)
 from weblate.utils.html import format_html_join_comma, list_to_tuples
 from weblate.utils.java import iter_java_message_matches
 from weblate.utils.regex import builtin_regex_finditer
@@ -122,7 +128,7 @@ C_PRINTF_MATCH = re.compile(
         [ +#'-]*                # flags
         (?:\d+)?                # width
         (?:\.\d+)?              # precision
-        (hh|h|l|ll)?         # length formatting
+        (hh|ll|h|l)?         # length formatting; longer alternatives first, so %lld is not read as %ll
         (?P<type>[a-zA-Z%])        # type (%s, %d, etc.)
         |)                      # incomplete format string
     )""",
@@ -300,17 +306,21 @@ PERL_BRACE_MATCH = re.compile(r"({([a-zA-Z0-9_]+)})")
 
 C_SHARP_MATCH = re.compile(
     r"""
+        }(})|                           # escaped }
+        {({)|                           # escaped {
         {                               # initial {
-        (?P<arg>\d+)                    # variable order
+        (?P<arg>\d+                     # variable order
+            |[a-zA-Z_][a-zA-Z0-9_]*     # or interpolated identifier
+            (?:\.[a-zA-Z_][a-zA-Z0-9_]*)*  # with member access
+        )
+        \s*                             # optional space after argument
         (?P<width>
-            [-,?\s]+                    # flags
-            (?:\d+)?                    # width
-            (?:\.\d+)?                  # precision
+            ,\s*-?\d+\s*                # comma and signed alignment width
         )?
         (?P<format>
             :                           # ':' identifier
             ((
-                [a-zA-Z0#.,\s]*         # type
+                [a-zA-Z0#.,\s]*+        # type
                 (?:\d+)?                # numerical
             ))?
         )?
@@ -324,7 +334,7 @@ JAVA_MATCH = re.compile(
         %((?![\s])                     # initial % (no space after)
           (?:(?P<ord>\d+)\$)?          # variable order, like %1$s
     (?P<fullvar>
-        [-.#+0,(]*                     # flags
+        [-.#+0,(]*+                    # flags
         (?:\d+)?                       # width
         (?:\.\d+)?                     # precision
         (?P<type>
@@ -339,7 +349,7 @@ JAVA_MESSAGE_MATCH = re.compile(
     r"""
     {                                   # initial {
         (?P<arg>\d+)                    # variable order
-        \s*
+        \s*+                            # Do not retry the same spaces in the final group
         (
         ,\s*(?P<format>[a-z]+)          # format type
         (,\s*(?P<style>\S+))?            # format style
@@ -443,6 +453,11 @@ def extract_string_python_brace(match: RegexMatch) -> str:
     return match.group(1) or match.group(2) or match.group(3)
 
 
+def extract_string_c_sharp(match: RegexMatch) -> str:
+    # 1 and 2 are escaped braces, arg is the actual match of format string
+    return match.group(1) or match.group(2) or match.group("arg")
+
+
 FLAG_RULES: dict[
     str,
     tuple[
@@ -510,7 +525,7 @@ FLAG_RULES: dict[
     "c-sharp-format": (
         C_SHARP_MATCH,
         name_format_is_position_based,
-        extract_string_simple,
+        extract_string_c_sharp,
     ),
     "java-printf-format": (
         JAVA_MATCH,
@@ -569,11 +584,12 @@ class BaseFormatCheck(TargetCheck):
         self, sources: list[str], targets: list[str], unit: Unit
     ) -> Iterable[Literal[False] | MissingExtraDict]:
         if unit.has_multiple_values(sources, targets):
-            for target in targets:
-                failures = [
-                    self.check_format(source, target, False, unit) for source in sources
-                ]
-                if failures and all(failures):
+            for failures in check_alternatives(
+                sources,
+                targets,
+                lambda source, target: self.check_format(source, target, False, unit),
+            ):
+                if failures:
                     yield merge_diagnostics(failure for failure in failures if failure)
                 else:
                     yield False
@@ -988,7 +1004,7 @@ class CppFormatCheck(PythonBraceFormatCheck):
     regexp = CPP_FORMAT_MATCH
     plural_parameter_regexp = None
     extra_enable_strings = ("c++-format",)
-    version_added = "2026.12"
+    version_added = "2027.1"
 
     def iter_matches(self, string: str) -> Iterable[re.Match[str]]:
         return CPP_FORMAT_MATCH.finditer(string)
@@ -1044,6 +1060,14 @@ class CSharpFormatCheck(BaseFormatCheck):
     description = gettext_lazy("C# format string does not match source.")
     regexp = C_SHARP_MATCH
     extra_enable_strings = ("csharp-format",)
+    normalize_remove: ClassVar[set[str]] = {"{", "}"}
+
+    def extract_string(self, match: RegexMatch) -> str:
+        return extract_string_c_sharp(match)
+
+    def extract_matches(self, string: str) -> list[str]:
+        # Escapes are not arguments, including when selecting a plural source.
+        return self.normalize(super().extract_matches(string))
 
     def may_have_matches(self, text: str) -> bool:
         return "{" in text

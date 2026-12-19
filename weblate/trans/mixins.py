@@ -17,9 +17,11 @@ from weblate.accounts.avatar import get_user_display
 from weblate.logger import LOGGER
 from weblate.utils.data import data_dir
 from weblate.utils.files import remove_tree
+from weblate.vcs.base import RepositoryError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
+    from contextlib import ExitStack
     from uuid import UUID
 
     from django.contrib.auth.models import AnonymousUser
@@ -151,18 +153,35 @@ class LoggerMixin(BaseURLMixin):
         return LOGGER.error(f"{self.full_slug}: {msg}", *args)
 
 
+class RepositoryPathError(ValueError):
+    """Repository storage path crosses a forbidden filesystem boundary."""
+
+
+class RepositoryStorageMoveError(ValidationError):
+    def __init__(self) -> None:
+        super().__init__(
+            gettext("Finish repository recovery before moving the repository.")
+        )
+
+
 class PathMixin(LoggerMixin, URLMixin):
     """Mixin for models with path manipulations."""
 
     def _get_path(self) -> str:
         """Actual calculation of path."""
         root = Path(data_dir("vcs")).resolve()
-        path = root.joinpath(*self.get_url_path()).resolve()
+        path = root.joinpath(*self.get_url_path())
+        resolved = path.resolve()
         try:
-            path.relative_to(root)
+            resolved.relative_to(root)
         except ValueError as error:
-            msg = f"Object path escapes the VCS directory: {path}"
-            raise ValueError(msg) from error
+            msg = f"Object path escapes the VCS directory: {resolved}"
+            raise RepositoryPathError(msg) from error
+        if resolved != path:
+            # Symlinks below the VCS directory can only come from repository
+            # content and would alias the storage of another object.
+            msg = f"Object path contains a symbolic link: {path}"
+            raise RepositoryPathError(msg)
         return path.as_posix()
 
     @cached_property
@@ -172,6 +191,24 @@ class PathMixin(LoggerMixin, URLMixin):
     def invalidate_path_cache(self) -> None:
         if "full_path" in self.__dict__:
             del self.__dict__["full_path"]
+
+    def prepare_storage_move(
+        self, old: PathMixin, stack: ExitStack, components: Iterable[Component]
+    ) -> None:
+        """Recover the checkouts at their original paths and keep them locked."""
+        if (
+            getattr(self, "is_repo_link", False)
+            or getattr(old, "is_repo_link", False)
+            or old.full_path == self._get_path()
+        ):
+            return
+        for component in components:
+            repository = component.repository
+            try:
+                stack.enter_context(repository.lock)
+                repository.check_storage_move()
+            except RepositoryError as error:
+                raise RepositoryStorageMoveError from error
 
     def check_rename(
         self, old, validate=False, *, moved_paths: list[tuple[str, str]] | None = None

@@ -9,6 +9,7 @@ import operator
 from contextlib import suppress
 from typing import TYPE_CHECKING
 
+from django.core.exceptions import ValidationError
 from django.utils.functional import cached_property
 from google.api_core.exceptions import (
     AlreadyExists,
@@ -35,7 +36,7 @@ from .base import (
     GlossaryMachineTranslationMixin,
     XMLMachineTranslationMixin,
 )
-from .forms import GoogleV3MachineryForm
+from .forms import GoogleV3MachineryForm, validate_google_service_account_info
 from .google import GoogleBaseTranslation
 
 if TYPE_CHECKING:
@@ -99,9 +100,21 @@ class GoogleV3Translation(
         return super().get_rate_limit_timeout(exc)
 
     @cached_property
+    def credentials_info(self) -> dict[str, object]:
+        # Existing stored configurations also pass through this boundary.
+        try:
+            return validate_google_service_account_info(
+                json.loads(self.settings["credentials"])
+            )
+        except ValidationError as error:
+            # This exception is persisted to MachineryError, regardless of locale.
+            msg = "Google service account credentials have an invalid token URL."
+            raise ValueError(msg) from error
+
+    @cached_property
     def client(self):
         credentials = service_account.Credentials.from_service_account_info(
-            json.loads(self.settings["credentials"])
+            self.credentials_info
         )
         api_endpoint = "translate.googleapis.com"
         if self.settings["location"].startswith("europe-"):
@@ -115,7 +128,7 @@ class GoogleV3Translation(
     @cached_property
     def storage_client(self):
         credentials = service_account.Credentials.from_service_account_info(
-            json.loads(self.settings["credentials"])
+            self.credentials_info
         )
         return storage.Client(credentials=credentials)
 

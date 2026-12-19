@@ -77,7 +77,7 @@ services:
       host_ip: 127.0.0.1
 
   database:
-    image: postgres:18.7-alpine@sha256:ff64c9e3bdf8e2120107d3559de8db314e8305f7e38c5105903c6295876738ff
+    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     volumes:
     - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -87,7 +87,7 @@ services:
       retries: 30
 
   cache:
-    image: valkey/valkey:9.2.0-alpine@sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     volumes:
     - valkey-data:/data
     healthcheck:

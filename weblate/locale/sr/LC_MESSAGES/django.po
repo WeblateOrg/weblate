@@ -18,8 +18,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-19 18:05-0600\n"
-"PO-Revision-Date: 2026-10-30 05:04+0000\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"PO-Revision-Date: 2026-11-27 02:48+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
 "Language-Team: Serbian <https://hosted.weblate.org/projects/weblate/"
@@ -30,7 +30,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2026.12.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -38,6 +38,11 @@ msgstr "непознат"
 
 msgid "User avatar"
 msgstr "Аватар корисника"
+
+#, fuzzy
+#| msgid "Automatic translation in progress"
+msgid "The saved submission could not be completed. Please submit it again."
+msgstr "Напредак аутоматског превођења"
 
 msgid "No notification"
 msgstr "Нема обавештења"
@@ -106,6 +111,11 @@ msgstr ""
 #| msgid "The entered token is not valid."
 msgid "The user data file is too large."
 msgstr "Унети токен није исправан."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "ЗИП фајл са преводима"
 
 #, fuzzy, python-format
 #| msgid "The context vector is not valid: %s"
@@ -243,6 +253,14 @@ msgstr ""
 
 msgid "Your password has been changed."
 msgstr "Ваша лозинка је промењена."
+
+msgid "User to add"
+msgstr "Корисник за додавање"
+
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
+msgstr "Молимо унесите постојеће име налога на Веблејту или адресу е-поште."
 
 msgid "Current password"
 msgstr "Тренутна лозинка"
@@ -443,6 +461,9 @@ msgstr "Алијаси кодова језика"
 
 msgid "The target does not exist or you cannot access it."
 msgstr ""
+
+msgid "Expiry cannot be in the past."
+msgstr "Истек не може бити у прошлости."
 
 #, fuzzy
 #| msgid "Notification settings"
@@ -711,6 +732,18 @@ msgstr "{username} вас позива на {project}."
 #. Translators: Audit log entry
 msgid "Password configured."
 msgstr "Лозинка конфигурисана."
+
+#. Translators: Audit log entry
+#, fuzzy
+#| msgid "Component created"
+msgid "Site-wide API token was created."
+msgstr "Компонента креирана"
+
+#. Translators: Audit log entry
+#, fuzzy
+#| msgid "String removed"
+msgid "Site-wide API token was removed."
+msgstr "Ниска уклоњена"
 
 #, fuzzy
 #| msgid ""
@@ -1440,7 +1473,9 @@ msgstr[2] "Ваша лозинка не може да садржи поновљ�
 msgid "Can not reuse previously used password."
 msgstr "Не можете поново користити исту лозинку."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Ваша лозинка не може бити иста као лозинка коју сте користили у прошлости."
 
@@ -1568,6 +1603,9 @@ msgstr "Ваш профил је ажуриран."
 msgid "User profile"
 msgstr "Кориснички профил"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Ваш налог је уклоњен."
 
@@ -1606,11 +1644,6 @@ msgstr "Бесплатна проба"
 #| msgid "Mute notifications for %(object)s"
 msgid "Notification diagnostics for %(user)s"
 msgstr "Ућуткај обавештења за %(object)s"
-
-#, fuzzy
-#| msgid "The source string cannot be edited."
-msgid "This user can not be edited."
-msgstr "Изворна ниска не може бити уређена."
 
 #, python-format
 msgid "Reverting edits by %(user)s site-wide was scheduled."
@@ -1668,6 +1701,14 @@ msgstr "Постави лозинку"
 
 msgid "Password reset has been already completed."
 msgstr "Ресетовање лозинке је већ довршено."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Превише упита за претрагу. Покушајте касније."
+
+msgid "Request the export again after verification."
+msgstr ""
 
 #, python-format
 msgid " and %s more"
@@ -1936,6 +1977,9 @@ msgid "Publishes translation files into a content delivery network."
 msgstr ""
 "Објављује преводе у мрежу за испоруку садржаја за употребу у JavaScript или "
 "HTML локализацији."
+
+msgid "The filename can not contain reference to a parent directory."
+msgstr "Име фајла не може садржати референцу на родитељски директоријум."
 
 #, fuzzy
 #| msgid "The translation base language can not be edited."
@@ -2489,6 +2533,18 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Enable source reviews"
+msgid "Excluded source directories"
+msgstr "Укључи оверавање извора"
+
+msgid ""
+"Repository-relative directories to skip during extraction, one per line."
+msgstr ""
+
+msgid "Enter a repository-relative directory path."
+msgstr ""
+
+#, fuzzy
 #| msgid "Unrecognized base file for new translations."
 msgid "The component has to define a gettext template for new translations."
 msgstr "Непознат основни фајл за нове преводе."
@@ -2623,6 +2679,42 @@ msgstr "Потврђујем да горе наведена подударања
 msgid "Please review and confirm the missing language changes."
 msgstr "Молимо прегледајте и потврдите подударне компоненте."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Истражи Weblate"
+
+msgid "Regular expression"
+msgstr "Регуларни израз"
+
+msgid "File format"
+msgstr "Формат фајла"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Преузми корисничке податке"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Excluded paths"
+msgstr "Корисничко име аутора"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Регуларни израз за поклапање фајла превода са"
 
@@ -2633,13 +2725,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Формат фајла"
-
 msgid "Customize the component name"
 msgstr "Прилагоди назив компоненте"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2738,6 +2830,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Складиште ресетовано"
 
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "Не могу да додам нови фајл превода."
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -2805,6 +2902,41 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code is available."
+#| msgid_plural "%(count)s recovery codes are available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s код за опоравак је доступан."
+msgstr[1] "%(count)s кода за опоравак је доступно."
+msgstr[2] "%(count)s кодова за опоравак је доступно."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Ограничена компонента"
+msgstr[1] "Ограничена компонента"
+msgstr[2] "Ограничена компонента"
+
+#, fuzzy
+#| msgid "Automatic assignments"
+msgid "Automatically discover new components of this file format."
+msgstr "Аутоматска додељивања"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2956,6 +3088,14 @@ msgstr "Неодређена променљива: „%s“"
 #| msgid "Text direction"
 msgid "Text expansion"
 msgstr "Смер текста"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Вредност тежине мора бити између 0 и 1: %s"
 
 msgid "The source and target have to be different languages."
 msgstr "Изворни и циљни морају бити различити језици."
@@ -3198,6 +3338,9 @@ msgstr ""
 #| msgid "The entered token is not valid."
 msgid "ITS rule file is too large."
 msgstr "Унети токен није исправан."
+
+msgid "ITS rules must be encoded in UTF-8."
+msgstr ""
 
 #, fuzzy
 #| msgid "ZIP file containing translations"
@@ -3449,6 +3592,11 @@ msgstr ""
 "Могуће је створити пројектне токене чији је приступ API-ју ограничен на "
 "операције на њиховом повезаном пројекту. Ови токени имају префикс `wlp_`."
 
+msgid ""
+"Site administrators can create site-wide tokens in the management interface. "
+"These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
+msgstr ""
+
 #, fuzzy
 #| msgid "Success (green)"
 msgid "Successful response."
@@ -3511,6 +3659,17 @@ msgstr "Грешка"
 msgid ""
 "Filter by change action. Repeat this parameter to filter by multiple actions."
 msgstr ""
+
+msgid "List changes at or after this ISO 8601 timestamp."
+msgstr ""
+
+msgid "List changes at or before this ISO 8601 timestamp."
+msgstr ""
+
+#, fuzzy
+#| msgid "Invited to {project} by {username}."
+msgid "Filter by username."
+msgstr "{username} вас позива на {project}."
 
 msgid "Allowed number of requests to perform"
 msgstr "Дозвољени број захтева за извршавање"
@@ -3746,6 +3905,14 @@ msgstr "Није могао добити катанац складишта да 
 msgid ""
 "Could not obtain the %(scope)s lock for %(origin)s to perform the operation."
 msgstr "Није могао добити катанац складишта да изврши операцију."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "This user can not be edited."
+msgstr "Изворна ниска не може бити уређена."
+
+msgid "Site-wide API tokens can only be changed from the management interface."
+msgstr ""
 
 msgid "Expected an object."
 msgstr ""
@@ -4344,6 +4511,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Позивница за корисника је послата е-поштом."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Email addresses"
 msgid "E-mail addresses"
@@ -4420,6 +4593,12 @@ msgstr ""
 msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
+msgstr ""
+
+msgid ""
+"Remove the language from team member and invitation language limits before "
+"deleting it. Deleting the last language of a limit would expand the member's "
+"access."
 msgstr ""
 
 msgid "Roles"
@@ -4558,9 +4737,6 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
-msgid "User to add"
-msgstr "Корисник за додавање"
-
 msgid "Please type in an existing Weblate account name or e-mail address."
 msgstr "Молимо унесите постојеће име налога на Веблејту или адресу е-поште."
 
@@ -4569,6 +4745,14 @@ msgstr "Предложи корисничко име за корисника. М
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Предложи пуно име за корисника. Може се променити касније."
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -4696,6 +4880,11 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr "Додавање стрингова је онемогућено у конфигурацији компоненте."
 
 #, fuzzy
+#| msgid "Add as approved translation"
+msgid "Only reviewers can change approved strings."
+msgstr "Додај као одобрен превод"
+
+#, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Додавање стрингова је онемогућено у конфигурацији компоненте."
@@ -4712,6 +4901,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 "Не може се уклонити превод терминологије. Уместо тога уклоните изворну ниску."
+
+msgid "Propose this source term for review before adding it."
+msgstr ""
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -4801,6 +4993,11 @@ msgstr "Позивница корисника је уклоњена."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Молимо вас да завршите регистрацију да бисте прихватили позивницу."
 
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Направите налог користећи:"
+
 #, python-format
 msgid "Accepted invitation to the %s team."
 msgstr "Прихваћена је позивница за %s тим."
@@ -4847,6 +5044,10 @@ msgstr "Избегавајте године које су повезане са 
 #| msgid "Automatic translation mode"
 msgid "Automation nesting is too deep."
 msgstr "Режим аутоматског превођења"
+
+#, python-format
+msgid "%(path)s: Lists cannot exceed %(count)d items."
+msgstr ""
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr ""
@@ -5280,7 +5481,7 @@ msgstr "Преглед наплате"
 
 #, fuzzy
 #| msgid "Projects without components"
-msgid "Project has no components."
+msgid "Workspace has no components."
 msgstr "Пројекти без компоненти"
 
 #, fuzzy
@@ -5347,12 +5548,15 @@ msgstr ""
 msgid "Cannot merge such a billing."
 msgstr "Ово се не може променити на уграђеном тиму."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr ""
 
@@ -6148,6 +6352,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6534,6 +6741,16 @@ msgstr "Следеће форматске ниске недостају: {}"
 msgid "The following reStructuredText markup is extra: {}"
 msgstr "Следеће форматске ниске су вишак: {}"
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too long to check."
+msgstr "Изворни стринг треба прегледати."
+
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Изворни стринг треба прегледати."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText синтаксна грешка"
 
@@ -6575,6 +6792,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "ИксМЛ ознаке у преводу не одговарају извору"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Држачи места"
 
@@ -6582,9 +6804,6 @@ msgstr "Држачи места"
 #| msgid "Translation is missing some placeholders"
 msgid "Translation is missing some placeholders."
 msgstr "У преводу недостају неки држачи места"
-
-msgid "Regular expression"
-msgstr "Регуларни израз"
 
 #, fuzzy
 #| msgid "Translation does not match regular expression"
@@ -6639,6 +6858,14 @@ msgstr "Непромењен превод"
 msgid "Source and translation are identical."
 msgstr "Извор и превод су идентични"
 
+msgid "Saving string failed"
+msgstr "Чување ниске није успело"
+
+#, fuzzy
+#| msgid "Approved translation in %(translation)s"
+msgid "The string could not be written to the translation file."
+msgstr "Одобрен превод у %(translation)s"
+
 msgid "Unpluralised"
 msgstr "Без множине"
 
@@ -6685,6 +6912,14 @@ msgstr "Дуго непреведено"
 msgid "The string has not been translated for a long time."
 msgstr "Ниска није преведена дуго времена"
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Пријавите проблем"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Неуспеле провере"
 
@@ -6703,6 +6938,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Изворна ниска не може бити уређена."
 
 msgid "Font style"
 msgstr "Стил фонта"
@@ -6834,6 +7074,11 @@ msgstr "XLIFF 1.1 са gettext проширењима"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
+#, fuzzy
+#| msgid "XLIFF 1.2 translation file"
+msgid "XLIFF 1.1 (plain text)"
+msgstr "XLIFF 1.2 фајл за превод"
+
 msgid "TBX"
 msgstr "TBX"
 
@@ -6876,6 +7121,11 @@ msgstr "Excel Open XML"
 #| msgid "Could not update the repository."
 msgid "Could not open the workbook archive."
 msgstr "Неуспело ажурирање складишта."
+
+#, fuzzy
+#| msgid ".NET resource file"
+msgid "The workbook header row is empty."
+msgstr ".NET ресурсна датотека"
 
 #, python-format
 msgid ""
@@ -7031,6 +7281,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "JSON фајл"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ЗИП фајл са преводима"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON фајл"
@@ -7174,6 +7432,14 @@ msgstr ""
 msgid "Stringsdict file"
 msgstr "Stringsdict фајл"
 
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "HTML {tag} ознака недостаје одговарајућа крајња ознака: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Fluent фајл"
@@ -7186,6 +7452,10 @@ msgid "App store metadata files"
 msgstr "Датотеке метаподатака продавнице апликација"
 
 msgid "File validation is required for directory-based formats."
+msgstr ""
+
+#, python-format
+msgid "Workbook header exceeds the maximum width of %d columns."
 msgstr ""
 
 #, python-format
@@ -7221,9 +7491,27 @@ msgid "Git export failed."
 msgstr ""
 
 #, fuzzy
+#| msgid "The entered token is not valid."
+msgid "Git request body is too large."
+msgstr "Унети токен није исправан."
+
+#, fuzzy
+#| msgid "Invalid merge request!"
+msgid "Invalid compressed Git request."
+msgstr "Неважећи захтев за спајање!"
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Git request is too complex."
+msgstr "Регуларни израз"
+
+#, fuzzy
 #| msgid "Unsupported file!"
 msgid "Unsupported Git service."
 msgstr "Неподржани фајл!"
+
+msgid "Git export backend timed out."
+msgstr ""
 
 msgid "Glossaries"
 msgstr "Глосари"
@@ -7235,11 +7523,76 @@ msgid "Glossary"
 msgstr "Појмовник"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Изворни стрингови"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Контекст"
+
+msgid "Explanation"
+msgstr "Објашњење"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Предложени преводи"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Означене изворне ниске"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "Ваш пројекат превођења је уклоњен"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Приступ одбијен"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Нисмо могли закључати складиште, друга операција је у току."
+
+#, fuzzy
+#| msgid "This translation is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Овај превод је тренутно закључан."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Ова услуга је инсталирана на нивоу сајта."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Превод је дошао до краја."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Термин појмовника"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7989,6 +8342,12 @@ msgstr ""
 msgid "Enter a valid Azure region name."
 msgstr "Алијаси кодова језика"
 
+msgid "Google service account credentials must be a JSON object."
+msgstr ""
+
+msgid "Google service account credentials have an invalid token URL."
+msgstr ""
+
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
 msgstr "Google Translate налог за услугу информације"
@@ -8450,6 +8809,20 @@ msgstr "Компонента преименована"
 msgctxt "Source language selection"
 msgid "Secondary language defined in project or component"
 msgstr "Нови језик додат у %(component)s"
+
+msgid "Rephrasing"
+msgstr ""
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Rephrasing (requires Pro)"
+msgstr "Приступ одбијен"
+
+msgid "Rephrasing requires DeepL Pro."
+msgstr ""
+
+msgid "Translation context"
+msgstr "Контекст превода"
 
 #, fuzzy
 #| msgid "Update with rebase"
@@ -9115,6 +9488,11 @@ msgstr "Потврдите нову имејл адресу"
 msgid "Confirm"
 msgstr "Потврдите"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Контактирај администраторе послуживача"
 
@@ -9286,20 +9664,14 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "The confirmation link will expire after %(count)s hour."
 #| msgid_plural "The confirmation link will expire after %(count)s hours."
-msgid ""
-"If you receive a verification link, it will expire after %(count)s hour."
-msgid_plural ""
-"If you receive a verification link, it will expire after %(count)s hours."
-msgstr[0] "Линк за потврду ће истећи након %(count)s сата."
-msgstr[1] "Линк за потврду ће истећи након %(count)s сата."
-msgstr[2] "Линк за потврду ће истећи након %(count)s сати."
+msgid "If you receive a verification link, it is valid for up to %(duration)s."
+msgstr "Линк за потврду ће истећи након %(count)s сата."
 
-#, python-format
-msgid "The confirmation link will expire after %(count)s hour."
-msgid_plural "The confirmation link will expire after %(count)s hours."
-msgstr[0] "Линк за потврду ће истећи након %(count)s сата."
-msgstr[1] "Линк за потврду ће истећи након %(count)s сата."
-msgstr[2] "Линк за потврду ће истећи након %(count)s сати."
+#, fuzzy, python-format
+#| msgid "The confirmation link will expire after %(count)s hour."
+#| msgid_plural "The confirmation link will expire after %(count)s hours."
+msgid "The confirmation link is valid for up to %(duration)s."
+msgstr "Линк за потврду ће истећи након %(count)s сата."
 
 msgid "Request a new confirmation link if it expires."
 msgstr "Затражите нови линк за потврду ако истекне."
@@ -9894,21 +10266,6 @@ msgstr ""
 "API кључ се такође користи за аутентификацију при аутоматском извозу Git "
 "складишта."
 
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting connections"
-msgstr "Хостинг превода"
-
-msgid ""
-"Manage code-hosting accounts connected to workspaces you administer. These "
-"connections are separate from sign-in identities."
-msgstr ""
-
-#, fuzzy
-#| msgid "Pending invitations"
-msgid "Manage code-hosting connections"
-msgstr "Позивнице на чекању"
-
 msgid "Pending invitation"
 msgstr "Позивница на чекању"
 
@@ -10233,6 +10590,16 @@ msgstr "Последња пријава на %(date)s"
 
 msgid "Never signed-in"
 msgstr "Никада није пријављен"
+
+#, fuzzy, python-format
+#| msgid "Last sign-in on %(date)s"
+msgid "Last activity on %(date)s"
+msgstr "Последња пријава на %(date)s"
+
+#, fuzzy, python-format
+#| msgid "Scheduled removal"
+msgid "Scheduled for removal on %(date)s"
+msgstr "Планирано укљањање"
 
 #, fuzzy, python-format
 #| msgid "Joined on %(date)s"
@@ -10762,6 +11129,9 @@ msgstr "Генериши"
 msgid "Matched files"
 msgstr "Поклопљени фајлови"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following errors were found:"
 msgid "The following errors were found"
@@ -10778,6 +11148,11 @@ msgstr "Следеће компоненте би биле избрисане"
 
 msgid "The following components would be created"
 msgstr "Настале би следеће компоненте"
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Exclude path"
+msgstr "Корисничко име аутора"
 
 msgid "The following components matched existing ones"
 msgstr "Следеће компоненте су одговарале постојећим"
@@ -11042,6 +11417,11 @@ msgid "Response content"
 msgstr "Реши коментар"
 
 #, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "Све компоненте су сада закључане за ажурирања превода!"
+
+#, fuzzy
 #| msgid "Requested language:"
 msgid "Request payload"
 msgstr "Захтевани језик:"
@@ -11225,9 +11605,6 @@ msgstr "Додај нову компоненту превода"
 msgid "Start new translation"
 msgstr "Започни нови превод"
 
-msgid "Try Weblate for free"
-msgstr "Покушајте Веблејт бесплатно"
-
 msgid "Billing overview"
 msgstr "Преглед наплате"
 
@@ -11377,13 +11754,29 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+"Resolve the issues below by %(date)s to keep Libre hosting for your "
+"workspace."
 msgstr ""
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
 "warning. Project maintainers can unlock them."
 msgstr ""
+
+#, fuzzy
+#| msgid "Components"
+msgid "Add a component to keep Libre hosting"
+msgstr "Компоненте"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Add a project to get started"
+msgstr "Пројекти којима управљате"
+
+#, fuzzy
+#| msgid "Created component"
+msgid "View affected components"
+msgstr "Направљена компонента"
 
 #, fuzzy
 #| msgid "Custom"
@@ -11836,6 +12229,11 @@ msgstr "Дуплирајте ову компоненту"
 msgid "Share in projects"
 msgstr "Дели у пројектима"
 
+#, fuzzy
+#| msgid "Ask for Libre hosting"
+msgid "May affect Libre hosting"
+msgstr "Питајте за Libre хостинг"
+
 msgid "dismissed"
 msgstr "одбијено"
 
@@ -12239,6 +12637,65 @@ msgstr "Стање"
 msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Подршка"
+
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Одобрено"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Одобрена ниска"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Пројекат"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Забрањен термин појмовника"
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Add a glossary term"
+msgstr "Забрањен термин појмовника"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Уреди термин појмовника"
+
+#, fuzzy
+#| msgid "Other translations"
+msgid "Open translation"
+msgstr "Остали преводи"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Додај нову ниску превода"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Додаје нову ниску"
 
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
@@ -12701,6 +13158,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Алатке"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Означене изворне ниске"
 
 msgid "Resolved comment"
 msgstr "Решени коментар"
@@ -13217,15 +13679,49 @@ msgstr ""
 msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr ""
 
+#, fuzzy, python-format
+#| msgid "Your account has been removed."
+msgid "Your account at %(site_title)s has been removed due to inactivity."
+msgstr "Ваш налог је уклоњен."
+
+#, python-format
+msgid ""
+"Your account at %(site_title)s has been inactive and is scheduled for "
+"removal on %(date)s."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Edit team membership for %(username)s"
+msgid "View profile for %(username)s"
+msgstr "Уредити чланство у тиму за %(username)s"
+
+msgid ""
+"To keep your account, sign in or use your Weblate API token before that date."
+msgstr ""
+
+#, python-format
+msgid "Your inactive account %(username)s at %(site_title)s was removed"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Activity on your account at %(site_title)s"
+msgid "Reminder to keep your account %(username)s at %(site_title)s"
+msgstr "Активност на вашем налогу на %(site_title)s"
+
+#, fuzzy, python-format
+#| msgid "Your translation project is scheduled for removal"
+msgid ""
+"Your inactive account %(username)s at %(site_title)s is scheduled for removal"
+msgstr "Ваш пројекат превода је заказан за уклањање"
+
 msgid "View invitation"
 msgstr "Погледајте позивницу"
 
-#, python-format
-msgid "The invitation will expire after %(count)s hour."
-msgid_plural "The invitation will expire after %(count)s hours."
-msgstr[0] "Позивница ће истећи након %(count)s сат."
-msgstr[1] "Позивница ће истећи након %(count)s сата."
-msgstr[2] "Позивница ће истећи након %(count)s сати."
+#, fuzzy, python-format
+#| msgid "The invitation will expire after %(count)s hour."
+#| msgid_plural "The invitation will expire after %(count)s hours."
+msgid "The invitation expires after %(duration)s."
+msgstr "Позивница ће истећи након %(count)s сат."
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -13583,6 +14079,36 @@ msgstr "Пројекти без компоненти"
 msgid "Congratulations, your setup seems to work."
 msgstr "Честитамо, ваша конфигурација изгледа да ради."
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "API key"
+msgid "API tokens"
+msgstr "API кључ"
+
+#, fuzzy
+#| msgid "Edit team membership for %(username)s"
+msgid "Edit team membership"
+msgstr "Уредити чланство у тиму за %(username)s"
+
+#, fuzzy, python-format
+#| msgid "This will delete the group <b>%(name)s</b>."
+msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
+msgstr "Ово ће обрисати групу <b>%(name)s</b>."
+
+msgid "No site-wide API tokens yet."
+msgstr ""
+
+#, fuzzy
+#| msgid "Manage site-wide add-ons"
+msgid "Create site-wide token"
+msgstr "Управљање додатцима на нивоу целог сајта"
+
+msgid "Create"
+msgstr "Креирај"
+
+msgid "Error while loading form:"
+msgstr ""
+
 msgid "Appearance"
 msgstr "Изглед"
 
@@ -13594,6 +14120,9 @@ msgstr "Поништи прилагођавање"
 
 msgid "Backups"
 msgstr "Резервне копије"
+
+msgid "Backup service credentials"
+msgstr "Акредитиви услуге резервне копије"
 
 #, python-format
 msgid "Backup service: %(url)s"
@@ -13626,9 +14155,6 @@ msgstr ""
 #| msgid "Manage your subscriptions"
 msgid "Manage your subscription"
 msgstr "Управљајте вашим претплатама"
-
-msgid "Backup service credentials"
-msgstr "Акредитиви услуге резервне копије"
 
 #, fuzzy
 #| msgctxt "String state"
@@ -13760,8 +14286,10 @@ msgid ""
 "projects."
 msgstr ""
 
-msgid "Your Weblate is listed on weblate.org"
-msgstr "Ваш Веблејт је наведен на weblate.org"
+msgid ""
+"Discovery is enabled. New listings appear after weblate.org verifies this "
+"instance."
+msgstr ""
 
 msgid "Your Weblate is not listed on weblate.org"
 msgstr "Ваш Веблејт није наведен на weblate.org"
@@ -14562,7 +15090,7 @@ msgstr "Стање преводилачке меморије"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Број уноса за %(project)s"
 
 #, python-format
@@ -14672,6 +15200,19 @@ msgstr "Увoз преводилачке меморије"
 msgid "Delete announcement"
 msgstr "Обрисати обавештење"
 
+msgid "Contributors"
+msgstr "Учесници"
+
+#, fuzzy
+#| msgid "Contributor agreement was removed."
+msgid "Contributor rankings are being prepared."
+msgstr "Споразум за учеснике је уклоњен."
+
+#, fuzzy
+#| msgid "No recent contributions found."
+msgid "No contributors found."
+msgstr "Недавни доприноси нису пронађени."
+
 msgid ""
 "The translator instructions has info on how to start translating into other "
 "languages."
@@ -14758,6 +15299,16 @@ msgstr "Име аутора"
 msgid "Deny"
 msgstr ""
 
+#, fuzzy
+#| msgid "First"
+msgid "First page"
+msgstr "Први"
+
+#, fuzzy
+#| msgid "Previous"
+msgid "Previous page"
+msgstr "Претходни"
+
 msgid "Click to edit position"
 msgstr "Кликом уредите позицију"
 
@@ -14775,6 +15326,16 @@ msgstr "Прескочи на"
 #, python-format
 msgid "/ %(total)s"
 msgstr "/ %(total)s"
+
+#, fuzzy
+#| msgid "Next"
+msgid "Next page"
+msgstr "Следећи"
+
+#, fuzzy
+#| msgid "Last updated"
+msgid "Last page"
+msgstr "Последње ажурирано"
 
 msgid "Labels"
 msgstr "Ознаке"
@@ -14795,12 +15356,30 @@ msgstr "Опис"
 msgid "Labeled source strings"
 msgstr "Означене изворне ниске"
 
+#, fuzzy, python-format
+#| msgid "This will delete the group <b>%(name)s</b>."
+msgid "This will permanently delete the label “%(name)s”."
+msgstr "Ово ће обрисати групу <b>%(name)s</b>."
+
+#, fuzzy, python-format
+#| msgid "The invitation will expire after %(count)s hour."
+#| msgid_plural "The invitation will expire after %(count)s hours."
+msgid "The label will be removed from %(count)s string."
+msgid_plural "The label will be removed from %(count)s strings."
+msgstr[0] "Позивница ће истећи након %(count)s сат."
+msgstr[1] "Позивница ће истећи након %(count)s сата."
+msgstr[2] "Позивница ће истећи након %(count)s сати."
+
 msgid "Add label"
 msgstr "Додај ознаку"
 
 msgid ""
 "Saved searches of this project are offered in the search filters to "
 "everybody translating it."
+msgstr ""
+
+#, python-format
+msgid "Current automatic name: %(name)s"
 msgstr ""
 
 #, fuzzy, python-format
@@ -14963,12 +15542,6 @@ msgstr "Документација за брзи увоз"
 msgid "Sort By"
 msgstr "Сортирај по"
 
-msgid "Ascending"
-msgstr "Растуће"
-
-msgid "Descending"
-msgstr "Опадајуће"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14996,6 +15569,11 @@ msgid ""
 "Source-language screenshots are shown for every translation of this string. "
 "Other screenshots are shown only for their language."
 msgstr ""
+
+#, fuzzy
+#| msgid "Image widgets"
+msgid "Image text match"
+msgstr "Виджети слика"
 
 #, fuzzy
 #| msgid "CSS selector"
@@ -15143,6 +15721,16 @@ msgstr ""
 "Аутоматски превод путем машинског превода користи активне моторе за машински "
 "превод да би добио најбоље могуће преводе и примењује их у овом пројекту."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Ваш план наплате је премашио своје лимите."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Доприноси скупу заједничких превода између пројеката."
+
 msgid "This might be caused by missing subscription."
 msgstr "Ово може бити узроковано недостајућом претплатом."
 
@@ -15229,6 +15817,11 @@ msgstr[1] "Превод је аутоматски закључан због сл
 msgstr[2] "Превод је аутоматски закључан због следећих упозорења:"
 
 #, fuzzy
+#| msgid "Source string location"
+msgid "More actions"
+msgstr "Локација изворне ниске"
+
+#, fuzzy
 #| msgid "Search filter"
 msgid "Clear filters"
 msgstr "Филтер претраге"
@@ -15304,6 +15897,11 @@ msgstr "Циљна ниска"
 
 msgid "Loading results…"
 msgstr "Учитавам резултате…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Лиценца за превод"
 
 msgid "Configure two-factor authentication"
 msgstr "Конфигуришите двофакторску аутентификацију"
@@ -15494,6 +16092,11 @@ msgstr "Последња активност"
 msgid "Most active translators"
 msgstr "Најактивнији преводиоци"
 
+#, fuzzy
+#| msgid "New contributor"
+msgid "Browse contributors"
+msgstr "Нови доприносилац"
+
 msgid "Browse all users"
 msgstr "Прегледај све кориснике"
 
@@ -15572,9 +16175,6 @@ msgstr "Трендови у последњих 30 дана"
 
 msgid "Quick numbers"
 msgstr "Брзи бројеви"
-
-msgid "Contributors"
-msgstr "Учесници"
 
 msgid "Translations"
 msgstr "Преводи"
@@ -15655,19 +16255,32 @@ msgctxt "Change metadata tooltip"
 msgid "IP address recorded for this change."
 msgstr "IP адреса копирана у клипборд."
 
-msgid "Revert"
-msgstr "Врати"
-
-msgid "Block user"
-msgstr "Блокирај корисника"
-
-msgid "View notification"
-msgstr "Преглед обавештења"
+msgid "This translation is locked."
+msgstr "Овај превод је закључан."
 
 #, fuzzy
 #| msgid "All languages"
 msgid "View full change"
 msgstr "Сви језици"
+
+#, fuzzy
+#| msgid "All languages"
+msgid "View change"
+msgstr "Сви језици"
+
+#, fuzzy
+#| msgid "Internal Weblate team"
+msgid "Open related item"
+msgstr "Унутрашњи Веблејт тим"
+
+msgid "Revert"
+msgstr "Врати"
+
+msgid "View notification"
+msgstr "Преглед обавештења"
+
+msgid "Block user"
+msgstr "Блокирај корисника"
 
 msgid "No matching activity found."
 msgstr "Одговарајућа радња није пронађена."
@@ -15945,6 +16558,26 @@ msgid "Refresh results"
 msgstr "Складишта"
 
 #, fuzzy
+#| msgid "Personal info"
+msgid "Original file"
+msgstr "Лични подаци"
+
+#, fuzzy
+#| msgid "File in original format as translated in the repository"
+msgid "File in its original format, as stored in the repository."
+msgstr "Фајл у оригиналном формату као преведен у складишту"
+
+#, fuzzy
+#| msgid ""
+#| "All strings, converted files enriched with comments; suitable for offline "
+#| "translation"
+msgid ""
+"Converted files enriched with comments; suitable for offline translation."
+msgstr ""
+"Све ниске, конвертовани фајлови обогаћени коментарима; погодни за офлајн "
+"превод"
+
+#, fuzzy
 #| msgid ""
 #| "You don't have permission to view reports for all users, only your "
 #| "contributions will be listed."
@@ -16027,6 +16660,10 @@ msgstr "Тренутно нема генерисаних кодова за оп�
 #| msgid "Repository initialization"
 msgid "Report history pagination"
 msgstr "Иницијализација складишта"
+
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
 
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
@@ -16127,6 +16764,17 @@ msgstr "Страница за прикључење"
 msgid "Status widgets"
 msgstr "Виџети статуса"
 
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Опадајуће"
+
+msgid "Ascending"
+msgstr "Растуће"
+
+msgid "Descending"
+msgstr "Опадајуће"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "Јавни %(key_type)s SSH кључ"
@@ -16155,6 +16803,32 @@ msgstr ""
 msgid "IP address copied to clipboard."
 msgstr "IP адреса копирана у клипборд."
 
+msgid "Strings"
+msgstr "Ниске"
+
+#, fuzzy, python-format
+#| msgid "%(count)s word"
+#| msgid_plural "%(count)s words"
+msgid "%(number)s word"
+msgid_plural "%(number)s words"
+msgstr[0] "%(count)s реч"
+msgstr[1] "%(count)s речи"
+msgstr[2] "%(count)s речи"
+
+#, fuzzy, python-format
+#| msgid "Number of strings"
+msgid "%(number)s character"
+msgid_plural "%(number)s characters"
+msgstr[0] "Број низова"
+msgstr[1] "Број низова"
+msgstr[2] "Број низова"
+
+msgid "Vote for"
+msgstr "Гласај за"
+
+msgid "Vote against"
+msgstr "Гласај против"
+
 msgid "Suggestion added"
 msgstr "Додат предлог"
 
@@ -16165,16 +16839,17 @@ msgstr[0] "%(count)s глас"
 msgstr[1] "%(count)s гласа"
 msgstr[2] "%(count)s гласова"
 
-msgid "Vote for"
-msgstr "Гласај за"
+msgid "Suggested change:"
+msgstr "Предложена измена:"
 
-msgid "Vote against"
-msgstr "Гласај против"
+msgctxt "String state"
+msgid "Failing checks:"
+msgstr "Неуспешне провере:"
 
-#, fuzzy, python-format
-#| msgid "Accepted invitation from {username}."
-msgid "Accept all suggestions from %(username)s in %(translation)s"
-msgstr "Прихваћена је позивница од {username}."
+#, fuzzy
+#| msgid "String could not be propagated to %(component)s: %(reason)s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Ниска није могла бити пренета на %(component)s: %(reason)s"
 
 msgid "Accept"
 msgstr "Прихвати"
@@ -16185,18 +16860,18 @@ msgstr "Прихвати и одобри"
 msgid "Accept and edit"
 msgstr "Прихвати и уреди"
 
-msgid "Rejection reason"
+#, fuzzy, python-format
+#| msgid "Accepted invitation from {username}."
+msgid "Accept all suggestions from %(username)s in %(translation)s"
+msgstr "Прихваћена је позивница од {username}."
+
+#, fuzzy
+#| msgid "Rejection reason"
+msgid "Rejection reason (optional)"
 msgstr "Разлог одбијања"
 
 msgid "Reject suggestion"
 msgstr "Одбиј предлог"
-
-msgid "Suggested change:"
-msgstr "Предложена измена:"
-
-msgctxt "String state"
-msgid "Failing checks:"
-msgstr "Неуспешне провере:"
 
 msgid "Using Weblate in your organization?"
 msgstr ""
@@ -16224,9 +16899,6 @@ msgstr "Циљна ниска"
 msgid "Translation status"
 msgstr "Стање превода"
 
-msgid "Strings"
-msgstr "Ниске"
-
 msgid "Words"
 msgstr "Речи"
 
@@ -16253,6 +16925,9 @@ msgstr "Изворне ниске не могу бити уређене. Мож�
 
 msgid "The source string cannot be edited."
 msgstr "Изворна ниска не може бити уређена."
+
+msgid "Untranslatable term"
+msgstr "Непреводив термин"
 
 msgid ""
 "Uploading translations at this level is not supported. Open an individual "
@@ -16385,11 +17060,6 @@ msgstr "Провера за људе"
 msgid "Accept invitation"
 msgstr "Прихвати позивницу"
 
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Направите налог користећи:"
-
 #, fuzzy, python-format
 #| msgid "Configure add-on"
 msgid "Configure %(addon)s"
@@ -16397,9 +17067,6 @@ msgstr "Конфигуриши додатак"
 
 msgid "Weblate could not execute script add-on."
 msgstr "Веблејт није могао да изврши скрипт додатка."
-
-msgid "The following occurrences were found:"
-msgstr "Нађена су следећа појављивања:"
 
 msgid "Command"
 msgstr "Команда"
@@ -16420,6 +17087,9 @@ msgstr ""
 "Ови језички кодови указују на макројезик, и обично је боље користити код "
 "појединачног језика уместо тога."
 
+msgid "The following occurrences were found:"
+msgstr "Нађена су следећа појављивања:"
+
 msgid "Suggested individual language codes"
 msgstr "Предложени појединачни језички кодови"
 
@@ -16437,6 +17107,17 @@ msgid ""
 "The component looks like it contains regular gettext PO files, but it is "
 "configured as monolingual gettext PO."
 msgstr ""
+
+#, python-format
+msgid ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entry has an empty source string and context that looks like source text."
+msgid_plural ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entries have empty source strings and context that looks like source text."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -16547,6 +17228,9 @@ msgid ""
 msgstr ""
 "Узводно складиште није пронађено. Молимо проверите да ли постоји и да ли је "
 "доступно Веблејту."
+
+msgid "Replace the expired SSH key in Azure DevOps"
+msgstr ""
 
 msgid ""
 "The upstream repository could not be accessed. Please check whether it is "
@@ -16824,8 +17508,25 @@ msgstr "Следећи фајлови више нису присутни у ск
 msgid "Template for new translations"
 msgstr "Шаблон за нове преводе"
 
-msgid "Weblate could not merge upstream changes while updating the repository."
+#, fuzzy
+#| msgid ""
+#| "Weblate could not merge upstream changes while updating the repository."
+msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Веблејт не може да стопи измене из извора док се складиште ажурира."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Чишћење фајлова превода"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Прегледај %(count)s пројекат"
+msgstr[1] "Прегледај %(count)s пројекта"
+msgstr[2] "Прегледај %(count)s пројеката"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -16876,6 +17577,17 @@ msgid ""
 msgstr ""
 "Компонента превода изгледа монолингвално, али није подешена да буде таква."
 
+#, python-format
+msgid ""
+"In <code>%(example_filename)s</code>, none of the source strings contain "
+"spaces, while some translated strings do."
+msgstr ""
+
+msgid ""
+"In one of the translations, none of the source strings contain spaces, while "
+"some translated strings do."
+msgstr ""
+
 msgid "Please add a monolingual base language file in the component settings."
 msgstr ""
 "Молимо вас да додате монолингвалну базну језичку датотеку у подешавањима "
@@ -16916,13 +17628,17 @@ msgstr ""
 "Проверите да ли фајл маска <code>%(filemask)s</code> одговара фајловима у "
 "вашем складишту система за контролу верзија."
 
-#. Translators: This is shown when an alert contains too many occurrences, the count will be always at least 100
 #, python-format
-msgid "Only some of the %(count)s occurrence is shown."
-msgid_plural "Only some of the %(count)s occurrences are shown."
-msgstr[0] "Приказан је само део од %(count)s појаве."
-msgstr[1] "Приказан је само део од %(count)s појаве."
-msgstr[2] "Приказан је само део од %(count)s појава."
+msgid "Showing the first %(shown)s of %(total)s occurrences."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Last occurrence"
+msgid "%(total)s occurrence found."
+msgid_plural "%(total)s occurrences found."
+msgstr[0] "Последње појављивање"
+msgstr[1] "Последње појављивање"
+msgstr[2] "Последње појављивање"
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -16946,9 +17662,33 @@ msgstr "Веблејт не може да дотури измене у изво�
 msgid "Push the repository"
 msgstr "Пушујте складиште"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
 msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Пројекат је имао активан развој најмање три месеца."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Промене у складишту"
+
+#, python-format
+msgid ""
+"The repository has %(count)s outgoing commit compared to the tracked "
+"upstream branch."
+msgid_plural ""
+"The repository has %(count)s outgoing commits compared to the tracked "
+"upstream branch."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository has many changes compared to the upstream. Please "
+#| "merge the changes manually or set up push to automate this."
+msgid "Please merge the changes manually or set up push to automate this."
 msgstr ""
 "VCS складиште има много промена у поређењу са узводним. Молимо спојите "
 "промене ручно или подесите push да аутоматизујете ово."
@@ -16962,6 +17702,26 @@ msgstr "Неуспело ажурирање складишта."
 #| msgid "Push the repository"
 msgid "Reset the repository"
 msgstr "Пушујте складиште"
+
+#, python-format
+msgid ""
+"The local repository is missing %(count)s commit from the tracked upstream "
+"branch."
+msgid_plural ""
+"The local repository is missing %(count)s commits from the tracked upstream "
+"branch."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository is not up to date with the upstream one. Please merge "
+#| "changes manually or set up hooks to automate this."
+msgid "Please merge changes manually or set up hooks to automate this."
+msgstr ""
+"VCS складиште није ажурирано са узводним. Молимо спојите промене ручно или "
+"подесите hook-ове да аутоматизујете ово."
 
 msgid ""
 "The VCS repository is not up to date with the upstream one. Please merge "
@@ -16998,6 +17758,18 @@ msgid_plural ""
 msgstr[0] "Компонента није примила никакав превод у року од %(count)s дана."
 msgstr[1] "Компонента није примила никакав превод у року од %(count)s дана."
 msgstr[2] "Компонента није примила никакав превод у року од %(count)s дана."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "A request for a new translation has been sent to the project's "
+#| "maintainers."
+msgid "Most recent recorded translation change was on %(date)s."
+msgstr "Захтев за нови превод је послат одржаваоцима пројекта."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "No translation changes have been recorded."
+msgstr "Превод је уклоњен."
 
 msgid "Please consider removing the component if it is no longer useful."
 msgstr "Молимо вас да размотрите уклањање компоненте ако више није корисна."
@@ -17196,38 +17968,13 @@ msgstr ""
 "Креирајте ZIP фајл који садржи било које постојеће фајлове превода које "
 "имате, и %(link_start)sотпремите га%(link_end)s."
 
-msgid ""
-"Pick a repository from a connected account. The component creation form will "
-"be pre-filled with the clone URL, default branch, and matching VCS driver."
+msgid "Choose a connected repository to pre-fill the component creation form."
 msgstr ""
 
 #, fuzzy
-#| msgid "Bad configuration"
-msgid "Add or configure account"
-msgstr "Лоша конфигурација"
-
-#, fuzzy
-#| msgid "Visibility changed"
-msgid "Visibility"
-msgstr "Видљивост промењена"
-
-msgid "Import"
-msgstr "Увези"
-
-msgid ""
-"No repositories available yet. Connect a code-hosting account to make "
-"repositories available here."
-msgstr ""
-
-msgid ""
-"No repositories are available from connected accounts for this project "
-"workspace."
-msgstr ""
-
-msgid ""
-"Select a project with a workspace to connect an account or import "
-"repositories from an existing connection."
-msgstr ""
+#| msgid "Show components with linked repositories"
+msgid "Browse connected repositories"
+msgstr "Прикажи компоненте са повезаним складиштима"
 
 msgid ""
 "You will be able to edit more options in the component settings after "
@@ -17356,44 +18103,21 @@ msgid ""
 "You can configure missing translation files manually."
 msgstr ""
 
-msgid "Typical workflow for fixing merge conflicts"
+msgid ""
+"To keep changes from both repositories, use Lock and Commit in Repository "
+"maintenance. Merge the Weblate commits into an up-to-date upstream checkout "
+"and resolve the conflicting files there. Land the merge directly or through "
+"a pull request that preserves the Weblate commits. Then use Update and "
+"Unlock in Repository maintenance."
+msgstr ""
+
+msgid "How to resolve merge conflicts"
+msgstr ""
+
+#, fuzzy
+#| msgid "Typical workflow for fixing merge conflicts"
+msgid "How to avoid merge conflicts"
 msgstr "Типичан ток рада за решавање конфликата спајања"
-
-msgid ""
-"The exported Weblate repository can be shallow by default, so this workflow "
-"works best from an up-to-date upstream checkout. Cloning from the exported "
-"Weblate repository or using an outdated upstream checkout can fail even when "
-"Weblate and upstream are in sync. See the FAQ below for details."
-msgstr ""
-
-msgid ""
-"Open an existing checkout of the upstream repository or perform a fresh one."
-msgstr "Отвори постојећи checkout узводног складишта или изврши нови."
-
-msgid ""
-"Commit all pending changes in Weblate and lock the translation component."
-msgstr ""
-"Потврдите све чекајуће промене у Веблејту и закључајте компоненту превода."
-
-msgid "Add Weblate exported repository as a remote."
-msgstr "Додајте Веблејт извозно складиште као даљинско."
-
-msgid "Merge Weblate changes and resolve any conflicts."
-msgstr "Спојите Веблејт промене и решите све конфликте."
-
-msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
-msgstr "Ребејзујте Веблејт промене на врху узводног и решите све конфликте."
-
-msgid "Push changes into upstream repository."
-msgstr "Отпреми измене у узводно складиште."
-
-msgid ""
-"Weblate should now be able to see updated repository and you can unlock it."
-msgstr ""
-"Веблејт би сада требало да види ажурирано складиште па га можете откључати."
-
-msgid "Check the FAQ for info on how to resolve this."
-msgstr "Проверите FAQ за информације о томе како да решите ово."
 
 msgid "You can use Django templates markup in the commit messages."
 msgstr "Можете користити Django шаблоне у порукама комита."
@@ -17469,17 +18193,11 @@ msgstr[2] ""
 "Овај тим има %(count)s чланова. Брисање тима може утицати на њихов приступ "
 "пројекту."
 
-msgid "Create"
-msgstr "Креирај"
-
 msgid "Personal API key"
 msgstr "Лични API кључ"
 
 msgid "This is your personal API key, do not share it with anybody else."
 msgstr "Ово је ваш лични API кључ, не делите га са другима."
-
-msgid "Error while loading form:"
-msgstr ""
 
 msgid "Import translation project"
 msgstr "Увоз пројекта превода"
@@ -17504,9 +18222,23 @@ msgid "Public access on import"
 msgstr ""
 
 msgid ""
+"If the selected workspace's billing plan requires public content, this "
+"project will be publicly accessible after import."
+msgstr ""
+
+msgid ""
 "If the selected workspace's billing plan requires public content, the "
-"project and the following restricted components will be publicly accessible "
-"after import:"
+"following restricted components will be publicly accessible after import:"
+msgstr ""
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting translation files"
+msgstr "Чишћење фајлова превода"
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check the "
+"destination languages and SIMPLIFY_LANGUAGES to preserve every translation."
 msgstr ""
 
 msgid "Token copied to clipboard."
@@ -17538,6 +18270,38 @@ msgstr ""
 #| msgid "Edit source"
 msgid "Edit source"
 msgstr "Уреди извор"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Лиценца је промењена"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Веблејт не може да дотури измене у изворно складиште."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH кључеви"
 
 #, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
@@ -17574,9 +18338,6 @@ msgstr "Промена извора"
 msgid "Intermediate language"
 msgstr "Посредни језик"
 
-msgid "Explanation"
-msgstr "Објашњење"
-
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
 "becomes available."
@@ -17593,6 +18354,16 @@ msgstr "Додај варијанту ове ниске"
 
 msgid "Add alternative translation"
 msgstr "Додај алтернативни превод"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Delete this string in this language"
+msgstr "Означене изворне ниске"
+
+#, fuzzy
+#| msgid "Translations of this string in the other languages"
+msgid "Delete this string in all languages"
+msgstr "Преводи ове ниске на другим језицима"
 
 msgid "Save and continue"
 msgstr "Сачувај и настави"
@@ -17696,8 +18467,10 @@ msgstr "Дељена преводилачка меморија"
 msgid "No matching machine translations found."
 msgstr "Нема одговарајућих ниски."
 
-msgid "Delete entry"
-msgstr "Избриши унос"
+#, fuzzy
+#| msgid "Delete translation memory"
+msgid "Delete translation memory entry"
+msgstr "Брише преводилачку меморију"
 
 #, fuzzy
 #| msgid "Source"
@@ -17800,8 +18573,28 @@ msgstr "Додаје снимке екрана"
 msgid "String information"
 msgstr "Информације о ниски"
 
+#, fuzzy
+#| msgid "Target translation"
+msgid "Last translator"
+msgstr "Циљни превод"
+
+#, fuzzy
+#| msgid "Translation approved"
+msgid "Last approver"
+msgstr "Превод одобрен"
+
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Објашњење"
+
 msgid "No explanation currently provided."
 msgstr "Тренуто није дато објашњење."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Urediti ознаку"
 
 msgid "No labels currently set."
 msgstr "Тренутно нема постављених ознака."
@@ -17940,23 +18733,6 @@ msgid ""
 "permission. Use a generated export below for offline translation."
 msgstr ""
 
-msgid "File in original format as translated in the repository"
-msgstr "Фајл у оригиналном формату као преведен у складишту"
-
-msgid ""
-"All strings, converted files enriched with comments; suitable for offline "
-"translation"
-msgstr ""
-"Све ниске, конвертовани фајлови обогаћени коментарима; погодни за офлајн "
-"превод"
-
-msgid ""
-"Unfinished strings, converted files enriched with comments; suitable for "
-"offline translation"
-msgstr ""
-"Незавршене ниске, конвертовани фајлови обогаћени коментарима; погодни за "
-"офлајн превод"
-
 msgid "The uploaded file will be merged with the current translation."
 msgstr "Отпремљени фајл ће бити спојен са тренутним преводом."
 
@@ -17970,78 +18746,6 @@ msgid ""
 "The message is shown on the translation page, until its given expiry, or "
 "deletion."
 msgstr "Порука се приказује на страници за превођење, до истека или брисања."
-
-msgid ""
-"You do not manage any workspaces. VCS accounts can be connected only to "
-"workspaces you manage."
-msgstr ""
-
-msgid ""
-"No code-hosting connections are available. A site administrator needs to "
-"register a code-hosting app first."
-msgstr ""
-
-#, python-format
-msgid ""
-"Connect code-hosting accounts to %(workspace)s. These accounts can then be "
-"used when creating components from version control."
-msgstr ""
-
-msgid ""
-"Connect code-hosting accounts to workspaces you manage. These accounts can "
-"then be used when creating components from version control."
-msgstr ""
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting app"
-msgstr "Хостинг превода"
-
-#, fuzzy
-#| msgid "Not yet measured"
-msgid "Not registered"
-msgstr "Још није измерено"
-
-#, python-format
-msgid ""
-"Code-hosting app credentials are not registered for %(hostname)s. Existing "
-"connected accounts can be removed, but new accounts cannot be connected "
-"until a site administrator registers the app again."
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Connect accounts"
-msgstr "Уклони налог"
-
-msgid "Connect GitHub account"
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Connected accounts"
-msgstr "Уклони налог"
-
-#, fuzzy
-#| msgid "Provider"
-msgid "Provider ID"
-msgstr "Пружалац услуге"
-
-msgid "Repositories"
-msgstr "Складишта"
-
-msgid "Refresh"
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "No connected accounts yet."
-msgstr "Уклони налог"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting integrations"
-msgstr "Хостинг превода"
 
 #, python-format
 msgid "Migrate %(workspace_name)s to the Weblate GitHub App"
@@ -18073,11 +18777,6 @@ msgstr "Обриши овај налог"
 msgid "Refresh repositories"
 msgstr "Складишта"
 
-#, fuzzy
-#| msgid "Created component"
-msgid "Migrate selected components"
-msgstr "Направљена компонента"
-
 msgid ""
 "Connect or update the GitHub App to grant access to the remaining "
 "repositories."
@@ -18098,6 +18797,18 @@ msgstr ""
 msgid "Migration status"
 msgstr "Стање превода"
 
+#, fuzzy, python-format
+#| msgid "New alert on %(component)s"
+msgid "Select %(component)s"
+msgstr "Ново упозорење за %(component)s"
+
+#, fuzzy
+#| msgctxt "Label on engage page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "Using GitHub App"
+msgstr "GitHub звезда"
+
 #, fuzzy
 #| msgid "Read-only"
 msgid "Ready"
@@ -18108,8 +18819,18 @@ msgstr "Само за читање"
 msgid "Repository access needed"
 msgstr "Складиште ребејзовано"
 
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate selected components"
+msgstr "Направљена компонента"
+
 msgid "There are no GitHub components in this workspace that can be migrated."
 msgstr ""
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "Code-hosting connections"
+msgstr "Хостинг превода"
 
 #, fuzzy
 #| msgid "Register in Weblate"
@@ -18184,11 +18905,128 @@ msgstr "Назив групе"
 msgid "Continue to %(host)s"
 msgstr "Наставите на %(return_target)s"
 
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate eligible components"
+msgstr "Направљена компонента"
+
+#, python-format
+msgid ""
+"More than %(batch_size)s candidate components were found. Review migration "
+"in each connected workspace."
+msgstr ""
+
+msgid ""
+"The components below will use the GitHub App. Their repository URLs will be "
+"replaced with canonical HTTPS URLs, and separate push URLs will be removed."
+msgstr ""
+
+#, python-format
+msgid ""
+"This batch contains %(batch_size)s components. Return here after migrating "
+"them to review the next batch."
+msgstr ""
+
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate these components"
+msgstr "Направљена компонента"
+
+#, fuzzy
+#| msgid "Component to remove"
+msgid "No components are ready to migrate."
+msgstr "Компоненте за уклањање"
+
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Back to connections"
+msgstr "Назад на подешавања налога"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connected accounts"
+msgstr "Уклони налог"
+
+#, fuzzy
+#| msgid "Provider"
+msgid "Provider ID"
+msgstr "Пружалац услуге"
+
+msgid "Repositories"
+msgstr "Складишта"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "No connected accounts yet."
+msgstr "Уклони налог"
+
+msgid "Create a workspace before connecting a GitHub account."
+msgstr ""
+
+msgid ""
+"A site administrator needs to register a GitHub App for this host before an "
+"account can be connected."
+msgstr ""
+
+#, python-format
+msgid "Choose a workspace to connect on %(hostname)s"
+msgstr ""
+
+msgid "Connect GitHub account"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connect a GitHub account to %(workspace_name)s"
+msgstr "Обриши овај налог"
+
+msgid ""
+"Choose an existing installation to give this workspace access to its "
+"selected repositories."
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Install on another GitHub account"
+msgstr "Обриши овај налог"
+
+#, fuzzy
+#| msgid "Inherited flags"
+msgid "Accounts from workspaces you own"
+msgstr "Наслеђене заставе"
+
+#, fuzzy
+#| msgid "Other components"
+msgid "Other accounts"
+msgstr "Остале компоненте"
+
 msgid ""
 "GitHub only shows accounts where your GitHub user can install or request "
 "this app. If an organization is missing, check your organization role and "
 "GitHub App installation restrictions in GitHub."
 msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid ""
+"GitHub rejected the authorization code. Authorize again to finish connecting "
+"this installation."
+msgstr "Молимо вас да завршите регистрацију да бисте прихватили позивницу."
+
+#, fuzzy
+#| msgid "Authentication"
+msgid "Authorize again"
+msgstr "Аутентификација"
+
+msgid ""
+"Choose the workspace that should have access to this installation’s "
+"repositories, then authorize Weblate on GitHub."
+msgstr ""
+
+#, fuzzy
+#| msgid "Continue"
+msgid "Authorize on GitHub"
+msgstr "Настави"
 
 #, fuzzy
 #| msgctxt "Label on engage page"
@@ -18210,6 +19048,11 @@ msgstr "Позивница за %(project_name)s"
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
+
+#, fuzzy
+#| msgid "Bad configuration"
+msgid "Add or configure account"
+msgstr "Лоша конфигурација"
 
 #, python-format
 msgid ""
@@ -18235,6 +19078,14 @@ msgstr "Складиште застарело."
 msgid "Available Repositories"
 msgstr "Складишта"
 
+#, fuzzy
+#| msgid "Visibility changed"
+msgid "Visibility"
+msgstr "Видљивост промењена"
+
+msgid "Import"
+msgstr "Увези"
+
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
 "GitHub."
@@ -18256,6 +19107,11 @@ msgid ""
 "providers. Connect an account to each app to import repositories from that "
 "account."
 msgstr ""
+
+#, fuzzy
+#| msgid "The authentication app %s was registered."
+msgid "No code-hosting app is registered yet."
+msgstr "Апликација за аутентификацију %s је регистрована."
 
 #, fuzzy
 #| msgid "Remove"
@@ -18284,10 +19140,23 @@ msgid ""
 "if you no longer need it."
 msgstr ""
 
-msgid ""
-"No connected accounts yet. Use the button above to connect an organization "
-"or user account."
-msgstr ""
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Уклони налог"
+msgstr[1] "Уклони налог"
+msgstr[2] "Уклони налог"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Хостинг превода"
+
+#, fuzzy
+#| msgid "View all alerts"
+msgid "View all connections"
+msgstr "Приказ свих упозорења"
 
 #, fuzzy
 #| msgid "Remove account"
@@ -18298,6 +19167,19 @@ msgstr "Уклони налог"
 #| msgid "Remove account"
 msgid "Import from connected account"
 msgstr "Уклони налог"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Repositories from these accounts"
+msgstr "Уклони мој налог"
 
 msgid ""
 "Select a repository to import. This will pre-fill the component creation "
@@ -18311,9 +19193,7 @@ msgid ""
 "Install the Weblate GitHub app to connect an organization or user account."
 msgstr ""
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Ask a workspace owner to connect a GitHub account."
 msgstr ""
 
 #, fuzzy
@@ -18325,6 +19205,96 @@ msgstr "Укупан број уноса у овој Веблејт инстан
 #| msgid "Push the repository"
 msgid "Try refreshing the repository list."
 msgstr "Пушујте складиште"
+
+#, fuzzy, python-format
+#| msgid "Weblate status"
+msgid "Migrate to GitHub App on %(host)s"
+msgstr "Стање Веблејта"
+
+msgid ""
+"Connect accounts and review components as a site administrator, or leave "
+"these steps to the project administrators. Connecting an account requires "
+"workspace management rights."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Find projects and workspaces"
+msgstr "Пројекти којима управљате"
+
+#, fuzzy
+#| msgid "This translation is currently locked."
+msgid "Projects moved to these workspaces:"
+msgstr "Овај превод је тренутно закључан."
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Projects without a workspace"
+msgstr "Пројекти којима управљате"
+
+msgid "Workspace creation on this site is managed through billing."
+msgstr ""
+
+#, fuzzy
+#| msgid "You do not have permission to create terminology."
+msgid "You do not have permission to create workspaces."
+msgstr "Немате дозволу да креирате терминологију."
+
+msgid ""
+"Project administrators become owners of their own project's new workspace. "
+"If you choose a shared workspace, you can delegate ownership after creating "
+"it. Owners can manage all GitHub connections in their workspace."
+msgstr ""
+
+#, fuzzy
+#| msgid "All protected projects"
+msgid "Move selected projects"
+msgstr "Сви заштићени пројекти"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No projects without a workspace match your search."
+msgstr "Нема поклапања са претрагом!"
+
+#, fuzzy
+#| msgid "Revoke administration"
+msgid "Workspaces without a connection"
+msgstr "Одузми администраторске привилегије"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No unconnected workspaces match your search."
+msgstr "Нема поклапања са претрагом!"
+
+#, fuzzy
+#| msgid "Weblate keys"
+msgid "Connected workspaces"
+msgstr "Веблејт кључеви"
+
+#, fuzzy
+#| msgid "Create component"
+msgid "Review component migration"
+msgstr "Направи компоненту"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connect another account"
+msgstr "Уклони налог"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No connected workspaces match your search."
+msgstr "Нема поклапања са претрагом!"
+
+#, fuzzy
+#| msgid "All components in current project"
+msgid "Migrate all eligible components across workspaces"
+msgstr "Све компоненте у тренутном пројекту"
+
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Choose a workspace for code-hosting connections"
+msgstr "Позивнице на чекању"
 
 #, fuzzy
 #| msgid "Remove my account"
@@ -18359,6 +19329,46 @@ msgstr[0] "%(count)s ниска захтева радњу у %(component)s"
 msgstr[1] "%(count)s ниске захтевају радњу у %(component)s"
 msgstr[2] "%(count)s ниски захтева радњу у %(component)s"
 
+#, fuzzy
+#| msgid "Add new word"
+msgid "Find a workspace"
+msgstr "Додај нову реч"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No workspaces match your search."
+msgstr "Нема поклапања са претрагом!"
+
+msgid "A site administrator needs to register a code-hosting app first."
+msgstr ""
+
+msgid ""
+"Use connected accounts to import repositories and migrate existing "
+"components."
+msgstr ""
+
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate all eligible components"
+msgstr "Направљена компонента"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "Code-hosting app"
+msgstr "Хостинг превода"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Not registered"
+msgstr "Још није измерено"
+
+#, python-format
+msgid ""
+"Code-hosting app credentials are not registered for %(hostname)s. Existing "
+"connected accounts can be removed, but new accounts cannot be connected "
+"until a site administrator registers the app again."
+msgstr ""
+
 msgid "Invitations"
 msgstr "Позивнице"
 
@@ -18377,6 +19387,15 @@ msgstr "Ова позивница припада другом кориснику
 #, python-format
 msgid "Invitation to %(project_name)s"
 msgstr "Позивница за %(project_name)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "Виџети"
@@ -18468,8 +19487,8 @@ msgstr "Разумем последице, обриши овај превод"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Ова акција се не може поништити. Ово ће трајно избрисати %(object)s "
 "компоненту и сав повезани садржај."
@@ -19022,9 +20041,6 @@ msgstr "Категорија премештена"
 msgid "Weblate could not save a changed string."
 msgstr "Веблејт није могао да изврши скрипт додатка."
 
-msgid "Saving string failed"
-msgstr "Чување ниске није успело"
-
 #, fuzzy
 #| msgid "String added in the repository"
 msgid "A new string was found while synchronizing from the repository."
@@ -19355,6 +20371,13 @@ msgstr "Ажурирај ВЦС складиште"
 msgid "Update quality checks"
 msgstr "Ажурирај провере квалитета"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Нисмо могли закључати складиште, друга операција је у току."
+
 msgid "Administrators"
 msgstr "Администратори"
 
@@ -19660,6 +20683,11 @@ msgid ""
 msgstr ""
 "Аутоматски преводи ниске користећи машински превод или друге компоненте."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "ЗИП фајл са преводима"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -19700,6 +20728,9 @@ msgstr "Дуплиран превод."
 #| msgid "Screenshot file mask"
 msgid "Screenshot image is missing."
 msgstr "Маска фајла за снимак екрана"
+
+msgid "The project backup JSON exceeds the memory limit."
+msgstr ""
 
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr ""
@@ -19783,6 +20814,25 @@ msgstr ""
 msgid "Could not validate screenshot: %(error)s"
 msgstr "Нисмо могли парсирати фајл %(file)s: %(error)s"
 
+#, fuzzy, python-format
+#| msgid "Add the string to the source language instead."
+msgid "Multiple files resolve to the source language %(language)s."
+msgstr "Додајте ниску у изворни језик уместо тога."
+
+#, python-format
+msgid ""
+"Cannot determine which file the component will scan first for %(language)s."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) and %(code)s (%(filename)s) "
+"resolve to %(language)s. Keeping %(kept_filename)s omits %(filename)s from "
+"Weblate (units: %(units)d, comments: %(comments)d, suggestions: "
+"%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
+"%(pending)d, screenshots: %(screenshots)d)."
+msgstr ""
+
 #, fuzzy
 #| msgid "{filename} ({parameter}) does not exist."
 msgid "Referenced component does not exist."
@@ -19806,10 +20856,24 @@ msgstr "Категорија не припада овом пројекту."
 msgid "Repository-linked components can not contain repository data."
 msgstr ""
 
+msgid ""
+"Multiple backup languages resolve to one destination language. Check "
+"SIMPLIFY_LANGUAGES."
+msgstr ""
+
+msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
+msgstr ""
+
 #, fuzzy
 #| msgid "Important dates"
 msgid "Imported authors"
 msgstr "Важни датуми"
+
+#, python-format
+msgid ""
+"Project access changed from %(original)s to %(current)s because the target "
+"workspace's billing plan requires public content."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -19837,6 +20901,16 @@ msgstr ""
 
 #, python-format
 msgid ""
+"Authorship for %(username)s was skipped because the local account conflicts "
+"with the internal bot definition."
+msgstr ""
+
+#, python-format
+msgid "Team %(team)s was skipped because none of its components were restored."
+msgstr ""
+
+#, python-format
+msgid ""
 "Parameter %(parameter)s in %(family)s of %(component)s was skipped because "
 "it is unknown."
 msgstr ""
@@ -19857,10 +20931,40 @@ msgstr "Поставке контроле верзија"
 msgid "File format parameters"
 msgstr "Формат фајла"
 
+#, python-format
+msgid ""
+"No compatible plural rule for language %(language)s and plural source "
+"%(source)s."
+msgstr ""
+
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "ЗИП фајл са преводима"
+
+msgid ""
+"Repository scan order does not match the duplicate translations in the "
+"preview."
+msgstr ""
+
+msgid "You cannot use GitHub App installations in this workspace."
+msgstr ""
+
 #, fuzzy
 #| msgid "The local repository is up to date."
 msgid "The project repository directory already exists."
 msgstr "Локално складиште је ажурирано."
+
+msgid "The repositories in this backup changed after import was authorized."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm deleting all translation memory entries"
+msgid "Review the duplicate translations before importing."
+msgstr "Потврдите брисање свих уноса из преводилачке меморије"
 
 #, fuzzy
 #| msgid "Invalid search query!"
@@ -19883,6 +20987,14 @@ msgstr[2] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -19986,10 +21098,6 @@ msgstr[0] "%(count)s измењен знак"
 msgstr[1] "%(count)s измењена знака"
 msgstr[2] "%(count)s измењених знакова"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Контекст"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -20019,6 +21127,9 @@ msgstr "Остале компоненте"
 #| msgid "Organize component"
 msgid "Original component"
 msgstr "Организујте компоненту"
+
+msgid "Rejection reason"
+msgstr "Разлог одбијања"
 
 msgid "Current translation"
 msgstr "Тренутни превод"
@@ -20079,6 +21190,15 @@ msgstr "Озбиљност"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Нисмо могли да пошаљемо %(component)s: %(error_text)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -20114,6 +21234,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Регуларни израз се не може поклопити са празном ниском."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Регуларни израз се не може поклопити са празном ниском."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Поновно скенирање свих фајлова превода у Веблејт складишту"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Превод ажуриран од стране отпремања извора"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -20689,8 +21830,19 @@ msgstr ""
 msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr "Додатно објашњење за разјашњење значења или употребе ниски."
 
+msgid "To propose an explanation change, leave a comment."
+msgstr ""
+
 msgid "Source string explanation"
 msgstr "Објашњење изворне ниске"
+
+msgid ""
+"Suggestions can only change the translation. To suggest a translation, "
+"restore the original explanation."
+msgstr ""
+
+msgid "To save the explanation directly, use Save and stay."
+msgstr ""
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr ""
@@ -21147,6 +22299,21 @@ msgstr ""
 msgid "No matching workspace found."
 msgstr "Нема одговарајућих корисника."
 
+#, fuzzy
+#| msgid "Duplicated translation."
+msgid "Skip duplicate target translations"
+msgstr "Дуплиран превод."
+
+msgid ""
+"The repository files are preserved. Weblate data listed for the skipped "
+"translations will be omitted."
+msgstr ""
+
+msgid ""
+"The conflicting translations changed. Reload this page to review the updated "
+"preview."
+msgstr ""
+
 msgid "ZIP file containing project backup"
 msgstr "ZIP фајл који садржи резервну копију пројекта"
 
@@ -21207,9 +22374,6 @@ msgstr "Низ ће бити део глосара на свим језицим�
 #| msgid "Project is now open for translation updates."
 msgid "Mark this option for translations that should not be used."
 msgstr "Пројекат је сада отворен за ажурирања превода."
-
-msgid "Untranslatable term"
-msgstr "Непреводив термин"
 
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
@@ -21412,8 +22576,9 @@ msgstr "Дели у пројектима"
 msgid "A saved search with this name already exists."
 msgstr "Корисник са тим именом већ постоји."
 
-msgid "Expiry cannot be in the past."
-msgstr "Истек не може бити у прошлости."
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Manage teams"
@@ -21526,6 +22691,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Операција је изведена у спремишту"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -21788,6 +22959,11 @@ msgstr "Родитељска категорија мора бити у исто�
 msgid "Parent category has to be different!"
 msgstr "Родитељска категорија мора бити другачија!"
 
+#, fuzzy
+#| msgid "Repository path to screenshot"
+msgid "Repository path for this category is not valid."
+msgstr "Путања складишта до снимка екрана"
+
 msgid "Repository path for this category already exists and is not empty."
 msgstr ""
 
@@ -21820,11 +22996,6 @@ msgstr "Компонента креирана"
 #| msgid "Component created"
 msgid "Component created via document upload"
 msgstr "Компонента креирана"
-
-#. Translators: condensed rendering of a change action in history
-#, python-format
-msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
-msgstr "%(action)s у %(time)s на %(translation)s од %(user)s"
 
 msgctxt "Change origin badge"
 msgid "API"
@@ -21884,8 +23055,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Извор захтева оверу"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Нови коментар"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Извори"
 
 msgid "Merge"
 msgstr "Споји"
@@ -22275,6 +23454,14 @@ msgid ""
 "and share consistent terminology."
 msgstr ""
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Провери изворне поруке у %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Боја појмовника"
 
@@ -22303,22 +23490,21 @@ msgstr "Нови језик додат у %(component)s"
 msgid "The linked repository path is ambiguous."
 msgstr "Локално складиште је ажурирано."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "Нисам могао да верификујем SSH кључ хоста, молимо додајте их на SSH страници "
 "у администраторском интерфејсу."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -22446,6 +23632,16 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr "Неважећа веза до Веблејт пројекта, не може се повезати сама на себе!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository operation in %(component)s"
+msgid "Repository path for this component is not valid."
+msgstr "Операција складишта у %(component)s"
+
 msgid "The file mask did not match any files."
 msgstr "Фајл маска се није подударила ни са једним фајлом."
 
@@ -22516,6 +23712,11 @@ msgstr "Користење .pot датотеке као базне датоте�
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Нисмо могли да парсирамо базну датотеку превода: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Не могу да додам нови фајл превода."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23001,6 +24202,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "ЗИП фајл са преводима"
 
 #, fuzzy, python-format
+#| msgid "The context vector is not valid: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Вектор контекста није важећи: %s"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %(component)s: %(reason)s"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -23037,6 +24243,16 @@ msgstr "Нисмо могли парсирати фајл %(file)s: %(error)s"
 #, python-format
 msgid "Suggestion uploads are limited to %d strings."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not parse translation files."
+msgid "Could not add the translation to %(language)s: %(reason)s"
+msgstr "Неуспело рашчлчањивање фајлова превода."
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to edit string flags."
+msgstr "Немате дозволе да прихватате предлоге!"
 
 #, fuzzy, python-format
 #| msgid "Could not parse translation files."
@@ -23084,6 +24300,11 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -23136,11 +24357,25 @@ msgstr "Означи као непреводиво"
 msgid "Mark as read-only for all languages"
 msgstr "Означи као само за читање"
 
-msgid "Mark as forbidden translation"
-msgstr "Означи као забрањен превод"
+#, fuzzy
+#| msgid "Mark as read-only"
+msgid "Mark as forbidden for all languages"
+msgstr "Означи као само за читање"
 
-msgid "Unmark as forbidden translation"
-msgstr "Уклони забрану са превода"
+#, fuzzy
+#| msgid "This translation is forbidden."
+msgid "Mark this translation as forbidden"
+msgstr "Овај превод је забрањен."
+
+#, fuzzy
+#| msgid "Unmark as read-only"
+msgid "Unmark as forbidden for all languages"
+msgstr "Уклони ознаку само за читање"
+
+#, fuzzy
+#| msgid "The translation is read-only."
+msgid "Unmark this translation as forbidden"
+msgstr "Превод је само за читање."
 
 #, fuzzy
 #| msgid "Mark as terminology"
@@ -23190,6 +24425,9 @@ msgstr "Корисник је блокиран на овом пројекту."
 msgid "Source languages cannot form a cycle."
 msgstr "Текст изворног језика"
 
+msgid "Invalid file path during repository recovery."
+msgstr ""
+
 #, fuzzy
 #| msgid "Force writing all translations to the Weblate repository"
 msgid "Could not reapply translations to the reconstructed repository."
@@ -23213,11 +24451,6 @@ msgstr "Формат фајла не подржава ово."
 
 msgid "Keep the existing number of nonempty source forms."
 msgstr ""
-
-#, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "Ваш пројекат превођења је уклоњен"
 
 #, fuzzy
 #| msgid "Could not add new translation file."
@@ -23327,15 +24560,15 @@ msgstr[2] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Пакетно уређивање завршено, ниске нису ажуриране."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Лиценца је промењена"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23399,6 +24632,33 @@ msgstr "Приоритет"
 msgid "Priority: Very low"
 msgstr "Приоритет"
 
+#, fuzzy, python-format
+#| msgid "%(count)s hour ago"
+#| msgid_plural "%(count)s hours ago"
+msgid "%(count)s hour"
+msgid_plural "%(count)s hours"
+msgstr[0] "пре %(count)s сат"
+msgstr[1] "пре %(count)s сата"
+msgstr[2] "пре %(count)s сати"
+
+#, fuzzy, python-format
+#| msgid "%(count)s minute ago"
+#| msgid_plural "%(count)s minutes ago"
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "пре %(count)s минут"
+msgstr[1] "пре %(count)s минуте"
+msgstr[2] "пре %(count)s минута"
+
+#, fuzzy, python-format
+#| msgid "%(count)s second ago"
+#| msgid_plural "%(count)s seconds ago"
+msgid "%(count)s second"
+msgid_plural "%(count)s seconds"
+msgstr[0] "пре %(count)s секунде"
+msgstr[1] "пре %(count)s секунде"
+msgstr[2] "пре %(count)s секунди"
+
 msgid "Translated without any problems"
 msgstr "Преведено без икаквих проблема"
 
@@ -23420,9 +24680,6 @@ msgstr "Ова компонента је везана за %(target)s склад
 #| msgid "Fix this component to clear its alerts."
 msgid "Fix this component to clear its diagnostics."
 msgstr "Поправите ову компоненту да бисте очистили њена упозорења."
-
-msgid "This translation is locked."
-msgstr "Овај превод је закључан."
 
 msgid "Updating translation component…"
 msgstr "Ажурирам компоненту превода…"
@@ -23610,6 +24867,11 @@ msgid "Join the translation."
 msgstr "Пресликај у превод"
 
 #, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "Немате дозволе да прихватате предлоге!"
+
+#, fuzzy
 #| msgid ""
 #| "You can edit this later, as with any other string in the source language."
 msgid "Source upload is only supported on the source language."
@@ -23629,6 +24891,11 @@ msgstr ""
 #| msgid "Editing template is not supported with this file format."
 msgid "Update source strings upload is not supported with this format."
 msgstr "Уређивање шаблона није подржано са овим форматом фајла."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Фајл маска не садржи * као држач места за језик!"
@@ -23973,20 +25240,15 @@ msgstr "Коментар је обрисан."
 msgid "Comment has been resolved."
 msgstr "Коментар је решен."
 
+msgid "New string has been added."
+msgstr "Нова ниска је додата."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "Нисмо могли закључати складиште, друга операција је у току."
-
-msgid "New string has been added."
-msgstr "Нова ниска је додата."
-
-#, fuzzy
-#| msgid "This translation is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Овај превод је тренутно закључан."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -24019,13 +25281,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "Нисмо могли закључати складиште, друга операција је у току."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Нисмо могли закључати складиште, друга операција је у току."
 
 #, fuzzy
@@ -24227,6 +25482,14 @@ msgstr "Језик у пројекту је уклоњен."
 msgid "A language in the category was removed."
 msgstr "Језик у категорији је уклоњен."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Уреди поставке компоненте"
+
 #, fuzzy, python-format
 #| msgid "Could not change %s due to outstanding issue in its settings: %s"
 msgid ""
@@ -24378,6 +25641,18 @@ msgstr "Немате дозволе да прихватате предлоге!"
 #| msgid "You do not have permission to change project access control."
 msgid "You do not have permission to add projects to the target workspace."
 msgstr "Немате дозволе да промените права приступа пројекту."
+
+#, python-format
+msgid ""
+"ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
+"address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
 
 msgid "Borg completed with warnings without any output."
 msgstr ""
@@ -25261,9 +26536,6 @@ msgid ""
 "range 0..{max}."
 msgstr ""
 
-msgid "The filename can not contain reference to a parent directory."
-msgstr "Име фајла не може садржати референцу на родитељски директоријум."
-
 msgid "The filename can not be an absolute path."
 msgstr "Име фајла не може бити апсолутна путања."
 
@@ -25398,6 +26670,11 @@ msgstr "Позиција и приоритет"
 msgid "Customer care is currently unavailable."
 msgstr "Сервис тренутно није доступан."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -25439,6 +26716,11 @@ msgstr "Локално складиште је ажурирано."
 #| msgid "The entered token is not valid."
 msgid "The local repository checkout is invalid."
 msgstr "Унети токен није исправан."
+
+msgid ""
+"The local repository directory already exists, but its Git history could not "
+"be read. Retry the operation or recover the checkout if the problem persists."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Details"
@@ -25513,6 +26795,11 @@ msgstr ""
 #, python-format
 msgid "No Weblate GitHub app installation available for %(hostname)s"
 msgstr ""
+
+#, fuzzy
+#| msgid "This will push changes to the upstream Git repository."
+msgid "The Git push destination does not match the GitHub App repository."
+msgstr "Ово ће послати промене у узводно Git складиште."
 
 #, fuzzy, python-format
 #| msgid "Could not parse file %(file)s: %(error)s"
@@ -25602,6 +26889,20 @@ msgstr ""
 
 #, python-format
 msgid "Repository has an interrupted Git %(operation)s operation."
+msgstr ""
+
+msgid ""
+"The Git checkout changed during the update. Check the active branch and "
+"retry."
+msgstr ""
+
+#, python-format
+msgid ""
+"The Git checkout has tracked changes. Commit or restore these paths before "
+"updating: %(paths)s"
+msgstr ""
+
+msgid "Resolve the interrupted Git update before creating a project backup."
 msgstr ""
 
 #, fuzzy, python-format
@@ -25739,6 +27040,40 @@ msgstr "Компоненте за уклањање"
 msgid "Select at least one component to migrate."
 msgstr "Изаберите постојећу конфигурацију компоненте за копирање."
 
+#, fuzzy
+#| msgid "Project to remove"
+msgid "Projects to move"
+msgstr "Пројекат за укљањање"
+
+#, fuzzy
+#| msgid "Weblate keys"
+msgid "Create workspaces"
+msgstr "Веблејт кључеви"
+
+#, fuzzy
+#| msgid "Add new projects"
+msgid "One workspace per project"
+msgstr "Додаје нове пројекте"
+
+#, fuzzy
+#| msgid "Manage users"
+msgid "One shared workspace"
+msgstr "Управљање корисницима"
+
+#, fuzzy
+#| msgid "Display name"
+msgid "Shared workspace name"
+msgstr "Приказано име"
+
+msgid "Required when creating a shared workspace."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Google Cloud Translation configuration"
+#| msgid "Enter a JSON key for the service account."
+msgid "Enter a name for the shared workspace."
+msgstr "Унесите JSON кључ за налог услуге."
+
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
 "Server."
@@ -25777,9 +27112,6 @@ msgstr "Ово ће принудно послати промене у узвод
 
 msgid "This will push changes to the upstream Git repository."
 msgstr "Ово ће послати промене у узводно Git складиште."
-
-msgid "Invalid file path during repository recovery."
-msgstr ""
 
 #, fuzzy
 #| msgid "Repository rebase failed"
@@ -26116,6 +27448,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Није доступно"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not get host key: %s"
 msgid "Could not read stored host keys."
@@ -26140,6 +27475,11 @@ msgid ""
 msgstr ""
 "Додат кључ хоста за %(host)s са отиском %(fingerprint)s (%(keytype)s), "
 "молимо проверите да ли је исправан."
+
+#, fuzzy
+#| msgid "Could not merge the repository."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Неуспело спајање складишта."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -26212,8 +27552,10 @@ msgstr ""
 msgid "Weblate GitHub app is not configured for the selected host."
 msgstr ""
 
-msgid "Connected GitHub account updated."
-msgstr ""
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "GitHub did not return a valid installation ID."
+msgstr "Не могу да довршим регистрацију."
 
 msgid ""
 "The Weblate GitHub app installation link is no longer valid. Start the "
@@ -26221,24 +27563,30 @@ msgid ""
 msgstr ""
 
 #, fuzzy
-#| msgid "You do not have privilege to accept suggestions!"
-msgid "You do not have permission to connect GitHub to this workspace."
-msgstr "Немате дозволе да прихватате предлоге!"
-
-#, fuzzy
-#| msgid "Could not complete registration."
-msgid "GitHub did not return a valid installation ID."
-msgstr "Не могу да довршим регистрацију."
-
-msgid ""
-"Too many GitHub account connection attempts. The GitHub installation was not "
-"connected and might still be pending. Try connecting the account again later."
+#| msgid ""
+#| "Weblate could not parse the translation files while updating the "
+#| "translations."
+msgid "Weblate could not verify the installation with GitHub. Try again later."
 msgstr ""
+"Веблејт није могао парсирати преводне фајлове приликом ажурирања превода."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
 "Start the installation again with a GitHub user who owns the account or can "
 "administer the organization."
+msgstr ""
+
+msgid "Connected GitHub account updated."
+msgstr ""
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to connect GitHub to this workspace."
+msgstr "Немате дозволе да прихватате предлоге!"
+
+msgid ""
+"Too many GitHub account connection attempts. The GitHub installation was not "
+"connected and might still be pending. Try connecting the account again later."
 msgstr ""
 
 msgid ""
@@ -26257,6 +27605,24 @@ msgstr ""
 msgid "Connected GitHub account added."
 msgstr "Обриши овај налог"
 
+msgid "The project selection changed. Select the projects again."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not parse file %(file)s: %(error)s"
+msgid "Could not move projects to %(workspace)s: %(error)s"
+msgstr "Нисмо могли парсирати фајл %(file)s: %(error)s"
+
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "Could not lock a component for migration."
+msgstr "Не могу да довршим регистрацију."
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Could not migrate %(component)s: %(error)s"
+msgstr "Нисмо могли да пошаљемо %(component)s: %(error_text)s"
+
 #, python-format
 msgid "Migrated one component to the Weblate GitHub App."
 msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
@@ -26264,20 +27630,24 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#, python-format
-msgid ""
-"One component was not migrated because its repository is no longer available."
-msgid_plural ""
-"%(count)d components were not migrated because their repositories are no "
-"longer available."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-
 #, fuzzy, python-format
-#| msgid "Could not push %(component)s: %(error_text)s"
-msgid "Could not migrate %(component)s: %(error)s"
-msgstr "Нисмо могли да пошаљемо %(component)s: %(error_text)s"
+#| msgid "All components are now locked for translation updates!"
+msgid "One component was no longer eligible for migration."
+msgid_plural "%(count)d components were no longer eligible for migration."
+msgstr[0] "Све компоненте су сада закључане за ажурирања превода!"
+msgstr[1] "Све компоненте су сада закључане за ажурирања превода!"
+msgstr[2] "Све компоненте су сада закључане за ажурирања превода!"
+
+msgid "The migration preview has expired. Open it again to continue."
+msgstr ""
+
+msgid "Some components in this preview are no longer eligible for migration."
+msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid "Submit the registration again after verification."
+msgstr "Молимо вас да завршите регистрацију да бисте прихватили позивницу."
 
 #, fuzzy
 #| msgid "Enter a valid e-mail address."
@@ -26289,6 +27659,11 @@ msgid ""
 "A Weblate GitHub App is already registered for %(hostname)s. Remove it "
 "before registering another one."
 msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid "Start the registration again after verification."
+msgstr "Молимо вас да завршите регистрацију да бисте прихватили позивницу."
 
 #, fuzzy
 #| msgid "Could not complete registration."
@@ -26316,6 +27691,14 @@ msgid "Weblate GitHub App registered. You can now connect a GitHub account."
 msgstr ""
 
 msgid "Weblate GitHub App credentials updated."
+msgstr ""
+
+msgid "The built-in Users team can act on public projects."
+msgstr ""
+
+msgid ""
+"The token is removed after the expiry, the same as deleting it from the "
+"management interface."
 msgstr ""
 
 msgid "Activation token"
@@ -26428,6 +27811,12 @@ msgstr "Лозинка"
 
 msgid ""
 "Specify both column numbers, or leave both blank for automatic detection."
+msgstr ""
+
+msgid "At least one team is required for a site-wide token."
+msgstr ""
+
+msgid "Submit the form again after verification."
 msgstr ""
 
 #, fuzzy
@@ -26605,18 +27994,13 @@ msgstr "Придружио се %(date)s"
 msgid "%(filename)s — %(report)s"
 msgstr "%(filename)s, ниска %(position)s"
 
-msgid ""
-"Your identity verification has expired. Confirm your identity, then select "
-"and upload the CSV report again."
+msgid "Choose a CSV report of at most 10 MiB."
 msgstr ""
 
 #, fuzzy
 #| msgid "Too many messages sent, please try again later."
 msgid "Could not store the encrypted upload. Try again."
 msgstr "Превише порука је послато. Покушајте касније."
-
-msgid "Choose a CSV report of at most 10 MiB."
-msgstr ""
 
 #, fuzzy
 #| msgid "Too many messages sent, please try again later."
@@ -26853,9 +28237,26 @@ msgid "Could not dismiss the configuration error!"
 msgstr "Не могу се занемарити грешке поставе!"
 
 #, fuzzy
+#| msgid "The string you wanted to translate is no longer available."
+msgid ""
+"The API token was revoked, but the account could not be removed. Please try "
+"again."
+msgstr "Ниска коју сте желели да преведете више није доступна."
+
+#, fuzzy
+#| msgid "Source has been removed."
+msgid "Site-wide API token has been removed."
+msgstr "Извор је уклоњен."
+
+#, fuzzy
 #| msgid "Component created"
 msgid "Workspace created."
 msgstr "Компонента креирана"
+
+#, fuzzy
+#| msgid "Display name"
+msgid "Workspace name"
+msgstr "Приказано име"
 
 #, fuzzy
 #| msgid "Weblate keys"
@@ -26873,14 +28274,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Слаг не одговара оном означеном за брисање!"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Name workspace automatically"
+msgstr "Приказано име"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Ограничена компонента"
-
-#, fuzzy
-#| msgid "Display name"
-msgid "Workspace name"
-msgstr "Приказано име"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
@@ -26942,6 +28351,91 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "Извор је уклоњен."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Покушајте Веблејт бесплатно"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "VCS складиште има много промена у поређењу са узводним. Молимо спојите "
+#~ "промене ручно или подесите push да аутоматизујете ово."
+
+#~ msgid "Source needs review"
+#~ msgstr "Извор захтева оверу"
+
+#~ msgid "Delete entry"
+#~ msgstr "Избриши унос"
+
+#~ msgid "Mark as forbidden translation"
+#~ msgstr "Означи као забрањен превод"
+
+#~ msgid "Unmark as forbidden translation"
+#~ msgstr "Уклони забрану са превода"
+
+#~ msgid "Your Weblate is listed on weblate.org"
+#~ msgstr "Ваш Веблејт је наведен на weblate.org"
+
+#, python-format
+#~ msgid "Only some of the %(count)s occurrence is shown."
+#~ msgid_plural "Only some of the %(count)s occurrences are shown."
+#~ msgstr[0] "Приказан је само део од %(count)s појаве."
+#~ msgstr[1] "Приказан је само део од %(count)s појаве."
+#~ msgstr[2] "Приказан је само део од %(count)s појава."
+
+#~ msgid ""
+#~ "Open an existing checkout of the upstream repository or perform a fresh "
+#~ "one."
+#~ msgstr "Отвори постојећи checkout узводног складишта или изврши нови."
+
+#~ msgid ""
+#~ "Commit all pending changes in Weblate and lock the translation component."
+#~ msgstr ""
+#~ "Потврдите све чекајуће промене у Веблејту и закључајте компоненту превода."
+
+#~ msgid "Add Weblate exported repository as a remote."
+#~ msgstr "Додајте Веблејт извозно складиште као даљинско."
+
+#~ msgid "Merge Weblate changes and resolve any conflicts."
+#~ msgstr "Спојите Веблејт промене и решите све конфликте."
+
+#~ msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
+#~ msgstr "Ребејзујте Веблејт промене на врху узводног и решите све конфликте."
+
+#~ msgid "Push changes into upstream repository."
+#~ msgstr "Отпреми измене у узводно складиште."
+
+#~ msgid ""
+#~ "Weblate should now be able to see updated repository and you can unlock "
+#~ "it."
+#~ msgstr ""
+#~ "Веблејт би сада требало да види ажурирано складиште па га можете "
+#~ "откључати."
+
+#~ msgid "Check the FAQ for info on how to resolve this."
+#~ msgstr "Проверите FAQ за информације о томе како да решите ово."
+
+#~ msgid ""
+#~ "Unfinished strings, converted files enriched with comments; suitable for "
+#~ "offline translation"
+#~ msgstr ""
+#~ "Незавршене ниске, конвертовани фајлови обогаћени коментарима; погодни за "
+#~ "офлајн превод"
+
+#, fuzzy
+#~| msgid "Remove account"
+#~ msgid "Connect accounts"
+#~ msgstr "Уклони налог"
+
+#, fuzzy
+#~| msgid "Hosting translations"
+#~ msgid "Code-hosting integrations"
+#~ msgstr "Хостинг превода"
+
+#, python-format
+#~ msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
+#~ msgstr "%(action)s у %(time)s на %(translation)s од %(user)s"
 
 #, python-format
 #~ msgid "Browse glossary %(name)s"
@@ -27047,11 +28541,6 @@ msgstr "Извор је уклоњен."
 
 #~ msgid "Manage machinery"
 #~ msgstr "Управљање машинеријом"
-
-#, fuzzy
-#~| msgid "Create component"
-#~ msgid "Preview component ID"
-#~ msgstr "Направи компоненту"
 
 #, fuzzy
 #~| msgid "Recent changes"
@@ -27271,11 +28760,6 @@ msgstr "Извор је уклоњен."
 #~ msgid "Skipped components:"
 #~ msgstr "Остале компоненте"
 
-#, fuzzy
-#~| msgid "Permission Denied"
-#~ msgid "Permission required on:"
-#~ msgstr "Приступ одбијен"
-
 #~ msgid ""
 #~ "While Weblate remains free for all users, its development requires "
 #~ "continuous investment."
@@ -27434,9 +28918,6 @@ msgstr "Извор је уклоњен."
 #~ msgid "Configure component"
 #~ msgstr "Направи компоненту"
 
-#~ msgid "Report issue"
-#~ msgstr "Пријавите проблем"
-
 #, python-format
 #~ msgid ""
 #~ "This action cannot be undone. This will permanently delete the %(object)s "
@@ -27581,13 +29062,6 @@ msgstr "Извор је уклоњен."
 #~ msgstr "Веблејт поставка"
 
 #, fuzzy
-#~| msgctxt "Label on engage page"
-#~| msgid "GitHub star"
-#~| msgid_plural "GitHub stars"
-#~ msgid "GitHub App"
-#~ msgstr "GitHub звезда"
-
-#, fuzzy
 #~| msgid "Invitations"
 #~ msgid "VCS Installations"
 #~ msgstr "Позивнице"
@@ -27688,9 +29162,6 @@ msgstr "Извор је уклоњен."
 
 #~ msgid "Return to the component"
 #~ msgstr "Врати се на компоненту"
-
-#~ msgid "View all alerts"
-#~ msgstr "Приказ свих упозорења"
 
 #~ msgid "Review guidelines from the community localization checklist."
 #~ msgstr "Прегледајте смернице из контролне листе локализације заједнице."
@@ -27855,32 +29326,11 @@ msgstr "Извор је уклоњен."
 #~ msgid "a second ago"
 #~ msgstr "пре секунд"
 
-#, python-format
-#~ msgid "%(count)s second ago"
-#~ msgid_plural "%(count)s seconds ago"
-#~ msgstr[0] "пре %(count)s секунде"
-#~ msgstr[1] "пре %(count)s секунде"
-#~ msgstr[2] "пре %(count)s секунди"
-
 #~ msgid "a minute ago"
 #~ msgstr "пре минут"
 
-#, python-format
-#~ msgid "%(count)s minute ago"
-#~ msgid_plural "%(count)s minutes ago"
-#~ msgstr[0] "пре %(count)s минут"
-#~ msgstr[1] "пре %(count)s минуте"
-#~ msgstr[2] "пре %(count)s минута"
-
 #~ msgid "an hour ago"
 #~ msgstr "пре сат времена"
-
-#, python-format
-#~ msgid "%(count)s hour ago"
-#~ msgid_plural "%(count)s hours ago"
-#~ msgstr[0] "пре %(count)s сат"
-#~ msgstr[1] "пре %(count)s сата"
-#~ msgstr[2] "пре %(count)s сати"
 
 #~ msgid "a year from now"
 #~ msgstr "за годину"
@@ -28380,11 +29830,6 @@ msgstr "Извор је уклоњен."
 #~ msgid "I confirm logout"
 #~ msgstr "Потврђујем одјављивање"
 
-#, fuzzy
-#~| msgid "Forbidden glossary term"
-#~ msgid "Add new glossary term"
-#~ msgstr "Забрањен термин појмовника"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Забрањени превод: %s"
@@ -28397,13 +29842,6 @@ msgstr "Извор је уклоњен."
 #, python-format
 #~ msgid "Glossary translation: %s"
 #~ msgstr "Превод у појмовнику: %s"
-
-#, python-format
-#~ msgid "%(count)s word"
-#~ msgid_plural "%(count)s words"
-#~ msgstr[0] "%(count)s реч"
-#~ msgstr[1] "%(count)s речи"
-#~ msgstr[2] "%(count)s речи"
 
 #~ msgid "Rename"
 #~ msgstr "Преименуј"
@@ -28454,9 +29892,6 @@ msgstr "Извор је уклоњен."
 #~ msgctxt "Name of event in the history"
 #~ msgid "New string to translate"
 #~ msgstr "Ниске за превођење"
-
-#~ msgid "New contributor"
-#~ msgstr "Нови доприносилац"
 
 #~ msgid "New announcement"
 #~ msgstr "Нова објава"
@@ -28517,9 +29952,6 @@ msgstr "Извор је уклоњен."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "Уреди ниску"
-
-#~ msgid "Approved string"
-#~ msgstr "Одобрена ниска"
 
 #~ msgid "New language"
 #~ msgstr "Нови језик"
@@ -28652,9 +30084,6 @@ msgstr "Извор је уклоњен."
 
 #~ msgid "Ask for libre project hosting"
 #~ msgstr "Питајте за хостинг слободног пројекта"
-
-#~ msgid "No string matched your search!"
-#~ msgstr "Нема поклапања са претрагом!"
 
 #~ msgid "Age of string"
 #~ msgstr "Старост ниске"
@@ -28964,11 +30393,6 @@ msgstr "Извор је уклоњен."
 #~ msgid "Translatable words"
 #~ msgstr "преведено"
 
-#, fuzzy
-#~| msgid "Number of strings"
-#~ msgid "Number of characters"
-#~ msgstr "Број низова"
-
 #~ msgid "Number of source strings"
 #~ msgstr "Број изворних низова"
 
@@ -29189,11 +30613,6 @@ msgstr "Извор је уклоњен."
 #~| msgid "Whiteboard message"
 #~ msgid "New whiteboard message"
 #~ msgstr "Порука са беле табле"
-
-#, fuzzy
-#~| msgid "Components"
-#~ msgid "Add a component message"
-#~ msgstr "Компоненте"
 
 #, fuzzy
 #~| msgid "Whiteboard message"
@@ -29444,9 +30863,6 @@ msgstr "Извор је уклоњен."
 
 #~ msgid "Dictionaries"
 #~ msgstr "Речници"
-
-#~ msgid "Review source strings in %s"
-#~ msgstr "Провери изворне поруке у %s"
 
 #, fuzzy
 #~| msgid "Message needs review"
@@ -29889,9 +31305,6 @@ msgstr "Извор је уклоњен."
 
 #~ msgid "Strings to check"
 #~ msgstr "Низови за проверу"
-
-#~ msgid "Other translations"
-#~ msgstr "Остали преводи"
 
 #, fuzzy
 #~| msgid "Rebase local changes onto the remote repository"

@@ -39,6 +39,12 @@ class LockScope(IntegerChoices):
     TASK_METADATA = 14, "task-metadata"
     SECURITY_CONFIRM = 15, "security-confirm"
     NOTIFY_RESERVATION = 16, "notify-reservation"
+    CONTRIBUTOR_METRICS = 17, "contributor-metrics"
+    SENSITIVE_SUBMISSION = 18, "sensitive-submission"
+    CDN_FILES = 19, "cdn-files"
+    CATEGORY_TREE = 20, "category-tree"
+
+    REPOSITORY_LINK = 21, "repository-link"
 
 
 class LockInfo(Protocol):

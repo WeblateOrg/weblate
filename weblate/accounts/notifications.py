@@ -48,7 +48,6 @@ from weblate.trans.models import (
     Translation,
 )
 from weblate.utils.errors import report_error
-from weblate.utils.markdown import get_mention_users
 from weblate.utils.ratelimit import rate_limit_notify
 from weblate.utils.site import get_site_domain, get_site_url
 from weblate.utils.stats import iter_prefetch_stats, prefetch_stats
@@ -148,6 +147,7 @@ class Notification:
         outgoing: list[OutgoingEmail],
         *,
         user_ids: list[int] | None = None,
+        instances: dict[str, Notification] | None = None,
     ) -> None:
         self.outgoing: list[OutgoingEmail] = outgoing
         self.user_ids = user_ids
@@ -155,6 +155,8 @@ class Notification:
             tuple[int | None, bool], list[Subscription]
         ] = OrderedDict()
         self.child_notify: list[Notification] | None = None
+        self.instances = instances
+        self.onetime_deleted = False
 
     def get_language_filter(
         self, change: Change | None, translation: Translation | None
@@ -487,23 +489,30 @@ class Notification:
         change: Change,
         extracontext: dict | None = None,
         subscription: Subscription | None = None,
-    ) -> None:
+    ) -> bool:
         with override("en" if language is None else language):
             context = self.get_context(change, subscription, extracontext)
             subject = self.render_template("_subject.txt", context)
             context["subject"] = subject
+            try:
+                body = self.render_template(".html", context)
+            except Exception:
+                report_error("Could not render notification", level="critical")
+                LOGGER.exception(
+                    "sending notification %s on %s to %s failed",
+                    self.get_name(),
+                    context["component"],
+                    email,
+                )
+                return False
             LOGGER.info(
                 "sending notification %s on %s to %s",
                 self.get_name(),
                 context["component"],
                 email,
             )
-            self.send(
-                email,
-                subject,
-                self.render_template(".html", context),
-                self.get_headers(context),
-            )
+            self.send(email, subject, body, self.get_headers(context))
+            return True
 
     def _convert_change_skip(self, change: Change) -> Change:
         return change
@@ -512,9 +521,18 @@ class Notification:
         if not self.skip_when_notify:
             return False
         if self.child_notify is None:
-            self.child_notify = [
-                notify_class([]) for notify_class in self.skip_when_notify
-            ]
+            self.child_notify = []
+            for notify_class in self.skip_when_notify:
+                name = notify_class.get_name()
+                if self.instances is not None:
+                    child = self.instances.get(name)
+                    if child is None:
+                        child = self.instances[name] = notify_class(
+                            self.outgoing, instances=self.instances
+                        )
+                else:
+                    child = notify_class([])
+                self.child_notify.append(child)
         converted_change = self._convert_change_skip(change)
         return any(
             list(
@@ -530,7 +548,7 @@ class Notification:
     def notify_immediate(self, change: Change) -> None:
         for user in self.get_users(NotificationFrequency.FREQ_INSTANT, change):
             if change.project is None or user.can_access_project(change.project):
-                self.send_immediate(
+                delivered = self.send_immediate(
                     user.profile.language,
                     user.email,
                     change,
@@ -538,8 +556,13 @@ class Notification:
                 )
                 # Delete onetime subscription
                 current_subscription = cast("Subscription", user.current_subscription)
-                if current_subscription.onetime:
+                if delivered and current_subscription.onetime:
                     current_subscription.delete()
+                    # Keep same-change skip decisions until all handlers finish.
+                    if self.instances is None:
+                        self.subscription_cache.clear()
+                    else:
+                        self.onetime_deleted = True
 
     def send_digest(
         self,
@@ -808,7 +831,7 @@ class ParseErrorNotification(Notification):
             context["details"]["filelink"] = change.component.get_repoweb_link(
                 change.details.get("filename"),
                 "1",
-                user=context["user"],
+                user=context["subscription_user"],
                 is_translation=True,
             )
         return context
@@ -1258,11 +1281,7 @@ class MentionCommentNotificaton(Notification):
             project,
             component,
             translation,
-            list(
-                get_mention_users(cast("Comment", change.comment).comment).values_list(
-                    "id", flat=True
-                )
-            ),
+            list(cast("Comment", change.comment).mentions.values()),
         )
 
 
@@ -1473,6 +1492,16 @@ class NewAlertNotificaton(Notification):
     required_attr = "alert"
     wide_alert_deduplication_window = timedelta(minutes=5)
 
+    def missing_required_attrs(self, change: Change | None) -> bool:
+        # Every alert belongs to a component, but the digest loads the alert
+        # with the change. A concurrent deletion can remove the component
+        # before the separate prefetch query loads it.
+        return (
+            super().missing_required_attrs(change)
+            or change is None
+            or change.component is None
+        )
+
     def has_canonical_event(self, change: Change, component: Component) -> bool:
         return Change.objects.filter(
             action=change.action,
@@ -1564,6 +1593,24 @@ class MergeFailureNotification(Notification):
     verbose_plural = pgettext_lazy("Notification name", "Repository operations failed")
     template_name = "repository_error"
     skip_when_notify: ClassVar[set[type[Notification]]] = {NewAlertNotificaton}
+
+    def get_context(
+        self,
+        change: Change | None = None,
+        subscription: Subscription | None = None,
+        extracontext: dict | None = None,
+        *,
+        changes: QuerySet[Change] | list[Change] | list[dict[str, Any]] | None = None,
+        summaries: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        context = super().get_context(
+            change, subscription, extracontext, changes=changes, summaries=summaries
+        )
+        context["show_merge_instructions"] = change is not None and change.action in {
+            ActionEvents.FAILED_MERGE,
+            ActionEvents.FAILED_REBASE,
+        }
+        return context
 
     def _convert_change_skip(self, change: Change) -> Change:
         fake = copy(change)

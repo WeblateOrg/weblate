@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
 from copy import copy
 from pathlib import Path
@@ -63,6 +64,9 @@ ANDROID_CODES = {
     "he": "iw",
     "id": "in",
     "yi": "ji",
+    # Valencian has no ISO 639-1 code of its own, so it is addressed through
+    # the BCP 47 "valencia" variant subtag of Catalan.
+    "ca@valencia": "b+ca+valencia",
 }
 LEGACY_CODES = {
     "zh_Hans": "zh_CN",
@@ -479,7 +483,7 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         return cls.format_id
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_unit_class_variant(
         cls, file_format_params: FileFormatParams | None = None
     ) -> str | None:
@@ -653,6 +657,9 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         if self.has_template:
             return self._find_unit_monolingual(context, source)
         return self._find_unit_bilingual(context, source)
+
+    def validate_pending_target(self, source: str, target: str) -> None:
+        """Validate a pending target before touching the store."""
 
     def ensure_index(self):
         return self._unit_index
@@ -944,12 +951,12 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         )
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_new_file_content(cls, encoding: str | None = None) -> bytes:
         return b""
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_new_translation(cls, encoding: str | None = None) -> str | bytes | None:
         return cls.empty_file_template
 
@@ -1136,7 +1143,7 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
         return result
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def validate_context(context: str) -> None:
         return
 
@@ -1149,13 +1156,25 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
     ) -> None:
         self.validate_context(context)
 
+    def get_new_context_validator(
+        self, pending_contexts: Iterable[str] | None = None
+    ) -> Callable[[str], None]:
+        """
+        Return validator for keys of strings added in a batch.
+
+        It gives the same result as calling validate_new_context for each key
+        with the previously validated keys included in the pending ones, but
+        the existing keys are loaded only once.
+        """
+        return self.validate_new_context
+
 
 class EmptyFormat(TranslationFormat):
     """For testing purposes."""
 
     @classmethod
     # pylint: disable-next=arguments-differ
-    def load(cls, storefile, template_store):  # ruff: ignore[unused-class-method-argument]
+    def load(cls, storefile, template_store):  # ruff: ignore[unused-class-method-parameter]
         return type("", (object,), {"units": []})()
 
     def save(self) -> None:
@@ -1188,6 +1207,7 @@ class BilingualUpdateMixin:
             pass
         try:
             cls.do_bilingual_update(filename, temp.name, template, **kwargs)
+            shutil.copymode(filename, temp.name)
             os.replace(temp.name, filename)
         finally:
             if os.path.exists(temp.name):
@@ -1325,8 +1345,9 @@ class BaseExporter:
     def store_unit_metadata(self, output, unit: Unit) -> None:
         # Location needs to be set prior to ID to avoid overwrite
         # on some formats (for example xliff)
-        for location in self.string_filter(unit.location).split(","):
-            location = location.strip()
+        # Filter locations individually, that is how the storage receives them
+        for location in unit.location.split(","):
+            location = self.string_filter(location.strip())
             if location:
                 output.addlocation(location)
 
@@ -1364,7 +1385,7 @@ class BaseExporter:
 
         # Store flags
         if unit.all_flags:
-            self.store_flags(output, unit.all_flags)
+            self.store_flags(output, self.get_export_flags(unit, unit.all_flags))
 
         # Store fuzzy flag
         self.store_unit_state(output, unit)
@@ -1406,6 +1427,19 @@ class BaseExporter:
         from weblate.formats.ttkit import TTKitFormat
 
         return TTKitFormat.serialize(self.storage, self.file_format_params)
+
+    @staticmethod
+    def get_export_flags(
+        unit: Unit, flags: Flags, explicit: str | None = None
+    ) -> Flags:
+        """Keep exported flags readable as one list on import."""
+        if flags.fits_single_list():
+            return flags
+        # Inherited settings apply again on import into the same component.
+        file_flags = Flags(unit.flags if explicit is None else explicit)
+        local = Flags(file_flags, unit.source_unit.extra_flags, unit.extra_flags)
+        # Manual overrides also remain stored separately in Weblate.
+        return local if local.fits_single_list() else file_flags
 
     def store_flags(self, output, flags) -> None:
         return

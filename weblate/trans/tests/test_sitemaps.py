@@ -4,10 +4,14 @@
 
 """Tests for sitemaps."""
 
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
 from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
 
+from weblate.sitemaps import SITEMAPS
 from weblate.trans.models import ComponentLink, Project
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.utils.stats import ProjectLanguage
@@ -46,6 +50,28 @@ class SitemapTest(FixtureTestCase):
             self.assertContains(response, "<urlset")
             # Try if it's a valid XML
             parse_xml(response.content)
+
+    def test_pages_sitemap(self) -> None:
+        response = self.client.get(reverse("sitemap", kwargs={"section": "pages"}))
+        self.assertContains(response, "<loc>", count=1)
+        location = parse_xml(response.content).findtext(
+            ".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc", default=""
+        )
+        self.assertEqual(urlsplit(location).path, "/")
+
+    def test_paginated_sitemap(self) -> None:
+        Project.objects.create(
+            name="Second sitemap project",
+            slug="second-sitemap-project",
+            access_control=Project.ACCESS_PUBLIC,
+        )
+        cache.clear()
+        with patch.object(SITEMAPS["project"], "limit", 1):
+            url = reverse("sitemap", kwargs={"section": "project"})
+            self.assertContains(self.client.get(reverse("sitemap-index")), f"{url}?p=2")
+            response = self.client.get(f"{url}?p=2")
+            self.assertContains(response, "<loc>", count=1)
+            self.assertContains(response, "/projects/second-sitemap-project/")
 
     @override_settings(REQUIRE_LOGIN=True, PUBLIC_ENGAGE=True)
     def test_public_engage_sitemap_index(self) -> None:

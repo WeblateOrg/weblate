@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, Any, ClassVar, TypedDict, cast
 from urllib.parse import urlparse
 
@@ -14,7 +14,7 @@ from crispy_forms.layout import Field, Layout
 from django import forms
 from django.http import QueryDict
 from django.utils.functional import cached_property
-from django.utils.translation import gettext, gettext_lazy, pgettext_lazy
+from django.utils.translation import gettext, gettext_lazy, ngettext, pgettext_lazy
 from lxml.cssselect import CSSSelector
 
 from weblate.addons.base import (
@@ -31,6 +31,7 @@ from weblate.addons.defaults import (
     DEFAULT_FEDORA_MESSAGING_RETRY_DELAY,
 )
 from weblate.addons.gettext_rules import resolve_data_dirs, validate_data_dirs
+from weblate.addons.utils import is_remote_cdn_source
 from weblate.formats.models import FILE_FORMATS
 from weblate.trans.actions import ActionEvents
 from weblate.trans.discovery import (
@@ -38,6 +39,7 @@ from weblate.trans.discovery import (
     DetectedDiscoveryPresets,
     get_component_detected_discovery_presets,
     get_detected_discovery_preset_values_key,
+    validate_discovery_exclusions,
 )
 from weblate.trans.forms import AutoForm, BulkEditForm
 from weblate.trans.models import Translation
@@ -50,7 +52,13 @@ from weblate.utils.forms import (
     SortedSelectMultiple,
     WeblateServiceURLField,
 )
-from weblate.utils.regex import compile_regex, regex_match, regex_sub
+from weblate.utils.regex import (
+    DEFAULT_LANGUAGE_REGEX,
+    compile_generated_regex,
+    compile_regex,
+    regex_match,
+    regex_sub,
+)
 from weblate.utils.render import (
     validate_render,
     validate_render_mock,
@@ -609,6 +617,38 @@ class MesonExtractPotForm(BaseXgettextExtractPotForm):
 
 
 class DjangoExtractPotForm(BaseExtractPotForm):
+    public_configuration_fields = BaseExtractPotForm.public_configuration_fields | {
+        "excluded_source_directories"
+    }
+
+    excluded_source_directories = forms.CharField(
+        label=gettext_lazy("Excluded source directories"),
+        required=False,
+        widget=forms.Textarea(),
+        help_text=gettext_lazy(
+            "Repository-relative directories to skip during extraction, one per line."
+        ),
+    )
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.helper.layout.append(Field("excluded_source_directories"))
+
+    def clean_excluded_source_directories(self) -> str:
+        directories = [
+            line.strip()
+            for line in self.cleaned_data["excluded_source_directories"].splitlines()
+            if line.strip()
+        ]
+        for directory in directories:
+            windows_path = PureWindowsPath(directory)
+            if directory in {".", ".."} or windows_path.drive or "\\" in directory:
+                raise forms.ValidationError(
+                    gettext("Enter a repository-relative directory path.")
+                )
+            validate_filename(directory)
+        return "\n".join(dict.fromkeys(directories))
+
     def clean(self) -> dict[str, Any]:
         super().clean()
         cleaned_data = self.cleaned_data
@@ -901,11 +941,17 @@ class LanguageConsistencyPreviewForm(
         return {}
 
 
+DISCOVERY_COMPONENT_PLACEHOLDER = regex.compile(r"{{\s*component\s*}}")
+
+
 class DiscoveryForm(BaseAddonForm):
     public_configuration_fields = frozenset(
         {
             "base_file_template",
             "copy_addons",
+            "discovery_method",
+            "include",
+            "exclude",
             "file_format",
             "filemask_template",
             "intermediate_template",
@@ -925,6 +971,9 @@ class DiscoveryForm(BaseAddonForm):
     )
     DETECTED_PRESET_ID_PREFIX: ClassVar[str] = "detected-"
     PRESET_VALUE_FIELDS: ClassVar[tuple[str, ...]] = (
+        "discovery_method",
+        "include",
+        "exclude",
         "match",
         "file_format",
         "name_template",
@@ -950,7 +999,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_GETTEXT_LOCALES: {
             "match": r"locale/(?P<language>[^/.]*)/LC_MESSAGES/(?P<component>[^/]*)\.po",
@@ -960,7 +1009,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_COMPLEX_FILENAMES: {
             "match": r"src/locale/(?P<component>[^/]*)\.(?P<language>[^/.]*)\.po",
@@ -970,7 +1019,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_FILENAME_LANGUAGE: {
             "match": r"(?:(?P<path>.*/))?(?P<component>.+?)_(?P<language>[A-Za-z]{2,3}(?:[_-][A-Za-z0-9]+)*)\.(?P<extension>[^/.]+)",
@@ -980,7 +1029,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_REPEATED_LANGUAGE: {
             "match": r"locale/(?P<language>[^/.]*)/(?P<component>[^/]*)/(?P=language)\.po",
@@ -990,7 +1039,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_SPLIT_ANDROID: {
             "match": r"res/values-(?P<language>[^/.]*)/strings-(?P<component>[^/]*)\.xml",
@@ -1000,7 +1049,7 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
         PRESET_MULTIPLE_PATHS: {
             "match": r"(?P<originalHierarchy>.+/)(?P<component>[^/]*)/src/main/resources/ApplicationResources_(?P<language>[^/.]*)\.properties",
@@ -1010,10 +1059,40 @@ class DiscoveryForm(BaseAddonForm):
             "new_base_template": "",
             "intermediate_template": "",
             "filemask_template": "",
-            "language_regex": "^[^.]+$",
+            "language_regex": DEFAULT_LANGUAGE_REGEX,
         },
     }
 
+    discovery_method = forms.ChoiceField(
+        label=gettext_lazy("Discovery method"),
+        choices=(
+            ("regex", gettext_lazy("Regular expression")),
+            ("format", gettext_lazy("File format")),
+        ),
+        initial="regex",
+        required=False,
+        help_text=gettext_lazy(
+            "Discover components using a regular expression or automatically detect files of the selected format."
+        ),
+    )
+    include = forms.CharField(
+        label=gettext_lazy("Included paths"),
+        required=False,
+        validators=[validate_re],
+        help_text=gettext_lazy(
+            "Optional regular expression matching the entire repository-relative base path or file mask in file format mode."
+        ),
+    )
+    exclude = forms.CharField(
+        label=gettext_lazy("Excluded paths"),
+        required=False,
+        strip=False,
+        widget=forms.Textarea(attrs={"rows": 3, "spellcheck": "false"}),
+        validators=[validate_discovery_exclusions],
+        help_text=gettext_lazy(
+            "Enter one regular expression per line. Each matches a complete repository-relative path. Excluding a path keeps existing components."
+        ),
+    )
     match = forms.CharField(
         label=gettext_lazy("Regular expression to match translation files against"),
         required=True,
@@ -1035,7 +1114,7 @@ class DiscoveryForm(BaseAddonForm):
         initial="{{ component }}",
         required=True,
         help_text=gettext_lazy(
-            "Use Django template syntax. This template must include {{ component }}."
+            "In regular expression mode, include {{ component }}. In file format mode, use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or {{ path }}."
         ),
     )
     base_file_template = forms.CharField(
@@ -1081,7 +1160,7 @@ class DiscoveryForm(BaseAddonForm):
     language_regex = forms.CharField(
         label=gettext_lazy("Language filter"),
         max_length=200,
-        initial="^[^.]+$",
+        initial=DEFAULT_LANGUAGE_REGEX,
         validators=[validate_re_nonempty],
         help_text=gettext_lazy(
             "Regular expression to filter "
@@ -1106,6 +1185,27 @@ class DiscoveryForm(BaseAddonForm):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        self.by_format = self.data.get("discovery_method") == "format"
+        if self.is_bound:
+            data = (
+                self.data.copy()
+                if isinstance(self.data, QueryDict)
+                else dict(self.data)
+            )
+            if self.by_format:
+                for name in (
+                    "match",
+                    "base_file_template",
+                    "new_base_template",
+                    "intermediate_template",
+                    "filemask_template",
+                ):
+                    data[name] = ""
+                data["language_regex"] = DEFAULT_LANGUAGE_REGEX
+                self.fields["match"].required = False
+            else:
+                data["include"] = ""
+            self.data = data
         self.helper = FormHelper(self)
         self.helper.layout = Layout(
             *(group.as_fieldset(self) for group in self.get_field_groups())
@@ -1118,6 +1218,7 @@ class DiscoveryForm(BaseAddonForm):
                     context={
                         "guided_presets": self.guided_presets,
                         "guided_preset_sections": self.guided_preset_sections,
+                        "preset_exclusions": self.data.get("preset_exclusions", ""),
                         "discovery_truncated": self.detected_discovery_presets.truncated,
                     },
                 ),
@@ -1138,6 +1239,7 @@ class DiscoveryForm(BaseAddonForm):
                         template="addons/discovery_preview.html",
                         context={
                             "matches_created": created,
+                            "excluded_paths": self.discovery.excluded,
                             "matches_matched": matched,
                             "matches_deleted": deleted,
                             "matches_errors": self.discovery.errors,
@@ -1151,7 +1253,14 @@ class DiscoveryForm(BaseAddonForm):
         return [
             FormFieldGroup(
                 gettext_lazy("File matching"),
-                ("match", "file_format", "language_regex"),
+                (
+                    "discovery_method",
+                    "file_format",
+                    "match",
+                    "include",
+                    "exclude",
+                    "language_regex",
+                ),
             ),
             FormFieldGroup(
                 gettext_lazy("Component naming and file templates"),
@@ -1213,6 +1322,8 @@ class DiscoveryForm(BaseAddonForm):
 
     @staticmethod
     def render_preset_base_file_label(values: DetectedDiscoveryPresetValues) -> str:
+        if values.get("discovery_method") == "format":
+            return gettext("Automatically detect file masks and base files.")
         if base_file_template := values.get("base_file_template", ""):
             return gettext("monolingual base: %(base)s") % {
                 "base": DiscoveryForm.render_preset_template_label(base_file_template)
@@ -1221,7 +1332,7 @@ class DiscoveryForm(BaseAddonForm):
 
     @staticmethod
     def render_preset_template_label(value: str) -> str:
-        return regex_sub(r"{{\s*component\s*}}", "*", value)
+        return regex_sub(DISCOVERY_COMPONENT_PLACEHOLDER, "*", value)
 
     @classmethod
     def render_preset_label_details(cls, values: DetectedDiscoveryPresetValues) -> str:
@@ -1281,9 +1392,37 @@ class DiscoveryForm(BaseAddonForm):
     def render_detected_ui_preset(
         self, preset: DetectedDiscoveryPreset, index: int
     ) -> dict[str, object]:
-        examples = self.render_detected_ui_examples(preset)
-        sample = examples[0]
+        if source_count := preset.get("source_count"):
+            sample = ngettext(
+                "%(count)s detected source file",
+                "%(count)s detected source files",
+                source_count,
+            ) % {"count": source_count}
+            examples = preset["examples"]
+            description = (
+                gettext("Also matches new source files with this layout.")
+                if preset.get("reusable")
+                else gettext("Matches the source files found during detection.")
+            )
+        else:
+            sample = self.render_detected_ui_examples(preset)[0]
+            examples = ()
+            description = ""
         values = preset["values"]
+        if values.get("discovery_method") == "format":
+            count = preset["source_count"]
+            sample = (
+                ngettext("%d detected component", "%d detected components", count)
+                % count
+            )
+            description = gettext(
+                "Automatically discover new components of this file format."
+            )
+        elif exclusions := values.get("exclude"):
+            count = len(exclusions.splitlines())
+            description += (
+                " " + ngettext("%d excluded path", "%d excluded paths", count) % count
+            )
         file_format_label = self.render_preset_file_format_label(values)
         base_file_label = self.render_preset_base_file_label(values)
         details = self.render_preset_label_details(values)
@@ -1294,19 +1433,19 @@ class DiscoveryForm(BaseAddonForm):
             "details": details,
             "file_format_label": file_format_label,
             "base_file_label": base_file_label,
-            "examples": (),
+            "examples": examples,
             "label": gettext("Detected: %(pattern)s [%(details)s]")
             % {
                 "pattern": sample,
                 "details": details,
             },
-            "description": "",
+            "description": description,
             "values": values,
         }
 
     @staticmethod
-    def render_detected_ui_example(example: str, match: str) -> str:
-        detected = regex_match(f"^{match}$", example)
+    def render_detected_ui_example(example: str, match: regex.Pattern) -> str:
+        detected = regex_match(match, example)
         if detected is None or "component" not in detected.re.groupindex:
             return example
 
@@ -1319,7 +1458,8 @@ class DiscoveryForm(BaseAddonForm):
     def render_detected_ui_examples(
         cls, preset: DetectedDiscoveryPreset
     ) -> tuple[str, ...]:
-        match = preset["values"]["match"]
+        # Detected presets contain escaped literals and fixed capture groups.
+        match = compile_generated_regex(f"^{preset['values']['match']}$")
         rendered: list[str] = []
         seen: set[str] = set()
         for example in preset["examples"]:
@@ -1401,13 +1541,16 @@ class DiscoveryForm(BaseAddonForm):
         if component is None:
             msg = "Discovery add-on requires a component"
             raise ValueError(msg)
-        return ComponentDiscovery(
+        discovery = ComponentDiscovery(
             component,
             **ComponentDiscovery.extract_kwargs(self.cleaned_data),
         )
+        if self.by_format:
+            discovery.format_results = self.detected_discovery_presets.format_results
+        return discovery
 
     def clean(self) -> None:
-        if file_format := self.cleaned_data.get("file_format"):
+        if not self.by_format and (file_format := self.cleaned_data.get("file_format")):
             is_monolingual = FILE_FORMATS[file_format].monolingual
             if is_monolingual and not self.cleaned_data.get("base_file_template"):
                 raise forms.ValidationError(
@@ -1459,7 +1602,12 @@ class DiscoveryForm(BaseAddonForm):
                 gettext("Please review and confirm the matched components.")
             )
 
+    def clean_discovery_method(self):
+        return self.cleaned_data["discovery_method"] or "regex"
+
     def clean_match(self):
+        if self.by_format:
+            return ""
         match = self.cleaned_data["match"]
         if self.create_from_template:
             validate_re(match, ("component",))
@@ -1536,6 +1684,17 @@ class DiscoveryForm(BaseAddonForm):
         return gettext("This template must include component markup.")
 
     def clean_name_template(self):
+        if self.by_format:
+            value = self.cleaned_data["name_template"]
+            validate_render(
+                value,
+                component="test",
+                filename="test.xml",
+                stem="test",
+                directory="dir",
+                path="dir/test.xml",
+            )
+            return value
         return self.template_clean("name_template")
 
     def clean_base_file_template(self):
@@ -1712,7 +1871,7 @@ class CDNJSForm(BaseAddonForm[dict[str, object], "CDNJSAddon"]):
             if not filename:
                 continue
             try:
-                if filename.startswith(("http://", "https://")):
+                if is_remote_cdn_source(filename):
                     validate_restricted_asset_url(filename)
                 else:
                     validate_filename(filename)
@@ -1814,6 +1973,26 @@ class PseudolocaleAddonForm(BaseAddonForm):
         ]
 
     def clean(self) -> None:
+        stored = self._addon.instance.configuration
+        for field in ("var_prefix", "var_suffix"):
+            value = self.cleaned_data.get(field)
+            if (
+                value is not None
+                and value != stored.get(field, "")
+                and len(value) > 100
+            ):
+                self.add_error(
+                    field, gettext("Ensure this value has at most 100 characters.")
+                )
+        multiplier = self.cleaned_data.get("var_multiplier")
+        if (
+            multiplier is not None
+            and multiplier != stored.get("var_multiplier", 0.1)
+            and not 0 <= multiplier <= 10
+        ):
+            self.add_error(
+                "var_multiplier", gettext("Ensure this value is between 0 and 10.")
+            )
         if "source" not in self.cleaned_data or "target" not in self.cleaned_data:
             return
         if self.cleaned_data["source"] == self.cleaned_data["target"]:

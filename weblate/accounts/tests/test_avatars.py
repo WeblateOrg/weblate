@@ -4,11 +4,16 @@
 
 """Tests for user handling."""
 
+from __future__ import annotations
+
 from io import BytesIO
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
 
 import httpx2
+import pytest
+from django.conf import settings
+from django.core.cache import caches
 from django.test import override_settings
 from django.urls import reverse
 from PIL import Image
@@ -19,9 +24,33 @@ from weblate.auth.models import User
 from weblate.trans.tests.test_views import FixtureTestCase
 from weblate.utils.tests import http_mock
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
 TEST_URL = (
     "https://www.gravatar.com/avatar/55502f40dc8b7c769880b10874abc9d0?d=identicon&s=32"
 )
+
+
+@pytest.fixture
+def avatar_http_downloads(
+    offline_avatar_downloads: Callable[[str, str, int], bytes],
+) -> Iterator[None]:
+    """Use the real downloader with HTTP mocks and an isolated avatar cache."""
+    with (
+        override_settings(
+            CACHES={
+                **settings.CACHES,
+                "avatar": {
+                    "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                    "LOCATION": "avatar-http-tests",
+                },
+            },
+        ),
+        patch.object(avatar, "download_avatar_image", new=offline_avatar_downloads),
+    ):
+        caches["avatar"].clear()
+        yield
 
 
 class AvatarTest(FixtureTestCase):
@@ -62,13 +91,14 @@ class AvatarTest(FixtureTestCase):
             "https://cdn.example.com/static/api-32.png",
         )
 
+    @pytest.mark.usefixtures("avatar_http_downloads")
     @http_mock.activate
     def test_avatar(self) -> None:
         image = Image.new("RGB", (32, 32))
         storage = BytesIO()
         image.save(storage, "PNG")
         imagedata = storage.getvalue()
-        http_mock.register("GET", TEST_URL, content=imagedata)
+        route = http_mock.register("GET", TEST_URL, content=imagedata)
         # Real user
         response = self.client.get(
             reverse("user_avatar", kwargs={"user": self.user.username, "size": 32})
@@ -81,17 +111,18 @@ class AvatarTest(FixtureTestCase):
         )
         self.assert_png(response)
         self.assertEqual(response.content, imagedata)
+        self.assertEqual(len(route.calls), 1)
 
+    @pytest.mark.usefixtures("avatar_http_downloads")
     @http_mock.activate
     def test_avatar_error(self) -> None:
-        http_mock.register("GET", TEST_URL, status_code=503)
-        # Choose different username to avoid using cache
-        self.user.username = "test2"
-        self.user.save()
+        route = http_mock.register("GET", TEST_URL, status_code=503)
         response = self.client.get(
             reverse("user_avatar", kwargs={"user": self.user.username, "size": 32})
         )
         self.assert_png(response)
+        self.assertEqual(response.content, avatar.get_fallback_avatar(32))
+        self.assertEqual(len(route.calls), 1)
 
     @override_settings(ENABLE_AVATARS=True)
     def test_avatar_check_handles_http_error(self) -> None:

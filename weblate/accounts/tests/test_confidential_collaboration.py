@@ -356,6 +356,14 @@ class ConfidentialCollaborationTest(FixtureTestCase):
         ]
         for viewer in (self.translators[0], self.administrator):
             self.client.force_login(viewer)
+            if viewer == self.administrator:
+                response = self.client.post(
+                    reverse("first-factor-verify"),
+                    {"target": "sensitive", "password": "testpassword"},
+                )
+                self.assertRedirects(
+                    response, reverse("profile"), fetch_redirect_response=False
+                )
             for report in workspace_reports:
                 allowed = (
                     viewer == self.administrator and report.workspace_id == workspace.pk

@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import logging
 import os
-from contextlib import contextmanager
+from collections.abc import Mapping
+from contextlib import contextmanager, nullcontext
 from copy import copy, deepcopy
 from dataclasses import dataclass
 from decimal import Decimal
@@ -17,12 +18,13 @@ from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, models, transaction
-from django.db.models import Model, TextChoices
+from django.db.models import Model, Q, TextChoices
 from django.utils.translation import gettext_lazy
 from drf_spectacular.extensions import (
     OpenApiSerializerFieldExtension,
 )
 from drf_spectacular.plumbing import build_basic_type
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     extend_schema_field,
 )
@@ -91,6 +93,7 @@ from weblate.trans.inherited_settings import (
     INHERITABLE_COMPONENT_SETTINGS,
     apply_create_inheritance_defaults,
 )
+from weblate.trans.mixins import RepositoryPathError
 from weblate.trans.models import (
     Alert,
     Announcement,
@@ -111,12 +114,14 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.models.alert import conflict_component_ids
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.models.translation import NewUnitParams
 from weblate.trans.util import check_upload_method_permissions, cleanup_repo_url
 from weblate.trans.validators import (
     SUGGESTION_REJECTION_REASON_LENGTH,
     validate_changed_text_length,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     get_project_move_billing_error,
@@ -125,7 +130,7 @@ from weblate.trans.workspace_move import (
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.files import remove_tree
-from weblate.utils.forms import QueryField
+from weblate.utils.forms import AssetImageField, QueryField
 from weblate.utils.pii import mask_email
 from weblate.utils.search import MAX_SEARCH_QUERY_LENGTH
 from weblate.utils.site import get_site_url
@@ -548,6 +553,8 @@ if TYPE_CHECKING:
 
 _MT = TypeVar("_MT", bound=Model)  # Model Type
 
+MAX_COMPONENT_REFERENCES = 100
+
 
 @dataclass
 class ComponentReference:
@@ -617,6 +624,11 @@ class ComponentReferenceField(serializers.CharField):
 class ComponentReferenceListField(serializers.ListField):
     child = ComponentReferenceField()
 
+    def __init__(self, **kwargs) -> None:
+        # Each reference requires a lookup and permission check.
+        kwargs.setdefault("max_length", MAX_COMPONENT_REFERENCES)
+        super().__init__(**kwargs)
+
     def get_value(self, dictionary):
         if hasattr(dictionary, "getlist"):
             values = dictionary.getlist(self.field_name)
@@ -659,7 +671,7 @@ class MultiFieldHyperlinkedIdentityField(serializers.HyperlinkedIdentityField):
         self.lookup_field = lookup_field
 
     # pylint: disable-next=redefined-builtin
-    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-argument-shadowing]
+    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-parameter-shadowing]
         """
         Given an object, return the URL that hyperlinks to the object.
 
@@ -1123,7 +1135,15 @@ class ProfileSerializer(serializers.ModelSerializer[Profile]):
             raise serializers.ValidationError(errors)
 
     def update(self, instance, validated_data):
-        instance = super().update(instance, validated_data)
+        changed_data = {
+            field: value
+            for field, value in validated_data.items()
+            if getattr(instance, field) != value
+        }
+        for field, value in changed_data.items():
+            setattr(instance, field, value)
+        if changed_data:
+            instance.save(update_fields=changed_data)
         if isinstance(self.initial_data, dict):
             for field, (model, lookup) in PROFILE_M2M_FIELDS.items():
                 if field not in self.initial_data:
@@ -1183,9 +1203,21 @@ class ProfileUpdateMixin:
 
     def update(self, instance, validated_data):
         with transaction.atomic():
-            instance = super().update(instance, validated_data)
+            changed_data = {
+                field: value
+                for field, value in validated_data.items()
+                if getattr(instance, field) != value
+            }
+            for field, value in changed_data.items():
+                setattr(instance, field, value)
+            if changed_data:
+                update_fields = set(changed_data)
+                if "is_active" in update_fields and not instance.is_active:
+                    update_fields.add("date_expires")
+                instance.save(update_fields=update_fields)
             if self._profile_serializer is not None:
                 self._profile_serializer.save()
+            instance.refresh_from_db()
         return instance
 
 
@@ -1226,7 +1258,31 @@ class FullUserSerializer(ProfileUpdateMixin, serializers.ModelSerializer[User]):
         if request is None or not request.user.has_perm("user.edit"):
             for field_name in self.privileged_fields:
                 fields[field_name].read_only = True
+        if isinstance(self.instance, User):
+            for field_name in self.instance.protected_account_fields:
+                fields[field_name].read_only = True
         return fields
+
+    def to_internal_value(self, data):
+        if isinstance(self.instance, User) and isinstance(data, Mapping):
+            errors: dict[str, Any] = {}
+            for name in self.instance.protected_account_fields:
+                if name not in data:
+                    continue
+                value = data[name]
+                if name == "is_bot":
+                    try:
+                        value = self.fields[name].to_internal_value(value)
+                    except serializers.ValidationError as error:
+                        errors[name] = error.detail
+                        continue
+                if value != getattr(self.instance, name):
+                    errors[name] = (
+                        "This field cannot be changed on an API token account."
+                    )
+            if errors:
+                raise serializers.ValidationError(errors)
+        return super().to_internal_value(data)
 
     class Meta:
         model = User
@@ -1468,6 +1524,10 @@ class RoleSerializer(serializers.ModelSerializer[Role]):
 
 
 class CommentSerializer(serializers.Serializer[Comment]):
+    classification = serializers.ChoiceField(
+        choices=Comment.Classification.choices, read_only=True
+    )
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get("request")
@@ -1516,7 +1576,15 @@ class CommentSerializer(serializers.Serializer[Comment]):
 
     class Meta:
         model = Comment
-        fields = ("scope", "comment", "timestamp", "user_email", "id", "user")
+        fields = (
+            "scope",
+            "comment",
+            "timestamp",
+            "user_email",
+            "id",
+            "user",
+            "classification",
+        )
 
     def validate_scope(self, value):
         unit: Unit | None = self.context.get("unit", None)
@@ -1806,9 +1874,37 @@ class GroupSerializer(serializers.ModelSerializer[Group]):
             raise serializers.ValidationError(error.message_dict) from error
 
 
+class ProjectWorkspaceField(serializers.PrimaryKeyRelatedField):
+    def get_queryset(self):
+        request = self.context.get("request")
+        if request is None:
+            return Workspace.objects.none()
+        user = request.user
+        eligible = user.workspaces_with_perm("workspace.add_project")
+        project = self.parent.instance
+        if project is None:
+            return eligible
+        editable = user.workspaces_with_perm("workspace.edit")
+        return Workspace.objects.filter(
+            Q(pk=project.workspace_id) | (Q(pk__in=eligible) & Q(pk__in=editable))
+        )
+
+    def to_internal_value(self, data):
+        workspace_id = serializers.UUIDField().run_validation(data)
+        try:
+            return super().to_internal_value(workspace_id)
+        except serializers.ValidationError as error:
+            if error.get_codes() == ["does_not_exist"]:
+                msg = "Can not use this workspace"
+                raise PermissionDenied(msg) from None
+            raise
+
+
 class ProjectSerializer(serializers.ModelSerializer[Project]):
-    workspace = serializers.PrimaryKeyRelatedField(
-        queryset=Workspace.objects.all(), required=False, allow_null=True
+    workspace = ProjectWorkspaceField(
+        queryset=Workspace.objects.all(),
+        required=False,
+        allow_null=True,
     )
     effective_license = serializers.SerializerMethodField()
     effective_agreement = serializers.SerializerMethodField()
@@ -2222,7 +2318,7 @@ class RelatedTaskField(serializers.HyperlinkedRelatedField):
         return instance
 
     # pylint: disable-next=redefined-builtin
-    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-argument-shadowing]
+    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-parameter-shadowing]
         if not obj.in_progress():
             return None
         return super().get_url(obj, view_name, request, format)
@@ -2267,6 +2363,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         "auto_lock_error",
         "language_regex",
         "is_glossary",
+        "glossary_term_review",
         "glossary_color",
     )
     web_url = AbsoluteURLField(source="get_absolute_url", read_only=True)
@@ -2505,6 +2602,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
             "from_component",
             "addons",
             "is_glossary",
+            "glossary_term_review",
             "glossary_color",
             "disable_autoshare",
             "category",
@@ -2540,8 +2638,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         self._uploaded_repository_component = None
 
     @staticmethod
-    def uploaded_repository_is_owned(component: Component) -> bool:
-        """Return whether a component or category owns the upload path."""
+    def repository_path_is_owned(component: Component) -> bool:
+        """Return whether a component or category owns the checkout path."""
         lookup = {
             "project": component.project,
             "category": component.category,
@@ -2559,7 +2657,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
             return
         try:
             with component.repository.lock.lock_object:
-                if not self.uploaded_repository_is_owned(component):
+                if not self.repository_path_is_owned(component):
                     remove_tree(component.full_path)
         except FileNotFoundError:
             pass
@@ -2579,10 +2677,53 @@ class ComponentSerializer(RemovableSerializer[Component]):
             self.cleanup_uploaded_repository()
             raise
 
+    @contextmanager
+    def cleanup_remote_checkout_on_error(
+        self, component: Component
+    ) -> Generator[None, None, None]:
+        """Clean up a checkout created by failed remote repository validation."""
+        try:
+            parent = component.category or component.project
+            path = os.path.join(parent.full_path, component.slug)
+            repository = component.repository
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
+        with repository.lock.hold_before_recovery():
+            existed = os.path.lexists(path) or self.repository_path_is_owned(component)
+            try:
+                yield
+            except BaseException:
+                if not existed:
+                    try:
+                        if (
+                            not os.path.islink(path)
+                            and os.path.isdir(path)
+                            and not self.repository_path_is_owned(component)
+                        ):
+                            remove_tree(path)
+                    except FileNotFoundError:
+                        pass
+                    except Exception:
+                        LOGGER.exception(
+                            "Could not remove checkout from failed component validation: %s",
+                            path,
+                        )
+                raise
+
     def create_uploaded_repository(
         self, attrs, instance: Component, docfile, zipfile
     ) -> None:
         instance.clean_unique_together()
+        try:
+            # Resolve before tracking the upload so cleanup cannot fail on this path.
+            # ruff: ignore[useless-expression]
+            instance.full_path
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
         self.track_uploaded_repository(instance)
 
         if docfile is not None:
@@ -2622,6 +2763,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         ):
             attrs["repo"] = instance.repo = repo
             attrs["branch"] = instance.branch = ""
+            attrs["push"] = instance.push = ""
+            attrs["push_branch"] = instance.push_branch = ""
 
     def validate_enforced_checks(self, value):
         if not isinstance(value, list):
@@ -2631,6 +2774,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
             if not isinstance(item, str) or item not in CHECKS:
                 msg = f"Unsupported enforced check: {item}"
                 raise serializers.ValidationError(msg)
+        return value
+
+    def validate_variant_regex(self, value: str) -> str:
+        if self.instance is not None and value == self.instance.variant_regex:
+            return value
+        try:
+            validate_variant_regex(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
         return value
 
     def to_representation(self, instance):
@@ -2649,6 +2801,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         if linked_component is not None:
             can_view_repository = (
                 can_view_repository
+                and linked_component.linked_component_id is None
                 and user.can_access_component(linked_component)
                 and user.has_perm("vcs.view", linked_component)
             )
@@ -2697,6 +2850,21 @@ class ComponentSerializer(RemovableSerializer[Component]):
                 data["from_component"],
                 "from_component",
             )
+            if source_component.linked_component_id is not None:
+                try:
+                    owner = validate_repository_link(
+                        self.context["request"].user, source_component.repo
+                    )
+                except DjangoValidationError:
+                    owner = None
+                if owner is None or owner.pk != source_component.linked_component_id:
+                    raise serializers.ValidationError(
+                        {
+                            "from_component": (
+                                "You do not have permission to use this component."
+                            )
+                        }
+                    )
             self.populate_from_component_input_defaults(data, source_component)
         # Provide a reasonable default
         if "manage_units" not in data and data.get("template") and not self.partial:
@@ -2838,7 +3006,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         project = attrs.get("project") or self.context.get("project")
 
         for field in self.duplicated_component_fields:
-            if field in attrs:
+            # Form input validates omitted booleans to False.
+            if field in attrs and field in self.initial_data:
                 continue
             if not should_copy_component_field(field, self.initial_data):
                 continue
@@ -2907,6 +3076,14 @@ class ComponentSerializer(RemovableSerializer[Component]):
     def validate_local_from_component_instance(
         instance: Component, source_component: Component
     ) -> None:
+        try:
+            # This creation path skips model validation and its path check.
+            # ruff: ignore[useless-expression]
+            instance.full_path
+        except RepositoryPathError as error:
+            raise serializers.ValidationError(
+                {"slug": "Repository path for this component is not valid."}
+            ) from error
         instance.clean_model_settings()
         validation_instance = copy(instance)
         validation_instance.linked_component = source_component
@@ -3080,8 +3257,21 @@ class ComponentSerializer(RemovableSerializer[Component]):
 
         self.validate_linked_repository_setting_overrides(attrs, instance)
 
-        with self.cleanup_uploaded_repository_on_error():
-            if docfile is not None or zipfile is not None:
+        has_upload = docfile is not None or zipfile is not None
+        creates_remote_checkout = (
+            self.instance is None
+            and not has_upload
+            and bool(instance.repo)
+            and not instance.is_repo_link
+            and not instance.is_repo_local
+        )
+        with (
+            self.cleanup_uploaded_repository_on_error(),
+            self.cleanup_remote_checkout_on_error(instance)
+            if creates_remote_checkout
+            else nullcontext(),
+        ):
+            if has_upload:
                 self.create_uploaded_repository(attrs, instance, docfile, zipfile)
 
             # Call model validation here, DRF does not do that
@@ -3461,6 +3651,11 @@ class TranslationCreateSerializer(BackgroundRequestSerializer):
         return attrs
 
 
+@extend_schema_field(OpenApiTypes.BINARY)
+class BinaryUploadField(serializers.FileField):
+    """A file accepted as input rather than represented by a URL."""
+
+
 class UploadRequestSerializer(ReadOnlySerializer):
     background = serializers.BooleanField(
         required=False,
@@ -3470,10 +3665,24 @@ class UploadRequestSerializer(ReadOnlySerializer):
             "this field will be removed and only background processing will be supported."
         ),
     )
-    ignore_language = serializers.BooleanField(required=False, default=False)
-    file = serializers.FileField(validators=[validate_translation_upload_size])
-    author_email = serializers.EmailField(required=False)
-    author_name = serializers.CharField(max_length=200, required=False)
+    ignore_language = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Allow a mismatch between the file's language and the translation language.",
+    )
+    file = BinaryUploadField(
+        validators=[validate_translation_upload_size],
+        help_text="Translation file. A multipart part can also contain the file bytes without a filename.",
+    )
+    author_email = serializers.EmailField(
+        required=False,
+        help_text="Author email. Only used when the caller can specify upload authorship.",
+    )
+    author_name = serializers.CharField(
+        max_length=200,
+        required=False,
+        help_text="Author name. Only used when the caller can specify upload authorship.",
+    )
     method = serializers.ChoiceField(
         choices=(
             "translate",
@@ -3486,14 +3695,26 @@ class UploadRequestSerializer(ReadOnlySerializer):
         ),
         required=False,
         default="translate",
+        help_text=(
+            "How to import the file. The caller must have permission for the "
+            "selected method. Use `source` when the translation has no file yet."
+        ),
     )
     fuzzy = serializers.ChoiceField(
-        choices=("", "process", "approve"), required=False, default=""
+        choices=("", "process", "approve"),
+        required=False,
+        default="",
+        help_text="How to process strings marked for edit in the uploaded file.",
     )
     conflicts = serializers.ChoiceField(
         choices=("", "ignore", "replace-translated", "replace-approved"),
         required=False,
         default="",
+        help_text=(
+            "How to handle conflicts with existing translations. Replacement "
+            "requires overwrite permission. Replacing approved strings also "
+            "requires review permission."
+        ),
     )
 
     def validate_conflicts(self, value):
@@ -4112,6 +4333,12 @@ class SavedSearchSerializer(serializers.ModelSerializer[SavedSearch]):
         if existing.exists():
             msg = "A saved search with this name already exists."
             raise serializers.ValidationError(msg)
+        if (
+            self.instance is None
+            and project.savedsearch_set.count() >= MAX_SAVED_SEARCHES
+        ):
+            msg = f"A project can have at most {MAX_SAVED_SEARCHES} saved searches."
+            raise serializers.ValidationError(msg)
         return value
 
 
@@ -4553,6 +4780,9 @@ class CategorySerializer(RemovableSerializer[Category]):
     def validate(self, attrs):
         # Call model validation here, DRF does not do that
         if self.instance:
+            project = attrs.get("project")
+            if project is not None and project.pk != self.instance.project_id:
+                check_session_sensitive_verification(self.context.get("request"))
             instance = copy(self.instance)
             for key, value in attrs.items():
                 setattr(instance, key, value)
@@ -4585,10 +4815,8 @@ class CategorySerializer(RemovableSerializer[Category]):
         result = super().to_internal_value(data)
 
         # Add missing project context
-        if "project" in self._context:
+        if self.instance is None and "project" in self._context:
             result["project"] = self._context["project"]
-        elif self.instance:
-            result["project"] = self.instance.project
 
         # Workaround for https://github.com/encode/django-rest-framework/issues/7489
         if "category" not in result and not self.partial:
@@ -4664,12 +4892,20 @@ class ScreenshotCreateSerializer(ScreenshotSerializer):
             "image",
         )
         extra_kwargs: ClassVar[dict[str, Any]] = {
-            "url": {"view_name": "api:screenshot-detail"}
+            "url": {"view_name": "api:screenshot-detail"},
+            "image": {"_DjangoImageField": AssetImageField},
         }
 
 
+@extend_schema_field(OpenApiTypes.BINARY)
+class ScreenshotImageUploadField(serializers.ImageField):
+    def __init__(self, *args, **kwargs) -> None:
+        kwargs.setdefault("_DjangoImageField", AssetImageField)
+        super().__init__(*args, **kwargs)
+
+
 class ScreenshotFileSerializer(serializers.ModelSerializer[Screenshot]):
-    image = serializers.ImageField(validators=[Screenshot.validate_image_file])
+    image = ScreenshotImageUploadField(validators=[Screenshot.validate_image_file])
 
     class Meta:
         model = Screenshot
@@ -4677,6 +4913,24 @@ class ScreenshotFileSerializer(serializers.ModelSerializer[Screenshot]):
         extra_kwargs: ClassVar[dict[str, Any]] = {
             "url": {"view_name": "api:screenshot-file"}
         }
+
+
+class ScreenshotCreateRequestSerializer(ScreenshotCreateSerializer):
+    project_slug = serializers.CharField()
+    component_slug = serializers.CharField()
+    language_code = serializers.CharField()
+    image = ScreenshotImageUploadField()
+
+    class Meta(ScreenshotCreateSerializer.Meta):
+        fields = (
+            "project_slug",
+            "component_slug",
+            "language_code",
+            "name",
+            "repository_filename",
+            "units",
+            "image",
+        )
 
 
 def filter_alert_details(
@@ -4692,6 +4946,11 @@ def filter_alert_details(
             for key, value in details.items()
             if key not in REPOSITORY_DIVERGENCE_DETAILS
         }
+    if name == "DuplicateFilemask" and (user is None or not user.is_superuser):
+        # A visible component can have duplicate filenames only in hidden
+        # linked components. The HTML alert resolves them for each viewer,
+        # while stored API details have no such access scope.
+        return {**details, "duplicates": []}
     if name != "ConflictingRepositorySetup":
         return details
 
@@ -4996,7 +5255,7 @@ class ChangeSerializer(RemovableSerializer[Change]):
                 else details.get("alert")
             )
             if (
-                alert_name == "ConflictingRepositorySetup"
+                alert_name in {"ConflictingRepositorySetup", "DuplicateFilemask"}
                 or alert_name in REPOSITORY_DIVERGENCE_ALERTS
             ):
                 details = deepcopy(details)
@@ -5096,6 +5355,41 @@ class ProjectComponentSerializer(ComponentSerializer):
         )
 
 
+class ComponentCreateRequestSerializer(ProjectComponentSerializer):
+    """Document creation inputs using the component serializer's write fields."""
+
+    class Meta(ProjectComponentSerializer.Meta):
+        fields = tuple(
+            field
+            for field in ProjectComponentSerializer.Meta.fields
+            if field not in {"zipfile", "docfile"}
+        )
+
+    def get_fields(self) -> dict[str, serializers.Field]:
+        fields = {
+            name: field
+            for name, field in super().get_fields().items()
+            if not field.read_only
+        }
+        for name in ("repo", "filemask", "file_format"):
+            fields[name].required = False
+        return fields
+
+
+class ComponentCreateMultipartRequestSerializer(ComponentCreateRequestSerializer):
+    zipfile = BinaryUploadField(
+        required=False,
+        help_text="ZIP archive for initializing a local translation repository.",
+    )
+    docfile = BinaryUploadField(
+        required=False,
+        help_text="Document to translate in a local repository.",
+    )
+
+    class Meta(ProjectComponentSerializer.Meta):
+        pass
+
+
 class AutomationExecutionRequestSerializer(serializers.Serializer):
     component = serializers.IntegerField(min_value=1, required=False)
     change = serializers.IntegerField(min_value=1, required=False)
@@ -5136,6 +5430,27 @@ class AddonSerializer(serializers.ModelSerializer[Addon]):
         )
     )
     configuration = serializers.JSONField(required=False)
+
+    def to_representation(self, instance: Addon):
+        result = super().to_representation(instance)
+        request = self.context.get("request")
+        if (
+            request is not None
+            and instance.is_valid
+            and instance.addon.verify_configuration
+            and isinstance(
+                getattr(request, "successful_authenticator", None),
+                SessionAuthentication,
+            )
+            and not has_recent_sensitive_verification(request)
+        ):
+            public_fields = instance.addon.get_public_configuration_fields()
+            result["configuration"] = {
+                key: value
+                for key, value in result["configuration"].items()
+                if key in public_fields
+            }
+        return result
 
     class Meta:
         model = Addon
@@ -5198,6 +5513,11 @@ class AddonSerializer(serializers.ModelSerializer[Addon]):
             raise serializers.ValidationError(
                 {"name": f"Add-on not found: {name}"}
             ) from error
+
+        if addon_class.verify_configuration and (
+            not instance or "configuration" in attrs
+        ):
+            check_session_sensitive_verification(self.context.get("request"))
 
         # Don't allow duplicate add-ons
         addon = instance.addon if instance else addon_class(Addon())

@@ -9,9 +9,17 @@ from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
+from jsonschema.exceptions import ValidationError as SchemaValidationError
 from ruamel.yaml import YAML, YAMLError
-from ruamel.yaml.tokens import AliasToken, TagToken
+from ruamel.yaml.tokens import (
+    AliasToken,
+    FlowMappingEndToken,
+    FlowMappingStartToken,
+    FlowSequenceEndToken,
+    FlowSequenceStartToken,
+    TagToken,
+)
 
 from weblate.automation.expressions import expressions
 from weblate.automation.schema import (
@@ -24,17 +32,52 @@ from weblate.automation.schema import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from jsonschema.protocols import Validator
+
+
+MAX_LIST_ITEMS = max(100, len(CANONICAL_CHANGE_ACTIONS))
+MAX_NESTING_DEPTH = 32
+
+
+def one_of(
+    validator: Validator,
+    subschemas: list[dict[str, Any]],
+    instance: Any,  # ruff: ignore[any-type]
+    schema: dict[str, Any],
+) -> Iterator[SchemaValidationError]:
+    """Check alternatives without retaining error trees for every mismatch."""
+    matches = sum(
+        validator.evolve(schema=subschema).is_valid(instance)
+        for subschema in subschemas
+    )
+    if matches == 0:
+        yield SchemaValidationError(
+            f"{instance!r} is not valid under any of the given schemas"
+        )
+    elif matches > 1:
+        yield SchemaValidationError(
+            f"{instance!r} is valid under more than one of the given schemas"
+        )
+
+
+WorkflowValidator = validators.extend(Draft202012Validator, {"oneOf": one_of})
+
 
 def walk(
     value: object, path: str = "workflow", depth: int = 0
 ) -> Iterator[tuple[str, dict[str, Any]]]:
-    if depth > 32:
+    if depth > MAX_NESTING_DEPTH:
         raise ValidationError(gettext("Automation nesting is too deep."))
     if isinstance(value, dict):
         yield path, value
         for key, item in value.items():
             yield from walk(item, f"{path}.{key}", depth + 1)
     elif isinstance(value, list):
+        if len(value) > MAX_LIST_ITEMS:
+            raise ValidationError(
+                gettext("%(path)s: Lists cannot exceed %(count)d items.")
+                % {"path": path, "count": MAX_LIST_ITEMS}
+            )
         for index, item in enumerate(value):
             yield from walk(item, f"{path}[{index}]", depth + 1)
 
@@ -86,6 +129,20 @@ def normalize_change_events(value: object, path: str = "workflow") -> object:
     return result
 
 
+def validate_yaml_tokens(yaml: YAML, text: str) -> None:
+    """Reject unsafe tokens and excessive flow nesting before loading YAML."""
+    flow_depth = 0
+    for token in yaml.scan(text):
+        if isinstance(token, (AliasToken, TagToken)):
+            raise ValidationError(gettext("YAML aliases and tags are not supported."))
+        if isinstance(token, (FlowMappingStartToken, FlowSequenceStartToken)):
+            flow_depth += 1
+            if flow_depth > MAX_NESTING_DEPTH:
+                raise ValidationError(gettext("Automation nesting is too deep."))
+        elif isinstance(token, (FlowMappingEndToken, FlowSequenceEndToken)):
+            flow_depth = max(0, flow_depth - 1)
+
+
 def parse_workflow(value: object) -> dict[str, Any]:
     try:  # ruff: ignore[too-many-statements-in-try-clause]
         text = value if isinstance(value, str) else json.dumps(value, allow_nan=False)
@@ -94,22 +151,18 @@ def parse_workflow(value: object) -> dict[str, Any]:
                 gettext("Automation definitions cannot exceed 64 KiB.")
             )
         yaml = YAML(typ="safe", pure=True)
-        if any(isinstance(token, (AliasToken, TagToken)) for token in yaml.scan(text)):
-            raise ValidationError(gettext("YAML aliases and tags are not supported."))
+        validate_yaml_tokens(yaml, text)
         result = yaml.load(text)
         # Enforce JSON types, reject timestamps, recursive input and non-string keys.
-        nodes = list(walk(result))
-        if any(not isinstance(key, str) for _, node in nodes for key in node):
+        if any(not isinstance(key, str) for _, node in walk(result) for key in node):
             raise ValidationError(gettext("Automation keys must be strings."))
         validate_workflow_size(result)
     except (YAMLError, ValueError, TypeError, RecursionError) as error:
         raise ValidationError(gettext("Invalid automation YAML or JSON.")) from error
     result = cast("dict[str, Any]", normalize_change_events(result))
-    nodes = list(walk(result))
     validate_workflow_size(result)
-    errors = list(Draft202012Validator(SCHEMA).iter_errors(result))
-    if errors:
-        validation_error = errors[0]
+    validation_error = next(WorkflowValidator(SCHEMA).iter_errors(result), None)
+    if validation_error is not None:
         path = (
             ".".join(str(part) for part in validation_error.absolute_path) or "workflow"
         )
@@ -117,6 +170,8 @@ def parse_workflow(value: object) -> dict[str, Any]:
             gettext("%(path)s: %(error)s")
             % {"path": path, "error": validation_error.message[:1024]}
         )
+    # Schema validation rejects unknown keys before paths containing them are retained.
+    nodes = list(walk(result))
     count = sum(
         "condition" in node
         or any(key in node for key in ("action", "choose", "sequence"))

@@ -5,11 +5,12 @@
 from __future__ import annotations
 
 import os
+from contextlib import ExitStack
 from typing import TYPE_CHECKING, ClassVar, cast, overload
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.db import models, router, transaction
 from django.db.models import Q
 from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy
@@ -36,10 +37,13 @@ from weblate.trans.mixins import (
     ComponentCategoryMixin,
     LockMixin,
     PathMixin,
+    RepositoryPathError,
 )
+from weblate.trans.models.audit import should_track_field
 from weblate.trans.validators import validate_check_flags, validate_enforced_checks
 from weblate.utils.change_origin import capture_change_origin, get_acting_user
 from weblate.utils.licenses import get_license_choices
+from weblate.utils.lock import AdvisoryLock, LockScope
 from weblate.utils.render import (
     validate_render_addon,
     validate_render_commit,
@@ -49,7 +53,7 @@ from weblate.utils.stats import CategoryStats
 from weblate.utils.validators import validate_slug
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Collection, Iterable
 
     from weblate.auth.models import User
     from weblate.trans.models import Component
@@ -353,14 +357,29 @@ class Category(
         self.stats = CategoryStats(self)
 
     def save(self, *args, **kwargs) -> None:
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with ExitStack() as stack, transaction.atomic(using=using):
+            self._save_locked(stack, *args, **kwargs)
+
+    def _save_locked(self, stack: ExitStack, *args, **kwargs) -> None:
         old = None
+        project_changed = False
         old_effective_check_flags = ""
         update_fields = kwargs.get("update_fields")
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        if self.category_id is not None:
+            # Recheck the tree under a project lock; validation may have used
+            # parents that another request moved in the meantime.
+            self.lock_category_tree(using=using)
+            self.validate_nesting(
+                Category.objects.using(using).get(pk=self.category_id), using=using
+            )
         if self.id:
-            old = Category.objects.get(pk=self.id)
-            if old.project_id != self.project_id and (
-                update_fields is None or {"project", "project_id"} & set(update_fields)
-            ):
+            old = Category.objects.using(using).get(pk=self.id)
+            project_changed = old.project_id != self.project_id and should_track_field(
+                self, "project", update_fields
+            )
+            if project_changed:
                 from weblate.auth.models import validate_component_project_move  # ruff: ignore[import-outside-top-level]
 
                 validate_component_project_move(
@@ -377,12 +396,21 @@ class Category(
             if update_fields_set is not None:
                 kwargs["update_fields"] = update_fields_set
                 update_fields = update_fields_set
-            self.generate_changes(old)
+            self.prepare_storage_move(
+                old, stack, old.all_components.with_repo().order_by("pk")
+            )
             self.check_rename(old)
         else:
             self.validate_create_path()
         self.create_path()
-        super().save(*args, **kwargs)
+        with transaction.atomic(using=using):
+            super().save(*args, **kwargs)
+            if project_changed:
+                self.change_set.using(using).filter(component__isnull=True).exclude(
+                    project_id=self.project_id
+                ).update(project_id=self.project_id)
+            if old:
+                self.generate_changes(old, update_fields)
         if old:
             # Update linked repository references
             if (
@@ -393,20 +421,22 @@ class Category(
                 for component in self.all_components.exclude(component=None):
                     component.linked_children.update(repo=component.get_repo_link_url())
             # Move to a different project
-            if old.project != self.project:
+            if project_changed:
                 self.move_to_project(self.project)
             if old_effective_check_flags != self.effective_check_flags.format():
                 transaction.on_commit(
                     capture_change_origin(
                         lambda: self.schedule_component_check_updates(update_state=True)
-                    )
+                    ),
+                    using=using,
                 )
             # Propagate enforced checks changes to descendant components
             if old.effective_enforced_checks != self.effective_enforced_checks:
                 transaction.on_commit(
                     capture_change_origin(
                         self.schedule_component_enforced_checks_updates
-                    )
+                    ),
+                    using=using,
                 )
 
     @property
@@ -440,12 +470,17 @@ class Category(
         parent = self.category or self.project
         return (*parent.get_url_path(), self.slug)
 
-    def _get_children_depth(self):
+    def _get_children_depth(
+        self, limit: int = CATEGORY_DEPTH, using: str | None = None
+    ):
+        # Stop once the limit is exceeded to terminate on a category cycle
+        if limit <= 0:
+            return 1
         return 1 + max(
             (
                 # ruff: ignore[private-member-access]
-                child._get_children_depth()
-                for child in self.category_set.all()
+                child._get_children_depth(limit - 1, using=using)
+                for child in self.category_set.using(using).all()
             ),
             default=0,
         )
@@ -453,41 +488,61 @@ class Category(
     def _get_parents_depth(self):
         depth = 0
         current = self
-        while current.category:
+        # Stop once the limit is exceeded to terminate on a category cycle
+        while current.category and depth <= CATEGORY_DEPTH:
             depth += 1
             current = current.category
         return depth
-
-    def _get_category_depth(self):
-        return (
-            self._get_children_depth() if self.pk else 1
-        ) + self._get_parents_depth()
 
     @property
     def can_add_category(self) -> bool:
         return self._get_parents_depth() + 1 < CATEGORY_DEPTH
 
-    def clean(self) -> None:
-        # Validate enforced checks names
-        validate_enforced_checks(self.enforced_checks)
+    def lock_category_tree(self, *, using: str) -> None:
+        """Serialize changes of the category tree in the project."""
+        self.category_tree_lock(self.project_id, using=using).acquire_transaction()
 
+    @staticmethod
+    def category_tree_lock(project_id: int, *, using: str = "default") -> AdvisoryLock:
+        return AdvisoryLock(
+            (LockScope.CATEGORY_TREE, project_id), scope="category-tree", using=using
+        )
+
+    def validate_nesting(
+        self, parent: Category | None, *, using: str | None = None
+    ) -> None:
+        """
+        Validate placement below the parent in the category tree.
+
+        This is reliable only while holding the lock from lock_category_tree(),
+        otherwise concurrent moves can still build a too deep tree or a cycle.
+        """
         # Validate maximal nesting depth
-        depth = self._get_category_depth()
+        depth = self._get_children_depth(using=using) if self.pk else 1
+        if parent is not None:
+            # ruff: ignore[private-member-access]
+            depth += 1 + parent._get_parents_depth()
 
         if depth > CATEGORY_DEPTH:
             raise ValidationError(
                 {"category": gettext("Too deep nesting of categories!")}
             )
 
-        if self.category and self.category.project != self.project:
+        if parent is not None and parent.project_id != self.project_id:
             raise ValidationError(
                 {"category": gettext("Parent category has to be in the same project!")}
             )
 
-        if self.category and self == self.category:
+        if parent is not None and self == parent:
             raise ValidationError(
                 {"category": gettext("Parent category has to be different!")}
             )
+
+    def clean(self) -> None:
+        # Validate enforced checks names
+        validate_enforced_checks(self.enforced_checks)
+
+        self.validate_nesting(self.category)
 
         # Validate category/component name uniqueness at given level
         self.clean_unique_together()
@@ -502,10 +557,20 @@ class Category(
                 validate_component_project_move(
                     self.all_components.values_list("pk", flat=True)
                 )
-            self.check_rename(old, validate=True)
+            try:
+                self.check_rename(old, validate=True)
+            except RepositoryPathError as error:
+                raise ValidationError(
+                    {"slug": gettext("Repository path for this category is not valid.")}
+                ) from error
 
     def validate_create_path(self) -> None:
-        path = self.full_path
+        try:
+            path = self.full_path
+        except ValueError as error:
+            raise ValidationError(
+                {"slug": gettext("Repository path for this category is not valid.")}
+            ) from error
         if os.path.exists(path) and (not os.path.isdir(path) or os.listdir(path)):
             raise ValidationError(
                 {
@@ -690,7 +755,9 @@ class Category(
         """Return cached identifiers of components owned by this category tree."""
         return set(self.all_components.values_list("pk", flat=True))
 
-    def generate_changes(self, old) -> None:
+    def generate_changes(
+        self, old: Category, update_fields: Collection[str] | None = None
+    ) -> None:
         def getvalue(base, attribute):
             result = getattr(base, attribute)
             if result is None:
@@ -704,11 +771,13 @@ class Category(
             ("project", ActionEvents.MOVE_CATEGORY),
         )
         for attribute, action in tracked:
+            if not should_track_field(self, attribute, update_fields):
+                continue
             old_value = getvalue(old, attribute)
             current_value = getvalue(self, attribute)
 
             if old_value != current_value:
-                self.project.change_set.create(
+                self.change_set.create(
                     action=action,
                     old=old_value,
                     target=current_value,

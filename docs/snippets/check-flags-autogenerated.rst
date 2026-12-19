@@ -304,6 +304,8 @@
     Skip the :ref:`check-punctuation-spacing` quality check.
 ``ignore-regex``
     Skip the :ref:`check-regex` quality check.
+``ignore-source-issue``
+    Skip the :ref:`check-source-issue` quality check.
 ``ignore-rst-syntax``
     Skip the :ref:`check-rst-syntax` quality check.
 ``ignore-reused``
@@ -312,6 +314,8 @@
     Skip the :ref:`check-safe-mdx` quality check.
 ``ignore-same-plurals``
     Skip the :ref:`check-same-plurals` quality check.
+``ignore-save-failed``
+    Skip the :ref:`check-save-failed` quality check.
 ``ignore-begin-newline``
     Skip the :ref:`check-begin-newline` quality check.
 ``ignore-begin-space``

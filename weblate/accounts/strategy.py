@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils.crypto import constant_time_compare
 from django.utils.functional import cached_property
 from django.utils.http import url_has_allowed_host_and_scheme
+from social_core.backends.email import EmailAuth
 from social_core.exceptions import AuthConfigurationError, AuthSessionError
 from social_core.groups import group_sync_targets
 from social_django.strategy import DjangoStrategy
@@ -40,6 +41,15 @@ class WeblateStrategy(DjangoStrategy):
 
         partial = super().partial_load(token)
         if partial is None:
+            return partial
+        active_backend = getattr(self.request, "backend", None)
+        if (
+            partial.backend == "email"
+            and active_backend is not None
+            and active_backend.name != partial.backend
+        ):
+            # Social-auth checks the backend after loading the partial. Only an
+            # email callback has the transaction needed to lock its account.
             return partial
         if partial.pipeline_type == "authentication" and partial.kwargs.get(
             "weblate_auth_pipeline"
@@ -147,11 +157,6 @@ class WeblateStrategy(DjangoStrategy):
             if (current & managed_ids) != desired_ids:
                 user.clear_permissions_cache()
 
-    def get_setting(self, name):
-        if name == "SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD":
-            return settings.AUTH_TOKEN_VALID
-        return super().get_setting(name)
-
     @cached_property
     def _site_url(self):
         return urlparse(get_site_url())
@@ -193,3 +198,58 @@ class WeblateStrategy(DjangoStrategy):
 
     def request_host(self):
         return self._site_url.hostname
+
+
+class ScopedEmailStrategy(WeblateStrategy):
+    """Use the email backend for a specific flow without enabling email sign-in."""
+
+    email_data: dict[str, str] | None = None
+
+    def get_request_data(self, merge=True):
+        if self.email_data is not None:
+            return self.email_data.copy()
+        return super().get_request_data(merge)
+
+    def get_backend_class(self, name):
+        if name == "email":
+            return EmailAuth
+        return super().get_backend_class(name)
+
+    def authenticate(self, backend, **kwargs: object):
+        # Django's backend registry may deliberately omit EmailAuth.
+        return backend.run_authentication(
+            self.request, strategy=self, storage=self.storage, backend=backend, **kwargs
+        )
+
+
+class RemovalStrategy(ScopedEmailStrategy):
+    """Only resume email confirmation for the current user's removal."""
+
+    def partial_load(self, token: str) -> PartialMixin | None:
+        partial = super().partial_load(token)
+        if partial is None:
+            return None
+        if (
+            self.request is None
+            or partial.backend != "email"
+            or partial.kwargs.get("weblate_action") != "remove"
+            or partial.kwargs.get("registering_user") != self.request.user.pk
+        ):
+            return None
+        return partial
+
+
+class InvitationStrategy(ScopedEmailStrategy):
+    """Run email registration only for a server-validated invitation."""
+
+    invitation_id: str | None = None
+    accepted_user: User | None = None
+
+    def get_pipeline(self, backend=None) -> list[str]:
+        # Only the email challenge is satisfied by the invitation itself.
+        return [
+            "weblate.accounts.pipeline.validate_invited_address"
+            if step == "social_core.pipeline.mail.mail_validation"
+            else step
+            for step in super().get_pipeline(backend)
+        ]

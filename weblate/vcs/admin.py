@@ -5,14 +5,16 @@
 from django.contrib import admin
 
 from weblate.vcs.github import GitHubAppCredentials, GitHubInstallation
+from weblate.wladmin.mixins import SensitiveModelAdmin
 from weblate.wladmin.models import WeblateModelAdmin
 
 
 @admin.register(GitHubInstallation)
-class GitHubInstallationAdmin(WeblateModelAdmin):
+class GitHubInstallationAdmin(SensitiveModelAdmin, WeblateModelAdmin):
+    workspace_display_field = "workspace"
     list_display = (
         "target_login",
-        "workspace",
+        "workspace_label",
         "hostname",
         "installation_id",
         "enabled",
@@ -29,7 +31,8 @@ class GitHubInstallationAdmin(WeblateModelAdmin):
 
 
 @admin.register(GitHubAppCredentials)
-class GitHubAppCredentialsAdmin(WeblateModelAdmin):
+class GitHubAppCredentialsAdmin(SensitiveModelAdmin, WeblateModelAdmin):
+    verify_changeform_reads = True
     list_display = ("app_slug", "hostname", "app_id", "created", "updated")
     search_fields = ("app_slug", "hostname", "app_id")
     readonly_fields = ("created", "updated")

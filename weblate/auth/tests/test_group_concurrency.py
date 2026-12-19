@@ -12,12 +12,15 @@ from threading import Barrier, Event
 from time import monotonic, sleep
 from typing import TYPE_CHECKING
 
+from django.contrib.auth import SESSION_KEY
 from django.core.exceptions import ValidationError
 from django.db import close_old_connections, connection, transaction
 from django.http import Http404
-from django.test import TransactionTestCase
+from django.test import Client, TransactionTestCase
+from django.urls import reverse
 
-from weblate.auth.audit import audit_team_changes
+from weblate.accounts.utils import remove_user
+from weblate.auth.audit import audit_team_changes, lock_team_for_audit
 from weblate.auth.models import (
     Group,
     Invitation,
@@ -25,7 +28,9 @@ from weblate.auth.models import (
     TeamMembership,
     User,
 )
+from weblate.lang.models import Language
 from weblate.trans.models import Component, ComponentList, Project
+from weblate.trans.tests.utils import clear_users_cache
 from weblate.trans.views.acl import lock_project_member
 from weblate.utils.change_origin import acting_user_context
 
@@ -134,6 +139,20 @@ class GroupConcurrencyTest(TransactionTestCase):
         )
         self.assertCountEqual(team.componentlists.all(), [second])
 
+    def test_concurrent_language_deletions_keep_member_limited(self) -> None:
+        first = Language.objects.create(code="first_limit", name="First")
+        second = Language.objects.create(code="second_limit", name="Second")
+        member = User.objects.create_user("limited-member", "limited@example.org")
+        team = Group.objects.create(name="Concurrent language limits")
+        membership = TeamMembership.objects.create(user=member, group=team)
+        membership.limit_languages.add(first, second)
+
+        self.check_concurrent_team_scope_deletions(
+            Language.objects.filter(pk=first.pk),
+            Language.objects.filter(pk=second.pk),
+        )
+        self.assertCountEqual(membership.limit_languages.all(), [second])
+
     def check_concurrent_team_scope_deletions(
         self, first: QuerySet, second: QuerySet
     ) -> None:
@@ -237,6 +256,52 @@ class GroupConcurrencyTest(TransactionTestCase):
         second = Group.objects.create(name="Second", defining_project=self.project)
         self.check_race((first.pk, second.pk))
 
+    def test_concurrent_local_password_signup(self) -> None:
+        # A previous transaction test can leave a cached anonymous actor
+        # whose primary key no longer exists when commit callbacks run.
+        clear_users_cache()
+        self.addCleanup(clear_users_cache)
+        author = User.objects.create_user("inviter", is_superuser=True)
+        team = Group.objects.create(name="Deployment team")
+        invitation = Invitation.objects.create(
+            author=author,
+            group=team,
+            email="new-admin@example.com",
+            is_superuser=True,
+            allow_local_password=True,
+        )
+        ready = Barrier(2)
+
+        def register(username: str) -> str | None:
+            try:
+                client = Client()
+                response = client.post(
+                    invitation.get_absolute_url(), {"action": "accept-local-password"}
+                )
+                self.assertEqual(response.status_code, 302)
+                ready.wait(timeout=10)
+                response = client.post(
+                    reverse("invitation-password"),
+                    {"username": username, "full_name": username},
+                )
+                if SESSION_KEY in client.session:
+                    self.assertEqual(response["Location"], reverse("password"))
+                    return client.session[SESSION_KEY]
+                self.assertIn(response.status_code, (302, 404))
+                return None
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            first = executor.submit(register, "first-admin")
+            second = executor.submit(register, "second-admin")
+            sessions = [first.result(timeout=10), second.result(timeout=10)]
+        user = User.objects.get(email=invitation.email)
+        self.assertCountEqual(sessions, [str(user.pk), None])
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.groups.filter(pk=team.pk).exists())
+        self.assertFalse(Invitation.objects.filter(pk=invitation.pk).exists())
+
     def test_invitation_acceptance_waits_before_locking_invitation(self) -> None:
         actor = User.objects.create_user("invitation-manager", "manager@example.org")
         member = User.objects.create_user("invitation-member", "member@example.org")
@@ -295,3 +360,55 @@ class GroupConcurrencyTest(TransactionTestCase):
         self.assertFalse(
             TeamMembership.objects.filter(user=member, group_id=team_id).exists()
         )
+
+    def test_account_removal_and_superuser_invitation_lock_team_first(self) -> None:
+        actor = User.objects.create_user("manager", "manager@example.org")
+        member = User.objects.create_user("member", "member@example.org")
+        team = Group.objects.create(
+            name="Invitation team", defining_project=self.project
+        )
+        member.add_team(None, team)
+        invitation = Invitation.objects.create(
+            author=actor, user=member, group=team, is_superuser=True
+        )
+        team_locked = Event()
+        release = Event()
+        removal_pid: Queue[int] = Queue()
+
+        def accept_invitation() -> None:
+            try:
+                with transaction.atomic():
+                    lock_team_for_audit(team)
+                    team_locked.set()
+                    self.assertTrue(release.wait(timeout=10))
+                    invitation.accept(None, User.objects.get(pk=member.pk))
+            finally:
+                connection.close()
+
+        def remove_account() -> None:
+            try:
+                self.assertTrue(team_locked.wait(timeout=10))
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_backend_pid()")
+                    removal_pid.put(cursor.fetchone()[0])
+                with acting_user_context(actor):
+                    remove_user(User.objects.get(pk=member.pk), None, actor=actor)
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            accepted = executor.submit(accept_invitation)
+            removed = executor.submit(remove_account)
+            try:
+                self.wait_for_blocked_connection(removal_pid.get(timeout=10))
+                with transaction.atomic():
+                    User.objects.select_for_update(nowait=True).get(pk=member.pk)
+            finally:
+                release.set()
+            accepted.result(timeout=10)
+            removed.result(timeout=10)
+
+        member.refresh_from_db()
+        self.assertFalse(member.is_active)
+        self.assertFalse(member.groups.filter(pk=team.pk).exists())
+        self.assertFalse(Invitation.objects.filter(pk=invitation.pk).exists())

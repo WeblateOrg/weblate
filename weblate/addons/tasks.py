@@ -5,8 +5,13 @@
 from __future__ import annotations
 
 import contextlib
+import json
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import sys
+import time
 from datetime import timedelta
 from pathlib import Path
+from tempfile import TemporaryFile
 from typing import TYPE_CHECKING, cast
 
 import httpx2
@@ -18,8 +23,8 @@ from django.db.models import F, Q
 from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.timezone import now
-from lxml import html
 
+from weblate.addons.cdn_worker import OUTPUT_LIMIT
 from weblate.addons.events import (
     AddonActivityLogReason,
     AddonActivityLogStatus,
@@ -32,6 +37,7 @@ from weblate.addons.models import (
     handle_daily_addon_event,
     handle_scoped_addon_event,
 )
+from weblate.addons.utils import is_remote_cdn_source
 from weblate.lang.models import Language
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.models import Change, Component, Project
@@ -42,15 +48,27 @@ from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.requests import (
     fetch_restricted_asset_url,
 )
+from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.validators import validate_filename
 
 if TYPE_CHECKING:
-    from celery import Celery
+    from celery import Celery, Task
 
     from weblate.addons.ai import AIEvaluationConfiguration
     from weblate.addons.consistency import LanguageConsistencyAddon
 
-IGNORED_TAGS = {"script", "style"}
+CDN_INPUT_LIMIT = 16 * 1024 * 1024
+CDN_MACOS_INPUT_LIMIT = 256 * 1024
+CDN_DOCUMENT_TIMEOUT = 20
+CDN_TOTAL_TIMEOUT = 60
+
+
+class CDNProcessingLimitError(Exception):
+    """CDN HTML processing exceeded a resource limit."""
+
+
+def cdn_input_limit() -> int:
+    return CDN_MACOS_INPUT_LIMIT if sys.platform == "darwin" else CDN_INPUT_LIMIT
 
 
 @app.task(trail=False, autoretry_for=(WeblateLockTimeoutError,), retry_backoff=60)
@@ -83,7 +101,11 @@ def evaluate_quality(
                     unit_ids,
                     scheduled=scheduled,
                 )
-            except (MachineTranslationError, httpx2.HTTPError) as error:
+            except (
+                MachineTranslationError,
+                httpx2.HTTPError,
+                SearchBudgetExceededError,
+            ) as error:
                 result = {
                     "evaluated": 0,
                     "failed": 0,
@@ -102,20 +124,63 @@ def evaluate_quality(
 
 def read_component_file(component: Component, filename: str) -> str:
     validate_filename(filename)
-    resolved = component.repository.resolve_symlinks(filename)
-    return Path(component.full_path, resolved).read_text(encoding="utf-8")
+    repository = component.repository
+    with repository.lock.read():
+        resolved = repository.resolve_symlinks(filename)
+        path = Path(repository.path, resolved)
+        if path.stat().st_size > cdn_input_limit():
+            msg = "HTML input exceeds the CDN processing limit"
+            raise CDNProcessingLimitError(msg)
+        return path.read_text(encoding="utf-8")
 
 
 def read_cdn_file(component: Component, filename: str) -> str:
-    if not filename.startswith(("http://", "https://")):
+    if not is_remote_cdn_source(filename):
         return read_component_file(component, filename)
 
     return fetch_restricted_asset_url(
         "get",
         filename,
+        max_response_size=min(settings.ALLOWED_ASSET_SIZE, cdn_input_limit()),
         allow_private_targets=not settings.ASSET_RESTRICT_PRIVATE,
         private_allowlist=settings.ASSET_PRIVATE_ALLOWLIST,
     ).text
+
+
+def extract_cdn_strings(content: str, css_selector: str, timeout: float) -> list[str]:
+    """Evaluate a selector outside the Celery worker with bounded resources."""
+    command = [sys.executable, "-I", str(Path(__file__).with_name("cdn_worker.py"))]
+    input_limit = cdn_input_limit()
+    if len(content) + len(css_selector) + 64 > input_limit:
+        msg = "HTML input exceeds the CDN processing limit"
+        raise CDNProcessingLimitError(msg)
+    payload = json.dumps(
+        {"content": content, "css_selector": css_selector}, ensure_ascii=False
+    ).encode()
+    if len(payload) > input_limit:
+        msg = "HTML input exceeds the CDN processing limit"
+        raise CDNProcessingLimitError(msg)
+    if timeout <= 0:
+        raise subprocess.TimeoutExpired(command, timeout)
+    with TemporaryFile() as output:
+        subprocess.run(
+            command,
+            input=payload,
+            stdout=output,
+            stderr=subprocess.DEVNULL,
+            env={"PYTHONUTF8": "1"},
+            check=True,
+            timeout=min(CDN_DOCUMENT_TIMEOUT, timeout),
+        )
+        output.seek(0)
+        result = output.read(OUTPUT_LIMIT + 1)
+    if len(result) > OUTPUT_LIMIT:
+        msg = "HTML extraction output exceeds the CDN processing limit"
+        raise CDNProcessingLimitError(msg)
+    response = json.loads(result)
+    if "error" in response:
+        raise CDNProcessingLimitError(response["error"])
+    return response["strings"]
 
 
 def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
@@ -124,39 +189,59 @@ def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
     # Text mapped to the file it was found in
     units: dict[str, str] = {}
     errors: list[dict[str, str]] = []
+    waited = 0.0
 
-    for filename in addon.configuration["files"].splitlines():
+    for line, filename in enumerate(addon.configuration["files"].splitlines(), start=1):
         filename = filename.strip()
+        remote = is_remote_cdn_source(filename)
+        source_label = f"Remote source (line {line})" if remote else filename
         try:
             content = read_cdn_file(component, filename)
-        except (OSError, httpx2.HTTPError, ValidationError, ValueError) as error:
+        except (
+            OSError,
+            httpx2.HTTPError,
+            ValidationError,
+            ValueError,
+            CDNProcessingLimitError,
+        ) as error:
             errors.append(
                 {
-                    "addon": addon.name,
-                    "addon_id": str(addon.pk),
-                    "filename": filename,
-                    "error": str(error),
+                    "filename": source_label,
+                    "error": "Could not read remote source" if remote else str(error),
                 }
             )
             continue
 
-        document = html.fromstring(content)
+        started = time.monotonic()
+        try:
+            strings = extract_cdn_strings(
+                content,
+                addon.configuration["css_selector"],
+                CDN_TOTAL_TIMEOUT - waited,
+            )
+        except (
+            OSError,
+            subprocess.SubprocessError,
+            CDNProcessingLimitError,
+            json.JSONDecodeError,
+        ):
+            errors.append(
+                {
+                    "filename": source_label,
+                    "error": "HTML processing failed or exceeded its resource limit",
+                }
+            )
+            continue
+        finally:
+            waited += time.monotonic() - started
 
-        for element in document.cssselect(addon.configuration["css_selector"]):
-            text = element.text
-            if (
-                len(element)  # has children
-                or element.tag in IGNORED_TAGS
-                or not text
-                or not text.strip()
-                or text in source_units
-                or text in units
-            ):
+        for text in strings:
+            if text in source_units or text in units:
                 continue
-            units[text] = filename
+            units[text] = source_label
 
     # Actually create units
-    for text, filename in units.items():
+    for text, source_label in units.items():
         try:
             source_translation.add_unit(
                 request=None,
@@ -167,7 +252,9 @@ def parse_cdn_html(addon: Addon, component: Component) -> list[dict[str, str]]:
             )
         except TranslationTextTooLongError:
             # Alert occurrences are stored, so the message is not localized
-            errors.append({"filename": filename, "error": "Translation text too long"})
+            errors.append(
+                {"filename": source_label, "error": "Translation text too long"}
+            )
 
     if errors:
         for occurrence in errors:
@@ -203,6 +290,54 @@ def cdn_parse_html(
                 if errors
                 else AddonActivityLogStatus.SUCCESS
             ),
+        )
+
+
+@app.task(
+    bind=True,
+    trail=False,
+    autoretry_for=(WeblateLockTimeoutError,),
+    retry_backoff=60,
+)
+def publish_cdn_files(
+    self: Task, addon_id: int, component_id: int, activity_log_id: int | None = None
+) -> None:
+    from weblate.addons.cdn import CDNFilesAddon  # ruff: ignore[import-outside-top-level]
+
+    addon = (
+        Addon.objects.select_related("component", "component__linked_component")
+        .filter(pk=addon_id, name=CDNFilesAddon.name, component_id=component_id)
+        .first()
+    )
+    if (
+        addon is None
+        or addon.component is None
+        or not addon.addon.can_process(component=addon.component)
+    ):
+        if activity_log_id is not None:
+            update_addon_activity_log(
+                activity_log_id,
+                status=AddonActivityLogStatus.SKIPPED,
+                reason=AddonActivityLogReason.INCOMPATIBLE_COMPONENT,
+            )
+        return
+
+    try:
+        CDNFilesAddon(addon).publish_files(addon.component)
+    except Exception as error:
+        will_retry = isinstance(error, WeblateLockTimeoutError) and (
+            self.max_retries is None or self.request.retries < self.max_retries
+        )
+        if activity_log_id is not None and not will_retry:
+            update_addon_activity_log(
+                activity_log_id,
+                "Could not publish translation files to the CDN.",
+                status=AddonActivityLogStatus.ERROR,
+            )
+        raise
+    if activity_log_id is not None:
+        update_addon_activity_log(
+            activity_log_id, status=AddonActivityLogStatus.SUCCESS
         )
 
 

@@ -60,6 +60,13 @@ feature inventory. *(maintainer)*
      - Same application effects as the token permissions allow
      - In scope as authenticated actors with delegated project scope.
        *(documented)* (source: :doc:`/api`, :doc:`/admin/access`)
+   * - Site-wide API tokens
+     - Tokens created in management :guilabel:`API tokens`
+     - Same application effects as the token's site-wide team permissions allow.
+       :http:get:`/api/metrics/` returns whole-server counts for any authenticated token.
+     - In scope as authenticated actors with delegated site-wide team scope.
+       Unavailable on Hosted Weblate.
+       *(documented)* (source: :doc:`/api`, :doc:`/admin/access`)
    * - Webhooks
      - :ref:`hooks`, project :ref:`project-enable_hooks`,
        :ref:`code-hosting-github-app-webhook`
@@ -185,6 +192,11 @@ repository state, background tasks, outbound requests, and rendered UI.
    * - Client browser/API client to Weblate
      - Untrusted or authenticated requests become permission-checked
        application actions. *(documented)* (source: :doc:`/api`, :doc:`/admin/access`)
+   * - External identity providers to Weblate
+     - Providers trusted to synchronize usernames can change the local
+       username of an already linked user at sign-in. The provider account
+       identifier remains independent of the local username. *(documented)*
+       (source: :doc:`/admin/auth`)
    * - Weblate identity provider to relying applications
      - Administrators register trusted OIDC clients and callback URLs. Users
        authenticate through Weblate and share consented identity claims, or
@@ -257,9 +269,12 @@ repository state, background tasks, outbound requests, and rendered UI.
        Usernames in an ordinary user's backup are identity claims: other local
        accounts receive membership invitations and remain anonymous authors
        until informed acceptance. Superuser imports are trusted to map accounts
-       directly. Consent can update covered database authorship, including
-       history created before acceptance and changes propagated to other projects;
-       it does not rewrite actors, existing repository commits, or exported
+       directly. Any importer can attribute historical content to recognized
+       internal bots reconstructed from local definitions. This grants no team
+       access. The importer remains the restore actor. Consent can update covered
+       database authorship, including history created before acceptance and
+       changes propagated to other projects; it does not rewrite actors,
+       existing repository commits, or exported
        copies. *(maintainer)*
 
 Reachability preconditions:
@@ -272,9 +287,11 @@ Reachability preconditions:
   boundary. *(documented)* (source: :doc:`/admin/access`)
 * A webhook finding is in model only when a request can reach an enabled hook
   endpoint and affect repository update scheduling, task volume, or information
-  returned to the caller beyond the documented matching diagnostics.
+  returned to the caller beyond the documented matching diagnostics, or cause
+  disproportionate resource consumption while handling a delivery. This
+  includes parsing before repository matching.
   *(documented)* (source: :ref:`hooks`, :ref:`project-enable_hooks`,
-  :ref:`hooks-target-matching`)
+  :ref:`hooks-target-matching`) *(maintainer)*
 * A VCS finding is in model only when attacker-controlled or less-trusted
   repository data, branch names, URLs, file names, commit metadata, or project
   configuration can influence Weblate's VCS operations. *(maintainer)*
@@ -438,6 +455,8 @@ Build-time and configuration variants
        without connection binding require an explicit trusted-host exemption.
        Mercurial subrepositories are disabled, so tracked subrepository sources
        cannot introduce unchecked filesystem or network destinations.
+       The tracked :file:`.hgignore` is not evaluated, so its include directives
+       cannot make Mercurial read files outside the checkout.
        *(maintainer)*
      - Allowlist settings and privileged configuration can intentionally expand
        reachability. A non-empty :setting:`VCS_ALLOW_HOSTS` also restricts all
@@ -468,8 +487,11 @@ Build-time and configuration variants
        *(documented)* (source: :ref:`automation-workflows`)
      - Expressions receive JSON context rather than application objects. A
        resource-limited helper process parses and evaluates CEL without custom
-       function bindings; workflows cannot supply Python code. This is a distinct
-       expression-evaluation boundary, not a sandbox for arbitrary Python.
+       function bindings; workflows cannot supply Python code. The helper
+       loads the installed IANA time zones beforehand and opens no files during
+       evaluation, so time zone names cannot address the filesystem. This is a
+       distinct expression-evaluation boundary, not a sandbox for arbitrary
+       Python.
        On macOS, the helper enforces CPU and wall-time limits but no memory cap,
        so expressions can exhaust memory within those time limits.
        *(maintainer)*
@@ -567,7 +589,7 @@ Input assumptions
    * - GitHub App lifecycle
      - Registration and installation callbacks, GitHub OAuth code, signed
        Weblate state, installation ID, account metadata, component migration
-       selections, and connection-removal requests
+       selections, workspace creation and project moves, and connection-removal requests
      - Yes, from authenticated Weblate users and GitHub redirect query strings.
        *(documented)* (source: :ref:`code-hosting-github-app-register`,
        :ref:`code-hosting-github-app-migrate`)
@@ -576,7 +598,12 @@ Input assumptions
        installation requires management rights for its workspace, and Weblate
        verifies GitHub administration of an installation before connecting it.
        Component migration additionally requires edit permission for every
-       selected component. Removing the last workspace connection also attempts
+       selected component, including in confirmed bulk previews. The site
+       migration interface applies the existing workspace creation and project
+       move permissions. It can assign ownership of a new single-project
+       workspace to that project's explicitly assigned administrators with
+       project edit access. Shared workspace ownership is assigned explicitly
+       by the initiating owner. Removing the last workspace connection also attempts
        to uninstall the App from GitHub. *(documented)*
        (source: :ref:`code-hosting-github-app-register`,
        :ref:`code-hosting-github-app-migrate`)
@@ -612,6 +639,8 @@ Input assumptions
      - Provider URLs, credentials, model or service settings
      - Trusted to administrators or users granted configuration permissions.
        *(documented)* (source: :doc:`/admin/machine`, :doc:`/admin/access`)
+       Project and workspace service-account JSON cannot select a different
+       Google OAuth token endpoint for Cloud Translation Advanced. *(maintainer)*
      - Treat configured providers as recipients of the data sent to them; the
        submitted content varies by provider and enabled feature. *(maintainer)*
    * - Management commands
@@ -634,13 +663,27 @@ Size and rate assumptions:
 * Translation uploads require an authenticated actor, regardless of permissions
   assigned to the Guests team, and retain byte and content-string limits in
   synchronous and background processing. Suggestion uploads have a tighter
-  string-count limit, and browser and API uploads share a per-user rate budget.
+  string-count limit. In the web interface, translation uploads and
+  translation-memory imports share a per-user upload budget. REST translation
+  uploads count toward :ref:`api-rate`.
   Background upload files are private temporary data shared between web and
   worker processes; workers recheck the initiating user's access before applying
   them.
   *(documented)* (source: :ref:`upload`, :setting:`RATELIMIT_UPLOAD_ATTEMPTS`)
 * Weblate relies on application and reverse-proxy upload limits for large HTTP
   requests. *(documented)* (source: :setting:`PROJECT_BACKUP_UPLOAD_MAX_SIZE`)
+* The Git exporter limits decoded fetch request bodies to 10 MiB, 8,192
+  negotiation packets, and 64 shallow-exclusion requests before invoking Git.
+  A backend that stops producing output for 30 seconds is terminated, and its
+  initial HTTP headers must arrive within two minutes. Valid requests within
+  those limits still consume backend capacity. Weblate attempts to terminate
+  the backend process group; if the host denies group signaling, it can stop
+  only the backend process itself, not its descendants.
+  *(documented)* (source: :ref:`git-exporter`)
+* User-supplied search regular expressions and unit searches whose related
+  predicates must remain in one combined join share a database execution
+  budget across a request or automation operation. This also bounds PostgreSQL
+  regex compilation and lazy result, count, and pagination queries. *(maintainer)*
 * Project backup imports are bounded by member count, aggregate uncompressed
   size, compressed entry size, minimum ratio size, and compression ratio
   settings. *(documented)* (source: :doc:`/admin/config`)
@@ -688,6 +731,13 @@ Adversary model
        granted. *(documented)* (source: :doc:`/api`, :doc:`/admin/access`,
        :ref:`projectbackup`)
      - Access projects, components, or site-wide functions outside its scope.
+       *(documented)* (source: :doc:`/admin/access`)
+   * - Site-wide API token holder
+     - Use API permissions assigned to its site-wide team memberships.
+       :http:get:`/api/metrics/` returns whole-server counts and is not limited
+       by team membership.
+       *(documented)* (source: :doc:`/api`, :ref:`site-api-tokens`)
+     - Act outside assigned team permissions without exploiting a Weblate flaw.
        *(documented)* (source: :doc:`/admin/access`)
    * - Webhook sender
      - Send forged, replayed, malformed, or high-volume webhook requests to
@@ -763,11 +813,18 @@ Security properties Weblate provides
        separate permissions for translation, review, and download actions.
        Component restrictions protect other users' direct access and are not an
        isolation boundary against these documented administrative capabilities.
+       Removing the last billed project grants its administrators workspace
+       ownership only if no active workspace owner has recorded activity in the
+       past 90 days; other workspace and site-wide billing managers do not
+       suppress this handoff.
        Users with management rights for a workspace are trusted to connect and
        remove its GitHub App installations; removing the final workspace
        connection can uninstall the App from GitHub. GitHub App component
        migration separately requires edit permission for every selected
-       component.
+       component. Project backup restore requires permission to use the
+       destination workspace's GitHub App installations before it can restore
+       components backed by those installations. Their Git pushes are bound to
+       the integration-managed source repository. See :ref:`projectbackup`.
        Linking a repository extends this trust to administrators of every
        linked component for the complete shared checkout. Permissions for
        explicit VCS actions are checked on the repository-owning component.
@@ -786,6 +843,10 @@ Security properties Weblate provides
        restricted components below it. Complete workspace-level report access
        requires two-factor authentication for regular users if any project in
        the workspace enforces it. Superusers and bot accounts are exempt.
+       Workspace permissions and billing access are independent of project
+       access. Project-derived workspace labels use the current name of a
+       sole Public project. Project moves and team audit records identify
+       workspaces by UUID. Notifications use the stored workspace name or UUID.
        Workspace :ref:`translation propagation <workspace-propagation-scope>`
        checks destination edit permissions and requires destination review
        permission and enabled reviews to propagate an approved state. Otherwise,
@@ -822,21 +883,57 @@ Security properties Weblate provides
      - A scoped automatic assignment grants membership without acceptance.
      - Security-critical. Pending invitations remain visible to team managers,
        and matching rules can send unsolicited invitation e-mails.
+   * - Site-wide API tokens use assigned site-wide team permissions for scoped
+       API operations. :http:get:`/api/metrics/` returns whole-server counts
+       and is not limited by team membership. Tokens are managed only from the
+       management interface.
+       *(documented)* (source: :doc:`/api`, :ref:`site-api-tokens`)
+     - Token is created, revoked, or has team membership changed from the
+       browser by a site administrator with ``user.edit`` after recent
+       credential verification. Accounts with 2FA use a second factor; other
+       accounts confirm their password or an existing sign-in provider.
+     - Token can act outside assigned team scope, or tokens can be managed
+       without ``user.edit``, or a stale browser session can create, revoke, or
+       alter site-wide tokens without recent credential verification.
+     - Security-critical.
    * - Authentication and session controls protect browser sessions when HTTPS
        and proxy settings are correct. Pending second-factor sessions are bound
        to the current password authentication state, and repeated rejected
        second-factor submissions lock password sign-in according to
-       :setting:`AUTH_LOCK_ATTEMPTS`. Access to personal API tokens and
-       changes to authentication credentials, access permissions, project
+       :setting:`AUTH_LOCK_ATTEMPTS`. Password and second-factor verification
+       for the same account are serialized so concurrent requests cannot
+       continue verifying against credentials or pending sessions invalidated
+       by the lockout. Access to personal API tokens, creation and revocation of site-wide API tokens, and changes to site-wide
+       token team membership, changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
+       The Django administration password sign-in is limited to superusers.
+       An explicitly opted-in invitation to a new superuser treats the
+       single-use e-mail link as proof of address ownership for registration
+       and initial sign-in. The resulting session can set the initial password
+       while verification is fresh. Existing accounts require their own sign-in
+       credentials. *(documented)* (source: :ref:`invite-user`)
+       Protected Django administration pages and actions, including third-party
+       admin views, require recent verification; admin login and logout remain
+       available without it. The listed sensitive actions
+       also require it through session-authenticated API requests. Reading
+       protected integration configuration or infrastructure credentials,
+       downloading backup archives,
+       exporting personal data, changing SSH host trust, and configuring
+       protected integrations also require recent verification. Continued GitHub
+       App registration requires a current grant and the original signed
+       registration state.
        Accounts with 2FA use a second factor; other accounts confirm their password or an existing
-       sign-in provider. API tokens remain separate credentials. *(documented)* (source:
+       sign-in provider. Weblate can hold an authorized browser form submission
+       in encrypted server-side storage while verification is pending. The
+       verified session can consume the submission once, subject to current
+       permissions and validation. API tokens remain separate credentials. *(documented)* (source:
        :doc:`/admin/auth`, :setting:`ENABLE_HTTPS`)
      - Production HTTPS and secure-cookie settings are enabled.
      - Session fixation, credential bypass, cross-user session confusion, or a
        pending password sign-in remaining usable after a password change or
-       account lock.
+       account lock. A stored submission running in another session, after a
+       password change or account lock, or more than once.
      - Security-critical.
    * - User-supplied content rendered by Weblate is expected not to execute
        script in other users' browsers. *(maintainer)*
@@ -849,6 +946,8 @@ Security properties Weblate provides
        workflows and configured credentials. Project backup restores allow only
        non-executable Git, git-svn, and Mercurial repository state, and rebuild
        repository-local configuration from validated component settings.
+       Mercurial extensions which repository requirements would load
+       automatically are disabled (see :ref:`vcs-mercurial`).
        Weblate does not populate Git submodules (see :ref:`git-submodules`).
      - Command injection or arbitrary code execution as the Weblate user.
      - Security-critical.
@@ -872,8 +971,10 @@ Security properties Weblate provides
        repository trust boundary. Project repository permission diagnostics
        identify accessible repository owners where an operation requires
        permission, but do not expose inaccessible component identities or
-       blocked repository content or status. Custom add-ons list only
-       non-sensitive fields as public configuration; unlisted values are
+       blocked repository content or status. Viewer-controlled editor links do
+       not inherit hidden repository-owner or linked-component metadata.
+       Custom add-ons list only non-sensitive fields as public configuration;
+       unlisted values are
        redacted from public change history. Installing the
        :ref:`addon-weblate.cdn.kotlin` add-on explicitly publishes translations,
        application package names and version codes, and the names and submitted
@@ -914,6 +1015,9 @@ Security properties Weblate provides
        authenticated web-action rate-limit lockouts, and project or component
        setting changes in audit logs or history. Account-removal audit entries
        retain the former e-mail address until :setting:`AUDITLOG_EXPIRY`.
+       The opt-in inactivity policy authorizes a system actor to use the same
+       removal flow after queuing advance notices and a fresh check for
+       activity. E-mail delivery is best effort.
        Detailed :ref:`team audit records <team-audit>` require the corresponding
        project or workspace administrative authority; site-wide and deleted-scope
        records require site administration. Sensitive membership history is not
@@ -926,7 +1030,8 @@ Security properties Weblate provides
        retained beyond the configured audit-log expiry.
      - Security-critical when it blocks investigation of privileged changes or
        discloses retained personal data; privacy-impacting when data exceeds the
-       configured retention; correctness-only for minor event gaps.
+       configured retention or premature automatic account anonymization;
+       correctness-only for minor event gaps.
    * - New project moves enforce the destination billing plan's public-only
        rule on both project access and component restrictions, except for
        superusers. Existing incompatible data is retained for administrator
@@ -1159,9 +1264,10 @@ Known misuse patterns
   permits changing site-wide team scope and granting team members access to
   private projects the manager cannot access directly, while ``user.edit``
   permits changing team memberships and superuser status for editable accounts,
-  including the caller's own account. Delegate permissions through project or
-  workspace teams for limited scopes. *(documented)* (source:
-  :doc:`/admin/access`)
+  including the caller's own account for human users. Bot account mutations
+  through the user API require another authorized actor. Delegate permissions
+  through project or workspace teams for limited scopes. *(documented)* (source:
+  :doc:`/admin/access`, :ref:`api-users`)
 * Sending sensitive source strings or private customer content to machine
   translation providers without treating the provider as a data recipient. This
   is unsafe because Weblate must transmit content to the configured service, and

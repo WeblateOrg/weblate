@@ -18,7 +18,7 @@
 
       {% if invitation %}
         <div class="alert alert-info">
-          {% include "snippets/invite-info.html" %}
+          {% include "snippets/invite-info.html" with use_live_workspace_label=True %}
           {% translate "Please complete the registration to accept the invitation." %}
         </div>
       {% endif %}
@@ -33,10 +33,10 @@
 
         <div class="col-sm-6 order-sm-2">
 
-          <h4>
+          <h3 class="h4">
             {% format_site_title as formatted_site_title %}
             {% blocktranslate %}Register in {{ formatted_site_title }}{% endblocktranslate %}
-          </h4>
+          </h3>
 
           <div class="card">
             <div class="card-body">
@@ -54,7 +54,7 @@
 
               {% if registration_backends %}
 
-                <h5 class="login-label">{% translate "Create an account using:" %}</h5>
+                <h4 class="h5 login-label">{% translate "Create an account using:" %}</h4>
                 <div class="container-fluid">
                   <div class="row row-cols-md-2 row-cols-1">
                     {% for name in registration_backends %}

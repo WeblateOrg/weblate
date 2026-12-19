@@ -6,13 +6,16 @@ from __future__ import annotations
 
 import threading
 import warnings
+from collections import defaultdict
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from datetime import datetime
 from functools import lru_cache
 from ipaddress import ip_address
 from itertools import chain
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast, overload
 
+import regex
 from dateutil.parser import ParserError
 from dateutil.parser import parse as dateutil_parse
 from django.core.exceptions import FieldDoesNotExist
@@ -42,6 +45,13 @@ from weblate.lang.models import Language
 from weblate.trans.models import Category, Component, Label, Project, Translation
 from weblate.trans.util import PLURAL_SEPARATOR
 from weblate.utils.db import RegexAnalysisLimitError, re_escape, validate_search_regex
+from weblate.utils.regex import REGEX_TIMEOUT
+from weblate.utils.search_budget import (
+    RELATED_SEARCH_SQL_MARKER,
+    SearchBudgetExceededError,
+    activate_search_budget,
+    with_search_budget,
+)
 from weblate.utils.state import (
     FUZZY_STATES,
     STATE_APPROVED,
@@ -71,6 +81,12 @@ class ContributionScopeExists(Exists):
     """Mark a positive, concrete contribution scope for user discovery."""
 
 
+class BudgetedRelatedSearchExists(Exists):
+    """Mark a related search whose joins could multiply rows."""
+
+    template = f"EXISTS(%(subquery)s) {RELATED_SEARCH_SQL_MARKER}"
+
+
 # Helper parsing objects
 class RegexExpr:
     def __init__(self, tokens) -> None:
@@ -83,6 +99,7 @@ class RegexExpr:
             raise SearchQueryError(
                 gettext("Regular expression is too complex.")
             ) from error
+        activate_search_budget()
 
 
 class RangeExpr:
@@ -101,6 +118,7 @@ OPERATOR_MAP = {
 }
 
 MAX_PARSED_QUERY_CLAUSES = 64
+MAX_PARSED_QUERY_SIZE = 1024
 MAX_SEARCH_QUERY_LENGTH = 2048
 MAX_SEARCH_QUERY_TERMS = 128
 
@@ -111,6 +129,7 @@ class ParsedQueryClause:
     change_query: Q | None = None
     changes: QuerySet[Change] | None = None
     resource_bounded: bool = False
+    size: int = 1
 
     def materialize(self) -> Q:
         if self.change_query is None:
@@ -140,6 +159,7 @@ class ParsedQueryClause:
             change_query,
             self.changes if self.changes is not None else other.changes,
             self.resource_bounded or other.resource_bounded,
+            self.size + other.size,
         )
 
 
@@ -148,8 +168,8 @@ class ParsedQuery:
     clauses: list[ParsedQueryClause]
 
     @classmethod
-    def from_query(cls, query: Q) -> ParsedQuery:
-        return cls([ParsedQueryClause(query)])
+    def from_query(cls, query: Q, *, size: int = 1) -> ParsedQuery:
+        return cls([ParsedQueryClause(query, size=size)])
 
     @classmethod
     def from_change_query(
@@ -173,14 +193,27 @@ class ParsedQuery:
     def has_change_query(self) -> bool:
         return any(clause.change_query is not None for clause in self.clauses)
 
-    def combine_and(self, other: ParsedQuery) -> ParsedQuery:
-        if not self.has_change_query() and not other.has_change_query():
-            return ParsedQuery.from_query(self.materialize() & other.materialize())
+    @property
+    def size(self) -> int:
+        return sum(clause.size for clause in self.clauses)
 
-        new_clause_count = len(self.clauses) * len(other.clauses)
-        if new_clause_count > MAX_PARSED_QUERY_CLAUSES:
+    @staticmethod
+    def check_complexity(clause_count: int, size: int) -> None:
+        if clause_count > MAX_PARSED_QUERY_CLAUSES or size > MAX_PARSED_QUERY_SIZE:
             msg = gettext("Search query is too complex.")
             raise SearchQueryError(msg)
+
+    def combine_and(self, other: ParsedQuery) -> ParsedQuery:
+        if not self.has_change_query() and not other.has_change_query():
+            size = self.size + other.size
+            self.check_complexity(1, size)
+            return ParsedQuery.from_query(
+                self.materialize() & other.materialize(), size=size
+            )
+
+        new_clause_count = len(self.clauses) * len(other.clauses)
+        new_size = self.size * len(other.clauses) + other.size * len(self.clauses)
+        self.check_complexity(new_clause_count, new_size)
 
         return ParsedQuery(
             [
@@ -192,17 +225,19 @@ class ParsedQuery:
 
     def combine_or(self, other: ParsedQuery) -> ParsedQuery:
         if not self.has_change_query() and not other.has_change_query():
-            return ParsedQuery.from_query(self.materialize() | other.materialize())
+            size = self.size + other.size
+            self.check_complexity(1, size)
+            return ParsedQuery.from_query(
+                self.materialize() | other.materialize(), size=size
+            )
 
         new_clause_count = len(self.clauses) + len(other.clauses)
-        if new_clause_count > MAX_PARSED_QUERY_CLAUSES:
-            msg = gettext("Search query is too complex.")
-            raise SearchQueryError(msg)
+        self.check_complexity(new_clause_count, self.size + other.size)
 
         return ParsedQuery([*self.clauses, *other.clauses])
 
     def negate(self) -> ParsedQuery:
-        return ParsedQuery.from_query(~self.materialize())
+        return ParsedQuery.from_query(~self.materialize(), size=self.size)
 
 
 def build_parser(term_expression: type[BaseTermExpr]) -> ParserElement:
@@ -731,9 +766,15 @@ class UnitTermExpr(BaseTermExpr):
         return self.build_field_query("language", text)
 
     @staticmethod
-    def effective_source_query(canonical: Q, parent: Q, context: dict) -> Q:
+    def uses_custom_sources(context: dict) -> bool:
+        if "custom_sources" in context:
+            return context["custom_sources"]
         project = context.get("project")
-        if project is not None and not project.translation_parent_language_ids:
+        return project is None or bool(project.translation_parent_language_ids)
+
+    @staticmethod
+    def effective_source_query(canonical: Q, parent: Q, context: dict) -> Q:
+        if not UnitTermExpr.uses_custom_sources(context):
             return canonical
         return (
             Q(
@@ -765,8 +806,7 @@ class UnitTermExpr(BaseTermExpr):
         author: bool = False,
     ) -> Q:
         relations = ["source_unit"]
-        project = context.get("project")
-        if project is None or project.translation_parent_language_ids:
+        if self.uses_custom_sources(context):
             relations.append("translation_parent")
         result = Q()
         for relation in relations:
@@ -923,9 +963,10 @@ class UnitTermExpr(BaseTermExpr):
         if text == "translation":
             return Q(state__gte=STATE_TRANSLATED)
         if text in {"variant", "shaping"}:
+            # Regex variants also link their unmodified base units to the key.
             return Q(defined_variants__isnull=False) | (
-                ~Q(variant__variant_regex="")
-                & Q(context__regex=F("variant__variant_regex"))
+                Q(variant__variant_regex__gt="")
+                & (~Q(context=F("variant__key")) | Q(variant__regex_matches_key=True))
             )
         if text == "label":
             return Q(source_unit__labels__isnull=False)
@@ -943,16 +984,33 @@ class UnitTermExpr(BaseTermExpr):
         return super().has_field(text, context)
 
     def glossary_query(self, context: dict) -> Q:
+        glossary_scope = context.get("glossary_scope")
+        if glossary_scope is not None:
+            from weblate.glossary.models import get_scoped_glossary_sources  # ruff: ignore[import-outside-top-level]
+
+            result = Q(pk__in=[])
+            for owner_id, terms in get_scoped_glossary_sources(glossary_scope).items():
+                result |= Q(
+                    translation__component__project_id=owner_id
+                ) & self.glossary_terms_query(terms, context)
+            return result
+
         project = context.get("project")
-        if not project:
+        if project is None:
             return Q(source__isnull=True)
         terms = set(
             chain.from_iterable(
                 glossary.glossary_sources for glossary in project.glossaries
             )
         )
+        return self.glossary_terms_query(terms, context)
+
+    def glossary_terms_query(self, terms: set[str], context: dict) -> Q:
         if not terms:
             return Q(source__isnull=True)
+        # Glossary terms become a PostgreSQL regex just like user-supplied
+        # regex searches. Charge that query to the same database budget.
+        activate_search_budget()
         template = r"[[:<:]]({})[[:>:]]"
         pattern = template.format("|".join(re_escape(term) for term in terms))
         return self.effective_source_query(
@@ -1255,8 +1313,17 @@ class UserTermExpr(BaseTermExpr):
 
 class SuperuserUserTermExpr(UserTermExpr):
     STRING_FIELD_MAP: ClassVar[dict[str, str]] = {
-        "email": "social_auth__verifiedemail__email",
+        "email": "email",
     }
+
+    def email_field(self, text: str | RegexExpr, context: dict) -> Q:
+        return self.build_field_query("email", text) | self.build_field_query(
+            "email",
+            text,
+            lambda field, suffix: (
+                "social_auth__verifiedemail__" + self.field_name(field, suffix)
+            ),
+        )
 
     def convert_ip(self, text: str) -> str:
         try:
@@ -1279,6 +1346,7 @@ class SuperuserUserTermExpr(UserTermExpr):
         result = (
             Q(username__icontains=self.match)
             | Q(full_name__icontains=self.match)
+            | Q(email__iexact=self.match)
             | Q(social_auth__verifiedemail__email__iexact=self.match)
         )
         try:
@@ -1294,8 +1362,25 @@ class SuperuserUserTermExpr(UserTermExpr):
             return Q(is_bot=True)
         if text == "superuser":
             return Q(is_superuser=True)
+        if text == "pending-removal":
+            return Q(activity_state__removal_at__isnull=False)
 
         return super().is_field(text, context)
+
+
+def screenshot_unit_count() -> Expression:
+    """Count assigned units without multiplying the screenshot search join."""
+    # ruff: ignore[import-outside-top-level]
+    from weblate.screenshots.models import Screenshot
+
+    assigned_units = (
+        Screenshot.units.through.objects.filter(screenshot_id=OuterRef("pk"))  # type: ignore[misc]  # The aggregate alias is dynamic.
+        .order_by()
+        .values("screenshot_id")
+        .annotate(count=Count("pk"))
+        .values("count")
+    )
+    return Coalesce(Subquery(assigned_units), 0)
 
 
 class ScreenshotTermExpr(BaseTermExpr):
@@ -1397,7 +1482,7 @@ class ScreenshotTermExpr(BaseTermExpr):
 
     def get_annotations(self, context: dict) -> dict[str, Expression]:
         if self.field == "strings":
-            return {"strings": Count("units", distinct=True)}
+            return {"strings": screenshot_unit_count()}
         return super().get_annotations(context)
 
 
@@ -1498,72 +1583,248 @@ def parse_string(text: str, parser: SearchParser) -> ParseResults:
     return parsed
 
 
+type SearchHighlightField = Literal["source", "target", "context"]
+
+HIGHLIGHT_FIELDS: dict[str | None, tuple[SearchHighlightField, ...]] = {
+    None: ("source", "target", "context"),
+    "source": ("source",),
+    "target": ("target",),
+    "context": ("context",),
+    "key": ("context",),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class SearchHighlight:
+    """Patterns to highlight, derived from the positive terms of a search query."""
+
+    patterns: dict[SearchHighlightField, tuple[regex.Pattern, ...]]
+    user_regexes: frozenset[regex.Pattern] = frozenset()
+    disabled: set[regex.Pattern] = dataclass_field(
+        default_factory=set, compare=False, repr=False
+    )
+
+    def get_patterns(
+        self, field: SearchHighlightField | None = None
+    ) -> tuple[regex.Pattern, ...]:
+        if field is not None:
+            patterns = self.patterns.get(field, ())
+        else:
+            patterns = tuple(dict.fromkeys(chain.from_iterable(self.patterns.values())))
+        if self.disabled:
+            return tuple(
+                pattern for pattern in patterns if pattern not in self.disabled
+            )
+        return patterns
+
+    def finditer(
+        self, value: str, field: SearchHighlightField | None = None
+    ) -> list[tuple[int, int]]:
+        """Return sorted, non-overlapping spans matching any of the patterns."""
+        spans: list[tuple[int, int]] = []
+        for pattern in self.get_patterns(field):
+            if pattern in self.disabled:
+                continue
+            try:
+                spans.extend(
+                    match.span()
+                    for match in pattern.finditer(value, timeout=REGEX_TIMEOUT)
+                    if match.end() > match.start()
+                )
+            except TimeoutError:
+                self.disabled.update(self.user_regexes)
+                self.disabled.add(pattern)
+                continue
+
+        merged: list[tuple[int, int]] = []
+        for start, end in sorted(spans):
+            if merged and start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+            else:
+                merged.append((start, end))
+        return merged
+
+
+def compile_highlight_pattern(term: BaseTermExpr) -> regex.Pattern | None:
+    """Convert a search term to a Python pattern following the database lookup."""
+    match = term.match
+    if isinstance(match, RegexExpr):
+        expr = match.expr
+        flags = regex.VERSION0 | regex.DOTALL
+        if expr.startswith("(?i)"):
+            expr = expr.removeprefix("(?i)")
+            flags |= regex.IGNORECASE
+        try:
+            return regex.compile(expr, flags)
+        except regex.error:
+            return None
+    if not isinstance(match, str) or not match:
+        return None
+    if term.operator == ":=":
+        return regex.compile(rf"\A{regex.escape(match)}\Z", regex.VERSION0)
+    if term.operator == ":":
+        return regex.compile(regex.escape(match), regex.VERSION0 | regex.IGNORECASE)
+    return None
+
+
+def collect_highlight_terms(
+    obj: ParseResults | BaseTermExpr,
+    patterns: dict[SearchHighlightField, list[regex.Pattern]],
+    user_regexes: set[regex.Pattern],
+    *,
+    negated: bool = False,
+) -> None:
+    if isinstance(obj, BaseTermExpr):
+        if negated or obj.field not in HIGHLIGHT_FIELDS:
+            return
+        pattern = compile_highlight_pattern(obj)
+        if pattern is not None:
+            if isinstance(obj.match, RegexExpr):
+                user_regexes.add(pattern)
+            for field in HIGHLIGHT_FIELDS[obj.field]:
+                patterns[field].append(pattern)
+        return
+
+    is_not = any(isinstance(item, str) and item.upper() == "NOT" for item in obj)
+    for item in obj:
+        if isinstance(item, (BaseTermExpr, ParseResults)):
+            collect_highlight_terms(
+                item, patterns, user_regexes, negated=negated ^ is_not
+            )
+
+
 @lru_cache(maxsize=128)
-def unit_lookup_spawns_duplicates(lookup: str) -> bool:
-    """Identify lookups which can match several related rows per unit."""
+def parse_highlight(text: str) -> SearchHighlight | None:
+    """Build highlighting patterns for a unit search query."""
+    if not text:
+        return None
+    try:
+        parsed = parse_string(text, "unit")
+    except SearchQueryError:
+        return None
+    patterns: dict[SearchHighlightField, list[regex.Pattern]] = defaultdict(list)
+    user_regexes: set[regex.Pattern] = set()
+    collect_highlight_terms(parsed, patterns, user_regexes)
+    if not patterns:
+        return None
+    return SearchHighlight(
+        {
+            field: tuple(dict.fromkeys(field_patterns))
+            for field, field_patterns in patterns.items()
+        },
+        frozenset(user_regexes),
+    )
+
+
+@lru_cache(maxsize=128)
+def unit_lookup_multivalued_path(lookup: str) -> str | None:
+    """Identify the first multi-valued relation used by a unit lookup."""
     # ruff: ignore[import-outside-top-level]
     from weblate.trans.models import Unit
 
     model: type[Model] = Unit
-    for part in lookup.split("__"):
+    parts = lookup.split("__")
+    for index, part in enumerate(parts):
         try:
             field = model._meta.get_field(part)  # ruff: ignore[private-member-access]
         except FieldDoesNotExist:
             # The remainder is a lookup, transform, or annotation.
-            return False
+            return None
         if field.one_to_many or field.many_to_many:
-            return True
+            return "__".join(parts[: index + 1])
         related_model = field.related_model if field.is_relation else None
         if related_model is None:
-            return False
+            return None
         model = related_model
-    return False
+    return None
 
 
-def unit_query_spawns_duplicates(query: Q) -> bool:
-    """Check predicates without inspecting Django's compiled query joins."""
+def unit_query_related_paths(query: Q) -> set[str]:
+    paths: set[str] = set()
+    for child in query.children:
+        if isinstance(child, Q):
+            paths.update(unit_query_related_paths(child))
+        elif isinstance(child, tuple) and (
+            path := unit_lookup_multivalued_path(child[0])
+        ):
+            paths.add(path)
+    return paths
+
+
+def has_negated_related_query(query: Q) -> bool:
+    if query.negated:
+        return bool(unit_query_related_paths(query))
     return any(
-        unit_query_spawns_duplicates(child)
-        if isinstance(child, Q)
-        else isinstance(child, tuple) and unit_lookup_spawns_duplicates(child[0])
+        has_negated_related_query(child)
         for child in query.children
+        if isinstance(child, Q)
     )
 
 
 def unit_query_without_duplicates(query: Q, annotations: dict[str, Expression]) -> Q:
-    """Keep related-row matching inside a single correlated existence check."""
-    if not unit_query_spawns_duplicates(query):
+    """Avoid multiplying independent relations while preserving shared-row filters."""
+    paths = unit_query_related_paths(query)
+    if not paths:
         return query
 
     # ruff: ignore[import-outside-top-level]
     from weblate.trans.models import Unit
 
-    # Keep scalar predicates outside the subquery where AND permits it. Related
-    # predicates must stay together: separate EXISTS expressions would allow
-    # comment text and author, for example, to match different comments. Keeping
-    # the original Q tree also preserves Django's multivalued negation rules.
+    # An OR can match any branch. Split only here, after the complete predicate
+    # is known, so a sibling AND can still constrain the same related row.
+    split = len(paths) > 1 and not has_negated_related_query(query)
+    if split and query.connector == Q.OR:
+        alternatives = Q()
+        for child in query.children:
+            condition = child if isinstance(child, Q) else Q(child)
+            alternatives |= unit_query_without_duplicates(condition, annotations)
+        return alternatives
+
     scalar = Q()
     related = Q()
+    groups: dict[str, Q] = defaultdict(Q)
     if query.connector == Q.AND and not query.negated:
         for child in query.children:
             condition = child if isinstance(child, Q) else Q(child)
-            if unit_query_spawns_duplicates(condition):
-                related &= condition
-            else:
+            condition_paths = unit_query_related_paths(condition)
+            if not condition_paths:
                 scalar &= condition
+                continue
+            related &= condition
+            if len(condition_paths) == 1:
+                groups[next(iter(condition_paths))] &= condition
+            else:
+                split = False
     else:
         related = query
 
-    matches = Unit.objects.alias(**annotations).filter(related, pk=OuterRef("pk"))
+    candidates = Unit.objects.alias(**annotations)
+    if split and groups:
+        for condition in groups.values():
+            scalar &= Q(Exists(candidates.filter(condition, pk=OuterRef("pk"))))
+        return scalar
+    matches = candidates.filter(related, pk=OuterRef("pk"))
+    if len(paths) > 1:
+        # A nested disjunction can share related rows with another term.
+        # Activate before iterator() chooses its cursor; execution-time
+        # detection still covers lazy querysets evaluated in another session.
+        activate_search_budget(related=True)
+        return scalar & Q(BudgetedRelatedSearchExists(matches))
     return scalar & Q(Exists(matches))
 
 
+@with_search_budget
 def parse_query(
     text: str, parser: SearchParser = "unit", **context
 ) -> tuple[Q, dict[str, Expression]]:
-    parsed = parse_string(text, parser)
-    filters = parser_to_query(parsed, context)
-    annotations = parser_annotations(parsed, context)
-    if parser == "unit":
-        filters = unit_query_without_duplicates(filters, annotations)
+    # Returned Q objects are lazy. HTTP and automation callers keep an outer
+    # search_budget_session active while evaluating their querysets.
+    try:
+        parsed = parse_string(text, parser)
+        filters = parser_to_query(parsed, context)
+        annotations = parser_annotations(parsed, context)
+        if parser == "unit":
+            filters = unit_query_without_duplicates(filters, annotations)
+    except SearchBudgetExceededError as error:
+        raise SearchQueryError(error.get_message()) from error
     return filters, annotations

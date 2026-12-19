@@ -149,6 +149,9 @@ in :doc:`psa:configuration/django`.
 
         SOCIAL_AUTH_OPENSUSE_FORCE_EMAIL_VALIDATION = True
 
+    If a linked provider later reports a different address, Weblate asks the
+    user to confirm the new address before treating it as verified.
+
     .. seealso::
 
        :doc:`psa:pipeline`
@@ -164,6 +167,23 @@ are supported, for example ``SOCIAL_AUTH_SAML_FULL_FROM_FIRSTLAST = False``.
 See :ref:`psa:name-normalization` for the conversion rules. Custom
 ``SOCIAL_AUTH_PIPELINE`` configurations should include
 ``social_core.pipeline.social_auth.social_names`` after ``social_details``.
+
+When :setting:`SOCIAL_AUTH_SYNC_USERNAME` is enabled, Weblate updates the
+username on every sign-in through an already linked account. For example,
+SUSEID supplies ``preferred_username``. The provider account identifier stays
+the same. Linking a new account does not rename the user.
+
+A local username edit can be overwritten at the next sign-in. Weblate applies
+the same username cleanup as during registration. If the provider omits the
+username or the result is invalid or already taken, Weblate keeps the current
+username and sign-in continues. Successful changes appear in the account
+audit log.
+
+Adding or removing providers can change the automatic default. If you use
+multiple providers, choose one to manage usernames to avoid alternating
+between different names. In a custom ``SOCIAL_AUTH_PIPELINE``, place
+``weblate.accounts.pipeline.sync_username`` immediately after
+``weblate.accounts.pipeline.second_factor``.
 
 Enabling individual backends is quite easy, it's just a matter of adding an entry to
 the :setting:`django:AUTHENTICATION_BACKENDS` setting and possibly adding keys needed for a given
@@ -181,14 +201,32 @@ to properly credit contributions users make.
 
     :doc:`Python Social Auth backend <psa:backends/index>`
 
+.. _authentication-storage-cleanup:
+
 Authentication storage cleanup
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Weblate removes expired OpenID protocol associations and OpenID Connect login
 nonces in its hourly authentication cleanup task. OIDC login attempts have a
 30-minute nonce lifetime by default; expiry is enforced during login even before
-the next cleanup runs. Linked accounts are preserved. Verification codes and
-partial pipelines retain their existing :setting:`AUTH_TOKEN_VALID` policy.
+the next cleanup runs. Linked accounts are preserved.
+
+Verification codes expire after
+:setting:`SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`. Paused
+authentication flows expire seven days after they first pause by default.
+Python Social Auth uses the same lifetime at resume time and during hourly
+cleanup. To set a different lifetime in seconds, use
+``SOCIAL_AUTH_PARTIAL_PIPELINE_EXPIRED_THRESHOLD`` or a backend-specific
+setting such as ``SOCIAL_AUTH_GITHUB_PARTIAL_PIPELINE_EXPIRED_THRESHOLD``.
+Set the threshold to ``0`` or ``None`` to disable partial expiry.
+
+A confirmation link requires both a valid code and a valid paused flow.
+The e-mail and the :guilabel:`Check your e-mail` page show the shorter enabled lifetime.
+A flow that paused before the code was issued can expire sooner.
+
+If a confirmation link issued before the upgrade fails, start the affected
+action again to request a fresh link. Verification codes are now bound to the
+flow that issued them.
 
 The social-auth database migration gives existing undated OIDC nonces a
 30-minute grace period from upgrade. Follow the usual upgrade procedure with
@@ -199,7 +237,7 @@ OpenID authentication
 ~~~~~~~~~~~~~~~~~~~~~
 
 For OpenID-based services it's usually just a matter of enabling them. The following
-section enables OpenID authentication for OpenSUSE, Fedora and Ubuntu:
+section enables legacy OpenID authentication for openSUSE, Fedora and Ubuntu:
 
 .. code-block:: python
 
@@ -215,6 +253,55 @@ section enables OpenID authentication for OpenSUSE, Fedora and Ubuntu:
 .. seealso::
 
    :doc:`psa:backends/openid`
+
+.. _opensuse-auth:
+
+openSUSE OpenID Connect
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 2026.12.2
+
+Register a confidential OpenID Connect client with SUSEID. The backend expects
+ID tokens signed with ``ES256`` by default. Register your Weblate installation's
+exact HTTPS callback URL, for example
+``https://weblate.example.com/accounts/complete/opensuse-oidc/``. Include the
+:setting:`URL_PREFIX` in the callback URL if Weblate runs under a URL prefix.
+
+Add the backend alongside your existing Weblate authentication backends and
+configure the client credentials and discovery endpoint:
+
+.. code-block:: python
+
+    AUTHENTICATION_BACKENDS = (
+        "social_core.backends.email.EmailAuth",
+        "social_core.backends.suse.OpenSUSEOpenIdConnect",
+        "weblate.accounts.auth.WeblateUserBackend",
+    )
+
+    SOCIAL_AUTH_OPENSUSE_OIDC_KEY = "Client ID"
+    SOCIAL_AUTH_OPENSUSE_OIDC_SECRET = "Client secret"
+    SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT = (
+        "https://id.suse.com/application/o/<application_slug>"
+    )
+
+Use the discovery URL issued for your SUSEID application and remove the
+``/.well-known/openid-configuration`` suffix.
+
+Weblate links SUSEID accounts using the validated OpenID Connect subject
+(``sub``) under the ``opensuse-oidc`` backend. Existing ``opensuse``
+associations use a separate backend. Keep a working sign-in method available
+for users during the transition so they can sign in to their existing Weblate
+account. In the :ref:`profile-security` tab, choose
+:guilabel:`Add sign-in method` and select :guilabel:`openSUSE` to link SUSEID.
+If the legacy provider appears with the same label during the transition, use
+``SOCIAL_AUTH_OPENSUSE_OIDC_TITLE`` or, in Docker,
+:envvar:`WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_TITLE` to give the new method a
+distinct name.
+
+.. seealso::
+
+   * :ref:`docker-opensuse-auth`
+   * :doc:`psa:backends/suse`
 
 .. _keycloak_auth:
 
@@ -532,6 +619,9 @@ The redirect URL is ``https://WEBLATE SERVER/accounts/complete/gitea/``.
    for an example of production deployment with Forgejo,
    see `Codeberg Translate <https://translate.codeberg.org>`_.
 
+When the provider returns verified e-mail addresses during sign-in, they are
+stored for account and commit e-mail selection the same way as for GitHub.
+
 .. seealso::
 
    :doc:`psa:backends/gitea`
@@ -549,9 +639,10 @@ deployments.
 
 Weblate can be configured to use common or specific tenants for authentication.
 
-The redirect URL is ``https://WEBLATE SERVER/accounts/complete/azuread-oauth2/``
-for common and ``https://WEBLATE SERVER/accounts/complete/azuread-tenant-oauth2/``
-for tenant-specific authentication.
+Use ``https://WEBLATE SERVER/accounts/complete/azuread-oauth2/`` as the
+redirect URL for the ``azuread-oauth2`` backend. Use
+``https://WEBLATE SERVER/accounts/complete/azuread-tenant-oauth2/`` for
+``azuread-tenant-oauth2``.
 
 You will need following:
 
@@ -593,6 +684,29 @@ You will need following:
     SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_SECRET = ""
     # Directory (tenant) ID
     SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_TENANT_ID = ""
+
+For ``azuread-tenant-oauth2``, set
+``SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_TENANT_ID`` to the directory GUID to
+restrict sign-in to one tenant. Use ``common`` for the common authority or
+``organizations`` for the multi-tenant authority limited to organizational
+accounts.
+
+When upgrading a deployment that uses a multi-tenant authority, configure
+trusted directory GUIDs for each policy you use. Use the settings for your
+backend.
+
+* With ``azuread-oauth2``, set ``SOCIAL_AUTH_AZUREAD_OAUTH2_EMAIL_TENANT_IDS``
+  and ``SOCIAL_AUTH_AZUREAD_OAUTH2_GROUPS_TENANT_IDS`` as applicable.
+* With ``azuread-tenant-oauth2``, set
+  ``SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_EMAIL_TENANT_IDS`` and
+  ``SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_GROUPS_TENANT_IDS`` as applicable.
+
+An e-mail or domain allowlist requires the ``EMAIL_TENANT_IDS`` setting.
+Group and role checks, including :ref:`sso-team-sync`, require the
+``GROUPS_TENANT_IDS`` setting. On a multi-tenant authority, sign-in fails if
+an enabled policy needs a list that is unset. For group and role checks
+only, you can set ``GROUPS_ALLOW_ANY_TENANT`` with the same backend prefix
+to ``True`` to trust assignments from any tenant accepted by the authority.
 
 .. include:: /snippets/oauth-site.rst
 
@@ -721,22 +835,24 @@ E-mail and password authentication can be turned off by removing
 ``weblate.accounts.auth.WeblateUserBackend`` there, it is needed for core
 Weblate functionality.
 
-Disabling e-mail authentication will disable all e-mail related functionality –
-user invitation or password reset feature.
+Disabling e-mail authentication disables standard e-mail registration and
+password reset. Users still confirm :ref:`account removal <profile-account>`
+by e-mail. :ref:`Invitations to new superusers <invite-user>` can explicitly
+enable local password setup using the invitation link.
 
 .. tip::
 
-   You can still use password authentication for the admin interface, for users you
-   manually create there. Just navigate to ``/admin/login/``.
+   Superusers with a local password can sign in to the administration interface
+   at ``/admin/login/``.
 
-For example authentication using only the openSUSE Open ID provider can be achieved
-using the following:
+For example, to allow sign-in only through SUSEID, configure
+:ref:`opensuse-auth` and use the following backends:
 
 .. code-block:: python
 
     # Authentication configuration
     AUTHENTICATION_BACKENDS = (
-        "social_core.backends.suse.OpenSUSEOpenId",
+        "social_core.backends.suse.OpenSUSEOpenIdConnect",
         "weblate.accounts.auth.WeblateUserBackend",
     )
 
@@ -908,6 +1024,13 @@ Please follow the Python Social Auth instructions for configuration. Notable dif
 * Following settings are automatically filled in:
   ``SOCIAL_AUTH_SAML_SP_ENTITY_ID``, ``SOCIAL_AUTH_SAML_TECHNICAL_CONTACT``,
   ``SOCIAL_AUTH_SAML_SUPPORT_CONTACT``
+
+If you rely on default SAML identifier selection, verify sign-in with existing
+linked accounts when upgrading. Python Social Auth now prefers a persistent
+NameID over the login name. It migrates a legacy login-name association to
+the persistent NameID only when the saved NameID matches. If the saved
+identity is missing or conflicts, use an existing sign-in or account recovery
+method to recover access.
 
 Example configuration:
 
@@ -1290,15 +1413,36 @@ an administrator to recover access. Registering a new factor does not count as a
 recent second-factor verification for other sensitive actions, such as creating
 a project token; complete a separate second-factor challenge for those actions.
 
+.. _sensitive-action-verification:
+
 Viewing the personal API key and changing credentials, access permissions, or
 account status requires credential verification from the last 10 minutes in a
 browser session. This includes managing project members and tokens, teams,
-roles, user accounts, and project and component visibility. Weblate prompts for
-a second factor when one is configured. Otherwise, enter your current password,
+roles, user accounts, project and component visibility, and moves between
+projects. The check also applies to corresponding operations in Django
+administration and requests authenticated with a browser session in the API.
+Opening a :ref:`translation service installation <machine-translation-setup>`
+or changing its exclusions also requires recent verification.
+
+Weblate also verifies your identity before showing SSH private keys, backup
+passphrases, GitHub App credentials, or full settings for webhook, CDN, and
+Fedora Messaging add-ons.
+Changing SSH host trust, managing site backups, registering or removing GitHub
+Apps, disconnecting installations, and installing, configuring, or removing
+those add-ons require verification. Downloading project backups and exporting
+personal data also require verification.
+
+Weblate prompts for a second factor when one is configured. Otherwise, enter your current password,
 verify through a configured Django authentication backend, or sign in again through
-an already connected provider. Account deletion still
-requires confirmation through a link sent to your e-mail address. API token
-requests continue to use token authentication.
+an already connected provider. Weblate holds supported form submissions for
+up to ten minutes and completes them automatically after successful
+verification. This includes uploads on the leaked-password report page.
+Some actions require another submission after verification, including Django
+administration forms and personal data exports. If verification expires
+during GitHub App registration, start the registration again.
+
+Account deletion still requires confirmation through a link sent to your
+e-mail address. API token requests continue to use token authentication.
 
 This can be enforced for users at the project (see :ref:`project-enforced_2fa`)
 or team level. In site-wide deployments, this can also be used to enforce

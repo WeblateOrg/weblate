@@ -11,6 +11,7 @@ import os.path
 from typing import TYPE_CHECKING, Literal, Unpack
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 from django.urls import reverse
@@ -21,6 +22,7 @@ from weblate.formats.ttkit import StringsFormat
 from weblate.lang.models import Language, get_default_lang
 from weblate.trans.file_format_params import (
     GettextPoLineWrap,
+    JSONOutputIndentation,
     get_default_params_for_file_format,
     get_effective_params_for_file_format,
 )
@@ -43,6 +45,15 @@ class FileFormatParamsTest(SimpleTestCase):
         value = GettextPoLineWrap.get_value({"po_line_wrap": "-1"})
         self.assertEqual(value, -1)
         self.assertIsInstance(value, int)
+
+    def test_json_indent_limit_and_stored_value_fallback(self) -> None:
+        self.assertEqual(JSONOutputIndentation.get_value({"json_indent": 16}), 16)
+        self.assertEqual(
+            JSONOutputIndentation.get_value({"json_indent": 400_000_000}),
+            JSONOutputIndentation.default,
+        )
+        with self.assertRaises(ValidationError):
+            JSONOutputIndentation().validate_stored_value(17)
 
     def test_effective_params_normalize_flatxml_names(self) -> None:
         params = get_effective_params_for_file_format(
@@ -144,6 +155,17 @@ class ComponentFileFormatsParamsTest(BaseFileFormatsTest):
         with self.assertRaises(Component.DoesNotExist):
             self.get_new_component()
 
+    def test_file_params_json_indent_limit(self) -> None:
+        response = self.client_create_component(
+            False,
+            file_format="json",
+            file_format_params_json_indent_style="tabs",
+            file_format_params_json_indent="400000000",
+        )
+        self.assertContains(response, "Ensure this value is less than or equal to 16.")
+        with self.assertRaises(Component.DoesNotExist):
+            self.get_new_component()
+
     def test_file_params_update(self) -> None:
         self.client_create_component(True)
         self.component = self.get_new_component()
@@ -171,8 +193,19 @@ class ComponentFileFormatsParamsTest(BaseFileFormatsTest):
             follow=True,
         )
 
-        create_url = f"{reverse('create-component-vcs')}?source_component={self.component.pk}#existing"
-        data = response.context["form"].initial
+        create_url = response.request["PATH_INFO"]
+        if query_string := response.request["QUERY_STRING"]:
+            create_url = f"{create_url}?{query_string}"
+        create_url = f"{create_url}&source_component={self.component.pk}"
+        self.assertEqual(response.context["stage"], "init")
+        data = get_form_data(response.context["form"].initial)
+        data.pop("category", None)
+        data["project"] = self.component.project_id
+        data["source_language"] = self.component.source_language_id
+        response = self.client.post(create_url, data, follow=True)
+
+        self.assertEqual(response.context["stage"], "discover")
+        data = get_form_data(response.context["form"].initial)
         data.pop("category", None)
         data["project"] = self.component.project_id
         data["source_language"] = self.component.source_language_id
@@ -187,6 +220,7 @@ class ComponentFileFormatsParamsTest(BaseFileFormatsTest):
             follow=True,
         )
 
+        self.assertEqual(response.context["stage"], "create")
         data = response.context["form"].initial
         data.pop("category", None)
         data["project"] = self.component.project_id

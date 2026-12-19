@@ -39,7 +39,7 @@ from weblate.trans.hooks.repository import (
 from weblate.utils.errors import report_error
 from weblate.utils.requests import VCS_RESPONSE_SIZE, async_fetch_validated_url
 from weblate.vcs.base import RepositoryInternalError, RepositoryRedirectError
-from weblate.vcs.git import GithubRepository
+from weblate.vcs.git import GithubRepository, with_git_config
 from weblate.vcs.models import Installation, InstallationProvider
 
 if TYPE_CHECKING:
@@ -72,7 +72,6 @@ GITHUB_APP_MANIFEST_PERMISSIONS: dict[str, str] = {
     "metadata": "read",
     "organization_administration": "read",
     "pull_requests": "write",
-    "workflows": "write",
 }
 GITHUB_APP_MANIFEST_EVENTS: tuple[str, ...] = (
     "installation_target",
@@ -274,6 +273,7 @@ def get_github_repository_import_url(
     installation_id: int,
     project_id: str | int | None = None,
     category_id: str | int | None = None,
+    for_creation: bool = False,
 ) -> str:
     """Return the GitHub App repository import URL."""
     params = {}
@@ -282,7 +282,9 @@ def get_github_repository_import_url(
     if category_id:
         params["category"] = str(category_id)
     url = reverse(
-        "github-app-repository-import",
+        "github-app-creation-repository-import"
+        if for_creation
+        else "github-app-repository-import",
         kwargs={"pk": int(installation_id), "repo_full_name": repo["full_name"]},
     )
     if params:
@@ -411,11 +413,9 @@ def get_github_git_auth_environment(username: str, token: str) -> dict[str, str]
     Use Git's environment-backed config instead of ``git -c`` so installation
     tokens are not exposed in process arguments or VCS breadcrumbs.
     """
-    return {
-        "GIT_CONFIG_COUNT": "1",
-        "GIT_CONFIG_KEY_0": "http.extraHeader",
-        "GIT_CONFIG_VALUE_0": get_github_basic_auth_header(username, token),
-    }
+    return with_git_config(
+        None, ("http.extraHeader", get_github_basic_auth_header(username, token))
+    )
 
 
 def get_github_api_base(hostname: str) -> str:
@@ -1404,6 +1404,28 @@ class GithubAppRepository(GithubRepository):
         # a static settings dict; satisfy the base API with an empty mapping.
         return {}
 
+    @staticmethod
+    def _get_app_repository_identity(repo: str) -> tuple[str, str] | None:
+        try:
+            parsed = urlparse(repo)
+            port = parsed.port
+        except ValueError:
+            return None
+        full_name = get_github_repository_full_name(
+            parsed.path.strip("/").removesuffix(".git")
+        )
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or port not in {None, 443}
+            or any((parsed.params, parsed.query, parsed.fragment))
+            or full_name is None
+        ):
+            return None
+        return parsed.hostname, full_name
+
     @classmethod
     def validate_component(cls, component: Component) -> None:
         if component.project_id is None or component.project.workspace_id is None:
@@ -1414,15 +1436,8 @@ class GithubAppRepository(GithubRepository):
                     )
                 }
             )
-        parsed = urlparse(component.repo)
-        full_name = parsed.path.strip("/").removesuffix(".git")
-        if (
-            parsed.scheme != "https"
-            or not parsed.hostname
-            or parsed.username
-            or parsed.password
-            or full_name.count("/") != 1
-        ):
+        identity = cls._get_app_repository_identity(component.repo)
+        if identity is None:
             raise ValidationError(
                 {
                     "repo": gettext(
@@ -1433,9 +1448,7 @@ class GithubAppRepository(GithubRepository):
 
         if (
             GitHubInstallation.objects.get_for_repo(
-                parsed.hostname.lower(),
-                full_name,
-                workspace=component.project.workspace,
+                *identity, workspace=component.project.workspace
             )
             is None
         ):
@@ -1471,25 +1484,38 @@ class GithubAppRepository(GithubRepository):
         # translated branch directly.
         if self.creates_merge_request() and (not branch or branch == self.branch):
             branch = self.get_fork_branch_name()
+        self.ensure_push_destination()
         return super().push(branch, force=force)
+
+    def ensure_push_destination(self) -> None:
+        """Remove obsolete checkout overrides and verify Git's effective target."""
+        component = self.component
+        if component is None:
+            raise RepositoryInternalError(0, "github_app_workspace_required")
+        if component.push or component.push_branch:
+            raise RepositoryInternalError(0, "github_app_push_destination_mismatch")
+
+        with self.lock:
+            self.config_update(('remote "origin"', "pushurl", None))
+            destinations = self.execute(
+                ["remote", "get-url", "--push", "--all", "origin"],
+                remote_op="none",
+                merge_err=False,
+            ).splitlines()
+            if destinations != [component.repo]:
+                raise RepositoryInternalError(0, "github_app_push_destination_mismatch")
 
     @classmethod
     def _resolve_github_app_credentials_for_repo(
         cls, repo: str, *, workspace: Workspace
     ) -> dict[str, str] | None:
         """Resolve an installation access token for a GitHub HTTPS repo URL."""
-        parsed = urlparse(repo)
-        if parsed.scheme != "https" or not parsed.hostname:
-            return None
-        if parsed.username or parsed.password:
-            return None
-
-        path = parsed.path.strip("/").removesuffix(".git")
-        if path.count("/") != 1:
+        identity = cls._get_app_repository_identity(repo)
+        if identity is None:
             return None
 
         installation = GitHubInstallation.objects.get_for_repo(
-            parsed.hostname.lower(), path, workspace=workspace
+            *identity, workspace=workspace
         )
         if installation is None:
             return None
@@ -1523,11 +1549,9 @@ class GithubAppRepository(GithubRepository):
         if app_creds is None:
             raise RepositoryInternalError(0, "github_app_installation_missing")
 
-        environment = super()._get_auth_environment(repo)
-        environment.update(
-            get_github_git_auth_environment(app_creds["username"], app_creds["token"])
+        return get_github_git_auth_environment(
+            app_creds["username"], app_creds["token"]
         )
-        return environment
 
     def get_auth_environment(self) -> dict[str, str]:
         if self.component is None:

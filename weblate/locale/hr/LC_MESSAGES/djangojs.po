@@ -10,8 +10,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "javascript/\n"
-"POT-Creation-Date: 2026-11-19 18:10-0600\n"
-"PO-Revision-Date: 2026-11-19 19:43+0000\n"
+"POT-Creation-Date: 2026-12-17 18:13-0600\n"
+"PO-Revision-Date: 2026-12-05 12:45+0000\n"
 "Last-Translator: Milo Ivir <milotype@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/weblate/"
 "javascript/hr/>\n"
@@ -21,7 +21,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgid "Unsaved changes!"
 msgstr "Nespremljene promjene!"
@@ -65,6 +65,9 @@ msgstr "Pritisni Cmd+I zatim %s kako bi se ovo odbacilo."
 #, javascript-format
 msgid "Press Ctrl+I then %s to dismiss this."
 msgstr "Pritisni Ctrl+I zatim %s kako bi se ovo odbacilo."
+
+msgid "Context match"
+msgstr "Podudaranje konteksta"
 
 msgid "Slug"
 msgstr "Identifikator"
@@ -119,46 +122,53 @@ msgstr "Sakrij prijedloge"
 msgid "Show suggestions"
 msgstr "Prikaži prijedloge"
 
-msgid "Processed %(processed)s of %(total)s entries."
-msgstr "Obrađeni unosi: %(processed)s od %(total)s."
+msgid "Processed %(processed)s of %(total)s entry."
+msgid_plural "Processed %(processed)s of %(total)s entries."
+msgstr[0] "Obrađen je %(processed)s od %(total)s unosa."
+msgstr[1] "Obrađena su %(processed)s od %(total)s unosa."
+msgstr[2] "Obrađeno je %(processed)s od %(total)s unosa."
 
 #, javascript-format
 msgid "Results of action %s"
-msgstr ""
+msgstr "Rezultati radnje „ %s”"
 
 msgid "Not takes exactly one condition."
-msgstr ""
+msgstr "„Nije” zahtijeva točno jedan uvjet."
 
 msgid "Automations can nest eight levels deep."
-msgstr ""
+msgstr "Automatizacije se mogu ugnijezditi osam razina duboko."
 
 msgid "Automations can hold one hundred nodes."
-msgstr ""
+msgstr "Automatizacije mogu sadržavati stotinu čvorova."
 
 msgid "This workflow is not valid YAML, so the editor cannot show it."
-msgstr ""
+msgstr "Ovaj radni tok nije valjani YAML, stoga ga uređivač ne može prikazati."
 
 msgid ""
 "This workflow has something the editor cannot show, such as an unknown "
 "action or a setting that is no longer available. Edit it as YAML."
 msgstr ""
+"Ovaj radni tok ima nešto što uređivač ne može prikazati, kao što je "
+"nepoznata radnja ili postavka koja više nije dostupna. Uredi ga kao YAML."
 
 #, javascript-format
 msgid "Added %s."
-msgstr ""
+msgstr "%s dodano."
 
 #, javascript-format
 msgid "Removed %s."
-msgstr ""
+msgstr "%s uklonjeno."
 
 #, javascript-format
 msgid "Moved %s."
-msgstr ""
+msgstr "%s premješteno."
 
 msgid ""
 "An action running on the whole component needs a query. Enter one or pick "
 "another scope."
 msgstr ""
+"Radnja koja se izvršava na cijeloj komponenti zahtijeva upit. Upiši jedan "
+"upit ili odaberi jedan drugi opseg."
 
 msgid "Security token missing. Please reload the page."
 msgstr "Nedostaje sigurnosni token. Učitaj stranicu ponovo."
@@ -365,6 +375,12 @@ msgstr ""
 "Nije pronađena odgovarajuća oznaka za „%s”; pritisni Enter za njeno "
 "dodavanje kao prilagođenu oznaku."
 
+msgid "Please sign in again."
+msgstr "Ponovo se prijavi."
+
+msgid "Error while loading page:"
+msgstr "Greška prilikom učitavanja stranice:"
+
 msgid "Image Pasted!"
 msgstr "Slika je umetnuta!"
 
@@ -373,6 +389,31 @@ msgstr "Pritisni Ctrl+V ili Command+V za umetanje slike."
 
 msgid "No image found in clipboard"
 msgstr "Nijedna slika nije pronađena u međuspremniku"
+
+msgid "Could not remove the source string."
+msgstr "Nije bilo moguće ukloniti izvorni izraz."
+
+msgid "Some source strings could not be assigned."
+msgstr "Neki se izvorni izrazi nisu mogli dodijeliti."
+
+msgid "Error loading search results!"
+msgstr "Greška prilikom učitavanja rezultata pretrage!"
+
+msgid "No new matching source strings found."
+msgstr "Nema novih poklapajućih izvornih izraza."
+
+msgid "Could not load text recognition progress. Please try again."
+msgstr ""
+"Nije bilo moguće učitati napredak prepoznavanja teksta. Pokušaj ponovo."
+
+msgid "Could not load strings from the image. Please try again."
+msgstr "Nije bilo moguće učitati izraze iz slike. Pokušaj ponovo."
+
+msgid "Finding strings in image…"
+msgstr "Pronalaženje izraza u slici …"
+
+msgid "Finding strings is taking longer than expected. Please try again later."
+msgstr "Pronalaženje izraza traje dulje od očekivanog. Pokušaj kasnije ponovo."
 
 msgid "Loading screenshots…"
 msgstr "Učitavanje snimaka ekrana …"
@@ -386,9 +427,14 @@ msgstr "Dodavanje snimke ekrana …"
 msgid "Could not add screenshot. Please try again."
 msgstr "Nije bilo moguće dodati snimku ekrana. Pokušaj ponovo."
 
+msgid "Sort this column"
+msgstr "Razvrstaj ovaj stupac"
+
 msgid ""
 "A pull or merge request will be created from a branch in the repository."
 msgstr ""
+"Zahtjev za povlačenje (PR) ili zahtjev za spajanje (MR) će se stvoriti iz "
+"grane u repozitoriju."
 
 msgid ""
 "A push URL is set but no push branch is given. Set a push branch that "
@@ -402,12 +448,16 @@ msgstr ""
 
 msgid "A pull or merge request will be created from a fork of the repository."
 msgstr ""
+"Zahtjev za povlačenje (PR) ili zahtjev za spajanje (MR) će se stvoriti iz "
+"kopije repozitorija."
 
 #, javascript-format
 msgid ""
 "A pull or merge request will be created from the “%s” branch in the "
 "repository."
 msgstr ""
+"Zahtjev za povlačenje (PR) ili zahtjev za spajanje (MR) će se stvoriti iz "
+"grane „%s” u repozitoriju."
 
 #, javascript-format
 msgid ""
@@ -437,75 +487,35 @@ msgstr "Tekst je kopiran u međuspremnik."
 msgid "Error copying to clipboard."
 msgstr "Greška pri kopiranju u međuspremnik."
 
-msgid "Could not remove the source string."
-msgstr "Nije bilo moguće ukloniti izvorni izraz."
-
-msgid "Some source strings could not be assigned."
-msgstr "Neki se izvorni izrazi nisu mogli dodijeliti."
-
-msgid "Error loading search results!"
-msgstr "Greška prilikom učitavanja rezultata pretrage!"
-
-msgid "No new matching source strings found."
-msgstr "Nema novih poklapajućih izvornih izraza."
-
-msgid "Sort this column"
-msgstr "Razvrstaj ovaj stupac"
-
-msgid "Error while loading page:"
-msgstr "Greška prilikom učitavanja stranice:"
-
-#, fuzzy
-#| msgid "Could not load screenshots. Please try again."
-msgid "Could not load text recognition progress. Please try again."
-msgstr "Nije bilo moguće učitati snimke ekrana. Pokušaj ponovo."
-
-#, fuzzy
-#| msgid "Could not load screenshots. Please try again."
-msgid "Could not load strings from the image. Please try again."
-msgstr "Nije bilo moguće učitati snimke ekrana. Pokušaj ponovo."
-
-msgid "Finding strings in image…"
-msgstr ""
-
-msgid "Finding strings is taking longer than expected. Please try again later."
-msgstr ""
-
 msgid "Please press Ctrl+C to copy."
 msgstr "Za kopiranje pritisni Ctrl+C."
 
 msgid "Search…"
 msgstr "Traži …"
 
-#, fuzzy
-#| msgid "Could not load screenshots. Please try again."
 msgid "Could not load teams. Please try again."
-msgstr "Nije bilo moguće učitati snimke ekrana. Pokušaj ponovo."
+msgstr "Nije bilo moguće učitati timove. Pokušaj ponovo."
 
 msgid "Loading…"
 msgstr "Učitavanje …"
 
-#, fuzzy
-#| msgid "No results found"
 msgid "No more results."
-msgstr "Nema rezultata"
+msgstr "Nema više rezultata."
 
 msgid "Error while loading form:"
 msgstr "Greška prilikom učitavanja obrasca:"
 
 msgid "Select a component to load repository branches."
-msgstr ""
+msgstr "Odaberi jednu komponentu za učitavanje grana repozitorija."
 
-#, fuzzy
-#| msgid "Loading screenshots…"
 msgid "Loading repository branches…"
-msgstr "Učitavanje snimaka ekrana …"
+msgstr "Učitavanje grana repozitorija …"
 
 msgid "Repository branches loaded."
-msgstr ""
+msgstr "Grane repozitorija su učitane."
 
 msgid "No additional repository branches are available."
-msgstr ""
+msgstr "Nema dodatnih grana repozitorija."
 
 msgid "Could not load repository branches. Please try again."
 msgstr "Nije bilo moguće učitati grane repozitorija. Pokušaj ponovo."
@@ -514,10 +524,7 @@ msgid "Weblate is now scanning the repository, please be patient."
 msgstr "Weblate sada pretražuje repozitorij. Strpi se."
 
 msgid "Nothing to preview."
-msgstr "Nema ničega za pregledati."
-
-msgid "Please sign in again."
-msgstr "Ponovo se prijavi."
+msgstr "Nema ničega za preledati."
 
 msgid ""
 "Notification settings removed, please do not forget to save the changes."

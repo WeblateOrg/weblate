@@ -33,12 +33,16 @@ from social_core.pipeline.social_auth import (
 from social_core.utils import PARTIAL_TOKEN_SESSION_NAME
 
 from weblate.accounts.flows import (
+    EMAIL_SENT_SESSION,
+    PASSWORD_RESET_AUTH_HASH_SESSION,
     PASSWORD_RESET_SCOPE_SESSION,
     PASSWORD_RESET_USER_SESSION,
+    get_email_link_lifetime,
 )
 from weblate.accounts.forms import UniqueEmailMixin
 from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.accounts.notifications import send_notification_email
+from weblate.accounts.strategy import InvitationStrategy
 from weblate.accounts.templatetags.authnames import get_auth_name
 from weblate.accounts.utils import (
     SESSION_FIRST_FACTOR_SSO,
@@ -48,7 +52,9 @@ from weblate.accounts.utils import (
     grant_first_factor,
     grant_sensitive_verification,
     has_recent_second_factor,
+    has_recent_sensitive_verification,
     invalidate_reset_codes,
+    sensitive_verification_redirect,
     set_second_factor_session,
     valid_first_factor_sso_intent,
 )
@@ -60,7 +66,8 @@ from weblate.auth.models import (
     User,
     get_anonymous,
 )
-from weblate.trans.defines import FULLNAME_LENGTH
+from weblate.auth.utils import get_auth_keys
+from weblate.trans.defines import FULLNAME_LENGTH, USERNAME_LENGTH
 from weblate.utils import messages
 from weblate.utils.email import email_key
 from weblate.utils.ratelimit import reset_rate_limit
@@ -69,6 +76,7 @@ from weblate.utils.validators import (
     USERNAME_MATCHER,
     EmailValidator,
     clean_fullname,
+    validate_username,
 )
 
 if TYPE_CHECKING:
@@ -76,6 +84,7 @@ if TYPE_CHECKING:
     from typing import Any
 
     from social_core.backends.base import BaseAuth
+    from social_django.models import UserSocialAuth
 
     from weblate.accounts.strategy import WeblateStrategy
     from weblate.auth.models import AuthenticatedHttpRequest
@@ -91,6 +100,22 @@ def verify_first_factor_sso(strategy, backend, user, social, **kwargs):
     request = strategy.request
     intent = request.session.pop(SESSION_FIRST_FACTOR_SSO, None)
     if intent is None:
+        # A proof intent lets social_auth() start a provider flow without recent
+        # verification, and the callback cannot tell such a flow from ordinary
+        # linking once the intent is consumed or replaced. Require the same
+        # verification again before a new identity is linked. E-mail additions
+        # are verified in email_login() and second-factor users are challenged
+        # by verify_recent_second_factor().
+        if (
+            social is None
+            and backend.name != "email"
+            and request.user.is_authenticated
+            and not request.user.profile.has_2fa
+            and not has_recent_sensitive_verification(request)
+        ):
+            return sensitive_verification_redirect(
+                request, f"{reverse('profile')}#security"
+            )
         return None
     if not (
         isinstance(intent, dict)
@@ -117,6 +142,7 @@ def verify_first_factor_sso(strategy, backend, user, social, **kwargs):
                 next_url, allowed_hosts={request.get_host()}
             )
         ):
+            request.sensitive_provider_proof = next_url
             return redirect(next_url)
         return redirect("profile")
     clear_pending_first_factor(request)
@@ -156,10 +182,11 @@ def get_valid_invitation(
     return invitation
 
 
-def parse_github_emails(
+def parse_provider_emails(
     data: Iterable[GitHubEmailData],
+    backend_name: str,
 ) -> tuple[str | None, VerifiedEmailList]:
-    """Parse GitHub e-mails fetched by python-social-auth."""
+    """Parse e-mails fetched by python-social-auth (GitHub and Gitea)."""
     email: str | None = None
     primary: str | None = None
     public: str | None = None
@@ -170,7 +197,7 @@ def parse_github_emails(
             continue
 
         # Skip noreply e-mail only if we need deliverable e-mails
-        if address.endswith("@users.noreply.github.com"):
+        if backend_name == "github" and address.endswith("@users.noreply.github.com"):
             # Add E-Mail and set is_deliverable to false
             emails.append((address, False))
             continue
@@ -219,23 +246,55 @@ def verify_recent_second_factor(
 
 @partial
 def reauthenticate(
-    strategy, backend, user: User, social, uid, weblate_action, **kwargs
+    strategy,
+    backend,
+    user: User,
+    social,
+    uid,
+    weblate_action,
+    current_partial,
+    **kwargs,
 ):
     """Force authentication when adding new association."""
     session = strategy.request.session
-    if session.pop("reauthenticate_done", False):
-        return None
+    confirmed = session.pop("reauthenticate_done", None)
     if weblate_action != "activation":
         return None
     if user and not social and user.has_usable_password():
-        session["reauthenticate"] = {
+        association = {
             "backend": backend.name,
-            "backend_verbose": str(get_auth_name(backend.name)),
             "uid": uid,
             "user_pk": user.pk,
         }
+        if confirmed == {
+            **association,
+            "partial_token": session.get(PARTIAL_TOKEN_SESSION_NAME),
+        }:
+            return None
+        session["reauthenticate"] = {
+            **association,
+            "partial_token": current_partial.token,
+            "backend_verbose": str(get_auth_name(backend.name)),
+        }
         return redirect("confirm")
     return None
+
+
+def has_unverified_email(
+    backend: BaseAuth, details: dict[str, Any], social: UserSocialAuth | None
+) -> bool:
+    """Check whether this provider's address still needs local confirmation."""
+    email = details.get("email")
+    if not email or not (
+        backend.REQUIRES_EMAIL_VALIDATION
+        or backend.setting("FORCE_EMAIL_VALIDATION", False)
+    ):
+        return False
+    if social is None:
+        return True
+    return email_key(email) not in {
+        email_key(verified.email) for verified in social.verifiedemail_set.all()
+    }
 
 
 @partial
@@ -245,14 +304,15 @@ def require_email(
     details: dict[str, Any],
     weblate_action: str,
     user: User | None = None,
+    social: UserSocialAuth | None = None,
     is_new: bool = False,
     **kwargs: object,
 ) -> dict[str, bool] | None:
     """Force entering e-mail for backends which don't provide it."""
-    if backend.name == "github":
+    if backend.name in {"github", "gitea"}:
         response = cast("Mapping[str, Any]", kwargs["response"])
         if "emails" in response:
-            email, emails = parse_github_emails(response["emails"])
+            email, emails = parse_provider_emails(response["emails"], backend.name)
             details["verified_emails"] = emails
             if email is not None:
                 details["email"] = email
@@ -265,18 +325,37 @@ def require_email(
         if user and weblate_action == "reset":
             invalidate_reset_codes(user=user)
 
-    if user and user.email:
+    if user:
         # Force validation of new e-mail address
-        if backend.name == "email":
+        if backend.name == "email" or has_unverified_email(backend, details, social):
             return {"is_new": True}
 
-        return None
+        if user.email:
+            return None
 
     if is_new and not details.get("email"):
         raise AuthResponseError(
             backend, code="profile_email_missing", stage="pipeline", claim="email"
         )
     return None
+
+
+def validate_invited_address(
+    strategy, backend, details, invitation_pk, user, is_new, **kwargs
+) -> None:
+    """Verify that the invitation proves ownership for this new account."""
+    invitation = get_valid_invitation(strategy, backend, invitation_pk)
+    if (
+        not isinstance(strategy, InvitationStrategy)
+        or user is not None
+        or not is_new
+        or not invitation
+        or not invitation.permits_local_password_signup
+        or not invitation.matches_email(details.get("email", ""))
+    ):
+        invalid_invitation(
+            strategy, backend, gettext("The invitation link is no longer valid.")
+        )
 
 
 def validate_password_reset(
@@ -323,13 +402,13 @@ def send_validation(strategy, backend, code, partial_token) -> None:
     session = strategy.request.session
     if not session.session_key:
         session.create()
-    session["registration-email-sent"] = True
+    session[EMAIL_SENT_SESSION] = backend.name
 
     url = f"{reverse('social:complete', args=(backend.name,))}?verification_code={code.code}&partial_token={partial_token}"
 
     context = {
         "url": url,
-        "validity": settings.AUTH_TOKEN_VALID // 3600,
+        "validity": get_email_link_lifetime(strategy, backend.name),
         "password_reset_scope": session.get(PASSWORD_RESET_SCOPE_SESSION, ""),
     }
 
@@ -350,8 +429,10 @@ def send_validation(strategy, backend, code, partial_token) -> None:
         email=code.email,
     )
 
-    # Send actual confirmation
-    send_notification_email(None, [code.email], template, info=url, context=context)
+    # The validation URL is a credential and must not be included in log context.
+    send_notification_email(
+        None, [code.email], template, info=backend.name, context=context
+    )
 
 
 @partial
@@ -367,21 +448,32 @@ def password_reset(
 ):
     """Set unusable password on reset."""
     if strategy.request is not None and user is not None and weblate_action == "reset":
-        AuditLog.objects.create(
-            user,
-            strategy.request,
-            "reset",
-            method=backend.name,
-            name=social.uid,
-            password=user.password,
-        )
-        user.set_unusable_password()
-        user.save(update_fields=["password"])
+        usable_password = user.has_usable_password()
+        if usable_password:
+            AuditLog.objects.create(
+                user,
+                strategy.request,
+                "reset",
+                method=backend.name,
+                name=social.uid,
+                password=user.password,
+            )
+        else:
+            AuditLog.objects.create(
+                user, strategy.request, "reset", method=backend.name, name=social.uid
+            )
+        # Keep already unusable passwords, so parallel confirmed resets share
+        # one state until one of them completes.
+        if usable_password:
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
         # Remove partial pipeline, we do not need it
         strategy.clean_partial_pipeline(current_partial.token)
         session = strategy.request.session
         # Store user ID
         session["perform_reset"] = user.pk
+        # A later password change or account lock invalidates this reset.
+        session[PASSWORD_RESET_AUTH_HASH_SESSION] = user.get_session_auth_hash()
         # Redirect to form to change password
         return redirect("password_reset")
     return None
@@ -471,15 +563,19 @@ def store_params(
         action = "activation"
 
     invitation = None
-    if invitation_pk := session.get("invitation_link"):
+    if invitation_pk := (
+        strategy.invitation_id
+        if isinstance(strategy, InvitationStrategy)
+        else session.get("invitation_link")
+    ):
         try:
             invitation = Invitation.objects.get(pk=invitation_pk)
         except Invitation.DoesNotExist:
-            del session["invitation_link"]
+            session.pop("invitation_link", None)
             invitation_pk = None
         else:
             if invitation.is_expired():
-                del session["invitation_link"]
+                session.pop("invitation_link", None)
                 invitation = None
                 invitation_pk = None
 
@@ -534,7 +630,7 @@ def revoke_mail_code(strategy, details, **kwargs) -> None:
             pass
 
 
-# ruff: ignore[too-many-positional-arguments]
+# ruff: ignore[too-many-positional-parameters]
 def ensure_valid(
     strategy,
     backend,
@@ -569,6 +665,16 @@ def ensure_valid(
     # Preserve Weblate action ownership in addition to core's external-partial
     # binding. This also covers non-partial registration and account workflows.
     current_user = user.pk if user and user.is_authenticated else None
+
+    if (
+        new_association
+        and registering_user is not None
+        and weblate_action == "activation"
+    ):
+        # A resumed pipeline restores its saved user, who may differ from the
+        # person opening the confirmation link.
+        request_user = strategy.request.user
+        current_user = request_user.pk if request_user.is_authenticated else None
 
     if current_user != registering_user:
         if registering_user is None:
@@ -633,6 +739,8 @@ def ensure_valid(
 
 def associate_by_email(strategy, backend, details, user=None, **kwargs):
     """Only rebind a signed-out third-party identity when explicitly enabled."""
+    if isinstance(strategy, InvitationStrategy):
+        return None
     if (
         user is None
         and backend.name != "email"
@@ -656,6 +764,30 @@ def store_email(strategy, backend, user: User, social, details, **kwargs) -> Non
         current = {(details["email"], True)}
     else:
         return
+
+    if backend is not None and (
+        backend.REQUIRES_EMAIL_VALIDATION
+        or backend.setting("FORCE_EMAIL_VALIDATION", False)
+    ):
+        # Provider-supplied secondary addresses have not passed Weblate's
+        # e-mail challenge. Keep only addresses already confirmed on this
+        # association and the primary address checked by mail_validation().
+        confirmed = {
+            email_key(verified.email) for verified in social.verifiedemail_set.all()
+        }
+        primary = details.get("email")
+        if primary:
+            primary_key = email_key(primary)
+            confirmed.add(primary_key)
+            # The completed challenge supersedes any provider-supplied status
+            # for the same address, including an undeliverable duplicate.
+            current = {entry for entry in current if email_key(entry[0]) != primary_key}
+            current.add((primary, True))
+        current = {
+            (email, deliverable)
+            for email, deliverable in current
+            if email_key(email) in confirmed
+        }
 
     email_field = VerifiedEmail._meta.get_field("email")  # ruff: ignore[private-member-access]
     valid_emails: set[tuple[str, bool]] = set()
@@ -769,6 +901,20 @@ def handle_invite(
     is_new=False,
     **kwargs,
 ) -> None:
+    if isinstance(strategy, InvitationStrategy):
+        invitation = get_valid_invitation(strategy, backend, invitation_pk)
+        if not invitation or not is_new or not user or user.has_usable_password():
+            invalid_invitation(
+                strategy, backend, gettext("The invitation link is no longer valid.")
+            )
+        invitation.accept(
+            cast("AuthenticatedHttpRequest", strategy.request),
+            user,
+            local_password_signup=True,
+        )
+        strategy.accepted_user = user
+        invitation_pk = None
+
     # Accept triggering invitation
     if invitation_pk:
         invitation = Invitation.objects.filter(pk=invitation_pk).first()
@@ -815,7 +961,9 @@ def handle_invite(
                     ),
                 )
     # Merge possibly pending invitations for this e-mail address
-    Invitation.objects.filter(email=user.email).update(user=user, email="")
+    Invitation.objects.filter(email=user.email, allow_local_password=False).update(
+        user=user, email=""
+    )
 
 
 def notify_connect(
@@ -868,6 +1016,78 @@ def notify_connect(
     session = strategy.request.session
     if PARTIAL_TOKEN_SESSION_NAME in session:
         strategy.clean_partial_pipeline(session[PARTIAL_TOKEN_SESSION_NAME])
+
+
+def should_sync_username(backend: BaseAuth) -> bool:
+    if backend.name == "email":
+        return False
+    enabled = backend.setting("SYNC_USERNAME")
+    if enabled is not None:
+        return enabled is True
+    if get_auth_keys() - {"email"} != {backend.name}:
+        return False
+    return backend.name != "saml" or len(backend.setting("ENABLED_IDPS", {})) == 1
+
+
+def sync_username(
+    strategy: WeblateStrategy,
+    backend: BaseAuth,
+    details: Mapping[str, object],
+    user: User,
+    weblate_action: str,
+    *,
+    is_new: bool,
+    new_association: bool,
+    **kwargs: object,
+) -> None:
+    """Refresh a returning user's username after second-factor verification."""
+    if (
+        is_new
+        or new_association
+        or weblate_action != "activation"
+        or strategy.request is None
+        or strategy.request.user.is_authenticated
+        or not should_sync_username(backend)
+    ):
+        return
+
+    value = details.get("username")
+    if not isinstance(value, str) or not value:
+        return
+    username = slugify_username(
+        strategy.storage.user.clean_username(value[:USERNAME_LENGTH])
+    )
+    if username == user.username:
+        return
+    try:
+        validate_username(username)
+    except ValidationError:
+        return
+
+    with transaction.atomic():
+        current = User.objects.select_for_update().get(pk=user.pk)
+        old = current.username
+        user.username = old
+        if (
+            old == username
+            or not current.is_active
+            or current.is_bot
+            or current.is_anonymous
+        ):
+            return
+        current.username = username
+        try:
+            with transaction.atomic():
+                current.save(update_fields={"username"})
+        except IntegrityError:
+            # The case-insensitive unique constraint also handles concurrent claims.
+            if User.objects.filter(username=username).exclude(pk=user.pk).exists():
+                return
+            raise
+        AuditLog.objects.create(
+            current, strategy.request, "username", old=old, new=username
+        )
+        user.username = username
 
 
 def user_full_name(strategy, details, username, user=None, **kwargs) -> None:

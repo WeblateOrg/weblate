@@ -7,11 +7,13 @@
 from __future__ import annotations
 
 import asyncio
+import codecs
 import json
+import re
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from hashlib import sha256
-from time import monotonic
+from time import monotonic, time
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlparse
 
@@ -54,11 +56,23 @@ PEER_IP_RESPONSE_ATTR = "_weblate_peer_ip"
 ORIGINAL_URL_REQUEST_EXTENSION = "weblate_original_url"
 JSON_RESPONSE_ERRORS = (json.JSONDecodeError, UnicodeDecodeError)
 ADDRESS_FALLBACK_DELAY = 0.25
+# DNS decides how many addresses a host has, and each pinned address needs
+# a transport with its own TLS context and a connection probe.
+MAX_CONNECTION_ADDRESSES = 16
 MAX_REDIRECTS = 5
 DEFAULT_RESPONSE_SIZE = 2 * 1024 * 1024
 MACHINERY_RESPONSE_SIZE = 1024 * 1024
 VCS_RESPONSE_SIZE = 16 * 1024 * 1024
 TESSERACT_RESPONSE_SIZE = 64 * 1024 * 1024
+# Exclude Python codecs that are not HTTP text charsets, including slow decoders.
+WEB_CHARSET_RE = re.compile(
+    r"ascii|utf-(8|16|32)(-\w+)?|iso8859-\d+|cp\d+|koi8-[ru]|tis-620|mac-\w+"
+    r"|gb\w+|big5\w*|euc_\w+|iso2022_\w+|shift_jis\w*"
+)
+URI_CHECK_RETRY_INTERVAL = 3600
+URI_CHECK_TEMPORARY_ERROR_GRACE_PERIOD = 3 * 24 * 3600
+# Component alerts are checked daily. Allow for variation in the schedule.
+URI_CHECK_TEMPORARY_ERROR_MAX_GAP = 36 * 3600
 
 
 class ResponseTooLarge(httpx2.DecodingError):
@@ -79,6 +93,22 @@ async def async_read_response_content(response: httpx2.Response, maximum: int) -
     return bytes(content)
 
 
+def restrict_response_charset(response: httpx2.Response) -> None:
+    """Use UTF-8 when a server names a Python codec outside web charsets."""
+    charset = response.charset_encoding
+    if charset is None:
+        return
+    try:
+        codec = codecs.lookup(charset).name
+    except LookupError:
+        # HTTPX already falls back to UTF-8 for unrecognized charsets.
+        return
+    except ValueError:
+        codec = ""
+    if not WEB_CHARSET_RE.fullmatch(codec):
+        response.encoding = "utf-8"
+
+
 def buffered_response(response: httpx2.Response, content: bytes) -> httpx2.Response:
     """Build a buffered response using public HTTPX APIs without decoding twice."""
     try:
@@ -86,6 +116,7 @@ def buffered_response(response: httpx2.Response, content: bytes) -> httpx2.Respo
     except httpx2.ResponseNotRead:
         pass
     else:
+        restrict_response_charset(response)
         return response
     headers = response.headers.copy()
     headers.pop("Content-Encoding", None)
@@ -104,6 +135,7 @@ def buffered_response(response: httpx2.Response, content: bytes) -> httpx2.Respo
     # Manually constructed responses need not have elapsed timing.
     with suppress(RuntimeError):
         buffered.elapsed = response.elapsed
+    restrict_response_charset(buffered)
     return buffered
 
 
@@ -383,7 +415,9 @@ def _route_outbound_request[
     *,
     proxy: str | None,
 ) -> tuple[tuple[TransportType, httpx2.Request], ...]:
-    addresses: tuple[str | None, ...] = connection_addresses or (None,)
+    # Every address was validated; only the resolver's preferred ones are tried.
+    pinned_addresses = connection_addresses[:MAX_CONNECTION_ADDRESSES]
+    addresses: tuple[str | None, ...] = pinned_addresses or (None,)
     return tuple(
         (
             pool.get(
@@ -888,7 +922,7 @@ async def _async_probe_validated_url(
 def _probe_validated_url(
     url: str,
     *,
-    timeout: float = 5,
+    timeout: float = 10,
     validators: RedirectValidators,
 ) -> None:
     async_to_sync(_async_probe_validated_url)(
@@ -903,7 +937,7 @@ def _uri_error_cache_key(
     private_allowlist: list[str] | tuple[str, ...],
 ) -> str:
     policy = f"{allow_private_targets}:{tuple(sorted(private_allowlist))}:{uri}"
-    return f"uri-check-{sha256(policy.encode()).hexdigest()}"
+    return f"uri-check-v2-{sha256(policy.encode()).hexdigest()}"
 
 
 def format_validation_error(error: ValidationError) -> str:
@@ -920,7 +954,7 @@ def get_uri_error(
     allow_private_targets: bool = True,
     private_allowlist: list[str] | tuple[str, ...] = (),
 ) -> str | None:
-    """Return error for fetching the URL or None if it works."""
+    """Return an error for fetching the URL if it should be reported."""
     if uri.startswith("https://nonexisting.weblate.org/"):
         return "Non existing test URL"
     cache_key = _uri_error_cache_key(
@@ -930,11 +964,13 @@ def get_uri_error(
     )
     cached = cache.get(cache_key)
     if cached is True:
-        LOGGER.debug("URL check for %s, cached success", uri)
+        LOGGER.debug("URL check for %s, cached without error", uri)
         return None
     if cached:
         LOGGER.debug("URL check for %s, cached failure", uri)
         return cached
+    # Keep the existing key so HTTP 5xx failure history carries forward.
+    temporary_error_key = f"{cache_key}-server-error"
     try:
         _probe_validated_url(
             uri,
@@ -944,15 +980,33 @@ def get_uri_error(
             ),
         )
     except (httpx2.HTTPError, ValidationError) as error:
-        if getattr(getattr(error, "response", None), "status_code", 0) == 429:
-            return None
+        response = error.response if isinstance(error, httpx2.HTTPStatusError) else None
+        if isinstance(error, httpx2.TimeoutException) or (
+            response is not None and response.is_server_error
+        ):
+            now = time()
+            first_error = cache.get_or_set(
+                temporary_error_key, now, URI_CHECK_TEMPORARY_ERROR_MAX_GAP
+            )
+            cache.touch(temporary_error_key, URI_CHECK_TEMPORARY_ERROR_MAX_GAP)
+            if (
+                first_error is None
+                or now - first_error < URI_CHECK_TEMPORARY_ERROR_GRACE_PERIOD
+            ):
+                cache.set(cache_key, True, URI_CHECK_RETRY_INTERVAL)
+                return None
+        else:
+            cache.delete(temporary_error_key)
+            if response is not None and response.status_code == 429:
+                return None
         result = (
             format_validation_error(error)
             if isinstance(error, ValidationError)
             else str(error)
         )
-        cache.set(cache_key, result, 3600)
+        cache.set(cache_key, result, URI_CHECK_RETRY_INTERVAL)
         return result
+    cache.delete(temporary_error_key)
     cache.set(cache_key, True, 12 * 3600)
     LOGGER.debug("URL check for %s, tested success", uri)
     return None

@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+import os
+import stat
 from itertools import chain
 from typing import TYPE_CHECKING
 
@@ -23,6 +25,8 @@ LICENSE_URLS = {name: url for name, _verbose, url, _is_libre in ALL_LICENSES}
 LICENSE_NAMES = {name: verbose for name, verbose, _url, _is_libre in ALL_LICENSES}
 
 LICENSE_FILENAMES: list[str] = ["LICEN[CS]E*", "COPYING*", "COPYRIGHT*", "LICENSES/*"]
+MAX_LICENSE_CANDIDATES = 32
+MAX_LICENSE_BYTES = 128 * 1024
 
 
 def is_libre(name: str) -> bool:
@@ -57,6 +61,24 @@ def get_license_choices() -> list[tuple[str, str]]:
     return result
 
 
+def _read_license_candidate(filename: Path) -> tuple[bool, str | None]:
+    try:
+        with os.fdopen(
+            os.open(filename, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb"
+        ) as source:
+            file_stat = os.fstat(source.fileno())
+            if not stat.S_ISREG(file_stat.st_mode):
+                return False, None
+            if file_stat.st_size > MAX_LICENSE_BYTES:
+                return True, None
+            data = source.read(MAX_LICENSE_BYTES + 1)
+    except OSError:
+        return False, None
+    if len(data) > MAX_LICENSE_BYTES:
+        return True, None
+    return True, data.decode()
+
+
 def detect_license(path: Path, *, threshold: float = 0.98) -> str | None:
     """
     Detect a license of a path.
@@ -65,13 +87,18 @@ def detect_license(path: Path, *, threshold: float = 0.98) -> str | None:
     practice to store license files.
     """
     matches: list[License] = []
+    candidates = 0
 
     for filename in chain.from_iterable(path.glob(mask) for mask in LICENSE_FILENAMES):
-        # Look into files only
-        # TODO: Use is_file(follow_symlinks=False) with Python 3.13+
-        if filename.is_symlink() or not filename.is_file():
+        if candidates >= MAX_LICENSE_CANDIDATES:
+            break
+        regular, content = _read_license_candidate(filename)
+        if not regular:
             continue
-        match = identify(filename.read_text())
+        candidates += 1
+        if content is None:
+            continue
+        match = identify(content)
         # We have good match, stop right now
         if match.score >= threshold:
             return match.name

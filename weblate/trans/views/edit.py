@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import json
 import time
+from functools import cached_property
 from typing import TYPE_CHECKING, Any, NamedTuple, Protocol, TypedDict, cast
 
 from django.conf import settings
@@ -34,6 +35,7 @@ from weblate.auth.results import PermissionResult
 from weblate.checks.models import CHECKS, get_display_checks
 from weblate.glossary.forms import TermForm
 from weblate.glossary.models import fetch_glossary_terms, get_glossary_terms
+from weblate.glossary.term_review import can_propose_term, get_glossary_matches
 from weblate.screenshots.forms import ScreenshotForm
 from weblate.trans.actions import ACTIONS_EDIT_TARGET, ACTIONS_FILE_TARGET, ActionEvents
 from weblate.trans.exceptions import (
@@ -108,7 +110,7 @@ if TYPE_CHECKING:
     from weblate.trans.models import (
         Project,
     )
-    from weblate.trans.models.unit import UnitQuerySet
+    from weblate.trans.models.unit import UnitFlagAction, UnitQuerySet
 
 SESSION_SEARCH_CACHE_TTL = 1800
 ZEN_PAGE_SIZE = 20
@@ -463,7 +465,7 @@ class SearchNavigation:
     def __init__(
         self,
         base: _SearchBase,
-        project: Project | None,
+        navigation_project: Project | None,
         unit_set: UnitQuerySet,
         request: AuthenticatedHttpRequest,
         *,
@@ -471,7 +473,7 @@ class SearchNavigation:
         use_cache: bool = True,
     ) -> None:
         self.base = base
-        self.project = project
+        self.navigation_project = navigation_project
         self.unit_set = unit_set
         self.request = request
         self.blank = blank
@@ -502,6 +504,13 @@ class SearchNavigation:
         self.offset = self.cleaned_data.get("offset", 1)
         self.session_key = self.get_session_key(base, self.search_url)
 
+    @cached_property
+    def custom_sources(self) -> bool:
+        """Use canonical source shortcuts only for a known single translation."""
+        return not isinstance(self.base, Translation) or bool(
+            self.base.component.project.translation_parent_language_ids
+        )
+
     @property
     def query_string(self) -> str:
         return self.cleaned_data.get("q", "")
@@ -526,8 +535,16 @@ class SearchNavigation:
     def get_ordered_units(self):
         """Perform the ordered search."""
         return self.unit_set.search(
-            self.query_string, project=self.project, user=self.request.user
-        ).order_by_request(self.cleaned_data, self.base)
+            self.query_string,
+            project=self.navigation_project,
+            glossary_scope=(
+                None if isinstance(self.base, Translation) else self.unit_set
+            ),
+            custom_sources=self.custom_sources,
+            user=self.request.user,
+        ).order_by_request(
+            self.cleaned_data, self.base, custom_sources=self.custom_sources
+        )
 
     def get_ordered_unit_ids(self) -> list[int]:
         """Perform the ordered search and return the full unit ID snapshot."""
@@ -599,7 +616,9 @@ class SearchNavigation:
         """Reuse a cached ID list when only ordering changed."""
         unit_ids = list(
             self.unit_set.filter(pk__in=source.unit_ids)
-            .order_by_request(self.cleaned_data, self.base)
+            .order_by_request(
+                self.cleaned_data, self.base, custom_sources=self.custom_sources
+            )
             .values_list("id", flat=True)
         )
         if not unit_ids:
@@ -1330,41 +1349,28 @@ def get_addterm_glossaries(addable_ids):
     )
 
 
-def prepare_glossary_terms(
-    units: list[Unit], project: Project | None, *, full: bool = False
-) -> None:
-    """Prepare glossary terms for units if glossary matching is useful."""
-    if project is None:
-        projects = {unit.translation.component.project_id for unit in units}
-        for project_id in projects:
-            project_units = [
-                unit
-                for unit in units
-                if unit.translation.component.project_id == project_id
-            ]
-            prepare_glossary_terms(
-                project_units, project_units[0].translation.component.project, full=full
-            )
-        return
-    if (
-        units
-        and project.glossaries
-        and any(not unit.translation.component.hide_glossary_matches for unit in units)
-    ):
-        fetch_glossary_terms(units, full=full)
-    else:
-        for unit in units:
-            unit.glossary_terms = []
+def prepare_glossary_terms(units: list[Unit], *, full: bool = False) -> None:
+    """Prepare glossary matches using each unit's owning project."""
+    units_by_project: dict[int, list[Unit]] = {}
+    for unit in units:
+        unit.glossary_terms = []
+        component = unit.translation.component
+        if not component.hide_glossary_matches:
+            units_by_project.setdefault(component.project_id, []).append(unit)
+
+    for project_units in units_by_project.values():
+        if project_units[0].translation.component.project.glossaries:
+            fetch_glossary_terms(project_units, full=full)
 
 
 def get_translate_unit(
     request: AuthenticatedHttpRequest,
     obj: _SearchBase,
-    project: Project | None,
+    navigation_project: Project | None,
     unit_set: UnitQuerySet,
 ) -> HttpResponse | TranslateUnitResult:
     """Resolve search results and current unit for the translate view."""
-    navigation = SearchNavigation(obj, project, unit_set, request)
+    navigation = SearchNavigation(obj, navigation_project, unit_set, request)
     if (
         request.method == "GET"
         and request.GET.get("refresh") == "1"
@@ -1506,6 +1512,21 @@ def get_editor_contributors(
     return translator, None
 
 
+def get_unit_tools(unit: Unit, user: User) -> dict[str, list[UnitFlagAction] | bool]:
+    actions = unit.get_flag_actions(user)
+    can_delete = bool(user.has_perm("unit.delete", unit))
+    return {
+        "actions": actions,
+        "source_actions": [action for action in actions if action.scope == "source"],
+        "translation_actions": [
+            action for action in actions if action.scope == "translation"
+        ],
+        "can_delete": can_delete,
+        "can_delete_source": can_delete and unit.is_source,
+        "can_delete_translation": can_delete and not unit.is_source,
+    }
+
+
 @transaction.atomic
 def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpResponse:
     """Translate, suggest and search view."""
@@ -1515,18 +1536,16 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
     )
 
-    project = context.get("project")
     user = request.user
 
-    search_data = get_translate_unit(request, obj, project, unit_set)
+    search_data = get_translate_unit(request, obj, context.get("project"), unit_set)
     if isinstance(search_data, HttpResponse):
         return search_data
     search_result = search_data.search_result
     num_results = search_data.num_results
     offset = search_data.offset
     unit = search_data.unit
-    if project is None:
-        project = unit.translation.component.project
+    unit_project = unit.translation.component.project
 
     handle_component_shift_notice(request, unit_set, search_result, unit)
 
@@ -1593,7 +1612,7 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
             glossaries=get_addterm_glossaries(addable_glossary_ids),
             filter_permissions=False,
         )
-    prepare_glossary_terms([unit], project, full=True)
+    prepare_glossary_terms([unit], full=True)
     last_translator, last_approver = get_editor_contributors(unit, user)
 
     return render(
@@ -1611,7 +1630,8 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
             "next_unit_url": next_unit_url,
             "prev_unit_url": base_unit_url + str(offset - 1),
             "object": obj,
-            "project": project,
+            "project": context.get("project"),
+            "unit_project": unit_project,
             "component": obj.component if isinstance(obj, Translation) else None,
             "unit": unit,
             "last_translator": last_translator,
@@ -1640,7 +1660,7 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
             if user.has_perm("meta:unit.edit_source", unit)
             else None,
             "flags_form": UnitFlagsForm(unit=unit, user=user),
-            "flag_actions": unit.get_flag_actions(user),
+            "unit_tools": get_unit_tools(unit, user),
             "search_form": search_result["form"].reset_offset(),
             "can_refresh_search": True,
             "secondary": secondary,
@@ -1648,6 +1668,9 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
             "glossary": get_glossary_terms(unit, full=True),
             "glossaries": glossaries,
             "addterm_form": addterm_form,
+            "proposal_glossaries": [
+                glossary for glossary in glossaries if can_propose_term(user, glossary)
+            ],
             "last_changes": unit.change_set.prefetch().recent(skip_preload="unit"),
             "other_languages_count": max(unit.source_unit.unit_set.count() - 1, 0),
             "screenshots": (unit.source_unit.screenshots.all() | unit.screenshots.all())
@@ -1656,7 +1679,7 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
             "display_checks": list(get_display_checks(unit)),
             "comments_to_check": unit.unresolved_comments,
             "machinery_services": json.dumps(
-                list(project.get_machinery_settings().keys())
+                list(unit_project.get_machinery_settings().keys())
             ),
             "new_unit_form": get_new_unit_form(
                 unit.translation, user, initial={"variant": unit.pk}
@@ -1878,11 +1901,16 @@ def resolve_comment(request: AuthenticatedHttpRequest, pk):
 
 
 def get_zen_unitdata(
-    obj, project, unit_set, request: AuthenticatedHttpRequest, *, include_count=False
+    obj,
+    navigation_project,
+    unit_set,
+    request: AuthenticatedHttpRequest,
+    *,
+    include_count=False,
 ):
     """Load unit data for zen mode."""
     # Search results
-    navigation = SearchNavigation(obj, project, unit_set, request)
+    navigation = SearchNavigation(obj, navigation_project, unit_set, request)
     if request.GET.get("refresh") == "1" and navigation.form_valid:
         return navigation.refresh_results(page_size=ZEN_PAGE_SIZE), None
     if (
@@ -1906,7 +1934,7 @@ def get_zen_unitdata(
         search_result["ids"]
     )
     fill_in_source_translation(units)
-    prepare_glossary_terms(units, project)
+    prepare_glossary_terms(units)
 
     form_actions: dict[int, str] = {}
     suggestion_urls: dict[int, dict[str, str]] = {}
@@ -1980,10 +2008,10 @@ def zen(request: AuthenticatedHttpRequest, path):
         path,
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
     )
-    project = context.get("project")
+    navigation_project = context.get("project")
 
     search_result, unitdata = get_zen_unitdata(
-        obj, project, unit_set, request, include_count=True
+        obj, navigation_project, unit_set, request, include_count=True
     )
 
     # Handle redirects
@@ -1991,8 +2019,9 @@ def zen(request: AuthenticatedHttpRequest, path):
         return search_result
 
     state_components = (
-        project.component_set.filter_access(request.user).prefetch()
-        if project is not None and isinstance(obj, (ProjectLanguage, CategoryLanguage))
+        navigation_project.component_set.filter_access(request.user).prefetch()
+        if navigation_project is not None
+        and isinstance(obj, (ProjectLanguage, CategoryLanguage))
         else ()
     )
 
@@ -2002,7 +2031,7 @@ def zen(request: AuthenticatedHttpRequest, path):
         {
             "object": obj,
             "path_object": obj,
-            "project": project,
+            "project": navigation_project,
             "component": obj.component if isinstance(obj, Translation) else None,
             "state_components": state_components,
             "unitdata": unitdata,
@@ -2027,9 +2056,11 @@ def load_zen(request: AuthenticatedHttpRequest, path):
         path,
         (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage),
     )
-    project = context.get("project")
+    navigation_project = context.get("project")
 
-    search_result, unitdata = get_zen_unitdata(obj, project, unit_set, request)
+    search_result, unitdata = get_zen_unitdata(
+        obj, navigation_project, unit_set, request
+    )
 
     # Handle redirects
     if isinstance(search_result, HttpResponse):
@@ -2041,7 +2072,7 @@ def load_zen(request: AuthenticatedHttpRequest, path):
         {
             "object": obj,
             "path_object": obj,
-            "project": project,
+            "project": navigation_project,
             "component": obj.component if isinstance(obj, Translation) else None,
             "unitdata": unitdata,
             "search_query": search_result["query"],
@@ -2257,6 +2288,32 @@ def new_unit(request: AuthenticatedHttpRequest, path):
         raise PermissionDenied
 
     form = get_new_unit_form(translation, request.user, request.POST)
+    if translation.component.is_glossary:
+        if form.is_valid():
+            try:
+                created_unit = translation.add_unit(request, **form.save_kwargs())
+            except ValidationError as error:
+                form.add_error(None, error)
+            except WeblateLockTimeoutError:
+                form.add_error(
+                    None, gettext("The component is busy. Please try again.")
+                )
+            else:
+                messages.success(request, gettext("New string has been added."))
+                return redirect(created_unit)
+        source = form.cleaned_data.get("source")
+        return render(
+            request,
+            "glossary/term_form.html",
+            {
+                "object": translation,
+                "form": form,
+                "glossary_translation": translation,
+                "matches": get_glossary_matches(translation, source) if source else [],
+                "can_propose": can_propose_term(request.user, translation),
+            },
+            status=400,
+        )
     if not form.is_valid():
         show_form_errors(request, form)
     else:

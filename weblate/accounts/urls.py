@@ -8,6 +8,7 @@ from django.views.i18n import JavaScriptCatalog
 
 import weblate.accounts.views
 import weblate.auth.views
+from weblate.accounts.continuation import pending_submission_fallback
 from weblate.utils.urls import register_weblate_converters
 
 register_weblate_converters()
@@ -87,6 +88,11 @@ urlpatterns = [
         weblate.accounts.views.verify_second_factor,
         name="verify-second-factor",
     ),
+    path(
+        "auth/pending/<uuid:token>/",
+        pending_submission_fallback,
+        name="pending-sensitive-submission",
+    ),
     path("reset-api-key/", weblate.accounts.views.reset_api_key, name="reset-api-key"),
     path("reset/", weblate.accounts.views.reset_password, name="password_reset"),
     path("logout/", weblate.accounts.views.WeblateLogoutView.as_view(), name="logout"),
@@ -107,6 +113,11 @@ urlpatterns = [
     path("login/", weblate.accounts.views.WeblateLoginView.as_view(), name="login"),
     path("register/", weblate.accounts.views.register, name="register"),
     path("email/", weblate.accounts.views.email_login, name="email_login"),
+    path(
+        "invitation/password/",
+        weblate.auth.views.invitation_password,
+        name="invitation-password",
+    ),
     path(
         "invitation/<uuid:pk>/",
         weblate.auth.views.InvitationView.as_view(),

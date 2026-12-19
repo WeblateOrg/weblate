@@ -395,6 +395,8 @@ limits are configurable. Limit manifest caching as described below.
 
 Compilation stages one locale at a time on disk. A per-locale conservative
 encoded text and styling estimate exceeding 64 MiB fails publication.
+Styled string markup is also limited to :setting:`TRANSLATION_MAX_SIZE` during
+extraction to prevent repeated XML namespace declarations from expanding it.
 
 Preparation additionally requires up to 5 GiB of temporary disk space per
 publication job, separate from the published artifact allowance. Temporary
@@ -545,15 +547,29 @@ Component discovery
 :Configuration: +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | **File matching**                                                                                                                                                                                                                                                                                                                                                                |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-                | ``match``                 | Regular expression to match translation files against           | The regular expression must define a named group for component. Also define a named group for language when matching translation files. When the file mask is set, omit language and match the monolingual base or new base file instead.                                          |
+                | ``discovery_method``      | Discovery method                                                | Discover components using a regular expression or automatically detect files of the selected format.                                                                                                                                                                               |
+                |                           |                                                                 |                                                                                                                                                                                                                                                                                    |
+                |                           |                                                                 | .. list-table:: Available choices:                                                                                                                                                                                                                                                 |
+                |                           |                                                                 |    :width: 100%                                                                                                                                                                                                                                                                    |
+                |                           |                                                                 |                                                                                                                                                                                                                                                                                    |
+                |                           |                                                                 |    * - ``regex``                                                                                                                                                                                                                                                                   |
+                |                           |                                                                 |      - Regular expression                                                                                                                                                                                                                                                          |
+                |                           |                                                                 |    * - ``format``                                                                                                                                                                                                                                                                  |
+                |                           |                                                                 |      - File format                                                                                                                                                                                                                                                                 |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | ``file_format``           | File format                                                     | :ref:`addon-choice-file_format`                                                                                                                                                                                                                                                    |
+                +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``match``                 | Regular expression to match translation files against           | The regular expression must define a named group for component. Also define a named group for language when matching translation files. When the file mask is set, omit language and match the monolingual base or new base file instead.                                          |
+                +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``include``               | Included paths                                                  | Optional regular expression matching the entire repository-relative base path or file mask in file format mode.                                                                                                                                                                    |
+                +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``exclude``               | Excluded paths                                                  | Enter one regular expression per line. Each matches a complete repository-relative path. Excluding a path keeps existing components.                                                                                                                                               |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | ``language_regex``        | Language filter                                                 | Regular expression to filter translation files against when scanning for file mask.                                                                                                                                                                                                |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | **Component naming and file templates**                                                                                                                                                                                                                                                                                                                                          |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-                | ``name_template``         | Customize the component name                                    | Use Django template syntax. This template must include {{ component }}.                                                                                                                                                                                                            |
+                | ``name_template``         | Customize the component name                                    | In regular expression mode, include {{ component }}. In file format mode, use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or {{ path }}.                                                                                                                          |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
                 | ``base_file_template``    | Define the monolingual base filename                            | Leave empty for bilingual translation files. When set, this template must include {{ component }}.                                                                                                                                                                                 |
                 +---------------------------+-----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -577,8 +593,38 @@ version control system.
 
 .. AUTOGENERATED END: weblate.discovery.discovery
 
-The matching is done using regular expressions
-enabling complex configuration, but some knowledge is required to do so.
+Choose a :guilabel:`Discovery method` and review the preview before saving.
+Existing configurations use :guilabel:`Regular expression`.
+
+Select :guilabel:`File format` to discover components of the selected format
+on each repository update. Weblate detects the file mask, base files,
+intermediate file and language filter for each component. This can include
+source files without translations when the format supports detecting them.
+
+Use :guilabel:`Included paths` to restrict file format discovery to part of
+the repository. For example, use ``.*/src/main/resources/.*`` to select
+production resources. The regular expression matches the entire monolingual
+base path, falling back to the base for new translations and then the file
+mask. Escape a literal wildcard in a mask as ``\*``.
+
+In file format mode, ``{{ component }}`` uses the filename stem with parent
+directories added to distinguish duplicate names. You can also use
+``{{ filename }}``, ``{{ stem }}``, ``{{ directory }}`` (the immediate parent)
+and ``{{ path }}`` (the repository-relative path used for filtering).
+
+In either mode, enter one regular expression per line in :guilabel:`Excluded paths`.
+Blank lines are ignored. Each expression matches a complete repository-relative
+path using ``/`` as the separator. In regular expression mode, exclusions apply
+to the files matched by the main expression. Excluding one translation still
+allows other languages to trigger discovery of the same component.
+
+For example, ``.*/Panels/EditTranslations\.xml`` excludes that page while keeping
+``XWiki/EditTranslations.xml``. Select :guilabel:`Exclude path` in the preview
+to add a literal path and refresh the results. Exclusions leave existing
+components in place. Save the exclusion before removing an unwanted component
+to prevent discovery from creating it again.
+
+Select :guilabel:`Regular expression` to define the layout yourself.
 Usually the regular expression to match translation files has to contain two named
 groups to match component and language. When creating components from a monolingual
 base or new base file, omit the language group and match that source file instead.
@@ -588,7 +634,7 @@ fields.
 Discovery requirements
 ~~~~~~~~~~~~~~~~~~~~~~
 
-To discover a component successfully, the configuration has to do all of the following:
+In regular expression mode, the configuration has to meet these requirements:
 
 * The regular expression must define a ``component`` named group. Matching
   translation files also requires a ``language`` named group.
@@ -615,6 +661,14 @@ In that mode:
   ``locale/*/{{ component }}.po`` or ``docs/{{ component }}_*.md``.
 * Keep using the other filename templates with any named groups from the match
   expression.
+
+Guided detection suggests file format presets for groups of components.
+Regular expression presets can group source files across directories when they use the
+same translation filename pattern. Reusable presets also match new source files
+that follow the same directory and filename pattern. Review the preview to
+confirm that the selected format applies to all matched files. Presets that
+list detected source paths only cover those paths. Run guided detection again
+from the add-on setup to include newly added paths.
 
 Worked example: ``news_<lang>.md``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1441,6 +1495,10 @@ text multiplied by the multiplier. For example ``Hello world`` with variable
 text ``_`` and variable multiplier of 1 becomes ``Hello world___________`` -
 the text is repeated once for each character in the source string.
 
+The multiplier can be at most 10, and each variable text at most 100
+characters. Generated strings exceeding the translation length limit are
+skipped before they are built.
+
 The strings will be generated using following pattern:
 
 :guilabel:`Prepended static text`
@@ -1504,33 +1562,35 @@ Update gettext template (Django)
 .. versionadded:: 5.17
 
 :Add-on ID: ``weblate.gettext.django``
-:Configuration: +----------------------+----------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
-                | ``interval``         | Update frequency     | How often the add-on should update the POT file when the component is refreshed.                                                                        |
-                |                      |                      |                                                                                                                                                         |
-                |                      |                      | .. list-table:: Available choices:                                                                                                                      |
-                |                      |                      |    :width: 100%                                                                                                                                         |
-                |                      |                      |                                                                                                                                                         |
-                |                      |                      |    * - ``daily``                                                                                                                                        |
-                |                      |                      |      - Daily                                                                                                                                            |
-                |                      |                      |    * - ``weekly``                                                                                                                                       |
-                |                      |                      |      - Weekly                                                                                                                                           |
-                |                      |                      |    * - ``monthly``                                                                                                                                      |
-                |                      |                      |      - Monthly                                                                                                                                          |
-                +----------------------+----------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
-                | ``normalize_header`` | Normalize POT header | Updates gettext headers and replaces placeholder POT comments.                                                                                          |
-                +----------------------+----------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
-                | ``location_mode``    | Source locations     | Choose how extraction writes source locations to the POT file. Use this to keep locations in the template while omitting them from translated PO files. |
-                |                      |                      |                                                                                                                                                         |
-                |                      |                      | .. list-table:: Available choices:                                                                                                                      |
-                |                      |                      |    :width: 100%                                                                                                                                         |
-                |                      |                      |                                                                                                                                                         |
-                |                      |                      |    * - ``file``                                                                                                                                         |
-                |                      |                      |      - Use file format settings                                                                                                                         |
-                |                      |                      |    * - ``keep``                                                                                                                                         |
-                |                      |                      |      - Extract locations to the POT file                                                                                                                |
-                |                      |                      |    * - ``omit``                                                                                                                                         |
-                |                      |                      |      - Do not extract locations                                                                                                                         |
-                +----------------------+----------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
+:Configuration: +---------------------------------+-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``interval``                    | Update frequency            | How often the add-on should update the POT file when the component is refreshed.                                                                        |
+                |                                 |                             |                                                                                                                                                         |
+                |                                 |                             | .. list-table:: Available choices:                                                                                                                      |
+                |                                 |                             |    :width: 100%                                                                                                                                         |
+                |                                 |                             |                                                                                                                                                         |
+                |                                 |                             |    * - ``daily``                                                                                                                                        |
+                |                                 |                             |      - Daily                                                                                                                                            |
+                |                                 |                             |    * - ``weekly``                                                                                                                                       |
+                |                                 |                             |      - Weekly                                                                                                                                           |
+                |                                 |                             |    * - ``monthly``                                                                                                                                      |
+                |                                 |                             |      - Monthly                                                                                                                                          |
+                +---------------------------------+-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``normalize_header``            | Normalize POT header        | Updates gettext headers and replaces placeholder POT comments.                                                                                          |
+                +---------------------------------+-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``location_mode``               | Source locations            | Choose how extraction writes source locations to the POT file. Use this to keep locations in the template while omitting them from translated PO files. |
+                |                                 |                             |                                                                                                                                                         |
+                |                                 |                             | .. list-table:: Available choices:                                                                                                                      |
+                |                                 |                             |    :width: 100%                                                                                                                                         |
+                |                                 |                             |                                                                                                                                                         |
+                |                                 |                             |    * - ``file``                                                                                                                                         |
+                |                                 |                             |      - Use file format settings                                                                                                                         |
+                |                                 |                             |    * - ``keep``                                                                                                                                         |
+                |                                 |                             |      - Extract locations to the POT file                                                                                                                |
+                |                                 |                             |    * - ``omit``                                                                                                                                         |
+                |                                 |                             |      - Do not extract locations                                                                                                                         |
+                +---------------------------------+-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
+                | ``excluded_source_directories`` | Excluded source directories | Repository-relative directories to skip during extraction, one per line.                                                                                |
+                +---------------------------------+-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 :Triggers: :ref:`addon-event-add-on-installation`, :ref:`addon-event-manual-trigger`, :ref:`addon-event-repository-post-update`
 
@@ -1552,6 +1612,12 @@ The template for new translations must use the ``django`` or ``djangojs``
 domain. Supported template names are :file:`django.pot`, :file:`djangojs.pot`,
 :file:`django.po`, and :file:`djangojs.po`. Weblate infers the source directory
 from the template path and skips repository locale directories while extracting.
+Newline characters in source paths are rejected before extraction.
+
+Use :guilabel:`Excluded source directories` to split translations across
+components. For example, exclude ``apps/crm`` from a component with the
+template :file:`locale/django.pot` and use :file:`apps/crm/locale/django.pot`
+as the template for a separate CRM component.
 
 .. AUTOGENERATED START: weblate.gettext.linguas
 .. This section is automatically generated by `./manage.py list_addons`. Do not edit manually.
@@ -1957,6 +2023,8 @@ repository root. They must be relative paths, stay inside the repository, and
 point to existing files. Blank lines and lines starting with ``#`` are ignored.
 If a :file:`POTFILES.skip` file exists next to the manifest, its entries are
 excluded from extraction.
+Each manifest, including :file:`POTFILES.skip`, must be at most 1 MiB, and each
+non-comment entry must be at most 4096 bytes in UTF-8.
 
 Automatic repository refresh runs are skipped unless the changed files match
 the configured source patterns, match files listed in the manifest, change a
@@ -2020,8 +2088,9 @@ does not read ``data_dirs`` from :file:`meson.build` or inherit an administrator
 Rule directories and files must stay inside the repository and must not be
 symbolic links. A locating rule's ``target`` must name an existing ``.its`` file
 in the same directory. DTDs, entity declarations, and external rule references
-are not supported. Weblate validates project-local rules before extraction and
-reports invalid rules as add-on errors. Changes, additions, or deletions in the
+are not supported. Rules must be encoded in UTF-8 and must not declare another
+encoding. Weblate validates project-local rules before extraction and reports
+invalid rules as add-on errors. Changes, additions, or deletions in the
 configured :file:`its/` directories trigger extraction even when source files
 have not changed.
 

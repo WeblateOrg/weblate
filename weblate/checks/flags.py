@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, NotRequired, TypedDict
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import get_language, gettext, gettext_lazy
@@ -19,7 +19,10 @@ from weblate.checks.models import CHECKS
 from weblate.checks.parser import (
     FLAGS_PARSER,
     FLAGS_PARSER_LOCK,
+    MAX_FLAG_SEPARATORS,
     SYNTAXCHARS,
+    FlagLimitError,
+    check_flag_separators,
     length_validation,
     multi_value_flag,
     single_value_flag,
@@ -30,6 +33,7 @@ from weblate.trans.autofixes import AUTOFIXES
 from weblate.trans.defines import VARIANT_KEY_LENGTH
 from weblate.utils.html import is_auto_safe_html_source
 from weblate.utils.java import iter_java_message_matches
+from weblate.utils.regex import compile_builtin_regex
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -178,6 +182,42 @@ IGNORE_CHECK_FLAGS = {check.ignore_string for check in CHECKS.values()} | set(
 
 FLAG_ALIASES = {"markdown-text": "md-text"}
 
+# Resolve search aliases only when both spellings enable the same checks.
+_PRIMARY_ENABLE_CHECKS: dict[str, set[str]] = {}
+_EXTRA_ENABLE_CHECKS: dict[str, set[str]] = {}
+_EXTRA_ENABLE_LABELS: dict[str, StrOrPromise] = {}
+for configured_check in CHECKS.values():
+    if configured_check.default_disabled:
+        _PRIMARY_ENABLE_CHECKS.setdefault(configured_check.enable_string, set()).add(
+            configured_check.check_id
+        )
+        for extra in configured_check.extra_enable_strings:
+            _EXTRA_ENABLE_CHECKS.setdefault(extra, set()).add(configured_check.check_id)
+            _EXTRA_ENABLE_LABELS.setdefault(extra, configured_check.name)
+
+_CHECK_FLAG_ALIASES: dict[str, list[str]] = {}
+_STANDALONE_EXTRA_FLAGS: set[str] = set()
+_PRIMARY_PLAIN_FLAGS = frozenset(PLAIN_FLAGS)
+for extra, check_ids in _EXTRA_ENABLE_CHECKS.items():
+    if (
+        extra in PLAIN_FLAGS
+        or extra in TYPED_FLAGS
+        or extra in IGNORE_CHECK_FLAGS
+        or extra in FLAG_ALIASES
+    ):
+        continue
+    primary_names = {CHECKS[check_id].enable_string for check_id in check_ids}
+    PLAIN_FLAGS[extra] = _EXTRA_ENABLE_LABELS[extra]
+    if len(primary_names) == 1:
+        primary = next(iter(primary_names))
+        if (
+            primary in _PRIMARY_PLAIN_FLAGS
+            and _PRIMARY_ENABLE_CHECKS[primary] == check_ids
+        ):
+            _CHECK_FLAG_ALIASES.setdefault(primary, []).append(extra)
+            continue
+    _STANDALONE_EXTRA_FLAGS.add(extra)
+
 
 def get_auto_flag_names(name: str) -> tuple[str, ...]:
     handler = AUTO_FLAG_HANDLERS.get(name)
@@ -186,12 +226,16 @@ def get_auto_flag_names(name: str) -> tuple[str, ...]:
     return (handler.auto_flag,)
 
 
+MAX_CACHED_FLAGS_LENGTH = 4096
+
+
 def _parse_flags_text(flags: str) -> Iterator[FlagItem]:
     """Parse comma separated list of flags."""
     state = 0
     name: str
     values: list[FlagValue] = []
 
+    check_flag_separators(flags)
     with FLAGS_PARSER_LOCK:
         tokens = list(FLAGS_PARSER.parse_string(flags, parse_all=True))
 
@@ -233,7 +277,7 @@ def _parse_flags_text(flags: str) -> Iterator[FlagItem]:
                 state = 3
         elif state == 4:
             # Regex value
-            values.append(re.compile(token))
+            values.append(compile_builtin_regex(token))
             state = 3
         elif state == 3 and token == ",":
             # Last value
@@ -258,8 +302,14 @@ def _parse_flags_text(flags: str) -> Iterator[FlagItem]:
 
 
 @lru_cache(maxsize=512)
+def _cached_parse_flags_text(flags: str) -> tuple[FlagItem, ...]:
+    return tuple(_parse_flags_text(flags))
+
+
 def parse_flags_text(flags: str) -> tuple[FlagItem, ...]:
-    """Parse comma separated list of flags."""
+    """Avoid retaining large inputs and results, even if validation fails later."""
+    if len(flags) <= MAX_CACHED_FLAGS_LENGTH:
+        return _cached_parse_flags_text(flags)
     return tuple(_parse_flags_text(flags))
 
 
@@ -410,7 +460,29 @@ class Flags:
         return (self.format_flag(item) for item in self._items.values())
 
     def format(self) -> str:
+        """Include all effective flags, even when inherited from several lists."""
         return ", ".join(sorted(self._format_values()))
+
+    def fits_single_list(self) -> bool:
+        """Count the commas between flags and colons before each parameter."""
+        separators = len(self._items) - 1
+        separators += sum(
+            len(item) - 1 for item in self._items.values() if isinstance(item, tuple)
+        )
+        return separators <= MAX_FLAG_SEPARATORS
+
+    def format_for_storage(self) -> str:
+        """Check that the merged flags fit in a single list before saving."""
+        text = self.format()
+        check_flag_separators(text)
+        return text
+
+    def format_for_edit(self) -> str:
+        """Report overflow after merging a submitted edit as a validation error."""
+        try:
+            return self.format_for_storage()
+        except FlagLimitError as error:
+            raise ValidationError(FlagLimitError.get_message()) from error
 
     def validate(self) -> None:
         for item in self._items.values():
@@ -523,11 +595,12 @@ def _category_for_check_flag(name: str, *, has_value: bool) -> StrOrPromise:
     return FLAG_CATEGORY_OTHER
 
 
-if "cpp-format" in PLAIN_FLAGS:
-    PLAIN_FLAGS["c++-format"] = PLAIN_FLAGS["cpp-format"]
-    _FLAG_CATEGORIES["c++-format"] = _category_for_check_flag(
-        "cpp-format", has_value=False
-    )
+class FlagChoice(TypedDict):
+    name: str
+    label: str
+    category: str
+    has_value: bool
+    aliases: NotRequired[list[str]]
 
 
 def _flag_choice(
@@ -536,7 +609,7 @@ def _flag_choice(
     *,
     category: StrOrPromise,
     has_value: bool,
-) -> dict[str, str | bool]:
+) -> FlagChoice:
     return {
         "name": name,
         "label": str(label),
@@ -548,9 +621,9 @@ def _flag_choice(
 @lru_cache(maxsize=16)
 def _get_flag_choices_for_language(
     language: str | None,
-) -> tuple[dict[str, str | bool], ...]:
+) -> tuple[FlagChoice, ...]:
     """Build the flag catalog with labels resolved in the current language."""
-    choices: list[dict[str, str | bool]] = []
+    choices: list[FlagChoice] = []
     seen: set[str] = set()
     enable_strings = {check.enable_string for check in CHECKS.values()}
 
@@ -560,14 +633,18 @@ def _get_flag_choices_for_language(
         if name in seen:
             return
         seen.add(name)
-        choices.append(
-            _flag_choice(name, label, category=category, has_value=has_value)
-        )
+        choice = _flag_choice(name, label, category=category, has_value=has_value)
+        if name in _CHECK_FLAG_ALIASES:
+            choice["aliases"] = sorted(_CHECK_FLAG_ALIASES[name])
+        choices.append(choice)
 
+    aliases = {alias for names in _CHECK_FLAG_ALIASES.values() for alias in names}
     for name, label in PLAIN_FLAGS.items():
+        if name in aliases:
+            continue
         if name in _FLAG_CATEGORIES:
             category: StrOrPromise = _FLAG_CATEGORIES[name]
-        elif name in enable_strings:
+        elif name in enable_strings or name in _STANDALONE_EXTRA_FLAGS:
             category = _category_for_check_flag(name, has_value=False)
         else:
             category = FLAG_CATEGORY_AUTO
@@ -590,7 +667,7 @@ def _get_flag_choices_for_language(
     return tuple(choices)
 
 
-def get_flag_choices() -> tuple[dict[str, str | bool], ...]:
+def get_flag_choices() -> tuple[FlagChoice, ...]:
     """
     Return catalog of all known flags for the UI flag editor.
 
@@ -602,6 +679,7 @@ def get_flag_choices() -> tuple[dict[str, str | bool], ...]:
     - ``name``: the actual flag identifier as used in the flag string
     - ``label``: human-readable description
     - ``category``: localized category for grouping in the UI
+    - ``aliases``: optional alternative spellings for autocomplete search
     - ``has_value``: ``True`` when the flag requires a colon-separated value
     """
     return _get_flag_choices_for_language(get_language())

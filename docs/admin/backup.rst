@@ -29,18 +29,26 @@ The backup can be restored when creating a project (see
    :ref:`api` since version 2026.7;
 
 The destination workspace's billing plan determines project access on restore.
-When the plan requires public content, restricted components in the backup
-are restored as public, including imports initiated by superusers. The import
-preview warns about this outcome and lists the affected component paths before
-you submit it. The completed import reports each component made public.
+When the plan requires public content, non-public projects and restricted
+components are restored as public, including imports initiated by superusers.
+The import preview warns about this outcome and lists any affected component
+paths before you submit it. The completed import reports the change in project
+access and each component made public.
 Choose a workspace whose plan permits private content to preserve restrictions.
 Restoring without destination billing retains the backup's access settings.
 See :ref:`workspace-project-creation` for the rules when moving existing projects.
+
+Project backups include inherited workspace :ref:`flags <custom-checks>`
+when the combined list fits the flag limit. Otherwise, the backup contains
+only the project's own flags. To preserve inherited flags in that case,
+restore into a workspace with the same flag settings.
 
 The backups include project-scoped teams and their memberships, and project
 :ref:`saved-searches`, but do not include history. Restored
 :ref:`automatic team assignment rules <autoteam>` invite matching new users
 to project teams and require acceptance before granting membership.
+Project backups can contain up to 50 saved searches. If an older project exceeds
+this limit, remove excess searches before creating its backup.
 
 When restoring backups with duplicate team names, all teams are preserved.
 Additional teams with the same name receive a numeric suffix, and the import
@@ -48,6 +56,13 @@ reports the renamed teams in its warnings. Built-in teams are restored separatel
 from custom teams. Older backups do not record team type, so duplicate entries
 are restored as editable custom teams with numeric suffixes alongside the
 generated built-in team.
+
+Components using a :ref:`linked repository <internal-urls>` are skipped and
+reported in the import warnings when the linked component does not exist or the
+importing user cannot edit it. A team limited to components is skipped as well
+when none of its components are restored, because a team without components
+grants its roles to the whole project (see :ref:`manage-acl`). A skipped
+built-in team keeps its default roles and receives no restored members.
 
 Missing repository directories are skipped while component and translation
 data are still backed up. Repository maintenance failures are logged, and the
@@ -63,6 +78,10 @@ other contributors remain anonymous until they accept an invitation explaining
 the imported authorship. Unknown or ineligible usernames are skipped, and the
 import result lists usernames awaiting acceptance without disclosing e-mail
 addresses.
+
+Weblate reconstructs recognized internal authors, including registered automatic
+translation engines and add-ons, using the destination's bot account settings.
+These authors receive no team membership through the import.
 
 For ordinary importers, other users' restored team memberships and team
 administrator roles also require acceptance.
@@ -110,13 +129,29 @@ strings.
 
 Use the generated file to import project when :ref:`adding-projects` or in :wladmin:`import_projectbackup`.
 
-.. note::
+To restore components using the :ref:`Weblate GitHub App <code-hosting-github-app-connect>`,
+select a destination workspace with an enabled installation that includes the
+source repositories. The importer must have permission to use the workspace's
+GitHub App installations. Weblate discards archived push URLs and push branches.
+Restored components push to the source repository URL.
 
-   Restoring of the backup might fail if the restoring server has different set
-   of :ref:`languages` or different configuration of
-   :setting:`SIMPLIFY_LANGUAGES`. The restore will tell you which language
-   codes could not be processed and you can then add missing language
-   definitions manually.
+The preview lists files that resolve to the same language on the destination.
+To preserve each translation, check the destination language definitions and
+:setting:`SIMPLIFY_LANGUAGES`. To proceed with duplicate target languages,
+select :guilabel:`Skip duplicate target translations`. Weblate keeps the first
+file in component scan order and skips the other translations, including their
+units, comments, suggestions, votes, checks, pending edits, and screenshots.
+All archived repository files remain available, and a later scan can report
+a duplicate-language alert.
+
+Import stops if multiple files resolve to the source language or Weblate cannot
+determine which target file the component will scan first. To resolve these
+conflicts, adjust the destination language definitions or correct the source
+component's file mask and create a fresh backup.
+
+For regional languages missing a CLDR, Android, or Qt plural rule, Weblate
+can inherit the base language's rule when it matches the backup. If no
+compatible rule is available, validation identifies the affected translation.
 
 .. _automated-backup:
 
@@ -185,7 +220,8 @@ This is how you get it running:
 
 .. hint::
 
-   The manual step of turning everything on is there for your safety.
+   To automate steps 2–4, use :wladmin:`register_support` with ``--enable-backup``.
+   This option only enables newly created backup services.
    Without your consent no data is sent to the backup repository obtained
    through the registration process.
 

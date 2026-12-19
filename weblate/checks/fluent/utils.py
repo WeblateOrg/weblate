@@ -19,7 +19,10 @@ from translate.storage.fluent import (
 )
 
 from weblate.checks.base import Highlight
-from weblate.utils.fluent import fluent_ast_is_too_complex
+from weblate.utils.fluent import (
+    fluent_ast_has_empty_pattern,
+    fluent_ast_is_too_complex,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -133,7 +136,7 @@ def variant_name(branches: list[FluentSelectorBranch]) -> str:
 class FluentPatterns:
     """Patterns from fluent EBNF."""
 
-    BLANK = r"( |\n|\r\n)*"
+    BLANK = r"(?: |\n|\r\n)*+"
     # Match string or number literals.
     ESCAPED_CHAR = r'(\\\\|\\"|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{6})'
     STRING_LITERAL = rf'"({ESCAPED_CHAR}|[^"\\])*"'
@@ -176,6 +179,7 @@ class FluentPatterns:
         return ""
 
     # Match a completed string or number placeable.
+    OPENING_PLACEABLE_REGEX = re.compile(r"(?:\{" + BLANK + r")+")
     LITERAL_PLACEABLE_REGEX = re.compile(
         # One or more "{". This should capture cases where the literal is
         # double-wrapped. E.f. { { "literal" } }
@@ -211,7 +215,16 @@ class FluentPatterns:
         will be None for the final entry.
         """
         pos = 0
-        for literal_match in cls.LITERAL_PLACEABLE_REGEX.finditer(source):
+        for opening_match in cls.OPENING_PLACEABLE_REGEX.finditer(source):
+            if opening_match.start() < pos:
+                continue
+            # Each opening brace run is checked once. A failed match cannot
+            # begin at a later brace in that same run.
+            literal_match = cls.LITERAL_PLACEABLE_REGEX.match(
+                source, opening_match.start()
+            )
+            if literal_match is None:
+                continue
             string_literal = literal_match.group("string")
             if string_literal is None:
                 literal = literal_match.group("number")
@@ -234,7 +247,11 @@ class FluentPatterns:
                         unicode_point = int(chars[2:], 16)
                         try:
                             # Try unescape the unicode sequence.
-                            literal += chr(unicode_point)
+                            literal += (
+                                "\ufffd"
+                                if 0xD800 <= unicode_point <= 0xDFFF
+                                else chr(unicode_point)
+                            )
                         except ValueError:
                             # Number was too big (and not a valid unicode
                             # character).
@@ -327,7 +344,7 @@ class FluentUnitConverter:
         if not isinstance(entry, (ast.Message, ast.Term)):
             return []
         # Reported by get_syntax_error. Check before building the selector tree.
-        if fluent_ast_is_too_complex(entry):
+        if fluent_ast_is_too_complex(entry) or fluent_ast_has_empty_pattern(entry):
             return None
         parts = [FluentPart("", entry.value)] if entry.value else []
         parts.extend(FluentPart(attr.id.name, attr.value) for attr in entry.attributes)
@@ -348,4 +365,6 @@ class FluentUnitConverter:
         # Writing such a value to the file would fail.
         if entry is not None and fluent_ast_is_too_complex(entry):
             return fluent_too_complex_error()
+        if entry is not None and fluent_ast_has_empty_pattern(entry):
+            return gettext("the value contains an empty Fluent pattern")
         return None

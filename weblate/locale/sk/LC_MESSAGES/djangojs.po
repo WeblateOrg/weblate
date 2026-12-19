@@ -11,8 +11,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "javascript/\n"
-"POT-Creation-Date: 2026-11-19 18:10-0600\n"
-"PO-Revision-Date: 2026-11-11 06:16+0000\n"
+"POT-Creation-Date: 2026-12-17 18:13-0600\n"
+"PO-Revision-Date: 2026-12-04 11:24+0000\n"
 "Last-Translator: Peter Vančo <peva@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Slovak <https://hosted.weblate.org/projects/weblate/"
 "javascript/sk/>\n"
@@ -21,7 +21,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=((n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.11.2.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgid "Unsaved changes!"
 msgstr "Neuložené zmeny!"
@@ -65,6 +65,9 @@ msgstr "Pre zrušenie stlačte Cmd+I a potom %s."
 #, javascript-format
 msgid "Press Ctrl+I then %s to dismiss this."
 msgstr "Pre zrušenie stlačte Ctrl+I a potom %s."
+
+msgid "Context match"
+msgstr "Kontextová zhoda"
 
 msgid "Slug"
 msgstr "Slug"
@@ -118,8 +121,11 @@ msgstr "Skryť návrhy"
 msgid "Show suggestions"
 msgstr "Zobraziť návrhy"
 
-msgid "Processed %(processed)s of %(total)s entries."
-msgstr "Spracovaných %(processed)s z %(total)s položiek."
+msgid "Processed %(processed)s of %(total)s entry."
+msgid_plural "Processed %(processed)s of %(total)s entries."
+msgstr[0] "Spracovaná %(processed)s z %(total)s položky."
+msgstr[1] "Spracované %(processed)s z %(total)s položiek."
+msgstr[2] "Spracovaných %(processed)s z %(total)s položiek."
 
 #, javascript-format
 msgid "Results of action %s"
@@ -366,6 +372,12 @@ msgstr ""
 "Pre „%s“ sa nenašiel žiadny zodpovedajúci príznak; stlačením Enter ho "
 "pridáte ako vlastný príznak."
 
+msgid "Please sign in again."
+msgstr "Prosím, prihláste sa znova."
+
+msgid "Error while loading page:"
+msgstr "Chyba pri načítaní stránky:"
+
 msgid "Image Pasted!"
 msgstr "Obrázok vložený!"
 
@@ -374,6 +386,30 @@ msgstr "Vložte obrázok stlačením Ctrl+V alebo Command+V."
 
 msgid "No image found in clipboard"
 msgstr "V schránke nie je žiadny obrázok"
+
+msgid "Could not remove the source string."
+msgstr "Zdrojový reťazec sa nepodarilo odstrániť."
+
+msgid "Some source strings could not be assigned."
+msgstr "Niektoré zdrojové reťazce sa nepodarilo priradiť."
+
+msgid "Error loading search results!"
+msgstr "Chyba pri načítaní výsledkov vyhľadávania!"
+
+msgid "No new matching source strings found."
+msgstr "Nenašli sa žiadne nové zodpovedajúce zdrojové reťazce."
+
+msgid "Could not load text recognition progress. Please try again."
+msgstr "Nepodarilo sa načítať priebeh rozpoznávania textu. Skúste to znova."
+
+msgid "Could not load strings from the image. Please try again."
+msgstr "Nepodarilo sa načítať reťazce z obrázka. Skúste to znova."
+
+msgid "Finding strings in image…"
+msgstr "Hľadanie reťazcov v obrázku…"
+
+msgid "Finding strings is taking longer than expected. Please try again later."
+msgstr "Hľadanie reťazcov trvá dlhšie než sa čakalo. Skúste to znova neskôr."
 
 msgid "Loading screenshots…"
 msgstr "Načítanie snímok obrazovky…"
@@ -386,6 +422,9 @@ msgstr "Pridávanie snímky obrazovky…"
 
 msgid "Could not add screenshot. Please try again."
 msgstr "Snímku obrazovky sa nepodarilo pridať. Skúste to znova."
+
+msgid "Sort this column"
+msgstr "Zoradiť stĺpec"
 
 msgid ""
 "A pull or merge request will be created from a branch in the repository."
@@ -449,36 +488,6 @@ msgstr "Text skopírovaný do schránky."
 msgid "Error copying to clipboard."
 msgstr "Chyba pri kopírovaní do schránky."
 
-msgid "Could not remove the source string."
-msgstr "Zdrojový reťazec sa nepodarilo odstrániť."
-
-msgid "Some source strings could not be assigned."
-msgstr "Niektoré zdrojové reťazce sa nepodarilo priradiť."
-
-msgid "Error loading search results!"
-msgstr "Chyba pri načítaní výsledkov vyhľadávania!"
-
-msgid "No new matching source strings found."
-msgstr "Nenašli sa žiadne nové zodpovedajúce zdrojové reťazce."
-
-msgid "Sort this column"
-msgstr "Zoradiť stĺpec"
-
-msgid "Error while loading page:"
-msgstr "Chyba pri načítaní stránky:"
-
-msgid "Could not load text recognition progress. Please try again."
-msgstr "Nepodarilo sa načítať priebeh rozpoznávania textu. Skúste to znova."
-
-msgid "Could not load strings from the image. Please try again."
-msgstr "Nepodarilo sa načítať reťazce z obrázka. Skúste to znova."
-
-msgid "Finding strings in image…"
-msgstr "Hľadanie reťazcov v obrázku…"
-
-msgid "Finding strings is taking longer than expected. Please try again later."
-msgstr "Hľadanie reťazcov trvá dlhšie než sa čakalo. Skúste to znova neskôr."
-
 msgid "Please press Ctrl+C to copy."
 msgstr "Skopírujte stlačením Ctrl+C."
 
@@ -517,9 +526,6 @@ msgstr "Weblate skenuje repozitár, buďte trpezliví."
 
 msgid "Nothing to preview."
 msgstr "Žiadny náhľad."
-
-msgid "Please sign in again."
-msgstr "Prosím, prihláste sa znova."
 
 msgid ""
 "Notification settings removed, please do not forget to save the changes."

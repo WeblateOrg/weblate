@@ -14,11 +14,18 @@ from configparser import RawConfigParser
 from pathlib import Path
 from shutil import which
 from typing import TYPE_CHECKING, ClassVar, cast
+from urllib.parse import urlparse
 
+from django.conf import settings
 from django.utils.translation import gettext, gettext_lazy
 
 from weblate.auth.utils import format_address
-from weblate.vcs.base import Repository, RepositoryError, RepositoryValidationError
+from weblate.vcs.base import (
+    Repository,
+    RepositoryError,
+    RepositoryInternalError,
+    RepositoryValidationError,
+)
 from weblate.vcs.ssh import SSH_WRAPPER
 
 if TYPE_CHECKING:
@@ -27,11 +34,13 @@ if TYPE_CHECKING:
 
     from django_stubs_ext import StrOrPromise
 
+    from weblate.utils.validators import ResolvedRepositoryURL
     from weblate.vcs.base import RawCommitInfo, RemoteOperation, RepositoryRecoveryEvent
 
 
 VERSION_RE = re.compile(r".*\(version ([^)]*)\).*")
 UNSAFE_CONFIG_CHARS_RE = re.compile(r"[\r\n\x00]")
+NO_IGNORE_EXTENSION = Path(__file__).with_name("hgext_no_ignore.py")
 
 
 class HgRepository(Repository):
@@ -48,7 +57,24 @@ class HgRepository(Repository):
     BACKUP_STORE_DIRS: ClassVar[frozenset[str]] = frozenset({"data", "dh", "meta"})
 
     _cmd: ClassVar[str] = "rhg" if which("rhg") is not None else "hg"
-    _cmd_options: ClassVar[tuple[str, ...]] = ("--config", "subrepos.allowed=false")
+    _cmd_options: ClassVar[tuple[str, ...]] = (
+        "--config",
+        "subrepos.allowed=false",
+        # Mercurial loads these extensions on its own once .hg/requires lists
+        # them, and that file is repository data restored from project backups.
+        # Disabling them makes Mercurial refuse such a repository instead.
+        "--config",
+        "extensions.git=!",
+        "--config",
+        "extensions.largefiles=!",
+        "--config",
+        "extensions.lfs=!",
+        # A tracked .hgignore can include files outside the checkout.
+        "--config",
+        f"extensions.weblate_no_ignore={NO_IGNORE_EXTENSION}",
+        "--config",
+        "extensions.weblate_no_ignore:required=yes",
+    )
     _cmd_last_revision: ClassVar[list[str]] = [
         "log",
         "--limit",
@@ -75,10 +101,18 @@ class HgRepository(Repository):
     ref_to_remote: ClassVar[str] = "head() and branch(.) and not closed() - ."
     ref_from_remote: ClassVar[str] = "outgoing()"
     remote_revset_markers: ClassVar[tuple[str, ...]] = ("remote(", "outgoing(")
+    url_prefixes: ClassVar[tuple[str, ...]] = (
+        "file://",
+        "http://",
+        "https://",
+        "ssh://",
+    )
 
     @staticmethod
     def sanitize_error_message(errormessage: str) -> str:
-        match = re.match(r"(.*does not appear to be an hg repository):.*", errormessage)
+        match = re.match(
+            r"(.*?does not appear to be an hg repository):", errormessage, re.DOTALL
+        )
         if match:
             return match[1]
         return errormessage
@@ -87,11 +121,30 @@ class HgRepository(Repository):
         """Check whether this is a valid repository."""
         return os.path.exists(os.path.join(self.path, ".hg", "requires"))
 
+    def validate_checkout(self) -> None:
+        """Reject ambiguous metadata before Mercurial can use it."""
+        try:
+            with os.scandir(self.path) as entries:
+                metadata = {
+                    entry.name.casefold()
+                    for entry in entries
+                    if entry.name.casefold() in {".git", ".hg"}
+                }
+        except (FileNotFoundError, NotADirectoryError):
+            return
+        if metadata == {".git", ".hg"}:
+            raise RepositoryInternalError(
+                0,
+                "repository_checkout_invalid",
+                diagnoses=[{"code": "checkout_invalid"}],
+            )
+
     def cleanup_nested_metadata(self) -> None:
         """Remove nested VCS metadata without following checkout symlinks."""
         if not self.lock.is_locked:
             msg = "Repository operation without lock held!"
             raise RuntimeError(msg)
+        self.validate_checkout()
         try:
             metadata = os.stat(os.path.join(self.path, ".hg"), follow_symlinks=False)
         except (FileNotFoundError, NotADirectoryError):
@@ -126,14 +179,13 @@ class HgRepository(Repository):
     exclusive_read_recovery = True
 
     def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
-        events = super().recover_lock_session()
         try:
             self.cleanup_nested_metadata()
         except OSError as error:
             raise RepositoryError(
                 1, gettext("Could not remove nested repository metadata.")
             ) from error
-        return events
+        return super().recover_lock_session()
 
     @classmethod
     def is_safe_backup_metadata_path(cls, parts: tuple[str, ...]) -> bool:
@@ -159,6 +211,16 @@ class HgRepository(Repository):
         """Check VCS configuration."""
         self.set_config_values(("ui", "ssh", SSH_WRAPPER.filename.as_posix()))
 
+    @classmethod
+    def validate_remote_url(cls, url: str) -> ResolvedRepositoryURL | None:
+        """Reject URLs that Mercurial interprets as local paths or revsets."""
+        if "#" in url:
+            raise RepositoryValidationError(0, "repository_url_invalid")
+        target = super().validate_remote_url(url)
+        if urlparse(url).scheme and not url.startswith(cls.url_prefixes):
+            raise RepositoryValidationError(0, "repository_url_parse_invalid")
+        return target
+
     def _clone(self, source: str, target: str, branch: str) -> None:
         """Clone repository."""
         self._popen(["clone", f"--branch={branch}", "--", source, target])
@@ -178,6 +240,7 @@ class HgRepository(Repository):
         if not self.lock.is_locked:
             msg = "Repository operation without lock held!"
             raise RuntimeError(msg)
+        self.validate_checkout()
         filename = os.path.join(self.path, ".hg", "hgrc")
         self.set_config_file(filename, *values)
 
@@ -305,13 +368,21 @@ class HgRepository(Repository):
                 self.execute(["commit", "--message", "Merge"], remote_op="none")
         self.clean_revision_cache()
 
+    @staticmethod
+    def get_file_argument(path: str) -> str:
+        """Anchor a path so Mercurial parses it as a literal file name."""
+        if not path:
+            msg = "Mercurial file path can not be empty."
+            raise ValueError(msg)
+        return os.path.join(os.curdir, path)
+
     def needs_commit(self, filenames: list[str] | None = None) -> bool:
         """Check whether repository needs commit."""
         if filenames == []:
             return False
         cmd = ["status", "--"]
         if filenames is not None:
-            cmd.extend(filenames)
+            cmd.extend(self.get_file_argument(name) for name in filenames)
         status = self.execute(cmd, remote_op="none", needs_lock=False)
         return bool(status)
 
@@ -418,14 +489,15 @@ class HgRepository(Repository):
         commit_files = []
         if files is not None:
             for name in files:
+                file_argument = self.get_file_argument(name)
                 try:
-                    self.execute(["add", "--", name], remote_op="none")
+                    self.execute(["add", "--", file_argument], remote_op="none")
                 except RepositoryError:
                     try:
-                        self.execute(["remove", "--", name], remote_op="none")
+                        self.execute(["remove", "--", file_argument], remote_op="none")
                     except RepositoryError:
                         continue
-                commit_files.append(name)
+                commit_files.append(file_argument)
 
         if commit_files:
             cmd.extend(["--", *commit_files])
@@ -450,13 +522,22 @@ class HgRepository(Repository):
         extra_commit_files: list[str] | None = None,
     ) -> None:
         """Remove files and creates new revision."""
-        self.execute(["remove", "--force", "--", *files], remote_op="none")
+        self.execute(
+            [
+                "remove",
+                "--force",
+                "--",
+                *(self.get_file_argument(name) for name in files),
+            ],
+            remote_op="none",
+        )
         self.commit(message, author, files=files + (extra_commit_files or []))
 
     def configure_remote(
         self, pull_url: str, push_url: str, branch: str, fast: bool = True
     ) -> None:
         """Configure remote repository."""
+        self.validate_checkout()
         old_pull = self.get_config("paths", "default")
         old_push = self.get_config("paths", "default-push")
 
@@ -476,6 +557,9 @@ class HgRepository(Repository):
             updates.append(("paths", "default-push", push_url))
 
         self.set_config_values(*updates)
+        self.set_committer(
+            settings.DEFAULT_COMMITER_NAME, settings.DEFAULT_COMMITER_EMAIL
+        )
 
         self.branch = branch
 
@@ -488,7 +572,8 @@ class HgRepository(Repository):
     def configure_branch(self, branch: str) -> None:
         """Configure repository branch."""
         if not self.on_branch(branch):
-            self.execute(["update", "--", branch], remote_op="none")
+            escaped = branch.replace("\\", "\\\\").replace("'", "\\'")
+            self.execute(["update", "--", f"revset('{escaped}')"], remote_op="none")
         self.branch = branch
 
     def describe(self) -> str:
@@ -519,7 +604,7 @@ class HgRepository(Repository):
     def get_file(self, path: str, revision: str) -> str:
         """Return content of file at given revision."""
         return self.execute(
-            ["cat", f"--rev={revision}", "--", path],
+            ["cat", f"--rev={revision}", "--", self.get_file_argument(path)],
             remote_op="none",
             needs_lock=False,
             merge_err=False,

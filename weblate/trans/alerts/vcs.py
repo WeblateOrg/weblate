@@ -4,10 +4,17 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
+from datetime import timedelta
+from heapq import nsmallest
+from io import StringIO
 from typing import TYPE_CHECKING, Any
 
+from django.conf import settings
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
+from django.utils.timezone import now
 from django.utils.translation import gettext, gettext_lazy
 
 from weblate.trans.alerts.base import (
@@ -18,10 +25,15 @@ from weblate.trans.alerts.base import (
 )
 from weblate.trans.alerts.registry import register
 from weblate.utils.docs import get_doc_url
+from weblate.utils.hash import calculate_json_fingerprint
+from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.vcs.base import (
+    AZURE_DEVOPS_SSH_KEY_EXPIRED_MESSAGE,
     GITHUB_FORKING_DISABLED_MESSAGE,
+    MERGE_CONFLICT_FILE_LIMIT,
     RepositoryDiagnosis,
     RepositoryDiagnosisCode,
+    RepositoryError,
     RepositoryErrorCode,
     RepositoryStructuredError,
     format_stored_repository_error,
@@ -40,10 +52,14 @@ if TYPE_CHECKING:
     from weblate.auth.models import User
     from weblate.trans.models.alert import Alert
     from weblate.trans.models.component import Component
+    from weblate.vcs.base import RepositoryConflicts
 
 
 REPOSITORY_DIVERGENCE_ALERTS = ("RepositoryOutdated", "RepositoryChanges")
-REPOSITORY_DIVERGENCE_DETAILS = frozenset({"commit_count", "repository_owner_id"})
+REPOSITORY_BACKLOG_FINGERPRINT = "backlog_fingerprint"
+REPOSITORY_DIVERGENCE_DETAILS = frozenset(
+    {"commit_count", "repository_owner_id", REPOSITORY_BACKLOG_FINGERPRINT}
+)
 
 
 REPOSITORY_URL_INVALID_ERRORS: frozenset[RepositoryErrorCode] = frozenset(
@@ -92,8 +108,16 @@ class RepositoryAlert(BaseAlert):
 class RepositoryDivergenceAlert(RepositoryAlert):
     link_wide = True
 
-    def __init__(self, instance: Alert, **_details: int) -> None:
+    def __init__(self, instance: Alert, **_details: int | str) -> None:
         super().__init__(instance)
+
+    @classmethod
+    def is_relevant(cls, component: Component) -> bool:
+        return not component.effective_repo_component.is_repo_local
+
+    @classmethod
+    def check_component(cls, component: Component) -> bool | None:
+        return None if cls.is_relevant(component) else False
 
     @classmethod
     def get_dismissal_context(cls, component: Component, details: dict) -> dict:
@@ -210,13 +234,16 @@ class RepositoryErrorAlert(ErrorAlert):
     def get_context(self, user: User) -> dict[str, Any]:
         result = super().get_context(user)
         result["error"] = format_stored_repository_error(self.stored_error, gettext)
-        if result["analysis"]["checkout_unavailable"]:
+        analysis = result["analysis"]
+        if analysis["ssh_host_key_mismatch"] or analysis["ssh_host_key_unverified"]:
+            result["contact_form"] = settings.CONTACT_FORM
+        if analysis["checkout_unavailable"]:
             owner = self.instance.component.effective_repo_component
             if user.can_access_component(owner):
                 result["repository_maintenance_url"] = (
                     f"{owner.get_absolute_url()}#repository"
                 )
-                result["can_recover_checkout"] = result["analysis"][
+                result["can_recover_checkout"] = analysis[
                     "checkout_missing"
                 ] and user.has_perm("vcs.reset", owner)
         return result
@@ -281,7 +308,13 @@ class RepositoryErrorAlert(ErrorAlert):
             "checkout_unavailable": checkout_unavailable,
             "checkout_missing": checkout_missing,
             "checkout_invalid": checkout_invalid,
+            "ssh_host_key_mismatch": self.has_diagnosis("ssh_host_key_mismatch"),
+            "ssh_host_key_unverified": self.has_diagnosis("ssh_host_key_unverified"),
             "redirect": self.has_diagnosis("repository_redirect"),
+            "azure_devops_ssh_key_expired": (
+                self.has_diagnosis("azure_devops_ssh_key_expired")
+                or AZURE_DEVOPS_SSH_KEY_EXPIRED_MESSAGE in self.error
+            ),
             "git_lfs_missing_objects": self.has_diagnosis("git_lfs_missing_objects"),
             "repository_url_failure": self.is_repository_url_error,
             "repository_url_backend_unsupported": (
@@ -372,6 +405,74 @@ class MergeFailure(RepositoryErrorAlert):
     doc_anchor = "merge"
     repository_permissions = ("vcs.update", "vcs.reset")
 
+    def __init__(
+        self,
+        instance: Alert,
+        error: str | RepositoryStructuredError,
+        diagnoses: list[RepositoryDiagnosis] | None = None,
+        conflicts: RepositoryConflicts | None = None,
+    ) -> None:
+        super().__init__(instance, error, diagnoses)
+        self.conflicts = conflicts
+
+    def get_legacy_conflicts(self) -> RepositoryConflicts:
+        """Read the unmerged paths section of previously stored Git status."""
+        lines = StringIO(self.error)
+        for line in lines:
+            if line.strip() == "Unmerged paths:":
+                break
+
+        paths = set()
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("(use "):
+                continue
+            status, _, path = line.partition(":")
+            if (
+                status
+                not in {
+                    "both deleted",
+                    "added by us",
+                    "deleted by them",
+                    "added by them",
+                    "deleted by us",
+                    "both added",
+                    "both modified",
+                }
+                or not path.strip()
+            ):
+                break
+            paths.add(path.strip())
+
+        return {
+            "paths": nsmallest(MERGE_CONFLICT_FILE_LIMIT, paths),
+            "total": len(paths),
+        }
+
+    def get_context(self, user: User) -> dict[str, Any]:
+        context = super().get_context(user)
+        if not any(
+            context["analysis"][key]
+            for key in ("repository_url_failure", "redirect", "checkout_unavailable")
+        ):
+            conflicts = self.conflicts
+            if conflicts is None:
+                conflicts = self.get_legacy_conflicts()
+            context["conflicting_files"] = conflicts["paths"]
+            context["remaining_conflicts"] = conflicts["total"] - len(
+                conflicts["paths"]
+            )
+        return context
+
+    @classmethod
+    def get_dismissal_context(
+        cls, component: Component, details: dict[str, Any]
+    ) -> dict[str, Any]:
+        return super().get_dismissal_context(
+            component,
+            {key: value for key, value in details.items() if key != "conflicts"},
+        )
+
 
 @register
 class RepositoryOperationFailure(RepositoryErrorAlert):
@@ -401,13 +502,6 @@ class BaseGitFailure(RepositoryErrorAlert):
             self.has_diagnosis("github_forking_disabled")
             or GITHUB_FORKING_DISABLED_MESSAGE in self.error
         )
-        host_key_mismatch = self.has_diagnosis("ssh_host_key_mismatch")
-        host_key = self.has_diagnosis("ssh_host_key_unverified")
-        host_key_message = None
-        if host_key_mismatch:
-            host_key_message = component.get_ssh_host_key_mismatch_error_message()
-        elif host_key:
-            host_key_message = component.get_ssh_host_key_error_message()
 
         if terminal_disabled:
             if component.push:
@@ -431,7 +525,6 @@ class BaseGitFailure(RepositoryErrorAlert):
             "behind": behind,
             "repo_suggestion": repo_suggestion,
             "force_push_suggestion": force_push_suggestion,
-            "host_key_message": host_key_message,
             "not_found": self.has_diagnosis("repository_not_found"),
             "permission": self.has_diagnosis("repository_permission"),
             "gerrit": self.has_diagnosis("gerrit_permission"),
@@ -561,12 +654,97 @@ class RepositoryChanges(RepositoryDivergenceAlert):
     doc_page = "admin/continuous"
     doc_anchor = "push-changes"
     repository_permissions = ("vcs.push", "vcs.reset")
+    grace_period = timedelta(days=3)
+    cache_timeout = int(timedelta(days=7).total_seconds())
+
+    @staticmethod
+    def cache_key(component: Component) -> str:
+        return f"repository-push-backlog:{component.pk}"
+
+    @staticmethod
+    def push_configuration(component: Component) -> dict[str, Any]:
+        return {
+            "vcs": component.vcs,
+            "repo": component.repo,
+            "push": component.push,
+            "branch": component.branch,
+            "push_branch": component.push_branch,
+            "vcs_params": (
+                CreateMergeRequest.supports_vcs(component.vcs)
+                and CreateMergeRequest.get_value(component.vcs_params)
+            ),
+            "project_slug": component.project.slug,
+            "component_slug": component.slug,
+        }
+
+    @classmethod
+    def clear(cls, component: Component) -> None:
+        cache.delete(cls.cache_key(component))
+        component.delete_alert(cls.__name__)
+
+    @classmethod
+    def clear_if_pushed(cls, component: Component) -> None:
+        if (
+            cls.__name__ not in component.all_alerts
+            and cache.get(cls.cache_key(component)) is None
+        ):
+            return
+        # A failed status check is not evidence that the backlog drained.
+        lock = component.repository.lock
+        with (
+            suppress(RepositoryError, WeblateLockTimeoutError),
+            lock.without_recovery(),
+            lock,
+        ):
+            if not component.repository.needs_push(component.push_branch):
+                cls.clear(component)
+
+    @classmethod
+    def update_backlog(cls, component: Component) -> None:
+        if not component.repository.needs_push(component.push_branch):
+            cls.clear(component)
+            return
+
+        fingerprint = calculate_json_fingerprint(cls.push_configuration(component))
+        cache_key = cls.cache_key(component)
+        observation = cache.get(cache_key)
+        alert = component.all_alerts.get(cls.__name__)
+        current_time = now()
+        if observation is not None and observation[0] == fingerprint:
+            started = observation[1]
+        elif (
+            alert is not None
+            and alert.details.get(REPOSITORY_BACKLOG_FINGERPRINT) == fingerprint
+        ):
+            # The alert itself proves that this backlog already passed the grace period.
+            started = alert.timestamp - cls.grace_period
+        else:
+            started = current_time
+
+        if current_time - started >= cls.grace_period:
+            component.add_alert(
+                cls.__name__,
+                commit_count=len(component.repository.get_tracked_outgoing_revisions()),
+                repository_owner_id=component.pk,
+                backlog_fingerprint=fingerprint,
+            )
+        elif alert is not None:
+            component.delete_alert(cls.__name__)
+        cache.set(cache_key, (fingerprint, started), cls.cache_timeout)
 
     @classmethod
     def get_dismissal_context(cls, component: Component, details: dict) -> dict:
+        context = super().get_dismissal_context(component, details)
+        if REPOSITORY_BACKLOG_FINGERPRINT not in details:
+            # Keep migrated dismissals valid until the daily backlog check replaces them.
+            return {
+                **context,
+                "branch": component.branch,
+                "local_revision": component.local_revision,
+                "repo": component.repo,
+            }
         return {
-            **super().get_dismissal_context(component, details),
-            "branch": component.branch,
-            "local_revision": component.local_revision,
-            "repo": component.repo,
+            **context,
+            "repository_owner_id": details.get("repository_owner_id"),
+            REPOSITORY_BACKLOG_FINGERPRINT: details[REPOSITORY_BACKLOG_FINGERPRINT],
         }

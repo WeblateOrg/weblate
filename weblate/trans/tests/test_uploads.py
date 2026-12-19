@@ -457,6 +457,18 @@ class MonolingualSuggestionUploadTest(ImportBaseTest):
     def create_component(self) -> Component:
         return self.create_json_mono()
 
+    def test_parser_budget_is_reported_as_upload_error(self) -> None:
+        # Keep the repository template loaded before lowering the upload limit.
+        self.assertIsNotNone(self.component.template_store)
+        content = b'{"one":"One","two":"Two"}'
+        with (
+            override_settings(TRANSLATION_MAX_UNITS=1),
+            self.assertRaisesMessage(FileParseError, "1 strings"),
+        ):
+            self.translation.load_uploaded_file(
+                self.get_request(), NamedBytesIO("test.json", content), "suggest"
+            )
+
     def test_limit_counts_uploaded_entries_instead_of_template(self) -> None:
         unit = self.translation.unit_set.get(source="Hello, world!\n")
         content = json.dumps({unit.context: "Suggested translation\n"}).encode()

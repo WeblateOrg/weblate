@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 from django.apps import apps
 from django.conf import settings
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import connection
 from django.http import QueryDict
@@ -40,7 +41,14 @@ from weblate.trans.alerts.base import AlertSeverity, MultiAlert
 from weblate.trans.alerts.config import BrokenBrowserURL
 from weblate.trans.alerts.files import DuplicateString
 from weblate.trans.alerts.registry import update_alerts
-from weblate.trans.alerts.vcs import PushFailure, RepositoryErrorAlert, UpdateFailure
+from weblate.trans.alerts.vcs import (
+    REPOSITORY_DIVERGENCE_ALERTS,
+    MergeFailure,
+    PushFailure,
+    RepositoryChanges,
+    RepositoryErrorAlert,
+    UpdateFailure,
+)
 from weblate.trans.diagnostics import DIAGNOSTICS_LINK_LIMIT, get_diagnostics_context
 from weblate.trans.models import (
     Category,
@@ -52,10 +60,11 @@ from weblate.trans.models import (
     Unit,
 )
 from weblate.trans.models.alert import Alert
-from weblate.trans.tasks import update_repository_alerts
+from weblate.trans.tasks import repository_alerts, update_repository_alerts
 from weblate.trans.templatetags.translations import project_alerts
 from weblate.trans.tests.test_views import ReusableViewTestCase, ViewTestCase
 from weblate.trans.tests.utils import create_test_addon, get_test_actor
+from weblate.utils.change_origin import acting_user_context
 from weblate.utils.docs import get_doc_url
 from weblate.utils.stats import ProjectLanguage
 from weblate.utils.tests.network import mock_dns
@@ -65,7 +74,7 @@ from weblate.vcs.base import (
     RepositoryInternalError,
     RepositoryStructuredError,
 )
-from weblate.vcs.git import GitRepository, SubversionRepository
+from weblate.vcs.git import GitRepository, LocalRepository, SubversionRepository
 from weblate.vcs.github import GitHubAppCredentials
 from weblate.vcs.mercurial import HgRepository
 from weblate.workspaces.models import Workspace
@@ -74,6 +83,7 @@ if TYPE_CHECKING:
     from unittest.mock import Mock
 
     from weblate.auth.models import User
+    from weblate.vcs.base import RepositoryConflicts
 
 
 class WebsiteAlertSettingTest(ViewTestCase):
@@ -304,6 +314,28 @@ class AlertTest(ReusableViewTestCase):
         result = BrokenBrowserURL.check_component(self.component)
 
         self.assertIs(result, False)
+        mocked_uri_error.assert_not_called()
+
+    @patch("weblate.trans.alerts.config._get_validated_uri_error")
+    def test_browser_url_locations_share_render_budget(
+        self, mocked_uri_error: Mock
+    ) -> None:
+        self.component.repoweb = "https://source.example.com/{{filename}}"
+        self.component.repoweb_translations = (
+            "https://translations.example.com/{{filename}}"
+        )
+        Unit.objects.filter(translation__component=self.component).update(
+            location="first.c:1, second.c:2, third.c:3"
+        )
+
+        with (
+            patch("weblate.utils.render_policy.WORK_LIMIT", 1),
+            patch("weblate.trans.models.component.log_handled_exception") as log,
+        ):
+            result = BrokenBrowserURL.check_component(self.component)
+
+        self.assertIs(result, False)
+        log.assert_called_once()
         mocked_uri_error.assert_not_called()
 
     def test_alert_class_metadata_does_not_initialize_alert_object(self) -> None:
@@ -1048,22 +1080,26 @@ class AlertTest(ReusableViewTestCase):
             self.user,
         )
 
-    def test_repository_diagnostics_refresh_counts_and_preserve_dismissal(self) -> None:
+    @patch("weblate.trans.alerts.vcs.now")
+    def test_repository_backlog_ages_across_rebases(self, clock: Mock) -> None:
         self.make_manager()
         self.user.clear_permissions_cache()
         component = self.component
-        component.add_alert("RepositoryChanges")
-        outgoing = component.alert_set.get(name="RepositoryChanges")
-        self.assertIn("has many changes", outgoing.render(self.user))
-        self.assertTrue(outgoing.dismiss(self.user))
+        linked = self.create_link_existing()
+        cache_key = RepositoryChanges.cache_key(component)
+        self.addCleanup(cache.delete, cache_key)
+        started = timezone.now()
+        clock.return_value = started
 
         with (
             patch.object(
                 component.repository, "count_missing", return_value=1
             ) as missing_count,
             patch.object(
-                component.repository, "count_outgoing", return_value=2
-            ) as outgoing_count,
+                component.repository,
+                "get_push_revisions",
+                return_value=[str(index) for index in range(140)],
+            ) as pending,
             patch.object(
                 component.repository,
                 "get_tracked_outgoing_revisions",
@@ -1072,28 +1108,189 @@ class AlertTest(ReusableViewTestCase):
         ):
             update_repository_alerts(component, threshold=0)
             missing_count.assert_called_once_with()
-            outgoing_count.assert_called_once_with()
+            pending.assert_called_once_with(component.push_branch)
             incoming = component.alert_set.get(name="RepositoryOutdated")
             self.assertIn("missing 1 commit from", incoming.render(self.user))
-            outgoing.refresh_from_db()
-            self.assertTrue(outgoing.is_dismissed)
-            self.assertIn("4 outgoing commits", outgoing.render(self.user))
+            self.assertFalse(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
 
-            outgoing_count.return_value = 3
-            tracked_outgoing.return_value.append("fifth")
+            pending.return_value = ["rebased"]
+            clock.return_value = started + timedelta(days=3, seconds=-1)
             update_repository_alerts(component, threshold=1)
             self.assertFalse(
                 component.alert_set.filter(name="RepositoryOutdated").exists()
             )
-            outgoing.refresh_from_db()
-            self.assertTrue(outgoing.is_dismissed)
-            self.assertIn("5 outgoing commits", outgoing.render(self.user))
-
-            update_repository_alerts(component, threshold=3)
             self.assertFalse(
                 component.alert_set.filter(name="RepositoryChanges").exists()
             )
-            self.assertEqual(tracked_outgoing.call_count, 2)
+            tracked_outgoing.assert_not_called()
+
+            clock.return_value += timedelta(seconds=1)
+            update_repository_alerts(component, threshold=1)
+            outgoing = component.alert_set.get(name="RepositoryChanges")
+            self.assertIn("at least three days", outgoing.render(self.user))
+            self.assertIn("4 outgoing commits", outgoing.render(self.user))
+            self.assertTrue(linked.alert_set.filter(name="RepositoryChanges").exists())
+            self.assertTrue(outgoing.dismiss(self.user))
+
+            component.local_revision = "new-head"
+            tracked_outgoing.return_value.append("fifth")
+            cache.delete(cache_key)
+            clock.return_value += timedelta(days=1)
+            update_repository_alerts(component, threshold=1)
+            outgoing.refresh_from_db()
+            self.assertTrue(outgoing.is_dismissed)
+            self.assertIn("5 outgoing commits", outgoing.render(self.user))
+            self.assertIsNotNone(cache.get(cache_key))
+
+    @patch("weblate.trans.alerts.vcs.now")
+    def test_repository_backlog_restarts_after_cache_loss_or_drain(
+        self, clock: Mock
+    ) -> None:
+        component = self.component
+        linked = self.create_link_existing()
+        cache_key = RepositoryChanges.cache_key(component)
+        self.addCleanup(cache.delete, cache_key)
+        clock.return_value = timezone.now()
+        component.add_alert("RepositoryChanges", commit_count=140)
+
+        with (
+            patch.object(
+                component.repository, "get_push_revisions", return_value=["a"]
+            ) as pending,
+            patch.object(component.repository, "push", return_value=None),
+        ):
+            update_repository_alerts(component, threshold=25)
+            self.assertFalse(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+            cache.delete(cache_key)
+            clock.return_value += timedelta(days=3)
+            update_repository_alerts(component, threshold=25)
+            self.assertFalse(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+
+            pending.side_effect = RepositoryError(1, "Status check failed")
+            with self.assertRaises(RepositoryError):
+                update_repository_alerts(component, threshold=25)
+            pending.side_effect = None
+
+            clock.return_value += timedelta(days=3)
+            update_repository_alerts(component, threshold=25)
+            self.assertTrue(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+
+            # A push that leaves work queued keeps the current diagnostic.
+            self.assertTrue(component.push_repo(None, self.user))
+            self.assertTrue(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+            pending.return_value = []
+            self.assertTrue(component.push_repo(None, self.user))
+            self.assertIsNone(cache.get(cache_key))
+            self.assertFalse(linked.alert_set.filter(name="RepositoryChanges").exists())
+
+            pending.return_value = ["b"]
+            update_repository_alerts(component, threshold=25)
+            self.assertFalse(
+                component.alert_set.filter(name="RepositoryChanges").exists()
+            )
+
+    @patch("weblate.trans.alerts.vcs.now")
+    def test_repository_backlog_clears_after_destination_change(
+        self, clock: Mock
+    ) -> None:
+        component = self.component
+        cache_key = RepositoryChanges.cache_key(component)
+        self.addCleanup(cache.delete, cache_key)
+        clock.return_value = timezone.now()
+
+        with patch.object(
+            component.repository, "get_push_revisions", return_value=["a"]
+        ):
+            update_repository_alerts(component, threshold=25)
+            clock.return_value += timedelta(days=3)
+            update_repository_alerts(component, threshold=25)
+        self.assertTrue(component.alert_set.filter(name="RepositoryChanges").exists())
+
+        with acting_user_context(self.user):
+            component.push_branch = "translations"
+            component.save(update_fields=["push_branch"])
+        self.assertIsNone(cache.get(cache_key))
+        self.assertFalse(component.alert_set.filter(name="RepositoryChanges").exists())
+
+    @patch("weblate.trans.alerts.vcs.now")
+    def test_repository_backlog_ignores_commits_on_push_branch(
+        self, clock: Mock
+    ) -> None:
+        component = self.component
+        cache_key = RepositoryChanges.cache_key(component)
+        self.addCleanup(cache.delete, cache_key)
+        clock.return_value = timezone.now()
+        with acting_user_context(self.user):
+            component.push_branch = "translations"
+            component.save(update_fields=["push_branch"])
+        repository = component.repository
+        with repository.lock:
+            repository.execute(
+                ["commit", "--allow-empty", "-m", "New translation commit"],
+                remote_op="none",
+            )
+        self.assertTrue(repository.needs_push(component.push_branch))
+        update_repository_alerts(component, threshold=25)
+        self.assertIsNotNone(cache.get(cache_key))
+
+        with repository.lock:
+            repository.execute(
+                ["update-ref", "refs/remotes/origin/translations", "HEAD"],
+                remote_op="none",
+            )
+        self.assertEqual(len(repository.get_tracked_outgoing_revisions()), 1)
+        clock.return_value += timedelta(days=3)
+        update_repository_alerts(component, threshold=25)
+        self.assertIsNone(cache.get(cache_key))
+        self.assertFalse(component.alert_set.filter(name="RepositoryChanges").exists())
+
+    def test_repository_divergence_alerts_clear_on_switch_to_local(self) -> None:
+        component = self.component
+        linked = self.create_link_existing()
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.add_alert(name)
+        alerts = Alert.objects.filter(
+            component__in=[component, linked], name__in=REPOSITORY_DIVERGENCE_ALERTS
+        )
+        self.assertEqual(alerts.count(), 4)
+
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            acting_user_context(self.user),
+        ):
+            component.vcs = "local"
+            component.repo = "local:"
+            component.save(update_fields=["vcs", "repo"])
+
+        self.assertFalse(alerts.exists())
+
+    def test_repository_divergence_check_clears_stale_local_alerts(self) -> None:
+        component = self.component
+        for name in REPOSITORY_DIVERGENCE_ALERTS:
+            component.add_alert(name)
+        Component.objects.filter(pk=component.pk).update(vcs="local", repo="local:")
+
+        with (
+            patch.object(LocalRepository, "count_missing") as count_missing,
+            patch.object(LocalRepository, "count_outgoing") as count_outgoing,
+        ):
+            repository_alerts(threshold=0)
+
+        count_missing.assert_not_called()
+        count_outgoing.assert_not_called()
+        self.assertFalse(
+            component.alert_set.filter(name__in=REPOSITORY_DIVERGENCE_ALERTS).exists()
+        )
 
     def test_linked_repository_diagnostic_counts_require_owner_permission(self) -> None:
         linked = self.create_link_existing()
@@ -1320,6 +1517,35 @@ class AlertTest(ReusableViewTestCase):
                 self.assertEqual(alert.get_documentation_url(self.user), expected)
 
                 alert.delete()
+
+    def test_azure_devops_expired_key_guidance(self) -> None:
+        remote_url = "https://example.com/private-guidance"
+        error = RepositoryError(
+            128,
+            "remote: Authentication failed: your SSH key has expired. To restore "
+            f"access, visit {remote_url} for guidance.\n"
+            "remote: Public key authentication failed.",
+        )
+        details = self.component.get_repository_alert_details(error)
+        self.assertIn({"code": "azure_devops_ssh_key_expired"}, details["diagnoses"])
+        self.assertIn("visit ... for guidance.", details["error"])
+        self.component.add_alert("PushFailure", **details)
+        self.component.add_alert("UpdateFailure", error=details["error"], diagnoses=[])
+        for name in ("PushFailure", "UpdateFailure"):
+            with self.subTest(name=name):
+                alert = self.component.alert_set.get(name=name)
+                rendered = alert.render(self.user)
+                self.assertIn(
+                    'href="https://aka.ms/ado-ssh-public-key-expired"', rendered
+                )
+                self.assertNotIn(remote_url, rendered)
+
+    def test_generic_public_key_failure_has_no_azure_guidance(self) -> None:
+        self.component.add_alert(
+            "UpdateFailure", error="remote: Public key authentication failed."
+        )
+        alert = self.component.alert_set.get(name="UpdateFailure")
+        self.assertNotIn("ado-ssh-public-key-expired", alert.render(self.user))
 
     def test_repository_failures_keep_operation_documentation(self) -> None:
         expected = {
@@ -1637,6 +1863,55 @@ class AlertTest(ReusableViewTestCase):
         self.update_component_alerts(component)
 
         self.assertFalse(component.alert_set.filter(name="DuplicateFilemask").exists())
+
+    def test_duplicate_mask_hides_inaccessible_translations(self) -> None:
+        component = self.component
+        restricted = self.create_link_existing(
+            name="Restricted duplicate", slug="restricted-duplicate", restricted=True
+        )
+        private = self.create_link_existing(
+            name="Private duplicate",
+            slug="private-duplicate",
+            project=self.create_project(
+                name="Hidden peers",
+                slug="hidden-peers",
+                access_control=Project.ACCESS_PRIVATE,
+            ),
+        )
+        hidden_filename = "embargo-only.po"
+        Translation.objects.filter(
+            component__in=(restricted, private), language_code="cs"
+        ).update(filename=hidden_filename)
+        self.update_component_alerts(component)
+        self.user.clear_permissions_cache()
+        alert = component.alert_set.get(name="DuplicateFilemask")
+        self.assertIn(hidden_filename, alert.details["duplicates"])
+        visible_url = component.translation_set.get(
+            language_code="de"
+        ).get_absolute_url()
+        hidden_urls = [
+            linked.translation_set.get(language_code="cs").get_absolute_url()
+            for linked in (restricted, private)
+        ]
+
+        for content in (
+            alert.render(self.user),
+            self.client.get(component.get_absolute_url()).content.decode(),
+        ):
+            self.assertIn("The following files were found multiple times", content)
+            self.assertIn(visible_url, content)
+            self.assertNotIn(private.project.name, content)
+            self.assertNotIn(hidden_filename, content)
+            for linked, url in zip((restricted, private), hidden_urls, strict=True):
+                self.assertNotIn(url, content)
+                self.assertNotIn(linked.name, content)
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        content = alert.render(self.user)
+        self.assertIn(hidden_filename, content)
+        for url in (visible_url, *hidden_urls):
+            self.assertIn(url, content)
 
     def test_inexistent_files_reject_symlinked_auxiliary_file(self) -> None:
         with tempfile.NamedTemporaryFile(delete=False) as handle:
@@ -2773,6 +3048,108 @@ class MonolingualAlertTest(ViewTestCase):
 
 
 class RepositoryAlertTemplateTest(SimpleTestCase):
+    def test_merge_guidance_links_to_maintenance_only_with_permission(self) -> None:
+        for export_url in ("", "https://example.com/git/test/linked/"):
+            component = SimpleNamespace(
+                get_export_url=export_url,
+                get_absolute_url=lambda: "/projects/test/linked/",
+            )
+            for allowed in (True, False):
+                with self.subTest(allowed=allowed, export_url=export_url):
+                    user = SimpleNamespace(
+                        has_perm=lambda permission, obj, allowed=allowed, component=component: (
+                            allowed
+                            and permission == "meta:vcs.maintenance"
+                            and obj is component
+                        ),
+                    )
+                    rendered = render_to_string(
+                        "trans/alert/mergefailure.html",
+                        {
+                            "component": component,
+                            "error": "CONFLICT",
+                            "user": user,
+                        },
+                    )
+                    self.assertEqual(
+                        "Merge the Weblate commits" in rendered, bool(export_url)
+                    )
+                    self.assertIn("How to resolve merge conflicts", rendered)
+                    self.assertIn("How to avoid merge conflicts", rendered)
+                    self.assertEqual(
+                        "/projects/test/linked/#repository" in rendered, allowed
+                    )
+
+    def test_merge_failure_renders_legacy_conflict_summary(self) -> None:
+        component = SimpleNamespace(get_export_url="")
+        user = cast("User", SimpleNamespace(has_perm=lambda *_args: False))
+        paths = [
+            "<conflict>.json",
+            *(f"conflict-{index:02}.json" for index in range(21)),
+        ]
+        for count in (0, 20, 21, 22):
+            with self.subTest(count=count):
+                error = "\n".join(
+                    (
+                        "Automatic merge failed.",
+                        "Changes to be committed:",
+                        "modified: staged.json",
+                        "Unmerged paths:",
+                        '(use "git add <file>..." to mark resolution)',
+                        *(f"both modified: {path}" for path in reversed(paths[:count])),
+                        "Untracked files:",
+                        "untracked.json",
+                    )
+                )
+                instance = cast(
+                    "Alert",
+                    SimpleNamespace(component=component, details={}, timestamp=None),
+                )
+                alert = MergeFailure(instance, error)
+                rendered = alert.render(user)
+                summary, details = rendered.split('<details class="mb-3">', 1)
+                self.assertIn("<summary>Repository details</summary>", details)
+                self.assertIn("modified: staged.json", details)
+                self.assertIn("untracked.json", details)
+                self.assertNotIn("staged.json", summary)
+                self.assertNotIn("untracked.json", summary)
+                self.assertEqual("Conflicting files" in summary, bool(count))
+                self.assertEqual(summary.count("<li>"), min(count, 20))
+                if count:
+                    self.assertIn("&lt;conflict&gt;.json", summary)
+                    self.assertNotIn("<conflict>.json", summary)
+                if count > 20:
+                    self.assertNotIn(paths[20], summary)
+                    label = (
+                        "1 more conflicting file"
+                        if count == 21
+                        else "2 more conflicting files"
+                    )
+                    self.assertIn(label, summary)
+                else:
+                    self.assertNotIn("more conflicting file", summary)
+
+    def test_merge_failure_prefers_captured_conflicts(self) -> None:
+        component = SimpleNamespace(get_export_url="")
+        user = cast("User", SimpleNamespace(has_perm=lambda *_args: False))
+        error = "Unmerged paths:\nboth modified: from-status.json"
+        instance = cast(
+            "Alert", SimpleNamespace(component=component, details={}, timestamp=None)
+        )
+        for paths in ([], ["from-index.json"]):
+            with self.subTest(paths=paths):
+                conflicts: RepositoryConflicts = {"paths": paths, "total": len(paths)}
+                alert = MergeFailure(instance, error, conflicts=conflicts)
+                summary = alert.render(user).split("<details", 1)[0]
+                self.assertNotIn("from-status.json", summary)
+                self.assertEqual("from-index.json" in summary, bool(paths))
+                self.assertEqual(
+                    MergeFailure.get_dismissal_fingerprint(
+                        component, {"error": error, "conflicts": conflicts}
+                    ),
+                    MergeFailure.get_dismissal_fingerprint(component, {"error": error}),
+                )
+
     def test_checkout_recovery_guidance_requires_git_backend(self) -> None:
         error = RepositoryInternalError(
             2,
@@ -3226,27 +3603,58 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
         )
         self.assertNotIn("non-existing location", rendered)
 
-    def test_update_failure_analysis_uses_component_host_key_message(self) -> None:
-        component = SimpleNamespace(
-            get_ssh_host_key_mismatch_error_message=lambda: "host key changed",
-            get_ssh_host_key_error_message=lambda: "host key missing",
-            push="",
-            repo="",
-            vcs="git",
-            merge_style="merge",
-            push_branch="",
+    def test_ssh_host_key_guidance(self) -> None:
+        instance = cast(
+            "Alert",
+            SimpleNamespace(
+                component=SimpleNamespace(vcs="git"), details={}, timestamp=None
+            ),
         )
-        alert = UpdateFailure(
-            cast("Alert", SimpleNamespace(component=component)),
-            "REMOTE HOST IDENTIFICATION HAS CHANGED!\nHost key verification failed.\n",
-        )
-
-        self.assertEqual(alert.get_analysis()["host_key_message"], "host key changed")
+        for error, instruction, advice in (
+            (
+                "REMOTE HOST IDENTIFICATION HAS CHANGED!\nHost key verification failed.",
+                "Verify the new fingerprint, remove the stored host key",
+                "Ask the server administrators to verify the new fingerprint",
+            ),
+            (
+                "Host key verification failed.",
+                "Verify the fingerprint and add the host key.",
+                "Ask the server administrators to verify the fingerprint and add the host key.",
+            ),
+        ):
+            alert = UpdateFailure(instance, error)
+            for permissions, contact_form, can_manage in (
+                ({"management.use", "management.configure"}, "reply-to", True),
+                ({"management.use"}, "reply-to", False),
+                ({"management.configure"}, "reply-to", False),
+                (set(), "reply-to", False),
+                (set(), "disabled", False),
+            ):
+                user = cast(
+                    "User",
+                    SimpleNamespace(
+                        has_perm=lambda perm, _obj=None, permissions=permissions: (
+                            perm in permissions
+                        )
+                    ),
+                )
+                with (
+                    self.subTest(
+                        error=error, permissions=permissions, contact_form=contact_form
+                    ),
+                    override_settings(CONTACT_FORM=contact_form),
+                ):
+                    rendered = alert.render(user)
+                    self.assertEqual(instruction in rendered, can_manage)
+                    self.assertEqual(advice in rendered, not can_manage)
+                    self.assertEqual(reverse("manage-ssh") in rendered, can_manage)
+                    self.assertEqual(
+                        f"{reverse('contact')}?t=ssh" in rendered,
+                        not can_manage and contact_form != "disabled",
+                    )
 
     def test_repository_alert_uses_structured_diagnoses(self) -> None:
         component = SimpleNamespace(
-            get_ssh_host_key_mismatch_error_message=lambda: "host key changed",
-            get_ssh_host_key_error_message=lambda: "host key missing",
             push="",
             repo="",
             vcs="git",
@@ -3263,8 +3671,6 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
 
     def test_repository_alert_legacy_diagnosis_fallback(self) -> None:
         component = SimpleNamespace(
-            get_ssh_host_key_mismatch_error_message=lambda: "host key changed",
-            get_ssh_host_key_error_message=lambda: "host key missing",
             push="",
             repo="",
             vcs="git",
@@ -3294,8 +3700,6 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
 
     def test_git_lfs_diagnosis_links_documentation(self) -> None:
         component = SimpleNamespace(
-            get_ssh_host_key_mismatch_error_message=lambda: "host key changed",
-            get_ssh_host_key_error_message=lambda: "host key missing",
             push="",
             repo="",
             vcs="git",
@@ -3601,31 +4005,4 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
             RepositoryErrorAlert.get_dismissal_fingerprint(
                 SimpleNamespace(), current_details
             ),
-        )
-
-    def test_common_repo_renders_host_key_mismatch_message(self) -> None:
-        rendered = render_to_string(
-            "trans/alert/common-repo.html",
-            {
-                "analysis": {
-                    "behind": False,
-                    "force_push_suggestion": False,
-                    "gerrit": False,
-                    "host_key_message": (
-                        "The SSH host key for the repository has changed. "
-                        "Verify the new fingerprint, remove the stored host key, "
-                        "and add the new one on the SSH page in the admin interface."
-                    ),
-                    "not_found": False,
-                    "permission": False,
-                    "repo_suggestion": None,
-                    "temporary": False,
-                    "terminal": False,
-                }
-            },
-        )
-
-        self.assertIn(
-            "The SSH host key for the repository has changed.",
-            rendered,
         )

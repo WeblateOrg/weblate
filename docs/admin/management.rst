@@ -625,6 +625,12 @@ do not exist. It does not change already existing ones.
     You can also specify the file format to use (see :ref:`formats`), the default
     is auto-detection.
 
+.. weblate-admin-option:: --exclude REGEX
+
+    Exclude translation files whose entire repository-relative path matches
+    the regular expression. Repeat this option to exclude multiple patterns,
+    for example ``--exclude 'tests/.*' --exclude '.*/examples/.*'``.
+
 .. weblate-admin-option:: --language-regex REGEX
 
     You can specify language filtering (see :ref:`component`) with this
@@ -732,7 +738,13 @@ import_projectbackup
 
 Imports :ref:`projectbackup`.
 
-The supplied account is the importing actor. Matching other users directly
+Use ``--skip-duplicate-translations`` to keep the first target file in scan
+order when several files resolve to one destination language. Source-language
+collisions and ambiguous target scan order still block import. See
+:ref:`projectbackup` for how to correct these conflicts and which data is
+omitted when skipping a target.
+
+The supplied account is the importing actor. Matching other human users directly
 requires a superuser account; ordinary accounts use the invitation and
 authorship-consent flow described in :ref:`projectbackup`. Unmapped usernames
 and pending invitations are reported as warnings.
@@ -842,6 +854,49 @@ To install :ref:`mt-deepl`:
 .. seealso::
 
    :doc:`machine`
+
+inviteuser
+----------
+
+.. weblate-admin:: inviteuser --team TEAM [--superuser] [--allow-local-password] [--username USERNAME] [--name NAME] EMAIL
+
+Queues a :ref:`site-wide invitation <invite-user>` to one e-mail address. The
+recipient joins the selected team and receives any requested superuser status
+after accepting the invitation. Existing accounts can accept after signing in.
+New users follow the registration flow from the invitation link.
+
+Run the command after applying database migrations and configuring
+:setting:`SITE_DOMAIN`, e-mail delivery, and the background worker that sends
+e-mail. To invite the first superuser on a new deployment, run:
+
+.. code-block:: sh
+
+   weblate inviteuser --team Users --superuser admin@example.com
+
+The command exits with an error if the recipient already has the requested
+access or has an unexpired invitation for the same team and superuser status.
+
+.. weblate-admin-option:: --team TEAM
+
+   Required. Give the exact name of a site-wide team.
+
+.. weblate-admin-option:: --superuser
+
+   Grant superuser status when the invitation is accepted.
+
+.. weblate-admin-option:: --allow-local-password
+
+   Let the recipient set a local password using the invitation link. Requires
+   ``--superuser`` and an e-mail address that does not belong to an existing
+   account. The recipient can then sign in at ``/admin/login/``.
+
+.. weblate-admin-option:: --username USERNAME
+
+   Suggest a username for registration.
+
+.. weblate-admin-option:: --name NAME
+
+   Suggest a full name for registration.
 
 list_addons
 -----------
@@ -1126,15 +1181,17 @@ recovergit
 .. versionadded:: 2026.12
 
 Queues :ref:`manage-vcs-reset-reapply` for components whose Git checkout or its
-:file:`.git` directory is missing. Components with an existing checkout are
-skipped.
+:file:`.git` directory is missing. This also covers local components whose
+:file:`.git` directory contains only Weblate's recreated configuration and
+an optional empty temporary directory.
 
 You can either define which project or component to process (for example
 ``weblate/application``), or use ``--all`` to process all existing components.
 
 This is useful when :setting:`DATA_DIR` is on storage that can be lost, such as
 a node-local disk in Kubernetes. Run it after the data volume is mounted and
-migrations are applied, for example at container startup. Make sure the data
+migrations are applied, for example at container startup. The Docker container
+does this when :envvar:`WEBLATE_RECOVER_GIT` is set. Make sure the data
 volume is actually mounted first; otherwise, recovery clones the repositories
 into the wrong place.
 
@@ -1151,6 +1208,32 @@ components whose repository was renamed or transferred on GitHub.
 .. seealso::
 
    :ref:`code-hosting-github-app-webhook`
+
+register_support
+----------------
+
+.. weblate-admin:: register_support <token>
+
+.. versionadded:: 2027.1.0
+
+Registers a :ref:`support package <activate-support>` using its activation token.
+This sends :ref:`instance information <support-data>` to Weblate.
+Using the same token refreshes the registration. A different token replaces
+the current registration.
+
+Pass ``-`` to read the token from standard input so it stays out of the process list.
+
+.. weblate-admin-option:: --enable-backup
+
+    Enable :ref:`cloudbackup` if registration creates a backup service.
+    New services are disabled by default. Existing services keep their settings.
+    This does not start a backup immediately.
+
+.. code-block:: sh
+
+    weblate register_support - --enable-backup < /run/secrets/weblate-support-token
+
+After enabling backups, save your :ref:`Borg credentials <borg-keys>`.
 
 unlock_translation
 ------------------

@@ -649,7 +649,22 @@ class ChangeScopeTest(ViewTestCase):
                         f'<li class="breadcrumb-item"><a href="{url}">{escape(str(language))}</a></li>',
                         content,
                     )
-                    self.assertIn(f'href="{url}"\n', content)
+                    actions = html.fromstring(content).xpath(
+                        '//div[@class="content-actions"]'
+                    )
+                    self.assertEqual(len(actions), 1)
+                    primary_links = actions[0].xpath("./a/@href")
+                    if change.pk is None:
+                        self.assertEqual(primary_links, [url])
+                    else:
+                        self.assertEqual(
+                            primary_links,
+                            [reverse("change-detail", kwargs={"pk": change.pk})],
+                        )
+                        self.assertEqual(
+                            actions[0].xpath(".//a[@class='dropdown-item']/@href"),
+                            [url],
+                        )
                     self.assertEqual(change.get_absolute_url(), url)
                     self.assertIsNone(change.translation_id)
 
@@ -758,6 +773,7 @@ class ChangeQueriesTest(FixtureTestCase):
                 )
 
     def test_history_render_does_not_fetch_translation_metadata(self) -> None:
+        self.component.do_lock(self.user)
         for action in (ActionEvents.CHANGE, ActionEvents.SOURCE_CHANGE):
             for snapshot in (False, True):
                 with self.subTest(action=action, snapshot=snapshot):
@@ -772,11 +788,16 @@ class ChangeQueriesTest(FixtureTestCase):
                         rendered.count('class="history-data col-md-9"'), len(changes)
                     )
                     self.assertIn("Updated", html.fromstring(rendered).text_content())
+                    self.assertEqual(
+                        rendered.count('class="state-icon history-lock"'), len(changes)
+                    )
                     metadata_queries = [
                         query["sql"]
                         for query in queries
                         if 'FROM "trans_translation"' in query["sql"]
                         or 'FROM "lang_plural"' in query["sql"]
+                        or 'FROM "trans_component"' in query["sql"]
+                        or 'FROM "trans_unit"' in query["sql"]
                     ]
                     self.assertEqual(metadata_queries, [])
 
@@ -839,6 +860,158 @@ class FeedQueriesTest(FixtureTestCase):
 
 
 class ChangesTest(ReusableViewTestCase):
+    def test_history_category_queries_do_not_scale_with_components(self) -> None:
+        root = self.create_category(self.project)
+        parent = self.create_category(self.project, category=root)
+        category = self.create_category(self.project, category=parent)
+        language = self.translation.language
+        translations = [
+            self.create_po(
+                project=self.project, category=category, name=f"Categorized {index}"
+            ).translation_set.get(language=language)
+            for index in range(3)
+        ]
+        Change.objects.all().delete()
+        uncategorized = Change.objects.create(
+            translation=self.translation, user=self.user, action=ActionEvents.LOCK
+        )
+        expected = {uncategorized.pk: self.translation}
+        project_language = ProjectLanguage(self.project, language)
+        browser_urls = (
+            reverse("changes"),
+            reverse("changes", kwargs={"path": project_language.get_url_path()}),
+        )
+        api_url = reverse("api:project-changes", kwargs={"slug": self.project.slug})
+        query_counts: dict[str, int] = {}
+        for batch in (translations[:1], translations[1:]):
+            for translation in batch:
+                change = Change.objects.create(
+                    translation=translation, user=self.user, action=ActionEvents.LOCK
+                )
+                # The category stored in history can differ from the live path.
+                Change.objects.filter(pk=change.pk).update(category=root)
+                expected[change.pk] = translation
+
+            for url in (*browser_urls, api_url):
+                with self.subTest(url=url, changes=len(expected)):
+                    clear_users_cache()
+                    with CaptureQueriesContext(connection) as queries:
+                        response = self.client.get(url)
+                    self.assertEqual(response.status_code, 200)
+                    count = sum(
+                        any(
+                            f'FROM "{table}"' in query["sql"]
+                            for table in (
+                                "trans_category",
+                                "trans_project",
+                                "workspaces_workspace",
+                            )
+                        )
+                        for query in queries
+                    )
+                    self.assertEqual(count, query_counts.setdefault(url, count))
+                    if url == api_url:
+                        results = {
+                            entry["id"]: entry for entry in response.json()["results"]
+                        }
+                        self.assertEqual(results.keys(), expected.keys())
+                        for pk, translation in expected.items():
+                            project, *component_path, code = translation.get_url_path()
+                            component = "%2F".join(component_path)
+                            for field, url_name, lookup in (
+                                (
+                                    "component",
+                                    "api:component-detail",
+                                    {"project__slug": project, "slug": component},
+                                ),
+                                (
+                                    "translation",
+                                    "api:translation-detail",
+                                    {
+                                        "component__project__slug": project,
+                                        "component__slug": component,
+                                        "language__code": code,
+                                    },
+                                ),
+                            ):
+                                self.assertEqual(
+                                    results[pk][field],
+                                    response.wsgi_request.build_absolute_uri(
+                                        reverse(url_name, kwargs=lookup)
+                                    ),
+                                )
+                    else:
+                        document = html.fromstring(response.content)
+                        rows = document.xpath('//tbody[@id="changes-list"]/tr')
+                        self.assertEqual(len(rows), len(expected))
+                        links = document.xpath(
+                            '//tbody[@id="changes-list"]//ul[@class="breadcrumb"]//a/@href'
+                        )
+                        for translation in expected.values():
+                            self.assertIn(translation.get_absolute_url(), links)
+
+    def test_current_component_lock_in_language_history(self) -> None:
+        language = self.translation.language
+        unlocked_component = self.create_po(
+            project=self.project, name="Unlocked component"
+        )
+        unlocked_translation = unlocked_component.translation_set.get(language=language)
+        self.component.do_lock(self.user)
+        Change.objects.all().delete()
+        locked_change = Change.objects.create(
+            unit=self.get_unit(), user=self.user, action=ActionEvents.SOURCE_CHANGE
+        )
+        unlocked_change = Change.objects.create(
+            unit=self.get_unit(translation=unlocked_translation),
+            user=self.user,
+            action=ActionEvents.SOURCE_CHANGE,
+        )
+        component_change = self.component.change_set.create(
+            language=language, user=self.user, action=ActionEvents.LOCK
+        )
+        announcement = Announcement.objects.create(
+            language=language, user=self.user, message="Language announcement"
+        )
+        language_change = Change.objects.get(announcement=announcement)
+        urls = (
+            reverse("show_language", kwargs={"lang": language.code}),
+            reverse("changes", kwargs={"path": language.get_url_path()}),
+        )
+        for locked in (True, False):
+            if not locked:
+                self.component.do_lock(self.user, lock=False)
+            for url in urls:
+                with self.subTest(locked=locked, url=url):
+                    response = self.client.get(url)
+                    self.assertEqual(response.status_code, 200)
+                    document = html.fromstring(response.content)
+                    for change, expected in (
+                        (locked_change, locked),
+                        (component_change, locked),
+                        (unlocked_change, False),
+                        (language_change, False),
+                    ):
+                        rows = document.xpath(
+                            '//tbody[@id="changes-list"]/tr[.//a[@href=$url]]',
+                            url=reverse("change-detail", kwargs={"pk": change.pk}),
+                        )
+                        self.assertEqual(len(rows), 1)
+                        icons = rows[0].xpath(
+                            './/span[@class="state-icon history-lock"]'
+                        )
+                        self.assertEqual(len(icons), int(expected))
+                        if expected:
+                            self.assertEqual(
+                                icons[0].get("aria-label"),
+                                "This translation is locked.",
+                            )
+                            self.assertEqual(icons[0].get("tabindex"), "0")
+                            self.assertTrue(
+                                icons[0].xpath(
+                                    'parent::li[parent::ul[@class="breadcrumb"] and preceding-sibling::li[1]/a]'
+                                )
+                            )
+
     def test_email_author_filter_requires_account_lookup_permission(self) -> None:
         author = User.objects.create_user("hidden-author", "hidden@example.org", "x")
         self.client.logout()
@@ -1451,6 +1624,48 @@ class ChangesTest(ReusableViewTestCase):
                 self.assertTrue(
                     "LIMIT" in sql or '"trans_change"."id" IN (' in sql, sql
                 )
+
+    def test_project_language_initial_history_queries(self) -> None:
+        language = self.translation.language
+        path = ProjectLanguage(self.project, language).get_url_path()
+        url = reverse("changes", kwargs={"path": path})
+        visible = self.project.change_set.create(
+            language=language, user=self.user, action=ActionEvents.LOCK
+        )
+        team_change = self.project.change_set.create(
+            language=language,
+            user=self.user,
+            action=ActionEvents.ADD_USER,
+            details={"username": self.user.username, "group": "Private team"},
+        )
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(visible, response.context["object_list"])
+        self.assertNotIn(team_change, response.context["object_list"])
+        self.assertIsNone(response.context["newer_cursor"])
+        history_queries = [
+            query["sql"] for query in queries if 'FROM "trans_change"' in query["sql"]
+        ]
+        self.assertEqual(len(history_queries), 2)
+        team_actions = ", ".join(
+            str(int(action))
+            for action in (
+                ActionEvents.ADD_USER,
+                ActionEvents.REMOVE_USER,
+                ActionEvents.INVITE_USER,
+                ActionEvents.USER_ACCESS_CHANGE,
+            )
+        )
+        for sql in history_queries:
+            self.assertEqual(
+                sql.count(f'"trans_change"."action" IN ({team_actions})'), 1, sql
+            )
+
+        self.project.add_user(self.user, "Administration")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(team_change, response.context["object_list"])
 
     def test_readable_cursor_parameters(self) -> None:
         changes = self.create_cursor_changes()

@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+import re
+from codecs import BOM_UTF8
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 from django.core.exceptions import ValidationError
@@ -25,6 +28,14 @@ MAX_RULE_FILES = 100
 MAX_RULE_ELEMENTS = 10_000
 MAX_RULE_XPATHS = 1_000
 MAX_RULE_XPATH_LENGTH = 4_096
+MAX_RULE_NAMESPACES = 100
+MAX_RULE_NAMESPACE_URI_LENGTH = 1_024
+MAX_RULE_ATTRIBUTES = 10_000
+
+# Encoding from the XML declaration, optionally preceded by a UTF-8 BOM.
+RULE_ENCODING_RE = re.compile(
+    rb"""\A(?:\xef\xbb\xbf)?<\?xml\s[^>]*?encoding\s*=\s*["']([^"']*)["']"""
+)
 
 
 def validate_rule_file_size(filename: Path) -> None:
@@ -32,14 +43,54 @@ def validate_rule_file_size(filename: Path) -> None:
         raise ValidationError(gettext("ITS rule file is too large."))
 
 
-def validate_rule_xpath(value: str, namespaces: dict[str, str], count: int) -> None:
+def validate_rule_encoding(content: bytes) -> None:
+    """
+    Reject rules declaring an encoding other than UTF-8.
+
+    xgettext makes libxml2 read the rules as UTF-8 regardless of the XML
+    declaration. Refuse conflicting declarations instead of relying on lxml
+    and xgettext, which may use different libxml2 builds, resolving the
+    conflict the same way.
+    """
+    declared = RULE_ENCODING_RE.match(content)
+    if declared and declared[1].lower() not in {b"utf-8", b"utf8"}:
+        raise ValidationError(gettext("ITS rules must be encoded in UTF-8."))
+
+
+def validate_rule_xpath(value: str, count: int) -> None:
     if count > MAX_RULE_XPATHS:
         raise ValidationError(
             gettext("ITS rule file contains too many XPath expressions.")
         )
     if len(value) > MAX_RULE_XPATH_LENGTH:
         raise ValidationError(gettext("ITS XPath expression is too long."))
-    etree.XPath(value, namespaces=namespaces)
+    # Prefixes are resolved when the expression is evaluated by xgettext.
+    # Passing every in-scope namespace here only makes syntax checking costly.
+    etree.XPath(value)
+
+
+def validate_rule_namespaces(root: etree._Element) -> None:
+    for count, (_, namespace) in enumerate(
+        etree.iterwalk(root, events=("start-ns",)), start=1
+    ):
+        if count > MAX_RULE_NAMESPACES:
+            raise ValidationError(
+                gettext("ITS rule file contains too many namespace declarations.")
+            )
+        if namespace is None:
+            continue
+        if len(namespace[1]) > MAX_RULE_NAMESPACE_URI_LENGTH:
+            raise ValidationError(gettext("ITS rule namespace URI is too long."))
+
+
+def validate_rule_attributes(root: etree._Element) -> None:
+    count = 0
+    for element in root.iter():
+        count += len(element.attrib)
+        if count > MAX_RULE_ATTRIBUTES:
+            raise ValidationError(
+                gettext("ITS rule file contains too many attributes.")
+            )
 
 
 def validate_rule_collection(file_count: int, total_size: int) -> None:
@@ -49,11 +100,21 @@ def validate_rule_collection(file_count: int, total_size: int) -> None:
         raise ValidationError(gettext("ITS rule files are too large."))
 
 
+def is_rule_file(filename: Path) -> bool:
+    """
+    Check whether gettext can load the file as an ITS rule.
+
+    gettext matches the end of the filename, while Path.suffix is empty for
+    names such as "..loc" where only dots precede the extension.
+    """
+    return filename.name.endswith((".its", ".loc"))
+
+
 def get_bundled_rules_fingerprint(directory: Path) -> str:
     """Fingerprint the bundled rules, including their locating filenames."""
     digest = sha256()
     for path in sorted((directory / "its").iterdir()):
-        if path.suffix in {".its", ".loc"} and path.is_file():
+        if is_rule_file(path) and path.is_file():
             digest.update(path.name.encode("utf-8"))
             digest.update(b"\0")
             digest.update(sha256(path.read_bytes()).digest())
@@ -75,22 +136,28 @@ def validate_data_dirs(value: object) -> list[str]:
 def validate_rule_file(filename: Path) -> None:
     """Check rules without loading DTDs, entities, or external resources."""
     validate_rule_file_size(filename)
+    content = filename.read_bytes()
+    validate_rule_encoding(content)
     parser = etree.XMLParser(
+        # Decode the rules the same way as xgettext does
+        encoding="utf-8",
         resolve_entities=False,
         load_dtd=False,
         no_network=True,
         remove_comments=True,
         remove_pis=True,
     )
-    tree = etree.parse(str(filename), parser)
+    # libxml2 on macOS rejects a UTF-8 BOM when its encoding is forced.
+    tree = etree.parse(BytesIO(content.removeprefix(BOM_UTF8)), parser)
     if tree.docinfo.doctype:
         raise ValidationError(gettext("ITS rules must not contain a document type."))
     root = tree.getroot()
-    expected = (
-        "locatingRules" if filename.suffix == ".loc" else f"{{{ITS_NAMESPACE}}}rules"
-    )
+    is_locating = filename.name.endswith(".loc")
+    expected = "locatingRules" if is_locating else f"{{{ITS_NAMESPACE}}}rules"
     if root.tag != expected:
         raise ValidationError(gettext("Invalid ITS rule document root."))
+    validate_rule_namespaces(root)
+    validate_rule_attributes(root)
     xpath_count = 0
     for element_count, element in enumerate(root.iter(), start=1):
         if element_count > MAX_RULE_ELEMENTS:
@@ -98,7 +165,7 @@ def validate_rule_file(filename: Path) -> None:
         if not isinstance(element.tag, str):
             raise ValidationError(gettext("Unsupported ITS rule content."))
         tag = etree.QName(element)
-        if filename.suffix == ".loc":
+        if is_locating:
             if tag.namespace or tag.localname not in {
                 "locatingRules",
                 "locatingRule",
@@ -129,11 +196,7 @@ def validate_rule_file(filename: Path) -> None:
                 validate_rule_target(filename, value)
             if name == "selector" or name.endswith("Pointer"):
                 xpath_count += 1
-                validate_rule_xpath(
-                    value,
-                    {key: uri for key, uri in element.nsmap.items() if key},
-                    xpath_count,
-                )
+                validate_rule_xpath(value, xpath_count)
 
 
 def validate_rule_target(filename: Path, value: str) -> None:
@@ -171,7 +234,7 @@ def resolve_data_dirs(root: Path, names: object) -> list[Path]:
                 params={"path": relative},
             )
         for filename in sorted(directory.iterdir()):
-            if filename.suffix not in {".its", ".loc"}:
+            if not is_rule_file(filename):
                 continue
             if filename.is_symlink() or not filename.is_file():
                 raise ValidationError(

@@ -15,6 +15,7 @@ from weblate.utils.csv import escape_csv_formula
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+
 OpenMetricsMetricType = Literal[
     "counter",
     "gauge",

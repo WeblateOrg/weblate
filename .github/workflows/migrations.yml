@@ -32,7 +32,7 @@ jobs:
       UV_FROZEN: '1'
     services:
       database:
-        image: postgres:18.7-alpine@sha256:ff64c9e3bdf8e2120107d3559de8db314e8305f7e38c5105903c6295876738ff
+        image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: weblate
@@ -50,11 +50,11 @@ jobs:
         persist-credentials: false
     - name: Install apt dependencies
       uses: $/.github/actions/apt-install
-    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         enable-cache: false
         cache-local-path: ${{ runner.temp }}/weblate-uv-cache
-        version: 0.13.8
+        version: 0.13.15
     - name: Set up Python
       id: setup_python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -102,6 +102,8 @@ jobs:
       run: ./ci/run-migrate 2026.10
     - name: Migrate from 2026.11.1
       run: ./ci/run-migrate 2026.11.1
+    - name: Migrate from 2026.12
+      run: ./ci/run-migrate 2026.12
     # Historical runs install additional dependencies for Python 3.11 and 3.13.
     # Save after all runs so the immutable cache includes those dependencies.
     - name: Save Python dependencies

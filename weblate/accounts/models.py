@@ -15,8 +15,9 @@ from urllib.parse import urlparse
 from appconf import AppConf
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.auth import logout
 from django.contrib.auth.signals import user_logged_in
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import TimestampSigner
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -49,7 +50,7 @@ from weblate.accounts.notifications import (
     NOTIFICATIONS,
 )
 from weblate.accounts.tasks import notify_auditlog
-from weblate.auth.models import User
+from weblate.auth.models import User, get_anonymous
 from weblate.lang.models import Language
 from weblate.trans.defines import EMAIL_LENGTH
 from weblate.trans.models import Category, Change, ComponentList, Translation
@@ -141,6 +142,7 @@ class WeblateAccountsConf(AppConf):
 
     # How long to keep auditlog entries
     AUDITLOG_EXPIRY = defaults.DEFAULT_AUDITLOG_EXPIRY
+    INACTIVE_ACCOUNT_EXPIRY = defaults.DEFAULT_INACTIVE_ACCOUNT_EXPIRY
 
     # Disable login support status check for superusers
     SUPPORT_STATUS_CHECK = defaults.DEFAULT_SUPPORT_STATUS_CHECK
@@ -180,7 +182,8 @@ class WeblateAccountsConf(AppConf):
 
 # This is essentially a part for django.core.validators.EmailValidator
 DOT_ATOM_RE = re.compile(
-    r"^[-!#$%&'*+/=?^_`{}|~0-9A-Z]+(\.[-!#$%&'*+/=?^_`{}|~0-9A-Z]+)*\Z", re.IGNORECASE
+    r"^[-!#$%&'*+/=?^_`{}|~0-9A-Z]+(\.[-!#$%&'*+/=?^_`{}|~0-9A-Z]+)*\Z",
+    re.IGNORECASE | re.ASCII,
 )
 
 
@@ -462,6 +465,14 @@ AUDIT_WARNING = {
     "superuser-revoked",
     "twofactor-failed",
 }
+# Credential checks record the presenting client's address even when the
+# session belongs to another account.
+AUDIT_AUTHENTICATION_ACTIVITY = {
+    "failed-auth",
+    "login",
+    "twofactor-failed",
+    "twofactor-login",
+}
 # Authenticated requests can also target another account during authentication
 # collisions. Only infer the actor for administrative account changes.
 AUDIT_ACTOR_ACTIVITY = {
@@ -507,6 +518,12 @@ ACCOUNT_ACTIVITY_METHOD = {
     "configured": {
         # Translators: Audit log entry
         "password": gettext_lazy("Password configured."),
+    },
+    "site": {
+        # Translators: Audit log entry
+        "token-created": gettext_lazy("Site-wide API token was created."),
+        # Translators: Audit log entry
+        "token-removed": gettext_lazy("Site-wide API token was removed."),
     },
 }
 
@@ -608,9 +625,10 @@ class AuditLogManager(models.Manager):
             params.setdefault("username", actor.username)
         address: str | None = None
         user_agent: str = ""
-        # Log only address for own actions (unauthenticated or when the request user matches audit user)
+        # Record the client address for own actions and authentication attempts.
         if request and (
-            not hasattr(request, "user")
+            activity in AUDIT_AUTHENTICATION_ACTIVITY
+            or not hasattr(request, "user")
             or not request.user
             or not request.user.is_authenticated
             or request.user == user
@@ -708,6 +726,29 @@ class TeamAuditLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.event}: {self.team_name}"
+
+
+class AccountActivity(models.Model):
+    """Last observed account use and any pending inactivity removal."""
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, primary_key=True, related_name="activity_state"
+    )
+    last_activity = models.DateTimeField(null=True)
+    removal_at = models.DateTimeField(null=True)
+    reminded = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = (
+            models.Index(
+                fields=("removal_at",),
+                condition=Q(removal_at__isnull=False),
+                name="accounts_pending_removal_idx",
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"Activity for account {self.user_id}"
 
 
 class AuditLog(models.Model):
@@ -1334,6 +1375,7 @@ class Profile(models.Model):
         self,
         subscriptions: Iterable[Subscription] | None = None,
         categories: dict[int, tuple[int | None, str]] | None = None,
+        watched: Iterable[Project] | None = None,
     ):
         def map_attr(attr):
             if attr.endswith("_id"):
@@ -1395,13 +1437,13 @@ class Profile(models.Model):
         result["profile"]["secondary_languages"] = [
             lang.code for lang in self.secondary_languages.iterator()
         ]
-        result["profile"]["watched"] = [
-            project.slug for project in self.watched.iterator()
-        ]
+        if watched is None:
+            watched = self.user.watched_projects
+        result["profile"]["watched"] = [project.slug for project in watched]
         if subscriptions is None:
-            subscriptions = self.user.subscription_set.select_related(
-                "project", "component", "component__project"
-            )
+            subscriptions = self.user.subscription_set.filter_access(
+                self.user
+            ).select_related("project", "component", "component__project")
         subscriptions = list(subscriptions)
         if categories is None:
             categories = load_subscription_categories(subscriptions)
@@ -1441,10 +1483,16 @@ class Profile(models.Model):
 
     @cached_property
     def allowed_dashboard_component_lists(self):
-        return ComponentList.objects.filter(
-            show_dashboard=True,
-            components__project__in=self.user.allowed_projects,
-        ).distinct()
+        from weblate.trans.models import Component  # ruff: ignore[import-outside-top-level]
+
+        return (
+            ComponentList.objects.filter_access(self.user)
+            .filter(
+                show_dashboard=True,
+                components__in=Component.objects.filter_access(self.user),
+            )
+            .distinct()
+        )
 
     @cached_property
     def secondary_language_ids(self) -> set[int]:
@@ -1528,8 +1576,8 @@ class Profile(models.Model):
 
     def fixup_profile(self, request: AuthenticatedHttpRequest) -> None:
         fields = set()
-        if not self.language:
-            self.language = get_language()
+        if not self.language and (interface_language := get_language()) is not None:
+            self.language = interface_language
             fields.add("language")
 
         allowed = {clist.pk for clist in self.allowed_dashboard_component_lists}
@@ -1612,7 +1660,7 @@ class Profile(models.Model):
             default_label = gettext_lazy("Use anonymous account name")
         else:
             default_label = gettext_lazy("Use account name")
-        name_choices = [
+        name_choices: list[tuple[Profile.CommitNameChoices, StrOrPromise]] = [
             (Profile.CommitNameChoices.DEFAULT, default_label),
             (Profile.CommitNameChoices.PUBLIC, self.user.get_visible_name()),
         ]
@@ -1628,7 +1676,9 @@ class Profile(models.Model):
         if self.commit_email:
             # Preserve explicit choices after template or username changes.
             commit_emails.add(self.commit_email)
-        choices = [("", gettext_lazy("Use account e-mail address"))]
+        choices: list[tuple[str, StrOrPromise]] = [
+            ("", gettext_lazy("Use account e-mail address"))
+        ]
 
         if site_commit_email := self.get_site_commit_email():
             if not settings.PRIVATE_COMMIT_EMAIL_OPT_IN:
@@ -1643,7 +1693,7 @@ class Profile(models.Model):
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.utils import get_all_user_mails
 
-        choices = [
+        choices: list[tuple[str, StrOrPromise]] = [
             ("", gettext_lazy("Hide e-mail address from public view")),
         ]
         choices.extend(
@@ -1743,6 +1793,16 @@ def post_login_handler(
 
     It sets user language and migrates profile if needed.
     """
+    from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
+    from weblate.accounts.utils import (  # ruff: ignore[import-outside-top-level]
+        SESSION_SENSITIVE_FACTOR_GRANT,
+        grant_sensitive_verification,
+    )
+
+    if not record_account_activity(user):
+        logout(request)
+        request.user = request.weblate_cached_user = get_anonymous()
+        raise PermissionDenied
     backend_name = getattr(user, "backend", "")
     is_email_auth = backend_name.endswith((".EmailAuth", ".WeblateUserBackend"))
 
@@ -1752,11 +1812,6 @@ def post_login_handler(
         request.session["show_set_password"] = True
     # A fresh e-mail sign-in proves control of the existing method for setup.
     # The UI flag above must never serve as an authorization grant.
-    from weblate.accounts.utils import (  # ruff: ignore[import-outside-top-level]
-        SESSION_SENSITIVE_FACTOR_GRANT,
-        grant_sensitive_verification,
-    )
-
     request.session.pop(SESSION_SENSITIVE_FACTOR_GRANT, None)
     if backend_name.endswith(".EmailAuth") and not user.has_usable_password():
         grant_sensitive_verification(request, user=user)

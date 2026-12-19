@@ -25,11 +25,13 @@ from weblate.checks.consistency import (
     ReusedCheck,
     SamePluralsCheck,
     TranslatedCheck,
+    project_batch_matches,
     propagated_peer_condition,
 )
 from weblate.checks.models import CHECKS, Check
 from weblate.checks.tasks import (
     _get_propagated_check_units,
+    coalesce_pending_propagated_check_refreshes,
     coalesce_propagated_check_refreshes,
     refresh_propagated_checks,
     schedule_propagated_checks,
@@ -40,6 +42,10 @@ from weblate.trans.models import Component, Project, Translation, Unit, Workflow
 from weblate.trans.models.pending import PendingUnitChange
 from weblate.trans.models.project import CommitPolicyChoices
 from weblate.trans.models.source import previous_source_peers
+from weblate.trans.propagation import (
+    refresh_propagation_checks,
+    schedule_propagation_rebuild,
+)
 from weblate.trans.tests.factories import make_unit
 from weblate.trans.tests.test_views import (
     FixtureTestCase,
@@ -133,6 +139,19 @@ class TranslatedCheckTest(FixtureTestCase):
         self.edit_unit("Hello, world!\n", "Nazdar svete!\n")
         self.edit_unit("Hello, world!\n", "")
         self.assertTrue(self.run_check())
+
+    def test_check_component_reports_unit_once(self) -> None:
+        self.edit_unit("Hello, world!\n", "One\n")
+        self.edit_unit("Hello, world!\n", "Two\n")
+        self.edit_unit("Hello, world!\n", "")
+        unit = self.get_unit()
+
+        matching = [
+            checked.pk
+            for checked in self.check.check_component(self.component)
+            if checked.pk == unit.pk
+        ]
+        self.assertEqual(matching, [unit.pk])
 
     def test_source_change(self) -> None:
         self.edit_unit("Hello, world!\n", "Nazdar svete!\n")
@@ -306,6 +325,109 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.assertFalse(check.check_target_unit([], [], second))
         self.assertEqual(list(check.check_component(self.component)), [first])
 
+    def test_reuse_batch_groups_repeated_sources(self) -> None:
+        source_translation = self.component.source_translation
+        sources = Unit.objects.bulk_create(
+            [
+                Unit(
+                    translation=source_translation,
+                    id_hash=5000 + index,
+                    position=5000 + index,
+                    source="Repeated",
+                    target="Repeated",
+                    state=STATE_TRANSLATED,
+                )
+                for index in range(300)
+            ]
+        )
+        targets = Unit.objects.bulk_create(
+            [
+                Unit(
+                    translation=self.translation_1,
+                    source_unit=source,
+                    id_hash=source.id_hash,
+                    position=source.position,
+                    source="Repeated",
+                    target="Shared",
+                    state=STATE_TRANSLATED,
+                )
+                for source in sources
+            ]
+        )
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(project_batch_matches(self.project, "reused"), [])
+        grouped_sql = next(
+            query["sql"] for query in queries if "boundary_sources" in query["sql"]
+        )
+        self.assertNotIn("EXISTS(", grouped_sql)
+
+        Unit.objects.filter(pk=sources[-1].pk).update(
+            source="Different", target="Different"
+        )
+        Unit.objects.filter(pk=targets[-1].pk).update(source="Different")
+        result = {unit.pk for unit in ReusedCheck().check_component(self.component)}
+        self.assertTrue({target.pk for target in targets} <= result)
+
+    def test_reuse_custom_sources_uses_grouped_candidates(self) -> None:
+        german = self.component.translation_set.get(language__code="de")
+        first = self.add_unit(self.translation_1, "one", "Canonical", "Shared")
+        second = self.add_unit(self.translation_1, "two", "Canonical", "Shared")
+        parents = [
+            german.unit_set.create(
+                source_unit=unit.source_unit,
+                id_hash=unit.id_hash,
+                position=unit.position,
+                source=unit.source,
+                target="German source",
+                state=STATE_TRANSLATED,
+            )
+            for unit in (first, second)
+        ]
+        WorkflowSetting.objects.create(
+            project=self.project,
+            language=self.translation_1.language,
+            source_language=german.language,
+        )
+        # Direct fixture creation precedes the translation-parent refresh.
+        Unit.objects.filter(pk__in=[first.pk, second.pk]).update(
+            details={}, state=STATE_TRANSLATED
+        )
+        component = Component.objects.select_related("project").get(
+            pk=self.component.pk
+        )
+        with patch(
+            "weblate.checks.consistency.reused_peer_condition",
+            side_effect=AssertionError("Per-unit reused lookup"),
+        ):
+            self.assertEqual(list(ReusedCheck().check_component(component)), [])
+            Unit.objects.filter(pk=parents[-1].pk).update(target="Different source")
+            self.assertEqual(
+                {unit.pk for unit in ReusedCheck().check_component(component)},
+                {first.pk, second.pk},
+            )
+
+    def test_reuse_custom_sources_excludes_single_plural_translations(self) -> None:
+        german = self.component.translation_set.get(language__code="de")
+        WorkflowSetting.objects.create(
+            project=self.project,
+            language=self.translation_1.language,
+            source_language=german.language,
+        )
+        original_plural = self.translation_1.plural
+        single_plural, _created = Plural.objects.get_or_create(
+            language=self.translation_1.language,
+            number=1,
+            formula="0",
+            type=original_plural.type,
+        )
+        Translation.objects.filter(pk=self.translation_1.pk).update(
+            plural=single_plural
+        )
+        self.add_unit(self.translation_1, "one", "First", "Shared")
+        self.add_unit(self.translation_1, "two", "Second", "Shared")
+
+        self.assertEqual(list(ReusedCheck().check_component(self.component)), [])
+
     def test_consistency_batch_separates_target_languages(self) -> None:
         hebrew = Language.objects.get(code="he")
         Translation.objects.filter(pk=self.translation_2.pk).update(language=hebrew)
@@ -416,9 +538,10 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
 
         self.other.restricted = True
         self.enterContext(acting_user_context(self.user))
-        with patch(
-            "weblate.checks.tasks.finalize_component_checks.delay_on_commit"
-        ) as schedule:
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
             self.other.save(update_fields=["restricted"])
 
         self.assertFalse(
@@ -437,8 +560,7 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
 
         self.component.restricted = True
         self.enterContext(acting_user_context(self.user))
-        with patch("weblate.checks.tasks.finalize_component_checks.delay_on_commit"):
-            self.component.save(update_fields=["restricted"])
+        self.component.save(update_fields=["restricted"])
 
         self.assertFalse(Check.objects.filter(pk=stale.pk).exists())
         self.assertFalse(ReusedCheck().check_target_unit([], [], visible))
@@ -454,8 +576,7 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
 
         self.other.restricted = True
         self.enterContext(acting_user_context(self.user))
-        with patch("weblate.checks.tasks.finalize_component_checks.delay_on_commit"):
-            self.other.save(update_fields=["restricted"])
+        self.other.save(update_fields=["restricted"])
 
         dismissed.refresh_from_db()
         self.assertTrue(dismissed.dismissed)
@@ -465,9 +586,8 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.enterContext(acting_user_context(self.user))
         with (
             patch.dict(CHECKS.data, {"reused": CHECKS["reused"]}, clear=True),
-            patch(
-                "weblate.checks.tasks.finalize_component_checks.delay_on_commit"
-            ) as schedule,
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            self.captureOnCommitCallbacks(execute=True),
         ):
             self.other.save(update_fields=["restricted"])
         schedule.assert_called_once_with(
@@ -482,9 +602,8 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.enterContext(acting_user_context(self.user))
         with (
             patch.dict(CHECKS.data, {}, clear=True),
-            patch(
-                "weblate.checks.tasks.finalize_component_checks.delay_on_commit"
-            ) as schedule,
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            self.captureOnCommitCallbacks(execute=True),
         ):
             self.other.save(update_fields=["restricted"])
         schedule.assert_not_called()
@@ -500,9 +619,10 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.other.project = target_project
         self.other.restricted = True
         self.enterContext(acting_user_context(self.user))
-        with patch(
-            "weblate.checks.tasks.finalize_component_checks.delay_on_commit"
-        ) as schedule:
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
             self.other.save(update_fields=["project", "restricted"])
 
         self.assertFalse(Check.objects.filter(pk=old_check.pk).exists())
@@ -520,8 +640,7 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
 
         self.other.project = target_project
         self.enterContext(acting_user_context(self.user))
-        with patch("weblate.checks.tasks.finalize_component_checks.delay_on_commit"):
-            self.other.save(update_fields=["project"])
+        self.other.save(update_fields=["project"])
 
         self.assertFalse(Check.objects.filter(pk=stale.pk).exists())
 
@@ -539,7 +658,6 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         with (
             patch.object(ReusedCheck, "check_target_unit") as reused,
             patch.object(ConsistencyCheck, "check_target_unit") as inconsistent,
-            patch("weblate.checks.tasks.finalize_component_checks.delay_on_commit"),
         ):
             self.other.save(update_fields=["restricted"])
         reused.assert_not_called()
@@ -630,7 +748,9 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.assertTrue({first.pk, second.pk} <= result)
         self.assertEqual(
             sum(
-                "LIMIT 20" in query["sql"] and "EXISTS(" in query["sql"]
+                "LIMIT 20" in query["sql"]
+                and "boundary_sources" in query["sql"]
+                and "EXISTS(" not in query["sql"]
                 for query in queries
             ),
             1,
@@ -814,6 +934,36 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.assertEqual(len(parent_keys), len(set(parent_keys)))
         self.assertIn(self.component.project.stats.cache_key, parent_keys)
 
+    def test_propagated_refresh_rebuilds_stats_after_a_later_group_fails(self) -> None:
+        unit = self.add_unit(self.translation_1, "first", "Source", "Translated")
+        with (
+            patch("weblate.checks.tasks.refresh_propagated_checks.delay") as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            schedule_propagated_checks(unit, {"reused"})
+        project_id, groups, _unit_ids = delay.call_args.args
+        self.assertEqual(len(groups), 1)
+        first_group = groups[0]
+        second_group = {**first_group, "target": "Different"}
+
+        with (
+            patch.object(
+                CHECKS["reused"],
+                "evaluate_propagated",
+                side_effect=[[(unit, True)], ValueError("Check failed")],
+            ),
+            patch.object(
+                TranslationStats, "rebuild_under_lock", autospec=True
+            ) as rebuild,
+            self.captureOnCommitCallbacks(execute=True),
+            self.assertRaisesMessage(ValueError, "Check failed"),
+        ):
+            refresh_propagated_checks(project_id, [first_group, second_group])
+
+        self.assertTrue(Check.objects.filter(unit=unit, name="reused").exists())
+        rebuild.assert_called_once()
+        self.assertEqual(rebuild.call_args.args[0].obj.pk, unit.translation_id)
+
     def test_repeated_refresh_repairs_source_checks(self) -> None:
         first = self.add_unit(self.translation_1, "one", "One", "Shared")
         second = self.add_unit(self.translation_1, "two", "Two", "Shared")
@@ -869,6 +1019,46 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
             [("inconsistent", ""), ("reused", "Shared"), ("reused", "Committed")],
         )
         self.assertEqual(unit_ids, [])
+
+    def test_pending_refreshes_survive_an_error_caught_by_the_caller(self) -> None:
+        first = self.add_unit(self.translation_1, "one", "One", "Shared")
+        second = self.add_unit(self.translation_1, "two", "Two", "Shared")
+        with (
+            patch("weblate.checks.tasks.refresh_propagated_checks.delay") as delay,
+            self.captureOnCommitCallbacks(execute=True),
+            transaction.atomic(),
+        ):
+            with (
+                self.assertRaisesMessage(ValueError, "failed edit"),
+                coalesce_pending_propagated_check_refreshes(),
+            ):
+                for unit in (first, second):
+                    with transaction.atomic():
+                        schedule_propagated_checks(unit, {"reused"}, refresh_unit=True)
+                with transaction.atomic():
+                    first.target = "Rolled back"
+                    schedule_propagated_checks(first, {"reused"})
+                    msg = "failed edit"
+                    raise ValueError(msg)
+            delay.assert_not_called()
+
+        delay.assert_called_once()
+        _, groups, unit_ids = delay.call_args.args
+        self.assertEqual([group["target"] for group in groups], ["Shared"])
+        self.assertCountEqual(unit_ids, [first.pk, second.pk])
+
+    def test_pending_refreshes_are_discarded_on_outer_rollback(self) -> None:
+        unit = self.add_unit(self.translation_1, "one", "One", "Shared")
+        with (
+            patch("weblate.checks.tasks.refresh_propagated_checks.delay") as delay,
+            self.captureOnCommitCallbacks(execute=True),
+            transaction.atomic(),
+        ):
+            with coalesce_pending_propagated_check_refreshes(), transaction.atomic():
+                schedule_propagated_checks(unit, {"reused"})
+            transaction.set_rollback(True)
+
+        delay.assert_not_called()
 
     def test_propagated_checks_use_latest_state(self) -> None:
         first = self.add_unit(self.translation_1, "one", "One", "Shared")
@@ -1277,6 +1467,82 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
             expected_ids,
         )
 
+    def test_project_batch_verifies_source_and_context(self) -> None:
+        for context, source in (("same", "Different"), ("other", "Source")):
+            self.add_unit(self.translation_1, "same", "Source", "First")
+            self.add_unit(
+                self.translation_2, context, source, "Second", increment=False
+            )
+        conflict = self.add_unit(self.translation_1, "same", "Source", "First")
+        self.add_unit(self.translation_2, "same", "Source", "Second", increment=False)
+
+        self.assertEqual(
+            project_batch_matches(self.component.project, "inconsistent"),
+            [
+                {
+                    "id_hash": conflict.id_hash,
+                    "check_source_language": self.component.source_language_id,
+                    "plural_id": self.translation_1.plural_id,
+                }
+            ],
+        )
+
+    def test_project_batch_requires_one_translated_unit(self) -> None:
+        first = self.add_unit(self.translation_1, "same", "Source", "First")
+        second = self.add_unit(
+            self.translation_2, "same", "Source", "Second", increment=False
+        )
+        units = Unit.objects.filter(pk__in=[first.pk, second.pk])
+        units.update(state=STATE_NEEDS_REWRITING)
+
+        project = self.component.project
+        self.assertEqual(project_batch_matches(project, "inconsistent"), [])
+
+        units.filter(pk=second.pk).update(state=STATE_TRANSLATED)
+        self.assertEqual(
+            project_batch_matches(project, "inconsistent"),
+            [
+                {
+                    "id_hash": first.id_hash,
+                    "check_source_language": self.component.source_language_id,
+                    "plural_id": self.translation_1.plural_id,
+                }
+            ],
+        )
+
+    def test_project_batch_requires_visibility_and_state_in_the_same_pair(self) -> None:
+        third = self.create_link_existing(name="Third", slug="third")
+        third_translation = third.translation_set.get(language__code="cs")
+        Component.objects.filter(pk__in=[self.other.pk, third.pk]).update(
+            restricted=True
+        )
+
+        public = self.add_unit(self.translation_1, "same", "Source", "First")
+        below_threshold = self.add_unit(
+            self.translation_2, "same", "Source", "Second", increment=False
+        )
+        translated = self.add_unit(
+            third_translation, "same", "Source", "First", increment=False
+        )
+        Unit.objects.filter(pk__in=[public.pk, below_threshold.pk]).update(
+            state=STATE_NEEDS_REWRITING
+        )
+
+        project = self.component.project
+        self.assertEqual(project_batch_matches(project, "inconsistent"), [])
+
+        Unit.objects.filter(pk=translated.pk).update(target="Third")
+        self.assertEqual(
+            project_batch_matches(project, "inconsistent"),
+            [
+                {
+                    "id_hash": public.id_hash,
+                    "check_source_language": self.component.source_language_id,
+                    "plural_id": self.translation_1.plural_id,
+                }
+            ],
+        )
+
     def test_consistency_limit_counts_visible_matches(self) -> None:
         third = self.create_link_existing(name="Third", slug="third")
         third_translation = third.translation_set.get(language__code="cs")
@@ -1299,7 +1565,7 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         self.assertIn(hidden.pk, result)
         self.assertEqual(
             sum(
-                "LIMIT 100" in query["sql"] and "EXISTS(" in query["sql"]
+                "LIMIT 100" in query["sql"] and "HAVING" in query["sql"]
                 for query in queries
             ),
             1,
@@ -1315,31 +1581,29 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
             list(check.check_component(self.component))
 
         sql = "\n".join(query["sql"].upper() for query in queries)
-        self.assertIn("EXISTS(", sql)
+        self.assertIn("HAVING", sql)
         self.assertIn("LIMIT 100", sql)
-        self.assertIn("SELECT DISTINCT", sql)
 
         unit_sql = next(
             query["sql"].upper()
             for query in queries
             if '"TRANS_UNIT"."TRANSLATION_ID" IN' in query["sql"].upper()
             and '"TRANS_UNIT"."ID_HASH" IN' in query["sql"].upper()
-            and "EXISTS(" not in query["sql"].upper()
+            and "HAVING" not in query["sql"].upper()
         )
         self.assertNotIn('"TRANS_COMPONENT"', unit_sql)
         self.assertNotIn('"TRANS_TRANSLATION"', unit_sql)
 
-    def test_consistency_skips_singleton_plurals(self) -> None:
+    def test_consistency_skips_components_without_propagation(self) -> None:
         check = ConsistencyCheck()
         self.other.allow_translation_propagation = False
         self.enterContext(acting_user_context(self.user))
         self.other.save(update_fields=["allow_translation_propagation"])
 
-        with CaptureQueriesContext(connection) as queries:
-            self.assertEqual(check.check_component(self.component), [])
+        self.add_unit(self.translation_1, "same", "Source", "First")
+        self.add_unit(self.translation_2, "same", "Source", "Second", increment=False)
 
-        sql = "\n".join(query["sql"].upper() for query in queries)
-        self.assertNotIn("MIN(", sql)
+        self.assertEqual(check.check_component(self.component), [])
 
 
 class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
@@ -1588,6 +1852,57 @@ class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase)
                     "Secret source" in description, access == Project.ACCESS_PUBLIC
                 )
 
+    def test_reused_workspace_group_avoids_per_unit_peers(self) -> None:
+        self.set_scope("workspace")
+        source_translation = self.component.source_translation
+        sources = Unit.objects.bulk_create(
+            [
+                Unit(
+                    translation=source_translation,
+                    id_hash=6000 + index,
+                    position=6000 + index,
+                    source="Repeated",
+                    target="Repeated",
+                    state=STATE_TRANSLATED,
+                )
+                for index in range(250)
+            ]
+        )
+        repeated = Unit.objects.bulk_create(
+            [
+                Unit(
+                    translation=self.translation_1,
+                    source_unit=source,
+                    id_hash=source.id_hash,
+                    position=source.position,
+                    source="Repeated",
+                    target="Shared",
+                    state=STATE_TRANSLATED,
+                )
+                for source in sources
+            ]
+        )
+        check = ReusedCheck()
+        component = Component.objects.select_related("project__workspace").get(
+            pk=self.component.pk
+        )
+        with patch(
+            "weblate.checks.consistency.reused_peer_condition",
+            side_effect=AssertionError("Per-unit reused lookup"),
+        ):
+            self.assertEqual(list(check.check_component(component)), [])
+            other = self.add_unit(
+                self.translation_2, "different", "Different", "Shared"
+            )
+            self.assertEqual(
+                {unit.pk for unit in check.check_component(component)},
+                {unit.pk for unit in repeated} | {other.pk},
+            )
+            Project.objects.filter(pk=self.other_project.pk).update(
+                access_control=Project.ACCESS_PRIVATE
+            )
+            self.assertEqual(list(check.check_component(component)), [])
+
     def test_restricted_component_visibility(self) -> None:
         self.set_scope("workspace")
         first = self.add_unit(self.translation_1, "same", "Same", "First")
@@ -1605,9 +1920,72 @@ class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase)
         )
         self.check_visibility(ConsistencyCheck(), first, second, True)
         self.other.name = "Different"
-        with patch("weblate.checks.tasks.finalize_component_checks.delay_on_commit"):
-            self.other.save(update_fields=["name"])
+        self.other.save(update_fields=["name"])
         self.check_visibility(ConsistencyCheck(), first, second, False)
+
+    def test_enabling_named_propagation_rebuilds_only_one_group(self) -> None:
+        self.set_scope("component_name")
+        components = [self.component, self.other]
+        Component.objects.filter(pk__in=[item.pk for item in components]).update(
+            allow_translation_propagation=False
+        )
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            patch("weblate.trans.propagation.refresh_propagation_checks") as cleanup,
+            self.captureOnCommitCallbacks(execute=True),
+            transaction.atomic(),
+        ):
+            for component in components:
+                component.allow_translation_propagation = True
+                component.save(update_fields=["allow_translation_propagation"])
+        cleanup.assert_not_called()
+        schedule.assert_called_once_with(
+            min(component.pk for component in components),
+            [],
+            ["inconsistent", "reused"],
+            batch_mode=True,
+        )
+
+    def test_scoped_and_broad_refresh_share_rebuild(self) -> None:
+        self.set_scope("component_name")
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            self.captureOnCommitCallbacks(execute=True),
+            transaction.atomic(),
+        ):
+            schedule_propagation_rebuild(self.other.project, self.other.name)
+            refresh_propagation_checks({self.other.project_id})
+            schedule.assert_not_called()
+        schedule.assert_called_once_with(
+            min(self.component.pk, self.other.pk),
+            [],
+            ["inconsistent", "reused"],
+            batch_mode=True,
+        )
+
+    def test_disabling_named_propagation_cleans_only_its_group(self) -> None:
+        self.set_scope("component_name")
+        first = self.add_unit(self.translation_1, "same", "Same", "First")
+        second = self.add_unit(
+            self.translation_2, "same", "Same", "Second", increment=False
+        )
+        for unit in (first, second):
+            Check.objects.get_or_create(unit=unit, name="inconsistent")
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.other.allow_translation_propagation = False
+            self.other.save(update_fields=["allow_translation_propagation"])
+            self.assertFalse(
+                Check.objects.filter(
+                    unit__in=[first, second], name="inconsistent"
+                ).exists()
+            )
+            schedule.assert_not_called()
+        schedule.assert_called_once_with(
+            self.component.pk, [], ["inconsistent", "reused"], batch_mode=True
+        )
 
     def test_scope_change_removes_warnings_without_changing_translations(self) -> None:
         self.set_scope("workspace")
@@ -1618,9 +1996,10 @@ class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase)
         Check.objects.get_or_create(unit=first, name="inconsistent")
         Check.objects.get_or_create(unit=second, name="inconsistent")
         self.workspace.propagation_scope = "project"
-        with patch(
-            "weblate.checks.tasks.finalize_component_checks.delay_on_commit"
-        ) as schedule:
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
             self.workspace.save(update_fields=["propagation_scope"])
         self.assertTrue(schedule.called)
         self.assertFalse(
@@ -1673,10 +2052,7 @@ class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase)
                             "restricted": True,
                         }[boundary],
                     )
-                with patch(
-                    "weblate.checks.tasks.finalize_component_checks.delay_on_commit"
-                ):
-                    obj.save(update_fields=[boundary])
+                obj.save(update_fields=[boundary])
                 self.assertFalse(
                     Check.objects.filter(unit=first, name="reused").exists()
                 )
@@ -1684,6 +2060,36 @@ class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase)
                     Check.objects.filter(unit=second, name="reused").exists(),
                     boundary == "restricted",
                 )
+
+    def test_named_refresh_batches_parent_stats_across_names(self) -> None:
+        self.set_scope("component_name")
+        other = self.create_link_existing(name="Different", slug="different")
+        units = [
+            self.add_unit(translation, "test", "Source", "Target").source_unit
+            for translation in (
+                self.translation_1,
+                other.translation_set.get(language__code="cs"),
+            )
+        ]
+        first, second = units
+        assert first is not None
+        assert second is not None
+        with (
+            patch.object(Unit, "run_checks"),
+            patch.object(Translation, "invalidate_cache") as invalidate,
+            patch.object(update_translation_stats, "delay_on_commit") as update_parents,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            refresh_propagated_checks(self.project.pk, [], [first.pk, second.pk])
+        self.assertEqual(invalidate.call_count, 2)
+        for call in invalidate.call_args_list:
+            self.assertEqual(
+                call.kwargs, {"update_stats_parents": False, "serialize_stats": True}
+            )
+        update_parents.assert_called_once_with(
+            sorted([first.translation_id, second.translation_id]),
+            update_translations=False,
+        )
 
     def test_worker_uses_current_group_membership(self) -> None:
         self.set_scope("workspace")
@@ -1698,8 +2104,7 @@ class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase)
         ):
             schedule_propagated_checks(first, {"inconsistent"})
         self.workspace.propagation_scope = "project"
-        with patch("weblate.checks.tasks.finalize_component_checks.delay_on_commit"):
-            self.workspace.save(update_fields=["propagation_scope"])
+        self.workspace.save(update_fields=["propagation_scope"])
         refresh_propagated_checks(*schedule.call_args.args)
         self.assertFalse(
             Check.objects.filter(unit__in=[first, second], name="inconsistent").exists()
@@ -1742,10 +2147,7 @@ class WorkspacePropagationTest(ConsistencyUnitsMixin, ReusableComponentTestCase)
                 self.assertTrue(groups)
                 self.assertTrue(all("source_rules" not in group for group in groups))
                 self.workspace.propagation_scope = "workspace"
-                with patch(
-                    "weblate.checks.tasks.finalize_component_checks.delay_on_commit"
-                ):
-                    self.workspace.save(update_fields=["propagation_scope"])
+                self.workspace.save(update_fields=["propagation_scope"])
                 check = (
                     ConsistencyCheck() if check_id == "inconsistent" else ReusedCheck()
                 )

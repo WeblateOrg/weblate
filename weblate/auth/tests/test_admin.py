@@ -4,18 +4,26 @@
 
 from __future__ import annotations
 
+import time
 from types import SimpleNamespace
+from urllib.parse import urlparse
 
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.contrib.admin.sites import AdminSite
 from django.core.exceptions import PermissionDenied
-from django.test import RequestFactory, TestCase
+from django.test import Client, RequestFactory, TestCase, override_settings
+from django.urls import reverse
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from weblate.accounts.models import TeamAuditLog
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT, remove_user
 from weblate.auth.admin import WeblateGroupAdmin, WeblateUserAdmin
+from weblate.auth.forms import UserEditForm
 from weblate.auth.models import Group, TeamMembership, User
 from weblate.lang.models import Language
+from weblate.utils.views import get_form_data
 from weblate.workspaces.models import Workspace
 
 
@@ -31,6 +39,64 @@ class WeblateUserAdminTest(TestCase):
         self.users_group = Group.objects.get(name="Users")
         self.viewers_group = Group.objects.get(name="Viewers")
         self.target.groups.set([self.users_group])
+
+    def grant_admin_verification(self) -> None:
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+            "user": self.actor.pk,
+            "hash": self.actor.get_session_auth_hash(),
+            "time": int(time.time()),
+        }
+        session.save()
+
+    def test_entire_admin_requires_recent_verification(self) -> None:
+        self.client.force_login(self.actor)
+        device = TOTPDevice.objects.create(
+            user=self.target, name="Admin device", confirmed=True
+        )
+        config_url = reverse(
+            "admin:otp_totp_totpdevice_config", kwargs={"pk": device.pk}
+        )
+        urls = (
+            reverse("admin:index"),
+            reverse("admin:authtoken_tokenproxy_changelist"),
+            reverse("admin:otp_static_staticdevice_add"),
+            reverse("admin:otp_totp_totpdevice_add"),
+            config_url,
+            reverse("admin:weblate_auth_user_change", args=[self.target.pk]),
+        )
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(
+                    urlparse(response["Location"]).path, reverse("first-factor-verify")
+                )
+        response = self.client.post(urls[2], {})
+        self.assertEqual(
+            urlparse(response["Location"]).path, reverse("first-factor-verify")
+        )
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.actor)
+        self.assertEqual(csrf_client.post(urls[2], {}).status_code, 403)
+
+        self.grant_admin_verification()
+        for url in urls:
+            if url == config_url:
+                # The third-party view omits a title required by strict tests.
+                continue
+            with self.subTest(verified_url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        self.assertEqual(self.client.post(reverse("admin:logout")).status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.client.force_login(self.target)
+        self.assertEqual(
+            urlparse(self.client.get(reverse("admin:index"))["Location"]).path,
+            reverse("admin:login"),
+        )
 
     def test_group_display_uses_prefetch(self) -> None:
         request = self.factory.get("/")
@@ -138,6 +204,151 @@ class WeblateUserAdminTest(TestCase):
         self.assertNotEqual(self.user_admin.action_checkbox(project_token), "")
         self.assertTrue(self.user_admin.has_change_permission(request, project_token))
         self.assertTrue(self.user_admin.has_delete_permission(request, project_token))
+
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=0)
+    def test_manually_anonymized_account_is_read_only(self) -> None:
+        remove_user(self.target, None, actor=self.actor)
+        self.client.force_login(self.actor)
+        self.grant_admin_verification()
+        change_url = reverse("admin:weblate_auth_user_change", args=[self.target.pk])
+        response = self.client.get(change_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["has_change_permission"])
+        self.assertEqual(
+            self.client.post(change_url, {"email": "restored@example.org"}).status_code,
+            403,
+        )
+        password_url = reverse("admin:auth_user_password_change", args=[self.target.pk])
+        self.assertEqual(
+            self.client.post(
+                password_url, {"password1": "restored", "password2": "restored"}
+            ).status_code,
+            403,
+        )
+        self.target.refresh_from_db()
+        self.assertTrue(self.target.is_anonymized)
+        self.assertFalse(self.target.has_usable_password())
+
+    def test_bulk_user_actions_exclude_acting_bot(self) -> None:
+        self.actor.is_bot = True
+        self.actor.full_name = "Bulk test actor"
+        self.actor.save(update_fields=["is_bot", "full_name"])
+        self.target.full_name = "Bulk test target"
+        self.target.save(update_fields=["full_name"])
+        self.client.force_login(self.actor)
+        self.grant_admin_verification()
+        url = reverse("admin:weblate_auth_user_changelist", query={"q": "Bulk test"})
+        response = self.client.get(url)
+        self.assertContains(
+            response, self.user_admin.action_checkbox(self.target), html=True
+        )
+        self.assertNotContains(
+            response,
+            admin.ModelAdmin.action_checkbox(self.user_admin, self.actor),
+            html=True,
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "action": "delete_selected",
+                "index": "0",
+                "select_across": "1",
+                ACTION_CHECKBOX_NAME: self.target.pk,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["queryset"]), [self.target])
+
+    def test_user_admin_writes_require_recent_verification(self) -> None:
+        self.client.force_login(self.actor)
+        self.grant_admin_verification()
+        change_url = reverse("admin:weblate_auth_user_change", args=[self.target.pk])
+        password_url = reverse("admin:auth_user_password_change", args=[self.target.pk])
+        delete_url = reverse("admin:weblate_auth_user_delete", args=[self.target.pk])
+        context = self.client.get(change_url).context
+        change_data = get_form_data(context["adminform"].form.initial)
+        for inline in context["inline_admin_formsets"]:
+            for form in (inline.formset.management_form, *inline.formset.initial_forms):
+                change_data.update(
+                    get_form_data({field.html_name: field.value() for field in form})
+                )
+        changed_email = "updated@example.com"
+        original_email = self.target.email
+        change_data.update(
+            email=changed_email,
+            full_name="Target User",
+            date_joined_0=self.target.date_joined.date().isoformat(),
+            date_joined_1=self.target.date_joined.strftime("%H:%M:%S"),
+            _save="Save",
+        )
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        new_password = "new-admin-verified-password"
+        password_data = {
+            "password1": new_password,
+            "password2": new_password,
+            "usable_password": "true",
+        }
+        for url, data in (
+            (change_url, change_data),
+            (delete_url, {"post": "yes"}),
+            (password_url, password_data),
+        ):
+            with self.subTest(url=url):
+                response = self.client.post(url, data)
+                self.assertEqual(
+                    urlparse(response["Location"]).path, reverse("first-factor-verify")
+                )
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, original_email)
+        self.assertTrue(self.target.check_password("x"))
+
+        self.client.post(
+            reverse("first-factor-verify"), {"target": "sensitive", "password": "x"}
+        )
+        changed = self.client.post(change_url, change_data)
+        self.assertEqual(changed.status_code, 302)
+        self.assertRedirects(self.client.post(password_url, password_data), change_url)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, changed_email)
+        self.assertTrue(self.target.check_password(new_password))
+
+    def test_generated_token_identity_fields_are_disabled(self) -> None:
+        bot = User.objects.create(
+            username="bot-managed",
+            full_name="Managed Bot",
+            email="bot-managed@bots.noreply.weblate.org",
+            is_bot=True,
+        )
+        request = self.factory.post("/")
+        request.user = self.actor
+        admin_form = self.user_admin.get_form(request, obj=bot)
+        for form_class in (admin_form, UserEditForm):
+            with self.subTest(form=form_class):
+                form = form_class(
+                    data={
+                        "username": "different-name",
+                        "email": "other@example.org",
+                        "is_active": True,
+                        "full_name": "Renamed Bot",
+                        "date_joined_0": bot.date_joined.date(),
+                        "date_joined_1": bot.date_joined.time(),
+                    },
+                    instance=bot,
+                )
+                self.assertTrue(form.fields["username"].disabled)
+                self.assertTrue(form.fields["email"].disabled)
+                if "is_bot" in form.fields:
+                    self.assertTrue(form.fields["is_bot"].disabled)
+                self.assertTrue(form.is_valid(), form.errors)
+                form.save()
+                bot.refresh_from_db()
+                self.assertEqual(bot.username, "bot-managed")
+                self.assertEqual(bot.email, "bot-managed@bots.noreply.weblate.org")
+                self.assertTrue(bot.is_bot)
+                self.assertEqual(bot.full_name, "Renamed Bot")
 
     def test_save_related_audits_security_changes(self) -> None:
         request = self.factory.post("/")

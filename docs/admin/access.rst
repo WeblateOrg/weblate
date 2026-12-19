@@ -296,6 +296,19 @@ users at once by pasting whitespace-separated e-mail addresses. All
 invitations created in one bulk action use the selected team, and site-wide
 bulk invites also apply the selected superuser flag.
 
+Use :wladmin:`inviteuser` to send a site-wide invitation from the command line,
+including an invitation for the first superuser on a new deployment.
+
+For an individual invitation to a new superuser, select :guilabel:`Superuser
+status` and :guilabel:`Allow local password setup`. The recipient opens the
+e-mailed invitation link and accepts the invitation. Weblate runs the e-mail
+registration pipeline, including any required terms confirmation, and signs
+the recipient in to set their initial password. They can then sign in at
+``/admin/login/``, even when :ref:`regular password authentication is disabled
+<disable-email-auth>`. The invitation link serves
+as proof of control of the e-mail address and can be used to create the account
+once.
+
 .. _site-wide-user-management:
 
 Opening the :guilabel:`Users` page requires recent identity verification, including
@@ -307,9 +320,10 @@ Site-wide user management is controlled by the global ``user.edit``
 permission. Unlike project access management, this is a trusted administrative
 permission which allows editing user accounts across the whole instance. It
 includes adding or removing the managed account from any site-wide, workspace,
-or project team, and granting or revoking superuser status, even for the
-caller's own account. These actions do not require the :guilabel:`Manage teams`
-permission or separate authority over the affected team.
+or project team, and granting or revoking superuser status. Human callers can
+apply these changes to their own accounts. Bot accounts require a separate
+administrator to manage their accounts. These actions do not require the
+:guilabel:`Manage teams` permission or separate authority over the affected team.
 
 Treat ``user.edit`` as effectively equivalent to superuser access, not as a
 limited helpdesk permission. To delegate access management within a narrower
@@ -411,7 +425,8 @@ Blocking users
 
 If users misbehave in your project, you can block them from contributing.
 Blocked users cannot access the project or use their project permissions,
-including project administration permissions. Site superusers are exempt.
+including project administration permissions and permissions granted by teams
+limited to its components or component lists. Site superusers are exempt.
 
 Blocking preserves team memberships. Permissions granted by those memberships
 apply again when the block expires or is removed. Blocking does not cancel
@@ -491,6 +506,42 @@ workspace owners.
 .. seealso::
 
    * :ref:`api-tokens`
+   * :ref:`expiring-accounts`
+   * :ref:`site-api-tokens`
+
+.. _site-api-tokens:
+
+Site-wide API tokens
+++++++++++++++++++++
+
+.. versionadded:: 2026.12
+
+.. note::
+
+   This feature is unavailable on Hosted Weblate.
+
+Site administrators can create site-wide API tokens in the
+:ref:`management-interface` under :guilabel:`API tokens`. These credentials are
+intended for instance-level automation such as scraping
+:http:get:`/api/metrics/`.
+
+Every token must belong to at least one site-wide team, chosen when the token is
+created and adjustable later from the pencil dialog. The built-in `Users` team
+can act on public projects; it is not preselected. For metrics-only access,
+create a site-wide team with no roles (for example `Monitoring`) and assign the
+token to it. :http:get:`/api/metrics/` returns whole-server counts and is not
+limited by team membership.
+
+Token keys use the ``wls_`` prefix. The secret is shown once after creation. To
+replace a leaked secret, delete the token and create another. Deleting the
+underlying user account also revokes the token. Once the expiry date passes, the
+scheduled background task removes the token the same way as deleting it from the
+management interface.
+
+.. seealso::
+
+   * :ref:`api-tokens`
+   * :ref:`project-api`
    * :ref:`expiring-accounts`
 
 .. _custom-acl:
@@ -696,7 +747,13 @@ the following rules:
   when inviting new users to a project team. When a per-member language limit is
   set, the membership grants only permissions that can be evaluated for one of
   those languages. Project-wide, component-wide and global permissions from that
-  team are not granted for that member.
+  team are not granted for that member. The limit stays in place and remains
+  selectable when the project no longer contains that language.
+
+  Weblate blocks deleting a language that is the last language of a per-member
+  or invitation language limit, because an empty limit applies no additional
+  limit. Remove the language from the limit after reviewing the membership, or
+  add another language that will remain.
 
 Aggregate translation downloads apply these rules to each translation. Project,
 category, component, component-list, and workspace archives contain only
@@ -739,6 +796,11 @@ the same project.
   complete shared checkout. Grant this permission only to users trusted by the
   repository owner with that checkout. Ordinary translation permissions do not
   grant this administrative access.
+
+  Changing the component URL slug or category, or moving the component to
+  another project, additionally requires the :guilabel:`Edit project settings`
+  permission on its current project. Moving it requires that permission on
+  the destination project as well.
 
   Repository-wide VCS permissions protect explicit commit, push, reset, and
   update operations. They are not required for Weblate's normal background
@@ -808,6 +870,10 @@ While editing the :guilabel:`Team`, you can specify
 used to automatically assign newly created users to a team based on their
 e-mail addresses. Rules are evaluated only upon account creation, for every
 new user on the instance.
+
+Project and workspace rules share a short matching-time budget for each project
+or workspace and for the whole instance. Rules skipped after a budget is used up
+are logged. Site-wide rules are evaluated independently.
 
 For project and workspace teams, matching rules create invitations. Users
 receive an e-mail identifying automatic team assignment as the source and must
@@ -944,7 +1010,10 @@ when a history entry has a more specific resource scope.
 
 Original archives omit auxiliary files when their translation scope is not
 allowed. Auxiliary files without a translation scope require component-wide
-download and contributor identity permissions.
+download and contributor identity permissions. The REST API downloads of the
+:http:get:`monolingual base file </api/components/(string:project)/(string:component)/monolingual_base/>`
+and the :http:get:`template for new translations </api/components/(string:project)/(string:component)/new_template/>`
+apply the same rules in addition to the component-wide download permission.
 
 Configured add-ons retain their administrative search scope, just as they do
 for restricted components. Removing a configuring user's contributor identity
@@ -979,7 +1048,7 @@ controls.
    containing them, including customized built-in roles, as trusted administrative
    access because some are effectively equivalent to superuser status. For example, ``group.edit``
    allows changing team scope to grant access to private projects, and
-   ``user.edit`` allows users to change their own team memberships and grant
+   ``user.edit`` allows human users to change their own team memberships and grant
    themselves superuser status. See :ref:`site-wide-team-management` and
    :ref:`site-wide user management <site-wide-user-management>` for details.
 
@@ -1035,6 +1104,10 @@ however, re-create them if you delete or rename them.
     .. versionadded:: 5.1
 
     Users who can create new projects.
+
+    .. versionchanged:: 2026.12.1
+
+       The team no longer grants access to existing projects.
 
     Default roles: `Add new projects`
 

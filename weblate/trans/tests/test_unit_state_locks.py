@@ -260,3 +260,59 @@ class UnitStateConcurrencyTest(RepoTestMixin, TransactionTestCase):
         unit.refresh_from_db()
         self.assertEqual(unit.target, "Approved")
         self.assertEqual(unit.state, STATE_APPROVED)
+
+    def test_template_edit_waits_for_translation_flags(self) -> None:
+        Language.objects.flush_object_cache()
+        self.addCleanup(Language.objects.flush_object_cache)
+        clear_users_cache()
+        self.addCleanup(clear_users_cache)
+        self.clone_test_repos()
+        component = self.create_json_mono()
+        user = User.objects.create_superuser(
+            "racing-editor", "editor@example.org", "testpassword"
+        )
+        source_unit = component.source_translation.unit_set.get(
+            source="Hello, world!\n"
+        )
+        unit = source_unit.unit_set.get(translation__language_code="cs")
+        pids: Queue[int] = Queue()
+
+        def update() -> int:
+            close_old_connections()
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute("SET lock_timeout = '5s'")
+                    cursor.execute("SELECT pg_backend_pid()")
+                    pids.put(cursor.fetchone()[0])
+                client = APIClient()
+                client.force_authenticate(user)
+                response = client.patch(
+                    reverse("api:unit-detail", kwargs={"pk": source_unit.pk}),
+                    {"target": ["Hello, universe!\n"], "state": STATE_TRANSLATED},
+                    format="json",
+                )
+                return response.status_code
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with transaction.atomic():
+                Unit.objects.select_for_update().get(pk=unit.pk)
+                Unit.objects.filter(pk=unit.pk).update(extra_flags="read-only")
+                future = executor.submit(update)
+                pid = pids.get(timeout=10)
+                deadline = monotonic() + 4
+                while monotonic() < deadline:
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            "SELECT cardinality(pg_blocking_pids(%s)) > 0", [pid]
+                        )
+                        if cursor.fetchone()[0]:
+                            break
+                    sleep(0.01)
+                else:
+                    self.fail("Template edit did not wait for the flagging transaction")
+            self.assertEqual(future.result(timeout=10), 200)
+        unit.refresh_from_db()
+        self.assertEqual(unit.source, "Hello, universe!\n")
+        self.assertEqual(unit.extra_flags, "read-only")

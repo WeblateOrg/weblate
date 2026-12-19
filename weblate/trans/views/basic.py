@@ -29,6 +29,7 @@ from django.views.generic import RedirectView
 
 from weblate.auth.results import ContributorAgreementDenied
 from weblate.formats.models import EXPORTERS
+from weblate.glossary.term_review import can_propose_term, can_review_terms
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
 from weblate.trans.exceptions import FileParseError
@@ -90,6 +91,7 @@ from weblate.utils.stats import (
 )
 from weblate.utils.views import (
     get_paginator,
+    handle_repository_lock_timeout,
     optional_form,
     parse_path,
     parse_path_for_public_sharing,
@@ -123,7 +125,7 @@ def list_projects(request: AuthenticatedHttpRequest):
     """List all projects."""
     query_params = QueryDict(mutable=True)
     projects = request.user.allowed_projects
-    form = ProjectFilterForm(request.GET)
+    form = ProjectFilterForm(request.user, request.GET)
     if request.user.has_perm("user.view") or request.user.has_perm("user.edit"):
         cast("UserField", form.fields["owned"]).allow_email = True
         cast("UserField", form.fields["watched"]).allow_email = True
@@ -843,11 +845,17 @@ def _get_component_links_formset(obj, user):
         return None
     forms = []
     for link in links:
+        # Categories of the target project are offered only to its managers
+        can_categorize = user.has_perm("project.edit", link.project)
         form = ComponentLinkCategoryForm(
-            initial={"link_id": link.pk, "category": link.category},
-            project=link.project,
+            initial={
+                "link_id": link.pk,
+                "category": link.category if can_categorize else None,
+            },
+            project=link.project if can_categorize else None,
         )
         form.project_name = link.project.name
+        form.can_categorize = can_categorize
         forms.append(form)
     return forms
 
@@ -950,6 +958,8 @@ def show_translation(
                 obj=obj,
                 project=project,
             ),
+            "can_propose_glossary_term": can_propose_term(user, obj),
+            "can_review_glossary_terms": obj.is_source and can_review_terms(user, obj),
             "new_unit_form": get_new_unit_form(obj, user),
             "new_unit_plural_form": get_new_unit_form(obj, user, is_source_plural=True),
             "announcement_form": optional_form(
@@ -981,6 +991,7 @@ def data_project(request: AuthenticatedHttpRequest, project: str) -> HttpRespons
 
 @never_cache
 @login_required
+@handle_repository_lock_timeout
 @transaction.atomic
 @session_ratelimit_post("language", logout_user=False)
 def new_language(request: AuthenticatedHttpRequest, path) -> HttpResponse:

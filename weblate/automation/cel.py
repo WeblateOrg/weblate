@@ -7,8 +7,12 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import resource
 import sys
+import zoneinfo
+from importlib.resources import files
 
 
 def main() -> None:
@@ -25,6 +29,9 @@ def main() -> None:
 
 
 def evaluate_request() -> dict:
+    # The native runtime does not use Python's tzdata fallback on systems
+    # without installed time zones. Load both from the packaged database.
+    os.environ["TZDIR"] = str(files("tzdata.zoneinfo"))
     # Import the native runtime only after main has applied resource limits.
     # The upstream wheel provides stubs but no py.typed marker.
     from cel_expr_python import cel  # type: ignore[import-untyped]  # ruff: ignore[import-outside-top-level]
@@ -36,6 +43,15 @@ def evaluate_request() -> dict:
             cel.Type.DYN,
         )
     )
+    # The runtime opens time zone names as files, including arbitrary paths.
+    # Cache the installed IANA time zones if an accessor could take one, then
+    # deny opening any further files.
+    if any(re.search(r"\bget[A-Z]", source) for source in request["expressions"]):
+        zones = json.dumps(sorted(zoneinfo.available_timezones()))
+        environment.compile(
+            f"{zones}.exists(zone, timestamp(0).getHours(zone) < 0)"
+        ).eval()
+    resource.setrlimit(resource.RLIMIT_NOFILE, (0, 0))
     results = []
     for source in request["expressions"]:
         expression = environment.compile(source)

@@ -19,16 +19,23 @@ if TYPE_CHECKING:
     from weblate.trans.models import Unit
 
 MARKUP_TAG_RE = re.compile(
-    r"^(?:<|&lt;)\s*(?P<closing>/)?\s*"
-    r"(?P<tag>[A-Za-z][\w:.-]*)"
+    r"^(?:<|&lt;)\s*+(?P<closing>/)?\s*+"
+    r"(?P<tag>[A-Za-z][\w:.-]*+)"
     r"(?P<body>.*?)(?:>|&gt;)$"
 )
 BBCODE_TAG_RE = re.compile(
-    r"^\[\s*(?P<closing>/)?\s*(?P<tag>[A-Za-z][\w:.-]*)(?P<body>.*?)\]$"
+    r"^\[\s*+(?P<closing>/)?\s*+(?P<tag>[A-Za-z][\w:.-]*+)(?P<body>.*?)\]$"
 )
+MAX_RST_HIGHLIGHT_LENGTH = 512
+MAX_RST_BACKSLASH_COUNT = 16
 
 
 def _get_markup_tag(highlight: Highlight) -> tuple[str, bool, bool] | None:
+    if tag := highlight.html_tag:
+        # Pair the last fixed fragment of an opening tag with its closing tag.
+        if highlight.end == tag.end:
+            return tag.name, tag.closing, tag.standalone
+        return None
     for regexp in (MARKUP_TAG_RE, BBCODE_TAG_RE):
         match = regexp.match(highlight.text)
         if match is None:
@@ -102,6 +109,14 @@ def highlight_pygments(source: str, unit: Unit) -> Generator[Highlight]:
     from pygments.token import Token
 
     if "rst-text" in unit.all_flags:
+        # RstLexer has unbounded backtracking across backslash runs and expensive
+        # polynomial rules on long text. Syntax highlights are optional, so
+        # skip unsafe inputs until Pygments fixes those rules upstream.
+        if (
+            len(source) > MAX_RST_HIGHLIGHT_LENGTH
+            or source.count("\\") >= MAX_RST_BACKSLASH_COUNT
+        ):
+            return
         lexer = RstLexer(stripnl=False)
         start = 0
         for token, text in lexer.get_tokens(source):

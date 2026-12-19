@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 from functools import cache as functools_cache
 from functools import partial
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypedDict, cast
+from time import monotonic
+from typing import TYPE_CHECKING, Any, Literal, Self, TypedDict, cast
 
 import regex
 from appconf import AppConf
@@ -23,7 +24,7 @@ from django.contrib.auth.models import Group as DjangoGroup
 from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator as DjangoEmailValidator
 from django.core.validators import MinValueValidator
-from django.db import connections, models, router, transaction
+from django.db import IntegrityError, connections, models, router, transaction
 from django.db.models import Count, Exists, F, OuterRef, Q, UniqueConstraint
 from django.db.models.functions import Upper
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
@@ -61,6 +62,7 @@ from weblate.auth.utils import (
     migrate_permissions,
     migrate_roles,
 )
+from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.defines import EMAIL_LENGTH, FULLNAME_LENGTH, USERNAME_LENGTH
 from weblate.trans.fields import RegexField
@@ -68,7 +70,7 @@ from weblate.trans.models import Category, Component, ComponentList, Project
 from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.email import email_key, email_key_expression
 from weblate.utils.fields import EmailField, UsernameField
-from weblate.utils.regex import regex_match
+from weblate.utils.regex import REGEX_TIMEOUT, compile_regex, regex_match
 from weblate.utils.search import parse_query
 from weblate.utils.tracing import start_span
 from weblate.utils.validators import (
@@ -80,7 +82,7 @@ from weblate.utils.validators import (
 from . import defaults as auth_defaults
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Awaitable, Callable, Iterable, Mapping
 
     from django_otp.models import Device
     from social_core.backends.base import BaseAuth
@@ -88,7 +90,6 @@ if TYPE_CHECKING:
     from weblate.accounts.models import Subscription
     from weblate.accounts.strategy import WeblateStrategy
     from weblate.auth.results import PermissionResult
-    from weblate.lang.models import Language
     from weblate.trans.models.project import ProjectQuerySet
     from weblate.utils.stats import CategoryLanguage, ProjectLanguage
     from weblate.wladmin.models import SupportStatusDict
@@ -498,15 +499,57 @@ def prevent_component_list_team_scope_escalation(
         )
 
 
+@receiver(pre_delete, sender=Language)
+def prevent_language_limit_scope_escalation(
+    sender: type[Language],
+    instance: Language,
+    using: str,
+    origin: Language | models.QuerySet[Language] | None = None,
+    **kwargs: object,
+) -> None:
+    """Reject deletions that would leave a member language limit empty."""
+    if origin is not None and not _first_deleted_instance(instance, origin):
+        return
+    language_ids = {instance.pk} if origin is None else _deletion_origin_ids(origin)
+    # An empty limit means no limit, so removing its last language lifts it.
+    for model, owner in (
+        (TeamMembership, "teammembership_id"),
+        (Invitation, "invitation_id"),
+    ):
+        limits = model.limit_languages.through.objects.using(using)
+        limited = limits.filter(language_id__in=language_ids).values(owner)
+        affected = model.objects.using(using).filter(pk__in=limited)
+
+        # Concurrent deletions of different languages must check the same limit in turn.
+        locked_ids = list(
+            affected.order_by("pk")
+            .select_for_update(no_key=True)
+            .values_list("pk", flat=True)
+        )
+        remaining = limits.exclude(language_id__in=language_ids).values(owner)
+        if affected.filter(pk__in=locked_ids).exclude(pk__in=remaining).exists():
+            raise ValidationError(
+                gettext(
+                    "Remove the language from team member and invitation language "
+                    "limits before deleting it. Deleting the last language of a limit "
+                    "would expand the member's access."
+                )
+            )
+
+
 def _add_component_permissions(
     membership: CachedPermissionMembership,
     values: set[tuple[int, int]],
     languages: PermissionLanguageScope | None,
     projects: PermissionCacheType,
     components: SimplePermissionCacheType,
+    blocked_project_ids: set[int],
 ) -> None:
     for component_id, project_id in values:
         if not membership.allows_project(project_id):
+            continue
+        # A project block also revokes component and component list grants
+        if project_id in blocked_project_ids:
             continue
         components[component_id].append((membership.permission_codenames, languages))
         projects[project_id].append((set(), languages))
@@ -630,9 +673,9 @@ class Group(models.Model):
         ]
 
     def __str__(self) -> str:
-        if self.defining_project:
+        if self.defining_project_id is not None:
             return pgettext("Per-project access-control team name", self.name)
-        if self.defining_workspace:
+        if self.defining_workspace_id is not None:
             return pgettext("Per-workspace access-control team name", self.name)
         return pgettext("Access-control team name", self.name)
 
@@ -719,11 +762,13 @@ class Group(models.Model):
                 }
             )
 
-    def long_name(self):
+    def long_name(self, *, workspace_label: str | None = None) -> str:
         if self.defining_project:
             return f"{self.defining_project} / {self}"
-        if self.defining_workspace:
-            return f"{self.defining_workspace} / {self}"
+        if workspace_label:
+            return f"{workspace_label} / {self}"
+        if self.defining_workspace is not None:
+            return f"{self.defining_workspace.get_display_name()} / {self}"
         return str(self)
 
 
@@ -840,6 +885,10 @@ class TeamMembership(models.Model):
 
 
 bot_cache = ContextVar("bot_cache", default=dict)
+BOT_NOREPLY_EMAIL_SUFFIX = "@bots.noreply.weblate.org"
+PROJECT_BOT_USERNAME_PREFIX = "bot-"
+SITE_BOT_USERNAME_PREFIX = "sitebot-"
+
 validate_internal_bot_email = DjangoEmailValidator()
 
 
@@ -1008,13 +1057,33 @@ class UserQuerySet(models.QuerySet["User", "User"]):
         from weblate.accounts.models import AuditLog
 
         if author_email and (fallback is None or not fallback.has_email(author_email)):
-            author, created = User.objects.get_or_create(
-                email=author_email,
-                defaults={
-                    "username": author_email,
-                    "full_name": author_name or author_email,
-                },
-            )
+            try:
+                validate_username(author_email)
+            except ValidationError:
+                # Valid e-mail addresses can contain characters forbidden in URLs.
+                username = f"import-author-{uuid.uuid4().hex}"
+            else:
+                username = (
+                    author_email
+                    if len(author_email) <= USERNAME_LENGTH
+                    else f"import-author-{uuid.uuid4().hex}"
+                )
+            defaults = {
+                "username": username,
+                "full_name": author_name or author_email,
+            }
+            try:
+                author, created = User.objects.get_or_create(
+                    email=author_email, defaults=defaults
+                )
+            except IntegrityError:
+                # Another account may already use this e-mail as its username.
+                if username != author_email:
+                    raise
+                defaults["username"] = f"import-author-{uuid.uuid4().hex}"
+                author, created = User.objects.get_or_create(
+                    email=author_email, defaults=defaults
+                )
             if created:
                 AuditLog.objects.create(author, request, "autocreated")
             if fallback is None and author.is_anonymous:
@@ -1233,7 +1302,7 @@ class User(AbstractBaseUser):
 
     def save(self, *args, **kwargs) -> None:
         # ruff: ignore[import-outside-top-level]
-        from weblate.accounts.models import AuditLog
+        from weblate.accounts.models import AccountActivity, AuditLog
 
         original = None
         if self.pk:
@@ -1255,11 +1324,43 @@ class User(AbstractBaseUser):
             self.email = None
         if not self.is_active:
             self.date_expires = None
-        super().save(*args, **kwargs)
+        update_fields = kwargs.get("update_fields")
+        if (
+            original is not None
+            and original.email != self.email
+            and (update_fields is None or "email" in update_fields)
+            and not self.is_bot
+            and not self.is_anonymous
+            and (self.is_active or self.full_name != "Deleted User")
+        ):
+            from weblate.accounts.inactivity import account_expiry_days  # ruff: ignore[import-outside-top-level]
+
+            using = kwargs.get("using") or router.db_for_write(
+                type(self), instance=self
+            )
+            with transaction.atomic(using=using):
+                super().save(*args, **kwargs)
+                activity_fields = {
+                    "last_activity": timezone.now(),
+                    "removal_at": None,
+                    "reminded": False,
+                }
+                activity_states = AccountActivity.objects.using(using)
+                if account_expiry_days():
+                    activity_states.update_or_create(
+                        user_id=self.pk, defaults=activity_fields
+                    )
+                else:
+                    activity_states.filter(
+                        user_id=self.pk, removal_at__isnull=False
+                    ).update(**activity_fields)
+        else:
+            super().save(*args, **kwargs)
         self.clear_permissions_cache()
         if (
             original
             and original.is_active != self.is_active
+            and (update_fields is None or "is_active" in update_fields)
             and self.full_name != "Deleted User"
             and not self.is_anonymous
             and self._audit_state is None
@@ -1355,6 +1456,38 @@ class User(AbstractBaseUser):
     def is_internal(self):
         return self.is_anonymous or (self.is_bot and ":" in self.username)
 
+    @property
+    def is_anonymized(self) -> bool:
+        if self.is_active or self.full_name != "Deleted User":
+            return False
+        deleted_username = f"deleted-{self.pk}"
+        return self.username == deleted_username or self.username.startswith(
+            f"{deleted_username}-"
+        )
+
+    def account_edit_blocked(self, actor: object) -> bool:
+        """Protect internal and anonymized accounts and prevent bot self-edits."""
+        return self.is_internal or self.is_anonymized or (self.is_bot and self == actor)
+
+    def _has_generated_token_identity(self, username_prefix: str) -> bool:
+        return (
+            self.is_bot
+            and self.username.lower().startswith(username_prefix)
+            and (self.email or "").lower().endswith(BOT_NOREPLY_EMAIL_SUFFIX.lower())
+        )
+
+    @property
+    def is_site_api_token_bot(self) -> bool:
+        return self._has_generated_token_identity(SITE_BOT_USERNAME_PREFIX)
+
+    @property
+    def protected_account_fields(self) -> tuple[str, ...]:
+        if self.is_site_api_token_bot or self._has_generated_token_identity(
+            PROJECT_BOT_USERNAME_PREFIX
+        ):
+            return ("username", "email", "is_bot")
+        return ()
+
     def is_verified(self) -> bool:
         # django_otp overrides this method in OTPMiddleware
         return False
@@ -1414,12 +1547,7 @@ class User(AbstractBaseUser):
 
         # Compatibility API for admin interface
         if is_django_permission(perm):
-            if not self.is_superuser:
-                return False
-
-            # Check permissions restrictions
-            allowed = settings.AUTH_RESTRICT_ADMINS.get(self.username)
-            return allowed is None or perm in allowed
+            return self.is_superuser
 
         # Validate perms
         if perm not in SPECIALS and perm not in PERMISSION_NAMES:
@@ -1822,6 +1950,16 @@ class User(AbstractBaseUser):
         projects: PermissionCacheType = defaultdict(list)
         components: SimplePermissionCacheType = defaultdict(list)
         workspaces: dict[uuid.UUID, set[str]] = defaultdict(set)
+        blocked_project_ids: set[int] = set()
+
+        if not ignore_temporary_restrictions:
+            now = timezone.now()
+            for block in self.userblock_set.all():
+                if block.expiry is not None and block.expiry <= now:
+                    # Delete expired blocks
+                    block.delete()
+                else:
+                    blocked_project_ids.add(block.project_id)
 
         with start_span(op="auth.permissions", name=self.username):
             for membership in self.cached_memberships:
@@ -1860,6 +1998,7 @@ class User(AbstractBaseUser):
                         languages,
                         projects,
                         components,
+                        blocked_project_ids,
                     )
                     continue
 
@@ -1871,6 +2010,7 @@ class User(AbstractBaseUser):
                         languages,
                         projects,
                         components,
+                        blocked_project_ids,
                     )
                     continue
 
@@ -1892,16 +2032,10 @@ class User(AbstractBaseUser):
                     # Project specific permissions
                     for project_id in membership.project_ids:
                         projects[project_id].append((permissions, languages))
-        if not ignore_temporary_restrictions:
-            # Apply blocking
-            now = timezone.now()
-            for block in self.userblock_set.all():
-                if block.expiry is not None and block.expiry <= now:
-                    # Delete expired blocks
-                    block.delete()
-                else:
-                    # Remove all permissions for blocked user
-                    projects[block.project_id] = [(None, None)]
+        # Apply blocking
+        for project_id in blocked_project_ids:
+            # Remove all permissions for blocked user
+            projects[project_id] = [(None, None)]
         return {
             "projects": projects,
             "components": components,
@@ -2078,19 +2212,25 @@ class User(AbstractBaseUser):
 
     @transaction.atomic
     def remove_team(
-        self, request: AuthenticatedHttpRequest | None, team: Group
+        self,
+        request: AuthenticatedHttpRequest | None,
+        team: Group,
+        *,
+        actor: User | None = None,
     ) -> None:
         from weblate.auth.audit import audit_actor, audit_team_changes  # ruff: ignore[import-outside-top-level]
 
-        actor = audit_actor(request)
+        resolved_actor = audit_actor(request, actor)
         if not self.team_memberships.filter(group=team).exists():
             return
-        if actor is None:
+        if resolved_actor is None:
             self.groups.remove(team)
         else:
-            with audit_team_changes(team, actor, request):
+            with audit_team_changes(team, resolved_actor, request):
                 self.groups.remove(team)
-        self._audit_team_change(request, team, activity="team-remove")
+        self._audit_team_change(
+            request, team, activity="team-remove", actor=resolved_actor
+        )
 
     def store_audit_state(
         self,
@@ -2384,7 +2524,19 @@ def sync_create_groups(sender, **kwargs) -> None:
     create_groups(False)
 
 
-def auto_assign_group(user: User) -> None:
+AUTO_GROUP_SCOPE_TIMEOUT = REGEX_TIMEOUT
+AUTO_GROUP_TIMEOUT = 10 * REGEX_TIMEOUT
+
+
+def _auto_group_scope(group: Group) -> tuple[str, int | uuid.UUID] | None:
+    if group.defining_project_id is not None:
+        return ("project", group.defining_project_id)
+    if group.defining_workspace_id is not None:
+        return ("workspace", group.defining_workspace_id)
+    return None
+
+
+def auto_assign_group(user: User) -> None:  # ruff: ignore[complex-structure]
     """Automatic group assignment based on user e-mail address."""
     if user.is_anonymous or user.is_bot:
         return
@@ -2400,14 +2552,57 @@ def auto_assign_group(user: User) -> None:
     if user.email:
         pending = Invitation.objects.filter(Q(user=user) | Q(email__iexact=user.email))
     invited = set(pending.values_list("group_id", flat=True))
+    scope_spent: dict[tuple[str, int | uuid.UUID], float] = defaultdict(float)
+    exhausted_scopes: set[tuple[str, int | uuid.UUID]] = set()
+    overall_spent = 0.0
+    overall_exhausted = False
     for auto in AutoGroup.objects.select_related("group", "group__defining_project"):
         if auto.group_id in assigned:
             continue
-        try:
-            matches = regex_match(auto.match, user.email or "")
+        group = auto.group
+        scope = _auto_group_scope(group)
+        timeout = REGEX_TIMEOUT
+        if scope is not None:
+            timeout = min(
+                timeout,
+                AUTO_GROUP_SCOPE_TIMEOUT - scope_spent[scope],
+                AUTO_GROUP_TIMEOUT - overall_spent,
+            )
+            if timeout <= 0:
+                if overall_spent >= AUTO_GROUP_TIMEOUT:
+                    if not overall_exhausted:
+                        LOGGER.warning(
+                            "Automatic team assignment time budget exhausted"
+                        )
+                        overall_exhausted = True
+                elif scope not in exhausted_scopes:
+                    LOGGER.warning(
+                        "Automatic team assignment time budget exhausted for %s", scope
+                    )
+                    exhausted_scopes.add(scope)
+                continue
+        started = monotonic()
+        match_started: float | None = None
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            compiled = compile_regex(auto.match)
+            if scope is not None:
+                timeout = min(
+                    timeout,
+                    AUTO_GROUP_TIMEOUT - overall_spent - (monotonic() - started),
+                )
+                if timeout <= 0:
+                    continue
+            match_started = monotonic()
+            matches = regex_match(compiled, user.email or "", timeout=timeout)
         except (regex.error, TimeoutError):
             LOGGER.error("Invalid automatic group rule %s", auto.pk)
             continue
+        finally:
+            if scope is not None:
+                elapsed = monotonic() - started
+                overall_spent += elapsed
+                if match_started is not None:
+                    scope_spent[scope] += monotonic() - match_started
         if not matches:
             continue
         if auto.group.defining_project_id or auto.group.defining_workspace_id:
@@ -2719,6 +2914,14 @@ class Invitation(models.Model):
         default=False,
         help_text=gettext_lazy("User has all possible permissions."),
     )
+    allow_local_password = models.BooleanField(
+        gettext_lazy("Allow local password setup"),
+        default=False,
+        help_text=gettext_lazy(
+            "Let a new superuser set a password for the administration sign-in page "
+            "using the invitation link."
+        ),
+    )
     limit_languages = models.ManyToManyField(
         "lang.Language",
         verbose_name=gettext_lazy("Limit languages"),
@@ -2733,16 +2936,34 @@ class Invitation(models.Model):
 
     class Meta:
         required_db_vendor = "postgresql"
+        constraints = [  # ruff: ignore[mutable-class-default]
+            models.CheckConstraint(
+                condition=Q(allow_local_password=False) | Q(is_superuser=True),
+                name="weblate_auth_invitation_password_superuser",
+            ),
+        ]
 
     def __str__(self) -> str:
-        return f"invitation {self.uuid} for {self.user or self.email} to {self.group}"
+        return f"invitation for {self.user or self.email} to {self.group}"
 
     def get_absolute_url(self) -> str:
         return reverse("invitation", kwargs={"pk": self.uuid})
 
+    @property
+    def permits_local_password_signup(self) -> bool:
+        return bool(
+            self.allow_local_password
+            and self.is_superuser
+            and self.user_id is None
+            and self.email
+            and self.group.defining_project_id is None
+            and self.group.defining_workspace_id is None
+        )
+
     def is_expired(self) -> bool:
-        return self.timestamp <= timezone.now() - timedelta(
-            seconds=settings.AUTH_TOKEN_VALID
+        lifetime = settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
+        return bool(
+            lifetime and self.timestamp <= timezone.now() - timedelta(seconds=lifetime)
         )
 
     def matches_email(self, email: str) -> bool:
@@ -2773,7 +2994,10 @@ class Invitation(models.Model):
             [email],
             "invite",
             info=f"{self}",
-            context={"invitation": self, "validity": settings.AUTH_TOKEN_VALID // 3600},
+            context={
+                "invitation": self,
+                "validity": settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,
+            },
             user=self.user,
         )
 
@@ -2787,7 +3011,13 @@ class Invitation(models.Model):
         return True
 
     @transaction.atomic
-    def accept(self, request: AuthenticatedHttpRequest | None, user: User) -> None:
+    def accept(
+        self,
+        request: AuthenticatedHttpRequest | None,
+        user: User,
+        *,
+        local_password_signup: bool = False,
+    ) -> None:
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.models import AuditLog
         from weblate.auth.audit import audit_team_changes, lock_team_for_audit  # ruff: ignore[import-outside-top-level]
@@ -2813,7 +3043,33 @@ class Invitation(models.Model):
             msg = "Invitation expired on accept!"
             raise InvitationExpiredError(msg)
 
-        if not current.matches_user(user):
+        if current.allow_local_password != local_password_signup or (
+            local_password_signup
+            and (
+                not current.permits_local_password_signup
+                or not current.matches_email(user.email or "")
+            )
+        ):
+            msg = "Invitation cannot be accepted by this signup flow!"
+            raise InvitationUserMismatchError(msg)
+
+        if local_password_signup:
+            from weblate.auth.invitations import address_has_account  # ruff: ignore[import-outside-top-level]
+
+            if address_has_account(current.email, exclude_user=user):
+                msg = "Invitation address already belongs to an account!"
+                raise InvitationUserMismatchError(msg)
+
+        # An account removal can commit while this request waits for the team.
+        was_active = user.is_active
+        try:
+            user.refresh_from_db(
+                from_queryset=User.objects.select_for_update(no_key=True)
+            )
+        except User.DoesNotExist as error:
+            msg = "User mismatch on accept!"
+            raise InvitationUserMismatchError(msg) from error
+        if (was_active and not user.is_active) or not current.matches_user(user):
             msg = "User mismatch on accept!"
             raise InvitationUserMismatchError(msg)
 
@@ -2872,10 +3128,6 @@ class Invitation(models.Model):
 class WeblateAuthConf(AppConf):
     """Authentication settings."""
 
-    AUTH_RESTRICT_ADMINS: ClassVar[dict] = dict(
-        auth_defaults.DEFAULT_AUTH_RESTRICT_ADMINS
-    )
-
     # Anonymous user name
     ANONYMOUS_USER_NAME = auth_defaults.DEFAULT_ANONYMOUS_USER_NAME
 
@@ -2893,6 +3145,7 @@ class WeblateAuthConf(AppConf):
 class AuthenticatedHttpRequest(HttpRequest):
     user: User
     # Added by weblate.accounts.AuthenticationMiddleware
+    auser: Callable[[], Awaitable[User]]
     accepted_language: Language
 
     # type hint for social_auth

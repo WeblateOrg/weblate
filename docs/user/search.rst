@@ -50,6 +50,12 @@ parenthesis to define a precedence of your own.
 Omitting the operator will make the query behave like the ``AND`` operator was
 used.
 
+When combined with ``AND``, filters on the same relation can describe one
+record. For example, ``comment:hello AND comment_author:alice`` matches an
+unresolved comment by Alice containing ``hello``. You can combine that with
+a filter on a different relation, such as ``suggestion:welcome``, to find
+strings that also have a matching suggestion.
+
 .. list-table:: Equivalent expressions
 
    * - ``(state:translated AND source:hello) OR source:bar``
@@ -124,6 +130,10 @@ and 5, use ``source:r"[2-5]"``.
 
 Search rejects regular expressions longer than 256 characters, nested more than
 32 groups deep, or containing a counted repetition above 1,000.
+Searches with regular expressions also have a database execution limit; searches
+whose database execution exceeds it return an error.
+The :guilabel:`has:glossary` filter uses the same limit because it builds a
+regular expression from glossary terms.
 
 .. hint::
 
@@ -323,6 +333,8 @@ Personal searches
 Project searches
    Offered to everybody searching within the project, for example a filter for important strings. They are managed by users who can edit the project, in :guilabel:`Manage` › :guilabel:`Saved searches`, or through :http:get:`/api/projects/(string:project)/saved-searches/`.
 
+You can keep up to 50 personal searches and 50 searches in each project.
+
 Ordering the results
 --------------------
 
@@ -437,13 +449,22 @@ The user browsing has similar search abilities:
 The contribution, language, change time, and change action filters only match
 history you are allowed to view.
 
-Additional lookups are available in the :ref:`management-interface`:
+In the :ref:`management-interface`, entering a full e-mail address matches
+primary and verified sign-in addresses, ignoring case.
+
+Additional lookups are available in the management interface:
 
 ``is:bot``
    Search for bots (used for project scoped tokens).
 ``is:active``
    Search for active users.
+``is:pending-removal``
+   Search for accounts scheduled for
+   :setting:`automatic removal due to inactivity <INACTIVE_ACCOUNT_EXPIRY>`,
+   including overdue accounts awaiting removal.
 ``email:TEXT``
-   Search by e-mail.
+   Search for text within primary and verified sign-in e-mail addresses,
+   ignoring case. For example, ``email:example.org`` finds addresses containing
+   ``example.org``.
 ``ip:TEXT``
    Search by audit log IP address.

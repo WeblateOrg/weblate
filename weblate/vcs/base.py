@@ -13,7 +13,7 @@ import os.path
 import re
 import signal
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
-from contextlib import ExitStack, contextmanager, suppress
+from contextlib import ExitStack, contextmanager, nullcontext, suppress
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -31,13 +31,19 @@ from typing import (
 from dateutil import parser
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy, gettext_noop
 from packaging.version import Version
 
 from weblate.trans.util import path_separator
-from weblate.utils.commands import find_runtime_command, get_clean_env
+from weblate.utils.commands import (
+    CommandOutputLimitError,
+    find_runtime_command,
+    get_clean_env,
+    run_bounded_process_group,
+)
 from weblate.utils.data import data_path
 from weblate.utils.errors import add_breadcrumb
 from weblate.utils.files import (
@@ -46,10 +52,17 @@ from weblate.utils.files import (
     is_path_within_resolved_directory,
     is_unsafe_path,
     remove_tree,
+    resolve_path,
 )
 from weblate.utils.lock import LockScope, WeblateLock
 from weblate.utils.outbound import get_environment_proxy
-from weblate.vcs.ssh import SSH_WRAPPER
+from weblate.vcs.ssh import (
+    SSH_WRAPPER,
+    add_host_key,
+    has_host_key,
+    resolve_ssh_connection,
+)
+from weblate.vcs.validation import remaining_validation_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Iterator
@@ -92,11 +105,6 @@ def get_repository_lock_key(base_path: str, component: Component | None) -> int 
     return hashlib.sha256(base_path.encode("utf-8")).hexdigest()
 
 
-class SubprocessArgs(TypedDict, total=False):
-    stdin: int
-    input: str
-
-
 class RawCommitInfo(TypedDict):
     """Detailed revision information returned by VCS implementations."""
 
@@ -137,6 +145,7 @@ class CommitInfo(TypedDict):
 
 type RemoteOperation = Literal["none", "pull", "push"]
 type RepositoryDiagnosisCode = Literal[
+    "azure_devops_ssh_key_expired",
     "checkout_missing",
     "checkout_invalid",
     "branch_behind",
@@ -159,6 +168,7 @@ type RepositoryErrorCode = Literal[
     "template_render_failed",
     "repository_checkout_missing",
     "repository_checkout_invalid",
+    "local_repository_initialization_conflict",
     "api_error",
     "api_error_retry",
     "api_request_failed",
@@ -173,6 +183,7 @@ type RepositoryErrorCode = Literal[
     "github_app_installation_invalid",
     "github_app_installation_missing",
     "github_app_installation_missing_for_host",
+    "github_app_push_destination_mismatch",
     "github_app_token_failed",
     "github_app_workspace_required",
     "gitlab_project_failed",
@@ -190,6 +201,9 @@ type RepositoryErrorCode = Literal[
     "repository_fork_failed_with_error",
     "repository_fork_failed_with_error_retry",
     "repository_interrupted_operation",
+    "repository_branch_update_changed",
+    "repository_branch_update_dirty",
+    "repository_branch_update_backup_pending",
     "repository_recovery_failed",
     "repository_redirect",
     "repository_redirect_credentials",
@@ -239,11 +253,22 @@ class RepositoryStructuredError(TypedDict):
     params: NotRequired[dict[str, str]]
 
 
+MERGE_CONFLICT_FILE_LIMIT = 20
+
+
+class RepositoryConflicts(TypedDict):
+    """A limited list of conflicting paths and the total file count."""
+
+    paths: list[str]
+    total: int
+
+
 class RepositoryAlertDetails(TypedDict):
     """Persistent details for a repository failure alert."""
 
     error: str | RepositoryStructuredError
     diagnoses: list[RepositoryDiagnosis]
+    conflicts: NotRequired[RepositoryConflicts]
 
 
 REPOSITORY_ERROR_MESSAGES: dict[RepositoryErrorCode, str] = {
@@ -255,6 +280,11 @@ REPOSITORY_ERROR_MESSAGES: dict[RepositoryErrorCode, str] = {
     ),
     "repository_checkout_invalid": gettext_noop(
         "The local repository checkout is invalid."
+    ),
+    "local_repository_initialization_conflict": gettext_noop(
+        "The local repository directory already exists, but its Git history "
+        "could not be read. Retry the operation or recover the checkout if "
+        "the problem persists."
     ),
     "api_error": gettext_noop("%(detail)s"),
     "api_error_retry": gettext_noop("%(detail)s Please retry later."),
@@ -293,6 +323,9 @@ REPOSITORY_ERROR_MESSAGES: dict[RepositoryErrorCode, str] = {
     ),
     "github_app_installation_missing_for_host": gettext_noop(
         "No Weblate GitHub app installation available for %(hostname)s"
+    ),
+    "github_app_push_destination_mismatch": gettext_noop(
+        "The Git push destination does not match the GitHub App repository."
     ),
     "github_app_token_failed": gettext_noop(
         "Could not obtain GitHub App access token: %(error)s"
@@ -343,6 +376,15 @@ REPOSITORY_ERROR_MESSAGES: dict[RepositoryErrorCode, str] = {
     ),
     "repository_interrupted_operation": gettext_noop(
         "Repository has an interrupted Git %(operation)s operation."
+    ),
+    "repository_branch_update_changed": gettext_noop(
+        "The Git checkout changed during the update. Check the active branch and retry."
+    ),
+    "repository_branch_update_dirty": gettext_noop(
+        "The Git checkout has tracked changes. Commit or restore these paths before updating: %(paths)s"
+    ),
+    "repository_branch_update_backup_pending": gettext_noop(
+        "Resolve the interrupted Git update before creating a project backup."
     ),
     "repository_recovery_failed": gettext_noop(
         "Could not recover interrupted Git %(operation)s operation."
@@ -461,6 +503,9 @@ REPOSITORY_TEMPORARY_MESSAGES = (
 REPOSITORY_TEMPORARY_HTTP_ERROR_RE = re.compile(
     r"returned error: (?:500|502|503|504)\b"
 )
+AZURE_DEVOPS_SSH_KEY_EXPIRED_MESSAGE = (
+    "Authentication failed: your SSH key has expired. To restore access, visit "
+)
 GITHUB_FORKING_DISABLED_MESSAGE = "The repository exists, but forking is disabled."
 REPOSITORY_PERMISSION_MESSAGES = (
     "denied to",
@@ -571,6 +616,19 @@ class RepositoryLock:
             raise RuntimeError(msg)
         reader.enter_context(self._read_lock)
 
+    @contextmanager
+    def hold_before_recovery(self) -> Generator[None]:
+        """Hold the path while deferring recovery until repository access."""
+        outermost_enter = not self._lock.is_locked
+        with self._lock:
+            if outermost_enter and not self._skip_recovery.count:
+                self._recovery_pending = True
+            try:
+                yield
+            finally:
+                if outermost_enter:
+                    self._reset_recovery_state()
+
     @property
     def is_read_locked(self) -> bool:
         return self._lock.is_locked or self._read_lock.is_locked
@@ -618,6 +676,7 @@ class RepositoryError(Exception):
         super().__init__(message)
         self.retcode = retcode
         self.diagnoses = list(diagnoses)
+        self.reported = False
 
     def get_message(self, translator: Callable[[str], str] | None = None) -> str:
         if self.retcode != 0:
@@ -678,6 +737,18 @@ def format_stored_repository_error(
     return structured.get_message(translator)
 
 
+class LocalRepositoryInitializationConflictError(RepositoryInternalError):
+    """The directory could not be claimed for local initialization."""
+
+    def __init__(
+        self,
+        code: Literal["local_repository_initialization_conflict"] = (
+            "local_repository_initialization_conflict"
+        ),
+    ) -> None:
+        super().__init__(0, code)
+
+
 class RepositoryTemplateError(RepositoryInternalError):
     """A configured message could not be rendered; no fallback is safe."""
 
@@ -711,6 +782,23 @@ class RepositoryCommandError(RepositoryError):
                     return f"{message}\n\n{hint} ({self.retcode})"
                 return f"{hint} ({self.retcode})"
         return super().get_message(translator)
+
+
+class RepositoryWorktreeError(RepositoryCommandError):
+    """An update failed in a disposable worktree."""
+
+    def __init__(
+        self,
+        error: RepositoryCommandError,
+        status: str,
+        status_error: str = "",
+        *,
+        conflicts: RepositoryConflicts | None = None,
+    ) -> None:
+        super().__init__(error.retcode, error.args[0], diagnoses=error.diagnoses)
+        self.status = status
+        self.status_error = status_error
+        self.conflicts = conflicts
 
 
 class RepositoryValidationError(RepositoryInternalError):
@@ -776,6 +864,8 @@ def get_repository_error_diagnoses(error: str) -> list[RepositoryDiagnosis]:
         diagnoses.append({"code": "ssh_host_key_unverified"})
     if any(message in error for message in REPOSITORY_NOT_FOUND_MESSAGES):
         diagnoses.append({"code": "repository_not_found"})
+    if AZURE_DEVOPS_SSH_KEY_EXPIRED_MESSAGE in error:
+        diagnoses.append({"code": "azure_devops_ssh_key_expired"})
     if GITHUB_FORKING_DISABLED_MESSAGE in error:
         diagnoses.append({"code": "github_forking_disabled"})
     if any(message in error for message in REPOSITORY_PERMISSION_MESSAGES):
@@ -818,6 +908,46 @@ def should_auto_add_ssh_host_key(errormessage: str) -> bool:
     ) and not is_ssh_host_key_mismatch_error(errormessage)
 
 
+def try_add_ssh_host_key(
+    target: ResolvedRepositoryURL | None, error: RepositoryError
+) -> bool:
+    """Scan the validated SSH destination after a first-use failure."""
+    if (
+        target is None
+        or target.scheme != "ssh"
+        or not should_auto_add_ssh_host_key(error.get_message())
+    ):
+        return False
+    if target.requires_pinning:
+        if has_host_key(target.hostname, target.port):
+            return False
+        add_host_key(
+            None,
+            target.hostname,
+            target.port,
+            restrict_private=True,
+            validated_addresses=target.addresses,
+        )
+    else:
+        try:
+            connection = resolve_ssh_connection(
+                target.hostname, target.ssh_username, target.ssh_explicit_port
+            )
+        except ValidationError:
+            return False
+        if has_host_key(
+            connection.hostname, connection.port, connection.host_key_alias
+        ):
+            return False
+        add_host_key(
+            None,
+            connection.hostname,
+            connection.port,
+            host_key_alias=connection.host_key_alias,
+        )
+    return True
+
+
 class Repository:
     """Basic repository object."""
 
@@ -843,6 +973,7 @@ class Repository:
     # source repository works without a separate push URL.
     provides_push_credentials: ClassVar[bool] = False
     supports_push: ClassVar[bool] = True
+    isolates_branch_updates: ClassVar[bool] = False
     pushes_to_different_location: ClassVar[bool] = False
     push_label: ClassVar[StrOrPromise] = gettext_lazy(
         "This will push changes to the upstream repository."
@@ -850,6 +981,7 @@ class Repository:
     ref_to_remote: ClassVar[str]
     ref_from_remote: ClassVar[str]
     metadata_dir_name: ClassVar[str | None] = None
+    _repo_temp_cleanup_excludes: ClassVar[frozenset[str]] = frozenset()
     supports_remote_compatibility_validation: ClassVar[bool] = False
     supports_scp_urls: ClassVar[bool] = False
     pinned_remote_schemes: ClassVar[frozenset[str]] = frozenset()
@@ -865,7 +997,7 @@ class Repository:
         return param.get_value(None if component is None else component.vcs_params)
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_push_label(cls, component: Component | None = None) -> StrOrPromise:
         """Describe what pushing does, possibly depending on VCS parameters."""
         return cls.push_label
@@ -900,7 +1032,7 @@ class Repository:
             SSH_WRAPPER.create()
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_remote_branch(cls, repo: str) -> str:
         return cls.default_branch
 
@@ -960,7 +1092,7 @@ class Repository:
         return metadata_dir
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def is_safe_backup_metadata_path(cls, parts: tuple[str, ...]) -> bool:
         """Return whether repository metadata can be restored from a backup."""
         return False
@@ -986,6 +1118,8 @@ class Repository:
         if temp_dir is None or not temp_dir.is_dir():
             return
         for item in temp_dir.iterdir():
+            if item.name in self._repo_temp_cleanup_excludes:
+                continue
             try:
                 if item.is_symlink() or not item.is_dir():
                     item.unlink(missing_ok=True)
@@ -1009,7 +1143,11 @@ class Repository:
     def resolve_symlinks(self, path: str) -> str:
         """Resolve any symlinks in the path."""
         # Resolve symlinks first
-        real_path = Path(os.path.realpath(os.path.join(self.path, path)))
+        try:
+            real_path = resolve_path(os.path.join(self.path, path))
+        except OSError as error:
+            msg = "Too many symlinks or link outside tree"
+            raise RepositorySymlinkError(msg) from error
         repository_path = Path(os.path.realpath(self.path))
 
         if not is_path_within_resolved_directory(real_path, repository_path):
@@ -1074,28 +1212,21 @@ class Repository:
         """Execute the command using popen."""
         if args is None:
             raise RepositoryError(0, "Not supported functionality")
+        timeout = remaining_validation_timeout(timeout)
+        if timeout <= 0:
+            raise RepositoryCommandError(0, "Repository validation timed out")
         cmd = args if fullcmd else [cls._cmd, *cls._cmd_options, *args]
         text_cmd = " ".join(cmd)
-        # These are mutually exclusive, gevent actually checks
-        # for their presence, not a value.
-        kwargs: SubprocessArgs = {}
-        if stdin is None:
-            kwargs["stdin"] = subprocess.PIPE
-        else:
-            kwargs["input"] = stdin
-
         try:
-            process = subprocess.run(
-                args=cmd,
+            process = run_bounded_process_group(
+                cmd,
                 cwd=cwd,
                 env=environment or {} if local else cls._getenv(environment, cwd=cwd),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT if merge_err else subprocess.PIPE,
+                merge_err=merge_err,
                 text=not raw,
-                check=False,
-                # Excessively long timeout to catch misbehaving processes
                 timeout=timeout,
-                **kwargs,
+                output_limit=50 * 1024 * 1024,
+                stdin=stdin,
             )
         except OSError as error:
             if cwd is None or error.filename != cwd:
@@ -1131,6 +1262,10 @@ class Repository:
                 0,
                 f"Subprocess didn't complete before {error.timeout} seconds\n{stdout}{stderr or ''}",
             ) from error
+        except CommandOutputLimitError as error:
+            raise RepositoryCommandError(
+                0, f"VCS command output exceeded {error.limit} bytes"
+            ) from error
         cls.add_breadcrumb(
             text_cmd,
             retcode=process.returncode,
@@ -1139,9 +1274,9 @@ class Repository:
             cwd=cwd,
         )
         if process.returncode:
-            errormessage: str = cls.sanitize_error_message(
-                process.stdout + (process.stderr or "")
-            )
+            output_text = os.fsdecode(process.stdout or "")
+            error_text = os.fsdecode(process.stderr or "")
+            errormessage = cls.sanitize_error_message(output_text + error_text)
             if retry and cls.should_retry_popen(errormessage, cwd=cwd):
                 return cls._popen(
                     args,
@@ -1164,7 +1299,7 @@ class Repository:
         return errormessage
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def should_retry_popen(errormessage: str, *, cwd: str | None = None) -> bool:
         return False
 
@@ -1177,6 +1312,9 @@ class Repository:
     def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
         self.cleanup_repo_temp_dir()
         return []
+
+    def check_storage_move(self) -> None:
+        """Check that recovery state permits moving the checkout."""
 
     def ensure_lock_session_recovered(self) -> None:
         if not self.lock.begin_recovery():
@@ -1193,6 +1331,9 @@ class Repository:
             raise
         self.lock.finish_recovery()
 
+    def validate_checkout(self) -> None:
+        """Validate local metadata before invoking the VCS client."""
+
     def execute(
         self,
         args: list[str],
@@ -1200,6 +1341,7 @@ class Repository:
         remote_op: RemoteOperation,
         needs_lock: bool = True,
         fullcmd: bool = False,
+        raw: bool = False,
         merge_err: bool = True,
         stdin: str | None = None,
         environment: dict[str, str] | None = None,
@@ -1208,55 +1350,61 @@ class Repository:
         log_status: bool = True,
     ):
         """Execute command and caches its output."""
-        self.ensure_lock_session_recovered()
-        if needs_lock:
-            if not self.lock.is_locked:
+        with (
+            self.lock
+            if self.exclusive_read_recovery and not needs_lock
+            else nullcontext()
+        ):
+            self.ensure_lock_session_recovered()
+            if needs_lock and not self.lock.is_locked:
                 msg = "Repository operation without lock held!"
                 raise RuntimeError(msg)
-            if self.component:
+            self.validate_checkout()
+            if needs_lock and self.component:
                 self.ensure_config_updated()
-        remote_target = None
-        effective_remote_url = remote_url
-        if remote_url:
-            remote_target = self.validate_remote_url(remote_url)
-        elif remote_op == "pull":
-            remote_target = self.validate_pull_url()
-            if self.component is not None:
-                effective_remote_url = self.component.repo
-        elif remote_op == "push":
-            remote_target = self.validate_push_url()
-            if self.component is not None:
-                effective_remote_url = self.component.push or self.component.repo
-        args, environment = self.prepare_remote_command(
-            args, environment, remote_target
-        )
-        is_status = args[0] == self._cmd_status[0]
-        try:
-            self.last_output = self._popen(
-                args,
-                cwd=self.path,
-                fullcmd=fullcmd,
-                local=self.local,
-                merge_err=merge_err,
-                stdin=stdin,
-                environment=environment,
-                timeout=timeout,
+            remote_target = None
+            effective_remote_url = remote_url
+            if remote_url:
+                remote_target = self.validate_remote_url(remote_url)
+            elif remote_op == "pull":
+                remote_target = self.validate_pull_url()
+                if self.component is not None:
+                    effective_remote_url = self.component.repo
+            elif remote_op == "push":
+                remote_target = self.validate_push_url()
+                if self.component is not None:
+                    effective_remote_url = self.component.push or self.component.repo
+            args, environment = self.prepare_remote_command(
+                args, environment, remote_target
             )
-        except RepositoryCommandError as error:
-            if not is_status and not self.local:
-                if log_status:
-                    self.log_status(error)
-                else:
-                    self.log(f"failure {error}")
-            if effective_remote_url and remote_target is not None:
-                self.handle_remote_command_error(
-                    error,
-                    effective_remote_url,
-                    remote_target,
-                    environment,
+            is_status = args[0] == self._cmd_status[0]
+            try:
+                self.last_output = self._popen(
+                    args,
+                    cwd=self.path,
+                    fullcmd=fullcmd,
+                    raw=raw,
+                    local=self.local,
+                    merge_err=merge_err,
+                    stdin=stdin,
+                    environment=environment,
+                    timeout=timeout,
                 )
-            raise
-        return self.last_output
+            except RepositoryCommandError as error:
+                if not is_status and not self.local:
+                    if log_status:
+                        self.log_status(error)
+                    else:
+                        self.log(f"failure {error}")
+                if effective_remote_url and remote_target is not None:
+                    self.handle_remote_command_error(
+                        error,
+                        effective_remote_url,
+                        remote_target,
+                        environment,
+                    )
+                raise
+            return self.last_output
 
     def log_status(self, error: str | RepositoryError) -> None:
         with suppress(RepositoryCommandError):
@@ -1309,8 +1457,6 @@ class Repository:
     @classmethod
     def validate_remote_url(cls, url: str) -> ResolvedRepositoryURL | None:
         """Revalidate a remote URL before using it."""
-        from django.core.exceptions import ValidationError  # ruff: ignore[import-outside-top-level]
-
         from weblate.utils.validators import resolve_repo_url  # ruff: ignore[import-outside-top-level]
 
         try:
@@ -1400,7 +1546,7 @@ class Repository:
         return None
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def prepare_remote_command(
         cls,
         args: list[str],
@@ -1428,7 +1574,12 @@ class Repository:
     def clone_from(self, source: str) -> None:
         """Clone repository into current one."""
         target = self.validate_pull_url(source)
-        self._clone_resolved(source, self.path, self.branch, target)
+        try:
+            self._clone_resolved(source, self.path, self.branch, target)
+        except RepositoryCommandError as error:
+            if not try_add_ssh_host_key(target, error):
+                raise
+            self._clone_resolved(source, self.path, self.branch, target)
 
     @classmethod
     def clone(
@@ -1543,7 +1694,14 @@ class Repository:
 
     def get_revision_info(self, revision: str) -> CommitInfo:
         """Return dictionary with detailed revision information."""
-        key = f"rev-info-{self.get_identifier()}-{revision}"
+        component_scope = get_repository_lock_key(
+            self.path.rstrip("/").rstrip("\\"), self.component
+        )
+        repository_scope = hashlib.sha256(os.fsencode(self.path)).hexdigest()
+        key = (
+            f"rev-info-v2-{self.get_identifier()}-{component_scope}-"
+            f"{repository_scope}-{revision}"
+        )
         result: RawCommitInfo | None = cache.get(key)
         if not result:
             result = self._get_revision_info(revision)
@@ -1637,10 +1795,6 @@ class Repository:
     def _get_version(cls) -> str:
         """Return VCS program version."""
         return cls._popen(["--version"], merge_err=False)
-
-    def set_committer(self, name: str, mail: str) -> None:
-        """Configure committer name."""
-        raise NotImplementedError
 
     def commit(
         self,

@@ -14,15 +14,16 @@
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 # Adolfo Jayme Barrientos <fito@libreoffice.org>, 2026.
 # Eduard Ereza Martínez <ereza@users.noreply.hosted.weblate.org>, 2026.
+# Xean <xean@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-19 18:05-0600\n"
-"PO-Revision-Date: 2026-11-13 08:11+0000\n"
-"Last-Translator: GitHub webhook <noreply-webhook-github-"
-"integration@weblate.org>\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"PO-Revision-Date: 2026-12-18 03:33+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/weblate/"
 "application/ca/>\n"
 "Language: ca\n"
@@ -30,7 +31,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -38,6 +39,14 @@ msgstr "Cap"
 
 msgid "User avatar"
 msgstr "Avatar de l’usuari"
+
+#, fuzzy
+#| msgid ""
+#| "Authentication could not be completed. Please contact the administrator."
+msgid "The saved submission could not be completed. Please submit it again."
+msgstr ""
+"No s’ha pogut completar l’autenticació. Poseu-vos en contacte amb un "
+"administrador."
 
 msgid "No notification"
 msgstr "Sense notificacions"
@@ -97,6 +106,11 @@ msgstr ""
 
 msgid "The user data file is too large."
 msgstr "El fitxer de dades de l’usuari és massa gran."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "El fitxer pujat conté massa configuracions."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -226,6 +240,15 @@ msgstr ""
 
 msgid "Your password has been changed."
 msgstr "S’ha canviat la contrasenya."
+
+msgid "User to add"
+msgstr "Usuari a afegir"
+
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
+msgstr ""
+"Escriviu un nom de compte o una adreça electrònica existent al Weblate."
 
 msgid "Current password"
 msgstr "Contrasenya actual"
@@ -421,6 +444,9 @@ msgstr "Introduïu un camí d’objecte vàlid."
 
 msgid "The target does not exist or you cannot access it."
 msgstr ""
+
+msgid "Expiry cannot be in the past."
+msgstr "La caducitat no pot ser al passat."
 
 msgid "Notification setting"
 msgstr "Configuració de les notificacions"
@@ -690,6 +716,18 @@ msgstr "Convidat a {project} per {username}."
 #. Translators: Audit log entry
 msgid "Password configured."
 msgstr "S’ha configurat la contrasenya."
+
+#. Translators: Audit log entry
+#, fuzzy
+#| msgid "Component created"
+msgid "Site-wide API token was created."
+msgstr "S’ha creat un component"
+
+#. Translators: Audit log entry
+#, fuzzy
+#| msgid "String was removed."
+msgid "Site-wide API token was removed."
+msgstr "S’ha suprimit la cadena."
 
 #, fuzzy
 #| msgid "If it was you, reset your password to regain access to your account."
@@ -1326,7 +1364,9 @@ msgstr[1] "La contrasenya ha de contenir un màxim de %(max_length)d caràcters.
 msgid "Can not reuse previously used password."
 msgstr "No podeu tornar a utilitzar contrasenyes anteriors."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "La contrasenya no pot coincidir amb una contrasenya que ja heu utilitzat en "
 "el passat."
@@ -1454,6 +1494,9 @@ msgstr "S’ha actualitzat el vostre perfil."
 msgid "User profile"
 msgstr "Perfil d’usuari"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "S’ha suprimit el vostre compte."
 
@@ -1489,9 +1532,6 @@ msgstr "Període gratuït de prova"
 #, python-format
 msgid "Notification diagnostics for %(user)s"
 msgstr "Diagnòstic de les notificacions per a %(user)s"
-
-msgid "This user can not be edited."
-msgstr "Aquest usuari no es pot editar."
 
 #, python-format
 msgid "Reverting edits by %(user)s site-wide was scheduled."
@@ -1542,6 +1582,14 @@ msgstr "Defineix una contrasenya"
 
 msgid "Password reset has been already completed."
 msgstr "Ja s’ha completat el restabliment de la contrasenya."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Massa cerques, torneu-ho a provar més tard."
+
+msgid "Request the export again after verification."
+msgstr ""
 
 #, python-format
 msgid " and %s more"
@@ -1775,6 +1823,9 @@ msgid "Publishes translation files into a content delivery network."
 msgstr ""
 "Publica els fitxers de les traduccions en una xarxa de lliurament de "
 "continguts."
+
+msgid "The filename can not contain reference to a parent directory."
+msgstr "El nom del fitxer no pot contenir una referència a un directori pare."
 
 msgid "The translation files CDN add-on cannot publish weblate.js."
 msgstr ""
@@ -2266,6 +2317,18 @@ msgstr ""
 "El complement del Meson espera un directori gettext del Meson amb "
 "meson.build i POTFILES o POTFILES.in."
 
+#, fuzzy
+#| msgid "Enable source reviews"
+msgid "Excluded source directories"
+msgstr "Activa les revisions d’origen"
+
+msgid ""
+"Repository-relative directories to skip during extraction, one per line."
+msgstr ""
+
+msgid "Enter a repository-relative directory path."
+msgstr ""
+
 msgid "The component has to define a gettext template for new translations."
 msgstr ""
 "El component ha de definir una plantilla gettext per a les traduccions noves."
@@ -2386,6 +2449,42 @@ msgstr "Confirmo que les accions anteriors semblen correctes"
 msgid "Please review and confirm the missing language changes."
 msgstr "Reviseu i confirmeu els canvis a les llengües que manquen."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Descobriu el Weblate"
+
+msgid "Regular expression"
+msgstr "Expressió regular"
+
+msgid "File format"
+msgstr "Format de fitxer"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Baixa les dades de l’usuari"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Excluded paths"
+msgstr "Exclou l’autor (nom d’usuari)"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Expressió regular per a trobar fitxers de traducció"
 
@@ -2396,16 +2495,14 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Format de fitxer"
-
 msgid "Customize the component name"
 msgstr "Personalitza el nom del component"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Utilitzeu la sintaxi de plantilles del Django. Aquesta plantilla ha "
-"d’incloure {{ component }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Defineix el nom de fitxer base monolingüe"
@@ -2492,6 +2589,11 @@ msgstr "Preajust genèric: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "format no preajustat"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "Afegeix el fitxer de llengua automàticament"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "base monolingüe: %(base)s"
@@ -2548,6 +2650,38 @@ msgid ""
 msgstr ""
 "Coincideix amb les disposicions de propietats de Java imbricades i també "
 "omple la plantilla del nom del component."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s codi de recuperació disponible."
+msgstr[1] "%(count)s codis de recuperació disponibles."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Component restringit"
+msgstr[1] "Component restringit"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Formatació de components d’Automattic"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2685,6 +2819,14 @@ msgstr "Text estàtic al darrere"
 #| msgid "Text direction"
 msgid "Text expansion"
 msgstr "Direcció del text"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "El valor del pes ha d’estar entre 0 i 1: %s"
 
 msgid "The source and target have to be different languages."
 msgstr "L’origen i la destinació han de ser llengües diferents."
@@ -2907,6 +3049,9 @@ msgstr ""
 msgid "ITS rule file is too large."
 msgstr "El fitxer de regles ITS és massa gran."
 
+msgid "ITS rules must be encoded in UTF-8."
+msgstr ""
+
 msgid "ITS rule file contains too many XPath expressions."
 msgstr "El fitxer de regles ITS conté massa expressions XPath."
 
@@ -3123,6 +3268,11 @@ msgstr ""
 "limita a les operacions del projecte associat. Aquests testimonis tenen el "
 "prefix «wlp_»."
 
+msgid ""
+"Site administrators can create site-wide tokens in the management interface. "
+"These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
+msgstr ""
+
 msgid "Successful response."
 msgstr "Resposta correcta."
 
@@ -3168,6 +3318,17 @@ msgstr "S’ha produït un error inesperat al servidor."
 msgid ""
 "Filter by change action. Repeat this parameter to filter by multiple actions."
 msgstr ""
+
+msgid "List changes at or after this ISO 8601 timestamp."
+msgstr ""
+
+msgid "List changes at or before this ISO 8601 timestamp."
+msgstr ""
+
+#, fuzzy
+#| msgid "Triggered by {username}."
+msgid "Filter by username."
+msgstr "Causat per {username}."
 
 msgid "Allowed number of requests to perform"
 msgstr "Nombre de sol·licituds que es permet fer"
@@ -3331,10 +3492,8 @@ msgstr "Text de la traducció massa llarg!"
 msgid "Your suggestion already exists!"
 msgstr "El vostre suggeriment ja existeix!"
 
-#, fuzzy
-#| msgid "Search filter"
 msgid "Search query"
-msgstr "Filtre de cerca"
+msgstr "Consulta de cerca"
 
 msgid "Inherit enforced checks from the parent category, project or workspace."
 msgstr ""
@@ -3375,6 +3534,12 @@ msgid ""
 msgstr ""
 "No s’ha pogut obtenir el blocatge de %(scope)s de %(origin)s per a executar "
 "l’operació."
+
+msgid "This user can not be edited."
+msgstr "Aquest usuari no es pot editar."
+
+msgid "Site-wide API tokens can only be changed from the management interface."
+msgstr ""
 
 msgid "Expected an object."
 msgstr "S’esperava un objecte."
@@ -3924,6 +4089,12 @@ msgstr "%(details)s; i %(count)d més"
 msgid "User invitation e-mail was sent."
 msgstr "S’ha enviat el correu electrònic d’activació a l’usuari."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 msgid "E-mail addresses"
 msgstr "Adreces electròniques"
 
@@ -3994,6 +4165,12 @@ msgstr ""
 msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
+msgstr ""
+
+msgid ""
+"Remove the language from team member and invitation language limits before "
+"deleting it. Deleting the last language of a limit would expand the member's "
+"access."
 msgstr ""
 
 msgid "Roles"
@@ -4136,9 +4313,6 @@ msgstr ""
 "Notes internes sobre el bloqueig de l’usuari que no són visibles per a "
 "l’usuari."
 
-msgid "User to add"
-msgstr "Usuari a afegir"
-
 msgid "Please type in an existing Weblate account name or e-mail address."
 msgstr ""
 "Escriviu un nom de compte o una adreça electrònica existent al Weblate."
@@ -4148,6 +4322,14 @@ msgstr "Suggeriu un nom d’usuari per a l’usuari. Es pot canviar més endavan
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Suggeriu un nom complet per a l’usuari. Es pot canviar més endavant."
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "No teniu permís per a editar elements del glossari."
@@ -4256,6 +4438,11 @@ msgstr "En lloc d’això, afegiu la cadena a la llengua d’origen."
 msgid "Adding strings is disabled in the component configuration."
 msgstr "La configuració del component té desactivada l’addició de cadenes."
 
+#, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Inclou només les traduccions aprovades"
+
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
 "La configuració del component té desactivada l’edició de cadenes d’origen."
@@ -4271,6 +4458,9 @@ msgid ""
 msgstr ""
 "No es pot suprimir la traducció de la terminologia. En lloc d’això, suprimiu "
 "la cadena d’origen."
+
+msgid "Propose this source term for review before adding it."
+msgstr ""
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
@@ -4351,6 +4541,11 @@ msgstr "S’ha suprimit la invitació de l’usuari."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Completeu el registre per a acceptar la invitació."
 
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Crea un compte fent servir:"
+
 #, python-format
 msgid "Accepted invitation to the %s team."
 msgstr "S’ha acceptat la invitació a l’equip %s."
@@ -4384,6 +4579,10 @@ msgstr "L’abast de l’activador requereix un canvi amb una cadena."
 
 msgid "Automation nesting is too deep."
 msgstr "La imbricació de l’automatització és massa profunda."
+
+#, python-format
+msgid "%(path)s: Lists cannot exceed %(count)d items."
+msgstr ""
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr ""
@@ -4535,10 +4734,8 @@ msgstr ""
 msgid "Bulk editing"
 msgstr "Edició massiva"
 
-#, fuzzy
-#| msgid "Component name"
 msgid "Component update"
-msgstr "Nom del component"
+msgstr "Actualització del component"
 
 #, fuzzy
 #| msgid "Repository outdated."
@@ -4592,10 +4789,8 @@ msgstr "Freqüència"
 msgid "Choose"
 msgstr "Tria"
 
-#, fuzzy
-#| msgid "Trigger backup"
 msgid "Trigger"
-msgstr "Inicia una còpia de seguretat"
+msgstr "Activador"
 
 #, fuzzy
 #| msgid "Alert triggered"
@@ -4782,7 +4977,7 @@ msgstr "Esdeveniment de facturació"
 
 #, fuzzy
 #| msgid "Projects without components"
-msgid "Project has no components."
+msgid "Workspace has no components."
 msgstr "Projectes sense components"
 
 msgid "monthly"
@@ -4839,14 +5034,17 @@ msgstr ""
 msgid "Cannot merge such a billing."
 msgstr "Aquesta facturació no es pot fusionar."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
-msgstr ""
+msgstr "Crítica"
 
 msgid "AI: Accuracy"
 msgstr ""
@@ -5558,6 +5756,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5844,6 +6045,16 @@ msgstr "Hi manca el següent marcatge de reStructuredText: {}"
 msgid "The following reStructuredText markup is extra: {}"
 msgstr "Hi sobra el següent marcatge de reStructuredText: {}"
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too long to check."
+msgstr "Cal revisar la cadena d’origen."
+
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Cal revisar la cadena d’origen."
+
 msgid "reStructuredText syntax error"
 msgstr "Error de sintaxi de reStructuredText"
 
@@ -5875,14 +6086,16 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Les expressions JSX de la traducció no coincideixen amb l’origen."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Marcadors de substitució"
 
 msgid "Translation is missing some placeholders."
 msgstr "Manquen alguns marcadors de substitució a la traducció."
-
-msgid "Regular expression"
-msgstr "Expressió regular"
 
 msgid "Translation does not match regular expression."
 msgstr "La traducció no coincideix amb l’expressió regular."
@@ -5926,6 +6139,14 @@ msgstr "Traducció no modificada"
 msgid "Source and translation are identical."
 msgstr "La cadena d’origen i la traducció són idèntiques."
 
+msgid "Saving string failed"
+msgstr "S’ha produït un error en desar una cadena"
+
+#, fuzzy
+#| msgid "Approved translation in %(translation)s"
+msgid "The string could not be written to the translation file."
+msgstr "Traducció aprovada a %(translation)s"
+
 msgid "Unpluralised"
 msgstr "No pluralitzada"
 
@@ -5966,6 +6187,14 @@ msgstr "No traduïda de fa molt de temps"
 msgid "The string has not been translated for a long time."
 msgstr "Aquesta cadena no s’ha traduït de fa molt de temps."
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Informa d’un error"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Comprovacions fallides"
 
@@ -5982,6 +6211,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "La cadena d’origen no es pot editar."
 
 msgid "Font style"
 msgstr "Estil de lletra"
@@ -6110,6 +6344,11 @@ msgstr "XLIFF 1.1 amb extensions gettext"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
+#, fuzzy
+#| msgid "XLIFF 1.2 translation file"
+msgid "XLIFF 1.1 (plain text)"
+msgstr "Fitxer de traducció XLIFF 1.2"
+
 msgid "TBX"
 msgstr "TBX"
 
@@ -6150,6 +6389,11 @@ msgstr "Open XML de l’Excel"
 #| msgid "Could not update the repository."
 msgid "Could not open the workbook archive."
 msgstr "No s’ha pogut actualitzar el repositori."
+
+#, fuzzy
+#| msgid "The resource is locked."
+msgid "The workbook header row is empty."
+msgstr "El recurs està blocat."
 
 #, python-format
 msgid ""
@@ -6283,6 +6527,14 @@ msgstr "Aquesta clau entra en conflicte amb una clau jeràrquica existent."
 #. Translators: File format name
 msgid "JSON file"
 msgstr "Fitxer JSON"
+
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Fitxer ZIP que conté traduccions"
 
 #. Translators: File format name
 msgid "WebExtension JSON file"
@@ -6422,6 +6674,15 @@ msgstr "catkeys del Haiku"
 msgid "Stringsdict file"
 msgstr "Fitxer Stringsdict"
 
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+"A l’etiqueta HTML {tag} li manca una etiqueta de final coincident: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Fitxer Fluent"
@@ -6434,6 +6695,10 @@ msgid "App store metadata files"
 msgstr "Fitxers de metadades de botiga d’aplicacions"
 
 msgid "File validation is required for directory-based formats."
+msgstr ""
+
+#, python-format
+msgid "Workbook header exceeds the maximum width of %d columns."
 msgstr ""
 
 #, python-format
@@ -6476,8 +6741,28 @@ msgstr ""
 msgid "Git export failed."
 msgstr "Ha fallat l’exportació del Git."
 
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "Git request body is too large."
+msgstr "El fitxer de regles ITS és massa gran."
+
+#, fuzzy
+#| msgid "Invalid merge request!"
+msgid "Invalid compressed Git request."
+msgstr "Petició de fusió no vàlida!"
+
+#, fuzzy
+#| msgid "Search query is too complex."
+msgid "Git request is too complex."
+msgstr "La consulta de la cerca és massa complexa."
+
 msgid "Unsupported Git service."
 msgstr "Servei Git no admès."
+
+#, fuzzy
+#| msgid "Git export failed."
+msgid "Git export backend timed out."
+msgstr "Ha fallat l’exportació del Git."
 
 msgid "Glossaries"
 msgstr "Glossaris"
@@ -6488,12 +6773,77 @@ msgstr "Llista d’enters no vàlida!"
 msgid "Glossary"
 msgstr "Glossari"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Cadenes d’origen"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Context"
+
+msgid "Explanation"
+msgstr "Explicació"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Traduccions suggerides"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Cerca en les cadenes originals"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "S’ha suprimit el vostre projecte de traducció"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Permís denegat"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "No s’ha pogut afegir el terme al glossari perquè ja hi ha una altra operació "
 "en segon pla en curs. Torneu-ho a provar més tard."
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Aquest component està blocat."
+
+#, fuzzy
+#| msgid "This service is already installed here."
+msgid "This term is already awaiting review."
+msgstr "Aquest servei ja està instal·lat aquí."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "La traducció ha finalitzat."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Terme del glossari"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7172,6 +7522,12 @@ msgstr ""
 msgid "Enter a valid Azure region name."
 msgstr "Introduïu un nom de regió d’Azure vàlid."
 
+msgid "Google service account credentials must be a JSON object."
+msgstr ""
+
+msgid "Google service account credentials have an invalid token URL."
+msgstr ""
+
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
 msgstr "Informació del compte de servei del Traductor de Google"
@@ -7585,6 +7941,20 @@ msgstr "Llengua d’origen del component"
 msgctxt "Source language selection"
 msgid "Secondary language defined in project or component"
 msgstr "Llengua secundària definida al projecte o component"
+
+msgid "Rephrasing"
+msgstr ""
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Rephrasing (requires Pro)"
+msgstr "Permís denegat"
+
+msgid "Rephrasing requires DeepL Pro."
+msgstr ""
+
+msgid "Translation context"
+msgstr "Context de la traducció"
 
 #, fuzzy
 #| msgid "Update with rebase"
@@ -8226,6 +8596,11 @@ msgstr "Verifiqueu l’adreça electrònica nova"
 msgid "Confirm"
 msgstr "Confirma"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Contacta amb els administradors del servidor"
 
@@ -8409,18 +8784,14 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "The confirmation link will expire after %(count)s hour."
 #| msgid_plural "The confirmation link will expire after %(count)s hours."
-msgid ""
-"If you receive a verification link, it will expire after %(count)s hour."
-msgid_plural ""
-"If you receive a verification link, it will expire after %(count)s hours."
-msgstr[0] "L’enllaç de confirmació caducarà al cap d’%(count)s hora."
-msgstr[1] "L’enllaç de confirmació caducarà al cap de %(count)s hores."
+msgid "If you receive a verification link, it is valid for up to %(duration)s."
+msgstr "L’enllaç de confirmació caducarà al cap d’%(count)s hora."
 
-#, python-format
-msgid "The confirmation link will expire after %(count)s hour."
-msgid_plural "The confirmation link will expire after %(count)s hours."
-msgstr[0] "L’enllaç de confirmació caducarà al cap d’%(count)s hora."
-msgstr[1] "L’enllaç de confirmació caducarà al cap de %(count)s hores."
+#, fuzzy, python-format
+#| msgid "The confirmation link will expire after %(count)s hour."
+#| msgid_plural "The confirmation link will expire after %(count)s hours."
+msgid "The confirmation link is valid for up to %(duration)s."
+msgstr "L’enllaç de confirmació caducarà al cap d’%(count)s hora."
 
 msgid "Request a new confirmation link if it expires."
 msgstr "Si l’enllaç de confirmació ha caducat, sol·liciteu-ne un de nou."
@@ -8755,10 +9126,8 @@ msgstr "Cerca"
 msgid "Notifications"
 msgstr "Notificacions"
 
-#, fuzzy
-#| msgid "Security FAQ"
 msgid "Security"
-msgstr "PMF de seguretat"
+msgstr "Seguretat"
 
 #, fuzzy
 #| msgid "Source strings"
@@ -8998,21 +9367,6 @@ msgid ""
 msgstr ""
 "La clau de l’API també s’utilitza per a autenticar-se als repositoris Git "
 "exportats automàticament."
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting connections"
-msgstr "Traduccions allotjades"
-
-msgid ""
-"Manage code-hosting accounts connected to workspaces you administer. These "
-"connections are separate from sign-in identities."
-msgstr ""
-
-#, fuzzy
-#| msgid "Pending invitations"
-msgid "Manage code-hosting connections"
-msgstr "Invitacions pendents"
 
 msgid "Pending invitation"
 msgstr "Invitació pendent"
@@ -9339,6 +9693,16 @@ msgstr "Darrer inici de sessió el %(date)s"
 msgid "Never signed-in"
 msgstr "No ha iniciat mai la sessió"
 
+#, fuzzy, python-format
+#| msgid "Last sign-in on %(date)s"
+msgid "Last activity on %(date)s"
+msgstr "Darrer inici de sessió el %(date)s"
+
+#, fuzzy, python-format
+#| msgid "Scheduled removal"
+msgid "Scheduled for removal on %(date)s"
+msgstr "Supressió planificada"
+
 #, python-format
 msgid "Account expires on %(date)s"
 msgstr "El compte caduca el %(date)s"
@@ -9568,10 +9932,8 @@ msgstr ""
 msgid "API root"
 msgstr "URL de l’arrel de l’API:"
 
-#, fuzzy
-#| msgid "Bad configuration"
 msgid "Configuration"
-msgstr "Configuració dolenta"
+msgstr "Configuració"
 
 msgid "API"
 msgstr ""
@@ -9587,11 +9949,8 @@ msgstr "Complements"
 msgid "Manage"
 msgstr "Gestiona"
 
-#, fuzzy
-#| msgctxt "Automatic suggestion service configuration"
-#| msgid "Formality"
 msgid "Compatibility"
-msgstr "Formalitat"
+msgstr "Compatibilitat"
 
 #, fuzzy
 #| msgid "Project removed"
@@ -9785,10 +10144,8 @@ msgid ""
 "changes."
 msgstr ""
 
-#, fuzzy
-#| msgid "Trigger backup"
 msgid "Triggers"
-msgstr "Inicia una còpia de seguretat"
+msgstr "Activadors"
 
 msgid ""
 "Events starting the workflow. Without any trigger it can only be run "
@@ -9849,10 +10206,8 @@ msgstr ""
 "Ompliu el formulari a partir d’una disposició del repositori detectada o "
 "genèrica i, a continuació, editeu els valors emplenats segons calgui."
 
-#, fuzzy
-#| msgid "Example add-on"
 msgid "Examples:"
-msgstr "Complement d’exemple"
+msgstr "Exemples:"
 
 #, fuzzy
 #| msgid "Protected"
@@ -9866,6 +10221,9 @@ msgstr "Genera"
 
 msgid "Matched files"
 msgstr "Fitxers coincidents"
+
+msgid "Excluded paths and matching expressions"
+msgstr ""
 
 #, fuzzy
 #| msgid "The following errors were found:"
@@ -9883,6 +10241,11 @@ msgstr "Se suprimiran els següents components"
 
 msgid "The following components would be created"
 msgstr "Es crearan els següents components"
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Exclude path"
+msgstr "Exclou l’autor (nom d’usuari)"
 
 msgid "The following components matched existing ones"
 msgstr "Els següents components coincideixen amb els existents"
@@ -10147,6 +10510,12 @@ msgstr "Capçaleres HTTP"
 msgid "Response content"
 msgstr "Contingut de la resposta"
 
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr ""
+"S’han blocat les actualitzacions de traduccions de tots els components!"
+
 msgid "Request payload"
 msgstr "Càrrega de la sol·licitud"
 
@@ -10329,9 +10698,6 @@ msgstr "Afegeix un component nou"
 msgid "Start new translation"
 msgstr "Inicia una traducció nova"
 
-msgid "Try Weblate for free"
-msgstr "Proveu el Weblate de franc"
-
 msgid "Billing overview"
 msgstr "Visió general de la facturació"
 
@@ -10469,13 +10835,29 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+"Resolve the issues below by %(date)s to keep Libre hosting for your "
+"workspace."
 msgstr ""
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
 "warning. Project maintainers can unlock them."
 msgstr ""
+
+#, fuzzy
+#| msgid "Add a component message"
+msgid "Add a component to keep Libre hosting"
+msgstr "Afegeix un missatge al component"
+
+#, fuzzy
+#| msgid "Add projects to workspace"
+msgid "Add a project to get started"
+msgstr "Afegeix projectes a l’espai de treball"
+
+#, fuzzy
+#| msgid "Created component"
+msgid "View affected components"
+msgstr "S’ha creat el component"
 
 msgid "Customer"
 msgstr "Client"
@@ -10915,6 +11297,11 @@ msgstr "Duplica aquest component"
 msgid "Share in projects"
 msgstr "Comparteix en projectes"
 
+#, fuzzy
+#| msgid "Ask for Libre hosting"
+msgid "May affect Libre hosting"
+msgstr "Demana allotjament de projectes lliures"
+
 msgid "dismissed"
 msgstr "ignorada"
 
@@ -11314,6 +11701,65 @@ msgstr "Estat"
 msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Esdevingueu un patrocinador del Weblate"
+
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Aprovada"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Cadena aprovada"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Projecte"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Terme del glossari prohibit"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Afegeix un terme nou al glossari"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Edita el terme del glossari"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Traducció nova"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Afegeix una cadena de traducció nova"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Afegeix una cadena nova"
 
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
@@ -11770,6 +12216,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Eines"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Cadenes d’origen etiquetades"
 
 msgid "Resolved comment"
 msgstr "Comentari resolt"
@@ -12298,14 +12749,49 @@ msgstr ""
 msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr ""
 
+#, fuzzy, python-format
+#| msgid "Your account has been removed."
+msgid "Your account at %(site_title)s has been removed due to inactivity."
+msgstr "S’ha suprimit el vostre compte."
+
+#, python-format
+msgid ""
+"Your account at %(site_title)s has been inactive and is scheduled for "
+"removal on %(date)s."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Edit team membership for %(username)s"
+msgid "View profile for %(username)s"
+msgstr "Edita la pertinença a equips de %(username)s"
+
+msgid ""
+"To keep your account, sign in or use your Weblate API token before that date."
+msgstr ""
+
+#, python-format
+msgid "Your inactive account %(username)s at %(site_title)s was removed"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Activity on your account at %(site_title)s"
+msgid "Reminder to keep your account %(username)s at %(site_title)s"
+msgstr "Activitat al vostre compte a %(site_title)s"
+
+#, fuzzy, python-format
+#| msgid "Your translation project is scheduled for removal"
+msgid ""
+"Your inactive account %(username)s at %(site_title)s is scheduled for removal"
+msgstr "S’ha programat la supressió del vostre projecte de traducció"
+
 msgid "View invitation"
 msgstr "Mostra la invitació"
 
-#, python-format
-msgid "The invitation will expire after %(count)s hour."
-msgid_plural "The invitation will expire after %(count)s hours."
-msgstr[0] "La invitació caducarà al cap d’%(count)s hora."
-msgstr[1] "La invitació caducarà al cap de %(count)s hores."
+#, fuzzy, python-format
+#| msgid "The invitation will expire after %(count)s hour."
+#| msgid_plural "The invitation will expire after %(count)s hours."
+msgid "The invitation expires after %(duration)s."
+msgstr "La invitació caducarà al cap d’%(count)s hora."
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -12664,6 +13150,36 @@ msgstr "Projectes sense components"
 msgid "Congratulations, your setup seems to work."
 msgstr "Enhorabona, sembla que la vostra configuració funciona."
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "API key"
+msgid "API tokens"
+msgstr "Clau de l’API"
+
+#, fuzzy
+#| msgid "Edit team membership for %(username)s"
+msgid "Edit team membership"
+msgstr "Edita la pertinença a equips de %(username)s"
+
+#, fuzzy, python-format
+#| msgid "This will delete the group <b>%(name)s</b>."
+msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
+msgstr "Això suprimirà el grup <b>%(name)s</b>."
+
+msgid "No site-wide API tokens yet."
+msgstr ""
+
+#, fuzzy
+#| msgid "Manage site-wide add-ons"
+msgid "Create site-wide token"
+msgstr "Administra els complements globals"
+
+msgid "Create"
+msgstr "Crea"
+
+msgid "Error while loading form:"
+msgstr "S’ha produït un error en carregar el formulari:"
+
 msgid "Appearance"
 msgstr "Aspecte"
 
@@ -12675,6 +13191,9 @@ msgstr "Restableix la personalització"
 
 msgid "Backups"
 msgstr "Còpies de seguretat"
+
+msgid "Backup service credentials"
+msgstr "Credencials del servei de còpia de seguretat"
 
 #, python-format
 msgid "Backup service: %(url)s"
@@ -12704,9 +13223,6 @@ msgstr ""
 
 msgid "Manage your subscription"
 msgstr "Gestioneu la vostra subscripció"
-
-msgid "Backup service credentials"
-msgstr "Credencials del servei de còpia de seguretat"
 
 msgid "Failed"
 msgstr "Fallida"
@@ -12835,8 +13351,10 @@ msgid ""
 "projects."
 msgstr ""
 
-msgid "Your Weblate is listed on weblate.org"
-msgstr "El vostre Weblate apareix llistat a weblate.org"
+msgid ""
+"Discovery is enabled. New listings appear after weblate.org verifies this "
+"instance."
+msgstr ""
 
 msgid "Your Weblate is not listed on weblate.org"
 msgstr "El vostre Weblate no apareix llistat a weblate.org"
@@ -13637,7 +14155,7 @@ msgstr "Estat de la memòria de traducció"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Nombre d’entrades a %(project)s"
 
 #, python-format
@@ -13746,6 +14264,19 @@ msgstr "Importa la memòria de traducció"
 msgid "Delete announcement"
 msgstr "Suprimeix l’anunci"
 
+msgid "Contributors"
+msgstr "Col·laboradors"
+
+#, fuzzy
+#| msgid "Contributor license agreement was removed."
+msgid "Contributor rankings are being prepared."
+msgstr "S’ha suprimit l’acord de llicència de col·laboració."
+
+#, fuzzy
+#| msgid "No recent contributions found."
+msgid "No contributors found."
+msgstr "No s’han trobat contribucions recents."
+
 msgid ""
 "The translator instructions has info on how to start translating into other "
 "languages."
@@ -13833,6 +14364,16 @@ msgstr "Nom de l’autor"
 msgid "Deny"
 msgstr ""
 
+#, fuzzy
+#| msgid "First name"
+msgid "First page"
+msgstr "Nom"
+
+#, fuzzy
+#| msgid "Previous"
+msgid "Previous page"
+msgstr "Anterior"
+
 msgid "Click to edit position"
 msgstr "Feu clic per a editar la posició"
 
@@ -13850,6 +14391,16 @@ msgstr "Vés a"
 #, python-format
 msgid "/ %(total)s"
 msgstr "/ %(total)s"
+
+#, fuzzy
+#| msgid "Next"
+msgid "Next page"
+msgstr "Endavant"
+
+#, fuzzy
+#| msgid "Last updated"
+msgid "Last page"
+msgstr "Darrera actualització"
 
 msgid "Labels"
 msgstr "Etiquetes"
@@ -13870,12 +14421,29 @@ msgstr "Descripció"
 msgid "Labeled source strings"
 msgstr "Cadenes d’origen etiquetades"
 
+#, fuzzy, python-format
+#| msgid "This will delete the group <b>%(name)s</b>."
+msgid "This will permanently delete the label “%(name)s”."
+msgstr "Això suprimirà el grup <b>%(name)s</b>."
+
+#, fuzzy, python-format
+#| msgid "The invitation will expire after %(count)s hour."
+#| msgid_plural "The invitation will expire after %(count)s hours."
+msgid "The label will be removed from %(count)s string."
+msgid_plural "The label will be removed from %(count)s strings."
+msgstr[0] "La invitació caducarà al cap d’%(count)s hora."
+msgstr[1] "La invitació caducarà al cap de %(count)s hores."
+
 msgid "Add label"
 msgstr "Afegeix una etiqueta"
 
 msgid ""
 "Saved searches of this project are offered in the search filters to "
 "everybody translating it."
+msgstr ""
+
+#, python-format
+msgid "Current automatic name: %(name)s"
 msgstr ""
 
 #, fuzzy, python-format
@@ -14045,12 +14613,6 @@ msgstr "Documentació de la velocitat d’importació"
 msgid "Sort By"
 msgstr "Ordena per"
 
-msgid "Ascending"
-msgstr "Ascendent"
-
-msgid "Descending"
-msgstr "Descendent"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14077,6 +14639,11 @@ msgid ""
 "Source-language screenshots are shown for every translation of this string. "
 "Other screenshots are shown only for their language."
 msgstr ""
+
+#, fuzzy
+#| msgid "Image widgets"
+msgid "Image text match"
+msgstr "Ginys gràfics"
 
 #, fuzzy
 #| msgid "CSS selector"
@@ -14224,6 +14791,16 @@ msgstr ""
 "motors de traducció automàtica actius per a obtenir les millors traduccions "
 "possibles i les aplica en aquest projecte."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "El vostre pla de facturació ha excedit els límits."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Trieu un projecte o un espai de treball."
+
 msgid "This might be caused by missing subscription."
 msgstr "Pot ser que sigui a causa de no tenir una subscripció."
 
@@ -14305,6 +14882,11 @@ msgstr[1] ""
 "La traducció s’ha blocat automàticament a causa de les següents alertes:"
 
 #, fuzzy
+#| msgid "Source locations"
+msgid "More actions"
+msgstr "Ubicacions d’origen"
+
+#, fuzzy
 #| msgid "Search filter"
 msgid "Clear filters"
 msgstr "Filtre de cerca"
@@ -14379,6 +14961,11 @@ msgstr "Cadena traduïda"
 
 msgid "Loading results…"
 msgstr "S’estan carregant els resultats…"
+
+#, fuzzy, python-format
+#| msgid "Translation services"
+msgid "Translate “%(source)s”"
+msgstr "Serveis de traducció"
 
 msgid "Configure two-factor authentication"
 msgstr "Configura l’autenticació de doble factor"
@@ -14559,6 +15146,11 @@ msgstr "Distinció entre majúscules i minúscules"
 msgid "Most active translators"
 msgstr "Traductors més actius"
 
+#, fuzzy
+#| msgid "New contributor"
+msgid "Browse contributors"
+msgstr "Col·laborador nou"
+
 msgid "Browse all users"
 msgstr "Explora tots els usuaris"
 
@@ -14637,9 +15229,6 @@ msgstr "Tendències dels darrers 30 dies"
 
 msgid "Quick numbers"
 msgstr "Números ràpids"
-
-msgid "Contributors"
-msgstr "Col·laboradors"
 
 msgid "Translations"
 msgstr "Traduccions"
@@ -14720,19 +15309,32 @@ msgctxt "Change metadata tooltip"
 msgid "IP address recorded for this change."
 msgstr "S’ha copiat l’adreça IP al porta-retalls."
 
-msgid "Revert"
-msgstr "Reverteix"
-
-msgid "Block user"
-msgstr "Bloca l’usuari"
-
-msgid "View notification"
-msgstr "Mostra la notificació"
+msgid "This translation is locked."
+msgstr "S’ha blocat aquesta traducció."
 
 #, fuzzy
 #| msgid "All languages"
 msgid "View full change"
 msgstr "Totes les llengües"
+
+#, fuzzy
+#| msgid "All languages"
+msgid "View change"
+msgstr "Totes les llengües"
+
+#, fuzzy
+#| msgid "Internal Weblate team"
+msgid "Open related item"
+msgstr "Equip intern del Weblate"
+
+msgid "Revert"
+msgstr "Reverteix"
+
+msgid "View notification"
+msgstr "Mostra la notificació"
+
+msgid "Block user"
+msgstr "Bloca l’usuari"
 
 msgid "No matching activity found."
 msgstr "No s’ha trobat cap activitat coincident."
@@ -15012,6 +15614,27 @@ msgid "Refresh results"
 msgstr "Repositoris"
 
 #, fuzzy
+#| msgctxt "Translation memory scope"
+#| msgid "Personal file"
+msgid "Original file"
+msgstr "Fitxer personal"
+
+#, fuzzy
+#| msgid "File in original format as translated in the repository"
+msgid "File in its original format, as stored in the repository."
+msgstr "Fitxer en el format original, tal com es tradueix al repositori"
+
+#, fuzzy
+#| msgid ""
+#| "All strings, converted files enriched with comments; suitable for offline "
+#| "translation"
+msgid ""
+"Converted files enriched with comments; suitable for offline translation."
+msgstr ""
+"Totes les cadenes; fitxers convertits amb comentaris inclosos, útil per a "
+"traduir sense connexió"
+
+#, fuzzy
 #| msgid ""
 #| "You don't have permission to view reports for all users, only your "
 #| "contributions will be listed."
@@ -15098,6 +15721,10 @@ msgstr "Encara no s’han generat codis de recuperació."
 #| msgid "Repository initialization"
 msgid "Report history pagination"
 msgstr "Inicialització del repositori"
+
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
 
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
@@ -15194,6 +15821,17 @@ msgstr "Pàgina de participació"
 msgid "Status widgets"
 msgstr "Ginys d’estat"
 
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Descendent"
+
+msgid "Ascending"
+msgstr "Ascendent"
+
+msgid "Descending"
+msgstr "Descendent"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "Clau SSH %(key_type)s pública"
@@ -15223,6 +15861,30 @@ msgstr ""
 msgid "IP address copied to clipboard."
 msgstr "S’ha copiat l’adreça IP al porta-retalls."
 
+msgid "Strings"
+msgstr "Cadenes"
+
+#, fuzzy, python-format
+#| msgid "%(count)s word"
+#| msgid_plural "%(count)s words"
+msgid "%(number)s word"
+msgid_plural "%(number)s words"
+msgstr[0] "%(count)s paraula"
+msgstr[1] "%(count)s paraules"
+
+#, fuzzy, python-format
+#| msgid "Number of characters"
+msgid "%(number)s character"
+msgid_plural "%(number)s characters"
+msgstr[0] "Nombre de caràcters"
+msgstr[1] "Nombre de caràcters"
+
+msgid "Vote for"
+msgstr "Vot a favor"
+
+msgid "Vote against"
+msgstr "Vot en contra"
+
 msgid "Suggestion added"
 msgstr "S’ha afegit un suggeriment"
 
@@ -15232,16 +15894,17 @@ msgid_plural "%(count)s votes"
 msgstr[0] "%(count)s vot"
 msgstr[1] "%(count)s vots"
 
-msgid "Vote for"
-msgstr "Vot a favor"
+msgid "Suggested change:"
+msgstr "Canvi suggerit:"
 
-msgid "Vote against"
-msgstr "Vot en contra"
+msgctxt "String state"
+msgid "Failing checks:"
+msgstr "Comprovacions fallides:"
 
-#, fuzzy, python-format
-#| msgid "Accepted invitation from {username}."
-msgid "Accept all suggestions from %(username)s in %(translation)s"
-msgstr "S’ha acceptat la invitació de {username}."
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "No s’han pogut importar algunes configuracions: %s"
 
 msgid "Accept"
 msgstr "Accepta"
@@ -15252,18 +15915,18 @@ msgstr "Accepta i aprova"
 msgid "Accept and edit"
 msgstr "Accepta i edita"
 
-msgid "Rejection reason"
+#, fuzzy, python-format
+#| msgid "Accepted invitation from {username}."
+msgid "Accept all suggestions from %(username)s in %(translation)s"
+msgstr "S’ha acceptat la invitació de {username}."
+
+#, fuzzy
+#| msgid "Rejection reason"
+msgid "Rejection reason (optional)"
 msgstr "Raó del rebuig"
 
 msgid "Reject suggestion"
 msgstr "Rebutja el suggeriment"
-
-msgid "Suggested change:"
-msgstr "Canvi suggerit:"
-
-msgctxt "String state"
-msgid "Failing checks:"
-msgstr "Comprovacions fallides:"
 
 msgid "Using Weblate in your organization?"
 msgstr ""
@@ -15290,9 +15953,6 @@ msgstr "Cadena traduïda"
 
 msgid "Translation status"
 msgstr "Estat de la traducció"
-
-msgid "Strings"
-msgstr "Cadenes"
 
 msgid "Words"
 msgstr "Paraules"
@@ -15323,6 +15983,9 @@ msgstr ""
 
 msgid "The source string cannot be edited."
 msgstr "La cadena d’origen no es pot editar."
+
+msgid "Untranslatable term"
+msgstr "Terme no traduïble"
 
 msgid ""
 "Uploading translations at this level is not supported. Open an individual "
@@ -15457,11 +16120,6 @@ msgstr "Verificació per correu electrònic"
 msgid "Accept invitation"
 msgstr "Accepta la invitació"
 
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Crea un compte fent servir:"
-
 #, fuzzy, python-format
 #| msgid "Configure add-on"
 msgid "Configure %(addon)s"
@@ -15469,9 +16127,6 @@ msgstr "Configura el complement"
 
 msgid "Weblate could not execute script add-on."
 msgstr "El Weblate no ha pogut executar el complement de script."
-
-msgid "The following occurrences were found:"
-msgstr "S’han trobat les següents coincidències:"
 
 msgid "Command"
 msgstr "Ordre"
@@ -15493,6 +16148,9 @@ msgstr ""
 "Aquests codis de llengua indiquen una macrollengua; normalment és millor fer "
 "servir el codi de la llengua individual."
 
+msgid "The following occurrences were found:"
+msgstr "S’han trobat les següents coincidències:"
+
 msgid "Suggested individual language codes"
 msgstr "Codis de llengua individuals suggerits"
 
@@ -15510,6 +16168,16 @@ msgid ""
 "The component looks like it contains regular gettext PO files, but it is "
 "configured as monolingual gettext PO."
 msgstr ""
+
+#, python-format
+msgid ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entry has an empty source string and context that looks like source text."
+msgid_plural ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entries have empty source strings and context that looks like source text."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -15620,6 +16288,9 @@ msgid ""
 msgstr ""
 "No s’ha trobat el repositori font. Comproveu que existeixi i que el Weblate "
 "hi pugui accedir."
+
+msgid "Replace the expired SSH key in Azure DevOps"
+msgstr ""
 
 msgid ""
 "The upstream repository could not be accessed. Please check whether it is "
@@ -15901,10 +16572,26 @@ msgstr "Els fitxers següents ja no estan presents al repositori:"
 msgid "Template for new translations"
 msgstr "Plantilla per a traduccions noves"
 
-msgid "Weblate could not merge upstream changes while updating the repository."
+#, fuzzy
+#| msgid ""
+#| "Weblate could not merge upstream changes while updating the repository."
+msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "El Weblate no ha pogut fusionar els canvis de la font en actualitzar el "
 "repositori."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Neteja els fitxers de traducció"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Explora %(count)s projecte"
+msgstr[1] "Explora tots els %(count)s projectes"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -15955,6 +16642,17 @@ msgid ""
 "The translation component looks monolingual, but it is not set up to be."
 msgstr "El component sembla monolingüe, però no està configurat per a ser-ho."
 
+#, python-format
+msgid ""
+"In <code>%(example_filename)s</code>, none of the source strings contain "
+"spaces, while some translated strings do."
+msgstr ""
+
+msgid ""
+"In one of the translations, none of the source strings contain spaces, while "
+"some translated strings do."
+msgstr ""
+
 msgid "Please add a monolingual base language file in the component settings."
 msgstr ""
 "Afegiu un fitxer de llengua base monolingüe a la configuració del component."
@@ -15998,12 +16696,16 @@ msgstr ""
 "Comproveu que el filtre de fitxers <code>%(filemask)s</code> coincideixi amb "
 "els fitxers del repositori del vostre sistema de control de versions."
 
-#. Translators: This is shown when an alert contains too many occurrences, the count will be always at least 100
 #, python-format
-msgid "Only some of the %(count)s occurrence is shown."
-msgid_plural "Only some of the %(count)s occurrences are shown."
-msgstr[0] "Només es mostra una de les %(count)s coincidències."
-msgstr[1] "Només es mostren algunes de les %(count)s coincidències."
+msgid "Showing the first %(shown)s of %(total)s occurrences."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Last occurrence"
+msgid "%(total)s occurrence found."
+msgid_plural "%(total)s occurrences found."
+msgstr[0] "Darrera aparició"
+msgstr[1] "Darrera aparició"
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -16028,9 +16730,34 @@ msgstr "El Weblate no ha pogut pujar els canvis al repositori font."
 msgid "Push the repository"
 msgstr "Puja al repositori"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
 msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+"El projecte ha rebut desenvolupament actiu com a mínim durant els darrers "
+"tres mesos."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Canvis al repositori"
+
+#, python-format
+msgid ""
+"The repository has %(count)s outgoing commit compared to the tracked "
+"upstream branch."
+msgid_plural ""
+"The repository has %(count)s outgoing commits compared to the tracked "
+"upstream branch."
+msgstr[0] ""
+msgstr[1] ""
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository has many changes compared to the upstream. Please "
+#| "merge the changes manually or set up push to automate this."
+msgid "Please merge the changes manually or set up push to automate this."
 msgstr ""
 "El repositori del sistema de control de versions té molts canvis en "
 "comparació de la font. Fusioneu els canvis manualment o configureu-ne la "
@@ -16045,6 +16772,26 @@ msgstr "No s’ha pogut actualitzar el repositori."
 #| msgid "Push the repository"
 msgid "Reset the repository"
 msgstr "Puja al repositori"
+
+#, python-format
+msgid ""
+"The local repository is missing %(count)s commit from the tracked upstream "
+"branch."
+msgid_plural ""
+"The local repository is missing %(count)s commits from the tracked upstream "
+"branch."
+msgstr[0] ""
+msgstr[1] ""
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository is not up to date with the upstream one. Please merge "
+#| "changes manually or set up hooks to automate this."
+msgid "Please merge changes manually or set up hooks to automate this."
+msgstr ""
+"El repositori del sistema de control de versions no està actualitzat "
+"respecte de la font. Fusioneu els canvis manualment o configureu els punts "
+"d’inserció per a automatitzar-ho."
 
 msgid ""
 "The VCS repository is not up to date with the upstream one. Please merge "
@@ -16082,6 +16829,19 @@ msgid_plural ""
 msgstr[0] "El component no ha rebut cap traducció en el darrer dia."
 msgstr[1] ""
 "El component no ha rebut cap traducció en els darrers %(count)s dies."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "A request for a new translation has been sent to the project's "
+#| "maintainers."
+msgid "Most recent recorded translation change was on %(date)s."
+msgstr ""
+"S’ha enviat una petició de traducció nova als responsables del projecte."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "No translation changes have been recorded."
+msgstr "S’ha suprimit la traducció."
 
 msgid "Please consider removing the component if it is no longer useful."
 msgstr "Considereu suprimir el component si ja no és d’utilitat."
@@ -16282,38 +17042,13 @@ msgstr ""
 "Creeu un fitxer ZIP que contingui els fitxers de traducció que ja teniu i "
 "%(link_start)spugeu-lo%(link_end)s."
 
-msgid ""
-"Pick a repository from a connected account. The component creation form will "
-"be pre-filled with the clone URL, default branch, and matching VCS driver."
+msgid "Choose a connected repository to pre-fill the component creation form."
 msgstr ""
 
 #, fuzzy
-#| msgid "Bad configuration"
-msgid "Add or configure account"
-msgstr "Configuració dolenta"
-
-#, fuzzy
-#| msgid "Visibility changed"
-msgid "Visibility"
-msgstr "S’ha canviat la visibilitat"
-
-msgid "Import"
-msgstr "Importa"
-
-msgid ""
-"No repositories available yet. Connect a code-hosting account to make "
-"repositories available here."
-msgstr ""
-
-msgid ""
-"No repositories are available from connected accounts for this project "
-"workspace."
-msgstr ""
-
-msgid ""
-"Select a project with a workspace to connect an account or import "
-"repositories from an existing connection."
-msgstr ""
+#| msgid "Show components with linked repositories"
+msgid "Browse connected repositories"
+msgstr "Mostra els components amb repositoris enllaçats"
 
 msgid ""
 "You will be able to edit more options in the component settings after "
@@ -16443,53 +17178,21 @@ msgid ""
 "You can configure missing translation files manually."
 msgstr ""
 
-msgid "Typical workflow for fixing merge conflicts"
+msgid ""
+"To keep changes from both repositories, use Lock and Commit in Repository "
+"maintenance. Merge the Weblate commits into an up-to-date upstream checkout "
+"and resolve the conflicting files there. Land the merge directly or through "
+"a pull request that preserves the Weblate commits. Then use Update and "
+"Unlock in Repository maintenance."
+msgstr ""
+
+msgid "How to resolve merge conflicts"
+msgstr ""
+
+#, fuzzy
+#| msgid "Typical workflow for fixing merge conflicts"
+msgid "How to avoid merge conflicts"
 msgstr "Flux de treball típic per a solucionar conflictes de fusió"
-
-msgid ""
-"The exported Weblate repository can be shallow by default, so this workflow "
-"works best from an up-to-date upstream checkout. Cloning from the exported "
-"Weblate repository or using an outdated upstream checkout can fail even when "
-"Weblate and upstream are in sync. See the FAQ below for details."
-msgstr ""
-"El repositori exportat del Weblate pot ser superficial per defecte, de "
-"manera que aquest flux de treball funciona millor amb un agafament de la "
-"font actualitzat. La clonació del repositori exportat del Weblate o l’ús "
-"d’un agafament de la font desactualitzat poden fallar fins i tot quan el "
-"Weblate i la font estiguin sincronitzats. Consulteu les PMF a continuació "
-"per a més detalls."
-
-msgid ""
-"Open an existing checkout of the upstream repository or perform a fresh one."
-msgstr ""
-"Obriu un agafament existent del repositori font o executeu-ne un de nou."
-
-msgid ""
-"Commit all pending changes in Weblate and lock the translation component."
-msgstr "Publiqueu tots els canvis pendents al Weblate i bloqueu el component."
-
-msgid "Add Weblate exported repository as a remote."
-msgstr "Afegiu el repositori exportat del Weblate com a repositori remot."
-
-msgid "Merge Weblate changes and resolve any conflicts."
-msgstr "Fusioneu els canvis del Weblate i resoleu qualsevol conflicte."
-
-msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
-msgstr ""
-"Feu un «rebase» dels canvis del Weblate a sobre de la font i resoleu "
-"qualsevol conflicte."
-
-msgid "Push changes into upstream repository."
-msgstr "Pugeu els canvis al repositori font."
-
-msgid ""
-"Weblate should now be able to see updated repository and you can unlock it."
-msgstr ""
-"Ara el Weblate hauria de veure el repositori actualitzat i podreu desblocar-"
-"lo."
-
-msgid "Check the FAQ for info on how to resolve this."
-msgstr "Consulteu les PMF per a més informació de com resoldre-ho."
 
 msgid "You can use Django templates markup in the commit messages."
 msgstr ""
@@ -16569,18 +17272,12 @@ msgstr[1] ""
 "Aquest equip conté %(count)s membres. La supressió de l’equip podria afectar-"
 "ne l’accés al projecte."
 
-msgid "Create"
-msgstr "Crea"
-
 msgid "Personal API key"
 msgstr "Clau personal de l’API"
 
 msgid "This is your personal API key, do not share it with anybody else."
 msgstr ""
 "Aquesta és la vostra clau d’API personal; no la compartiu amb ningú més."
-
-msgid "Error while loading form:"
-msgstr "S’ha produït un error en carregar el formulari:"
 
 msgid "Import translation project"
 msgstr "Importa un projecte de traducció"
@@ -16605,9 +17302,23 @@ msgid "Public access on import"
 msgstr ""
 
 msgid ""
+"If the selected workspace's billing plan requires public content, this "
+"project will be publicly accessible after import."
+msgstr ""
+
+msgid ""
 "If the selected workspace's billing plan requires public content, the "
-"project and the following restricted components will be publicly accessible "
-"after import:"
+"following restricted components will be publicly accessible after import:"
+msgstr ""
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting translation files"
+msgstr "Neteja els fitxers de traducció"
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check the "
+"destination languages and SIMPLIFY_LANGUAGES to preserve every translation."
 msgstr ""
 
 msgid "Token copied to clipboard."
@@ -16639,6 +17350,46 @@ msgstr ""
 #| msgid "Edit source"
 msgid "Edit source"
 msgstr "Edita l’origen"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "S’ha canviat la llicència"
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"La clau de l’amfitrió SSH del repositori ha canviat. Verifiqueu la nova "
+"empremta digital, elimineu la clau de l’amfitrió emmagatzemada i afegiu la "
+"nova a la pàgina SSH de la interfície d’administració."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "El Weblate no ha pogut pujar els canvis al repositori font."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Claus SSH"
 
 #, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
@@ -16676,9 +17427,6 @@ msgstr "Canvi a l’origen"
 msgid "Intermediate language"
 msgstr "Llengua intermèdia"
 
-msgid "Explanation"
-msgstr "Explicació"
-
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
 "becomes available."
@@ -16695,6 +17443,16 @@ msgstr "Afegeix una variant d’aquesta cadena"
 
 msgid "Add alternative translation"
 msgstr "Afegeix una traducció alternativa"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Delete this string in this language"
+msgstr "Cerca en les cadenes originals"
+
+#, fuzzy
+#| msgid "Translations of this string in the other languages"
+msgid "Delete this string in all languages"
+msgstr "Traduccions d’aquesta cadena en altres llengües"
 
 msgid "Save and continue"
 msgstr "Desa i continua"
@@ -16795,8 +17553,10 @@ msgstr "Memòria de traducció compartida"
 msgid "No matching machine translations found."
 msgstr "No s’ha trobat cap cadena coincident."
 
-msgid "Delete entry"
-msgstr "Suprimeix l’entrada"
+#, fuzzy
+#| msgid "Delete translation memory"
+msgid "Delete translation memory entry"
+msgstr "Suprimeix la memòria de traducció"
 
 msgid "Source:"
 msgstr "Origen:"
@@ -16892,8 +17652,28 @@ msgstr "Puja una captura de pantalla"
 msgid "String information"
 msgstr "Informació de la cadena"
 
+#, fuzzy
+#| msgid "Target translation"
+msgid "Last translator"
+msgstr "Traducció de destinació"
+
+#, fuzzy
+#| msgid "Translation approved"
+msgid "Last approver"
+msgstr "S’ha aprovat la traducció"
+
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Explicació"
+
 msgid "No explanation currently provided."
 msgstr "Actualment no hi ha cap explicació proporcionada."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Edita l’etiqueta"
 
 msgid "No labels currently set."
 msgstr "Actualment no hi ha cap etiqueta definida."
@@ -17035,23 +17815,6 @@ msgid ""
 "permission. Use a generated export below for offline translation."
 msgstr ""
 
-msgid "File in original format as translated in the repository"
-msgstr "Fitxer en el format original, tal com es tradueix al repositori"
-
-msgid ""
-"All strings, converted files enriched with comments; suitable for offline "
-"translation"
-msgstr ""
-"Totes les cadenes; fitxers convertits amb comentaris inclosos, útil per a "
-"traduir sense connexió"
-
-msgid ""
-"Unfinished strings, converted files enriched with comments; suitable for "
-"offline translation"
-msgstr ""
-"Cadenes inacabades; fitxers convertits amb comentaris inclosos, útil per a "
-"traduir sense connexió"
-
 msgid "The uploaded file will be merged with the current translation."
 msgstr "El fitxer que pugeu es fusionarà amb la traducció actual."
 
@@ -17068,78 +17831,6 @@ msgid ""
 msgstr ""
 "El missatge es mostra a la pàgina de traducció, fins a la data de caducitat "
 "indicada, o fins que se suprimeixi."
-
-msgid ""
-"You do not manage any workspaces. VCS accounts can be connected only to "
-"workspaces you manage."
-msgstr ""
-
-msgid ""
-"No code-hosting connections are available. A site administrator needs to "
-"register a code-hosting app first."
-msgstr ""
-
-#, python-format
-msgid ""
-"Connect code-hosting accounts to %(workspace)s. These accounts can then be "
-"used when creating components from version control."
-msgstr ""
-
-msgid ""
-"Connect code-hosting accounts to workspaces you manage. These accounts can "
-"then be used when creating components from version control."
-msgstr ""
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting app"
-msgstr "Traduccions allotjades"
-
-#, fuzzy
-#| msgid "Not yet measured"
-msgid "Not registered"
-msgstr "Encara no s’ha mesurat"
-
-#, python-format
-msgid ""
-"Code-hosting app credentials are not registered for %(hostname)s. Existing "
-"connected accounts can be removed, but new accounts cannot be connected "
-"until a site administrator registers the app again."
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Connect accounts"
-msgstr "Suprimeix el compte"
-
-msgid "Connect GitHub account"
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Connected accounts"
-msgstr "Suprimeix el compte"
-
-#, fuzzy
-#| msgid "Provider"
-msgid "Provider ID"
-msgstr "Proveïdor"
-
-msgid "Repositories"
-msgstr "Repositoris"
-
-msgid "Refresh"
-msgstr ""
-
-#, fuzzy
-#| msgid "Do not have an account yet?"
-msgid "No connected accounts yet."
-msgstr "Encara no teniu compte?"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting integrations"
-msgstr "Traduccions allotjades"
 
 #, python-format
 msgid "Migrate %(workspace_name)s to the Weblate GitHub App"
@@ -17171,11 +17862,6 @@ msgstr "Suprimeix aquest compte"
 msgid "Refresh repositories"
 msgstr "Repositoris"
 
-#, fuzzy
-#| msgid "Created component"
-msgid "Migrate selected components"
-msgstr "S’ha creat el component"
-
 msgid ""
 "Connect or update the GitHub App to grant access to the remaining "
 "repositories."
@@ -17196,6 +17882,18 @@ msgstr ""
 msgid "Migration status"
 msgstr "Estat de la traducció"
 
+#, fuzzy, python-format
+#| msgid "New alert on %(component)s"
+msgid "Select %(component)s"
+msgstr "Nova alerta a %(component)s"
+
+#, fuzzy
+#| msgctxt "Label on donate page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "Using GitHub App"
+msgstr "Estrella al GitHub"
+
 #, fuzzy
 #| msgid "Read-only"
 msgid "Ready"
@@ -17206,8 +17904,18 @@ msgstr "Només lectura"
 msgid "Repository access needed"
 msgstr "S’ha fet «rebase» al repositori"
 
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate selected components"
+msgstr "S’ha creat el component"
+
 msgid "There are no GitHub components in this workspace that can be migrated."
 msgstr ""
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "Code-hosting connections"
+msgstr "Traduccions allotjades"
 
 #, fuzzy
 #| msgid "Register in Weblate"
@@ -17280,11 +17988,128 @@ msgstr "Nom del grup"
 msgid "Continue to %(host)s"
 msgstr "Continua a %(return_target)s"
 
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate eligible components"
+msgstr "S’ha creat el component"
+
+#, python-format
+msgid ""
+"More than %(batch_size)s candidate components were found. Review migration "
+"in each connected workspace."
+msgstr ""
+
+msgid ""
+"The components below will use the GitHub App. Their repository URLs will be "
+"replaced with canonical HTTPS URLs, and separate push URLs will be removed."
+msgstr ""
+
+#, python-format
+msgid ""
+"This batch contains %(batch_size)s components. Return here after migrating "
+"them to review the next batch."
+msgstr ""
+
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate these components"
+msgstr "S’ha creat el component"
+
+#, fuzzy
+#| msgid "Component to remove"
+msgid "No components are ready to migrate."
+msgstr "Component que se suprimirà"
+
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Back to connections"
+msgstr "Torna a la configuració del compte"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connected accounts"
+msgstr "Suprimeix el compte"
+
+#, fuzzy
+#| msgid "Provider"
+msgid "Provider ID"
+msgstr "Proveïdor"
+
+msgid "Repositories"
+msgstr "Repositoris"
+
+#, fuzzy
+#| msgid "Do not have an account yet?"
+msgid "No connected accounts yet."
+msgstr "Encara no teniu compte?"
+
+msgid "Create a workspace before connecting a GitHub account."
+msgstr ""
+
+msgid ""
+"A site administrator needs to register a GitHub App for this host before an "
+"account can be connected."
+msgstr ""
+
+#, python-format
+msgid "Choose a workspace to connect on %(hostname)s"
+msgstr ""
+
+msgid "Connect GitHub account"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect a GitHub account to %(workspace_name)s"
+msgstr "S’ha creat el compte d’usuari {}."
+
+msgid ""
+"Choose an existing installation to give this workspace access to its "
+"selected repositories."
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Install on another GitHub account"
+msgstr "Suprimeix aquest compte"
+
+#, fuzzy
+#| msgid "Inherit from %(scope)s"
+msgid "Accounts from workspaces you own"
+msgstr "Hereta de %(scope)s"
+
+#, fuzzy
+#| msgid "Other components"
+msgid "Other accounts"
+msgstr "Altres components"
+
 msgid ""
 "GitHub only shows accounts where your GitHub user can install or request "
 "this app. If an organization is missing, check your organization role and "
 "GitHub App installation restrictions in GitHub."
 msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid ""
+"GitHub rejected the authorization code. Authorize again to finish connecting "
+"this installation."
+msgstr "Completeu el registre per a acceptar la invitació."
+
+#, fuzzy
+#| msgid "Authentication"
+msgid "Authorize again"
+msgstr "Autenticació"
+
+msgid ""
+"Choose the workspace that should have access to this installation’s "
+"repositories, then authorize Weblate on GitHub."
+msgstr ""
+
+#, fuzzy
+#| msgid "Continue"
+msgid "Authorize on GitHub"
+msgstr "Continua"
 
 #, fuzzy
 #| msgctxt "Label on donate page"
@@ -17306,6 +18131,11 @@ msgstr "Invitació a %(project_name)s"
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
+
+#, fuzzy
+#| msgid "Bad configuration"
+msgid "Add or configure account"
+msgstr "Configuració dolenta"
 
 #, python-format
 msgid ""
@@ -17331,6 +18161,14 @@ msgstr "Repositori no actualitzat."
 msgid "Available Repositories"
 msgstr "Repositoris"
 
+#, fuzzy
+#| msgid "Visibility changed"
+msgid "Visibility"
+msgstr "S’ha canviat la visibilitat"
+
+msgid "Import"
+msgstr "Importa"
+
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
 "GitHub."
@@ -17352,6 +18190,11 @@ msgid ""
 "providers. Connect an account to each app to import repositories from that "
 "account."
 msgstr ""
+
+#, fuzzy
+#| msgid "No authenticator apps registered yet."
+msgid "No code-hosting app is registered yet."
+msgstr "Encara no hi ha cap aplicació d’autenticació registrada."
 
 #, fuzzy
 #| msgid "Remove"
@@ -17380,10 +18223,22 @@ msgid ""
 "if you no longer need it."
 msgstr ""
 
-msgid ""
-"No connected accounts yet. Use the button above to connect an organization "
-"or user account."
-msgstr ""
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Suprimeix el compte"
+msgstr[1] "Suprimeix el compte"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Traduccions allotjades"
+
+#, fuzzy
+#| msgid "View all alerts"
+msgid "View all connections"
+msgstr "Mostra totes les alertes"
 
 #, fuzzy
 #| msgid "Remove account"
@@ -17394,6 +18249,19 @@ msgstr "Suprimeix el compte"
 #| msgid "Remove account"
 msgid "Import from connected account"
 msgstr "Suprimeix el compte"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Repositories from these accounts"
+msgstr "Suprimeix el meu compte"
 
 msgid ""
 "Select a repository to import. This will pre-fill the component creation "
@@ -17407,9 +18275,7 @@ msgid ""
 "Install the Weblate GitHub app to connect an organization or user account."
 msgstr ""
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Ask a workspace owner to connect a GitHub account."
 msgstr ""
 
 #, fuzzy
@@ -17421,6 +18287,97 @@ msgstr "Nombre total d’entrades en aquesta instància del Weblate"
 #| msgid "Push the repository"
 msgid "Try refreshing the repository list."
 msgstr "Puja al repositori"
+
+#, fuzzy, python-format
+#| msgid "Weblate status"
+msgid "Migrate to GitHub App on %(host)s"
+msgstr "Estat del Weblate"
+
+msgid ""
+"Connect accounts and review components as a site administrator, or leave "
+"these steps to the project administrators. Connecting an account requires "
+"workspace management rights."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add projects to workspace"
+msgid "Find projects and workspaces"
+msgstr "Afegeix projectes a l’espai de treball"
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "Projects moved to these workspaces:"
+msgstr "Aquest component està blocat."
+
+#, fuzzy
+#| msgid "Add projects to workspace"
+msgid "Projects without a workspace"
+msgstr "Afegeix projectes a l’espai de treball"
+
+msgid "Workspace creation on this site is managed through billing."
+msgstr ""
+
+#, fuzzy
+#| msgid "You do not have permission to create terminology."
+msgid "You do not have permission to create workspaces."
+msgstr "No teniu permisos per a crear terminologia."
+
+msgid ""
+"Project administrators become owners of their own project's new workspace. "
+"If you choose a shared workspace, you can delegate ownership after creating "
+"it. Owners can manage all GitHub connections in their workspace."
+msgstr ""
+
+#, fuzzy
+#| msgid "All protected projects"
+msgid "Move selected projects"
+msgstr "Tots els projectes protegits"
+
+#, fuzzy
+#| msgid "Creating a project without a workspace is not allowed."
+msgid "No projects without a workspace match your search."
+msgstr "No es permet crear un projecte sense espai de treball."
+
+#, fuzzy
+#| msgctxt "Access-control role"
+#| msgid "Workspace administration"
+msgid "Workspaces without a connection"
+msgstr "Administració de l’espai de treball"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No unconnected workspaces match your search."
+msgstr "No hi ha cap cadena que coincideixi amb la cerca!"
+
+#, fuzzy
+#| msgid "Weblate keys"
+msgid "Connected workspaces"
+msgstr "Claus del Weblate"
+
+#, fuzzy
+#| msgid "Preview component ID"
+msgid "Review component migration"
+msgstr "Previsualitza l’identificador del component"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connect another account"
+msgstr "Suprimeix el compte"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No connected workspaces match your search."
+msgstr "No hi ha cap cadena que coincideixi amb la cerca!"
+
+#, fuzzy
+#| msgid "All components in current project"
+msgid "Migrate all eligible components across workspaces"
+msgstr "Tots els components del projecte actual"
+
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Choose a workspace for code-hosting connections"
+msgstr "Invitacions pendents"
 
 #, fuzzy
 #| msgid "Remove my account"
@@ -17453,6 +18410,46 @@ msgid_plural "and %(counter)s more components"
 msgstr[0] "%(count)s cadena pendent a %(component)s"
 msgstr[1] "%(count)s cadenes pendents a %(component)s"
 
+#, fuzzy
+#| msgid "Add workspace"
+msgid "Find a workspace"
+msgstr "Afegeix un espai de treball"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No workspaces match your search."
+msgstr "No hi ha cap cadena que coincideixi amb la cerca!"
+
+msgid "A site administrator needs to register a code-hosting app first."
+msgstr ""
+
+msgid ""
+"Use connected accounts to import repositories and migrate existing "
+"components."
+msgstr ""
+
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate all eligible components"
+msgstr "S’ha creat el component"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "Code-hosting app"
+msgstr "Traduccions allotjades"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Not registered"
+msgstr "Encara no s’ha mesurat"
+
+#, python-format
+msgid ""
+"Code-hosting app credentials are not registered for %(hostname)s. Existing "
+"connected accounts can be removed, but new accounts cannot be connected "
+"until a site administrator registers the app again."
+msgstr ""
+
 msgid "Invitations"
 msgstr "Invitacions"
 
@@ -17471,6 +18468,15 @@ msgstr "Aquesta invitació pertany a un altre usuari."
 #, python-format
 msgid "Invitation to %(project_name)s"
 msgstr "Invitació a %(project_name)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "Ginys"
@@ -17554,8 +18560,8 @@ msgstr "N’entenc les conseqüències, suprimeix aquesta traducció"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Aquesta acció no es pot desfer. Se suprimirà permanentment el component "
 "%(object)s i tot el contingut relacionat."
@@ -18107,9 +19113,6 @@ msgstr "S’ha mogut una categoria"
 msgid "Weblate could not save a changed string."
 msgstr "El Weblate no ha pogut executar el complement de script."
 
-msgid "Saving string failed"
-msgstr "S’ha produït un error en desar una cadena"
-
 #, fuzzy
 #| msgid "String added in the repository"
 msgid "A new string was found while synchronizing from the repository."
@@ -18254,76 +19257,60 @@ msgstr "S’ha netejat el repositori"
 msgid "A source string was added while processing an uploaded file."
 msgstr "Cadena afegida a la pujada"
 
-#, fuzzy
-#| msgid "String added in the upload"
 msgid "Source string added in the upload"
-msgstr "Cadena afegida a la pujada"
+msgstr "Cadena d'origen afegida a la pujada"
 
 #, fuzzy
 #| msgid "String added in the repository"
 msgid "A source string was added while synchronizing from the repository."
 msgstr "Cadena afegida al repositori"
 
-#, fuzzy
-#| msgid "String added in the repository"
 msgid "Source string added in the repository"
-msgstr "Cadena afegida al repositori"
+msgstr "Cadena d'origen afegida al repositori"
 
 #, fuzzy
 #| msgid "Projects without components"
 msgid "A project backup was created."
 msgstr "Projectes sense components"
 
-#, fuzzy
-#| msgid "Project name"
 msgid "Project backed up"
-msgstr "Nom del projecte"
+msgstr "S'ha fet una còpia de seguretat d'un projecte"
 
 msgid "A project was restored from a backup."
 msgstr ""
 
-#, fuzzy
-#| msgid "Project removed"
 msgid "Project restored"
-msgstr "S’ha suprimit un projecte"
+msgstr "S'ha restaurat un projecte"
 
 #, fuzzy
 #| msgid "Component created from scratch"
 msgid "A component was restored from a backup."
 msgstr "S’ha creat un component de zero"
 
-#, fuzzy
-#| msgid "Component removed"
 msgid "Component restored"
-msgstr "S’ha suprimit un component"
+msgstr "S'ha restaurat un component"
 
 msgid "All selected edits by a user were reverted."
 msgstr ""
 
-#, fuzzy
-#| msgid "User removed"
 msgid "User edit reverted"
-msgstr "S’ha suprimit un usuari"
+msgstr "S'ha revertit l'edició d'un usuari"
 
 #, fuzzy
 #| msgid "Source string changed"
 msgid "A project setting was changed."
 msgstr "S’ha canviat la cadena d’origen"
 
-#, fuzzy
-#| msgid "Source string changed"
 msgid "Project setting changed"
-msgstr "S’ha canviat la cadena d’origen"
+msgstr "S'ha canviat la configuració d'un projecte"
 
 #, fuzzy
 #| msgid "Component renamed"
 msgid "A component setting was changed."
 msgstr "S’ha canviat el nom d’un component"
 
-#, fuzzy
-#| msgid "Component renamed"
 msgid "Component setting changed"
-msgstr "S’ha canviat el nom d’un component"
+msgstr "S'ha canviat la configuració d'un component"
 
 #, fuzzy
 #| msgctxt "Notification name"
@@ -18416,6 +19403,13 @@ msgstr "Actualitza el repositori VCS"
 msgid "Update quality checks"
 msgstr "Actualitza les comprovacions de qualitat"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "No s’ha pogut blocar el repositori, hi ha una altra operació en curs."
+
 msgid "Administrators"
 msgstr "Administradors"
 
@@ -18444,10 +19438,8 @@ msgstr "El testimoni que heu introduït no és vàlid."
 msgid "Information"
 msgstr "Informació"
 
-#, fuzzy
-#| msgid "Strings"
 msgid "Warning"
-msgstr "Cadenes"
+msgstr "Advertiment"
 
 #, fuzzy
 #| msgid "Configure repository hooks for automated flow of updates to Weblate."
@@ -18741,6 +19733,11 @@ msgstr ""
 "Tradueix automàticament les cadenes fent servir traducció automàtica o "
 "altres components."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Fitxer ZIP que conté traduccions"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -18781,6 +19778,9 @@ msgstr "Traducció duplicada."
 #| msgid "Screenshot file mask"
 msgid "Screenshot image is missing."
 msgstr "Filtre de fitxers de captures de pantalla"
+
+msgid "The project backup JSON exceeds the memory limit."
+msgstr ""
 
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr ""
@@ -18864,6 +19864,25 @@ msgstr "El fitxer pujat és massa gran."
 msgid "Could not validate screenshot: %(error)s"
 msgstr "No s’ha pogut analitzar el fitxer %(file)s: %(error)s"
 
+#, fuzzy, python-format
+#| msgid "Add the string to the source language instead."
+msgid "Multiple files resolve to the source language %(language)s."
+msgstr "En lloc d’això, afegiu la cadena a la llengua d’origen."
+
+#, python-format
+msgid ""
+"Cannot determine which file the component will scan first for %(language)s."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) and %(code)s (%(filename)s) "
+"resolve to %(language)s. Keeping %(kept_filename)s omits %(filename)s from "
+"Weblate (units: %(units)d, comments: %(comments)d, suggestions: "
+"%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
+"%(pending)d, screenshots: %(screenshots)d)."
+msgstr ""
+
 #, fuzzy
 #| msgid "{filename} ({parameter}) does not exist."
 msgid "Referenced component does not exist."
@@ -18887,10 +19906,24 @@ msgstr "La categoria no pertany a aquest projecte."
 msgid "Repository-linked components can not contain repository data."
 msgstr ""
 
+msgid ""
+"Multiple backup languages resolve to one destination language. Check "
+"SIMPLIFY_LANGUAGES."
+msgstr ""
+
+msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
+msgstr ""
+
 #, fuzzy
 #| msgid "Important dates"
 msgid "Imported authors"
 msgstr "Dates importants"
+
+#, python-format
+msgid ""
+"Project access changed from %(original)s to %(current)s because the target "
+"workspace's billing plan requires public content."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -18918,6 +19951,16 @@ msgstr ""
 
 #, python-format
 msgid ""
+"Authorship for %(username)s was skipped because the local account conflicts "
+"with the internal bot definition."
+msgstr ""
+
+#, python-format
+msgid "Team %(team)s was skipped because none of its components were restored."
+msgstr ""
+
+#, python-format
+msgid ""
 "Parameter %(parameter)s in %(family)s of %(component)s was skipped because "
 "it is unknown."
 msgstr ""
@@ -18936,10 +19979,41 @@ msgstr "Configuració del control de versions"
 msgid "File format parameters"
 msgstr "Paràmetres del format de fitxer"
 
+#, python-format
+msgid ""
+"No compatible plural rule for language %(language)s and plural source "
+"%(source)s."
+msgstr ""
+
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Fitxer ZIP que conté traduccions"
+
+msgid ""
+"Repository scan order does not match the duplicate translations in the "
+"preview."
+msgstr ""
+
+msgid "You cannot use GitHub App installations in this workspace."
+msgstr ""
+
 #, fuzzy
 #| msgid "The local repository is up to date."
 msgid "The project repository directory already exists."
 msgstr "El dipòsit local està al dia."
+
+msgid "The repositories in this backup changed after import was authorized."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm deleting all translation memory entries"
+msgid "Review the duplicate translations before importing."
+msgstr ""
+"Confirmeu la supressió de totes les entrades de la memòria de traducció"
 
 #, fuzzy
 #| msgid "Invalid search query!"
@@ -18961,6 +20035,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -19061,10 +20142,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d caràcter editat"
 msgstr[1] "%(count)d caràcters editats"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Context"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -19094,6 +20171,9 @@ msgstr "Altres components"
 #| msgid "Organize component"
 msgid "Original component"
 msgstr "Organitza el component"
+
+msgid "Rejection reason"
+msgstr "Raó del rebuig"
 
 msgid "Current translation"
 msgstr "Traducció actual"
@@ -19153,6 +20233,15 @@ msgstr "Gravetat"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -19197,6 +20286,28 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "L’expressió regular no pot coincidir amb la cadena buida."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "L’expressió regular no pot coincidir amb la cadena buida."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr ""
+"Torna a escanejar tots els fitxers de traduccions del repositori del Weblate"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "S’ha actualitzat la traducció amb una pujada de la font"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -19330,23 +20441,14 @@ msgstr "No inclogueu informació de la ubicació al fitxer"
 msgid "Use fuzzy matching"
 msgstr "Utilitza la coincidència difusa"
 
-#, fuzzy
-#| msgid "Set \"Language-Team\" header"
 msgid "Update language team header"
-msgstr "Estableix la capçalera «Language-Team»"
+msgstr "Actualitza la capçalera de l'equip de la llengua"
 
-#, fuzzy
-#| msgid ""
-#| "Lets Weblate update the \"Language-Team\" file header of your project."
 msgid "Lets Weblate update the \"Language-Team\" file header."
-msgstr ""
-"Permet que el Weblate actualitzi la capçalera «Language-Team» del vostre "
-"projecte."
+msgstr "Permet que Weblate actualitzi la capçalera «Language-Team» del fitxer."
 
-#, fuzzy
-#| msgid "Update translated strings"
 msgid "Update last translator header"
-msgstr "Actualitza les cadenes traduïdes"
+msgstr "Actualitza la capçalera de l'últim traductor"
 
 msgid "Lets Weblate update the \"Last-Translator\" file header."
 msgstr ""
@@ -19498,10 +20600,8 @@ msgstr "Nom del valor de FlatXML"
 msgid "FlatXML key name"
 msgstr "Nom de la clau de FlatXML"
 
-#, fuzzy
-#| msgid "Found duplicated string"
 msgid "Deduplicate identical strings"
-msgstr "S’ha trobat una cadena duplicada"
+msgstr "Deduplica cadenes idèntiques"
 
 msgid ""
 "Consolidates identical source strings into a single translation unit. "
@@ -19512,30 +20612,26 @@ msgstr ""
 "Evita la pèrdua de traduccions durant la reestructuració de fitxers o la "
 "reordenació de taules eliminant el context que depèn de la posició."
 
-#, fuzzy
-#| msgid "Filenames encoding"
 msgid "File encoding"
-msgstr "Codificació dels noms de fitxer"
+msgstr "Codificació del fitxer"
 
 msgid "UTF-8"
-msgstr ""
+msgstr "UTF-8"
 
 msgid "UTF-16"
-msgstr ""
+msgstr "UTF-16"
 
 msgid "Encoding used for iOS strings files"
 msgstr "Codificació utilitzada per als fitxers de cadenes d’iOS"
 
 msgid "ISO-8859-1"
-msgstr ""
+msgstr "ISO-8859-1"
 
-#, fuzzy
-#| msgid "Format the Java properties file"
 msgid "Encoding used for Java Properties files"
-msgstr "Formata el fitxer de propietats de Java"
+msgstr "Codificació utilitzada per als fitxers de propietats de Java"
 
 msgid "Auto-detect"
-msgstr ""
+msgstr "Detecció automàtica"
 
 msgid "Encoding used for CSV files"
 msgstr "Codificació utilitzada per als fitxers CSV"
@@ -19569,10 +20665,8 @@ msgstr "Longitud màxima de la línia"
 msgid "The maximum number of characters for each line in the output file."
 msgstr "El nombre màxim de caràcters per a cada línia del fitxer de sortida."
 
-#, fuzzy
-#| msgid "Browse all components"
 msgid "Extract code blocks"
-msgstr "Explora tots els components"
+msgstr "Extreu els blocs de codi"
 
 msgid ""
 "Whether to extract translatable content from code blocks in Markdown and MDX "
@@ -19601,10 +20695,8 @@ msgid ""
 "structure, comments, and formatting are preserved when possible."
 msgstr ""
 
-#, fuzzy
-#| msgid "Percent placeholders"
 msgid "Disable placeholders"
-msgstr "Marcadors de substitució de percentatge"
+msgstr "Desactiva els marcadors de substitució"
 
 msgid ""
 "Disables detection and processing of placeholders in Markdown and MDX files."
@@ -19758,8 +20850,19 @@ msgstr ""
 msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr "Explicació addicional per a aclarir el significat o l’ús de la cadena."
 
+msgid "To propose an explanation change, leave a comment."
+msgstr ""
+
 msgid "Source string explanation"
 msgstr "Explicació de la cadena d’origen"
+
+msgid ""
+"Suggestions can only change the translation. To suggest a translation, "
+"restore the original explanation."
+msgstr ""
+
+msgid "To save the explanation directly, use Save and stay."
+msgstr ""
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr "La cadena d’origen ha canviat mentrestant. Comproveu els canvis."
@@ -20242,6 +21345,21 @@ msgstr ""
 msgid "No matching workspace found."
 msgstr "No s'ha trobat cap usuari coincident."
 
+#, fuzzy
+#| msgid "Duplicated translation."
+msgid "Skip duplicate target translations"
+msgstr "Traducció duplicada."
+
+msgid ""
+"The repository files are preserved. Weblate data listed for the skipped "
+"translations will be omitted."
+msgstr ""
+
+msgid ""
+"The conflicting translations changed. Reload this page to review the updated "
+"preview."
+msgstr ""
+
 msgid "ZIP file containing project backup"
 msgstr "Fitxer ZIP que conté la còpia de seguretat del projecte"
 
@@ -20302,9 +21420,6 @@ msgstr "La cadena formarà part del glossari de totes les llengües"
 
 msgid "Mark this option for translations that should not be used."
 msgstr "Marqueu aquesta opció per a traduccions que no s’haurien d’utilitzar."
-
-msgid "Untranslatable term"
-msgstr "Terme no traduïble"
 
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
@@ -20504,8 +21619,9 @@ msgstr "Comparteix en projectes"
 msgid "A saved search with this name already exists."
 msgstr "Ja hi ha un usuari amb aquest nom."
 
-msgid "Expiry cannot be in the past."
-msgstr "La caducitat no pot ser al passat."
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Manage %(team)s"
@@ -20625,6 +21741,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "S’han fet operacions al repositori"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -20906,6 +22028,11 @@ msgstr "La categoria pare ha de ser diferent!"
 
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
+msgid "Repository path for this category is not valid."
+msgstr "Ja hi ha un component amb aquest nom al projecte."
+
+#, fuzzy
+#| msgid "Component with this name already exists in the project."
 msgid "Repository path for this category already exists and is not empty."
 msgstr "Ja hi ha un component amb aquest nom al projecte."
 
@@ -20926,11 +22053,6 @@ msgstr "S’ha creat un component mitjançant la pujada d’un ZIP"
 
 msgid "Component created via document upload"
 msgstr "S’ha creat un component mitjançant la pujada d’un document"
-
-#. Translators: condensed rendering of a change action in history
-#, python-format
-msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
-msgstr "%(action)s el %(time)s a %(translation)s per %(user)s"
 
 msgctxt "Change origin badge"
 msgid "API"
@@ -20989,8 +22111,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Cal que es revisi l’origen"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Comentari nou"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Origen"
 
 msgid "Merge"
 msgstr "Fusiona"
@@ -21391,6 +22521,14 @@ msgstr ""
 "Els glossaris són diferents de les traduccions normals, però ajuden a "
 "compartir i fer un seguiment de la terminologia de manera coherent."
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Revisa les cadenes d'origen en %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Color del glossari"
 
@@ -21420,23 +22558,27 @@ msgstr "El dipòsit local està al dia."
 
 #, fuzzy
 #| msgid ""
-#| "Could not verify SSH host key, please add them in SSH page in the admin "
-#| "interface."
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"No s’ha pogut verificar la clau SSH del servidor, afegiu-la a la pàgina "
-"d’SSH de la interfície d’administrador."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "La clau de l’amfitrió SSH del repositori ha canviat. Verifiqueu la nova "
 "empremta digital, elimineu la clau de l’amfitrió emmagatzemada i afegiu la "
 "nova a la pàgina SSH de la interfície d’administració."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify SSH host key, please add them in SSH page in the admin "
+#| "interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"No s’ha pogut verificar la clau SSH del servidor, afegiu-la a la pàgina "
+"d’SSH de la interfície d’administrador."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21572,6 +22714,16 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Enllaç a un projecte del Weblate no vàlid, no es pot enllaçar a ell mateix!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
+#, fuzzy
+#| msgid "Component with this name already exists in the project."
+msgid "Repository path for this component is not valid."
+msgstr "Ja hi ha un component amb aquest nom al projecte."
+
 msgid "The file mask did not match any files."
 msgstr "El filtre de fitxers no coincideix amb cap fitxer."
 
@@ -21640,6 +22792,11 @@ msgstr "Fer servir un fitxer .pot com a fitxer base no està suportat."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "No s’ha pogut analitzar el fitxer base de la traducció: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "No s’ha pogut afegir el fitxer de traducció nou."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22150,6 +23307,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "El fitxer pujat conté massa configuracions."
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "El fitxer pujat no són dades vàlides d’usuari: %s"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -22186,6 +23348,16 @@ msgstr "No s’ha pogut analitzar el fitxer {file}: {error}"
 #, python-format
 msgid "Suggestion uploads are limited to %d strings."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not parse translation files."
+msgid "Could not add the translation to %(language)s: %(reason)s"
+msgstr "No s’han pogut analitzar els fitxers de la traducció."
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to edit string flags."
+msgstr "No teniu permisos per a acceptar suggeriments!"
 
 #, fuzzy, python-format
 #| msgid "Could not parse translation files."
@@ -22230,6 +23402,11 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -22282,11 +23459,25 @@ msgstr "Marca com a no traduïble"
 msgid "Mark as read-only for all languages"
 msgstr "Marca com a només lectura"
 
-msgid "Mark as forbidden translation"
-msgstr "Marca com a traducció prohibida"
+#, fuzzy
+#| msgid "Mark as read-only"
+msgid "Mark as forbidden for all languages"
+msgstr "Marca com a només lectura"
 
-msgid "Unmark as forbidden translation"
-msgstr "Desmarca com a traducció prohibida"
+#, fuzzy
+#| msgid "This translation is forbidden."
+msgid "Mark this translation as forbidden"
+msgstr "S’ha prohibit aquesta traducció."
+
+#, fuzzy
+#| msgid "Unmark as read-only"
+msgid "Unmark as forbidden for all languages"
+msgstr "Desmarca com a només lectura"
+
+#, fuzzy
+#| msgid "The translation is read-only."
+msgid "Unmark this translation as forbidden"
+msgstr "La traducció és de només lectura."
 
 #, fuzzy
 #| msgid "Mark as terminology"
@@ -22338,6 +23529,11 @@ msgid "Source languages cannot form a cycle."
 msgstr "Text de la llengua d’origen"
 
 #, fuzzy
+#| msgid "Invalid symbolic link in a repository."
+msgid "Invalid file path during repository recovery."
+msgstr "Enllaç simbòlic no vàlid en un repositori."
+
+#, fuzzy
 #| msgid "Force writing all translations to the Weblate repository"
 msgid "Could not reapply translations to the reconstructed repository."
 msgstr "Força l’escriptura de totes les traduccions al repositori del Weblate"
@@ -22358,11 +23554,6 @@ msgstr "El format de fitxer no admet això."
 
 msgid "Keep the existing number of nonempty source forms."
 msgstr ""
-
-#, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "S’ha suprimit el vostre projecte de traducció"
 
 #, fuzzy
 #| msgid "Could not add new translation file."
@@ -22470,15 +23661,15 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "S’ha completat l’edició massiva, no s’ha actualitzat cap cadena."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "S’ha canviat la llicència"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22541,6 +23732,30 @@ msgstr "Prioritat"
 msgid "Priority: Very low"
 msgstr "Prioritat"
 
+#, fuzzy, python-format
+#| msgid "%(count)s hour ago"
+#| msgid_plural "%(count)s hours ago"
+msgid "%(count)s hour"
+msgid_plural "%(count)s hours"
+msgstr[0] "fa %(count)s hora"
+msgstr[1] "fa %(count)s hores"
+
+#, fuzzy, python-format
+#| msgid "%(count)s minute ago"
+#| msgid_plural "%(count)s minutes ago"
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "fa %(count)s minut"
+msgstr[1] "fa %(count)s minuts"
+
+#, fuzzy, python-format
+#| msgid "%(count)s second ago"
+#| msgid_plural "%(count)s seconds ago"
+msgid "%(count)s second"
+msgid_plural "%(count)s seconds"
+msgstr[0] "fa %(count)s segon"
+msgstr[1] "fa %(count)s segons"
+
 msgid "Translated without any problems"
 msgstr "Traduïdes sense cap problema"
 
@@ -22562,9 +23777,6 @@ msgstr "Aquest component s’ha enllaçat al repositori %(target)s."
 #| msgid "Fix this component to clear its alerts."
 msgid "Fix this component to clear its diagnostics."
 msgstr "Corregiu aquest component per a netejar-ne les alertes."
-
-msgid "This translation is locked."
-msgstr "S’ha blocat aquesta traducció."
 
 msgid "Updating translation component…"
 msgstr "S’està actualitzant aquest component…"
@@ -22600,10 +23812,8 @@ msgstr "Edita la configuració del projecte"
 msgid "Site-wide language customization"
 msgstr "Restableix la personalització"
 
-#, fuzzy
-#| msgid "Project language to remove"
 msgid "Project-language customization"
-msgstr "Llengua a suprimir del projecte"
+msgstr "Personalització per projecte i llengua"
 
 #, fuzzy
 #| msgid "Approved translation in %(translation)s"
@@ -22760,6 +23970,11 @@ msgstr ""
 msgid "Join the translation."
 msgstr "Clona a la traducció"
 
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "No teniu permís per a editar cadenes d’origen."
+
 msgid "Source upload is only supported on the source language."
 msgstr "La pujada de l’origen només s’admet a la llengua d’origen."
 
@@ -22773,6 +23988,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "La pujada d’actualització de cadenes d’origen no s’admet amb aquest format."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "El filtre de fitxers no conté * com a marcador de la llengua!"
@@ -23123,20 +24343,15 @@ msgstr "S’ha suprimit el comentari."
 msgid "Comment has been resolved."
 msgstr "S’ha resolt el comentari."
 
+msgid "New string has been added."
+msgstr "S’ha afegit una cadena nova."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "No s’ha pogut blocar el repositori, hi ha una altra operació en curs."
-
-msgid "New string has been added."
-msgstr "S’ha afegit una cadena nova."
-
-#, fuzzy
-#| msgid "This component is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Aquest component està blocat."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -23167,13 +24382,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "No s’ha pogut blocar el repositori, hi ha una altra operació en curs."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "No s’ha pogut blocar el repositori, hi ha una altra operació en curs."
 
 #, fuzzy
@@ -23377,6 +24585,14 @@ msgstr "S’ha suprimit una llengua del projecte."
 msgid "A language in the category was removed."
 msgstr "S’ha suprimit una llengua de la categoria."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Edita la configuració del component"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23517,6 +24733,18 @@ msgstr "No teniu permisos per a acceptar suggeriments!"
 #| msgid "You do not have permission to change project access control."
 msgid "You do not have permission to add projects to the target workspace."
 msgstr "No teniu permisos per a canviar el control d’accés al projecte."
+
+#, python-format
+msgid ""
+"ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
+"address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
 
 msgid "Borg completed with warnings without any output."
 msgstr "El Borg ha finalitzat amb advertències i sense cap sortida."
@@ -24314,19 +25542,13 @@ msgctxt "String state"
 msgid "Needs editing"
 msgstr "Cal editar"
 
-#, fuzzy
-#| msgctxt "String state"
-#| msgid "Needs rewriting"
 msgctxt "String state"
 msgid "Needs editing (Needs rewriting)"
-msgstr "Cal reescriure"
+msgstr "Cal editar (Cal reescriure)"
 
-#, fuzzy
-#| msgctxt "String state"
-#| msgid "Needs checking"
 msgctxt "String state"
 msgid "Needs editing (Needs checking)"
-msgstr "Cal revisar"
+msgstr "Cal editar (Cal revisar)"
 
 msgctxt "String state"
 msgid "Translated"
@@ -24413,9 +25635,6 @@ msgid ""
 msgstr ""
 "El resultat de la fórmula de plurals {result} per al recompte {count} està "
 "fora de l’interval permès 0..{max}."
-
-msgid "The filename can not contain reference to a parent directory."
-msgstr "El nom del fitxer no pot contenir una referència a un directori pare."
 
 msgid "The filename can not be an absolute path."
 msgstr "El nom de fitxer no pot ser un camí absolut."
@@ -24558,6 +25777,11 @@ msgstr "Component i prioritat"
 msgid "Customer care is currently unavailable."
 msgstr "Actualment, el servei no està disponible."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -24605,6 +25829,11 @@ msgstr "El dipòsit local està al dia."
 #| msgid "The uploaded image was invalid."
 msgid "The local repository checkout is invalid."
 msgstr "La imatge penjada no era vàlida."
+
+msgid ""
+"The local repository directory already exists, but its Git history could not "
+"be read. Retry the operation or recover the checkout if the problem persists."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Details"
@@ -24679,6 +25908,11 @@ msgstr ""
 #, python-format
 msgid "No Weblate GitHub app installation available for %(hostname)s"
 msgstr ""
+
+#, fuzzy
+#| msgid "This will push changes to the upstream Git repository."
+msgid "The Git push destination does not match the GitHub App repository."
+msgstr "Es pujaran els canvis al repositori Git font."
 
 #, fuzzy, python-format
 #| msgid "Could not parse file %(file)s: %(error)s"
@@ -24768,6 +26002,20 @@ msgstr ""
 
 #, python-format
 msgid "Repository has an interrupted Git %(operation)s operation."
+msgstr ""
+
+msgid ""
+"The Git checkout changed during the update. Check the active branch and "
+"retry."
+msgstr ""
+
+#, python-format
+msgid ""
+"The Git checkout has tracked changes. Commit or restore these paths before "
+"updating: %(paths)s"
+msgstr ""
+
+msgid "Resolve the interrupted Git update before creating a project backup."
 msgstr ""
 
 #, fuzzy, python-format
@@ -24907,6 +26155,41 @@ msgstr "Component que se suprimirà"
 msgid "Select at least one component to migrate."
 msgstr "Seleccioneu el component existent del qual es copiarà la configuració."
 
+#, fuzzy
+#| msgid "Project to remove"
+msgid "Projects to move"
+msgstr "Projecte que se suprimirà"
+
+#, fuzzy
+#| msgid "Weblate keys"
+msgid "Create workspaces"
+msgstr "Claus del Weblate"
+
+#, fuzzy
+#| msgctxt "Access-control role"
+#| msgid "Add workspace projects"
+msgid "One workspace per project"
+msgstr "Afegeix projectes a l’espai de treball"
+
+#, fuzzy
+#| msgid "Manage users"
+msgid "One shared workspace"
+msgstr "Gestiona els usuaris"
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Shared workspace name"
+msgstr "El vostre nom"
+
+msgid "Required when creating a shared workspace."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Google Cloud Translation configuration"
+#| msgid "Enter a JSON key for the service account."
+msgid "Enter a name for the shared workspace."
+msgstr "Introduïu una clau JSON per al compte de servei."
+
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
 "Server."
@@ -24945,11 +26228,6 @@ msgstr "Es forçarà la pujada dels canvis al repositori font."
 
 msgid "This will push changes to the upstream Git repository."
 msgstr "Es pujaran els canvis al repositori Git font."
-
-#, fuzzy
-#| msgid "Invalid symbolic link in a repository."
-msgid "Invalid file path during repository recovery."
-msgstr "Enllaç simbòlic no vàlid en un repositori."
 
 #, fuzzy
 #| msgid "Repository rebase failed"
@@ -25089,12 +26367,8 @@ msgstr "Es pujaran els canvis al repositori Mercurial font."
 msgid "Could not remove nested repository metadata."
 msgstr "No s’ha pogut fusionar el repositori."
 
-#, fuzzy
-#| msgctxt "Label on donate page"
-#| msgid "GitHub star"
-#| msgid_plural "GitHub stars"
 msgid "GitHub"
-msgstr "Estrella al GitHub"
+msgstr "GitHub"
 
 msgid "Provider"
 msgstr "Proveïdor"
@@ -25294,6 +26568,11 @@ msgid "No validated SSH addresses available."
 msgstr "No disponible"
 
 #, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Ha fallat l’exportació del Git."
+
+#, fuzzy
 #| msgid "Could not get host key: %s"
 msgid "Could not read stored host keys."
 msgstr "No s’ha pogut obtenir la clau del servidor: %s"
@@ -25317,6 +26596,11 @@ msgid ""
 msgstr ""
 "S’ha afegit la clau del servidor %(host)s amb l’empremta %(fingerprint)s "
 "(%(keytype)s), comproveu que sigui correcta."
+
+#, fuzzy
+#| msgid "Could not merge the repository."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "No s’ha pogut fusionar el repositori."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -25389,8 +26673,10 @@ msgstr ""
 msgid "Weblate GitHub app is not configured for the selected host."
 msgstr ""
 
-msgid "Connected GitHub account updated."
-msgstr ""
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "GitHub did not return a valid installation ID."
+msgstr "No s’ha pogut completar el registre."
 
 msgid ""
 "The Weblate GitHub app installation link is no longer valid. Start the "
@@ -25398,24 +26684,31 @@ msgid ""
 msgstr ""
 
 #, fuzzy
-#| msgid "You do not have privilege to accept suggestions!"
-msgid "You do not have permission to connect GitHub to this workspace."
-msgstr "No teniu permisos per a acceptar suggeriments!"
-
-#, fuzzy
-#| msgid "Could not complete registration."
-msgid "GitHub did not return a valid installation ID."
-msgstr "No s’ha pogut completar el registre."
-
-msgid ""
-"Too many GitHub account connection attempts. The GitHub installation was not "
-"connected and might still be pending. Try connecting the account again later."
+#| msgid ""
+#| "Weblate could not parse the translation files while updating the "
+#| "translations."
+msgid "Weblate could not verify the installation with GitHub. Try again later."
 msgstr ""
+"El Weblate no ha pogut analitzar els fitxers de traducció mentre "
+"s’actualitzaven les traduccions."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
 "Start the installation again with a GitHub user who owns the account or can "
 "administer the organization."
+msgstr ""
+
+msgid "Connected GitHub account updated."
+msgstr ""
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to connect GitHub to this workspace."
+msgstr "No teniu permisos per a acceptar suggeriments!"
+
+msgid ""
+"Too many GitHub account connection attempts. The GitHub installation was not "
+"connected and might still be pending. Try connecting the account again later."
 msgstr ""
 
 msgid ""
@@ -25434,25 +26727,49 @@ msgstr ""
 msgid "Connected GitHub account added."
 msgstr "S’ha creat el compte d’usuari {}."
 
+msgid "The project selection changed. Select the projects again."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not parse file %(file)s: %(error)s"
+msgid "Could not move projects to %(workspace)s: %(error)s"
+msgstr "No s’ha pogut analitzar el fitxer %(file)s: %(error)s"
+
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "Could not lock a component for migration."
+msgstr "No s’ha pogut completar el registre."
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Could not migrate %(component)s: %(error)s"
+msgstr "No s’ha pogut pujar %(component)s: %(error_text)s"
+
 #, python-format
 msgid "Migrated one component to the Weblate GitHub App."
 msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
 msgstr[0] ""
 msgstr[1] ""
 
-#, python-format
-msgid ""
-"One component was not migrated because its repository is no longer available."
-msgid_plural ""
-"%(count)d components were not migrated because their repositories are no "
-"longer available."
-msgstr[0] ""
-msgstr[1] ""
-
 #, fuzzy, python-format
-#| msgid "Could not push %(component)s: %(error_text)s"
-msgid "Could not migrate %(component)s: %(error)s"
-msgstr "No s’ha pogut pujar %(component)s: %(error_text)s"
+#| msgid "All components are now locked for translation updates!"
+msgid "One component was no longer eligible for migration."
+msgid_plural "%(count)d components were no longer eligible for migration."
+msgstr[0] ""
+"S’han blocat les actualitzacions de traduccions de tots els components!"
+msgstr[1] ""
+"S’han blocat les actualitzacions de traduccions de tots els components!"
+
+msgid "The migration preview has expired. Open it again to continue."
+msgstr ""
+
+msgid "Some components in this preview are no longer eligible for migration."
+msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid "Submit the registration again after verification."
+msgstr "Completeu el registre per a acceptar la invitació."
 
 #, fuzzy
 #| msgid "Enter a valid domain name or IP address."
@@ -25464,6 +26781,11 @@ msgid ""
 "A Weblate GitHub App is already registered for %(hostname)s. Remove it "
 "before registering another one."
 msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid "Start the registration again after verification."
+msgstr "Completeu el registre per a acceptar la invitació."
 
 #, fuzzy
 #| msgid "Could not complete registration."
@@ -25491,6 +26813,14 @@ msgid "Weblate GitHub App registered. You can now connect a GitHub account."
 msgstr ""
 
 msgid "Weblate GitHub App credentials updated."
+msgstr ""
+
+msgid "The built-in Users team can act on public projects."
+msgstr ""
+
+msgid ""
+"The token is removed after the expiry, the same as deleting it from the "
+"management interface."
 msgstr ""
 
 msgid "Activation token"
@@ -25606,6 +26936,14 @@ msgstr "Contrasenya"
 
 msgid ""
 "Specify both column numbers, or leave both blank for automatic detection."
+msgstr ""
+
+#, fuzzy
+#| msgid "At least one team is required for a project token."
+msgid "At least one team is required for a site-wide token."
+msgstr "Cal almenys un equip per a un testimoni de projecte."
+
+msgid "Submit the form again after verification."
 msgstr ""
 
 #, fuzzy
@@ -25782,9 +27120,7 @@ msgstr "S’hi va unir el %(date)s"
 msgid "%(filename)s — %(report)s"
 msgstr "%(filename)s, cadena %(position)s"
 
-msgid ""
-"Your identity verification has expired. Confirm your identity, then select "
-"and upload the CSV report again."
+msgid "Choose a CSV report of at most 10 MiB."
 msgstr ""
 
 #, fuzzy
@@ -25792,9 +27128,6 @@ msgstr ""
 msgid "Could not store the encrypted upload. Try again."
 msgstr ""
 "No s’han pogut carregar les branques del repositori. Torneu-ho a provar."
-
-msgid "Choose a CSV report of at most 10 MiB."
-msgstr ""
 
 #, fuzzy
 #| msgid "Could not load repository branches. Please try again."
@@ -26038,9 +27371,26 @@ msgid "Could not dismiss the configuration error!"
 msgstr "No s’ha pogut descartar l’error de configuració!"
 
 #, fuzzy
+#| msgid "The string you wanted to translate is no longer available."
+msgid ""
+"The API token was revoked, but the account could not be removed. Please try "
+"again."
+msgstr "La cadena que volíeu traduir ja no està disponible."
+
+#, fuzzy
+#| msgid "Source has been removed."
+msgid "Site-wide API token has been removed."
+msgstr "S’ha suprimit l’origen."
+
+#, fuzzy
 #| msgid "Component created"
 msgid "Workspace created."
 msgstr "S’ha creat un component"
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Workspace name"
+msgstr "El vostre nom"
 
 #, fuzzy
 #| msgid "Weblate keys"
@@ -26058,14 +27408,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "L’URL amigable no coincideix amb la que s’ha marcat per a eliminar!"
 
 #, fuzzy
+#| msgid "Your name"
+msgid "Name workspace automatically"
+msgstr "El vostre nom"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Component restringit"
-
-#, fuzzy
-#| msgid "Your name"
-msgid "Workspace name"
-msgstr "El vostre nom"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
@@ -26130,6 +27488,114 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "S’ha suprimit l’origen."
+
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Utilitzeu la sintaxi de plantilles del Django. Aquesta plantilla ha "
+#~ "d’incloure {{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Proveu el Weblate de franc"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "El repositori del sistema de control de versions té molts canvis en "
+#~ "comparació de la font. Fusioneu els canvis manualment o configureu-ne la "
+#~ "pujada per a automatitzar-ho."
+
+#~ msgid "Source needs review"
+#~ msgstr "Cal que es revisi l’origen"
+
+#~ msgid "Delete entry"
+#~ msgstr "Suprimeix l’entrada"
+
+#~ msgid "Mark as forbidden translation"
+#~ msgstr "Marca com a traducció prohibida"
+
+#~ msgid "Unmark as forbidden translation"
+#~ msgstr "Desmarca com a traducció prohibida"
+
+#~ msgid "Your Weblate is listed on weblate.org"
+#~ msgstr "El vostre Weblate apareix llistat a weblate.org"
+
+#, python-format
+#~ msgid "Only some of the %(count)s occurrence is shown."
+#~ msgid_plural "Only some of the %(count)s occurrences are shown."
+#~ msgstr[0] "Només es mostra una de les %(count)s coincidències."
+#~ msgstr[1] "Només es mostren algunes de les %(count)s coincidències."
+
+#~ msgid ""
+#~ "The exported Weblate repository can be shallow by default, so this "
+#~ "workflow works best from an up-to-date upstream checkout. Cloning from "
+#~ "the exported Weblate repository or using an outdated upstream checkout "
+#~ "can fail even when Weblate and upstream are in sync. See the FAQ below "
+#~ "for details."
+#~ msgstr ""
+#~ "El repositori exportat del Weblate pot ser superficial per defecte, de "
+#~ "manera que aquest flux de treball funciona millor amb un agafament de la "
+#~ "font actualitzat. La clonació del repositori exportat del Weblate o l’ús "
+#~ "d’un agafament de la font desactualitzat poden fallar fins i tot quan el "
+#~ "Weblate i la font estiguin sincronitzats. Consulteu les PMF a continuació "
+#~ "per a més detalls."
+
+#~ msgid ""
+#~ "Open an existing checkout of the upstream repository or perform a fresh "
+#~ "one."
+#~ msgstr ""
+#~ "Obriu un agafament existent del repositori font o executeu-ne un de nou."
+
+#~ msgid ""
+#~ "Commit all pending changes in Weblate and lock the translation component."
+#~ msgstr ""
+#~ "Publiqueu tots els canvis pendents al Weblate i bloqueu el component."
+
+#~ msgid "Add Weblate exported repository as a remote."
+#~ msgstr "Afegiu el repositori exportat del Weblate com a repositori remot."
+
+#~ msgid "Merge Weblate changes and resolve any conflicts."
+#~ msgstr "Fusioneu els canvis del Weblate i resoleu qualsevol conflicte."
+
+#~ msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
+#~ msgstr ""
+#~ "Feu un «rebase» dels canvis del Weblate a sobre de la font i resoleu "
+#~ "qualsevol conflicte."
+
+#~ msgid "Push changes into upstream repository."
+#~ msgstr "Pugeu els canvis al repositori font."
+
+#~ msgid ""
+#~ "Weblate should now be able to see updated repository and you can unlock "
+#~ "it."
+#~ msgstr ""
+#~ "Ara el Weblate hauria de veure el repositori actualitzat i podreu "
+#~ "desblocar-lo."
+
+#~ msgid "Check the FAQ for info on how to resolve this."
+#~ msgstr "Consulteu les PMF per a més informació de com resoldre-ho."
+
+#~ msgid ""
+#~ "Unfinished strings, converted files enriched with comments; suitable for "
+#~ "offline translation"
+#~ msgstr ""
+#~ "Cadenes inacabades; fitxers convertits amb comentaris inclosos, útil per "
+#~ "a traduir sense connexió"
+
+#, fuzzy
+#~| msgid "Remove account"
+#~ msgid "Connect accounts"
+#~ msgstr "Suprimeix el compte"
+
+#, fuzzy
+#~| msgid "Hosting translations"
+#~ msgid "Code-hosting integrations"
+#~ msgstr "Traduccions allotjades"
+
+#, python-format
+#~ msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
+#~ msgstr "%(action)s el %(time)s a %(translation)s per %(user)s"
 
 #, python-format
 #~ msgid "Browse glossary %(name)s"
@@ -26239,9 +27705,6 @@ msgstr "S’ha suprimit l’origen."
 
 #~ msgid "Manage machinery"
 #~ msgstr "Gestiona les traduccions automàtiques"
-
-#~ msgid "Preview component ID"
-#~ msgstr "Previsualitza l’identificador del component"
 
 #~ msgid "Preview change ID"
 #~ msgstr "Previsualitza l’identificador del canvi"
@@ -26480,11 +27943,6 @@ msgstr "S’ha suprimit l’origen."
 #~| msgid "Other components"
 #~ msgid "Skipped components:"
 #~ msgstr "Altres components"
-
-#, fuzzy
-#~| msgid "Permission Denied"
-#~ msgid "Permission required on:"
-#~ msgstr "Permís denegat"
 
 #~ msgid ""
 #~ "While Weblate remains free for all users, its development requires "
@@ -26733,9 +28191,6 @@ msgstr "S’ha suprimit l’origen."
 #~ msgid "Configure component"
 #~ msgstr "Crea un component"
 
-#~ msgid "Report issue"
-#~ msgstr "Informa d’un error"
-
 #, python-format
 #~ msgid ""
 #~ "This action cannot be undone. This will permanently delete the %(object)s "
@@ -26885,13 +28340,6 @@ msgstr "S’ha suprimit l’origen."
 #~ msgstr "Configuració del Weblate"
 
 #, fuzzy
-#~| msgctxt "Label on donate page"
-#~| msgid "GitHub star"
-#~| msgid_plural "GitHub stars"
-#~ msgid "GitHub App"
-#~ msgstr "Estrella al GitHub"
-
-#, fuzzy
 #~| msgid "Invitations"
 #~ msgid "VCS Installations"
 #~ msgstr "Invitacions"
@@ -27026,9 +28474,6 @@ msgstr "S’ha suprimit l’origen."
 
 #~ msgid "Return to the component"
 #~ msgstr "Torna al component"
-
-#~ msgid "View all alerts"
-#~ msgstr "Mostra totes les alertes"
 
 #~ msgid "Review guidelines from the community localization checklist."
 #~ msgstr ""
@@ -27195,29 +28640,11 @@ msgstr "S’ha suprimit l’origen."
 #~ msgid "a second ago"
 #~ msgstr "fa un segon"
 
-#, python-format
-#~ msgid "%(count)s second ago"
-#~ msgid_plural "%(count)s seconds ago"
-#~ msgstr[0] "fa %(count)s segon"
-#~ msgstr[1] "fa %(count)s segons"
-
 #~ msgid "a minute ago"
 #~ msgstr "fa un minut"
 
-#, python-format
-#~ msgid "%(count)s minute ago"
-#~ msgid_plural "%(count)s minutes ago"
-#~ msgstr[0] "fa %(count)s minut"
-#~ msgstr[1] "fa %(count)s minuts"
-
 #~ msgid "an hour ago"
 #~ msgstr "fa una hora"
-
-#, python-format
-#~ msgid "%(count)s hour ago"
-#~ msgid_plural "%(count)s hours ago"
-#~ msgstr[0] "fa %(count)s hora"
-#~ msgstr[1] "fa %(count)s hores"
 
 #~ msgid "a year from now"
 #~ msgstr "d’aquí a un any"
@@ -27714,9 +29141,6 @@ msgstr "S’ha suprimit l’origen."
 #~ msgid "I confirm logout"
 #~ msgstr "Confirmo el tancament de la sessió"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Afegeix un terme nou al glossari"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Traducció prohibida: %s"
@@ -27728,12 +29152,6 @@ msgstr "S’ha suprimit l’origen."
 #, python-format
 #~ msgid "Glossary translation: %s"
 #~ msgstr "Traducció del glossari: %s"
-
-#, python-format
-#~ msgid "%(count)s word"
-#~ msgid_plural "%(count)s words"
-#~ msgstr[0] "%(count)s paraula"
-#~ msgstr[1] "%(count)s paraules"
 
 #~ msgid "Choose primary e-mail from verified addresses."
 #~ msgstr ""
@@ -27769,9 +29187,6 @@ msgstr "S’ha suprimit l’origen."
 #~ msgid "Please request support through other means."
 #~ msgstr "Demaneu assistència a través d’altres canals."
 
-#~ msgid "New translation"
-#~ msgstr "Traducció nova"
-
 #~ msgid "Committed changes"
 #~ msgstr "S’han publicat els canvis"
 
@@ -27802,9 +29217,6 @@ msgstr "S’ha suprimit l’origen."
 #~ msgctxt "Name of event in the history"
 #~ msgid "New string to translate"
 #~ msgstr "Cadena nova sense traduir"
-
-#~ msgid "New contributor"
-#~ msgstr "Col·laborador nou"
 
 #~ msgid "New announcement"
 #~ msgstr "Anunci nou"
@@ -27901,9 +29313,6 @@ msgstr "S’ha suprimit l’origen."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "Edita la cadena"
-
-#~ msgid "Approved string"
-#~ msgstr "Cadena aprovada"
 
 #~ msgid "New language"
 #~ msgstr "Llengua nova"
@@ -28146,9 +29555,6 @@ msgstr "S’ha suprimit l’origen."
 
 #~ msgid "Token value to use in API"
 #~ msgstr "Valor del testimoni per a utilitzar a l'API"
-
-#~ msgid "No string matched your search!"
-#~ msgstr "No hi ha cap cadena que coincideixi amb la cerca!"
 
 #, python-format
 #~ msgid ""
@@ -28681,9 +30087,6 @@ msgstr "S’ha suprimit l’origen."
 #~ msgid "Translatable words"
 #~ msgstr "Paraules traduïbles"
 
-#~ msgid "Number of characters"
-#~ msgstr "Nombre de caràcters"
-
 #~ msgid "Number of source strings"
 #~ msgstr "Nombre de cadenes d'origen"
 
@@ -28937,9 +30340,6 @@ msgstr "S’ha suprimit l’origen."
 
 #~ msgid "Publicly visible, only translatable for chosen users"
 #~ msgstr "Visible públicament, només traduïble per als usuaris seleccionats"
-
-#~ msgid "Add a component message"
-#~ msgstr "Afegeix un missatge al component"
 
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Missatge nou a la pissarra de %(project)s"
@@ -29223,9 +30623,6 @@ msgstr "S’ha suprimit l’origen."
 #~ msgid "Dictionaries"
 #~ msgstr "Diccionaris"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Revisa les cadenes d'origen en %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "Cal editar el missatge"
 
@@ -29360,9 +30757,6 @@ msgstr "S’ha suprimit l’origen."
 
 #~ msgid "Host:"
 #~ msgstr "Servidor:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Afegeix el fitxer de llengua automàticament"
 
 #~ msgid "No language additions"
 #~ msgstr "No hi ha addicions de llengües"
@@ -31283,11 +32677,6 @@ msgstr "S’ha suprimit l’origen."
 #~| msgid "Status"
 #~ msgid "Stats"
 #~ msgstr "Estat"
-
-#, fuzzy
-#~| msgid "First name"
-#~ msgid "First seen"
-#~ msgstr "Nom"
 
 #, fuzzy
 #~| msgid "Subproject"

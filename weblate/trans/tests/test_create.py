@@ -11,13 +11,16 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
 
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.template import TemplateSyntaxError
 from django.test import Client
 from django.test.utils import modify_settings, override_settings
 from django.urls import reverse
 from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 
 from weblate.auth.models import UserBlock
+from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language, get_default_lang
 from weblate.trans.actions import ActionEvents
 from weblate.trans.component_creation import get_component_branches
@@ -45,6 +48,7 @@ from weblate.trans.views.create import (
     CreateProject,
 )
 from weblate.utils.ratelimit import reset_rate_limit
+from weblate.utils.render_engine import render_bounded
 from weblate.utils.tests.network import mock_dns
 from weblate.utils.views import get_form_data
 from weblate.vcs.base import RepositoryError, RepositoryLock
@@ -58,6 +62,7 @@ if TYPE_CHECKING:
     from translation_finder.discovery.result import ResultDict
 
     from weblate.auth.models import AuthenticatedHttpRequest
+    from weblate.utils.render_context import TemplateContext
 
 TEST_ZIP = get_test_file("translations.zip")
 TEST_HTML = get_test_file("cs.html")
@@ -109,7 +114,7 @@ class CreateTest(ViewTestCase):
         self.client_create_project(False, workspace=0)
         self.client_create_project(True, workspace=billing.workspace_id)
         billing.workspace.refresh_from_db()
-        self.assertEqual(billing.workspace.name, "Create Project")
+        self.assertEqual(billing.workspace.name, "")
 
         # No more billings left
         self.client_create_project(
@@ -118,6 +123,55 @@ class CreateTest(ViewTestCase):
             slug="p2",
             workspace=billing.workspace_id,
         )
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    @override_settings(OFFER_HOSTING=True, PAYMENT_ENABLED=True)
+    def test_repeat_libre_trial_pending_approval(self) -> None:
+        plan = Plan.objects.create(
+            name="Libre",
+            slug="libre",
+            price=0,
+            limit_projects=1,
+            display_limit_projects=1,
+        )
+        self.client.post(reverse("trial"), {"plan": "libre"})
+        pending = Billing.objects.get(plan=plan)
+        self.client_create_project(True, workspace=pending.workspace_id)
+        pending.libre_request_pending = True
+        pending.save(update_fields=["libre_request_pending"])
+
+        hosting = reverse("hosting")
+        link = f'<a class="btn btn-primary" href="{hosting}">Ask for Libre hosting</a>'
+        for view in ("create-project", "create-project-import"):
+            with self.subTest(view=view):
+                response = self.client.get(reverse(view))
+                self.assertContains(response, link, html=True)
+                self.assertContains(response, "past due or over its limits")
+                self.assertContains(response, "Check your billing status")
+        with self.settings(PAYMENT_ENABLED=False):
+            self.assertContains(
+                self.client.get(reverse("create-project")), link, html=True
+            )
+        with self.settings(OFFER_HOSTING=False):
+            self.assertNotContains(
+                self.client.get(reverse("create-project")), link, html=True
+            )
+
+        response = self.client.get(hosting)
+        self.assertContains(
+            response, '<input type="hidden" name="plan" value="libre">', html=True
+        )
+        reset_rate_limit("trial", user=self.user)
+        response = self.client.post(reverse("trial"), {"plan": "libre"}, follow=True)
+        new_trial = Billing.objects.exclude(pk=pending.pk).get(plan=plan)
+        self.assertRedirects(
+            response, f"{reverse('create-project')}?workspace={new_trial.workspace_id}"
+        )
+        self.assertTrue(response.context["can_create"])
+        self.assertTrue(new_trial.is_libre_trial)
+        self.assertNotEqual(new_trial.workspace_id, pending.workspace_id)
+        pending.refresh_from_db()
+        self.assertTrue(pending.libre_request_pending)
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_create_project_rechecks_billing_after_form_validation(self) -> None:
@@ -603,7 +657,7 @@ class CreateTest(ViewTestCase):
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
-    def test_create_linked_component_skips_repository_lock(self) -> None:
+    def test_create_linked_component_skips_repository_write_lock(self) -> None:
         self.user.is_superuser = True
         self.user.save()
 
@@ -612,7 +666,7 @@ class CreateTest(ViewTestCase):
             "__enter__",
             autospec=True,
             side_effect=AssertionError(
-                "Linked component creation should not lock the repository"
+                "Linked component creation should not take a repository write lock"
             ),
         ):
             self.client_create_component(True)
@@ -722,6 +776,142 @@ class CreateTest(ViewTestCase):
         self.assertContains(response, "po/*.po")
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    @override_settings(CONTACT_FORM="reply-to")
+    def test_create_component_ssh_host_key_error(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        with patch.object(
+            Component,
+            "clean_repo",
+            side_effect=Component.ssh_host_key_error(mismatch=True),
+        ):
+            response = self.client.post(
+                reverse("create-component-vcs"),
+                {
+                    "name": "Create Component",
+                    "slug": "create-component",
+                    "project": self.project.pk,
+                    "vcs": "git",
+                    "repo": self.component.repo,
+                    "source_language": get_default_lang(),
+                },
+            )
+        self.assertContains(
+            response, "The SSH host key for the repository has changed."
+        )
+        self.assertContains(response, f'href="{reverse("manage-ssh")}"')
+        self.assertNotContains(response, "?t=ssh")
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_component_query_string_is_not_submitted(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        params: dict[str, str] = {
+            "name": "Create Component",
+            "slug": "create-component",
+            "project": str(self.project.pk),
+            "vcs": "git",
+            "repo": self.component.repo,
+            "source_language": str(get_default_lang()),
+        }
+        with patch.object(Component, "clean_repo") as clean_repo:
+            response = self.client.get(reverse("create-component-vcs"), params)
+        clean_repo.assert_not_called()
+        self.assertEqual(response.context["stage"], "init")
+        self.assertFalse(response.context["form"].is_bound)
+        self.assertEqual(response.context["form"]["repo"].value(), self.component.repo)
+
+        with patch.object(Component, "clean_repo") as clean_repo:
+            response = self.client.get(
+                reverse("create-component-vcs"), {**params, SESSION_CREATE_KEY: "1"}
+            )
+        clean_repo.assert_not_called()
+        self.assertFalse(response.context["form"].is_bound)
+
+        other_project = self.create_project(name="Other", slug="other")
+        other_category = self.create_category(other_project)
+        session = self.client.session
+        session[SESSION_CREATE_KEY] = {
+            **params,
+            "project": str(other_project.pk),
+            "category": str(other_category.pk),
+        }
+        session.save()
+        with patch.object(Component, "clean_repo") as clean_repo:
+            response = self.client.get(
+                reverse("create-component-vcs"), {SESSION_CREATE_KEY: 1}
+            )
+        clean_repo.assert_not_called()
+        self.assertEqual(response.context["stage"], "init")
+        self.assertFalse(response.context["form"].is_bound)
+        self.assertEqual(response.context["form"]["repo"].value(), params["repo"])
+        self.assertEqual(
+            int(response.context["form"]["project"].value()), other_project.pk
+        )
+        self.assertEqual(
+            int(response.context["form"]["category"].value()), other_category.pk
+        )
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_component_wizard_shows_message_template_error(self) -> None:
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        pull_message = self.project.get_effective_setting("pull_message")
+        diagnostic = "Unable to render the pull request message."
+
+        def render_message(
+            template: str, context: TemplateContext, *, for_validation: bool = False
+        ) -> str:
+            if template == pull_message:
+                raise TemplateSyntaxError(diagnostic)
+            return render_bounded(template, context, for_validation=for_validation)
+
+        with (
+            patch("weblate.utils.render.render_bounded", side_effect=render_message),
+            patch.object(Component, "clean_repo") as clean_repo,
+        ):
+            response = self.client.post(
+                reverse("create-component-vcs"),
+                {
+                    "name": "Template error",
+                    "slug": "template-error",
+                    "project": self.project.pk,
+                    "source_language": get_default_lang(),
+                    "vcs": "git",
+                    "repo": self.component.repo,
+                },
+            )
+
+        message = f"Could not render template: {diagnostic}"
+        self.assertContains(response, message)
+        self.assertEqual(response.context["stage"], "init")
+        self.assertEqual(response.context["form"].non_field_errors(), [message])
+        clean_repo.assert_not_called()
+        self.assertFalse(
+            self.project.component_set.filter(slug="template-error").exists()
+        )
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_component_wizard_keeps_field_errors(self) -> None:
+        error = ValidationError(
+            {
+                "repo": "Invalid repository URL.",
+                "pull_message": "Invalid pull request message.",
+                NON_FIELD_ERRORS: "Invalid component settings.",
+            }
+        )
+        form = ComponentInitCreateForm(self.get_request(), data={})
+
+        with patch.object(Component, "clean_fields", side_effect=error):
+            self.assertFalse(form.is_valid())
+
+        self.assertIn("Invalid repository URL.", form.errors["repo"])
+        self.assertEqual(
+            form.non_field_errors(),
+            ["Invalid pull request message.", "Invalid component settings."],
+        )
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     def test_create_component_does_not_offer_manual_github_app_vcs(self) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -756,6 +946,7 @@ class CreateTest(ViewTestCase):
             VCS_REGISTRY.clear_cache()
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    @mock_dns("github.com")
     def test_create_component_rejects_manual_github_app_vcs(self) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -920,7 +1111,7 @@ class CreateTest(ViewTestCase):
             reverse("create-component"), {"project": self.project.pk}
         )
 
-        self.assertEqual(response.context["github_app_repositories"], [])
+        self.assertNotIn("github_app_import_url", response.context)
         self.assertNotContains(response, "stale-org/repo1")
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
@@ -943,9 +1134,33 @@ class CreateTest(ViewTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.context["github_app_available"])
+        self.assertContains(
+            response,
+            reverse(
+                "github-app-creation-repositories", query={"project": self.project.pk}
+            ),
+        )
         self.assertNotIn("github_app_install_url", response.context)
         self.assertNotContains(response, "Add or configure account")
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_component_github_app_guides_standalone_project_admin(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        Project.objects.filter(pk=self.project.pk).update(workspace=None)
+        GitHubAppCredentials.objects.create(
+            hostname="github.com",
+            app_id="99999",
+            app_slug="weblate-app",
+            private_key=generate_private_key(),
+            webhook_secret="secret",
+        )
+        picker_url = reverse("github-app-creation-repositories")
+        self.assertContains(self.client.get(reverse("create-component")), picker_url)
+
+        response = self.client.get(picker_url)
+
+        self.assertContains(response, "Select a project with a workspace")
+        self.assertNotContains(response, "Connect GitHub account")
 
     def test_create_component_locks_github_app_integration_fields(self) -> None:
         form = ComponentCreateForm(
@@ -1322,6 +1537,15 @@ class CreateTest(ViewTestCase):
 
         self.assertContains(response, self.component.get_repo_link_url())
 
+        init_url = response.request["PATH_INFO"]
+        if query_string := response.request["QUERY_STRING"]:
+            init_url = f"{init_url}?{query_string}"
+        data = get_form_data(response.context["form"].initial)
+        data["project"] = self.project.pk
+        data["source_language"] = self.component.source_language_id
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            response = self.client.post(init_url, data, follow=True)
+
         # discovery step
         self.assertContains(response, "Choose translation files to import")
         discovery_url = response.request["PATH_INFO"]
@@ -1483,6 +1707,11 @@ class CreateTest(ViewTestCase):
         url = f"{reverse('create-component-vcs')}?{SESSION_CREATE_KEY}=1"
         with patch("weblate.trans.forms.discover", return_value=DiscoveryResults()):
             response = self.client.get(url)
+            self.assertEqual(response.context["stage"], "init")
+            data = get_form_data(response.context["form"].initial)
+            data["project"] = self.project.pk
+            data["source_language"] = self.component.source_language.pk
+            response = self.client.post(url, data)
 
         form = response.context["form"]
         self.assertEqual(form.errors, {})
@@ -1553,6 +1782,11 @@ class CreateTest(ViewTestCase):
             patch("weblate.trans.forms.discover", return_value=DiscoveryResults()),
         ):
             response = self.client.get(url)
+            self.assertEqual(response.context["stage"], "init")
+            data = get_form_data(response.context["form"].initial)
+            data["project"] = self.project.pk
+            data["source_language"] = self.component.source_language.pk
+            response = self.client.post(url, data)
 
         form = response.context["form"]
         self.assertEqual(form.errors, {})
@@ -2189,6 +2423,33 @@ class CreateTest(ViewTestCase):
                 },
             )
         self.assertContains(response, "Could not parse uploaded ZIP file.")
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_upload_rejects_symlinked_destination(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        for url, upload_field, fixture in (
+            ("create-component-doc", "docfile", TEST_HTML),
+            ("create-component-zip", "zipfile", TEST_ZIP),
+        ):
+            with self.subTest(upload_field=upload_field):
+                slug = f"symlinked-{upload_field}"
+                path = Path(self.project.full_path, slug)
+                path.symlink_to(self.component.full_path, target_is_directory=True)
+                with open(fixture, "rb") as handle:
+                    response = self.client.post(
+                        reverse(url),
+                        {
+                            upload_field: handle,
+                            "name": "Symlinked component",
+                            "slug": slug,
+                            "project": self.project.pk,
+                            "source_language": get_default_lang(),
+                        },
+                    )
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("slug", response.context["form"].errors)
+                self.assertTrue(path.is_symlink())
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     @override_settings(COMPONENT_ZIP_UPLOAD_MAX_SIZE=1)

@@ -33,10 +33,10 @@ jobs:
       with:
         path: /tmp/cache/tesseract
         key: tesseract-data
-    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         enable-cache: false
-        version: 0.13.8
+        version: 0.13.15
     - run: ./rundev.sh test weblate/checks/tests/test_chars_checks.py
     - run: ./rundev.sh start
     - run: ./rundev.sh wait
@@ -59,7 +59,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 26
         package-manager-cache: false
@@ -75,6 +75,52 @@ jobs:
         # The Dev Container CLI generates its Dockerfile outside the build context.
         BUILDX_BAKE_ENTITLEMENTS_FS: '0'
       run: python3 .devcontainer/smoke.py
+
+  podman:
+    name: Rootless Podman smoke test
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    env:
+      WEBLATE_CONTAINER_ENGINE: podman
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Install apt dependencies
+      uses: $/.github/actions/apt-install
+      with:
+        profile: tools
+    - name: Prepare rootless Podman
+      run: |
+        # Allow Podman to stop pasta on Ubuntu 26.04 (actions/runner-images#15182).
+        pasta_profile=/etc/apparmor.d/usr.bin.pasta
+        if [[ -f "$pasta_profile" ]] && ! grep -Eq '^[[:space:]]*signal \(receive\) set=\(term\) peer=podman,[[:space:]]*(#.*)?$' "$pasta_profile"; then
+          sudo sed -i '$ i\  signal (receive) set=(term) peer=podman,' "$pasta_profile"
+          sudo apparmor_parser -r "$pasta_profile"
+        fi
+        systemctl --user start podman.socket
+        podman compose version | grep '^Docker Compose version '
+    - run: ./rundev.sh test weblate/checks/tests/test_chars_checks.py
+    - run: ./rundev.sh start
+    - name: Check loopback services and checkout ownership
+      run: |
+        urls=$(./rundev.sh urls --json)
+        app=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["application"])' <<< "$urls")
+        mailbox=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["mailbox"])' <<< "$urls")
+        curl --fail --silent --show-error "${app}healthz/" > /dev/null
+        curl --fail --silent --show-error "${mailbox}index.html" > /dev/null
+        curl --fail --silent --show-error "${mailbox}api/email" > /dev/null
+        probe=$(mktemp -d .podman-smoke.XXXXXX)
+        trap 'rm -r -- "$probe"' EXIT
+        ./rundev.sh exec -- touch "$probe/app"
+        ./scripts/devcontainer --backend compose exec -- touch "$probe/tests"
+        owner="$(id -u):$(id -g)"
+        test "$(stat -c '%u:%g' "$probe/app")" = "$owner"
+        test "$(stat -c '%u:%g' "$probe/tests")" = "$owner"
+    - run: ./rundev.sh --all logs
+      if: failure()
+    - run: ./rundev.sh --all destroy --yes
+      if: always()
 
   oss-scanner:
     name: OSS Scanner offline smoke test

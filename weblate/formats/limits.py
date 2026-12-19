@@ -7,11 +7,16 @@
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 from pathlib import Path
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
 from django.conf import settings
 from django.utils.translation import gettext
+from translate.storage.base import ParseError, limit_parsed_units
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 
 class TranslationLimitError(ValueError):
@@ -56,3 +61,15 @@ def check_translation_unit_count(count: int) -> None:
             gettext("Translation file exceeds the maximum allowed count of %d strings.")
             % limit
         )
+
+
+@contextmanager
+def toolkit_unit_limit() -> Generator[None, None, None]:
+    """Apply the shared limit during parsing and retain Weblate's error type."""
+    try:
+        with limit_parsed_units(settings.TRANSLATION_MAX_UNITS):
+            yield
+    except ParseError as error:
+        if error.inner_exc != "translation file exceeds the unit extraction limit":
+            raise
+        check_translation_unit_count(settings.TRANSLATION_MAX_UNITS + 1)

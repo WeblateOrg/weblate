@@ -19,8 +19,9 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Literal, cast, overload
 from unittest.mock import patch
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
+import pytest
 from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
@@ -56,7 +57,7 @@ from selenium.webdriver.support.expected_conditions import (
 )
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
-from weblate.accounts.avatar import get_fallback_avatar
+from weblate.addons.forms import DiscoveryForm
 from weblate.auth.audit import record_team_event
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import AutoGroup, Group, Role, User
@@ -68,16 +69,18 @@ from weblate.machinery.base import MACHINERY_DEFAULT_THRESHOLD
 from weblate.machinery.dummy import DummyTranslation
 from weblate.machinery.models import MachineryExclusion, MachineryInstallation
 from weblate.machinery.weblatetm import WeblateTranslation
-from weblate.memory.machine import WeblateMemory
+from weblate.memory.machine import CONTEXT_MATCH_QUALITY, WeblateMemory
 from weblate.memory.models import Memory
 from weblate.metrics.models import Metric
 from weblate.metrics.wrapper import MetricsWrapper
 from weblate.screenshots.models import Screenshot, ScreenshotOCR
 from weblate.screenshots.ocr import ensure_tesseract_language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.discovery import DetectedDiscoveryPresets
 from weblate.trans.models import (
     Announcement,
     Change,
+    Comment,
     Component,
     ComponentList,
     ContributorAgreement,
@@ -98,6 +101,7 @@ from weblate.trans.tests.test_views import RegistrationTestMixin
 from weblate.trans.tests.utils import (
     RepoTestMixin,
     TempDirMixin,
+    allow_git_file_transport,
     clear_users_cache,
     create_another_user,
     create_test_billing,
@@ -336,6 +340,47 @@ class SeleniumOriginsTranslation(DummyTranslation):
         }
 
 
+class SeleniumContextMatchTranslation(DummyTranslation):
+    """Dummy machine translation scoring as the memory does for a context match."""
+
+    name = "Selenium Context Match"
+
+    def download_translations(
+        self,
+        source_language,
+        target_language,
+        text: str,
+        unit,
+        user,
+        threshold: int = MACHINERY_DEFAULT_THRESHOLD,
+    ) -> DownloadTranslations:
+        _ = (source_language, target_language, unit, user, threshold)
+        yield {
+            "text": "source match target",
+            "quality": 100,
+            "service": self.name,
+            "source": text,
+            "show_quality": True,
+            "origin": "Component source",
+        }
+        yield {
+            "text": "context match target",
+            "quality": CONTEXT_MATCH_QUALITY,
+            "service": self.name,
+            "source": text,
+            "show_quality": True,
+            "origin": "Component context",
+        }
+        # Without an origin, the score is shown with the service name
+        yield {
+            "text": "context match target",
+            "quality": CONTEXT_MATCH_QUALITY,
+            "service": self.name,
+            "source": text,
+            "show_quality": True,
+        }
+
+
 TEST_BACKENDS = (
     "social_core.backends.email.EmailAuth",
     "social_core.backends.google.GoogleOAuth2",
@@ -380,6 +425,7 @@ PERFORMANCE_REPORT_HEADERS = {
 }
 
 
+@pytest.mark.usefixtures("offline_avatar_downloads")
 @override_settings(STATS_LAZY=False)
 class SeleniumTests(
     ReusableSeleniumDemoMixin,
@@ -439,12 +485,6 @@ class SeleniumTests(
 
     @classmethod
     def setUpClass(cls) -> None:
-        def local_avatar(_email: str, _username: str, size: int) -> bytes:
-            return get_fallback_avatar(size)
-
-        cls.enterClassContext(
-            patch("weblate.accounts.avatar.download_avatar_image", new=local_avatar)
-        )
         # Screenshots storage
         if not os.path.exists(cls.image_path):
             os.makedirs(cls.image_path)
@@ -507,6 +547,7 @@ class SeleniumTests(
 
     def setUp(self) -> None:
         super().setUp()
+        self.enterContext(allow_git_file_transport())
         # TransactionTestCase replaces users between tests; cached prototypes
         # must refer to the current database before the live server handles requests.
         clear_users_cache()
@@ -764,6 +805,21 @@ class SeleniumTests(
         """Return a recent timestamp that renders consistently in screenshots."""
         return timezone.now() - timedelta(minutes=1)
 
+    def stabilize_editor_screenshot_history(self, unit: Unit) -> None:
+        """Render fixture history as absolute dates in a consistent time zone."""
+        self.driver.execute_cdp_cmd(
+            "Emulation.setTimezoneOverride", {"timezoneId": "UTC"}
+        )
+        self.addCleanup(
+            self.driver.execute_cdp_cmd,
+            "Emulation.setTimezoneOverride",
+            {"timezoneId": ""},
+        )
+        changes = list(unit.change_set.order_by("timestamp", "pk"))
+        for offset, change in enumerate(changes):
+            change.timestamp = SCREENSHOT_DATE + timedelta(seconds=offset)
+        Change.objects.bulk_update(changes, ["timestamp"])
+
     def stabilize_stats_timestamp(self, stats: BaseStats) -> None:
         """Freeze an existing stats cache timestamp for screenshots."""
         data = stats.load().copy()
@@ -934,9 +990,7 @@ class SeleniumTests(
         )
         self.wait_for_screenshot_ready()
         self.scroll_top()
-        Path(os.path.join(self.image_path, name)).write_bytes(
-            self.driver.get_screenshot_as_png()
-        )
+        self.capture_screenshot(name)
 
     def screenshot_viewport(self, name: str, width: int, height: int = 1024) -> None:
         """
@@ -949,9 +1003,31 @@ class SeleniumTests(
         self.driver.set_window_size(width, height)
         self.wait_for_screenshot_ready()
         self.scroll_top()
-        Path(os.path.join(self.image_path, name)).write_bytes(
-            self.driver.get_screenshot_as_png()
+        self.capture_screenshot(name)
+
+    def capture_screenshot(self, name: str) -> None:
+        """Hide the blinking caret for capture while preserving visible focus."""
+        focused = self.driver.switch_to.active_element
+        value, priority = self.driver.execute_script(
+            """
+            const style = arguments[0].style;
+            const value = style.getPropertyValue("caret-color");
+            const priority = style.getPropertyPriority("caret-color");
+            style.setProperty("caret-color", "transparent", "important");
+            return [value, priority];
+            """,
+            focused,
         )
+        try:
+            png = self.driver.get_screenshot_as_png()
+        finally:
+            self.driver.execute_script(
+                'arguments[0].style.setProperty("caret-color", arguments[1], arguments[2])',
+                focused,
+                value,
+                priority,
+            )
+        Path(os.path.join(self.image_path, name)).write_bytes(png)
 
     def use_live_server_widget_preview(self) -> None:
         """Load widget preview from the live server while displaying public URLs."""
@@ -1165,9 +1241,15 @@ class SeleniumTests(
     def do_login(self, *, create: Literal[False], superuser: bool = False) -> None: ...
     @overload
     def do_login(
-        self, *, create: Literal[True] = True, superuser: bool = False
+        self,
+        *,
+        create: Literal[True] = True,
+        superuser: bool = False,
+        language_codes: tuple[str, ...] = ("he", "cs", "hu"),
     ) -> User: ...
-    def do_login(self, *, create=True, superuser=False):
+    def do_login(
+        self, *, create=True, superuser=False, language_codes=("he", "cs", "hu")
+    ):
         # login page
         with self.wait_for_page_load():
             self.click(htmlid="login-button")
@@ -1180,9 +1262,7 @@ class SeleniumTests(
                 user.save()
             user.profile.language = "en"
             user.profile.save()
-            user.profile.languages.set(
-                Language.objects.filter(code__in=("he", "cs", "hu"))
-            )
+            user.profile.languages.set(Language.objects.filter(code__in=language_codes))
         else:
             user = None
 
@@ -1202,6 +1282,12 @@ class SeleniumTests(
         query = urlencode({"target": "sensitive", "next": reverse("home")})
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{url}?{query}")
+        self.submit_sensitive_password()
+
+    def submit_sensitive_password(self) -> None:
+        self.assertEqual(
+            urlsplit(self.driver.current_url).path, reverse("first-factor-verify")
+        )
         self.driver.find_element(By.ID, "id_password").send_keys("testpassword")
         with self.wait_for_page_load():
             self.click(
@@ -1383,6 +1469,204 @@ class SeleniumTests(
         self.actions.move_to_element(before).perform()
         WebDriverWait(self.driver, 10).until(
             invisibility_of_element_located((By.CSS_SELECTOR, ".history-tooltip"))
+        )
+
+    def assert_accessibility(self, state: str) -> None:
+        """Check the rendered document against axe's WCAG 2.2 A and AA rules."""
+        self.wait_for_screenshot_ready()
+        if not self.driver.execute_script("return !!window.axe"):
+            bundle = (
+                Path(__file__).resolve().parents[3]
+                / "client/node_modules/axe-core/axe.min.js"
+            )
+            if not bundle.is_file():
+                self.fail(
+                    "Install axe-core with yarn --cwd client install --frozen-lockfile"
+                )
+            self.driver.execute_script(bundle.read_text(encoding="utf-8"))
+        result = self.driver.execute_async_script(
+            """
+            const done = arguments[0];
+            axe.run(document, {
+                runOnly: {
+                    type: "tag",
+                    values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+                },
+                resultTypes: ["violations"],
+            }).then(({violations, incomplete}) => done({
+                violations,
+                review: incomplete.map(rule => rule.id),
+            }), error => done({error: String(error)}));
+            """
+        )
+        if "error" in result:
+            self.fail(f"{state}: axe failed: {result['error']}")
+        if result["review"]:
+            logging.getLogger(__name__).info(
+                "%s: axe checks requiring manual review: %s", state, result["review"]
+            )
+        failures = [
+            f"{rule['id']} at {node['target']}: {node['html']}\n"
+            f"{node['failureSummary']}\n{rule['helpUrl']}"
+            for rule in result["violations"]
+            for node in rule["nodes"]
+        ]
+        if failures:
+            self.fail(f"{state}:\n" + "\n".join(failures))
+
+    def test_account_accessibility(self) -> None:
+        for page in ("login", "register"):
+            with self.wait_for_page_load():
+                self.click(htmlid=f"{page}-button")
+            self.driver.find_element(By.ID, "id_username")
+            with self.subTest(page=page):
+                provider_heading = self.driver.find_element(
+                    By.CLASS_NAME, "login-label"
+                )
+                self.assertEqual(provider_heading.tag_name, "h4")
+                self.assert_accessibility(page)
+            with self.wait_for_page_load():
+                self.driver.get(self.live_server_url + reverse("home"))
+
+    def test_dashboard_accessibility(self) -> None:
+        self.create_component()
+        self.do_login(superuser=True)
+        with self.subTest(state="dashboard"):
+            self.assert_accessibility("Dashboard")
+        self.click(htmlid="user-dropdown")
+        self.driver.find_element(By.CSS_SELECTOR, ".dropdown-menu.show")
+        self.assert_accessibility("User menu")
+        self.click(htmlid="user-dropdown")
+        search = self.driver.find_element(By.ID, "sitewide-search")
+        self.assertEqual(search.accessible_name, "Search")
+        combobox = search.find_element(By.XPATH, "./ancestor::*[@role='combobox']")
+        self.assertEqual(combobox.accessible_name, "Search")
+        self.click("Translation reports")
+        reports = self.driver.find_element(By.ID, "reports")
+        self.assertTrue(reports.is_displayed())
+        self.assertEqual(
+            self.driver.execute_script(
+                """
+                return Array.from(arguments[0].querySelectorAll('label[for]'))
+                    .filter(label => !label.control ||
+                        label.control.form !== label.closest("form") ||
+                        document.querySelectorAll("#" + CSS.escape(label.htmlFor)).length !== 1)
+                    .map(label => label.htmlFor);
+                """,
+                reports,
+            ),
+            [],
+        )
+        self.click("Search")
+        toggle = self.assert_sort_direction("-priority,position")
+        toggle.send_keys(Keys.SPACE)
+        self.assert_sort_direction("priority,-position")
+        self.click(htmlid="query-sort-dropdown")
+        self.click("Position")
+        self.assert_sort_direction("position")
+        self.assertEqual(
+            self.driver.find_element(By.ID, "query-sort-dropdown").text, "Position"
+        )
+        self.click(htmlid="query-sort-dropdown")
+        self.click("Position and priority")
+        self.assert_sort_direction("-priority,position")
+
+    def assert_sort_direction(self, query: str) -> WebElement:
+        field = self.driver.find_element(By.CSS_SELECTOR, ".sort-field")
+        self.assertEqual(
+            field.find_element(By.NAME, "sort_by").get_attribute("value"), query
+        )
+        toggle = field.find_element(By.CLASS_NAME, "query-sort-toggle")
+        self.assertEqual(toggle.accessible_name, "Sort descending")
+        descending = query.startswith("-")
+        self.assertEqual(
+            toggle.get_attribute("aria-pressed"), "true" if descending else "false"
+        )
+        self.assertEqual(
+            toggle.find_element(By.CLASS_NAME, "desc").is_displayed(), descending
+        )
+        self.assertEqual(
+            toggle.find_element(By.CLASS_NAME, "asc").is_displayed(), not descending
+        )
+        return toggle
+
+    @reuse_demo_fixture
+    def test_list_sort_accessibility(self) -> None:
+        project = self.create_component()
+        self.do_login(superuser=True)
+        with self.wait_for_page_load():
+            self.driver.get(self.live_server_url + reverse("user_list"))
+        self.assert_sort_direction("-date_joined")
+
+        component = project.component_set.get(slug="django")
+        url = reverse("screenshots", kwargs={"path": component.get_url_path()})
+        with self.wait_for_page_load():
+            self.driver.get(f"{self.live_server_url}{url}?sort_by=-timestamp")
+        toggle = self.assert_sort_direction("-timestamp")
+        with self.wait_for_page_load():
+            toggle.send_keys(Keys.SPACE)
+        self.assert_sort_direction("timestamp")
+
+    def test_editor_accessibility(self) -> None:
+        fixture = RepoTestMixin()
+        fixture.clone_test_repos()
+        component = fixture.create_po(
+            project=Project.objects.create(name="Test", slug="test")
+        )
+        unit = component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        self.do_login(superuser=True)
+        with self.wait_for_page_load():
+            self.driver.get(
+                self.live_server_url
+                + reverse("settings", kwargs={"path": component.get_url_path()})
+            )
+        license_select = self.driver.find_element(By.ID, "id_license")
+        license_input = self.driver.find_element(By.ID, "id_license-ts-control")
+        self.assertTrue(license_input.accessible_name)
+        self.assertEqual(license_select.accessible_name, license_input.accessible_name)
+        with self.subTest(state="settings"):
+            self.assert_accessibility("Component settings")
+        with self.wait_for_page_load():
+            self.driver.get(self.live_server_url + unit.get_absolute_url())
+        self.driver.find_element(By.CSS_SELECTOR, ".translation-form")
+        with self.subTest(state="editor"):
+            self.assert_accessibility("Translation editor")
+        self.actions.send_keys_to_element(
+            self.driver.find_element(By.TAG_NAME, "body"), "?"
+        ).perform()
+        WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located((By.CSS_SELECTOR, "#shortcuts-modal.show"))
+        )
+        self.assert_accessibility("Keyboard shortcuts")
+        shortcuts = self.driver.find_element(By.ID, "shortcuts-table-container")
+        self.driver.switch_to.active_element.send_keys(Keys.TAB)
+        self.driver.switch_to.active_element.send_keys(Keys.TAB)
+        self.assertEqual(self.driver.switch_to.active_element, shortcuts)
+        shortcuts.send_keys(Keys.PAGE_DOWN)
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script(
+                "return arguments[0].scrollTop > 0", shortcuts
+            )
+        )
+
+    def test_management_accessibility(self) -> None:
+        with self.stable_git_revision():
+            self.open_manage()
+        with self.subTest(state="desktop"):
+            self.assert_accessibility("Administration")
+        self.driver.set_window_size(390, 844)
+        self.click(htmlid="navbar-toggle")
+        WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located((By.CSS_SELECTOR, "#wl-navbar-main.show"))
+        )
+        self.assert_accessibility("Mobile administration menu")
+        self.assertTrue(
+            self.driver.execute_script(
+                "return document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+            ),
+            "The administration page should fit the mobile viewport",
         )
 
     def test_login_form_accessibility(self) -> None:
@@ -1795,6 +2079,75 @@ class SeleniumTests(
             )
         )
         self.assertEqual(text_box.get_attribute("value"), "")
+
+    def test_flag_editor_check_alias(self) -> None:
+        with self.wait_for_page_load():
+            self.driver.get(f"{self.live_server_url}{reverse('languages')}")
+
+        self.driver.execute_script(
+            """
+            window.addTestFlagEditor = (id, value) => {
+              const input = document.createElement("input");
+              input.id = id;
+              input.className = "flag-editor";
+              input.dataset.flagChoicesUrl = arguments[0];
+              input.value = value;
+              document.body.appendChild(input);
+              window.initFlagEditor(input);
+            };
+            window.addTestFlagEditor("alias-flags", "");
+            """,
+            reverse("js-flag-choices"),
+        )
+        text_box = self.driver.find_element(By.ID, "alias-flags-ts-input")
+        hidden_input = self.driver.find_element(By.ID, "alias-flags")
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script(
+                """
+                const ts = document.querySelector(".flag-editor-select").tomselect;
+                return ts.options["c-sharp-format"]?.aliases?.includes("csharp-format");
+                """
+            )
+        )
+        self.assertTrue(
+            self.driver.execute_script(
+                """
+                const ts = document.querySelector(".flag-editor-select").tomselect;
+                ts.addOption({name: "example-format", aliases: ["example++-format"]});
+                return ts.search("example++-format").items.some(
+                  (item) => item.id === "example-format"
+                );
+                """
+            )
+        )
+
+        text_box.send_keys("csharp-format")
+        WebDriverWait(self.driver, 10).until(
+            element_to_be_clickable(
+                (
+                    By.CSS_SELECTOR,
+                    '.ts-dropdown [data-selectable][data-value="c-sharp-format"]',
+                )
+            )
+        ).click()
+        self.assertEqual(hidden_input.get_attribute("value"), "c-sharp-format")
+
+        text_box.send_keys("csharp-format,")
+        WebDriverWait(self.driver, 10).until(
+            lambda _driver: (
+                hidden_input.get_attribute("value") == "c-sharp-format, csharp-format"
+            )
+        )
+        self.driver.execute_script(
+            'window.addTestFlagEditor("saved-alias", arguments[0].value);', hidden_input
+        )
+        self.assertEqual(
+            self.driver.find_element(
+                By.CSS_SELECTOR,
+                '.ts-wrapper:has(#saved-alias-ts-input) .item[data-value="csharp-format"]',
+            ).get_attribute("data-value"),
+            "csharp-format",
+        )
 
     def test_flag_editor_quoted_comma(self) -> None:
         """Check that a comma inside a quoted value does not split the flag."""
@@ -2301,6 +2654,71 @@ class SeleniumTests(
         unit.refresh_from_db()
         self.assertEqual(unit.state, STATE_FUZZY)
 
+    def test_html_tag_insertion_and_translated_attributes(self) -> None:
+        fixture = RepoTestMixin()
+        fixture.clone_test_repos()
+        project = Project.objects.create(name="HTML attributes", slug="html-attributes")
+        component = fixture.create_po(project=project)
+        unit = component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        tag = '<img src="save.svg" alt="Save" title=File>'
+        source_unit_id = unit.source_unit_id
+        assert source_unit_id is not None
+        Unit.objects.filter(pk__in=(unit.pk, source_unit_id)).update(
+            source=tag, target=tag, extra_flags="safe-html"
+        )
+        self.do_login(superuser=True)
+        with self.wait_for_page_load():
+            self.driver.get(f"{self.live_server_url}{unit.get_absolute_url()}")
+        editor = self.driver.find_element(
+            By.CSS_SELECTOR, ".translator .translation-editor"
+        )
+        action = self.driver.find_element(
+            By.CSS_SELECTOR, ".source-language-group .html-insertion"
+        )
+        editor.clear()
+        self.assertEqual(action.tag_name, "button")
+        self.assertEqual(action.value_of_css_property("outline-style"), "dotted")
+        self.click(action)
+        self.assertEqual(editor.get_property("value"), tag)
+        editor.clear()
+        modifier = (
+            Keys.COMMAND
+            if self.driver.capabilities.get("platformName") == "mac"
+            else Keys.CONTROL
+        )
+        self.driver.execute_script(
+            """
+            window.digitEvents = [];
+            arguments[0].addEventListener("keydown", (event) => {
+                if (["1", "9", "0"].includes(event.key)) window.digitEvents.push(event);
+            });
+            """,
+            editor,
+        )
+        editor.send_keys(modifier, "1", "9", "0", Keys.NULL)
+        self.assertEqual(
+            self.driver.execute_script(
+                "return window.digitEvents.map(event => [event.key, event.defaultPrevented]);"
+            ),
+            [["1", True], ["9", True], ["0", False]],
+        )
+        self.assertEqual(editor.get_property("value"), tag)
+        translated = 'Outside "> ' + tag.replace("Save", "Uložit")
+        editor.send_keys(modifier, "a", Keys.NULL, translated)
+        overlay = self.driver.find_element(
+            By.CSS_SELECTOR, ".translator .highlighted-output"
+        )
+        self.assertEqual(
+            [
+                item.get_property("textContent")
+                for item in overlay.find_elements(By.CSS_SELECTOR, ".token.placeable")
+            ],
+            ['<img src="save.svg" alt="', '" title=File>'],
+        )
+        self.assertEqual(overlay.get_property("textContent"), translated)
+
     def test_long_translation_uses_plain_text_editor(self) -> None:
         fixture = RepoTestMixin()
         fixture.clone_test_repos()
@@ -2402,6 +2820,118 @@ class SeleniumTests(
             )
         finally:
             self.driver.execute_cdp_cmd("Browser.resetPermissions", {})
+
+    def test_icu_xml_highlighting(self) -> None:
+        """XML tags in ICU strings are highlighted only with XML support enabled."""
+        fixture = RepoTestMixin()
+        fixture.clone_test_repos()
+        project = Project.objects.create(name="ICU XML", slug="icu-xml")
+        component = fixture.create_po(project=project)
+        unit = component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        # Markup present in the source would be highlighted as placeables
+        source = "Cart {count, plural, one {# item} other {# items}}"
+        value = (
+            "<em>Cart</em> &amp; "
+            "{count, plural, one {<b>#</b> item} other {<b>#</b> items}}"
+        )
+        source_unit_id = unit.source_unit_id
+        assert source_unit_id is not None
+        units = Unit.objects.filter(pk__in=(unit.pk, source_unit_id))
+        units.update(source=source, target=source)
+        Unit.objects.filter(pk=unit.pk).update(target=value)
+        self.do_login(superuser=True)
+
+        for flags, mode, top_tags, nested_tags, entities in (
+            ("icu-message-format", "icu-message-format", [], [], []),
+            (
+                "icu-message-format, icu-flags:xml",
+                "icu-message-format-xml",
+                ["<em>", "</em>"],
+                ["<b>", "</b>", "<b>", "</b>"],
+                ["&amp;"],
+            ),
+        ):
+            with self.subTest(flags=flags):
+                units.update(extra_flags=flags)
+                with self.wait_for_page_load():
+                    self.driver.get(f"{self.live_server_url}{unit.get_absolute_url()}")
+
+                editor = self.driver.find_element(
+                    By.CSS_SELECTOR, ".translator .translation-editor"
+                )
+                overlay = self.driver.find_element(
+                    By.CSS_SELECTOR,
+                    ".translator .translation-item .highlighted-output",
+                )
+
+                def token_texts(
+                    selector: str, root: WebElement = overlay
+                ) -> list[str | None]:
+                    return [
+                        element.get_property("textContent")
+                        for element in root.find_elements(By.CSS_SELECTOR, selector)
+                    ]
+
+                self.assertEqual(editor.get_dom_attribute("data-mode"), mode)
+                self.assertEqual(editor.get_property("value"), value)
+                # The overlay has to contain the same text to stay aligned
+                self.assertEqual(overlay.get_property("textContent"), value)
+                # ICU syntax stays highlighted in both modes
+                self.assertEqual(token_texts(".token.argument-name"), ["count"])
+                self.assertEqual(
+                    token_texts(".token.selector > .token.keyword"), ["one", "other"]
+                )
+                # Tag tokens contain an inner tag token with the tag name
+                tag = ".token.tag:not(.token.tag .token.tag)"
+                nested = ".token.nested-message"
+                self.assertEqual(
+                    token_texts(f"{tag}:not({nested} .token)"),
+                    top_tags,
+                )
+                self.assertEqual(token_texts(f"{nested} {tag}"), nested_tags)
+                self.assertEqual(token_texts(".token.entity"), entities)
+
+                if mode != "icu-message-format-xml":
+                    continue
+
+                for edited, arguments, edited_tags, quoted in (
+                    # Stray or unfinished tag should not hide ICU arguments
+                    (
+                        "if <{limit}: <b>bold</b>",
+                        ["limit"],
+                        ["<b>", "</b>"],
+                        [],
+                    ),
+                    (
+                        "<b {n, plural, one {<i>x</i>} other {y}}",
+                        ["n"],
+                        ["<i>", "</i>"],
+                        [],
+                    ),
+                    # Quoted tags are literal text
+                    ("Use '<b>' {a}", ["a"], [], ["'<b>'"]),
+                    ("'<b {x}>' {a}", ["a"], [], ["'<b {x}>'"]),
+                    (
+                        "{n, plural, one {'<b>' #} other {<b>#</b>}}",
+                        ["n"],
+                        ["<b>", "</b>"],
+                        ["'<b>'"],
+                    ),
+                ):
+                    with self.subTest(edited=edited):
+                        self.driver.execute_script(
+                            "arguments[0].value = arguments[1];"
+                            "arguments[0].dispatchEvent("
+                            "new Event('input', {bubbles: true}));",
+                            editor,
+                            edited,
+                        )
+                        self.assertEqual(overlay.get_property("textContent"), edited)
+                        self.assertEqual(token_texts(".token.argument-name"), arguments)
+                        self.assertEqual(token_texts(tag), edited_tags)
+                        self.assertEqual(token_texts(".token.string"), quoted)
 
     def test_translation_search_refresh(self) -> None:
         """Refresh and query Enter replace results; navigation preserves them."""
@@ -2566,6 +3096,42 @@ class SeleniumTests(
             )
         )
 
+    def test_zen_loaded_html_insertion(self) -> None:
+        fixture = RepoTestMixin()
+        fixture.clone_test_repos()
+        project = Project.objects.create(name="Zen HTML", slug="zen-html")
+        component = fixture.create_po(project=project, manage_units=True)
+        translation = component.translation_set.get(language_code="cs")
+        user = self.do_login(superuser=True)
+        for idx in range(21):
+            translation.add_unit(
+                None, "", f"ZenControl {idx} <br>", extra_flags="safe-html", author=user
+            )
+        zen_url = reverse("zen", kwargs={"path": translation.get_url_path()})
+        with self.wait_for_page_load():
+            self.driver.get(f"{self.live_server_url}{zen_url}?q=ZenControl")
+        self.assertEqual(
+            len(self.driver.find_elements(By.CSS_SELECTOR, ".zen-unit")), 20
+        )
+        self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+        row = WebDriverWait(self.driver, 15).until(
+            lambda driver: driver.find_element(
+                By.CSS_SELECTOR, ".zen-unit:nth-of-type(21)"
+            )
+        )
+        control = row.find_element(By.CSS_SELECTOR, "button.html-insertion")
+        editor = row.find_element(By.CSS_SELECTOR, ".translation-editor")
+        self.assertEqual(control.get_property("tabIndex"), 0)
+        modifier = (
+            Keys.COMMAND
+            if self.driver.capabilities.get("platformName") == "mac"
+            else Keys.CONTROL
+        )
+        editor.send_keys(modifier, "1", Keys.NULL)
+        self.assertEqual(editor.get_property("value"), "<br>")
+        control.send_keys(Keys.ENTER)
+        self.assertEqual(editor.get_property("value"), "<br><br>")
+
     def test_zen_review_state_conflict(self) -> None:
         fixture = RepoTestMixin()
         fixture.clone_test_repos()
@@ -2575,7 +3141,7 @@ class SeleniumTests(
         component = fixture.create_po(project=project)
         translation = component.translation_set.get(language_code="cs")
         unit = translation.unit_set.get(source="Hello, world!\n")
-        user = self.do_login(superuser=True)
+        self.do_login(superuser=True)
         zen_url = reverse("zen", kwargs={"path": translation.get_url_path()})
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{zen_url}")
@@ -2607,8 +3173,11 @@ class SeleniumTests(
             unit.refresh_from_db()
             self.assertEqual(unit.target, f"{target}\n")
 
-        # A state-only change in another tab must leave the draft unsaved.
-        unit.translate(user, unit.target, STATE_FUZZY, propagate=False)
+        # A state-only change by another user must leave the draft unsaved.
+        other_user = User.objects.create_user(
+            username="other-reviewer", email="other@example.org"
+        )
+        unit.translate(other_user, unit.target, STATE_FUZZY, propagate=False)
         edit("Unsaved draft")
         WebDriverWait(self.driver, 15).until(
             lambda driver: driver.execute_script(
@@ -2764,7 +3333,7 @@ class SeleniumTests(
         unit.refresh_from_db()
         self.assertEqual(unit.state, STATE_TRANSLATED)
 
-    def test_zen_suggestions(self) -> None:
+    def test_zen_suggestions(self) -> None:  # ruff: ignore[too-many-statements]
         """Suggestions are handled in place in the Zen editor."""
         fixture = RepoTestMixin()
         fixture.clone_test_repos()
@@ -2895,14 +3464,48 @@ class SeleniumTests(
             editor(),
         )
 
-        # Rejecting uses the reason typed next to the clicked suggestion
-        first_row = self.driver.find_element(
-            By.CSS_SELECTOR, f'{row_selector} button[name="delete"][value="{first.pk}"]'
-        ).find_element(By.XPATH, "ancestor::div[contains(@class, 'history-row')]")
-        first_row.find_element(By.CSS_SELECTOR, "input[name=rejection]").send_keys(
-            "not good"
+        def rejection_field(suggestion: Suggestion) -> tuple[WebElement, WebElement]:
+            row = self.driver.find_element(
+                By.CSS_SELECTOR,
+                f'{row_selector} [data-suggestion-id="{suggestion.pk}"]',
+            )
+            toggle = row.find_element(By.CSS_SELECTOR, ".dropdown-toggle")
+            toggle.click()
+            return toggle, row.find_element(By.CSS_SELECTOR, "input[name=rejection]")
+
+        # The newest suggestion is displayed first. Each row has its own draft.
+        self.assertEqual(
+            [row.get_attribute("data-suggestion-id") for row in suggestion_rows()],
+            [str(second.pk), str(first.pk)],
         )
-        first_row.find_element(By.CSS_SELECTOR, 'button[name="delete"]').click()
+        remaining_row = f'{row_selector} [data-suggestion-id="{second.pk}"]'
+        for action in ("bulk-accept", "block-user"):
+            self.driver.find_element(
+                By.CSS_SELECTOR, f"{remaining_row} .dropdown-toggle"
+            ).click()
+            locator = (
+                By.CSS_SELECTOR,
+                f'{remaining_row} [data-suggestion-action="{action}"]',
+            )
+            button = self.driver.find_element(*locator)
+            self.driver.execute_script(
+                """
+                arguments[0].focus();
+                document.dispatchEvent(new Event("weblate:suggestions-changed"));
+                """,
+                button,
+            )
+            WebDriverWait(self.driver, 15).until(staleness_of(button))
+            button = self.driver.find_element(*locator)
+            self.assertEqual(self.driver.switch_to.active_element, button)
+            button.send_keys(Keys.ESCAPE)
+
+        toggle, other_rejection = rejection_field(second)
+        other_rejection.send_keys("Keep this draft", Keys.ESCAPE)
+        self.assertEqual(self.driver.switch_to.active_element, toggle)
+        self.assertEqual(toggle.get_attribute("aria-expanded"), "false")
+        _, rejection = rejection_field(first)
+        rejection.send_keys("not good", Keys.ENTER)
         WebDriverWait(self.driver, 15).until(
             lambda _driver: len(suggestion_rows()) == 1
         )
@@ -2912,6 +3515,10 @@ class SeleniumTests(
         )
         change = Change.objects.get(action=ActionEvents.SUGGESTION_DELETE)
         self.assertEqual(change.details["rejection_reason"], "not good")
+        self.assertEqual(
+            self.driver.switch_to.active_element,
+            suggestion_rows()[0].find_element(By.CSS_SELECTOR, 'button[name="accept"]'),
+        )
         # Rejecting leaves the editor alone
         self.assertEqual(editor().get_attribute("value"), "")
 
@@ -2927,11 +3534,9 @@ class SeleniumTests(
 
         self.assertIn("Ahoj", diff_insertions())
         editor().send_keys("Ahoj")
-        rejection = self.driver.find_element(
-            By.CSS_SELECTOR, f"{row_selector} input[name=rejection]"
-        )
-        rejection.click()
-        rejection.send_keys("typed")
+        _, rejection = rejection_field(second)
+        self.assertEqual(rejection.get_attribute("value"), "Keep this draft")
+        rejection.send_keys(" typed")
         WebDriverWait(self.driver, 15).until(
             presence_of_element_located(
                 (By.CSS_SELECTOR, f"#row-edit-{unit.checksum}.translation-saved")
@@ -2943,7 +3548,7 @@ class SeleniumTests(
         rejection = self.driver.find_element(
             By.CSS_SELECTOR, f"{row_selector} input[name=rejection]"
         )
-        self.assertEqual(rejection.get_attribute("value"), "typed")
+        self.assertEqual(rejection.get_attribute("value"), "Keep this draft typed")
         self.assertEqual(self.driver.switch_to.active_element, rejection)
         rejection.clear()
         # Let the later edit wait for its own save
@@ -2961,6 +3566,7 @@ class SeleniumTests(
         )
         wait_idle()
         self.assertEqual(Suggestion.objects.count(), 0)
+        self.assertEqual(self.driver.switch_to.active_element, editor())
         unit.refresh_from_db()
         self.assertEqual(unit.target, "Ahoj svete!\n")
         self.assertEqual(editor().get_attribute("value"), "Ahoj svete!\n")
@@ -3106,6 +3712,10 @@ class SeleniumTests(
         indicator().click()
 
         self.driver.find_element(
+            By.CSS_SELECTOR,
+            f'{row_selector} [data-suggestion-id="{first.pk}"] .dropdown-toggle',
+        ).click()
+        self.driver.find_element(
             By.CSS_SELECTOR, f'{row_selector} button[name="delete"][value="{first.pk}"]'
         ).click()
         WebDriverWait(self.driver, 15).until(lambda _driver: indicator_count() == "1")
@@ -3213,7 +3823,7 @@ class SeleniumTests(
 
     def test_table_sorting(self) -> None:
         """Clicking sortable table headers reorders the rows client-side."""
-        # Load a page so that loader-bootstrap.js is loaded
+        # Load a page so that table-sorting.js is loaded
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{reverse('languages')}")
 
@@ -4004,7 +4614,10 @@ class SeleniumTests(
         )
 
     def open_machinery_unit(
-        self, *identifiers: str, slugs: dict[str, str] | None = None
+        self,
+        *identifiers: str,
+        slugs: dict[str, str] | None = None,
+        activate: bool = True,
     ) -> Unit:
         """Open the machinery tab of a unit with given services enabled."""
         project = self.create_component()
@@ -4038,7 +4651,8 @@ class SeleniumTests(
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{unit.get_absolute_url()}")
 
-        self.click(htmlid="toggle-machinery")
+        if activate:
+            self.click(htmlid="toggle-machinery")
         return unit
 
     def wait_for_machinery_rows(self, count: int) -> None:
@@ -4053,6 +4667,141 @@ class SeleniumTests(
                 == count
                 and not driver.find_element(By.ID, "loading-machinery").is_displayed()
             )
+        )
+
+    @reuse_demo_fixture
+    @override_settings(
+        WEBLATE_MACHINERY=(
+            *settings.WEBLATE_MACHINERY,
+            "weblate.trans.tests.test_selenium.SeleniumDummyTranslation",
+            "weblate.trans.tests.test_selenium.SeleniumMergeTranslation",
+        )
+    )
+    def test_machinery_actions_during_progressive_results(self) -> None:
+        self.open_machinery_unit(
+            SeleniumDummyTranslation.get_identifier(),
+            SeleniumMergeTranslation.get_identifier(),
+            activate=False,
+        )
+        self.driver.execute_script(
+            """
+            const originalFetch = window.fetch;
+            const link = document.getElementById("js-translate");
+            const endpoints = JSON.parse(link.dataset.services).map((service) =>
+                new URL(link.getAttribute("href").replace("__service__", service),
+                        location.href).href);
+            window.machineryResponses = {};
+            window.memoryDeletes = [];
+            window.fetch = (url, options) => {
+                const index = endpoints.indexOf(new URL(url, location.href).href);
+                if (index !== -1) {
+                    return new Promise((resolve) => {
+                        window.machineryResponses[index] = (translations) => resolve(
+                            Response.json({
+                                responseStatus: 200,
+                                lang: "cs",
+                                dir: "ltr",
+                                translations: translations.map((entry) => ({
+                                    html: entry.text, diff: entry.text, source_diff: entry.source,
+                                    plural_form: 0, service: "memory", ...entry,
+                                })),
+                            }));
+                    });
+                }
+                if (options?.method === "DELETE") {
+                    window.memoryDeletes.push(url);
+                    return Promise.resolve(new Response(null, { status: 204 }));
+                }
+                return originalFetch(url, options);
+            };
+            """
+        )
+        self.click(htmlid="toggle-machinery")
+        wait = WebDriverWait(self.driver, 10)
+        wait.until(
+            lambda driver: driver.execute_script(
+                "return Object.keys(window.machineryResponses).length === 2;"
+            )
+        )
+
+        def deliver(index: int, *entries: dict[str, str | int]) -> None:
+            self.driver.execute_script(
+                "window.machineryResponses[arguments[0]](arguments[1]);",
+                index,
+                entries,
+            )
+
+        delete_url = "/api/memory/987654/"
+        deliver(
+            0,
+            {
+                "text": "Matching entry",
+                "source": "Source",
+                "quality": 75,
+                "delete_url": delete_url,
+                "origin": "Selected translation memory",
+            },
+            {"text": "Initial best match", "source": "Source", "quality": 80},
+        )
+        toggle = wait.until(
+            presence_of_element_located(
+                (By.CSS_SELECTOR, ".machinery-more-actions:not([hidden]) button")
+            )
+        )
+        toggle.send_keys(Keys.ARROW_DOWN)
+        delete = self.driver.switch_to.active_element
+        self.assertIn("js-delete-machinery", delete.get_attribute("class") or "")
+
+        deliver(
+            1,
+            {"text": "Late best match", "source": "Source", "quality": 100},
+            {"text": "Matching entry", "source": "Source", "quality": 90},
+            {"text": "Matching entry", "source": "Other source", "quality": 50},
+        )
+        self.wait_for_machinery_rows(4)
+        rows = self.driver.find_elements(By.CSS_SELECTOR, ".machinery-row")
+        self.assertEqual(
+            [
+                row.find_element(By.CSS_SELECTOR, ".machinery-target").text
+                for row in rows
+            ],
+            [
+                "Late best match",
+                "Matching entry",
+                "Initial best match",
+                "Matching entry",
+            ],
+        )
+        self.assertEqual(self.driver.switch_to.active_element, delete)
+        self.screenshot("editor-actions-automatic-suggestions.png")
+        self.assertFalse(
+            rows[-1]
+            .find_element(By.CSS_SELECTOR, ".machinery-more-actions")
+            .is_displayed()
+        )
+
+        dialog = self.driver.find_element(By.ID, "delete-url-modal")
+        cancel = dialog.find_element(By.CSS_SELECTOR, ".modal-footer button")
+        delete.send_keys(Keys.ENTER)
+        wait.until(lambda driver: driver.switch_to.active_element == cancel)
+        self.assertEqual(
+            [
+                option.get_attribute("value")
+                for option in dialog.find_elements(By.CSS_SELECTOR, ".form-check-input")
+            ],
+            [delete_url],
+        )
+        cancel.click()
+        wait.until(lambda driver: driver.switch_to.active_element == toggle)
+        self.assertEqual(self.driver.execute_script("return window.memoryDeletes;"), [])
+
+        toggle.send_keys(Keys.ARROW_DOWN)
+        delete.send_keys(Keys.ENTER)
+        wait.until(lambda driver: driver.switch_to.active_element == cancel)
+        dialog.find_element(By.CSS_SELECTOR, "[type=submit]").click()
+        wait.until(lambda driver: driver.switch_to.active_element == toggle)
+        self.assertEqual(
+            self.driver.execute_script("return window.memoryDeletes;"), [delete_url]
         )
 
     @reuse_demo_fixture
@@ -4222,6 +4971,43 @@ class SeleniumTests(
     @reuse_demo_fixture
     @override_settings(
         WEBLATE_MACHINERY=(
+            "weblate.trans.tests.test_selenium.SeleniumContextMatchTranslation",
+        )
+    )
+    def test_machinery_context_match(self) -> None:
+        """A context match is listed first and shown as 100%, not above it."""
+        self.open_machinery_unit(SeleniumContextMatchTranslation.get_identifier())
+        self.wait_for_machinery_rows(2)
+
+        rows = self.driver.find_elements(
+            By.CSS_SELECTOR, "#machinery-translations .machinery-row"
+        )
+        self.assertEqual(
+            [
+                [
+                    element.text
+                    for element in row.find_elements(
+                        By.CSS_SELECTOR,
+                        ".machinery-service-name, div.machinery-origin-detail",
+                    )
+                ]
+                for row in rows
+            ],
+            [
+                [
+                    f"{SeleniumContextMatchTranslation.name} (100% · Context match)",
+                    "Component context (100% · Context match)",
+                ],
+                [
+                    SeleniumContextMatchTranslation.name,
+                    "Component source (100%)",
+                ],
+            ],
+        )
+
+    @reuse_demo_fixture
+    @override_settings(
+        WEBLATE_MACHINERY=(
             "weblate.trans.tests.test_selenium.SeleniumEmptyTranslation",
         )
     )
@@ -4358,6 +5144,138 @@ class SeleniumTests(
         self.assertTrue(
             self.driver.find_element(By.ID, f"id_{unit.checksum}_fuzzy").is_selected()
         )
+
+    def test_editor_content_actions(self) -> None:
+        fixture = RepoTestMixin()
+        fixture.clone_test_repos()
+        project = Project.objects.create(
+            name="Editor actions", slug="editor-actions", translation_review=True
+        )
+        component = fixture.create_po(project=project)
+        unit = component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        user = self.do_login(superuser=True)
+        suggestion, _ = Suggestion.objects.add(unit, ["Ahoj světe!\n"], None, user=user)
+        assert suggestion is not None
+        comment = Comment.objects.create(
+            unit=unit, user=user, comment="Please check the punctuation."
+        )
+        Suggestion.objects.filter(pk=suggestion.pk).update(timestamp=SCREENSHOT_DATE)
+        Comment.objects.filter(pk=comment.pk).update(timestamp=SCREENSHOT_DATE)
+        self.stabilize_editor_screenshot_history(unit)
+        with self.wait_for_page_load():
+            self.driver.get(f"{self.live_server_url}{unit.get_absolute_url()}")
+
+        self.click(htmlid="toggle-suggestions")
+        direct = self.driver.find_elements(
+            By.CSS_SELECTOR, "#suggestions .content-actions > button"
+        )
+        self.assertEqual(
+            [button.text for button in direct],
+            ["Accept", "Clone to translation", "Accept and approve"],
+        )
+        toggle = self.driver.find_element(
+            By.CSS_SELECTOR, "#suggestions .dropdown-toggle"
+        )
+        self.screenshot_viewport("editor-actions-suggestions-mobile.png", 390, 1850)
+        toggle.click()
+        self.screenshot_viewport(
+            "editor-actions-suggestions-menu-mobile.png", 390, 1850
+        )
+
+        self.driver.execute_cdp_cmd(
+            "Emulation.setDeviceMetricsOverride",
+            {"width": 320, "height": 1000, "deviceScaleFactor": 1, "mobile": False},
+        )
+        try:
+            self.assertEqual(
+                self.driver.execute_async_script(
+                    """
+                    const done = arguments[0];
+                    const row = document.querySelector("#suggestions .content-actions");
+                    row.querySelector(".js-copy-suggestion").textContent =
+                        "A deliberately long translated label that wraps across lines";
+                    const menu = row.querySelector(".dropdown-menu");
+                    const dropdown = bootstrap.Dropdown.getInstance(row.querySelector(".dropdown-toggle"));
+                    (async () => {
+                        const clipped = [];
+                        for (const direction of ["ltr", "rtl"]) {
+                            dropdown.hide();
+                            document.documentElement.dir = direction;
+                            dropdown.show();
+                            await new Promise((resolve) => requestAnimationFrame(resolve));
+                            for (const element of [...row.querySelectorAll(".btn"), menu]) {
+                                const bounds = element.getBoundingClientRect();
+                                if (bounds.left < 0 || bounds.right > innerWidth ||
+                                    (element.matches(".btn") && bounds.height < 44)) {
+                                    clipped.push([direction, element.className, bounds.toJSON()]);
+                                }
+                            }
+                        }
+                        return clipped;
+                    })().then(done);
+                    """
+                ),
+                [],
+            )
+        finally:
+            self.driver.execute_script('document.documentElement.dir = "ltr";')
+            self.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+            self.driver.set_window_size(1200, 1024)
+        rejection = self.driver.find_element(
+            By.CSS_SELECTOR, "#suggestions input[name=rejection]"
+        )
+        rejection.send_keys(Keys.ESCAPE)
+        self.assertEqual(self.driver.switch_to.active_element, toggle)
+
+        self.click(htmlid="toggle-history")
+        self.screenshot("editor-actions-history.png")
+        change = Change.objects.get(suggestion=suggestion)
+        with self.wait_for_page_load():
+            self.driver.find_element(
+                By.CSS_SELECTOR,
+                f'#history .content-actions > a[href="{reverse("change-detail", args=[change.pk])}"]',
+            ).click()
+        self.assertTrue(
+            self.driver.find_element(By.LINK_TEXT, "Open related item").is_displayed()
+        )
+        with self.wait_for_page_load():
+            self.driver.find_element(By.LINK_TEXT, "Open related item").click()
+
+        self.click(htmlid="toggle-comments")
+        self.screenshot("editor-actions-comments.png")
+        row = f"#comments__{comment.pk}"
+        self.driver.set_window_size(390, 900)
+        try:
+            self.assertTrue(
+                self.driver.execute_script(
+                    """
+                    const content = document.querySelector(arguments[0] + " .comment-content");
+                    const wide = document.createElement("table");
+                    wide.style.width = "900px";
+                    content.append(wide);
+                    content.scrollLeft = 500;
+                    return content.scrollLeft > 0 && content.getBoundingClientRect().right <= innerWidth;
+                    """,
+                    row,
+                )
+            )
+        finally:
+            self.driver.set_window_size(1200, 1024)
+        with self.wait_for_page_load():
+            self.driver.find_element(
+                By.CSS_SELECTOR, f"{row} .content-actions > form button"
+            ).click()
+        comment.refresh_from_db()
+        self.assertTrue(comment.resolved)
+        self.click(htmlid="toggle-comments")
+        self.driver.find_element(By.CSS_SELECTOR, f"{row} .dropdown-toggle").click()
+        with self.wait_for_page_load():
+            self.driver.find_element(
+                By.CSS_SELECTOR, f"{row} .dropdown-menu button:not([name])"
+            ).click()
+        self.assertFalse(Comment.objects.filter(pk=comment.pk).exists())
 
     def test_string_details_stay_open(self) -> None:
         """The string details panel keeps its open state across strings."""
@@ -4711,12 +5629,9 @@ class SeleniumTests(
             self.click(self.driver.find_element(By.XPATH, '//input[@value="Register"]'))
 
         # Wait for registration email
-        loops = 0
-        while not mail.outbox:
-            time.sleep(0.2)
-            loops += 1
-            if loops > 20:
-                break
+        WebDriverWait(self.driver, 10).until(
+            lambda _driver: bool(mail.outbox), "Registration email was not sent"
+        )
 
         return self.assert_registration_mailbox()
 
@@ -4793,14 +5708,13 @@ class SeleniumTests(
 
         # Add SSH host key
         self.driver.find_element(By.ID, "id_host").send_keys("github.com")
-        with (
-            patch.dict(
-                os.environ,
-                {"PATH": f"{get_test_file('')}:{os.environ.get('PATH', '')}"},
-            ),
-            self.wait_for_page_load(),
+        with patch.dict(
+            os.environ,
+            {"PATH": f"{get_test_file('')}:{os.environ.get('PATH', '')}"},
         ):
-            self.click(htmlid="ssh-add-button")
+            with self.wait_for_page_load():
+                self.click(htmlid="ssh-add-button")
+            self.submit_sensitive_password()
 
         self.screenshot("ssh-keys-added.png")
 
@@ -4814,20 +5728,20 @@ class SeleniumTests(
             return self.get_demo_fixture()
         return self._build_demo_component()
 
-    def configure_screenshot_machinery(
-        self, project: Project, *, memory_only: bool = False
-    ) -> None:
-        """Give screenshots fixed internal engines regardless of fixture order."""
+    def configure_screenshot_machinery(self, *, memory_only: bool = False) -> None:
+        """Give screenshots fixed internal engines and their visible IDs."""
         services = (
-            (WeblateMemory,) if memory_only else (WeblateTranslation, WeblateMemory)
+            ((2, WeblateMemory),)
+            if memory_only
+            else ((1, WeblateTranslation), (2, WeblateMemory))
         )
         MachineryInstallation.objects.filter(
             project__isnull=True, workspace__isnull=True
         ).delete()
         MachineryInstallation.objects.bulk_create(
             [
-                MachineryInstallation(engine=service.get_identifier())
-                for service in services
+                MachineryInstallation(pk=pk, engine=service.get_identifier())
+                for pk, service in services
             ]
         )
 
@@ -4983,19 +5897,25 @@ class SeleniumTests(
 
     @reuse_demo_fixture
     def test_dashboard(self) -> None:
-        self.do_login()
+        self.do_login(language_codes=("cs",))
         self.create_component()
         # Generate nice changes data
         self.populate_dashboard_activity()
 
         # Screenshot search
         self.click("Search")
+        self.assertTrue(
+            self.driver.find_element(
+                By.XPATH,
+                '//code[normalize-space(.)="is:translated AND language: cs"]',
+            ).is_displayed()
+        )
         self.screenshot("search.png")
 
         # Render activity
         with patch("django.utils.timezone.now", return_value=SCREENSHOT_DATE):
             self.populate_global_activity_metrics()
-            self.click("Insights")
+            self.click(htmlid="dashboard-insights")
             with self.wait_for_page_load():
                 self.click("Statistics")
             self.stabilize_global_stats_timestamp()
@@ -5041,21 +5961,30 @@ class SeleniumTests(
     def test_select_existing_screenshot(self) -> None:
         project = self.create_component()
         self.do_login(superuser=True)
-        unit = Unit.objects.filter(
+        unit = Unit.objects.get(
             translation__component__project=project,
             translation__component__slug="django",
             translation__language__code="cs",
-        ).first()
-        assert unit is not None
+            source="Add new translation string",
+        )
         screenshot = Screenshot.objects.create(
             name="Source strings", translation=unit.source_unit.translation
         )
         translated_screenshot = Screenshot.objects.create(
-            name="Translated strings", translation=unit.translation
+            name="Other strings", translation=unit.translation
         )
-        for image in (screenshot, translated_screenshot):
-            with open(get_test_file("screenshot.png"), "rb") as handle:
-                image.image.save("picker.png", File(handle))
+        with patch("weblate.screenshots.ocr.schedule_ocr"):
+            for image in (screenshot, translated_screenshot):
+                with open(get_test_file("screenshot.png"), "rb") as handle:
+                    image.image.save("picker.png", File(handle))
+        ScreenshotOCR.objects.create(
+            screenshot=screenshot,
+            data={
+                "passes": [
+                    {"lines": [{"text": "Add new"}, {"text": "translation string"}]}
+                ],
+            },
+        )
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{unit.get_absolute_url()}")
         editor_url = self.driver.current_url
@@ -5069,12 +5998,27 @@ class SeleniumTests(
         WebDriverWait(self.driver, 5).until(
             lambda driver: driver.switch_to.active_element == search
         )
+        choices = self.find_elements_now(
+            By.CSS_SELECTOR, "#screenshot-picker-selection input[name=screenshot]"
+        )
+        self.assertEqual(
+            [choice.get_attribute("id") for choice in choices],
+            [
+                f"screenshot-choice-{screenshot.pk}",
+                f"screenshot-choice-{translated_screenshot.pk}",
+            ],
+        )
+        self.assertTrue(all(not choice.is_selected() for choice in choices))
+        self.assert_text_contains(
+            f'label[for="screenshot-choice-{screenshot.pk}"]', "Image text match"
+        )
         search_button = self.driver.find_element(
             By.CSS_SELECTOR, "#screenshot-picker-search button"
         )
         self.assertEqual(search.rect["y"], search_button.rect["y"])
         self.assertEqual(search.size["height"], search_button.size["height"])
         self.screenshot_viewport("screenshot-picker.png", 1200)
+        self.assertEqual(self.driver.switch_to.active_element, search)
         search.send_keys("strings", Keys.ENTER)
         WebDriverWait(self.driver, 10).until(staleness_of(search))
         radio = WebDriverWait(self.driver, 10).until(
@@ -5123,7 +6067,7 @@ class SeleniumTests(
         self.assertEqual(
             self.find_elements_now(By.ID, f"screenshot-choice-{screenshot.pk}"), []
         )
-        self.assert_text_contains("#screenshot-picker-content", "Translated strings")
+        self.assert_text_contains("#screenshot-picker-content", "Other strings")
         search.clear()
         search.send_keys("unmatched screenshot", Keys.ENTER)
         WebDriverWait(self.driver, 10).until(staleness_of(search))
@@ -5218,7 +6162,7 @@ class SeleniumTests(
         language = Language.objects.get(code="cs")
         # A single engine avoids response-order differences when both internal
         # engines return the same translation and their origins are merged.
-        self.configure_screenshot_machinery(project, memory_only=True)
+        self.configure_screenshot_machinery(memory_only=True)
 
         source = cast(
             "Unit",
@@ -5320,6 +6264,19 @@ class SeleniumTests(
         self.assert_text_contains(".tab-content", "Main menu")
         self.assert_text_contains(".tab-content", "fastlane")
         self.screenshot("screenshot-listing.png")
+        for name in ("Main menu", "Automatic translation"):
+            self.click(
+                self.driver.find_element(By.CSS_SELECTOR, f'.thumbnail[title="{name}"]')
+            )
+            preview = WebDriverWait(self.driver, 10).until(
+                visibility_of_element_located((By.ID, "imagepreview"))
+            )
+            self.assertEqual(preview.get_attribute("alt"), name)
+            self.wait_for_screenshot_ready()
+            self.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+            WebDriverWait(self.driver, 10).until(
+                invisibility_of_element_located((By.ID, "imagemodal"))
+            )
 
         Screenshot.objects.update(timestamp=self.get_stable_naturaltime_timestamp())
         with self.wait_for_page_load():
@@ -5597,13 +6554,18 @@ class SeleniumTests(
         with self.wait_for_page_load():
             self.click("Add workspace")
         self.assert_labeled_control("id_name", "Workspace name")
-        self.driver.find_element(By.ID, "id_name").send_keys("Documentation workspace")
+        automatic_name = self.driver.find_element(By.ID, "id_name_managed")
+        name = self.driver.find_element(By.ID, "id_name")
+        self.assertTrue(automatic_name.is_selected())
+        self.assertFalse(name.is_enabled())
+        automatic_name.click()
+        self.assertTrue(name.is_enabled())
+        name.send_keys("Documentation workspace")
         with self.wait_for_page_load():
-            self.driver.find_element(By.ID, "id_name").submit()
+            name.submit()
 
-        self.assertTrue(
-            Workspace.objects.filter(name="Documentation workspace").exists()
-        )
+        created_workspace = Workspace.objects.get(name="Documentation workspace")
+        self.assertFalse(created_workspace.name_managed)
 
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{reverse('manage-workspaces')}")
@@ -5683,7 +6645,7 @@ class SeleniumTests(
     @reuse_demo_fixture
     def test_workspace_languages_keyboard_navigation(self) -> None:
         project = self.create_component()
-        self.configure_screenshot_machinery(project, memory_only=True)
+        self.configure_screenshot_machinery(memory_only=True)
         user = self.do_login(superuser=True)
         with acting_user_context(user):
             workspace = Workspace.objects.create(name="Review workspace")
@@ -5732,7 +6694,7 @@ class SeleniumTests(
     def test_project_operations(self) -> None:
         """Test project-level screenshots."""
         project = self.create_component()
-        self.configure_screenshot_machinery(project)
+        self.configure_screenshot_machinery()
         self.do_login(superuser=True)
         self.open_project(project)
 
@@ -5798,6 +6760,15 @@ class SeleniumTests(
             )
             self.assert_text_contains(".card:first-of-type tbody", "Weblate")
             self.assertEqual(self.count_elements(".card:first-of-type tbody tr"), 2)
+            self.assertEqual(
+                [
+                    badge.text
+                    for badge in self.driver.find_elements(
+                        By.CSS_SELECTOR, ".card:first-of-type tbody .format-item > span"
+                    )
+                ],
+                ["1", "2"],
+            )
             self.screenshot("project-machinery.png")
 
         # Access control settings
@@ -5835,6 +6806,65 @@ class SeleniumTests(
         self.screenshot("engage.png")
         with self.wait_for_page_load():
             self.click(htmlid="engage-project")
+
+    @reuse_demo_fixture
+    def test_discovery_preset_exclusions(self) -> None:
+        project = self.create_component()
+        component = project.component_set.get(slug="language-names")
+        self.do_login(superuser=True)
+        url = reverse("addons", kwargs={"path": component.get_url_path()})
+        self.driver.get(f"{self.live_server_url}{url}")
+        values = DiscoveryForm.PRESETS[DiscoveryForm.PRESET_FOLDER_PER_LANGUAGE]
+        presets = DetectedDiscoveryPresets(
+            presets=[
+                {
+                    "examples": ("cs/first.po",),
+                    "values": {**values, "exclude": "manual/.*\nfirst/.*\nother/.*"},
+                },
+                {
+                    "examples": ("cs/second.po",),
+                    "values": {**values, "exclude": "second/.*"},
+                },
+                {
+                    "examples": ("cs/first.po", "cs/second.po"),
+                    "source_count": 2,
+                    "values": {**values, "discovery_method": "format", "match": ""},
+                },
+            ]
+        )
+
+        def apply_preset(index: int) -> None:
+            button = self.driver.find_element(
+                By.CSS_SELECTOR, f'[data-addon-discovery-preset="detected-{index}"]'
+            )
+            button.send_keys(Keys.ENTER)
+
+        with patch(
+            "weblate.addons.forms.get_component_detected_discovery_presets",
+            return_value=presets,
+        ):
+            with self.wait_for_page_load():
+                self.click(
+                    self.driver.find_element(
+                        By.CSS_SELECTOR, '[data-addon="weblate.discovery.discovery"]'
+                    )
+                )
+            exclusions = self.driver.find_element(By.ID, "id_exclude")
+            exclusions.send_keys("manual/.*")
+            apply_preset(1)
+            self.assertEqual(
+                exclusions.get_property("value"), "manual/.*\nfirst/.*\nother/.*"
+            )
+            with self.wait_for_page_load():
+                exclusions.submit()
+            exclusions = self.driver.find_element(By.ID, "id_exclude")
+            exclusions.send_keys(Keys.END, "\ncustom/.*")
+            apply_preset(2)
+            self.assertEqual(
+                exclusions.get_property("value"), "manual/.*\ncustom/.*\nsecond/.*"
+            )
+            apply_preset(3)
+            self.assertEqual(exclusions.get_property("value"), "manual/.*\ncustom/.*")
 
     @reuse_demo_fixture
     def test_component_operations(self) -> None:
@@ -5988,7 +7018,7 @@ class SeleniumTests(
     def test_translation_workflow(self) -> None:
         """Test translation workflow screenshots."""
         project = self.create_component()
-        self.configure_screenshot_machinery(project)
+        self.configure_screenshot_machinery()
         user = self.do_login(superuser=True)
         self.open_translation(project=project)
         self.screenshot("strings-to-check.png")
@@ -6026,12 +7056,19 @@ class SeleniumTests(
         )
         self.click("Operations")
         self.screenshot("automatic-translation.png")
+        unit = Unit.objects.get(
+            translation__component__project=project,
+            translation__component__slug="django",
+            translation__language__code="cs",
+            source__startswith="%(count)s word",
+        )
+        self.stabilize_editor_screenshot_history(unit)
         self.click("Search")
         element = self.driver.find_element(By.ID, "id_q")
         element.send_keys("'%(count)s word'")
         with self.wait_for_page_load():
             element.submit()
-        self.click("History")
+        self.select_tab("toggle-history")
         self.screenshot("format-highlight.png")
         self.click("Comments")
         self.screenshot("plurals.png")
@@ -6615,12 +7652,21 @@ class SeleniumTests(
         wrapper = self.driver.find_element(
             By.CSS_SELECTOR, "#your-subscriptions .table-listing-wrapper"
         )
-        self.driver.execute_script("arguments[0].focus();", wrapper)
+        self.driver.execute_script(
+            """
+            const wrapper = arguments[0];
+            wrapper.focus({preventScroll: true});
+            wrapper.scrollTo({left: 0, behavior: 'instant'});
+            """,
+            wrapper,
+        )
         for _ in range(3):
             wrapper.send_keys(Keys.ARROW_RIGHT)
-        time.sleep(0.2)
-        self.assertGreater(
-            self.driver.execute_script("return arguments[0].scrollLeft;", wrapper), 0
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script(
+                "return arguments[0].scrollLeft > 0;", wrapper
+            ),
+            "Dashboard listing did not scroll after pressing Arrow Right",
         )
 
     @reuse_demo_fixture
@@ -6632,7 +7678,8 @@ class SeleniumTests(
         )
         component_list.components.set(project.component_set.all())
         team = Group.objects.create(name="Spanish Admin-Reviewers")
-        team.roles.set(Role.objects.without_global_permissions()[:2])
+        role_names = {"Administration", "Edit source"}
+        team.roles.set(Role.objects.filter(name__in=role_names))
         team.projects.set([project])
         team.componentlists.set([component_list])
         team.languages.set(Language.objects.filter(code__in=("cs", "he")))
@@ -6642,6 +7689,15 @@ class SeleniumTests(
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{team.get_absolute_url()}")
         self.assert_text_contains("#basic", "Project selection")
+        self.assertEqual(
+            {
+                option.get_property("text")
+                for option in Select(
+                    self.driver.find_element(By.ID, "id_roles")
+                ).all_selected_options
+            },
+            role_names,
+        )
         self.screenshot("team-scope.png")
 
         self.click("Automatic assignments")
@@ -6798,6 +7854,25 @@ class SeleniumTests(
                 [option.text for option in Select(branch).options], ["current"]
             )
 
+    def test_workspace_automatic_name_toggle(self) -> None:
+        user = self.do_login()
+        workspace = Workspace.objects.create(name_managed=True)
+        workspace.add_owner(user)
+        path = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.driver.get(f"{self.live_server_url}{path}")
+        toggle = self.driver.find_element(By.ID, "id_name_managed")
+        name = self.driver.find_element(By.ID, "id_name")
+        WebDriverWait(self.driver, 10).until(lambda _driver: not name.is_enabled())
+        self.assertTrue(toggle.is_selected())
+        toggle.send_keys(Keys.SPACE)
+        self.assertTrue(name.is_enabled())
+        name.send_keys("Named by keyboard")
+        with self.wait_for_page_load():
+            name.submit()
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "Named by keyboard")
+        self.assertFalse(workspace.name_managed)
+
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_add_component(self) -> None:
         """Test user adding project and component."""
@@ -6806,6 +7881,8 @@ class SeleniumTests(
         user = self.do_login()
         with patch("django.utils.timezone.now", return_value=SCREENSHOT_DATE):
             billing = create_test_billing(user, invoice=False)
+            billing.customer_name = "Weblate"
+            billing.save(update_fields=["customer_name"])
             billing.invoice_set.create(
                 amount=19,
                 start=SCREENSHOT_DATE.date() - timedelta(days=1),
@@ -6892,6 +7969,7 @@ class SeleniumTests(
             )
             self.select_component_license("GPL-3.0-or-later")
             element = self.driver.find_element(By.ID, "id_language_regex")
+            self.driver.execute_script("arguments[0].spellcheck = false", element)
             element.clear()
             element.send_keys("^(cs|he|hu)$")
             self.screenshot("user-add-component.png")
@@ -7169,6 +8247,7 @@ class SeleniumTests(
             element.send_keys(self.tempdir)
             with self.wait_for_page_load():
                 element.submit()
+            self.submit_sensitive_password()
             with self.wait_for_page_load():
                 self.click(self.driver.find_element(By.NAME, "trigger"))
 
@@ -7181,25 +8260,17 @@ class SeleniumTests(
 
             with self.wait_for_page_load():
                 self.driver.refresh()
-            credentials = self.driver.find_element(
-                By.CSS_SELECTOR, 'button[aria-controls$="-credentials"]'
-            )
-            credentials_id = cast("str", credentials.get_attribute("aria-controls"))
-            self.click(credentials)
-            WebDriverWait(self.driver, 5).until(
-                lambda driver: (
-                    "show"
-                    in driver.find_element(By.ID, credentials_id).get_attribute("class")
-                )
-            )
             self.screenshot("backups.png")
+            with self.wait_for_page_load():
+                self.click("Backup service credentials")
+            self.assert_text_contains("table", display_passphrase)
             # The login session was created with the patched clock and expires
             # once the real clock is restored.
             SupportStatus.objects.create(secret="123", name="community")
             with self.stable_git_revision():
                 with self.wait_for_page_load():
                     self.click("Weblate status")
-                self.assert_text_contains("h4.card-title", "Weblate support status")
+                self.assert_text_contains("h2.card-title", "Weblate support status")
                 self.screenshot("support-discovery.png")
 
     def test_manage(self) -> None:
@@ -7296,7 +8367,10 @@ class SeleniumTests(
 
         # Close modal dialog
         self.driver.find_element(By.ID, "context-edit-form").send_keys(Keys.ESCAPE)
-        time.sleep(0.2)
+        WebDriverWait(self.driver, 10).until(
+            invisibility_of_element_located((By.ID, "context-edit-form")),
+            "Context edit dialog did not close after pressing Escape",
+        )
 
     @reuse_demo_fixture
     def test_dark_theme(self) -> None:
@@ -7364,6 +8438,69 @@ class SeleniumTests(
             ).is_displayed()
         )
         self.screenshot("glossary-tools.png")
+
+    @reuse_demo_fixture
+    def test_glossary_duplicate_keeps_form_open(self) -> None:
+        user = self.do_login(superuser=True)
+        project = self.create_component()
+        glossary = project.glossaries[0].translation_set.get(language__code="cs")
+        glossary.add_unit(None, "original", "dock", "přístav", author=user)
+        translation = project.component_set.get(slug="django").translation_set.get(
+            language__code="cs"
+        )
+        self.driver.get(
+            self.live_server_url
+            + reverse("translate", kwargs={"path": translation.get_url_path()})
+        )
+
+        self.driver.find_element(
+            By.CSS_SELECTOR, 'a[data-bs-target="#add-glossary-form"]'
+        ).send_keys(Keys.ENTER)
+        locator = (By.CSS_SELECTOR, '#add-glossary-form textarea[name="source_0"]')
+        source = WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located(locator)
+        )
+        source.clear()
+        source.send_keys("dock")
+        context = self.driver.find_element(By.ID, "id_add_term_context")
+        context.clear()
+        context.send_keys("original")
+        target = self.driver.find_element(
+            By.CSS_SELECTOR, '#add-glossary-form textarea[name="target_0"]'
+        )
+        target.clear()
+        target.send_keys("dok")
+        self.driver.find_element(
+            By.CSS_SELECTOR, '#add-glossary-form input[type="submit"]'
+        ).send_keys(Keys.ENTER)
+
+        feedback = self.driver.find_element(By.ID, "glossary-add-feedback")
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: (
+                "Existing glossary terms" in feedback.text
+                and driver.switch_to.active_element == feedback
+            )
+        )
+        self.assertTrue(feedback.find_elements(By.CSS_SELECTOR, "ul > li"))
+        self.assertFalse(
+            feedback.find_elements(
+                By.XPATH, ".//ul[text()[normalize-space()] or *[not(self::li)]]"
+            )
+        )
+        self.assertEqual(target.get_property("value"), "dok")
+
+        context.clear()
+        context.send_keys("electronics")
+        self.driver.find_element(By.ID, "id_add_term_explanation").send_keys(
+            "Connects a device."
+        )
+        feedback.find_element(By.NAME, "glossary_meaning").send_keys(Keys.ENTER)
+        WebDriverWait(self.driver, 10).until(
+            invisibility_of_element_located((By.ID, "add-glossary-form"))
+        )
+        self.assertEqual(
+            glossary.unit_set.get(source="dock", context="electronics").target, "dok"
+        )
 
     def test_date_range_picker(self) -> None:
         """Test date range picker."""

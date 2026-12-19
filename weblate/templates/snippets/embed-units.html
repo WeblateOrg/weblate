@@ -15,7 +15,7 @@
           {% endif %}
         </th>
       {% endif %}
-      <th class="unit-state-cell"></th>
+      <th class="unit-state-cell"><span class="visually-hidden">{% translate "State" %}</span></th>
       {% if show_translation %}
         <th>{% translate "Translation" %}</th>
       {% endif %}
@@ -110,7 +110,7 @@
           <td class="unit-context-cell">
             {% if unit.context %}
               <a href="{{ unit.translation.get_translate_url }}{{ unit_query }}">
-                {% format_source_string unit.context unit wrap=True search_match=search_query %}
+                {% format_source_string unit.context unit wrap=True search_match=search_query search_field="context" %}
               </a>
             {% endif %}
           </td>
@@ -124,6 +124,9 @@
         {% endif %}
         <td>
           <a href="{{ unit.translation.get_translate_url }}{{ unit_query }}">
+            {% if not unit.get_target_plurals|join:"" %}
+              <span class="visually-hidden">{% blocktranslate with source=unit.get_source_plurals.0 %}Translate “{{ source }}”{% endblocktranslate %}</span>
+            {% endif %}
             {% format_unit_target unit search_match=search_query %}
           </a>
         </td>

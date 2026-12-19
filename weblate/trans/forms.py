@@ -11,19 +11,12 @@ from collections import defaultdict
 from collections.abc import Mapping, MutableMapping, Sequence
 from datetime import datetime, timedelta
 from itertools import chain
-from secrets import token_hex
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypedDict, cast
 
 import jsonschema
 from crispy_forms.bootstrap import InlineCheckboxes, InlineRadios, Tab, TabHolder
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import (
-    HTML,
-    Div,
-    Field,
-    Fieldset,
-    Layout,
-)
+from crispy_forms.layout import Div, Field, Fieldset, Layout
 from django import forms
 from django.conf import settings
 from django.core import signing
@@ -40,10 +33,13 @@ from django.utils.http import urlencode
 from django.utils.safestring import mark_safe
 from django.utils.text import format_lazy, normalize_newlines, slugify
 from django.utils.translation import get_language, gettext, gettext_lazy
+from translate.storage.html import htmlfile
 from translation_finder import DiscoveryResult, discover
 
+from weblate.accounts.forms import BaseTokenCreateForm, UserManageForm
 from weblate.accounts.models import AuditLog
-from weblate.auth.models import Group, User
+from weblate.accounts.visibility import can_view_profile
+from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, TeamMembership, User
 from weblate.auth.utils import (
     validate_admin_team_assignment,
     validate_team_assignable_user,
@@ -102,13 +98,20 @@ from weblate.trans.models import (
     Unit,
     WorkflowSetting,
 )
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.specialchars import RTL_CHARS_DATA, get_special_chars
-from weblate.trans.util import check_upload_method_permissions, is_repo_link
+from weblate.trans.util import (
+    check_upload_method_permissions,
+    is_repo_link,
+    sort_choices,
+    sort_unicode,
+)
 from weblate.trans.validators import (
     MAX_TRANSLATION_ALTERNATIVES,
     validate_changed_text_length,
     validate_check_flags,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     PROJECT_MOVE_WORKSPACE_SELECT_LIMIT,
@@ -122,6 +125,7 @@ from weblate.utils.forms import (
     ColorWidget,
     ContextDiv,
     EmailField,
+    FieldDocsMixin,
     FormFieldGroup,
     InheritedSetting,
     NormalizedNewlineCharField,
@@ -133,9 +137,13 @@ from weblate.utils.forms import (
     SortedSelectMultiple,
     UserField,
     WeblateDateInput,
+    WorkspaceChoiceField,
 )
 from weblate.utils.hash import checksum_to_hash, hash_to_checksum
-from weblate.utils.html import format_html_join_comma
+from weblate.utils.html import (
+    editable_html_attributes,
+    format_html_join_comma,
+)
 from weblate.utils.ratelimit import check_rate_limit
 from weblate.utils.state import (
     FUZZY_STATES,
@@ -176,7 +184,7 @@ if TYPE_CHECKING:
     from weblate.lang.models import LanguageQuerySet
     from weblate.machinery.types import SettingsDict
     from weblate.trans.file_format_params import FileFormatParams
-    from weblate.trans.models.translation import NewUnitParams
+    from weblate.trans.models.translation import NewUnitParams, NewUnitSaveParams
     from weblate.utils.params import BaseParam
 
 
@@ -292,11 +300,6 @@ TOOLBAR_TEMPLATE = """
 <div class="btn-toolbar float-end editor-toolbar">{0}</div>
 """
 MIN_COST_ESTIMATE_TM_THRESHOLD = 75
-
-
-class FieldDocsMixin(forms.Form):
-    def get_field_doc(self, field: forms.Field) -> tuple[str, str] | None:
-        raise NotImplementedError
 
 
 class MarkdownTextarea(forms.Textarea):
@@ -530,6 +533,34 @@ class PluralTextarea(forms.Textarea):
 
         return result
 
+    @staticmethod
+    def get_placeables(
+        plurals: Sequence[str], unit: Unit
+    ) -> tuple[str, dict[str, str]]:
+        placeables_set: set[str] = set()
+        html_policies = {}
+        for text in plurals:
+            tags = {}
+            for highlight in highlight_string(text, unit):
+                if tag := highlight.html_tag:
+                    tags[tag.name] = editable_html_attributes(tag.name)
+                else:
+                    placeables_set.add(highlight.text)
+            html_policies[text] = (
+                json.dumps(
+                    {
+                        "tags": tags,
+                        "metadata": htmlfile.TRANSLATABLE_METADATA
+                        if "meta" in tags
+                        else [],
+                    }
+                )
+                if tags
+                else ""
+            )
+        literals = sorted(placeables_set, key=len, reverse=True)
+        return "|".join(map(re.escape, literals)), html_policies
+
     def render(self, name, value, attrs=None, renderer=None, **kwargs):
         """Render all textareas with correct plural labels."""
         unit = self.unit if isinstance(value, list) else value
@@ -552,12 +583,7 @@ class PluralTextarea(forms.Textarea):
                 lang_label,
             )
         plural = translation.plural
-        placeables_set: set[str] = set()
-        for text in plurals:
-            placeables_set.update(
-                highlight.text for highlight in highlight_string(text, unit)
-            )
-        placeables = list(placeables_set)
+        placeables, html_policies = self.get_placeables(plurals, unit)
         show_plural_labels = len(values) > 1 and not translation.component.is_multivalue
 
         # Need to add extra class
@@ -569,7 +595,7 @@ class PluralTextarea(forms.Textarea):
         attrs["rows"] = 3
         attrs["data-max"] = unit.get_max_length()
         attrs["data-mode"] = unit.edit_mode
-        attrs["data-placeables"] = "|".join(re.escape(pl) for pl in placeables if pl)
+        attrs["data-placeables"] = placeables
         if unit.readonly and not self.edit_source:
             attrs["readonly"] = 1
 
@@ -584,6 +610,8 @@ class PluralTextarea(forms.Textarea):
             fieldid = f"{base_id}_{idx}"
             attrs["id"] = fieldid
             source = plurals[1] if idx and len(plurals) > 1 else plurals[0]
+
+            attrs["data-html-placeables"] = html_policies[source]
 
             # Render textare
             textarea = super().render(fieldname, val, attrs, renderer, **kwargs)
@@ -932,8 +960,17 @@ class TranslationForm(UnitForm):
             initial_state is not None
             and self.user_can_edit
             and "suggest" not in self.data
+            and state_changed
         ):
-            unit.validate_review_state(initial_state)
+            # Allow repeated edits by the same author, matching the
+            # translationsum exemption above: when the user's own save
+            # changed the review state, tolerate the stale initial_state
+            # from a browser-cached form.
+            last_author = unit.get_last_content_change()[0]
+            if last_author == self.user:
+                self.cleaned_data["initial_state"] = unit.state
+            else:
+                unit.validate_review_state(initial_state)
 
         fuzzy_state = unit.state if unit.state in FUZZY_STATES else STATE_FUZZY
 
@@ -1212,7 +1249,7 @@ class SearchForm(forms.Form):
             Field("checksum"),
             # Add hidden submit button so that submission via enter works
             # See https://stackoverflow.com/a/477699/225718
-            HTML('<input type="submit" hidden />'),
+            ContextDiv(template="snippets/hidden-submit.html"),
         )
 
     def get_name(self):
@@ -1659,7 +1696,14 @@ class EngageForm(forms.Form):
         """Dynamically generate choices for used languages in the project."""
         super().__init__(*args, **kwargs)
 
-        self.fields["lang"].queryset = project.languages
+        language_field = cast("LanguageCodeChoiceField", self.fields["lang"])
+        language_field.queryset = project.languages
+        language_field.choices = [
+            ("", language_field.empty_label),
+            *sort_choices(
+                [(language.code, str(language)) for language in language_field.queryset]
+            ),
+        ]
         self.fields["component"].queryset = (
             project.component_set.filter_access(user).prefetch().order()
         )
@@ -1929,16 +1973,6 @@ class ContextForm(FieldDocsMixin, forms.ModelForm):
         return super().save(commit)
 
 
-class UserManageForm(forms.Form):
-    user = UserField(
-        label=gettext_lazy("User to add"),
-        required=True,
-        help_text=gettext_lazy(
-            "Please type in an existing Weblate account name or e-mail address."
-        ),
-    )
-
-
 class ProjectMemberManageForm(UserManageForm):
     def __init__(self, project: Project, *args, **kwargs) -> None:
         self.project = project
@@ -1963,6 +1997,23 @@ class TeamAssignableUserMixin:
         if user is not None:
             validate_team_assignable_user(user, allow_bot=self.allow_bot_user)
         return user
+
+
+def get_limit_languages_queryset(
+    project: Project, group_id: int | None = None, user_id: int | None = None
+) -> LanguageQuerySet:
+    """Keep only this membership's removed language limits selectable."""
+    if group_id is None or user_id is None:
+        return Language.objects.filter(pk__in=project.languages).order()
+    return Language.objects.filter(
+        Q(pk__in=project.languages)
+        | Q(
+            pk__in=TeamMembership.limit_languages.through.objects.filter(
+                teammembership__group_id=group_id,
+                teammembership__user_id=user_id,
+            ).values("language_id")
+        )
+    ).order()
 
 
 class UserContributionCleanupForm(UserManageForm):
@@ -1990,6 +2041,7 @@ class UserContributionCleanupForm(UserManageForm):
 
 
 class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
+    user_selected = forms.CharField(required=False, widget=forms.HiddenInput)
     make_admin = forms.BooleanField(
         required=False,
         initial=False,
@@ -2001,13 +2053,32 @@ class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
     def __init__(self, *args, team: Group | None = None, **kwargs) -> None:
         self.team = team
         super().__init__(*args, **kwargs)
+        # The typed add form accepts a verified e-mail. Inline administration
+        # controls post an existing member's user name, including names with @.
+        user_field = cast("UserField", self.fields["user"])
+        user_field.allow_email = (
+            self.data.get("add_user") != "1" and self.data.get("user_selected") != "1"
+        )
+        if user_field.allow_email:
+            user_field.help_text = gettext_lazy(
+                "Please type in an existing Weblate account name or e-mail address."
+            )
         limit_field = self.fields["limit_languages"]
         if team and team.defining_project_id:
             project = team.defining_project
             if project is None:
                 msg = "Defining project ID exists without a project"
                 raise RuntimeError(msg)
-            languages = project.languages
+            user_value = (
+                self.data.get(self.add_prefix("user")) if self.is_bound else None
+            )
+            try:
+                selected_user = cast("UserField", self.fields["user"]).clean(user_value)
+            except ValidationError:
+                selected_user = None
+            languages = get_limit_languages_queryset(
+                project, team.pk, selected_user.pk if selected_user else None
+            )
         else:
             languages = Language.objects.order()
         limit_field.queryset = languages
@@ -2033,9 +2104,8 @@ class UserAddTeamForm(TeamAssignableUserMixin, UserManageForm):
 class UserBlockForm(UserContributionCleanupForm):
     user = UserField(
         label=gettext_lazy("User to block"),
-        help_text=gettext_lazy(
-            "Please type in an existing Weblate account name or e-mail address."
-        ),
+        allow_email=False,
+        help_text=gettext_lazy("Please type in an existing Weblate account name."),
     )
     expiry = forms.ChoiceField(
         label=gettext_lazy("Block duration"),
@@ -2286,9 +2356,11 @@ class TranslatorWorkReportsForm(forms.Form):
         return cleaned
 
 
-class CleanRepoMixin:
-    cleaned_data: dict[str, Any]
+class CleanRepoMixin(forms.Form):
     request: AuthenticatedHttpRequest
+
+    def has_ssh_host_key_error(self) -> bool:
+        return self.has_error("repo", "ssh_host_key")
 
     def clean_repo(self) -> str | None:
         repo = self.cleaned_data.get("repo")
@@ -2588,6 +2660,21 @@ class ProjectDocsMixin(FieldDocsMixin):
         return ("admin/projects", f"project-{field.name.replace('_', '-')}")
 
 
+class ModelFieldErrorsMixin(forms.Form):
+    """Surface model errors for settings outside the form."""
+
+    def add_error(self, field: str | None, error) -> None:
+        if not isinstance(error, ValidationError):
+            error = ValidationError(error)
+        if field is None and hasattr(error, "error_dict"):
+            mapped_errors: dict[str, list[ValidationError]] = defaultdict(list)
+            for name, field_errors in error.error_dict.items():
+                target = name if name in self.fields else NON_FIELD_ERRORS
+                mapped_errors[target].extend(field_errors)
+            error = ValidationError(mapped_errors)
+        super().add_error(field, error)
+
+
 class HiddenFieldErrorsMixin(forms.Form):
     """Surface validation errors attached to hidden fields."""
 
@@ -2717,6 +2804,7 @@ class ComponentSettingsForm(
             "auto_lock_error",
             "manage_units",
             "is_glossary",
+            "glossary_term_review",
             "glossary_color",
         )
         # ruff: ignore[mutable-class-default]
@@ -2780,6 +2868,7 @@ class ComponentSettingsForm(
                     Fieldset(
                         gettext("Glossary"),
                         "is_glossary",
+                        "glossary_term_review",
                         "glossary_color",
                     ),
                     css_id="basic",
@@ -2899,6 +2988,12 @@ class ComponentSettingsForm(
 
     def changes_sensitive_access(self) -> bool:
         return changes_component_sensitive_access(self, self.request.user)
+
+    def clean_variant_regex(self) -> str:
+        value = self.cleaned_data["variant_regex"]
+        if value != self.instance.variant_regex:
+            validate_variant_regex(value)
+        return value
 
     def get_linked_repository_component(self) -> Component | None:
         repo = self.data.get("repo") if self.is_bound else self.instance.repo
@@ -3034,10 +3129,14 @@ class ComponentCreateForm(
             "vcs_params": VCSParamsField,
         }
 
-    def __init__(self, request: AuthenticatedHttpRequest, *args, **kwargs) -> None:
+    def __init__(
+        self, request: AuthenticatedHttpRequest, *args, source_query=None, **kwargs
+    ) -> None:
         source_component = None
+        if source_query is None:
+            source_query = request.GET
         if (
-            source_component_text := request.GET.get("source_component")
+            source_component_text := source_query.get("source_component")
         ) and "file_format" in kwargs["initial"]:
             try:
                 source_component_id = int(source_component_text)
@@ -3327,6 +3426,30 @@ class ManagedProjectFormMixin:
         return project
 
 
+def validate_restricted_project_move(
+    instance: Component | Category, project: Project, user: User
+) -> None:
+    """Keep restricted content out of projects with public-only billing plans."""
+    if project.pk == instance.project_id or user.is_superuser:
+        return
+    # Avoid an import cycle between auth permissions and translation forms.
+    from weblate.auth.permissions import billing_plan_allows_access_control  # ruff: ignore[import-outside-top-level]
+
+    if billing_plan_allows_access_control(project):
+        return
+    restricted = (
+        instance.restricted
+        if isinstance(instance, Component)
+        else instance.all_components.filter(restricted=True).exists()
+    )
+    if restricted:
+        raise ValidationError(
+            gettext(
+                "The target project's billing plan does not allow restricted components."
+            )
+        )
+
+
 class ComponentProjectForm(ManagedProjectFormMixin, ComponentNameForm):
     project = forms.ModelChoiceField(
         queryset=Project.objects.none(), label=gettext_lazy("Project")
@@ -3437,7 +3560,9 @@ class ComponentDocCreateForm(ComponentProjectForm):
         super().__init__(*args, **kwargs)
 
 
-class ComponentInitCreateForm(CleanRepoMixin, ComponentProjectForm):
+class ComponentInitCreateForm(
+    ModelFieldErrorsMixin, CleanRepoMixin, ComponentProjectForm
+):
     """Component creation form."""
 
     vcs = forms.ChoiceField(
@@ -3637,7 +3762,7 @@ class ComponentDiscoverForm(ComponentInitCreateForm):
 
 
 class ComponentRenameForm(
-    ManagedProjectFormMixin, SettingsBaseForm, ComponentDocsMixin
+    ModelFieldErrorsMixin, ManagedProjectFormMixin, SettingsBaseForm, ComponentDocsMixin
 ):
     """Component rename form."""
 
@@ -3653,20 +3778,18 @@ class ComponentRenameForm(
 
     def __init__(self, request: AuthenticatedHttpRequest, *args, **kwargs) -> None:
         super().__init__(request, *args, **kwargs)
-        self.fields["project"].queryset = request.user.accessible_managed_projects
+        self.fields["project"].queryset = Project.objects.filter(
+            Q(pk=self.instance.project_id)
+            | Q(pk__in=request.user.accessible_managed_projects)
+        )
         self.fields["category"].queryset = self.instance.project.category_set.all()
 
-    def add_error(self, field: str | None, error) -> None:
-        """Surface model errors for settings outside the rename form."""
-        if not isinstance(error, ValidationError):
-            error = ValidationError(error)
-        if field is None and hasattr(error, "error_dict"):
-            mapped_errors: dict[str, list[ValidationError]] = defaultdict(list)
-            for name, field_errors in error.error_dict.items():
-                target = name if name in self.fields else NON_FIELD_ERRORS
-                mapped_errors[target].extend(field_errors)
-            error = ValidationError(mapped_errors)
-        super().add_error(field, error)
+    def clean_project(self) -> Project:
+        # The rename view checks source and destination project permissions
+        # after it can distinguish a name change from a storage path change.
+        project = self.cleaned_data["project"]
+        validate_restricted_project_move(self.instance, project, self.request.user)
+        return project
 
 
 class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):
@@ -3735,6 +3858,9 @@ class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):
 class ComponentLinkCategoryForm(forms.Form):
     """Form for updating the category of an existing component link."""
 
+    project_name: str
+    can_categorize: bool
+
     link_id = forms.IntegerField(widget=forms.HiddenInput)
     category = forms.ModelChoiceField(
         queryset=Category.objects.none(),
@@ -3770,6 +3896,11 @@ class CategoryRenameForm(ManagedProjectFormMixin, SettingsBaseForm):
         self.fields["category"].queryset = self.instance.project.category_set.exclude(
             pk=self.instance.pk
         )
+
+    def clean_project(self) -> Project:
+        project = super().clean_project()
+        validate_restricted_project_move(self.instance, project, self.request.user)
+        return project
 
 
 class AddCategoryForm(SettingsBaseForm):
@@ -4135,7 +4266,10 @@ class ProjectSettingsForm(
                         template="snippets/project-workflow-settings.html",
                         context={
                             "object": self.instance,
-                            "project_languages": self.instance.project_languages.preload(),
+                            "project_languages": sort_unicode(
+                                self.instance.project_languages.preload(),
+                                lambda item: str(item.language),
+                            ),
                             "custom_workflows": set(
                                 self.instance.workflowsetting_set.values_list(
                                     "language_id", flat=True
@@ -4236,9 +4370,11 @@ class ProjectMoveForm(forms.Form):
                 help_text=help_text,
             )
         else:
-            self.fields["workspace"] = forms.ModelChoiceField(
+            self.fields["workspace"] = WorkspaceChoiceField(
                 label=gettext_lazy("Workspace"),
-                queryset=self.target_workspaces,
+                queryset=(
+                    self.target_workspaces.with_display_names().order_by_display_name()
+                ),
                 required=not self.allow_standalone,
                 empty_label=gettext("No workspace") if self.allow_standalone else None,
             )
@@ -4269,7 +4405,7 @@ class ProjectMoveForm(forms.Form):
 class WorkspaceMixin(forms.Form):
     # This is fake field with is either hidden or configured
     # in the view
-    workspace = forms.ModelChoiceField(
+    workspace = WorkspaceChoiceField(
         label=gettext_lazy("Workspace"),
         queryset=Workspace.objects.none(),
         required=False,
@@ -4292,6 +4428,15 @@ class ProjectCreateForm(
 
 
 class ProjectImportCreateForm(ProjectCreateForm):
+    skip_duplicates = forms.BooleanField(
+        label=gettext_lazy("Skip duplicate target translations"),
+        help_text=gettext_lazy(
+            "The repository files are preserved. Weblate data listed for the skipped translations will be omitted."
+        ),
+        required=True,
+    )
+    duplicate_scope = forms.CharField(widget=forms.HiddenInput)
+
     class Meta:
         model = Project
         fields = ("name", "slug", "workspace")
@@ -4309,22 +4454,45 @@ class ProjectImportCreateForm(ProjectCreateForm):
         }
         super().__init__(request, *args, **kwargs)
         self.projectbackup = projectbackup
+        collision_fields = []
+        if projectbackup.skipped_translations:
+            self.initial["duplicate_scope"] = projectbackup.duplicate_scope
+            collision_fields.extend(
+                [Field("skip_duplicates"), Field("duplicate_scope")]
+            )
+        else:
+            del self.fields["skip_duplicates"], self.fields["duplicate_scope"]
+        has_billing = "weblate.billing" in settings.INSTALLED_APPS
         self.helper.layout = Layout(
             ContextDiv(
                 template="trans/project_import_info.html",
                 context={
                     "projectbackup": projectbackup,
+                    "non_public_project": (
+                        has_billing
+                        and projectbackup.data["project"]["access_control"]
+                        != Project.ACCESS_PUBLIC
+                    ),
                     "restricted_components": (
-                        projectbackup.get_restricted_components()
-                        if "weblate.billing" in settings.INSTALLED_APPS
-                        else []
+                        projectbackup.get_restricted_components() if has_billing else []
                     ),
                 },
             ),
+            *collision_fields,
             Field("name"),
             Field("slug"),
             Field("workspace"),
         )
+
+    def clean_duplicate_scope(self) -> str:
+        scope = self.cleaned_data["duplicate_scope"]
+        if scope != self.projectbackup.duplicate_scope:
+            raise ValidationError(
+                gettext(
+                    "The conflicting translations changed. Reload this page to review the updated preview."
+                )
+            )
+        return scope
 
 
 class ProjectImportForm(WorkspaceMixin, forms.Form):
@@ -4356,7 +4524,7 @@ class ProjectImportForm(WorkspaceMixin, forms.Form):
         zipfile = self.cleaned_data["zipfile"]
         backup = ProjectBackup(fileio=zipfile)
         try:
-            backup.validate()
+            backup.validate(preview=True)
         except jsonschema.exceptions.ValidationError as error:
             version = backup.data.get("metadata", {}).get("version", "unknown")
             error_message = gettext(
@@ -4387,6 +4555,10 @@ class MatrixLanguageForm(forms.Form):
         )
         self.fields["lang"].choices = languages.as_choices()
 
+    def clean_lang(self) -> list[str]:
+        # A language contributes exactly one matrix column, in request order.
+        return list(dict.fromkeys(self.cleaned_data["lang"]))
+
 
 class NewUnitBaseForm(forms.Form):
     variant = forms.ModelChoiceField(
@@ -4412,6 +4584,30 @@ class NewUnitBaseForm(forms.Form):
 
     def patch_fields(self) -> None:
         self.fields["variant"].queryset = self.translation.unit_set.all()
+        if self.translation.component.is_glossary:
+            self.patch_glossary_fields()
+
+    def patch_glossary_fields(self) -> None:
+        self.fields.pop("auto_context", None)
+        self.fields.setdefault(
+            "explanation",
+            forms.CharField(label=gettext_lazy("Explanation"), required=False),
+        )
+        self.fields["glossary_meaning"] = forms.BooleanField(
+            widget=forms.HiddenInput, required=False
+        )
+        self.fields["existing_glossary_source"] = forms.IntegerField(
+            widget=forms.HiddenInput, required=False
+        )
+
+    def save_kwargs(self) -> NewUnitSaveParams:
+        result: NewUnitSaveParams = {**self.as_kwargs()}
+        if "glossary_meaning" in self.fields:
+            result["glossary_meaning"] = self.cleaned_data["glossary_meaning"]
+            result["existing_glossary_source"] = self.cleaned_data[
+                "existing_glossary_source"
+            ]
+        return result
 
     def clean(self) -> None:
         try:
@@ -4425,16 +4621,26 @@ class NewUnitBaseForm(forms.Form):
         return ""
 
     def as_kwargs(self) -> NewUnitParams:
+        context = self.cleaned_data.get("context", "")
+        if existing_source := self.cleaned_data.get("existing_glossary_source"):
+            try:
+                context = self.translation.component.source_translation.unit_set.get(
+                    pk=existing_source
+                ).context
+            except Unit.DoesNotExist as error:
+                raise ValidationError(
+                    gettext("Select an existing term in this glossary.")
+                ) from error
         flags = Flags()
         flags.merge(self.get_glossary_flags())
         variant = self.cleaned_data.get("variant")
         if variant:
             flags.set_value("variant", variant.source)
         return {
-            "context": self.cleaned_data.get("context", ""),
+            "context": context,
             "source": self.cleaned_data["source"],
             "target": self.cleaned_data.get("target"),
-            "extra_flags": flags.format(),
+            "extra_flags": flags.format_for_storage(),
             "explanation": self.cleaned_data.get("explanation", ""),
             "auto_context": self.cleaned_data.get("auto_context", False),
         }
@@ -4500,7 +4706,9 @@ class NewMonolingualUnitForm(NewUnitBaseForm):
         super().patch_fields()
         self.fields["source"].widget.profile = self.user.profile
         self.fields["source"].widget.is_source_plural = self.is_source_plural
-        self.fields["source"].initial = Unit(translation=self.translation, id_hash=0)
+        self.fields["source"].initial = self.fields["source"].widget.unit = Unit(
+            translation=self.translation, id_hash=0
+        )
 
 
 class NewBilingualSourceUnitForm(NewUnitBaseForm):
@@ -4526,7 +4734,7 @@ class NewBilingualSourceUnitForm(NewUnitBaseForm):
         self.fields["context"].label = self.translation.component.context_label
         self.fields["source"].widget.profile = self.user.profile
         self.fields["source"].widget.is_source_plural = self.is_source_plural
-        self.fields["source"].initial = Unit(
+        self.fields["source"].initial = self.fields["source"].widget.unit = Unit(
             translation=self.translation.component.source_translation, id_hash=0
         )
 
@@ -4544,7 +4752,9 @@ class NewBilingualUnitForm(NewBilingualSourceUnitForm):
         super().patch_fields()
         self.fields["target"].widget.profile = self.user.profile
         self.fields["target"].widget.is_source_plural = self.is_source_plural
-        self.fields["target"].initial = Unit(translation=self.translation, id_hash=0)
+        self.fields["target"].initial = self.fields["target"].widget.unit = Unit(
+            translation=self.translation, id_hash=0
+        )
 
 
 class GlossaryAddMixin(NewUnitBaseForm):
@@ -5035,6 +5245,12 @@ class ProjectLanguageDeleteForm(BaseDeleteForm):
     )
     warning_template = "trans/delete-project-language.html"
 
+    def get_template_context(self, obj):
+        context = super().get_template_context(obj)
+        # Components shared into the scope are not removed with the language
+        context["translations"] = obj.action_translation_set.prefetch().order()
+        return context
+
 
 class CategoryLanguageDeleteForm(BaseDeleteForm):
     confirm = forms.CharField(
@@ -5045,6 +5261,12 @@ class CategoryLanguageDeleteForm(BaseDeleteForm):
         required=True,
     )
     warning_template = "trans/delete-category-language.html"
+
+    def get_template_context(self, obj):
+        context = super().get_template_context(obj)
+        # Components shared into the scope are not removed with the language
+        context["translations"] = obj.action_translation_set.prefetch().order()
+        return context
 
 
 class AnnouncementForm(forms.ModelForm):
@@ -5101,6 +5323,7 @@ class ChangesForm(forms.Form):
         label=gettext_lazy("Author username"),
         required=False,
         allow_email=False,
+        username_first=True,
         help_text=None,
         widget=forms.TextInput(attrs={"data-contributor-autocomplete": "1"}),
     )
@@ -5108,6 +5331,7 @@ class ChangesForm(forms.Form):
         label=gettext_lazy("Exclude author (username)"),
         required=False,
         allow_email=False,
+        username_first=True,
         help_text=None,
         widget=forms.TextInput(attrs={"data-contributor-autocomplete": "1"}),
     )
@@ -5235,32 +5459,21 @@ class SavedSearchForm(forms.ModelForm):
                 self.add_error(
                     "name", gettext("A saved search with this name already exists.")
                 )
+            elif self.instance.pk is None and existing.count() >= MAX_SAVED_SEARCHES:
+                self.add_error(
+                    "name",
+                    gettext("You can save at most %d searches in each scope.")
+                    % MAX_SAVED_SEARCHES,
+                )
         return cleaned_data
 
 
-class ProjectTokenCreateForm(forms.ModelForm):
-    class Meta:
-        model = User
-        # ruff: ignore[mutable-class-default]
-        fields = ["full_name", "date_expires"]
-        # ruff: ignore[mutable-class-default]
-        widgets = {
-            "date_expires": WeblateDateInput(),
-        }
-
+class ProjectTokenCreateForm(BaseTokenCreateForm):
     def __init__(self, project, *args, **kwargs) -> None:
         self.project = project
         super().__init__(*args, **kwargs)
 
     def save(self, *args, acting_user: User | None = None, **kwargs):
-        self.instance.is_bot = True
-        base_name = name = f"bot-{self.project.slug}-{slugify(self.instance.full_name)}"
-        while User.objects.filter(
-            Q(username=name) | Q(email=f"{name}@bots.noreply.weblate.org")
-        ).exists():
-            name = f"{base_name}-{token_hex(2)}"
-        self.instance.username = name
-        self.instance.email = f"{name}@bots.noreply.weblate.org"
         result = super().save(*args, **kwargs)
         self.project.add_user(self.instance, "Administration", allow_bot=True)
         AuditLog.objects.create(
@@ -5272,14 +5485,11 @@ class ProjectTokenCreateForm(forms.ModelForm):
         )
         return result
 
-    def clean_date_expires(self):
-        expires = self.cleaned_data["date_expires"]
-        if expires is None:
-            return expires
-        expires = expires.replace(hour=23, minute=59, second=59, microsecond=999999)
-        if expires < timezone.now():
-            raise forms.ValidationError(gettext("Expiry cannot be in the past."))
-        return expires
+    def get_bot_basename(self) -> str:
+        return (
+            f"{PROJECT_BOT_USERNAME_PREFIX}{self.project.slug}-"
+            f"{slugify(self.instance.full_name)}"
+        )
 
 
 class ProjectGroupDeleteForm(forms.Form):
@@ -5308,7 +5518,6 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
         project,
         *args,
         group_queryset: QuerySet[Group] | None = None,
-        limit_language_choices: list[tuple[str, str]] | None = None,
         **kwargs,
     ) -> None:
         super().__init__(project, *args, **kwargs)
@@ -5321,15 +5530,24 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
         groups = list(groups_queryset)
         self.fields["groups"].queryset = groups_queryset
         selected_group_ids = self.get_selected_group_ids()
-        limit_language_queryset = project.languages
-        if limit_language_choices is None:
-            limit_language_choices = get_language_code_choices(limit_language_queryset)
+        user_value = (
+            self.data.get(self.add_prefix("user"))
+            if self.is_bound
+            else self.initial.get("user")
+        )
+        try:
+            selected_user = cast("UserField", self.fields["user"]).clean(user_value)
+        except ValidationError:
+            selected_user = None
         for group in groups:
+            limit_language_queryset = get_limit_languages_queryset(
+                project, group.pk, selected_user.pk if selected_user else None
+            )
             self.fields[self.get_limit_languages_field(group)] = LimitLanguagesField(
                 limit_language_queryset,
                 help_text=None,
                 hide_placeholder=True,
-                language_choices=limit_language_choices,
+                language_choices=get_language_code_choices(limit_language_queryset),
             )
             limit_field = self.fields[self.get_limit_languages_field(group)]
             limit_field.disabled = str(group.pk) not in selected_group_ids
@@ -5404,8 +5622,24 @@ class ProjectUserGroupForm(ProjectMemberManageForm):
 
 
 class ProjectFilterForm(forms.Form):
-    owned = UserField(required=False, allow_email=False)
-    watched = UserField(required=False, allow_email=False)
+    owned = UserField(required=False, allow_email=False, username_first=True)
+    watched = UserField(required=False, allow_email=False, username_first=True)
+
+    def __init__(self, user: User, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_profile_user(self, field: str) -> User | None:
+        user = self.cleaned_data[field]
+        if user is not None and not can_view_profile(self.user, user):
+            raise ValidationError(gettext("Could not find any such user."))
+        return user
+
+    def clean_owned(self) -> User | None:
+        return self.clean_profile_user("owned")
+
+    def clean_watched(self) -> User | None:
+        return self.clean_profile_user("watched")
 
 
 class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
@@ -5421,6 +5655,7 @@ class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
 
     class Meta:
         model = WorkflowSetting
+        widgets = {"source_language": SortedSelect}  # ruff: ignore[mutable-class-default]
         # ruff: ignore[mutable-class-default]
         fields = [
             "source_language",
@@ -5485,11 +5720,15 @@ class WorkflowSettingForm(FieldDocsMixin, forms.ModelForm):
         self.helper.form_tag = False
         self.helper.layout = Layout(
             Field("enable", template="bootstrap5/layout/switch.html"),
-            HTML(
-                format_html(
-                    '<p id="workflow-enable-hint" class="text-muted">{}</p>',
-                    gettext("Turn on customization above to change these settings."),
-                )
+            ContextDiv(
+                template="snippets/form-description.html",
+                context={
+                    "description_id": "workflow-enable-hint",
+                    "description_class": "text-muted",
+                    "description": gettext(
+                        "Turn on customization above to change these settings."
+                    ),
+                },
             ),
             Div(
                 *([Field("source_language")] if project is not None else []),

@@ -19,8 +19,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "javascript/\n"
-"POT-Creation-Date: 2026-11-19 18:10-0600\n"
-"PO-Revision-Date: 2026-11-10 21:04+0000\n"
+"POT-Creation-Date: 2026-12-17 18:13-0600\n"
+"PO-Revision-Date: 2026-12-04 17:39+0000\n"
 "Last-Translator: Lee Vincent <leevincent@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/"
 "projects/weblate/javascript/zh_Hant/>\n"
@@ -29,7 +29,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.11.2.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 msgid "Unsaved changes!"
 msgstr "變更尚未儲存！"
@@ -74,6 +74,9 @@ msgstr "請按下 Cmd+I 再按 %s 以略過它。"
 msgid "Press Ctrl+I then %s to dismiss this."
 msgstr "請按下 Ctrl+I 再按 %s 以略過它。"
 
+msgid "Context match"
+msgstr "情境相符"
+
 msgid "Slug"
 msgstr "代稱"
 
@@ -117,8 +120,9 @@ msgstr "隱藏建議"
 msgid "Show suggestions"
 msgstr "顯示建議"
 
-msgid "Processed %(processed)s of %(total)s entries."
-msgstr "已處理 %(processed)s 筆，共 %(total)s 筆。"
+msgid "Processed %(processed)s of %(total)s entry."
+msgid_plural "Processed %(processed)s of %(total)s entries."
+msgstr[0] "已處理 %(processed)s 個條目，共 %(total)s 個。"
 
 #, javascript-format
 msgid "Results of action %s"
@@ -354,6 +358,12 @@ msgid ""
 "No matching flag found for \"%s\"; press Enter to add it as a custom flag."
 msgstr "找不到符合「%s」的旗標；按 Enter 將它新增為自訂旗標。"
 
+msgid "Please sign in again."
+msgstr "請重新登入。"
+
+msgid "Error while loading page:"
+msgstr "載入頁面時發生錯誤："
+
 msgid "Image Pasted!"
 msgstr "影像已貼上！"
 
@@ -362,6 +372,30 @@ msgstr "按下 Ctrl+V 或 Command+V 以貼上圖片。"
 
 msgid "No image found in clipboard"
 msgstr "在剪貼簿中找不到影像"
+
+msgid "Could not remove the source string."
+msgstr "無法移除來源字串。"
+
+msgid "Some source strings could not be assigned."
+msgstr "部分來源字串無法指派。"
+
+msgid "Error loading search results!"
+msgstr "搜尋結果載入錯誤！"
+
+msgid "No new matching source strings found."
+msgstr "找不到符合的來源字串。"
+
+msgid "Could not load text recognition progress. Please try again."
+msgstr "無法載入文字辨識進度。請再試一次。"
+
+msgid "Could not load strings from the image. Please try again."
+msgstr "無法載入圖片中的字串。請再試一次。"
+
+msgid "Finding strings in image…"
+msgstr "正在尋找圖片中的字串…"
+
+msgid "Finding strings is taking longer than expected. Please try again later."
+msgstr "尋找字串的時間比預期更久。請稍後再試。"
 
 msgid "Loading screenshots…"
 msgstr "載入截圖中…"
@@ -374,6 +408,9 @@ msgstr "新增截圖…"
 
 msgid "Could not add screenshot. Please try again."
 msgstr "無法新增截圖，請再試一次。"
+
+msgid "Sort this column"
+msgstr "排序此欄"
 
 msgid ""
 "A pull or merge request will be created from a branch in the repository."
@@ -426,36 +463,6 @@ msgstr "已複製文字至剪貼簿。"
 msgid "Error copying to clipboard."
 msgstr "複製到剪貼簿時發生錯誤。"
 
-msgid "Could not remove the source string."
-msgstr "無法移除來源字串。"
-
-msgid "Some source strings could not be assigned."
-msgstr "部分來源字串無法指派。"
-
-msgid "Error loading search results!"
-msgstr "搜尋結果載入錯誤！"
-
-msgid "No new matching source strings found."
-msgstr "找不到符合的來源字串。"
-
-msgid "Sort this column"
-msgstr "排序此欄"
-
-msgid "Error while loading page:"
-msgstr "載入頁面時發生錯誤："
-
-msgid "Could not load text recognition progress. Please try again."
-msgstr "無法載入文字辨識進度。請再試一次。"
-
-msgid "Could not load strings from the image. Please try again."
-msgstr "無法載入圖片中的字串。請再試一次。"
-
-msgid "Finding strings in image…"
-msgstr "正在尋找圖片中的字串…"
-
-msgid "Finding strings is taking longer than expected. Please try again later."
-msgstr "尋找字串的時間比預期更久。請稍後再試。"
-
 msgid "Please press Ctrl+C to copy."
 msgstr "複製請按下 Ctrl+C。"
 
@@ -494,9 +501,6 @@ msgstr "Weblate 正在掃描儲存庫，請稍後。"
 
 msgid "Nothing to preview."
 msgstr "沒有內容可預覽。"
-
-msgid "Please sign in again."
-msgstr "請重新登入。"
 
 msgid ""
 "Notification settings removed, please do not forget to save the changes."

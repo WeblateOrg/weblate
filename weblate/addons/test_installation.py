@@ -24,6 +24,7 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Change, Component
 from weblate.trans.tests.test_views import ReusableComponentTestCase
 from weblate.utils.change_origin import acting_user_context
+from weblate.utils.tests.network import mock_dns
 from weblate.utils.unittest import tempdir_setting
 
 if TYPE_CHECKING:
@@ -75,7 +76,9 @@ INSTALLATION_CASES = {
         {**XGETTEXT_CONFIGURATION, "preset": "glib"}, fixture="meson"
     ),
     "weblate.gettext.django": InstallationCase(
-        EXTRACTION_CONFIGURATION, fixture="django"
+        {**EXTRACTION_CONFIGURATION, "excluded_source_directories": ""},
+        data=EXTRACTION_CONFIGURATION,
+        fixture="django",
     ),
     "weblate.gettext.sphinx": InstallationCase(
         {**EXTRACTION_CONFIGURATION, "filter_mode": "none"}, fixture="sphinx"
@@ -88,6 +91,9 @@ INSTALLATION_CASES = {
     ),
     "weblate.discovery.discovery": InstallationCase(
         {
+            "discovery_method": "regex",
+            "include": "",
+            "exclude": "",
             "match": r"(?P<component>po)/(?P<language>[^/.]*)\.po",
             "file_format": "po",
             "name_template": "{{ component }}",
@@ -342,10 +348,7 @@ class AddonInstallationTest(ReusableComponentTestCase):
     def test_installations(self) -> None:
         with (
             patch("weblate.addons.tasks.postconfigure_addon"),
-            patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
-                return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
-            ),
+            mock_dns("example.com", "cdn.example.com"),
             patch.object(OpenAITranslation, "fetch_llm_translations") as fetch,
         ):
             for name, case in INSTALLATION_CASES.items():

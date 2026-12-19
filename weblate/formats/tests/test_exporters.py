@@ -4,19 +4,23 @@
 from __future__ import annotations
 
 import csv
+import json
 import os
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import tempfile
 from io import BytesIO, StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.test import RequestFactory
 from lxml import etree
+from translate.storage.jsonl10n import JsonNestedFile
 from translate.storage.properties import stringsfile, stringsutf8file
 
+from weblate.checks.flags import Flags
 from weblate.formats.base import EmptyFormat
 from weblate.formats.exporters import (
     AndroidResourceExporter,
@@ -98,14 +102,17 @@ class ExporterTestMixin(ExporterTestBase):
         source_info=None,
         file_format="xliff",
         file_format_params=None,
+        project_flags="",
+        component_flags="",
         **kwargs,
     ):
         formula = "n==0 ? 0 : n==1 ? 1 : 2" if nplurals == 3 else "0"
         lang = Language.objects.create(code="zz")
         plural = Plural.objects.create(language=lang, number=nplurals, formula=formula)
-        project = Project(slug="test")
+        project = Project(slug="test", check_flags=project_flags)
         component = Component(
             slug="comp",
+            check_flags=component_flags,
             project=project,
             file_format=file_format,
             file_format_params=file_format_params or {},
@@ -247,6 +254,24 @@ class PoXliffExporterTest(ExporterTestMixin, BaseTestCase):
     _class = PoXliffExporter
     _has_context = True
 
+    def test_inherited_flags_round_trip(self) -> None:
+        project = "placeholders" + ":word" * 600
+        component = "replacements" + ":old:new" * 300
+        result = self.check_unit(
+            source="source",
+            target="target",
+            project_flags=project,
+            component_flags=component,
+            flags="c-format",
+            extra_flags="ignore-same",
+        )
+        (element,) = etree.fromstring(result).xpath("//*[@weblate-flags]")
+        imported = Flags(element).format_for_storage()
+        self.assertEqual(
+            Flags(project, component, imported),
+            Flags(project, component, "c-format, ignore-same"),
+        )
+
     def test_flags_control_characters(self) -> None:
         result = self.check_unit(
             source="source",
@@ -307,6 +332,17 @@ class XliffExporterTest(PoXliffExporterTest):
 class TBXExporterTest(ExporterTestMixin, BaseTestCase):
     _class = TBXExporter
     _has_context = True
+
+    def test_native_flags_round_trip_at_limit(self) -> None:
+        explicit = "placeholders" + ":word" * 1024
+        result = self.check_unit(
+            source="source",
+            target="target",
+            details={"tbx_flags": {"explicit": explicit, "read_only": False}},
+            extra_flags="ignore-same",
+        )
+        (element,) = etree.fromstring(result).xpath("//*[@weblate-flags]")
+        self.assertEqual(Flags(element).format_for_storage(), explicit)
 
     def test_flags_control_characters(self) -> None:
         result = self.check_unit(
@@ -467,6 +503,18 @@ class CSVExporterTest(ExporterTestMixin, BaseTestCase):
         row = next(csv.DictReader(StringIO(output)))
         self.assertEqual(row["source"], "'\ufeff=1+1'")
         self.assertEqual(row["target"], "'\u034f=1+1'")
+
+    def test_escaping_location(self) -> None:
+        output = self.check_unit(
+            nplurals=1,
+            file_format="csv",
+            source="xxx",
+            target="yyy",
+            location="file.c:333, =1+1",
+            state=STATE_TRANSLATED,
+        ).decode()
+        row = next(csv.DictReader(StringIO(output)))
+        self.assertEqual(row["location"], "'=1+1'")
 
 
 class XlsxExporterTest(ExporterTestMixin, BaseTestCase):
@@ -640,6 +688,108 @@ class JSONExporterTest(ExporterTestMixin, BaseTestCase):
 class JSONNestedExporterTest(JSONExporterTest):
     _class = JSONNestedExporter
 
+    def export_contexts(self, contexts: list[str]):
+        exporter = self.get_exporter()
+        translation = Translation(
+            component=Component(
+                project=Project(slug="test"),
+                file_format="json",
+                source_language=Language.objects.get(code="en"),
+            ),
+            language=exporter.language,
+            plural=exporter.plural,
+        )
+        translation.store = EmptyFormat(NamedBytesIO("", b""))
+        units = []
+        for context in contexts:
+            unit = Unit(
+                translation=translation,
+                source="source",
+                target=context,
+                context=context,
+                id_hash=-1,
+                state=STATE_TRANSLATED,
+            )
+            unit.source_unit = unit
+            unit.__dict__["unresolved_comments"] = []
+            unit.__dict__["suggestions"] = []
+            units.append(unit)
+        exporter.add_units(units)
+        return json.loads(exporter.serialize())
+
+    def test_nested_keys(self) -> None:
+        self.assertEqual(
+            self.export_contexts(["key.list[0]", "key.list[2]", "key.other"]),
+            {
+                "key": {
+                    "list": ["key.list[0]", None, "key.list[2]"],
+                    "other": "key.other",
+                }
+            },
+        )
+
+    def test_list_index_padding(self) -> None:
+        """Keys are stored as paths only while lists stay reasonably filled."""
+        limit = JSONNestedExporter.max_list_padding
+        huge = "huge[20000000]"
+        dense = [f"dense[{index}]" for index in range(limit + 10)]
+        sparse = [f"sparse{index}[{limit // 4}]" for index in range(8)]
+        result = self.export_contexts([huge, *dense, *sparse])
+        # The index is not used to allocate a list
+        self.assertEqual(result.pop(huge), huge)
+        # Long lists without gaps are not limited
+        self.assertEqual(result.pop("dense"), dense)
+        # The placeholders are limited for the whole file
+        for position, context in enumerate(sparse):
+            if position < 4:
+                self.assertEqual(
+                    result.pop(f"sparse{position}"),
+                    [None] * (limit // 4) + [context],
+                )
+            else:
+                self.assertEqual(result.pop(context), context)
+        self.assertEqual(result, {})
+
+    def test_nesting_depth(self) -> None:
+        limit = JSONNestedExporter.max_depth
+        deep = ".".join("a" * (limit + 1))
+        shallow = ".".join("b" * limit)
+        result = self.export_contexts([deep, shallow])
+        self.assertEqual(result.pop(deep), deep)
+        for _level in range(limit):
+            self.assertEqual(list(result), ["b"])
+            result = result["b"]
+        self.assertEqual(result, shallow)
+
+        root_list_key = "[0]." + ".".join(["c"] * (limit - 1))
+        result = self.export_contexts([root_list_key])[0]
+        for _level in range(limit - 1):
+            self.assertEqual(list(result), ["c"])
+            result = result["c"]
+        self.assertEqual(result, root_list_key)
+
+    def test_sparse_root_list_preserves_all_keys(self) -> None:
+        self.assertEqual(self.export_contexts(["[0]", "[1]"]), ["[0]", "[1]"])
+        self.assertEqual(
+            self.export_contexts(["[0]", "[20000000]"]),
+            {"[0]": "[0]", "[20000000]": "[20000000]"},
+        )
+
+    def test_overdepth_key_skips_nested_parser(self) -> None:
+        key = ".".join(["a"] * 1000)
+        with patch.object(
+            JsonNestedFile.UnitClass.IdClass,
+            "from_string",
+            side_effect=AssertionError("nested parser called"),
+        ):
+            self.assertEqual(self.export_contexts([key]), {key: key})
+
+    def test_overdepth_root_list_preserves_flat_keys(self) -> None:
+        deep = "[0]." + ".".join(["a"] * 40)
+        self.assertEqual(
+            self.export_contexts([deep, "[1]"]), {deep: deep, "[1]": "[1]"}
+        )
+
 
 class StringsExporterTest(ExporterTestMixin, BaseTestCase):
     _class = StringsExporter
@@ -735,6 +885,18 @@ class MultiCSVExporterTest(ExporterTestMixin, RepoTestMixin, BaseTestCase):
         row = next(csv.DictReader(StringIO(output)))
         self.assertEqual(row["source"], "'\u200b=1+1'")
         self.assertEqual(row["target"], "'\ufeff=1+1'")
+
+    def test_escaping_location(self) -> None:
+        output = self.check_unit(
+            nplurals=1,
+            file_format="csv-multi",
+            source="xxx",
+            target="yyy",
+            location="=2+2, =1+1",
+            state=STATE_TRANSLATED,
+        ).decode()
+        row = next(csv.DictReader(StringIO(output)))
+        self.assertEqual(row["location"], "'=1+1'")
 
     def test_multivalue_units(self) -> None:
         """Test that multivalue units are exported as separate rows."""

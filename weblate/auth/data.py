@@ -329,7 +329,8 @@ GROUPS = (
     (
         pgettext_noop("Access-control team name", "Project creators"),
         ("Add new projects",),
-        SELECTION_ALL,
+        # Project creation is a site-wide privilege, do not grant project access
+        SELECTION_MANUAL,
     ),
 )
 

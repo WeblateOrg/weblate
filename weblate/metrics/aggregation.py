@@ -20,7 +20,8 @@ from uuid import UUID
 
 from django.db import connections
 
-from weblate.trans.models.change import dt_as_day_range
+from weblate.trans.actions import ActionEvents
+from weblate.trans.models.change import Change, dt_as_day_range
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -83,7 +84,7 @@ def history(
     cte, parameters = target_cte(ids)
     if pairs:
         cte = (
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             "requested(id, language_id) AS (VALUES "
             + ", ".join(["(%s, %s)"] * len(pairs))
             + "), targets AS (SELECT DISTINCT id FROM requested)"
@@ -92,10 +93,10 @@ def history(
     fields = "c.id, c.user_id, c.timestamp, c.translation_id"
     if scope in {"category", "component_list"}:
         cte += f", members AS ({membership(scope)})"
-        # ruff: ignore[hardcoded-sql-expression]
+        # ruff: ignore[suspicious-sql-string-construction]
         source = f"SELECT m.target, {fields} FROM members m JOIN trans_change c ON c.component_id = m.component_id"
         if scope == "category":
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             source += f""" UNION ALL SELECT t.id, {fields}
                 FROM targets t JOIN trans_change c ON c.category_id = t.id
                 WHERE NOT EXISTS (SELECT 1 FROM members m
@@ -109,7 +110,7 @@ def history(
             "translation": "translation_id",
             "language": "language_id",
         }[scope]
-        # ruff: ignore[hardcoded-sql-expression]
+        # ruff: ignore[suspicious-sql-string-construction]
         source = f"SELECT t.id AS target, {fields} FROM targets t JOIN trans_change c ON c.{column} = t.id"
     cte += f", history AS ({source})"
     group = "h.target"
@@ -123,7 +124,7 @@ def history(
     result = {}
     with connections[using].cursor() as cursor:
         cursor.execute(
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             f"""WITH {cte} SELECT {group},
                 COUNT(h.id) FILTER (WHERE h.timestamp BETWEEN %s AND %s),
                 COUNT(DISTINCT h.user_id) FILTER (WHERE u.is_active AND NOT u.is_bot)
@@ -139,7 +140,7 @@ def history(
                 "contributors_total": 0,
             }
         cursor.execute(
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             f"""WITH {cte} SELECT {group}, COUNT(DISTINCT h.user_id)
                 FROM history h JOIN weblate_auth_user u ON u.id = h.user_id
                 {join} WHERE u.is_active AND NOT u.is_bot GROUP BY {group}""",
@@ -153,6 +154,75 @@ def history(
     return result
 
 
+def translation_history(
+    ids: Sequence[Identity], date: dt.date, using: str
+) -> dict[Identity, dict[str, int]]:
+    """Collect translation activity and refresh rankings in one history scan."""
+    edit_actions = sorted(Change.ACTIONS_CONTENT)
+    contribution_actions = [
+        *edit_actions,
+        ActionEvents.COMMENT,
+        ActionEvents.SUGGESTION,
+    ]
+    start, end = dt_as_day_range(date - dt.timedelta(days=1))
+    recent = dt_as_day_range(date - dt.timedelta(days=30))[0]
+    with connections[using].cursor() as cursor:
+        cursor.execute(
+            """
+            WITH grouped AS MATERIALIZED (
+                SELECT translation_id, user_id,
+                    COUNT(*) FILTER (WHERE action = ANY(%s)) AS contributions,
+                    COUNT(*) FILTER (WHERE action = ANY(%s)) AS edits,
+                    COUNT(*) FILTER (WHERE timestamp BETWEEN %s AND %s) AS daily_changes,
+                    MAX(timestamp) >= %s AS recent
+                FROM trans_change
+                WHERE translation_id = ANY(%s)
+                GROUP BY translation_id, user_id
+            ), stored AS (
+                INSERT INTO metrics_contributorcount
+                    (translation_id, user_id, contributions, edits)
+                SELECT translation_id, user_id, contributions, edits
+                FROM grouped
+                WHERE user_id IS NOT NULL AND contributions > 0
+                ON CONFLICT (translation_id, user_id) DO UPDATE
+                    SET contributions = EXCLUDED.contributions, edits = EXCLUDED.edits
+                    WHERE (metrics_contributorcount.contributions, metrics_contributorcount.edits)
+                        IS DISTINCT FROM (EXCLUDED.contributions, EXCLUDED.edits)
+            ), removed AS (
+                DELETE FROM metrics_contributorcount AS summary
+                WHERE summary.translation_id = ANY(%s)
+                    AND NOT EXISTS (
+                        SELECT FROM grouped
+                        WHERE grouped.translation_id = summary.translation_id
+                            AND grouped.user_id = summary.user_id AND contributions > 0
+                    )
+            )
+            SELECT g.translation_id, SUM(g.daily_changes)::bigint,
+                COUNT(*) FILTER (WHERE u.is_active AND NOT u.is_bot AND g.recent),
+                COUNT(*) FILTER (WHERE u.is_active AND NOT u.is_bot)
+            FROM grouped g LEFT JOIN weblate_auth_user u ON u.id = g.user_id
+            GROUP BY g.translation_id
+            """,
+            [
+                contribution_actions,
+                edit_actions,
+                start,
+                end,
+                recent,
+                list(ids),
+                list(ids),
+            ],
+        )
+        return {
+            translation_id: {
+                "changes": changes,
+                "contributors": contributors,
+                "contributors_total": total,
+            }
+            for translation_id, changes, contributors, total in cursor
+        }
+
+
 def language_pairs(
     scope: str, ids: Sequence[Identity], using: str
 ) -> Iterator[tuple[int, int]]:
@@ -162,7 +232,7 @@ def language_pairs(
     # A server-side cursor keeps even a large project's language pairs bounded.
     with connection.chunked_cursor() as cursor:
         cursor.execute(
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             f"""WITH {cte}, members AS ({membership(scope, linked=True)})
                 SELECT DISTINCT m.target, tr.language_id FROM members m
                 JOIN trans_translation tr ON tr.component_id = m.component_id
@@ -200,7 +270,7 @@ def counters(scope: str, ids: Sequence[Identity], using: str) -> dict:
             Profile.languages.through._meta.db_table  # ruff: ignore[private-member-access]
         )
         queries["users"] = (
-            # ruff: ignore[hardcoded-sql-expression]
+            # ruff: ignore[suspicious-sql-string-construction]
             f"SELECT t.id, COUNT(*) FROM targets t JOIN {table} p ON p.language_id = t.id GROUP BY t.id"
         )
     if scope == "workspace":
@@ -214,7 +284,7 @@ def counters(scope: str, ids: Sequence[Identity], using: str) -> dict:
         )
         # These are fixed integer model constants, never external SQL input.
         scope_sql = ", ".join(str(value) for value in scopes)
-        # ruff: ignore[hardcoded-sql-expression]
+        # ruff: ignore[suspicious-sql-string-construction]
         queries["memory"] = f"""SELECT t.id, COUNT(DISTINCT m.memory_id) FROM targets t
             JOIN memory_memoryscope m ON m.{scope}_id = t.id
             WHERE m.scope IN ({scope_sql}) GROUP BY t.id"""

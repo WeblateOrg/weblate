@@ -66,7 +66,7 @@ class Evaluator:
         self.patterns: list[tuple[regex.Pattern, list[str | int]]] = []
         self.output_bytes = 0
 
-    def compile(self, search: str, replacement: str) -> int:
+    def compile(self, search: str, replacement: str, flags: int = 0) -> int:
         # Import the engine only after main has applied the process limits.
         import regex  # ruff: ignore[import-outside-top-level]
 
@@ -77,7 +77,7 @@ class Evaluator:
         if len(search) > TEMPLATE_LIMIT or len(replacement) > TEMPLATE_LIMIT:
             msg = "template"
             raise LimitError(msg)
-        pattern = regex.compile(search)
+        pattern = regex.compile(search, flags)
         tokens = _compile_replacement_helper(pattern, replacement)
         if any(
             isinstance(token, int) and not 0 <= token <= pattern.groups
@@ -142,8 +142,19 @@ class Evaluator:
         return "".join(reversed(parts) if reverse else parts)
 
     def handle(self, request: dict[str, Any]) -> None:
+        if request["operation"] == "compile_builtin":
+            import re  # ruff: ignore[import-outside-top-level]
+
+            if len(request["search"]) > TEMPLATE_LIMIT:
+                msg = "template"
+                raise LimitError(msg)
+            re.compile(request["search"])
+            write_frame({"compiled": 0})
+            return
         if request["operation"] == "compile":
-            key = self.compile(request["search"], request["replacement"])
+            key = self.compile(
+                request["search"], request["replacement"], request.get("flags", 0)
+            )
             write_frame({"compiled": key})
             return
         values = request["values"]

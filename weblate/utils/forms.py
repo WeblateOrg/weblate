@@ -6,14 +6,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from crispy_forms.layout import HTML, Div, Field, Fieldset, LayoutObject
+from crispy_forms.layout import Div, Field, Fieldset, LayoutObject
 from crispy_forms.utils import TEMPLATE_PACK, render_field
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.forms.models import ModelChoiceIterator
 from django.template.loader import render_to_string
-from django.utils.html import format_html
 from django.utils.text import normalize_newlines
 from django.utils.translation import gettext, gettext_lazy
 
@@ -21,9 +20,11 @@ from weblate.formats.helpers import CONTROLCHARS
 from weblate.trans.defines import EMAIL_LENGTH, USERNAME_LENGTH
 from weblate.trans.filter import FILTERS
 from weblate.trans.util import sort_unicode
+from weblate.utils.email import email_key, email_key_expression
 
 from .validators import (
     WeblateServiceURLValidator,
+    validate_bitmap,
     validate_email,
     validate_upload_size,
     validate_username,
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
 
     from weblate.auth.models import User
     from weblate.trans.models import Project
+    from weblate.workspaces.models import Workspace
 
 
 @dataclass(frozen=True)
@@ -51,10 +53,21 @@ class FormFieldGroup:
         description_id = f"{form[self.fields[0]].auto_id}_scope"
         return Fieldset(
             self.title,
-            HTML(format_html('<p id="{}">{}</p>', description_id, self.description)),
+            ContextDiv(
+                template="snippets/form-description.html",
+                context={
+                    "description_id": description_id,
+                    "description": self.description,
+                },
+            ),
             *fields,
             aria_describedby=description_id,
         )
+
+
+class FieldDocsMixin(forms.Form):
+    def get_field_doc(self, field: forms.Field) -> tuple[str, str] | None:
+        raise NotImplementedError
 
 
 class QueryField(forms.CharField):
@@ -138,6 +151,27 @@ class UsernameField(forms.CharField):
 
 
 class UserField(forms.CharField):
+    @staticmethod
+    def get_email_owner(value: str) -> User:
+        # An e-mail-shaped user name does not prove ownership of the address.
+        from weblate.accounts.models import (  # ruff: ignore[import-outside-top-level]
+            VerifiedEmail,
+        )
+        from weblate.auth.models import User  # ruff: ignore[import-outside-top-level]
+
+        normalized = email_key(value)
+        verified_users = (
+            VerifiedEmail.objects.alias(normalized_email=email_key_expression("email"))
+            .filter(normalized_email=normalized, is_deliverable=True)
+            .values("social__user_id")
+        )
+        return (
+            User.objects.alias(normalized_email=email_key_expression("email"))
+            .filter(Q(normalized_email=normalized) | Q(pk__in=verified_users))
+            .distinct()
+            .get()
+        )
+
     def __init__(
         self,
         queryset=None,
@@ -146,10 +180,12 @@ class UserField(forms.CharField):
         limit_choices_to=None,
         blank=None,
         allow_email: bool = True,
+        username_first: bool = False,
         **kwargs,
     ) -> None:
         # This swallows some parameters to mimic ModelChoiceField API
         self.allow_email = allow_email
+        self.username_first = username_first
         super().__init__(**kwargs)
 
     def widget_attrs(self, widget):
@@ -173,15 +209,37 @@ class UserField(forms.CharField):
             raise ValidationError(
                 gettext("String contains control character: %s") % repr(value)
             )
-        try:
-            lookup = Q(username=value)
-            if self.allow_email:
-                lookup |= Q(email=value)
-            return User.objects.get(lookup)
-        except User.DoesNotExist as error:
-            raise ValidationError(gettext("Could not find any such user.")) from error
-        except User.MultipleObjectsReturned as error:
-            raise ValidationError(gettext("More possible users were found.")) from error
+        if self.username_first:
+            try:
+                return User.objects.get(username=value)
+            except User.DoesNotExist:
+                pass
+            except User.MultipleObjectsReturned as error:
+                raise ValidationError(
+                    gettext("More possible users were found.")
+                ) from error
+        if self.allow_email and "@" in value:
+            try:
+                return self.get_email_owner(value)
+            except User.DoesNotExist:
+                # A username can contain @ without being an e-mail owner.
+                pass
+            except User.MultipleObjectsReturned as error:
+                raise ValidationError(
+                    gettext("More possible users were found.")
+                ) from error
+        if not self.username_first:
+            try:
+                return User.objects.get(username=value)
+            except User.DoesNotExist as error:
+                raise ValidationError(
+                    gettext("Could not find any such user.")
+                ) from error
+            except User.MultipleObjectsReturned as error:
+                raise ValidationError(
+                    gettext("More possible users were found.")
+                ) from error
+        raise ValidationError(gettext("Could not find any such user."))
 
 
 class EmailField(forms.EmailField):
@@ -207,9 +265,11 @@ class AssetFileField(forms.FileField):
 
 class AssetImageField(forms.ImageField):
     def to_python(self, data):
-        if data is not None:
-            validate_upload_size(data)
-        return super().to_python(data)
+        # ImageField opens every Pillow plugin, including ICO, which can decode
+        # an oversized embedded image before model validators see it.
+        result = forms.FileField.to_python(self, data)
+        validate_bitmap(result)
+        return result
 
 
 class SortedChoiceWidget(forms.widgets.ChoiceWidget):
@@ -452,6 +512,11 @@ class CachedQueryIterator(ModelChoiceIterator):
 
     def __bool__(self) -> bool:
         return self.field.empty_label is not None or bool(self.queryset)
+
+
+class WorkspaceChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj: Workspace) -> str:
+        return obj.display_name
 
 
 class CachedModelChoiceField(forms.ModelChoiceField):

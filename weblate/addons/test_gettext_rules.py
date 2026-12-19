@@ -17,13 +17,17 @@ from translate.storage.po import pofile
 from weblate.addons.gettext import MesonAddon, XgettextAddon
 from weblate.addons.gettext_rules import (
     GETTEXT_DATA_DIR,
+    MAX_RULE_ATTRIBUTES,
     MAX_RULE_ELEMENTS,
     MAX_RULE_FILE_SIZE,
     MAX_RULE_FILES,
+    MAX_RULE_NAMESPACE_URI_LENGTH,
+    MAX_RULE_NAMESPACES,
     MAX_RULE_XPATH_LENGTH,
     MAX_RULE_XPATHS,
     MAX_RULES_TOTAL_SIZE,
     resolve_data_dirs,
+    validate_rule_file,
 )
 from weblate.trans.tests.test_views import ViewTestCase
 
@@ -109,6 +113,62 @@ class ITSValidationTest(SimpleTestCase):
                 with self.assertRaises(ValidationError):
                     resolve_data_dirs(self.root, ["po"])
 
+    def test_dot_prefixed_rule_names(self) -> None:
+        # gettext loads any name ending in .loc, even if pathlib sees no suffix
+        for name in (".loc", "..loc", "...loc", "a..loc"):
+            with self.subTest(name=name):
+                filename = self.rules / name
+                filename.write_text(
+                    '<locatingRules><locatingRule pattern="*.policy" target="../polkit.its"/></locatingRules>',
+                    encoding="utf-8",
+                )
+                with self.assertRaisesMessage(
+                    ValidationError,
+                    "ITS targets must name a rule in the same directory.",
+                ):
+                    resolve_data_dirs(self.root, ["po"])
+                filename.unlink()
+        (self.rules / ".its").write_text("<rules/>", encoding="utf-8")
+        with self.assertRaisesMessage(ValidationError, "Invalid ITS rule document"):
+            resolve_data_dirs(self.root, ["po"])
+
+    def test_rule_encoding(self) -> None:
+        filename = self.rules / "polkit.loc"
+        rule = '<locatingRule pattern="*.policy" target="../polkit.its"/>'
+        # A double quote encoded in UTF-7, assembled to avoid a spellcheck typo.
+        utf7_quote = "+AC" + "I-"
+        utf7_rule = (
+            f"+ADw-locatingRule pattern={utf7_quote}*.policy{utf7_quote}"
+            f" target={utf7_quote}../polkit.its{utf7_quote}/+AD4-"
+        )
+        for content in (
+            # Comment markers in UTF-7 hide the rule, xgettext reads UTF-8
+            f'<?xml version="1.0" encoding="UTF-7"?><locatingRules>+ADwAIQAtAC0-{rule}+AC0ALQA+-</locatingRules>'.encode(),
+            f'<?xml version="1.0"?><locatingRules>+ADwAIQAtAC0-{rule}+AC0ALQA+-</locatingRules>'.encode(),
+            # The rule is an element in UTF-7 only
+            f"<?xml version='1.0' encoding = 'utf-7' ?><locatingRules>{utf7_rule}</locatingRules>".encode(),
+            b'\xef\xbb\xbf<?xml version="1.0" encoding="UTF-7"?><locatingRules/>',
+            b'<?xml version="1.0" encoding="ISO-8859-1"?><locatingRules/>',
+            '<?xml version="1.0" encoding="UTF-16"?><locatingRules/>'.encode("utf-16"),
+            "<locatingRules/>".encode("utf-16"),
+            b'<?xml version="1.0"?><locatingRules>\xe9</locatingRules>',
+        ):
+            with self.subTest(content=content):
+                filename.write_bytes(content)
+                with self.assertRaisesMessage(ValidationError, "polkit.loc"):
+                    resolve_data_dirs(self.root, ["po"])
+        for content in (
+            b'<?xml version="1.0" encoding="UTF-8"?><locatingRules/>',
+            b"\xef\xbb\xbf<?xml version='1.0' encoding = 'utf-8' ?><locatingRules/>",
+            b'<?xml version="1.0"?><locatingRules>+ADwAIQAtAC0-</locatingRules>',
+            "<locatingRules><!-- \u010d --></locatingRules>".encode(),
+        ):
+            with self.subTest(content=content):
+                filename.write_bytes(content)
+                self.assertEqual(
+                    resolve_data_dirs(self.root, ["po"]), [self.root / "po"]
+                )
+
     def test_rule_resource_limits(self) -> None:
         filename = self.rules / "polkit.its"
         cases = (
@@ -146,6 +206,39 @@ class ITSValidationTest(SimpleTestCase):
                 filename.write_bytes(content)
                 with self.assertRaisesMessage(ValidationError, message):
                     resolve_data_dirs(self.root, ["po"])
+
+    def test_namespace_bounds_and_prefixed_xpath(self) -> None:
+        filename = self.rules / "polkit.its"
+        prefix = '<its:rules xmlns:its="http://www.w3.org/2005/11/its"'
+        filename.write_text(
+            prefix
+            + ' xmlns:app="urn:app"><its:translateRule selector="//app:item"/></its:rules>'
+        )
+        validate_rule_file(filename)
+
+        declarations = "".join(
+            f' xmlns:n{number}="urn:{number}"' for number in range(MAX_RULE_NAMESPACES)
+        )
+        filename.write_text(prefix + declarations + "/>")
+        with self.assertRaisesMessage(
+            ValidationError, "too many namespace declarations"
+        ):
+            validate_rule_file(filename)
+
+        filename.write_text(
+            prefix + f' xmlns:long="urn:{"x" * MAX_RULE_NAMESPACE_URI_LENGTH}"/>'
+        )
+        with self.assertRaisesMessage(ValidationError, "namespace URI is too long"):
+            validate_rule_file(filename)
+
+        attributes = "".join(
+            f' a{number}="x"' for number in range(MAX_RULE_ATTRIBUTES + 1)
+        )
+        filename.write_text(
+            prefix + ">" + f"<its:translateRule{attributes}/>" + "</its:rules>"
+        )
+        with self.assertRaisesMessage(ValidationError, "too many attributes"):
+            validate_rule_file(filename)
 
     def test_rule_directory_resource_limits(self) -> None:
         content = b'<its:rules xmlns:its="http://www.w3.org/2005/11/its"/>'

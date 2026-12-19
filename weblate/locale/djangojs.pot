@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Weblate / Application: Javascript\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/javascript/"
 "\n"
-"POT-Creation-Date: 2026-11-19 18:10-0600\n"
+"POT-Creation-Date: 2026-12-17 18:13-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: weblate/static/editor/base.js:112
 msgid "Unsaved changes!"
@@ -25,58 +25,62 @@ msgstr ""
 msgid "Please select target plural by clicking."
 msgstr ""
 
-#: weblate/static/editor/base.js:311
+#: weblate/static/editor/base.js:292
 msgid "You have unsaved changes. Are you sure you want to skip?"
 msgstr ""
 
-#: weblate/static/editor/base.js:383
+#: weblate/static/editor/base.js:358
 #, javascript-format
 msgid "Cmd+%s"
 msgstr ""
 
-#: weblate/static/editor/base.js:385
+#: weblate/static/editor/base.js:358
 #, javascript-format
 msgid "Ctrl+%s"
 msgstr ""
 
-#: weblate/static/editor/full.js:484
+#: weblate/static/editor/full.js:492
 msgid "Translation memory entry removed."
 msgstr ""
 
-#: weblate/static/editor/full.js:535
+#: weblate/static/editor/full.js:543
 msgid "The request for machine translation has failed:"
 msgstr ""
 
-#: weblate/static/editor/full.js:545
+#: weblate/static/editor/full.js:553
 #, javascript-format
 msgid "The request for machine translation using %s has failed:"
 msgstr ""
 
-#: weblate/static/editor/full.js:575
+#: weblate/static/editor/full.js:582
 #, javascript-format
 msgid "Cmd+M then %s"
 msgstr ""
 
-#: weblate/static/editor/full.js:577
+#: weblate/static/editor/full.js:584
 #, javascript-format
 msgid "Ctrl+M then %s"
 msgstr ""
 
-#: weblate/static/editor/full.js:738
+#: weblate/static/editor/full.js:748
 #, javascript-format
 msgid "Press Cmd+I then %s to dismiss this."
 msgstr ""
 
-#: weblate/static/editor/full.js:743
+#: weblate/static/editor/full.js:753
 #, javascript-format
 msgid "Press Ctrl+I then %s to dismiss this."
 msgstr ""
 
-#: weblate/static/editor/full.js:1016
+#: weblate/static/editor/full.js:1030
+msgid "Context match"
+msgstr ""
+
+#: weblate/static/editor/full.js:1045
 msgid "Slug"
 msgstr ""
 
-#: weblate/static/editor/full.js:1071
+#: weblate/static/editor/full.js:1100
 #, javascript-format
 msgid "%s more origin"
 msgid_plural "%s more origins"
@@ -100,38 +104,40 @@ msgid ""
 "continue."
 msgstr ""
 
-#: weblate/static/editor/zen.js:150
+#: weblate/static/editor/zen.js:163
 msgid "There are some unsaved changes, are you sure you want to leave?"
 msgstr ""
 
-#: weblate/static/editor/zen.js:430
+#: weblate/static/editor/zen.js:443
 msgid "Save or discard your changes before accepting a suggestion."
 msgstr ""
 
-#: weblate/static/editor/zen.js:581
+#: weblate/static/editor/zen.js:613
 #, javascript-format
 msgid "%s suggestion"
 msgid_plural "%s suggestions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/static/editor/zen.js:625
+#: weblate/static/editor/zen.js:657
 msgid ""
 "The translation was changed while you were editing it, your unsaved changes "
 "were kept."
 msgstr ""
 
-#: weblate/static/editor/zen.js:755
+#: weblate/static/editor/zen.js:786
 msgid "Hide suggestions"
 msgstr ""
 
-#: weblate/static/editor/zen.js:756
+#: weblate/static/editor/zen.js:787
 msgid "Show suggestions"
 msgstr ""
 
-#: weblate/static/js/account-security.js:24
-msgid "Processed %(processed)s of %(total)s entries."
-msgstr ""
+#: weblate/static/js/account-security.js:25
+msgid "Processed %(processed)s of %(total)s entry."
+msgid_plural "Processed %(processed)s of %(total)s entries."
+msgstr[0] ""
+msgstr[1] ""
 
 #: weblate/static/js/automation-editor.js:203
 #, javascript-format
@@ -205,7 +211,7 @@ msgstr ""
 
 #: weblate/static/js/bulk-accept-suggestions.js:86
 #: weblate/static/js/bulk-accept-suggestions.js:342
-#: weblate/static/loader-bootstrap.js:2177
+#: weblate/static/loader-bootstrap.js:1625
 #, javascript-format
 msgid "Error: %s"
 msgstr ""
@@ -248,7 +254,7 @@ msgid "Accept all suggestions?"
 msgstr ""
 
 #: weblate/static/js/bulk-accept-suggestions.js:302
-#: weblate/static/loader-bootstrap.js:101
+#: weblate/static/loader-bootstrap.js:103
 msgid "Close"
 msgstr ""
 
@@ -426,14 +432,23 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: weblate/static/js/flag-editor.js:154
+#: weblate/static/js/flag-editor.js:160
 msgid "Add a flag…"
 msgstr ""
 
-#: weblate/static/js/flag-editor.js:173
+#: weblate/static/js/flag-editor.js:179
 #, javascript-format
 msgid ""
 "No matching flag found for \"%s\"; press Enter to add it as a custom flag."
+msgstr ""
+
+#: weblate/static/js/matrix.js:28 weblate/static/loader-bootstrap.js:2096
+msgid "Please sign in again."
+msgstr ""
+
+#: weblate/static/js/matrix.js:45 weblate/static/loader-bootstrap.js:646
+#: weblate/static/loader-bootstrap.js:2117
+msgid "Error while loading page:"
 msgstr ""
 
 #: weblate/static/js/screenshots/clipboard-paste.js:26
@@ -446,6 +461,40 @@ msgstr ""
 
 #: weblate/static/js/screenshots/clipboard-paste.js:68
 msgid "No image found in clipboard"
+msgstr ""
+
+#: weblate/static/js/screenshots/manage.js:169
+msgid "Could not remove the source string."
+msgstr ""
+
+#: weblate/static/js/screenshots/manage.js:230
+msgid "Some source strings could not be assigned."
+msgstr ""
+
+#: weblate/static/js/screenshots/manage.js:268
+#: weblate/static/js/screenshots/manage.js:273
+msgid "Error loading search results!"
+msgstr ""
+
+#: weblate/static/js/screenshots/manage.js:279
+msgid "No new matching source strings found."
+msgstr ""
+
+#: weblate/static/js/screenshots/manage.js:350
+msgid "Could not load text recognition progress. Please try again."
+msgstr ""
+
+#: weblate/static/js/screenshots/manage.js:372
+msgid "Could not load strings from the image. Please try again."
+msgstr ""
+
+#: weblate/static/js/screenshots/manage.js:388
+#: weblate/static/js/screenshots/manage.js:392
+msgid "Finding strings in image…"
+msgstr ""
+
+#: weblate/static/js/screenshots/manage.js:397
+msgid "Finding strings is taking longer than expected. Please try again later."
 msgstr ""
 
 #: weblate/static/js/screenshots/select.js:27
@@ -463,6 +512,10 @@ msgstr ""
 #: weblate/static/js/screenshots/select.js:78
 #: weblate/static/js/screenshots/select.js:84
 msgid "Could not add screenshot. Please try again."
+msgstr ""
+
+#: weblate/static/js/table-sorting.js:77
+msgid "Sort this column"
 msgstr ""
 
 #: weblate/static/js/vcs-push-help.js:38 weblate/static/js/vcs-push-help.js:48
@@ -521,163 +574,116 @@ msgid ""
 "Changes will be pushed directly to the default branch of the push repository."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:122
+#: weblate/static/loader-bootstrap.js:124
 msgid "Text copied to clipboard."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:123
+#: weblate/static/loader-bootstrap.js:125
 msgid "Error copying to clipboard."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:364
-msgid "Could not remove the source string."
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:425
-msgid "Some source strings could not be assigned."
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:463
-#: weblate/static/loader-bootstrap.js:468
-msgid "Error loading search results!"
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:474
-msgid "No new matching source strings found."
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:559
-msgid "Sort this column"
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:1027
-#: weblate/static/loader-bootstrap.js:2729
-msgid "Error while loading page:"
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:1407
-msgid "Could not load text recognition progress. Please try again."
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:1429
-msgid "Could not load strings from the image. Please try again."
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:1445
-#: weblate/static/loader-bootstrap.js:1449
-msgid "Finding strings in image…"
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:1454
-msgid "Finding strings is taking longer than expected. Please try again later."
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:1610
+#: weblate/static/loader-bootstrap.js:1045
 msgid "Please press Ctrl+C to copy."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:1653
-#: weblate/static/loader-bootstrap.js:1737
+#: weblate/static/loader-bootstrap.js:1101
+#: weblate/static/loader-bootstrap.js:1185
 msgid "Search…"
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:1781
+#: weblate/static/loader-bootstrap.js:1229
 msgid "Could not load teams. Please try again."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:1792
-#: weblate/static/loader-bootstrap.js:1954
+#: weblate/static/loader-bootstrap.js:1240
+#: weblate/static/loader-bootstrap.js:1402
 msgid "Loading…"
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:1795
+#: weblate/static/loader-bootstrap.js:1243
 msgid "No more results."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:1980
+#: weblate/static/loader-bootstrap.js:1428
 msgid "Error while loading form:"
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:2273
+#: weblate/static/loader-bootstrap.js:1675
 msgid "Select a component to load repository branches."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:2277
+#: weblate/static/loader-bootstrap.js:1679
 msgid "Loading repository branches…"
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:2316
+#: weblate/static/loader-bootstrap.js:1718
 msgid "Repository branches loaded."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:2317
+#: weblate/static/loader-bootstrap.js:1719
 msgid "No additional repository branches are available."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:2326
+#: weblate/static/loader-bootstrap.js:1728
 msgid "Could not load repository branches. Please try again."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:2657
+#: weblate/static/loader-bootstrap.js:2045
 msgid "Weblate is now scanning the repository, please be patient."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:2686
+#: weblate/static/loader-bootstrap.js:2074
 msgid "Nothing to preview."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:2708
-msgid "Please sign in again."
-msgstr ""
-
-#: weblate/static/loader-bootstrap.js:2943
+#: weblate/static/loader-bootstrap.js:2337
 msgid ""
 "Notification settings removed, please do not forget to save the changes."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:3238
+#: weblate/static/loader-bootstrap.js:2651
 msgctxt "Alert to user when opening browser developer console"
 msgid "Stop!"
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:3244
+#: weblate/static/loader-bootstrap.js:2657
 msgid ""
 "This is a browser feature intended for developers. If someone told you to "
 "copy-paste something here, they are likely trying to compromise your Weblate "
 "account."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:3250
+#: weblate/static/loader-bootstrap.js:2663
 msgid "See https://en.wikipedia.org/wiki/Self-XSS for more information."
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:3337
+#: weblate/static/loader-bootstrap.js:2750
 msgid "just now"
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:3342
+#: weblate/static/loader-bootstrap.js:2755
 #, javascript-format
 msgid "%s second ago"
 msgid_plural "%s seconds ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/static/loader-bootstrap.js:3348
+#: weblate/static/loader-bootstrap.js:2761
 msgid "a minute ago"
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:3351
+#: weblate/static/loader-bootstrap.js:2764
 #, javascript-format
 msgid "%s minute ago"
 msgid_plural "%s minutes ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/static/loader-bootstrap.js:3358
+#: weblate/static/loader-bootstrap.js:2771
 msgid "an hour ago"
 msgstr ""
 
-#: weblate/static/loader-bootstrap.js:3360
+#: weblate/static/loader-bootstrap.js:2773
 #, javascript-format
 msgid "%s hour ago"
 msgid_plural "%s hours ago"

@@ -6,15 +6,17 @@
 
 from __future__ import annotations
 
+import codecs
+import hashlib
 import json
 import os
 import re
 import stat
 import warnings
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import ExitStack
 from datetime import datetime
-from functools import partial
+from functools import cached_property, partial
 from io import BytesIO
 from itertools import batched
 from operator import itemgetter
@@ -48,7 +50,7 @@ from packaging.version import InvalidVersion, Version
 from weblate_schemas import load_schema, validate_schema
 
 from weblate.auth.audit import audit_team_changes
-from weblate.auth.bots import InternalBot
+from weblate.auth.bots import InternalBot, internal_bot_names
 from weblate.auth.invitations import create_team_invitation
 from weblate.auth.models import (
     AutoGroup,
@@ -96,14 +98,17 @@ from weblate.trans.models import (
     Unit,
     Vote,
 )
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.data import data_path
-from weblate.utils.files import remove_tree
+from weblate.utils.files import REPO_TEMP_DIRNAME, remove_tree
 from weblate.utils.forms import QueryField
 from weblate.utils.hash import checksum_to_hash, hash_to_checksum
+from weblate.utils.markdown import resolve_mentions
 from weblate.utils.validators import validate_filename
 from weblate.utils.version import VERSION
 from weblate.utils.zip import (
+    ZipSafetyError,
     ZipSafetyLimits,
     extract_zip_member,
     iter_safe_zip_members,
@@ -115,13 +120,17 @@ from weblate.utils.zip import (
 from weblate.vcs.base import (
     RepositoryCommandError,
     RepositoryError,
+    RepositoryInternalError,
     is_valid_revision_hash,
 )
+from weblate.vcs.git import GitRepository
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.vcs.params import VCS_PARAMS
+from weblate.vcs.permissions import user_can_use_github_app_in_workspace
+from weblate.vcs.worktree import GitUpdateWorktree
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     from django.core.files.storage import Storage
 
@@ -149,6 +158,7 @@ PROJECT_BACKUP_FIELDS = (
     *INHERITABLE_COMPONENT_FLAGS,
 )
 COMPONENT_BACKUP_FIELDS = (
+    "glossary_term_review",
     "hide_glossary_matches",
     "contribute_project_tm",
     "file_format_params",
@@ -310,6 +320,22 @@ def format_backup_error(error: Exception) -> list[str]:
     ]
 
 
+class SkippedTranslation(TypedDict):
+    component: str
+    language: str
+    code: str
+    filename: str
+    kept_code: str
+    kept_filename: str
+    units: int
+    comments: int
+    checks: int
+    votes: int
+    suggestions: int
+    pending: int
+    screenshots: int
+
+
 class ProjectBackup:
     COMPONENTS_PREFIX = "components/"
     VCS_PREFIX = "vcs/"
@@ -328,6 +354,9 @@ class ProjectBackup:
     MAX_TOTAL_UNCOMPRESSED_SIZE = (
         defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE
     )
+    MAX_JSON_OBJECT_SIZE = defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE
+    JSON_OBJECT_OVERHEAD = 256
+    JSON_VALUE_OVERHEAD = 64
 
     def __init__(self, filename: str = "", *, fileio: BinaryIO | None = None) -> None:
         self.data: dict[str, Any] = {}
@@ -338,31 +367,45 @@ class ProjectBackup:
         self.project: Project | None = None
         self.project_schema = load_schema("weblate-backup.schema.json")
         self.component_schema = load_schema("weblate-component.schema.json")
+        comment_schema = self.component_schema["properties"]["units"]["items"][
+            "properties"
+        ]["comments"]["items"]
+        self.comment_fields = self.extend_fields(
+            comment_schema["required"], "classification"
+        )
         self.languages_cache: dict[str, Language] = {}
+        self.validation_languages_cache: dict[str, Language | str] | None = None
+        self.validated_languages: dict[tuple[str, bool], Language] = {}
         self.labels_map: dict[str, Label] = {}
         self.user_cache: dict[str, User] = {}
         self.restore_actor: User | None = None
         self.author_claims: dict[str, BackupAuthorClaim] = {}
         self.author_claims_by_user: dict[int, BackupAuthorClaim] = {}
         self.unmapped_usernames: set[str] = set()
+        self.conflicting_bot_names: set[str] = set()
         self.pending_usernames: set[str] = set()
         self.components_cache: dict[str, Component] = {}
         self.categories_cache: dict[str, Category] = {}
         self.roles_cache: dict[str, Role] = {}
         self.components_made_public: list[str] = []
         self.public_only_restore = False
+        self.duplicate_errors: list[str] = []
+        self.duplicate_targets: dict[str, dict[int, SkippedTranslation]] = {}
         self.skipped_components: list[str] = []
+        self.skipped_teams: list[str] = []
         self.renamed_teams: list[tuple[str, str]] = []
         self.skipped_parameters: list[tuple[str, str, str, bool]] = []
         self.component_data: dict[str, dict[str, Any]] = {}
         self.memory_data: list[dict[str, Any]] = []
         self.memory_loaded = False
+        self.json_object_size = 0
         self.category_paths: set[str] = set()
         self.component_full_slugs: set[str] = set()
         self.component_slug_siblings: set[tuple[str, str]] = set()
         self.component_slugs_by_length: list[str] = []
         self.component_repo_links: set[str] = set()
         self.component_vcs: dict[str, type[Repository] | None] = {}
+        self.repositories_with_worktree_files: set[str] = set()
         self.restored_repositories: set[str] = set()
         self.label_names: set[str] = set()
         self.name_siblings: set[tuple[str, str]] = set()
@@ -379,6 +422,18 @@ class ProjectBackup:
         return "/".join(parts[1:])
 
     def validate_data(self) -> None:
+        if (
+            isinstance(self.data, dict)
+            and isinstance(searches := self.data.get("saved_searches"), list)
+            and len(searches) > MAX_SAVED_SEARCHES
+        ):
+            raise ValidationError(
+                {
+                    "saved_searches": [
+                        gettext("The backup contains too many saved searches.")
+                    ]
+                }
+            )
         validate_schema(self.data, "weblate-backup.schema.json")
 
     @staticmethod
@@ -467,17 +522,30 @@ class ProjectBackup:
                 {path: [gettext("The checksum is invalid.")]}
             ) from error
 
-    @staticmethod
-    def validate_language(code: str, path: str, *, file_code: bool = False) -> Language:
+    def resolve_validation_language(self, code: str) -> Language:
+        """Resolve archive language codes from one read-only database snapshot."""
+        if self.validation_languages_cache is None:
+            self.validation_languages_cache = Language.objects.build_fuzzy_get_cache()
+        cache = self.validation_languages_cache
+        language = Language.objects.fuzzy_get(code, cache=cache)
+        if isinstance(language, Language):
+            return language
+        return Language.objects.auto_create(language, create=False, cache=cache)
+
+    def validate_language(
+        self, code: str, path: str, *, file_code: bool = False
+    ) -> Language:
         """Resolve a language as restore would, without creating database rows."""
         # ruff: ignore[private-member-access]
         code_field = Language._meta.get_field("code")
+        if (code, file_code) in self.validated_languages:
+            return self.validated_languages[code, file_code]
         try:
             # Keep the raw length bound even when allowing file aliases.
             MaxLengthValidator(cast("int", code_field.max_length))(code)
             if not file_code:
                 code_field.clean(code, None)
-            language = Language.objects.auto_get_or_create(code, create=False)
+            language = self.resolve_validation_language(code)
             # File codes can use aliases such as Android's b+zh+Hant+HK.
             # Validate the resolved code before restore can create it.
             code_field.clean(language.code, None)
@@ -487,6 +555,7 @@ class ProjectBackup:
             else:
                 messages = [str(error)]
             raise ValidationError({path: messages}) from error
+        self.validated_languages[code, file_code] = language
         return language
 
     def validate_categories(
@@ -909,7 +978,12 @@ class ProjectBackup:
             field: partial(Project.get_effective_setting, field=field)
             for field in INHERITABLE_COMPONENT_SETTINGS
         }
-        project_extras["check_flags"] = lambda obj: obj.effective_check_flags.format()
+        # Restore validates a single project list. Keep the project's own
+        # settings if including workspace defaults would make it invalid.
+        if project.effective_check_flags.fits_single_list():
+            project_extras["check_flags"] = lambda obj: (
+                obj.effective_check_flags.format()
+            )
         self.data = {
             "metadata": {
                 "version": VERSION,
@@ -953,11 +1027,15 @@ class ProjectBackup:
 
         for folder, subfolders, filenames in os.walk(directory, onerror=onerror):
             is_root = folder == directory
+            is_git_metadata = folder == os.path.join(directory, ".git")
             subfolders[:] = [
                 name
                 for name in subfolders
-                if name.casefold() not in {".hg", ".git"}
-                or (is_root and name == metadata_dir_name)
+                if (
+                    name.casefold() not in {".hg", ".git"}
+                    or (is_root and name == metadata_dir_name)
+                )
+                and not (is_git_metadata and name in {REPO_TEMP_DIRNAME, "worktrees"})
             ]
             for filename in filenames:
                 if filename.casefold() in {".hg", ".git"}:
@@ -1005,10 +1083,13 @@ class ProjectBackup:
         )
 
     def backup_component(self, backupzip: ZipFile, component: Component) -> None:
+        from weblate.glossary.models import GlossaryTermProposal  # ruff: ignore[import-outside-top-level]
+
+        component_config_schema = self.component_schema["properties"]["component"]
         component_fields = self.extend_fields(
-            self.component_schema["properties"]["component"]["required"],
-            *COMPONENT_BACKUP_FIELDS,
+            component_config_schema["required"], *COMPONENT_BACKUP_FIELDS
         )
+        proposals = GlossaryTermProposal.objects.filter(component=component)
         data: dict = {
             "component": self.backup_object(
                 component,
@@ -1032,9 +1113,7 @@ class ProjectBackup:
                         "comments": lambda obj: [
                             self.backup_object(
                                 comment,
-                                self.component_schema["properties"]["units"]["items"][
-                                    "properties"
-                                ]["comments"]["items"]["required"],
+                                self.comment_fields,
                             )
                             for comment in obj.comment_set.prefetch_related("user")
                         ],
@@ -1102,6 +1181,33 @@ class ProjectBackup:
                 .iterator(2000)
             ],
         }
+        pending_terms = [
+            self.backup_object(
+                proposal,
+                [
+                    "source",
+                    "context",
+                    "explanation",
+                    "target",
+                    "translation_language",
+                    "another_meaning",
+                    "user",
+                    "timestamp",
+                ],
+                extras={
+                    "translation_language": lambda obj: (
+                        obj.target_translation.language_code
+                        if obj.target_translation is not None
+                        else None
+                    ),
+                },
+            )
+            for proposal in proposals.select_related(
+                "user", "target_translation"
+            ).order_by("pk")
+        ]
+        if pending_terms:
+            data["glossary_term_proposals"] = pending_terms
         # component category is not a required field
         if component.category:
             data["component"]["category"] = self.full_slug_without_project(
@@ -1159,9 +1265,17 @@ class ProjectBackup:
 
         # Compact the repository
         # Recovery can fail on damaged metadata before maintenance can handle it.
-        lock = component.repository.lock
+        repository = component.repository
+        lock = repository.lock
         with ExitStack() as reader:
             with lock.without_recovery(), lock:
+                if (
+                    isinstance(repository, GitRepository)
+                    and GitUpdateWorktree(repository).publication_pending()
+                ):
+                    raise RepositoryInternalError(
+                        1, "repository_branch_update_backup_pending"
+                    )
                 try:
                     os.stat(component.full_path)
                 except FileNotFoundError:
@@ -1386,17 +1500,57 @@ class ProjectBackup:
             validate_member=self.validate_backup_zip_member,
         )
 
+    # ruff: ignore[any-type]
+    def load_json(self, zipfile: ZipFile, filename: str) -> Any:
+        """Account for JSON values before allocating Python objects."""
+        limit = self.get_limit(
+            "PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE", self.MAX_JSON_OBJECT_SIZE
+        )
+        size = self.json_object_size
+        quoted = escaped = False
+        with zipfile.open(filename) as handle:
+            prefix = handle.read(4)
+            decoder = codecs.getincrementaldecoder(json.detect_encoding(prefix))()
+            chunk = prefix
+            while chunk:
+                # json.load keeps decoded source and parsed objects at once.
+                # Charge strings, containers and object members separately;
+                # ignore punctuation inside strings, including across chunks.
+                size += 2 * len(chunk)
+                for character in decoder.decode(chunk):
+                    if quoted:
+                        if escaped:
+                            escaped = False
+                        elif character == "\\":
+                            escaped = True
+                        elif character == '"':
+                            quoted = False
+                    elif character == '"':
+                        quoted = True
+                        size += self.JSON_VALUE_OVERHEAD
+                    elif character == "{":
+                        size += self.JSON_OBJECT_OVERHEAD
+                    elif character in "[,:":
+                        size += self.JSON_VALUE_OVERHEAD
+                if size > limit:
+                    raise ZipSafetyError(
+                        gettext("The project backup JSON exceeds the memory limit.")
+                    )
+                chunk = handle.read(1024 * 1024)
+            decoder.decode(b"", final=True)
+        self.json_object_size = size
+        with zipfile.open(filename) as handle:
+            return json.load(handle)
+
     def load_data(self, zipfile: ZipFile) -> None:
-        with zipfile.open("weblate-backup.json") as handle:
-            self.data = json.load(handle)
+        self.data = self.load_json(zipfile, "weblate-backup.json")
         self.validate_data()
         self.timestamp = datetime.fromisoformat(self.data["metadata"]["timestamp"])
 
     def load_memory(self, zipfile: ZipFile) -> list[dict[str, Any]]:
         if self.memory_loaded:
             return self.memory_data
-        with zipfile.open("weblate-memory.json") as handle:
-            data = json.load(handle)
+        data = self.load_json(zipfile, "weblate-memory.json")
         validate_schema(data, "weblate-memory.schema.json")
         self.validate_memory_objects(data)
         self.memory_data = data
@@ -1412,6 +1566,12 @@ class ProjectBackup:
     ) -> None:
         component = data["component"]
         path = filename
+        backend = VCS_REGISTRY.get(component["vcs"])
+        if backend is not None and backend.component_clear_fields:
+            settings_component = Component(vcs=component["vcs"], repo=component["repo"])
+            if not settings_component.is_repo_link:
+                for field in settings_component.clear_inapplicable_repository_fields():
+                    component[field] = getattr(settings_component, field)
         for field in ("local_revision", "remote_revision"):
             revision = component[field]
             if revision and not is_valid_revision_hash(revision):
@@ -1452,7 +1612,8 @@ class ProjectBackup:
         )
         for field in ("repo", "push"):
             url = getattr(component_object, field)
-            if not url:
+            # Repository links are resolved on restore, not passed to the VCS
+            if not url or (field == "repo" and component_object.is_repo_link):
                 continue
             try:
                 component_object.repository_class.validate_remote_url(url)
@@ -1552,8 +1713,8 @@ class ProjectBackup:
             self.component_repo_links.add(full_slug)
 
         translation_ids: set[int] = set()
-        translation_languages: dict[int, str] = {}
-        language_sources: dict[str, str] = {}
+        resolved_languages: dict[int, Language] = {}
+        language_sources: dict[str, list[dict]] = defaultdict(list)
         source_translation_ids: list[int] = []
         for index, item in enumerate(data["translations"]):
             item_path = f"{path}.translations[{index}]"
@@ -1579,7 +1740,9 @@ class ProjectBackup:
                     raise ValidationError(
                         {f"{item_path}.filename": error.messages}
                     ) from error
-            self.validate_model_data(Plural, item["plural"], f"{item_path}.plural")
+            self.validate_model_data(
+                Plural, item["plural"], f"{item_path}.plural", model_clean=True
+            )
             language = self.validate_language(
                 item["language_code"], f"{item_path}.language_code", file_code=True
             )
@@ -1587,18 +1750,18 @@ class ProjectBackup:
                 raise ValidationError(
                     {f"{item_path}.id": [gettext("Duplicate translation identifier.")]}
                 )
-            if previous_code := language_sources.get(language.code):
-                values = [previous_code, item["language_code"]]
-                msg = (
-                    "Several languages from backup map to single language on this "
-                    f"server {values} -> {language.code}"
-                )
-                raise ValueError(msg)
             translation_ids.add(item["id"])
-            translation_languages[item["id"]] = language.code
-            language_sources[language.code] = item["language_code"]
+            resolved_languages[item["id"]] = language
+            language_sources[language.code].append(item)
             if language.code == source_language.code:
                 source_translation_ids.append(item["id"])
+        if len(source_translation_ids) > 1:
+            # Collect conflicts in subsequent components before rejecting the
+            # archive. Unit references cannot be validated without a unique source.
+            self.record_language_collisions(
+                component_object, filename, language_sources, data
+            )
+            return
         if len(source_translation_ids) != 1:
             raise ValidationError(
                 {
@@ -1808,6 +1971,132 @@ class ProjectBackup:
                         }
                     )
 
+        self.record_language_collisions(
+            component_object, filename, language_sources, data
+        )
+        skipped = self.duplicate_targets.get(filename, {})
+        for index, item in enumerate(data["translations"]):
+            if item["id"] in skipped:
+                continue
+            plural = item["plural"]
+            if plural["source"] in {
+                Plural.SOURCE_CLDR,
+                Plural.SOURCE_ANDROID,
+                Plural.SOURCE_QT,
+            }:
+                language = resolved_languages[item["id"]]
+                self.find_managed_plural(
+                    language,
+                    plural,
+                    f"{filename}.translations[{index}] ({item['filename']})",
+                )
+
+    def record_language_collisions(
+        self,
+        component: Component,
+        filename: str,
+        groups: dict[str, list[dict]],
+        data: dict,
+    ) -> None:
+        duplicates = {code: rows for code, rows in groups.items() if len(rows) > 1}
+        if not duplicates:
+            return
+        counts: dict[int, Counter[str]] = defaultdict(Counter)
+        for unit in data["units"]:
+            count = counts[unit["translation_id"]]
+            count["units"] += 1
+            count["comments"] += len(unit["comments"])
+            count["suggestions"] += len(unit["suggestions"])
+            count["votes"] += sum(
+                len(suggestion["votes"]) for suggestion in unit["suggestions"]
+            )
+            count["checks"] += len(unit["checks"])
+            if "pending_unit_changes" not in data and unit.get("pending"):
+                count["pending_unit_changes"] += 1
+        for key in ("pending_unit_changes", "screenshots"):
+            for item in data.get(key, []):
+                counts[item["translation_id"]][key] += 1
+        skipped: dict[int, SkippedTranslation] = {}
+        self.duplicate_targets[filename] = skipped
+        component_slug = self.get_component_backup_slug(data["component"])
+        for language, rows in duplicates.items():
+            # Target paths in a full file mask scan are sorted lexicographically.
+            ordered = sorted(rows, key=itemgetter("filename"))
+            paths = {item["filename"] for item in rows}
+            if language == component.source_language.code:
+                problem = gettext(
+                    "Multiple files resolve to the source language %(language)s."
+                )
+            elif (
+                len(paths) != len(rows)
+                or "" in paths
+                or any(
+                    component.get_lang_code(item["filename"]) != item["language_code"]
+                    for item in rows
+                )
+            ):
+                problem = gettext(
+                    "Cannot determine which file the component will scan first for %(language)s."
+                )
+            else:
+                problem = ""
+            if problem:
+                files = ", ".join(
+                    f"{row['language_code']} ({row['filename']})" for row in ordered
+                )
+                self.duplicate_errors.append(
+                    f"{component_slug}: {problem % {'language': language}} {files}"
+                )
+                continue
+            keep = ordered[0]
+            for item in ordered[1:]:
+                count = counts[item["id"]]
+                skipped[item["id"]] = SkippedTranslation(
+                    component=component_slug,
+                    language=language,
+                    code=item["language_code"],
+                    filename=item["filename"],
+                    kept_code=keep["language_code"],
+                    kept_filename=keep["filename"],
+                    units=count["units"],
+                    comments=count["comments"],
+                    suggestions=count["suggestions"],
+                    checks=count["checks"],
+                    votes=count["votes"],
+                    pending=count["pending_unit_changes"],
+                    screenshots=count["screenshots"],
+                )
+
+    @property
+    def skipped_translations(self) -> list[SkippedTranslation]:
+        return [
+            item
+            for targets in self.duplicate_targets.values()
+            for item in targets.values()
+        ]
+
+    @property
+    def duplicate_scope(self) -> str:
+        """Bind approval to the exact omissions displayed in the preview."""
+        if not self.duplicate_targets:
+            return ""
+        records = sorted(
+            self.skipped_translations, key=itemgetter("component", "filename")
+        )
+        return hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest()
+
+    def duplicate_warnings(self) -> list[str]:
+        return [
+            gettext(
+                "%(component)s: %(kept_code)s (%(kept_filename)s) and %(code)s (%(filename)s) "
+                "resolve to %(language)s. Keeping %(kept_filename)s omits %(filename)s from Weblate "
+                "(units: %(units)d, comments: %(comments)d, suggestions: %(suggestions)d, "
+                "votes: %(votes)d, checks: %(checks)d, pending edits: %(pending)d, screenshots: %(screenshots)d)."
+            )
+            % item
+            for item in self.skipped_translations
+        ]
+
     def validate_team_references(self, *, validate_roles: bool) -> None:
         if validate_roles:
             roles = {role.name for role in Role.objects.all()}
@@ -1913,8 +2202,7 @@ class ProjectBackup:
         try:
             data = self.component_data[filename]
         except KeyError:
-            with zipfile.open(filename) as handle:
-                data = json.load(handle)
+            data = self.load_json(zipfile, filename)
             validate_schema(data, "weblate-component.schema.json")
             self.prepare_component_parameters(data["component"], filename)
             self.validate_component_object(zipfile, filename, data)
@@ -1928,6 +2216,22 @@ class ProjectBackup:
             if changes is None:
                 msg = "Need a restore changes list."
                 raise TypeError(msg)
+            if skipped := self.duplicate_targets.get(filename):
+                aliases = {item["code"]: item["kept_code"] for item in skipped.values()}
+                for proposal in data.get("glossary_term_proposals", []):
+                    code = proposal["translation_language"]
+                    if code in aliases:
+                        proposal["translation_language"] = aliases[code]
+                data["translations"] = [
+                    item for item in data["translations"] if item["id"] not in skipped
+                ]
+                for key in ("units", "pending_unit_changes", "screenshots"):
+                    if key in data:
+                        data[key] = [
+                            item
+                            for item in data[key]
+                            if item["translation_id"] not in skipped
+                        ]
             return self.restore_component(zipfile, data, actor, changes)
         return True
 
@@ -2019,7 +2323,7 @@ class ProjectBackup:
                 do_restore=False,
             )
 
-    def validate(self) -> None:
+    def validate(self, *, preview: bool = False) -> None:
         input_file = self.filename or self.fileio
         if input_file is None:
             msg = "Can not validate None file."
@@ -2027,6 +2331,15 @@ class ProjectBackup:
         self.validated = False
         with ZipFile(input_file, "r") as zipfile:
             self.validate_archive(zipfile)
+            if self.duplicate_targets and not preview:
+                raise ValidationError(
+                    [
+                        gettext(
+                            "Multiple backup languages resolve to one destination language. Check SIMPLIFY_LANGUAGES."
+                        ),
+                        *self.duplicate_warnings(),
+                    ]
+                )
         self.validated = True
 
     def validate_archive(
@@ -2038,10 +2351,13 @@ class ProjectBackup:
         validate_roles: bool = False,
     ) -> None:
         """Validate and cache all restore input before any state is changed."""
+        self.duplicate_errors.clear()
+        self.duplicate_targets.clear()
         self.component_data.clear()
         self.skipped_parameters.clear()
         self.memory_data.clear()
         self.memory_loaded = False
+        self.json_object_size = 0
         self.component_full_slugs = set()
         self.component_slug_siblings = set()
         self.component_slugs_by_length = []
@@ -2052,6 +2368,8 @@ class ProjectBackup:
         self.name_siblings = set()
         self.label_names = set()
         self.validation_project = None
+        self.validation_languages_cache = None
+        self.validated_languages.clear()
         self.validate_zip_members(zipfile)
         self.load_data(zipfile)
         self.validate_project_objects(
@@ -2060,6 +2378,16 @@ class ProjectBackup:
         )
         self.load_memory(zipfile)
         self.load_components(zipfile)
+        if self.duplicate_errors:
+            raise ValidationError(
+                [
+                    gettext(
+                        "Check the destination language definitions and SIMPLIFY_LANGUAGES."
+                    ),
+                    *self.duplicate_errors,
+                    *self.duplicate_warnings(),
+                ]
+            )
         self.component_slugs_by_length = sorted(
             self.component_full_slugs, key=len, reverse=True
         )
@@ -2095,11 +2423,31 @@ class ProjectBackup:
             self.unmapped_usernames.add(username)
         return user
 
+    @cached_property
+    def bot_names(self) -> dict[str, str]:
+        return internal_bot_names()
+
     def restore_user(self, username: str | None) -> User:
         if self.restore_actor is None:
             msg = "Need a restore actor."
             raise TypeError(msg)
         if not username:
+            return get_anonymous()
+        if username in self.bot_names:
+            if username not in self.user_cache:
+                scope, name = username.split(":", 1)
+                self.user_cache[username] = User.objects.get_or_create_bot(
+                    scope=scope, name=name, verbose=self.bot_names[username]
+                )
+            user = self.user_cache[username]
+            if (
+                user.username == username
+                and user.is_bot
+                and not user.is_active
+                and not user.has_usable_password()
+            ):
+                return user
+            self.conflicting_bot_names.add(username)
             return get_anonymous()
         user = self.lookup_backup_user(username)
         if (
@@ -2167,7 +2515,7 @@ class ProjectBackup:
     def restore_team_members(
         self,
         group: Group,
-        members: list[str | dict[str, Any]],
+        members: Sequence[str | dict[str, Any]],
         *,
         admins: list[str] | None = None,
     ) -> None:
@@ -2182,8 +2530,10 @@ class ProjectBackup:
             records: dict[str, str | dict[str, Any]] = {}
             for member in members:
                 username = member if isinstance(member, str) else member["username"]
+                if username in self.bot_names:
+                    continue
                 user = self.lookup_backup_user(username)
-                if user.is_anonymous:
+                if user.is_anonymous or user.username in self.bot_names:
                     continue
                 username = user.username
                 self.user_cache[username] = user
@@ -2204,8 +2554,10 @@ class ProjectBackup:
                 records[username] = member
             admin_names = set()
             for username in admins:
+                if username in self.bot_names:
+                    continue
                 user = self.lookup_backup_user(username)
-                if not user.is_anonymous:
+                if not user.is_anonymous and user.username not in self.bot_names:
                     self.user_cache[user.username] = user
                     admin_names.add(user.username)
                     records.setdefault(user.username, user.username)
@@ -2333,6 +2685,12 @@ class ProjectBackup:
         )
         for index, team in enumerate(data):
             name = team["name"]
+            if team["components"] and not self.get_items_from_cache(
+                self.components_cache, team["components"]
+            ):
+                # Without component assignments, the team applies project-wide.
+                self.skipped_teams.append(name)
+                continue
             is_builtin = index in builtin_entries
             group = generated_teams.pop(name, None) if is_builtin else None
             if not is_builtin and name in used_names:
@@ -2377,8 +2735,26 @@ class ProjectBackup:
 
     def get_restore_warnings(self) -> list[str]:
         """Return user-facing warnings for all changes made during import."""
+        project_warnings = []
+        if (
+            self.public_only_restore
+            and self.project is not None
+            and self.project.access_control == Project.ACCESS_PUBLIC
+            and (original_access := self.data["project"]["access_control"])
+            != Project.ACCESS_PUBLIC
+        ):
+            project_warnings.append(
+                gettext(
+                    "Project access changed from %(original)s to %(current)s because the target workspace's billing plan requires public content."
+                )
+                % {
+                    "original": dict(Project.ACCESS_CHOICES)[original_access],
+                    "current": self.project.get_access_control_display(),
+                }
+            )
         return (
-            [
+            project_warnings
+            + [
                 gettext(
                     "Component %(component)s was skipped because its linked repository is unavailable."
                 )
@@ -2406,7 +2782,22 @@ class ProjectBackup:
                 % {"username": username}
                 for username in sorted(self.pending_usernames)
             ]
+            + [
+                gettext(
+                    "Authorship for %(username)s was skipped because the local account conflicts with the internal bot definition."
+                )
+                % {"username": name}
+                for name in sorted(self.conflicting_bot_names)
+            ]
+            + self.duplicate_warnings()
             + get_team_rename_warnings(self.renamed_teams)
+            + [
+                gettext(
+                    "Team %(team)s was skipped because none of its components were restored."
+                )
+                % {"team": team}
+                for team in self.skipped_teams
+            ]
             + [
                 (
                     gettext(
@@ -2499,7 +2890,54 @@ class ProjectBackup:
                 pending_unit_changes, batch_size=self.IMPORT_BATCH_SIZE
             )
 
+    @cached_property
+    def legacy_source_labels(self) -> bool:
+        version = self.data.get("metadata", {}).get("version")
+        try:
+            return not version or Version(version).release[:2] < (2027, 1)
+        except InvalidVersion:
+            return False
+
     def restore_unit_metadata(self, units: list[Unit]) -> None:
+        for unit in units:
+            item = unit.import_data
+            legacy = (
+                "Source needs review" in item["labels"] and self.legacy_source_labels
+            )
+            reported = legacy or any(
+                comment.get("classification") == Comment.Classification.SOURCE_ISSUE
+                and not comment["resolved"]
+                for comment in item["comments"]
+            )
+            checked = any(check["name"] == "source_issue" for check in item["checks"])
+            if not legacy and reported == checked:
+                continue
+
+            item = unit.import_data = item.copy()
+            if legacy:
+                item["labels"] = [
+                    label for label in item["labels"] if label != "Source needs review"
+                ]
+                item["comments"] = [
+                    *item["comments"],
+                    {
+                        "user": "weblate:update",
+                        "timestamp": self.timestamp,
+                        "comment": "Migrated from the ‘Source needs review’ label. Please review this string.",
+                        "classification": Comment.Classification.SOURCE_ISSUE,
+                        "resolved": False,
+                    },
+                ]
+            if reported and not checked:
+                item["checks"] = [
+                    *item["checks"],
+                    {"name": "source_issue", "dismissed": False},
+                ]
+            elif not reported:
+                item["checks"] = [
+                    check for check in item["checks"] if check["name"] != "source_issue"
+                ]
+
         label_model = Unit.labels.through
         for label_batch in batched(
             (
@@ -2519,6 +2957,7 @@ class ProjectBackup:
             ),
             self.IMPORT_BATCH_SIZE,
         ):
+            resolve_mentions(comment_batch)
             Comment.objects.bulk_create(comment_batch)
 
         for check_batch in batched(
@@ -2540,14 +2979,13 @@ class ProjectBackup:
                     )
                     for suggestion in unit.import_data["suggestions"]
                 )
-                suggestion_data = {
-                    item["target"]: item for item in unit.import_data["suggestions"]
-                }
-                for suggestion in suggestions:
-                    if suggestion_data[suggestion.target]["votes"]:
-                        self.restore_votes(
-                            suggestion, suggestion_data[suggestion.target]["votes"]
-                        )
+                # Targets are not unique, so pair the created suggestions with
+                # the backup data by position; bulk_create() preserves order.
+                for suggestion, item in zip(
+                    suggestions, unit.import_data["suggestions"], strict=True
+                ):
+                    if item["votes"]:
+                        self.restore_votes(suggestion, item["votes"])
 
     def restore_votes(
         self, suggestion: Suggestion, votes: list[dict[str, Any]]
@@ -2795,6 +3233,26 @@ class ProjectBackup:
             )
 
     @staticmethod
+    def find_managed_plural(language: Language, data: dict, path: str) -> Plural:
+        local = language.plural_set.all() if language.pk else Plural.objects.none()
+        if exact := local.filter(**data).first():
+            return exact
+        rule = local.find_by_preference(language, (data["source"],))
+        if rule is not None and (
+            rule.language_id == language.pk
+            or all(getattr(rule, key) == value for key, value in data.items())
+        ):
+            return rule
+        raise ValidationError(
+            {
+                path: gettext(
+                    "No compatible plural rule for language %(language)s and plural source %(source)s."
+                )
+                % {"language": language.code, "source": data["source"]}
+            }
+        )
+
+    @staticmethod
     def restore_plural(language: Language, data: dict[str, Any]) -> Plural:
         if data["source"] == Plural.SOURCE_CLDR_ZERO:
             # Generate current rules rather than resurrect a formula
@@ -2807,7 +3265,8 @@ class ProjectBackup:
             return language.plural
         if data["source"] in {Plural.SOURCE_MANUAL, Plural.SOURCE_GETTEXT}:
             return language.plural_set.create(**data)
-        return language.plural_set.filter(source=data["source"])[0]
+        rule = ProjectBackup.find_managed_plural(language, data, language.code)
+        return rule.for_language(language)
 
     def restore_component(
         self, zipfile: ZipFile, data: dict, actor: User, changes: list[Change]
@@ -2818,6 +3277,91 @@ class ProjectBackup:
             raise TypeError
         with source_project_gate([self.project.pk], exclusive=True):
             return self._restore_component(zipfile, data, actor, changes)
+
+    def restore_glossary_term_proposals(
+        self, component: Component, translations: list[Translation], data: dict
+    ) -> None:
+        from weblate.glossary.models import GlossaryTermProposal  # ruff: ignore[import-outside-top-level]
+
+        if not (proposals := data.get("glossary_term_proposals")):
+            return
+        by_language = {
+            translation.language_code: translation for translation in translations
+        }
+        source_translation = component.source_translation
+        restored = []
+        identities = set()
+        for item in proposals:
+            target_language = item["translation_language"]
+            translation = by_language.get(target_language) if target_language else None
+            if target_language is not None and (
+                translation is None or translation.is_source
+            ):
+                raise ValidationError(
+                    gettext(
+                        "A glossary proposal references an invalid target language."
+                    )
+                )
+            identity = source_translation.get_new_unit_id_hash(
+                item["source"], item["context"]
+            )
+            if identity in identities:
+                raise ValidationError(
+                    gettext("The backup contains duplicate glossary term proposals.")
+                )
+            identities.add(identity)
+            restored.append(
+                GlossaryTermProposal(
+                    component=component,
+                    **(
+                        self.restore_with_user({"user": item["user"]})
+                        if item["user"]
+                        else {}
+                    ),
+                    target_translation=translation,
+                    source=item["source"],
+                    context=item["context"],
+                    explanation=item["explanation"],
+                    target=item["target"],
+                    another_meaning=item["another_meaning"],
+                    timestamp=item["timestamp"],
+                    id_hash=identity,
+                )
+            )
+        GlossaryTermProposal.objects.bulk_create(restored)
+
+    def check_retained_files(self, component: Component, original_slug: str) -> None:
+        # Confirm the preview against the restored checkout, including project
+        # aliases, language filters and files absent from the translation table.
+        filename = f"{self.COMPONENTS_PREFIX}{original_slug}.json"
+        if not (targets := self.duplicate_targets.get(filename)):
+            return
+        owner = component.effective_repo_component
+        if (
+            owner.project_id == component.project_id
+            and self.full_slug_without_project(owner)
+            not in self.repositories_with_worktree_files
+        ):
+            # A data-only backup has no checkout against which to verify the preview.
+            return
+        expected = {
+            item["language"]: item["kept_filename"] for item in targets.values()
+        }
+
+        actual: dict[str, str] = {}
+        for path in component.get_mask_matches(raise_on_timeout=True):
+            code = component.get_language_alias(component.get_lang_code(path))
+            resolved = Language.objects.auto_get_or_create(code, create=False)
+            if resolved.code in expected:
+                actual.setdefault(resolved.code, path)
+        if actual != expected:
+            raise ValidationError(
+                {
+                    original_slug: gettext(
+                        "Repository scan order does not match the duplicate translations in the preview."
+                    )
+                }
+            )
 
     def _restore_component(
         self,
@@ -2876,6 +3420,8 @@ class ProjectBackup:
         # Use bulk create to avoid triggering save() and any post_save signals
         component = Component.objects.bulk_create([component])[0]
 
+        self.check_retained_files(component, original_slug)
+
         # Create translations
         translations = []
         source_translation_id = -1
@@ -2886,7 +3432,7 @@ class ProjectBackup:
                 component=component,
                 filename=item["filename"],
                 language_code=item["language_code"],
-                language=self.import_language(item["language_code"]),
+                language=language,
                 plural=plural,
                 revision=item["revision"],
             )
@@ -2899,6 +3445,8 @@ class ProjectBackup:
         translation_lookup = {
             translation.original_id: translation for translation in translations
         }
+
+        self.restore_glossary_term_proposals(component, translations, data)
 
         pending_unit_change_map = self.get_pending_unit_change_map(data)
 
@@ -3021,6 +3569,47 @@ class ProjectBackup:
             self.categories_cache[self.full_slug_without_project(obj)] = obj
             self.restore_categories(nested_categories, obj)
 
+    def validate_repository_integrations(
+        self, workspace: Workspace | None, *, actor: User | None
+    ) -> list[str]:
+        """Validate integration-managed repositories for the restore destination."""
+        # Like archive validation, use an in-memory project for model checks.
+        project = Project(pk=-1, workspace=workspace)
+        repositories: set[str] = set()
+        for filename, data in self.component_data.items():
+            component = data["component"]
+            if VCS_REGISTRY[component["vcs"]].manual_component_creation:
+                continue
+            candidate = Component(
+                project=project,
+                vcs=component["vcs"],
+                repo=component["repo"],
+                branch=component["branch"],
+            )
+            if candidate.is_repo_link:
+                continue
+            if (
+                not repositories
+                and actor is not None
+                and workspace is not None
+                and not user_can_use_github_app_in_workspace(actor, workspace)
+            ):
+                raise ValidationError(
+                    {
+                        f"{filename}.component.repo": gettext(
+                            "You cannot use GitHub App installations in this workspace."
+                        )
+                    }
+                )
+            try:
+                candidate.clean_repository_integration()
+            except ValidationError as error:
+                raise self.contextualize_validation_error(
+                    error, f"{filename}.component"
+                ) from error
+            repositories.add(candidate.repo)
+        return sorted(repositories)
+
     def restore(
         self,
         project_name: str,
@@ -3029,6 +3618,9 @@ class ProjectBackup:
         billing: Billing | None = None,
         workspace: Workspace | None = None,
         progress_callback: Callable[[int, int], None] | None = None,
+        *,
+        duplicate_scope: str = "",
+        approved_repositories: list[str] | None = None,
     ) -> Project:
         if not self.filename:
             msg = "Need a filename string."
@@ -3041,11 +3633,13 @@ class ProjectBackup:
         self.user_cache.clear()
         self.author_claims.clear()
         self.author_claims_by_user.clear()
+        self.conflicting_bot_names.clear()
         self.pending_usernames.clear()
         self.unmapped_usernames.clear()
         self.components_made_public.clear()
         self.public_only_restore = False
         self.skipped_components.clear()
+        self.skipped_teams.clear()
         self.renamed_teams.clear()
         self.created_media.clear()
         self.project = None
@@ -3054,6 +3648,7 @@ class ProjectBackup:
         self.components_cache.clear()
         self.categories_cache.clear()
         self.restored_repositories.clear()
+        self.repositories_with_worktree_files.clear()
         project_path = Path(Project(name=project_name, slug=project_slug).full_path)
         if project_path.exists():
             raise ValidationError(
@@ -3067,6 +3662,25 @@ class ProjectBackup:
                 target_project_slug=project_slug,
                 validate_roles=True,
             )
+            repositories = self.validate_repository_integrations(
+                workspace, actor=user if approved_repositories is None else None
+            )
+            if (
+                approved_repositories is not None
+                and repositories != approved_repositories
+            ):
+                raise ValidationError(
+                    gettext(
+                        "The repositories in this backup changed after import was authorized."
+                    )
+                )
+            if self.duplicate_scope != duplicate_scope:
+                raise ValidationError(
+                    [
+                        gettext("Review the duplicate translations before importing."),
+                        *self.duplicate_warnings(),
+                    ]
+                )
             project_path_created = False
             try:
                 project_path.mkdir(parents=True, exist_ok=False)
@@ -3144,7 +3758,9 @@ class ProjectBackup:
         project.post_create(user, billing)
 
         labels = Label.objects.bulk_create(
-            Label(project=project, **entry) for entry in self.data["labels"]
+            Label(project=project, **entry)
+            for entry in self.data["labels"]
+            if entry["name"] != "Source needs review" or not self.legacy_source_labels
         )
         self.labels_map = {label.name: label for label in labels}
         SavedSearch.objects.bulk_create(
@@ -3181,10 +3797,19 @@ class ProjectBackup:
             member_name=vcs_member_name,
         ):
             extract_zip_member(zipfile, info, targetpath)
-            component = self.get_vcs_component(vcs_member_name(info))
+            path = vcs_member_name(info)
+            component = self.get_vcs_component(path)
             if component is not None:
                 extracted_repositories.add(component)
-            if vcs_member_name(info).endswith(".git/packed-refs"):
+                backend = self.component_vcs[component]
+                root_entry = path.removeprefix(f"{component}/").partition("/")[0]
+                if not (
+                    backend
+                    and backend.metadata_dir_name
+                    and root_entry.casefold() == backend.metadata_dir_name.casefold()
+                ):
+                    self.repositories_with_worktree_files.add(component)
+            if path.endswith(".git/packed-refs"):
                 git_refs_dir = targetpath.parent / "refs"
                 git_refs_dir.mkdir(parents=True, exist_ok=True)
 

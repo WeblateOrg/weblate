@@ -10,8 +10,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "javascript/\n"
-"POT-Creation-Date: 2026-11-19 18:10-0600\n"
-"PO-Revision-Date: 2026-11-09 08:51+0000\n"
+"POT-Creation-Date: 2026-12-17 18:13-0600\n"
+"PO-Revision-Date: 2026-12-06 11:50+0000\n"
 "Last-Translator: Любомир Василев "
 "<lyubomirv@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Bulgarian <https://hosted.weblate.org/projects/weblate/"
@@ -21,7 +21,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.2.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgid "Unsaved changes!"
 msgstr "Незапазени промени!"
@@ -65,6 +65,9 @@ msgstr "Натиснете Cmd + I, а след това %s за затваря�
 #, javascript-format
 msgid "Press Ctrl+I then %s to dismiss this."
 msgstr "Натиснете Cmd + I, а след това %s за затваряне."
+
+msgid "Context match"
+msgstr "Съвпадение на контекста"
 
 msgid "Slug"
 msgstr "Кратко име"
@@ -116,47 +119,55 @@ msgstr "Скриване на предложенията"
 msgid "Show suggestions"
 msgstr "Показване на предложенията"
 
-msgid "Processed %(processed)s of %(total)s entries."
-msgstr "Обработени записи: %(processed)s от %(total)s."
+msgid "Processed %(processed)s of %(total)s entry."
+msgid_plural "Processed %(processed)s of %(total)s entries."
+msgstr[0] "Обработени записи: %(processed)s от %(total)s."
+msgstr[1] "Обработени записи: %(processed)s от %(total)s."
 
 #, javascript-format
 msgid "Results of action %s"
-msgstr ""
+msgstr "Резултати от действието %s"
 
 msgid "Not takes exactly one condition."
-msgstr ""
+msgstr "„Not“ изисква точно едно условие."
 
 msgid "Automations can nest eight levels deep."
-msgstr ""
+msgstr "Автоматизациите могат да се влагат до осем нива."
 
 msgid "Automations can hold one hundred nodes."
-msgstr ""
+msgstr "Автоматизациите могат да съдържат до сто възела."
 
 msgid "This workflow is not valid YAML, so the editor cannot show it."
 msgstr ""
+"Този работен процес не е правилен YAML, така че редакторът не може да го "
+"покаже."
 
 msgid ""
 "This workflow has something the editor cannot show, such as an unknown "
 "action or a setting that is no longer available. Edit it as YAML."
 msgstr ""
+"В този работен процес има нещо, което редакторът не може да покаже, като "
+"непознато действие или настройка, която вече не се поддържа. Редактирайте го "
+"като YAML."
 
 #, javascript-format
 msgid "Added %s."
-msgstr ""
+msgstr "Добавено: %s."
 
-#, fuzzy, javascript-format
-#| msgid "Remove"
+#, javascript-format
 msgid "Removed %s."
-msgstr "Премахване"
+msgstr "Премахнато: %s."
 
 #, javascript-format
 msgid "Moved %s."
-msgstr ""
+msgstr "Преместено: %s."
 
 msgid ""
 "An action running on the whole component needs a query. Enter one or pick "
 "another scope."
 msgstr ""
+"Действие, които се изпълнява върху целия компонент, изисква заявка. Въведете "
+"такава или изберете друг обхват."
 
 msgid "Security token missing. Please reload the page."
 msgstr "Липсва идентификатор за сигурност. Моля, презаредете страницата."
@@ -360,6 +371,12 @@ msgstr ""
 "Няма намерен флаг за „%s“. Натиснете Enter, за да добавите персонализиран "
 "флаг."
 
+msgid "Please sign in again."
+msgstr "Моля, впишете се отново."
+
+msgid "Error while loading page:"
+msgstr "Грешка при зареждане на страницата:"
+
 msgid "Image Pasted!"
 msgstr "Изображението е поставено!"
 
@@ -368,6 +385,35 @@ msgstr "Натиснете Ctrl+V или Command+V, за да поставите
 
 msgid "No image found in clipboard"
 msgstr "В буфера няма изображение"
+
+msgid "Could not remove the source string."
+msgstr "Изходният низ не може да бъде премахнат."
+
+msgid "Some source strings could not be assigned."
+msgstr "Някои изходни низове не могат да бъдат назначени."
+
+msgid "Error loading search results!"
+msgstr "Грешка при зареждане на резултатите от търсенето!"
+
+msgid "No new matching source strings found."
+msgstr "Не са открити нови съответстващи изходни низове."
+
+msgid "Could not load text recognition progress. Please try again."
+msgstr ""
+"Напредъкът по разпознаването на текст не може да бъде зареден. Моля, "
+"опитайте отново."
+
+msgid "Could not load strings from the image. Please try again."
+msgstr ""
+"Низовете от изображението не могат да бъдат заредени. Моля, опитайте отново."
+
+msgid "Finding strings in image…"
+msgstr "Търсене на низове в изображението…"
+
+msgid "Finding strings is taking longer than expected. Please try again later."
+msgstr ""
+"Търсенето на низове отнема повече от очакваното време. Моля, опитайте отново "
+"по-късно."
 
 msgid "Loading screenshots…"
 msgstr "Зареждане на екранните снимки…"
@@ -380,6 +426,9 @@ msgstr "Добавяне на екранна снимка…"
 
 msgid "Could not add screenshot. Please try again."
 msgstr "Екранната снимка не може да бъде добавена. Моля, опитайте отново."
+
+msgid "Sort this column"
+msgstr "Сортиране на колоната"
 
 msgid ""
 "A pull or merge request will be created from a branch in the repository."
@@ -447,75 +496,35 @@ msgstr "Текстът е копиран."
 msgid "Error copying to clipboard."
 msgstr "Грешка при копирането в буфера."
 
-msgid "Could not remove the source string."
-msgstr "Изходният низ не може да бъде премахнат."
-
-msgid "Some source strings could not be assigned."
-msgstr "Някои изходни низове не могат да бъдат назначени."
-
-msgid "Error loading search results!"
-msgstr "Грешка при зареждане на резултатите от търсенето!"
-
-msgid "No new matching source strings found."
-msgstr "Не са открити нови съответстващи изходни низове."
-
-msgid "Sort this column"
-msgstr "Сортиране на колоната"
-
-msgid "Error while loading page:"
-msgstr "Грешка при зареждане на страницата:"
-
-#, fuzzy
-#| msgid "Could not load screenshots. Please try again."
-msgid "Could not load text recognition progress. Please try again."
-msgstr "Екранните снимки не могат да бъдат заредени. Моля, опитайте отново."
-
-#, fuzzy
-#| msgid "Could not load screenshots. Please try again."
-msgid "Could not load strings from the image. Please try again."
-msgstr "Екранните снимки не могат да бъдат заредени. Моля, опитайте отново."
-
-msgid "Finding strings in image…"
-msgstr ""
-
-msgid "Finding strings is taking longer than expected. Please try again later."
-msgstr ""
-
 msgid "Please press Ctrl+C to copy."
 msgstr "За да копирате натиснете Ctrl + C."
 
 msgid "Search…"
 msgstr "Търсене…"
 
-#, fuzzy
-#| msgid "Could not load screenshots. Please try again."
 msgid "Could not load teams. Please try again."
-msgstr "Екранните снимки не могат да бъдат заредени. Моля, опитайте отново."
+msgstr "Екипите не могат да бъдат заредени. Моля, опитайте отново."
 
 msgid "Loading…"
 msgstr "Зареждане…"
 
-#, fuzzy
-#| msgid "No results found"
 msgid "No more results."
-msgstr "Няма намерени резултати"
+msgstr "Няма повече резултати."
 
 msgid "Error while loading form:"
 msgstr "Грешка при зареждане на формуляра:"
 
 msgid "Select a component to load repository branches."
-msgstr ""
+msgstr "Изберете компонент, за да се заредят клоните на хранилището."
 
-#, fuzzy
-#| msgid "Loading screenshots…"
 msgid "Loading repository branches…"
-msgstr "Зареждане на екранните снимки…"
+msgstr "Зареждане на клоните на хранилището…"
 
 msgid "Repository branches loaded."
-msgstr ""
+msgstr "Клоните на хранилището са заредени."
 
 msgid "No additional repository branches are available."
-msgstr ""
+msgstr "Няма повече налични клони на хранилището."
 
 msgid "Could not load repository branches. Please try again."
 msgstr ""
@@ -527,9 +536,6 @@ msgstr "Weblate в момента обхожда хранилището. Има�
 
 msgid "Nothing to preview."
 msgstr "Няма нищо за предварителен преглед."
-
-msgid "Please sign in again."
-msgstr "Моля, впишете се отново."
 
 msgid ""
 "Notification settings removed, please do not forget to save the changes."

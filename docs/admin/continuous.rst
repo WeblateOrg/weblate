@@ -105,7 +105,9 @@ Matching webhook targets
 
 Forge webhooks match repository-owning components whose :ref:`component-repo`
 exactly matches a repository URL from the payload (HTTPS or SSH as reported by
-the forge, plus common variants such as a trailing slash). Components that
+the forge, plus common variants such as a trailing slash). For HTTP(S), a
+configured URL can also match a credential-free payload URL when it differs
+only by credentials in the URL authority. Components that
 share a repository through :ref:`internal-urls` are refreshed as part of the
 owner's update and are excluded from webhook matching and diagnostic counts.
 Webhook deliveries containing more than 64 repository URLs are rejected before
@@ -336,6 +338,34 @@ language synchronization and cleanup are described in
      - Removes obsolete strings from one PO translation file.
      - Run a one-time PO cleanup without enabling automatic obsolete string removal.
 
+Before merging or rebasing, Weblate attempts to commit pending translations if
+upstream changes affect configured translation files. Git merges and rebases
+run in a temporary worktree. If they conflict, the current translations
+stay available and the component alert shows the conflict. The live checkout
+must have a clean index and working tree for tracked files. If the update
+reports remaining changes, review the listed files and commit or restore them
+before retrying. An untracked or ignored file that would be overwritten also
+blocks the update. Git-SVN updates use Git-SVN's own rebase workflow.
+
+If Git is interrupted while installing the result, Weblate verifies that the
+new commit is fully checked out. If verification fails, preserve any local
+files you need, then use
+:guilabel:`Reset and reapply translations` to repair the checkout.
+
+Weblate records branch update recovery state in PostgreSQL so web processes
+and workers can recover interrupted operations even if they see different
+directory entries on shared storage. Weblate can remove a registered temporary
+worktree whose Git pointer file is missing. If cleanup still fails, ordinary
+repository access remains available and another branch update can retry
+cleanup. Repository moves require recovery to finish at the original path.
+With :ref:`sentry-integration` configured, Weblate reports worktree
+operation and recovery errors even when debug mode is disabled.
+
+When upgrading from a version that stores branch update recovery state only in
+the repository, drain web requests and stop all background workers before
+starting the new version. Weblate checks existing recovery files when it next
+accesses each repository.
+
 For Git repositories, both reset actions affect only the configured
 :ref:`component-branch`. They do not reset or remove other local branches.
 :guilabel:`Cleanup` deletes all other local branches, including any commits
@@ -368,6 +398,10 @@ upstream branch. Local repositories are initialized with new Git metadata while
 retaining any surviving working files. Both then use the standard reapply flow.
 Symlinked checkout directories are never replaced automatically.
 
+For local repositories, reconstruction also covers a :file:`.git` directory
+containing only Weblate's recreated :file:`config` with ``core.bare = false``
+and, optionally, an empty :file:`weblate-tmp` directory.
+
 For local repositories, reapply can recreate missing strings from the database,
 including source strings in monolingual base files, when the file format supports
 adding strings. Missing translation files can also be recreated when the format
@@ -380,17 +414,17 @@ Required files that the format cannot create must be restored from a backup.
 Weblate reports restoration failures and keeps the database translations and
 pending changes.
 
-Any surviving checkout without a :file:`.git` directory is preserved under
+Any surviving checkout is preserved during reconstruction under
 :file:`DATA_DIR/repository-recovery/<component-id>/<unique-id>/`. Its location is
 written to the application log. These copies are not removed automatically;
 inspect and remove them manually after verifying recovery. Reconstruction cannot
 restore lost Git history or files and metadata that Weblate does not store.
 
 Recovery is explicit: background updates do not automatically rebuild checkouts.
-Use :wladmin:`recovergit` with ``--all`` to queue recovery for all missing
+Use :wladmin:`recovergit` with ``--all`` to queue recovery for all eligible
 checkouts at once, for example at container startup. If a checkout is unexpectedly missing, first
 verify that the data volume is available to the worker performing recovery.
-Damaged Git metadata in an existing :file:`.git` directory requires manual
+Other damage to an existing :file:`.git` directory requires manual
 inspection and repair by an instance administrator.
 
 The operation can restore pending translations only when the target language

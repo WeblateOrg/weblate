@@ -61,6 +61,10 @@ as the basis for a new suggestion or translation.
 All suggestions are scanned on a daily basis to remove duplicates and
 those matching current translations.
 
+Quality check badges shown beside suggestions share a CPU budget for the page.
+If the budget runs out, Weblate marks the remaining checks as incomplete.
+Accepting suggestions still runs the full checks.
+
 If you have the :guilabel:`Accept suggestions` permission, you can bulk accept
 all suggestions from a specific user by clicking the account check icon next
 to their suggestion. This is useful for quickly processing suggestions from
@@ -97,6 +101,14 @@ field to see how the Markdown and mentions will render before posting. Mention a
 maintainer or another translator when you need them to see a follow-up
 question; they can reply in the same :guilabel:`Comments` tab.
 
+Weblate links each mention to the account that owns the username when you
+post the comment. The text stays as written, even if the user later changes
+their username or removes their account. You can follow the link if you have
+permission to view the profile. Unknown usernames stay as plain text.
+
+Project backups store the comment text without the account links. When restoring
+a backup, Weblate looks up the usernames again on the destination server.
+
 To find comments again, open your :ref:`user-profile`; the comment count links
 to your comment activity. To find strings with comments by a specific user, use
 :doc:`/user/search`. For example, ``comment_author:USERNAME`` finds strings
@@ -129,12 +141,8 @@ Labels
 Labels are used to categorize strings within a project to further customize the
 localization workflow (for example to define categories of strings).
 
-Following labels are used by Weblate:
-
-Automatically translated
-   String translated using :ref:`auto-translation`.
-Source needs review
-   String marked for review using :ref:`source-reviews`.
+To find strings marked as automatically translated by :ref:`auto-translation`,
+search for ``is:automatically-translated``.
 
 .. seealso::
 
@@ -480,7 +488,10 @@ To link a screenshot that has already been uploaded, open the string in the
 translation editor:
 
 1. In the :guilabel:`Screenshots` panel, choose :guilabel:`Add existing screenshot`.
-2. Browse the thumbnails, or enter a query in :guilabel:`Search screenshots` and
+2. Browse the thumbnails. Screenshots with the current source phrase in their
+   recognized image text appear first and show an :guilabel:`Image text match`
+   badge. To filter by screenshot name or other :ref:`screenshot search fields
+   <search-screenshots>`, enter a query in :guilabel:`Search screenshots` and
    choose :guilabel:`Search`. Use :guilabel:`Previous` and :guilabel:`Next` to
    browse additional results.
 3. Select a screenshot by clicking its card. The card is highlighted and marked
@@ -502,6 +513,21 @@ string are excluded from the picker.
 This action requires the :guilabel:`Edit screenshot` permission. To upload a new
 image, use :guilabel:`Upload screenshot` instead. Use :guilabel:`Manage screenshots`
 for the full :ref:`screenshot management interface <screenshots>`.
+
+.. _contributor-rankings:
+
+Contributor rankings
+++++++++++++++++++++
+
+Open :guilabel:`Contributors` in the :guilabel:`Overview` tab to see who
+contributed within that scope. Project, language, and workspace information
+pages also show the ten highest-ranked translators. Both views include only
+activity for translations whose contributor identities you have permission to see.
+
+Weblate ranks people by the number of recorded translation events, including
+edits, approvals, uploads, and automatic changes. Suggestions and comments
+also qualify someone for the full list and do not increase their ranking.
+The rankings are refreshed daily and can take time to appear after an upgrade.
 
 .. _translation-history:
 
@@ -528,6 +554,9 @@ Historical changes without recorded origin have no badge.
 Origin badges are visible to anyone who can view the change. Superusers also
 see an IP address badge when an address was recorded. Origin metadata is also
 available through the :doc:`API </api>` to users who can access the change.
+
+When a component is currently locked, a lock icon appears beside its path in
+history. The icon disappears from its history rows when the component is unlocked.
 
 In the changes browser, use :guilabel:`Older` and :guilabel:`Newer` to browse
 history, or :guilabel:`Latest` to return to the newest matching changes.
@@ -705,8 +734,11 @@ changed strings, with checkboxes to choose which displayed strings to apply.
 Edit the parameters and choose :guilabel:`Update preview` to review a different
 operation. Select :guilabel:`Apply all matching strings` to process all current
 matches, including those not displayed. The query and permissions are checked
-again when applying changes. Source flag and label changes affect every language
-of the corresponding source, even when only one translation is selected.
+again when applying changes. When applying text or state changes to the selected
+displayed strings, strings whose source, translation, or state changed after the
+preview are skipped, and the result reports how many were left unchanged. Source
+flag and label changes affect every language of the corresponding source, even
+when only one translation is selected.
 Uncheck :guilabel:`Preview changes` to apply directly.
 
 Each bulk edit is limited to 20,000 matching strings. Narrow the search query

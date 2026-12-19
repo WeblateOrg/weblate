@@ -7,9 +7,11 @@
 from __future__ import annotations
 
 import os
+import stat
 import tempfile
 import time
 from contextlib import contextmanager, suppress
+from functools import wraps
 from pathlib import Path
 from shutil import copyfileobj
 
@@ -22,7 +24,6 @@ from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.core.paginator import EmptyPage, Paginator
 from django.http import (
-    FileResponse,
     Http404,
     HttpResponse,
     HttpResponseRedirect,
@@ -44,9 +45,11 @@ from weblate.utils import messages
 from weblate.utils.errors import report_error
 from weblate.utils.files import (
     is_managed_vcs_metadata_path,
-    is_path_within_resolved_directory,
     is_unsafe_path,
+    resolve_path,
 )
+from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.stats import (
     CategoryLanguage,
     ProjectLanguage,
@@ -57,14 +60,13 @@ from weblate.vcs.git import LocalRepository
 from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Mapping
+    from collections.abc import Callable, Generator, Mapping
 
     from django.db.models import Model
     from django.http import HttpRequest, HttpResponseBase, QueryDict
 
     from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.trans.mixins import BaseURLMixin
-    from weblate.utils.lock import WeblateLockTimeoutError
     from weblate.utils.stats import BaseStats
 
 
@@ -83,6 +85,8 @@ class ComponentSlugMismatch(Http404):
 
 
 def key_name(instance):
+    if isinstance(instance, Workspace):
+        return instance.display_name
     # ruff: ignore[import-outside-top-level]
     from weblate.trans.formatting import get_breadcrumbs
 
@@ -208,11 +212,14 @@ def get_paginator(
     object_list,
     *,
     page_limit: int | None = None,
+    max_page_limit: int | None = None,
     stats: bool = False,
     sort_by: str | None = None,
 ):
     """Return paginator and current page."""
     page, limit = get_page_limit(request, page_limit or settings.DEFAULT_PAGE_LIMIT)
+    if max_page_limit is not None:
+        limit = min(limit, max_page_limit)
     stats_fetched = False
     if sort_by:
         # All but ordering by name needs stats
@@ -336,7 +343,9 @@ def parse_path(
         except ValueError as error:
             msg = "Invalid workspace id"
             raise Http404(msg) from error
-        workspace = get_object_or_404(Workspace, pk=workspace_id)
+        workspace = get_object_or_404(
+            Workspace.objects.with_display_names(), pk=workspace_id
+        )
         if request is not None and not workspace.can_view(request.user):
             msg = "Access denied"
             raise Http404(msg)
@@ -528,7 +537,9 @@ async def aparse_path(
             if "weblate.billing" in settings.INSTALLED_APPS
             else Workspace.objects.all()
         )
-        workspace = await aget_object_or_404(workspaces, pk=workspace_id)
+        workspace = await aget_object_or_404(
+            workspaces.with_display_names(), pk=workspace_id
+        )
         if request is not None and not await _workspace_can_view(request, workspace):
             msg = "Access denied"
             raise Http404(msg)
@@ -827,16 +838,48 @@ def _is_download_path(
     _absolute_root, resolved_root = containing_root
 
     try:
-        resolved_filename = Path(filename).resolve(strict=False)
+        resolved_filename = resolve_path(filename)
     except OSError:
         return False
     resolved_relative_filename = os.path.relpath(resolved_filename, resolved_root)
 
     return (
-        is_path_within_resolved_directory(filename, resolved_root)
+        resolved_filename.is_relative_to(resolved_root)
         and not is_unsafe_path(resolved_relative_filename)
         and not is_managed_vcs_metadata_path(resolved_relative_filename)
     )
+
+
+def _is_download_name(name: str) -> bool:
+    return not is_unsafe_path(name) and not is_managed_vcs_metadata_path(name)
+
+
+def _iter_directory_files(
+    directory: str,
+    root: str,
+    allowed_roots: list[tuple[Path, Path]],
+    symlink_budget: list[int],
+) -> Generator[str]:
+    # os.walk does not descend into directory symlinks. Resolve only a bounded
+    # number of file symlinks so ordinary in-root links remain downloadable
+    # without repeating deep path resolution for every file in the tree.
+    for current_root, dirs, files in os.walk(directory):
+        dirs[:] = [name for name in dirs if _is_download_name(name)]
+        for name in files:
+            if not _is_download_name(name):
+                continue
+            fullname = os.path.join(current_root, name)
+            try:
+                is_symlink = stat.S_ISLNK(os.lstat(fullname).st_mode)
+            except OSError:
+                continue
+            if is_symlink:
+                if symlink_budget[0] <= 0:
+                    continue
+                symlink_budget[0] -= 1
+                if not _is_download_path(fullname, root, allowed_roots):
+                    continue
+            yield fullname
 
 
 def iter_files(
@@ -847,26 +890,15 @@ def iter_files(
     prepared_allowed_roots = _get_allowed_roots(root, allowed_roots)
     if not prepared_allowed_roots:
         return
+    symlink_budget = [32]
 
     for filename in filenames:
         if not _is_download_path(filename, root, prepared_allowed_roots):
             continue
         if os.path.isdir(filename):
-            for current_root, dirs, files in os.walk(filename):
-                dirs[:] = [
-                    name
-                    for name in dirs
-                    if _is_download_path(
-                        os.path.join(current_root, name), root, prepared_allowed_roots
-                    )
-                ]
-                if not _is_download_path(current_root, root, prepared_allowed_roots):
-                    continue
-                for name in files:
-                    fullname = os.path.join(current_root, name)
-                    if not _is_download_path(fullname, root, prepared_allowed_roots):
-                        continue
-                    yield fullname
+            yield from _iter_directory_files(
+                filename, root, prepared_allowed_roots, symlink_budget
+            )
         else:
             yield filename
 
@@ -877,7 +909,7 @@ def zip_download(
     name: str = "translations",
     extra: dict[str, bytes | str] | None = None,
     allowed_roots: list[str] | None = None,
-) -> FileResponse:
+) -> IncrementalFileResponse:
     with zip_download_archive(name) as (response, zipfile):
         write_zip_files(zipfile, root, filenames, allowed_roots)
         if extra:
@@ -888,11 +920,13 @@ def zip_download(
 
 
 @contextmanager
-def zip_download_archive(name: str) -> Generator[tuple[FileResponse, ZipFile]]:
+def zip_download_archive(
+    name: str,
+) -> Generator[tuple[IncrementalFileResponse, ZipFile]]:
     """Build a disk-backed ZIP before streaming the completed archive."""
-    snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-with-context-handler]
+    snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-without-context-manager]
     try:
-        response = FileResponse(
+        response = IncrementalFileResponse(
             snapshot,
             content_type="application/zip",
             as_attachment=True,
@@ -922,6 +956,21 @@ def write_zip_files(
             continue
 
 
+def handle_repository_lock_timeout[**P](
+    view: Callable[P, HttpResponseBase],
+) -> Callable[P, HttpResponseBase]:
+    """Convert repository lock timeouts only at the browser view boundary."""
+
+    @wraps(view)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> HttpResponseBase:
+        try:
+            return view(*args, **kwargs)
+        except WeblateLockTimeoutError as error:
+            return repository_lock_timeout_response(error)
+
+    return wrapper
+
+
 def repository_lock_timeout_response(error: WeblateLockTimeoutError) -> HttpResponse:
     """Return a retryable response when a repository is busy."""
     return HttpResponse(
@@ -937,14 +986,14 @@ def snapshot_file_response(
     content_type: str,
     *,
     as_attachment: bool = False,
-) -> FileResponse:
+) -> IncrementalFileResponse:
     """Copy a file into a stable disk-backed download response."""
-    snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-with-context-handler]
+    snapshot = tempfile.TemporaryFile()  # ruff: ignore[open-file-without-context-manager]
     try:
         with open(filename, "rb") as source:
             copyfileobj(source, snapshot)
         snapshot.seek(0)
-        return FileResponse(
+        return IncrementalFileResponse(
             snapshot,
             content_type=content_type,
             as_attachment=as_attachment,

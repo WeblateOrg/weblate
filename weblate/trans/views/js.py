@@ -28,6 +28,7 @@ from weblate.auth.permissions import (
 )
 from weblate.checks.flags import get_flag_choices
 from weblate.checks.models import Check
+from weblate.checks.parser import FlagLimitError
 from weblate.trans.component_creation import (
     get_component_branches,
     get_creation_components,
@@ -81,8 +82,9 @@ def diagnostics(request: AuthenticatedHttpRequest, path):
         {
             "object": obj,
             "show_projects": show_projects,
-            "libre_cleanup_alerts": libre_cleanup_alerts,
-            **get_diagnostics_context(request.GET, request.user, components),
+            **get_diagnostics_context(
+                request.GET, request.user, components, libre_cleanup_alerts
+            ),
         },
     )
 
@@ -166,7 +168,11 @@ def ignore_check_source(request: AuthenticatedHttpRequest, check_id):
     flags = unit.get_unit_flags()
     if ignore not in flags:
         flags.merge(ignore)
-        unit.update_extra_flags(flags.format(), request.user)
+        try:
+            extra_flags = flags.format_for_storage()
+        except FlagLimitError:
+            return JsonResponse({"error": FlagLimitError.get_message()}, status=400)
+        unit.update_extra_flags(extra_flags, request.user)
 
     # response for AJAX
     return JsonResponse(

@@ -29,6 +29,7 @@ import weblate.glossary.views
 import weblate.lang.views
 import weblate.machinery.views
 import weblate.memory.views
+import weblate.metrics.views
 import weblate.screenshots.views
 import weblate.trans.views.about
 import weblate.trans.views.acl
@@ -1038,6 +1039,16 @@ real_patterns = [
         weblate.trans.views.edit.zen_unit,
         name="zen_unit",
     ),
+    path(
+        "glossary/propose/<object_path:path>/",
+        weblate.glossary.views.propose_term,
+        name="glossary-propose-term",
+    ),
+    path(
+        "glossary/review/<object_path:path>/",
+        weblate.glossary.views.review_terms,
+        name="glossary-review-terms",
+    ),
     # Glossary add
     path(
         "js/glossary/<int:unit_id>/",
@@ -1103,6 +1114,31 @@ real_patterns = [
         name="manage-teams",
     ),
     path(
+        "manage/api-tokens/",
+        weblate.wladmin.views.api_tokens,
+        name="manage-api-tokens",
+    ),
+    path(
+        "manage/api-tokens/create/",
+        weblate.wladmin.views.create_site_token,
+        name="create-site-token",
+    ),
+    path(
+        "manage/api-tokens/delete/",
+        weblate.wladmin.views.delete_site_token,
+        name="delete-site-token",
+    ),
+    path(
+        "manage/api-tokens/groups/",
+        weblate.wladmin.views.set_site_token_groups,
+        name="set-site-token-groups",
+    ),
+    path(
+        "manage/api-tokens/<int:user_id>/groups/",
+        weblate.wladmin.views.site_token_groups,
+        name="js-site-token-groups",
+    ),
+    path(
         "manage/workspaces/",
         weblate.wladmin.views.WorkspaceListView.as_view(),
         name="manage-workspaces",
@@ -1140,11 +1176,21 @@ real_patterns = [
         weblate.wladmin.views.discovery_callback,
         name="manage-discovery-callback",
     ),
+    re_path(
+        r"^\.well-known/weblate-discovery/(?P<nonce>[0-9a-f]{64})/$",
+        login_not_required(weblate.wladmin.views.discovery_verification),
+        name="discovery-verification",
+    ),
     path("manage/alerts/", weblate.wladmin.views.alerts, name="manage-alerts"),
     path("manage/repos/", weblate.wladmin.views.repos, name="manage-repos"),
     path("manage/ssh/", weblate.wladmin.views.ssh, name="manage-ssh"),
     path("manage/ssh/key/", weblate.wladmin.views.ssh_key, name="manage-ssh-key"),
     path("manage/backup/", weblate.wladmin.views.backups, name="manage-backups"),
+    path(
+        "manage/backup/<int:pk>/credentials/",
+        weblate.wladmin.views.backup_credentials,
+        name="manage-backup-credentials",
+    ),
     path(
         "manage/appearance/", weblate.wladmin.views.appearance, name="manage-appearance"
     ),
@@ -1175,6 +1221,11 @@ real_patterns = [
     path("stats/", weblate.trans.views.about.StatsView.as_view(), name="stats"),
     # User pages
     path("user/", weblate.accounts.views.UserList.as_view(), name="user_list"),
+    path(
+        "contributors/<object_path:path>/",
+        weblate.metrics.views.ContributorList.as_view(),
+        name="contributor_list",
+    ),
     path(
         "user/<name:user>/notifications/",
         weblate.accounts.views.UserNotifications.as_view(),
@@ -1255,7 +1306,7 @@ real_patterns = [
     ),
     path(
         "favicon.ico",
-        redirect_static,
+        cache_control(max_age=86400)(redirect_static),
         {"filename": "favicon.ico"},
     ),
     path(

@@ -70,6 +70,73 @@ class AutoGroupTest(TestCase):
 
         self.assertEqual(user.groups.count(), 2)
 
+    def test_scoped_rules_share_match_time_budgets(self) -> None:
+        user = self.create_user()
+        project_team = self.create_scoped_team()
+        workspace_team = self.create_scoped_team(workspace=True)
+        for team in (project_team, workspace_team):
+            AutoGroup.objects.bulk_create(
+                [AutoGroup(group=team, match="^.*$") for _ in range(2)]
+            )
+        AutoGroup.objects.create(group=Group.objects.get(name="Guests"), match="^site$")
+
+        clock = [0.0]
+
+        def match(pattern: str, email: str, *, timeout: float) -> None:
+            if pattern == "^site$":
+                return
+            clock[0] += timeout
+            raise TimeoutError
+
+        with (
+            patch("weblate.auth.models.AUTO_GROUP_TIMEOUT", 0.5),
+            patch("weblate.auth.models.monotonic", side_effect=lambda: clock[0]),
+            patch(
+                "weblate.auth.models.compile_regex", side_effect=lambda pattern: pattern
+            ),
+            patch("weblate.auth.models.regex_match", side_effect=match) as matcher,
+        ):
+            auto_assign_group(user)
+
+        calls = matcher.call_args_list
+        scoped_timeouts = [
+            call.kwargs["timeout"] for call in calls if call.args[0] == "^.*$"
+        ]
+        self.assertEqual(len(scoped_timeouts), 2)
+        self.assertAlmostEqual(scoped_timeouts[0], 0.3)
+        self.assertAlmostEqual(scoped_timeouts[1], 0.2)
+        self.assertEqual([call.args[0] for call in calls].count("^site$"), 1)
+
+    def test_scoped_compile_time_does_not_consume_match_budget(self) -> None:
+        user = self.create_user()
+        team = self.create_scoped_team()
+        AutoGroup.objects.filter(group=team).update(match="^first$")
+        AutoGroup.objects.create(group=team, match="^second$")
+        clock = [0.0]
+
+        def compile_pattern(pattern: str) -> str:
+            clock[0] += 0.2
+            return pattern
+
+        def match(_pattern: str, _email: str, *, timeout: float) -> None:
+            clock[0] += 0.05
+
+        with (
+            patch("weblate.auth.models.monotonic", side_effect=lambda: clock[0]),
+            patch("weblate.auth.models.compile_regex", side_effect=compile_pattern),
+            patch("weblate.auth.models.regex_match", side_effect=match) as matcher,
+        ):
+            auto_assign_group(user)
+
+        patterns = [call.args[0] for call in matcher.call_args_list]
+        self.assertIn("^first$", patterns)
+        self.assertIn("^second$", patterns)
+        timeouts = {
+            call.args[0]: call.kwargs["timeout"] for call in matcher.call_args_list
+        }
+        self.assertAlmostEqual(timeouts["^first$"], 0.3)
+        self.assertAlmostEqual(timeouts["^second$"], 0.25)
+
     def create_scoped_team(self, *, workspace: bool = False) -> Group:
         if workspace:
             team = Group.objects.create(
@@ -198,7 +265,10 @@ class AutoGroupTest(TestCase):
         with self.assertRaises(InvitationUserMismatchError):
             invitation.accept(None, other)
         Invitation.objects.filter(pk=invitation.pk).update(
-            timestamp=timezone.now() - timedelta(seconds=settings.AUTH_TOKEN_VALID + 1)
+            timestamp=timezone.now()
+            - timedelta(
+                seconds=settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD + 1
+            )
         )
         with self.assertRaises(InvitationExpiredError):
             invitation.accept(None, user)
@@ -221,3 +291,28 @@ class AutoGroupTest(TestCase):
         self.assertIn("only if you accept", message["body"])
         invitation = Invitation.objects.get(group=team, user=user)
         self.assertIn(invitation.get_absolute_url(), message["body"])
+
+    def test_automatic_workspace_invitation_uses_live_label_in_browser(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        project = Project.objects.create(
+            name="Invited workspace project",
+            slug="invited-workspace-project",
+            workspace=workspace,
+            access_control=Project.ACCESS_PUBLIC,
+        )
+        team = Group.objects.create(name="Automatic team", defining_workspace=workspace)
+        AutoGroup.objects.create(group=team, match="^.*$")
+        with (
+            patch("weblate.accounts.notifications.queue_mails") as queue,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            user = self.create_user()
+        invitation = Invitation.objects.get(group=team, user=user)
+        queue.assert_called_once()
+        email_body = queue.call_args.args[0][0]["body"]
+        self.assertIn(f"in {workspace.pk}.", email_body)
+        self.assertNotIn(project.name, email_body)
+
+        self.client.force_login(user)
+        response = self.client.get(invitation.get_absolute_url())
+        self.assertContains(response, f"in {project.name}.")

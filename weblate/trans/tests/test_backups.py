@@ -9,6 +9,7 @@ from __future__ import annotations
 import errno
 import json
 import os
+import stat
 import tempfile
 import warnings
 from contextlib import contextmanager, suppress
@@ -54,6 +55,7 @@ from weblate.auth.models import (
 from weblate.checks.models import Check
 from weblate.formats.base import UnitNotFoundError
 from weblate.formats.ttkit import ZeroCLDRPluralMixin
+from weblate.glossary.models import GlossaryTermProposal
 from weblate.lang.data import PLURAL_ZERO_ONE_OTHER
 from weblate.lang.models import Language, Plural
 from weblate.memory.models import Memory, MemoryScope
@@ -96,6 +98,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.models.backup import backup_author_context
 from weblate.trans.models.project import CommitPolicyChoices
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.tasks import (
     cleanup_project_backup_download,
     cleanup_project_backups,
@@ -115,9 +118,13 @@ from weblate.utils.data import data_path
 from weblate.utils.files import remove_tree
 from weblate.utils.hash import calculate_hash, hash_to_checksum
 from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
-from weblate.vcs.base import RepositoryCommandError
+from weblate.utils.tests.network import mock_dns
+from weblate.vcs.base import RepositoryCommandError, RepositoryInternalError
 from weblate.vcs.git import GitRepository, SubversionRepository
+from weblate.vcs.github import GitHubInstallation
 from weblate.vcs.mercurial import HgRepository
+from weblate.vcs.models import GitWorktreeUpdate
+from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
 if TYPE_CHECKING:
@@ -145,6 +152,67 @@ def remove_file_after(filename: str) -> Generator[None, None, None]:
 def resolve_private_example(host, *args, **kwargs):
     address = "127.0.0.1" if host == "private.example" else "8.8.8.8"
     return [(0, 0, 0, "", (address, 443))]
+
+
+class BackupJsonLimitTest(SimpleTestCase):
+    @staticmethod
+    def make_archive(payloads: dict[str, bytes]) -> ZipFile:
+        buffer = BytesIO()
+        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+            for name, payload in payloads.items():
+                archive.writestr(name, payload)
+        buffer.seek(0)
+        return ZipFile(buffer)
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=1024)
+    def test_many_small_values_rejected_before_json_load(self) -> None:
+        for value in (b"{}", b'{"key":0}'):
+            with (
+                self.subTest(value=value),
+                self.make_archive(
+                    {"weblate-backup.json": b"[" + (value + b",") * 100}
+                ) as archive,
+                patch("weblate.trans.backups.json.load") as load,
+                self.assertRaisesRegex(ValueError, "exceeds the memory limit"),
+            ):
+                ProjectBackup().load_json(archive, "weblate-backup.json")
+            load.assert_not_called()
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=30_000)
+    def test_string_punctuation_does_not_count(self) -> None:
+        values = ["[{," * 1000, '"[{,']
+        for encoding in ("utf-8", "utf-16", "utf-32"):
+            with self.subTest(encoding=encoding):
+                payload = json.dumps(values).encode(encoding)
+                with self.make_archive({"weblate-backup.json": payload}) as archive:
+                    self.assertEqual(
+                        ProjectBackup().load_json(archive, "weblate-backup.json"),
+                        values,
+                    )
+
+    def test_escaped_quote_at_chunk_boundary(self) -> None:
+        # The backslash is the final byte of the first 1 MiB read after the
+        # four-byte encoding probe; the escaped quote begins the next chunk.
+        value = "x" * (1024 * 1024 + 1) + '"[{,'
+        payload = json.dumps([value]).encode()
+        with (
+            override_settings(
+                PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=2 * len(payload) + 128
+            ),
+            self.make_archive({"weblate-backup.json": payload}) as archive,
+        ):
+            self.assertEqual(
+                ProjectBackup().load_json(archive, "weblate-backup.json"),
+                [value],
+            )
+
+    @override_settings(PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE=800)
+    def test_budget_shared_by_backup_members(self) -> None:
+        with self.make_archive({"a.json": b"[{},{}]", "b.json": b"[{},{}]"}) as archive:
+            backup = ProjectBackup()
+            self.assertEqual(backup.load_json(archive, "a.json"), [{}, {}])
+            with self.assertRaisesRegex(ValueError, "exceeds the memory limit"):
+                backup.load_json(archive, "b.json")
 
 
 class BackupSettingCoverageTest(SimpleTestCase):
@@ -284,16 +352,18 @@ class BackupErrorFormattingTest(SimpleTestCase):
         backup = ProjectBackup()
         backup.skipped_components = ["missing"]
         backup.renamed_teams = [("Legacy", "Legacy (2)")]
+        backup.skipped_teams = ["Limited"]
         self.assertEqual(
             backup.get_restore_warnings(),
             [
                 "Component missing was skipped because its linked repository is unavailable.",
                 "Team Legacy was renamed to Legacy (2) because its name was already in use.",
+                "Team Limited was skipped because none of its components were restored.",
             ],
         )
 
 
-class BackupsTest(ReusableViewTestCase):
+class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods]
     CREATE_GLOSSARIES: bool = True
 
     def setUp(self) -> None:
@@ -317,6 +387,30 @@ class BackupsTest(ReusableViewTestCase):
             defaults={"is_superuser": True, "email": "backup-admin@example.org"},
         )
         return backup
+
+    def test_restore_comment_mentions(self) -> None:
+        unit = self.component.source_translation.unit_set.get(source="Hello, world!\n")
+        target = User.objects.create_user("mentioned")
+        comment = Comment.objects.create(
+            unit=unit, user=self.user, comment="@Mentioned @newcomer"
+        )
+        source = ProjectBackup()
+        source.backup_project(self.project)
+        target.username = "formerly-mentioned"
+        target.save()
+        replacement = User.objects.create_user("mentioned")
+        newcomer = User.objects.create_user("newcomer")
+        backup = ProjectBackup(source.filename)
+        backup.validate()
+        project = backup.restore("Mention restore", "mention-restore", self.user)
+        restored = Comment.objects.get(
+            unit__translation__component__project=project, comment=comment.comment
+        )
+        self.assertEqual(
+            restored.mentions, {"mentioned": replacement.pk, "newcomer": newcomer.pk}
+        )
+        comment.refresh_from_db()
+        self.assertEqual(comment.mentions, {"mentioned": target.pk})
 
     def test_restore_foreign_authorship_requires_acceptance(self) -> None:
         victim = self.anotheruser
@@ -725,6 +819,65 @@ class BackupsTest(ReusableViewTestCase):
             }
         return backup
 
+    def test_source_issue_round_trip(self) -> None:
+        source = self.get_unit().source_unit
+        Comment.objects.add(self.get_request(), source, "Review wording", "report")
+        source.check_set.filter(name="source_issue").update(dismissed=True)
+        archive = ProjectBackup()
+        archive.backup_project(self.project)
+        backup = ProjectBackup(archive.filename)
+        backup.validate()
+        project = backup.restore("Source issues", "source-issues", self.user)
+        report = Comment.objects.get(
+            unit__translation__component__project=project, comment="Review wording"
+        )
+        self.assertEqual(report.classification, Comment.Classification.SOURCE_ISSUE)
+        self.assertTrue(report.unit.check_set.get(name="source_issue").dismissed)
+        report.resolve(self.user)
+        self.assertFalse(report.unit.check_set.filter(name="source_issue").exists())
+
+    def test_restore_rejects_unknown_comment_classification(self) -> None:
+        comment = {
+            "user": self.user.username,
+            "comment": "Review wording",
+            "timestamp": "2026-12-01T12:00:00Z",
+            "resolved": False,
+            "classification": "future_kind",
+        }
+        filename = self.write_tampered_component_backup(
+            unit_updates={"comments": [comment]}
+        )
+        with remove_file_after(filename), self.assertRaises(ValidationError) as error:
+            ProjectBackup(filename).validate()
+        self.assertIn(
+            "comments[0].classification", next(iter(error.exception.message_dict))
+        )
+
+    def test_restore_legacy_source_label(self) -> None:
+        unit = self.get_unit().source_unit
+        backup = self.metadata_backup([unit])
+        backup.data = {"metadata": {"version": "2026.12.2"}}
+        unit.import_data["labels"] = ["Source needs review"]
+        unit.import_data["comments"] = [
+            {
+                "user": self.user.username,
+                "comment": "Existing discussion",
+                "resolved": False,
+            }
+        ]
+        backup.restore_unit_metadata([unit])
+        report = unit.comment_set.get(
+            classification=Comment.Classification.SOURCE_ISSUE
+        )
+        self.assertEqual(report.user.username, "weblate:update")
+        self.assertTrue(unit.check_set.filter(name="source_issue").exists())
+        self.assertEqual(
+            unit.comment_set.get(comment="Existing discussion").classification,
+            Comment.Classification.GENERAL,
+        )
+        report.resolve(self.user)
+        self.assertFalse(unit.check_set.filter(name="source_issue").exists())
+
     def test_restore_metadata_batches_across_units(self) -> None:
         units = list(self.component.source_translation.unit_set.order_by("pk")[:3])
         self.assertEqual(len(units), 3)
@@ -862,6 +1015,33 @@ class BackupsTest(ReusableViewTestCase):
             vote = Vote.objects.get(suggestion=suggestion)
             self.assertEqual(vote.user_id, get_anonymous().pk)
             self.assertEqual(vote.value, 1)
+
+    def test_restore_metadata_duplicate_suggestion_targets(self) -> None:
+        unit = self.component.source_translation.unit_set.order_by("pk")[0]
+        backup = self.metadata_backup([unit])
+        unit.import_data["suggestions"] = [
+            {
+                "target": "Duplicate restored suggestion",
+                "user": self.user.username,
+                "votes": votes,
+            }
+            for votes in (
+                [{"user": self.user.username, "value": 1}],
+                [],
+                [{"user": self.user.username, "value": -1}],
+            )
+        ]
+        backup.restore_unit_metadata([unit])
+        suggestions = Suggestion.objects.filter(
+            unit=unit, target="Duplicate restored suggestion"
+        ).order_by("pk")
+        self.assertEqual(
+            [
+                list(suggestion.vote_set.values_list("user_id", "value"))
+                for suggestion in suggestions
+            ],
+            [[(self.user.pk, 1)], [], [(self.user.pk, -1)]],
+        )
 
     def test_restore_metadata_failure_rolls_back_units(self) -> None:
         units = [
@@ -1215,21 +1395,31 @@ class BackupsTest(ReusableViewTestCase):
                     for warning in restore.get_restore_warnings()
                     if "restored as public" in warning
                 ]
+                project_warnings = [
+                    warning
+                    for warning in restore.get_restore_warnings()
+                    if "Project access changed" in warning
+                ]
                 if made_public:
                     self.assertEqual(len(public_warnings), 1)
                     self.assertIn(self.component.slug, public_warnings[0])
+                    self.assertEqual(len(project_warnings), 1)
+                    self.assertIn("from Private to Public", project_warnings[0])
                     self.assertEqual(
                         Client().get(component.get_absolute_url()).status_code, 200
                     )
                 else:
                     self.assertEqual(public_warnings, [])
+                    self.assertEqual(project_warnings, [])
                 # Reusing the restore must not mutate input flags or retain old warnings.
                 self.assertIn(self.component.slug, restore.get_restricted_components())
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_import_preview_warns_before_exposing_restricted_components(self) -> None:
         Project.objects.filter(pk=self.project.pk).update(
-            use_shared_tm=False, contribute_shared_tm=False
+            access_control=Project.ACCESS_PUBLIC,
+            use_shared_tm=False,
+            contribute_shared_tm=False,
         )
         Component.objects.filter(pk=self.component.pk).update(restricted=True)
         self.project.refresh_from_db()
@@ -1252,6 +1442,25 @@ class BackupsTest(ReusableViewTestCase):
         self.assertEqual(Project.objects.filter(workspace=billing.workspace).count(), 0)
         # The notice remains accurate if a different workspace is selected below it.
         self.assertContains(response, "If the selected workspace")
+        self.assertNotContains(response, "this project will be publicly accessible")
+
+        result = import_project_backup(
+            "Restored public project",
+            "restored-public-project",
+            self.user.id,
+            self.client.session["import_project"],
+            billing_id=billing.pk,
+            workspace_id=str(billing.workspace_id),
+        )
+        self.assertEqual(
+            result["warnings"],
+            [
+                (
+                    f"Restricted component {self.component.slug} was restored as public "
+                    "because the target workspace's billing plan requires public content."
+                )
+            ],
+        )
 
     def test_download_uses_configured_static_storage(self) -> None:
         storage = MagicMock()
@@ -1554,6 +1763,7 @@ class BackupsTest(ReusableViewTestCase):
         restored_component = restored.component_set.get(slug=self.component.slug)
         self.assertIs(restored_component.push_on_update, False)
 
+    @mock_dns("example.com")
     def test_backup_restore_repoweb_translations(self) -> None:
         repoweb_translations = (
             "https://example.com/{{branch}}/{{filename|parentdir}}#L{{line}}"
@@ -2283,6 +2493,39 @@ class BackupsTest(ReusableViewTestCase):
             backup.backup_dir(backupzip, directory, "vcs/test")
             self.assertEqual(backupzip.getinfo("vcs/test/empty").file_size, 0)
 
+    def test_restore_git_executable_and_submodule_placeholder(self) -> None:
+        repository = self.component.repository
+        root = Path(repository.path)
+        script = root / "publish script.sh"
+        script.write_text("#!/bin/sh\n")
+        script.chmod(0o755)
+        with repository.lock:
+            revision = repository.get_last_revision().strip()
+            repository.execute(["add", "--", script.name], remote_op="none")
+            repository.execute(
+                ["update-index", "--add", "--cacheinfo", f"160000,{revision},leaf"],
+                remote_op="none",
+            )
+            repository.execute(
+                ["commit", "-m", "Add script and submodule pointer"], remote_op="none"
+            )
+        (root / "leaf").mkdir(exist_ok=True)
+        script.write_text("#!/bin/sh\n# An uncommitted edit\n")
+
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+        restore = ProjectBackup(backup.filename)
+        restore.validate()
+        restored = restore.restore(
+            project_name="Restored", project_slug="restored", user=self.user
+        )
+        checkout = Path(restored.component_set.get(slug=self.component.slug).full_path)
+        restored_script = checkout / script.name
+        self.assertTrue(restored_script.stat().st_mode & stat.S_IXUSR)
+        self.assertEqual(restored_script.read_text(), script.read_text())
+        self.assertTrue((checkout / "leaf").is_dir())
+        self.assertEqual(list((checkout / "leaf").iterdir()), [])
+
     def test_create_backup_invalid_git_head(self) -> None:
         head_path = Path(self.component.full_path) / ".git/HEAD"
         original_head = head_path.read_bytes()
@@ -2764,6 +3007,28 @@ class BackupsTest(ReusableViewTestCase):
                 Path(TEST_SCREENSHOT).read_bytes(),
             )
 
+    def test_backup_inherited_flags_exceed_single_list_limit(self) -> None:
+        workspace = Workspace.objects.create(
+            name="Backup workspace", check_flags="placeholders" + ":word" * 600
+        )
+        project_flags = "replacements" + ":old:new" * 300
+        Project.objects.filter(pk=self.project.pk).update(
+            workspace=workspace, check_flags=project_flags
+        )
+        project = Project.objects.select_related("workspace").get(pk=self.project.pk)
+        backup = ProjectBackup()
+        backup.backup_project(project)
+        restore = ProjectBackup(backup.filename)
+        restore.validate()
+        restored = restore.restore(
+            project_name="Restored",
+            project_slug="restored",
+            user=self.user,
+            workspace=workspace,
+        )
+        self.assertEqual(restored.check_flags, project_flags)
+        self.assertEqual(restored.effective_check_flags, project.effective_check_flags)
+
     def test_backup_inherited_settings(self) -> None:
         workspace = Workspace.objects.create(
             name="Backup workspace",
@@ -3198,9 +3463,31 @@ class BackupsTest(ReusableViewTestCase):
                 backup.validate_project_objects()
             self.assertIn(path, error.exception.message_dict)
 
+        backup.data["saved_searches"] = [
+            {**valid, "name": f"Search {index}"} for index in range(MAX_SAVED_SEARCHES)
+        ]
+        backup.validate_data()
+        backup.data["saved_searches"].append({**valid, "name": "Extra"})
+        with (
+            patch("weblate.trans.backups.validate_schema") as validate_schema,
+            self.assertRaises(ValidationError) as error,
+        ):
+            backup.validate_data()
+        validate_schema.assert_not_called()
+        self.assertIn("saved_searches", error.exception.message_dict)
+
         # Backups created before saved searches existed
         del backup.data["saved_searches"]
         backup.validate_project_objects()
+
+    def test_backup_rejects_legacy_saved_search_excess(self) -> None:
+        SavedSearch.objects.bulk_create(
+            SavedSearch(project=self.project, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES + 1)
+        )
+        with self.assertRaises(ValidationError) as error:
+            ProjectBackup().backup_data(self.project)
+        self.assertIn("saved_searches", error.exception.message_dict)
 
     def test_restore_rejects_invalid_autogroup_expression(self) -> None:
         with self.assertRaises(ValidationError):
@@ -3240,19 +3527,50 @@ class BackupsTest(ReusableViewTestCase):
         backup = ProjectBackup()
         backup.backup_project(self.project)
         language_count = Language.objects.count()
+        restore = ProjectBackup(backup.filename)
 
-        with patch.object(
-            Language.objects,
-            "auto_get_or_create",
-            wraps=Language.objects.auto_get_or_create,
-        ) as resolver:
-            ProjectBackup(backup.filename).validate()
+        with (
+            patch.object(
+                Language.objects,
+                "build_fuzzy_get_cache",
+                wraps=Language.objects.build_fuzzy_get_cache,
+            ) as build_cache,
+            patch.object(
+                Language.objects, "auto_create", wraps=Language.objects.auto_create
+            ) as create,
+        ):
+            restore.validate()
+            restore.validate()
 
-        self.assertGreater(resolver.call_count, 0)
+        self.assertEqual(build_cache.call_count, 2)
         self.assertTrue(
-            all(call.kwargs.get("create") is False for call in resolver.call_args_list)
+            all(call.kwargs.get("create") is False for call in create.call_args_list)
         )
         self.assertEqual(Language.objects.count(), language_count)
+
+    def test_validation_language_lookups_use_one_query(self) -> None:
+        backup = ProjectBackup()
+        with self.assertNumQueries(1):
+            for index in range(100):
+                self.assertEqual(
+                    backup.validate_language("en", f"teams[0].languages[{index}]").code,
+                    "en",
+                )
+                self.assertEqual(
+                    backup.validate_language(
+                        f"qq_Z{index:04}", f"teams[0].languages[{index + 100}]"
+                    ).code,
+                    f"qq_Z{index:04}",
+                )
+
+    def test_validation_language_errors_preserve_each_archive_path(self) -> None:
+        backup = ProjectBackup()
+        for path in ("teams[0].languages[0]", "teams[0].languages[1]"):
+            with self.assertRaises(ValidationError) as error:
+                backup.validate_language("bad!", path, file_code=True)
+            self.assertEqual(set(error.exception.message_dict), {path})
+        self.assertIsNotNone(backup.validation_languages_cache)
+        self.assertEqual(backup.validated_languages, {})
 
     def test_restore_file_language_alias(self) -> None:
         cases = (
@@ -3294,10 +3612,10 @@ class BackupsTest(ReusableViewTestCase):
 
     def test_restore_bounds_raw_file_language_before_resolution(self) -> None:
         with (
-            patch.object(Language.objects, "auto_get_or_create") as resolve,
+            patch.object(Language.objects, "fuzzy_get") as resolve,
             self.assertRaises(ValidationError) as error,
         ):
-            ProjectBackup.validate_language(
+            ProjectBackup().validate_language(
                 "!" * 10000 + "en", "translations[0].language_code", file_code=True
             )
         resolve.assert_not_called()
@@ -3337,6 +3655,65 @@ class BackupsTest(ReusableViewTestCase):
             ProjectBackup(temp_name).validate()
         self.assertIn("language_code", str(error.exception))
 
+    def test_restore_regional_plural(self) -> None:
+        plural = (
+            Plural.objects.filter(language__code="es", source=Plural.SOURCE_CLDR)
+            .values("source", "number", "formula", "type")
+            .get()
+        )
+        filename = self.write_tampered_component_backup(
+            translation_language_code="cs",
+            translation_updates={"language_code": "es_ES", "plural": plural},
+        )
+        with remove_file_after(filename), override_settings(SIMPLIFY_LANGUAGES=False):
+            backup = ProjectBackup(filename)
+            backup.validate()
+            self.assertFalse(Language.objects.filter(code="es_ES").exists())
+            restored = backup.restore("Regional Spanish", "regional-spanish", self.user)
+        translation = restored.component_set.get(
+            slug=self.component.slug
+        ).translation_set.get(language_code="es_ES")
+        self.assertEqual(translation.language.code, "es_ES")
+        self.assertEqual(translation.plural.language, translation.language)
+        for key, value in plural.items():
+            self.assertEqual(getattr(translation.plural, key), value)
+
+    def test_restore_incompatible_regional_plural(self) -> None:
+        filename = self.write_tampered_component_backup(
+            translation_language_code="cs",
+            translation_updates={
+                "language_code": "es_ES",
+                "plural": {
+                    "source": Plural.SOURCE_CLDR,
+                    "number": 2,
+                    "formula": "n != 1",
+                    "type": 1,
+                },
+            },
+        )
+        with (
+            remove_file_after(filename),
+            override_settings(SIMPLIFY_LANGUAGES=False),
+            self.assertRaisesRegex(
+                ValidationError, "No compatible plural rule for language es_ES"
+            ),
+        ):
+            ProjectBackup(filename).validate()
+
+    @override_settings(SIMPLIFY_LANGUAGES=True)
+    def test_restore_blocks_ambiguous_source_even_with_opt_in(self) -> None:
+        filename = self.write_tampered_component_backup(
+            translation_language_code="cs",
+            translation_updates={"language_code": self.component.source_language.code},
+        )
+        with (
+            remove_file_after(filename),
+            self.assertRaisesRegex(
+                ValidationError, "Multiple files resolve to the source language"
+            ),
+        ):
+            ProjectBackup(filename).validate(preview=True)
+
     def test_restore_rejects_language_alias_collision(self) -> None:
         temp_name = self.write_tampered_component_backup(
             translation_updates={"language_code": "b+de"},
@@ -3344,7 +3721,7 @@ class BackupsTest(ReusableViewTestCase):
         )
         with (
             remove_file_after(temp_name),
-            self.assertRaisesRegex(ValueError, "map to single language"),
+            self.assertRaisesRegex(ValidationError, "Cannot determine which file"),
         ):
             ProjectBackup(temp_name).validate()
 
@@ -4063,6 +4440,46 @@ class BackupsTest(ReusableViewTestCase):
         ):
             ProjectBackup(filename).validate()
 
+    def test_restore_allows_backend_repository_link(self) -> None:
+        filename = self.write_tampered_component_backup(
+            component_updates={"vcs": "mercurial"},
+            repo="weblate://missing-project/missing-component",
+        )
+        with remove_file_after(filename):
+            ProjectBackup(filename).validate()
+
+    def test_restore_rejects_backend_local_path_urls(self) -> None:
+        for url in (
+            "weblate://project/component/../../../repo",
+            "HTTPS://public.example/../../repo",
+        ):
+            with self.subTest(url=url):
+                filename = self.write_tampered_component_backup(
+                    component_updates={"vcs": "mercurial"},
+                    repo="https://public.example/repo",
+                    push=url,
+                )
+                with (
+                    remove_file_after(filename),
+                    override_settings(
+                        VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
+                    ),
+                    patch(
+                        "weblate.utils.outbound.socket.getaddrinfo",
+                        side_effect=resolve_private_example,
+                    ),
+                    self.assertRaises(ValidationError) as error,
+                ):
+                    ProjectBackup(filename).validate()
+                self.assertEqual(
+                    error.exception.message_dict,
+                    {
+                        "push": [
+                            "Could not validate repository URL: Could not parse URL."
+                        ]
+                    },
+                )
+
     def test_restore_rejects_invalid_revision_before_project_creation(self) -> None:
         for field in ("local_revision", "remote_revision"):
             with self.subTest(field=field):
@@ -4371,6 +4788,64 @@ class BackupsTest(ReusableViewTestCase):
             history_data["change_details_fields"][-1]["content"],
         )
 
+    def test_restore_skips_team_limited_to_skipped_components(self) -> None:
+        victim_project = Project.objects.create(name="Victim", slug="victim")
+        victim_component = self.create_po(project=victim_project, name="Victim")
+        glossary = self.project.component_set.get(slug="glossary")
+        self.project.access_control = Project.ACCESS_PRIVATE
+        self.project.save()
+        role = Role.objects.get(name="Administration")
+        limited = Group.objects.create(name="Limited", defining_project=self.project)
+        partial = Group.objects.create(name="Partial", defining_project=self.project)
+        builtin = self.project.defined_groups.get(name="Translate", internal=True)
+        for team in (limited, partial, builtin):
+            team.projects.add(self.project)
+            team.roles.set([role])
+            team.components.add(self.component)
+            team.user_set.add(self.user)
+            team.autogroup_set.create(match="^.*@example.org$")
+        partial.components.add(glossary)
+        temp_name = self.write_tampered_component_backup(
+            repo=victim_component.get_repo_link_url()
+        )
+
+        with remove_file_after(temp_name):
+            restore = ProjectBackup(temp_name)
+            restore.validate()
+            restored = restore.restore(
+                project_name="Limited restore",
+                project_slug="limited-restore",
+                user=self.anotheruser,
+            )
+
+        self.assertEqual(restore.skipped_components, [self.component.slug])
+        self.assertEqual(restore.skipped_teams, ["Translate", "Limited"])
+        self.assertIn(
+            "Team Limited was skipped because none of its components were restored.",
+            restore.get_restore_warnings(),
+        )
+        # A team without components grants its roles on the whole project.
+        self.assertFalse(restored.defined_groups.filter(name="Limited").exists())
+        restored_builtin = restored.defined_groups.get(name="Translate")
+        self.assertEqual(
+            list(restored_builtin.roles.values_list("name", flat=True)), ["Translate"]
+        )
+        self.assertFalse(restored_builtin.autogroup_set.exists())
+        self.assertFalse(restored_builtin.user_set.filter(pk=self.user.pk).exists())
+        restored_partial = restored.defined_groups.get(name="Partial")
+        self.assertEqual(
+            list(restored_partial.components.all()),
+            [restored.component_set.get(slug="glossary")],
+        )
+        self.assertEqual(
+            set(
+                Invitation.objects.filter(
+                    user=self.user, group__defining_project=restored
+                ).values_list("group__name", flat=True)
+            ),
+            {"Partial"},
+        )
+
     def test_restore_skips_missing_linked_component(self) -> None:
         temp_name = self.write_tampered_component_backup(
             repo="weblate://missing-project/missing-component"
@@ -4622,7 +5097,7 @@ class BackupsTest(ReusableViewTestCase):
     @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
     def test_restore_duplicate(self) -> None:
         restore = ProjectBackup(TEST_BACKUP_DUPLICATE)
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValidationError):
             restore.validate()
 
     def test_restore_duplicate_files(self) -> None:
@@ -5087,6 +5562,46 @@ class BackupsTest(ReusableViewTestCase):
             self.assertEqual(repository.get_config("paths", "default"), component.repo)
 
     @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
+    def test_restore_mercurial_requires_does_not_load_extensions(self) -> None:
+        original = self.create_po(
+            vcs="mercurial", name="Mercurial", project=self.project
+        )
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+
+        for filename in ("requires", "store/requires"):
+            with (
+                self.subTest(filename=filename),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                requires_name = f"vcs/mercurial/.hg/{filename}"
+                archive = Path(temporary) / "backup.zip"
+                with (
+                    ZipFile(backup.filename) as source_zip,
+                    ZipFile(archive, "w") as target_zip,
+                ):
+                    self.assertIn(requires_name, source_zip.namelist())
+                    for info in source_zip.infolist():
+                        data = source_zip.read(info.filename)
+                        if info.filename == requires_name:
+                            data += b"largefiles\n"
+                        target_zip.writestr(copy(info), data)
+
+                restore = ProjectBackup(archive.as_posix())
+                restore.validate()
+                restored = restore.restore(
+                    project_name=f"Restored {filename}",
+                    project_slug=f"restored-{filename.replace('/', '-')}",
+                    user=self.user,
+                )
+                component = restored.component_set.get(slug=original.slug)
+                with self.assertRaisesRegex(
+                    RepositoryCommandError,
+                    "requires features unknown to this Mercurial: largefiles",
+                ):
+                    component.repository.status()
+
+    @override_settings(VCS_ALLOW_SCHEMES=TEST_VCS_ALLOW_SCHEMES)
     def test_restore_mercurial_missing_requires(self) -> None:
         original = self.create_po(
             vcs="mercurial", name="Mercurial", project=self.project
@@ -5432,3 +5947,606 @@ class BackupsTest(ReusableViewTestCase):
             self.assertEqual(kwargs["user_id"], self.user.id)
             self.assertIsNone(kwargs["billing_id"])
             self.assertFalse(Project.objects.filter(slug="import-test").exists())
+
+
+class BackupVisibilityTest(ReusableViewTestCase):
+    def _backup_project(self, access_control: int) -> ProjectBackup:
+        Project.objects.filter(pk=self.project.pk).update(
+            access_control=access_control,
+            use_shared_tm=False,
+            contribute_shared_tm=False,
+        )
+        self.project.component_set.update(restricted=False)
+        self.project.refresh_from_db()
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+        self.addCleanup(Path(backup.filename).unlink, missing_ok=True)
+        return backup
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    def test_import_warns_before_and_after_making_private_project_public(self) -> None:
+        backup = self._backup_project(Project.ACCESS_PRIVATE)
+        billing = create_test_billing(self.user)
+        billing.plan.change_access_control = False
+        billing.plan.save(update_fields=["change_access_control"])
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        url = reverse("create-project-import")
+        with open(backup.filename, "rb") as handle:
+            response = self.client.post(
+                url, {"zipfile": handle, "workspace": billing.workspace_id}, follow=True
+            )
+        self.assertContains(response, "Public access on import")
+        self.assertContains(
+            response, "this project will be publicly accessible after import."
+        )
+        self.assertNotContains(response, "the following restricted components")
+        self.assertFalse(Project.objects.filter(workspace=billing.workspace).exists())
+
+        with modify_settings(INSTALLED_APPS={"remove": "weblate.billing"}):
+            self.assertNotContains(self.client.get(url), "Public access on import")
+
+        result = import_project_backup(
+            "Restored private project",
+            "restored-private-project",
+            self.user.id,
+            self.client.session["import_project"],
+            billing_id=billing.pk,
+            workspace_id=str(billing.workspace_id),
+        )
+        project = Project.objects.get(slug="restored-private-project")
+        self.assertEqual(project.access_control, Project.ACCESS_PUBLIC)
+        self.assertEqual(
+            result,
+            {
+                "message": "Project backup import completed with warnings.",
+                "warnings": [
+                    (
+                        "Project access changed from Private to Public because the target "
+                        "workspace's billing plan requires public content."
+                    )
+                ],
+            },
+        )
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    def test_import_preview_omits_warning_for_public_backup(self) -> None:
+        backup = self._backup_project(Project.ACCESS_PUBLIC)
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        with open(backup.filename, "rb") as handle:
+            response = self.client.post(
+                reverse("create-project-import"), {"zipfile": handle}, follow=True
+            )
+        with remove_file_after(self.client.session["import_project"]):
+            self.assertNotContains(response, "Public access on import")
+
+
+class GitHubAppBackupTest(ReusableViewTestCase):
+    def github_app_backup(self) -> str:
+        Component.objects.filter(pk=self.component.pk).update(
+            repo="https://github.com/example/translations.git",
+            push="https://private.example/obsolete.git",
+            vcs="github-app",
+            branch="main",
+            push_branch="translations",
+        )
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+        return backup.filename
+
+    @staticmethod
+    def github_app_installation(workspace: Workspace) -> GitHubInstallation:
+        return GitHubInstallation.objects.create(
+            workspace=workspace,
+            hostname="github.com",
+            installation_id="12345",
+            repositories=[{"full_name": "example/translations"}],
+        )
+
+    @patch(
+        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+    )
+    def test_restore_github_app_uses_managed_push_settings(self, dns: Mock) -> None:
+        workspace = Workspace.objects.create(name="GitHub workspace")
+        self.github_app_installation(workspace)
+        self.user.is_superuser = True
+        temp_name = self.github_app_backup()
+        with remove_file_after(temp_name):
+            backup = ProjectBackup(temp_name)
+            backup.validate()
+            approved = backup.validate_repository_integrations(
+                workspace, actor=self.user
+            )
+            project = backup.restore(
+                "Restored GitHub App",
+                "restored-app",
+                self.user,
+                workspace=workspace,
+                approved_repositories=approved,
+            )
+
+        component = project.component_set.get(slug=self.component.slug)
+        self.assertEqual(component.vcs, "github-app")
+        self.assertEqual(component.push, "")
+        self.assertEqual(component.push_branch, "")
+        self.assertEqual(
+            component.repository.execute(
+                ["remote", "get-url", "--push", "--all", "origin"],
+                remote_op="none",
+                needs_lock=False,
+            ).splitlines(),
+            [component.repo],
+        )
+        self.assertNotIn(
+            "private.example", [call.args[0] for call in dns.call_args_list]
+        )
+
+    @patch(
+        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+    )
+    def test_restore_github_app_requires_approved_destination(self, _dns: Mock) -> None:
+        workspace = Workspace.objects.create(name="GitHub workspace")
+        other_workspace = Workspace.objects.create(name="Other workspace")
+        self.github_app_installation(other_workspace)
+        self.user.is_superuser = True
+        temp_name = self.github_app_backup()
+        project = Project(name="Restored GitHub App", slug="restored-app")
+        with remove_file_after(temp_name):
+            backup = ProjectBackup(temp_name)
+            backup.validate()
+            for destination, error in (
+                (None, "require a project with a workspace"),
+                (workspace, "not available from a connected GitHub account"),
+            ):
+                with (
+                    self.subTest(workspace=destination),
+                    self.assertRaisesMessage(ValidationError, error),
+                ):
+                    backup.restore(
+                        project.name, project.slug, self.user, workspace=destination
+                    )
+
+            installation = self.github_app_installation(workspace)
+            installation.enabled = False
+            installation.save(update_fields=["enabled"])
+            with self.assertRaisesMessage(
+                ValidationError, "not available from a connected GitHub account"
+            ):
+                backup.restore(
+                    project.name, project.slug, self.user, workspace=workspace
+                )
+
+            installation.enabled = True
+            installation.save(update_fields=["enabled"])
+            with self.assertRaisesMessage(
+                ValidationError, "changed after import was authorized"
+            ):
+                backup.restore(
+                    project.name,
+                    project.slug,
+                    self.user,
+                    workspace=workspace,
+                    approved_repositories=[],
+                )
+        self.assertFalse(Project.objects.filter(slug=project.slug).exists())
+        self.assertFalse(Path(project.full_path).exists())
+
+    @patch(
+        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+    )
+    @patch("weblate.trans.views.create.import_project_backup.delay")
+    def test_view_restore_github_app_requires_installation_access(
+        self, delay: Mock, _dns: Mock
+    ) -> None:
+        workspace = Workspace.objects.create(name="GitHub workspace")
+        self.github_app_installation(workspace)
+        self.user.add_team(
+            None, workspace.setup_groups()[WORKSPACE_PROJECT_CREATORS_GROUP]
+        )
+        self.user.clear_permissions_cache()
+        url = reverse("create-project-import")
+        temp_name = self.github_app_backup()
+        with remove_file_after(temp_name), open(temp_name, "rb") as handle:
+            preview = self.client.post(
+                url, {"zipfile": handle, "workspace": workspace.pk}, follow=True
+            )
+        self.assertEqual(preview.status_code, 200)
+        self.addCleanup(
+            Path(self.client.session["import_project"]).unlink, missing_ok=True
+        )
+
+        submission = {
+            "name": "Restored GitHub App",
+            "slug": "restored-app",
+            "workspace": workspace.pk,
+        }
+        response = self.client.post(url, submission)
+        self.assertContains(
+            response, "You cannot use GitHub App installations in this workspace."
+        )
+        delay.assert_not_called()
+
+        workspace.add_owner(self.user)
+        delay.return_value.id = "01234567-89ab-cdef-0123-456789abcdef"
+        self.assertRedirects(
+            self.client.post(url, submission),
+            reverse("home"),
+            fetch_redirect_response=False,
+        )
+        delay.assert_called_once()
+        self.assertEqual(delay.call_args.kwargs["workspace_id"], str(workspace.pk))
+        self.assertEqual(
+            delay.call_args.kwargs["approved_repositories"],
+            ["https://github.com/example/translations.git"],
+        )
+
+
+class GitWorktreeBackupTest(ReusableViewTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        backup_path = data_path(PROJECTBACKUP_PREFIX) / str(self.project.pk)
+        remove_tree(backup_path, True)
+        self.addCleanup(remove_tree, backup_path, True)
+
+    def test_backup_omits_git_worktree_state(self) -> None:
+        repository = self.component.repository
+        worktree = GitUpdateWorktree(repository)
+        with repository.lock:
+            worktree.directory.mkdir(parents=True)
+            repository.execute(
+                ["worktree", "add", "--detach", str(worktree.checkout)],
+                remote_op="none",
+            )
+
+        backup = ProjectBackup()
+        backup.backup_project(self.project)
+        prefix = f"vcs/{self.component.slug}/.git/"
+        with ZipFile(backup.filename) as archive:
+            names = archive.namelist()
+            self.assertIn(f"{prefix}HEAD", names)
+            self.assertFalse(
+                any(name.startswith(f"{prefix}worktrees/") for name in names)
+            )
+            self.assertFalse(
+                any(name.startswith(f"{prefix}weblate-tmp/") for name in names)
+            )
+
+    def test_backup_rejects_interrupted_git_publication(self) -> None:
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+
+        def cleanup() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repository.lock.name
+                ).delete()
+
+        self.addCleanup(cleanup)
+        with repository.lock:
+            revision = repository.get_last_revision().strip()
+            worktree.create_journal(repository.get_current_branch(), revision)
+        for phase in (Phase.PUBLISHING, Phase.VERIFIED):
+            with self.subTest(phase=phase):
+                with repository.lock.without_recovery(), repository.lock:
+                    worktree.advance_journal(phase, result=revision)
+                backup = ProjectBackup()
+                with self.assertRaisesRegex(
+                    RepositoryInternalError, "interrupted Git update"
+                ):
+                    backup.backup_project(self.project)
+                self.assertEqual(
+                    GitWorktreeUpdate.objects.get(pk=repository.lock.name).phase,
+                    phase,
+                )
+                self.assertFalse(Path(backup.filename).exists())
+                self.assertFalse(Path(f"{backup.filename}.part").exists())
+
+    def test_backup_rejects_legacy_git_publication(self) -> None:
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+        with repository.lock:
+            worktree.directory.mkdir(parents=True)
+            worktree.marker.write_text(
+                json.dumps(
+                    {
+                        "branch": repository.get_current_branch(),
+                        "result": repository.get_last_revision().strip(),
+                    }
+                ),
+                encoding="utf-8",
+            )
+        self.addCleanup(worktree.marker.unlink, missing_ok=True)
+        backup = ProjectBackup()
+        with self.assertRaisesRegex(RepositoryInternalError, "interrupted Git update"):
+            backup.backup_project(self.project)
+        self.assertTrue(worktree.marker.exists())
+        self.assertFalse(Path(backup.filename).exists())
+        self.assertFalse(Path(f"{backup.filename}.part").exists())
+
+
+class BackupCompatibilityTest(ReusableViewTestCase):
+    def test_restore_internal_bot_authorship(self) -> None:
+        backup = ProjectBackup()
+        backup.restore_actor = self.user
+        backup.project = self.project
+        team = Group.objects.create(
+            name="Imported bot team", defining_project=self.project
+        )
+        names = ["mt:weblate", "mt:weblate-translation-memory", "addon:autotranslate"]
+        backup.restore_team_members(team, names, admins=names)
+        self.assertFalse(User.objects.filter(username__in=names).exists())
+        for name in names:
+            bot = backup.restore_user(name)
+            self.assertEqual(bot.username, name)
+            self.assertTrue(bot.is_bot)
+            self.assertFalse(bot.is_active)
+            self.assertFalse(bot.has_usable_password())
+            self.assertEqual(backup.restore_user(name), bot)
+        self.user.is_superuser = True
+        backup.restore_team_members(team, names, admins=names)
+        self.assertFalse(team.user_set.exists())
+        self.assertFalse(team.admins.exists())
+        self.assertEqual(
+            backup.restore_user("weblate:repository"), InternalBot.REPOSITORY.get_user()
+        )
+        self.assertEqual(backup.get_restore_warnings(), [])
+        self.assertEqual(backup.restore_user("mt:unknown"), get_anonymous())
+        self.assertFalse(User.objects.filter(username="mt:unknown").exists())
+
+    def test_restore_rolls_back_reconstructed_author(self) -> None:
+        backup = ProjectBackup()
+        backup.restore_actor = self.user
+        with transaction.atomic():
+            self.assertTrue(backup.restore_user("mt:weblate").is_bot)
+            transaction.set_rollback(True)
+        self.assertFalse(User.objects.filter(username="mt:weblate").exists())
+
+    def test_restore_internal_bot_conflict(self) -> None:
+        backup = ProjectBackup()
+        self.user.is_superuser = True
+        backup.restore_actor = self.user
+        User.objects.create_user("mt:weblate", "existing@example.org")
+        self.assertEqual(backup.restore_user("mt:weblate"), get_anonymous())
+        self.assertIn("conflicts", " ".join(backup.get_restore_warnings()))
+
+    def populated_duplicate_backup(
+        self, component: Component | None = None
+    ) -> ProjectBackup:
+        component = component or self.component
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(source="Hello, world!\n")
+        Comment.objects.create(unit=unit, user=self.user, comment="Omitted comment")
+        Suggestion.objects.create(
+            unit=unit, user=self.user, target="Omitted suggestion"
+        )
+        PendingUnitChange.objects.create(
+            unit=unit, author=self.user, target="Omitted edit", state=STATE_TRANSLATED
+        )
+        screenshot = Screenshot.objects.create(
+            name="Omitted screenshot", translation=translation, user=self.user
+        )
+        with open(TEST_SCREENSHOT, "rb") as handle:
+            screenshot.image.save("duplicate.png", File(handle))
+        self.addCleanup(screenshot.image.delete, save=False)
+        source = ProjectBackup()
+        source.backup_project(self.project)
+        self.addCleanup(Path(source.filename).unlink, missing_ok=True)
+        with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as output:
+            self.addCleanup(os.unlink, output.name)
+            with ZipFile(source.filename) as archive, ZipFile(output, "w") as target:
+                for entry in archive.infolist():
+                    content = archive.read(entry)
+                    if entry.filename == f"components/{component.slug}.json":
+                        data = json.loads(content)
+                        rows = data["translations"]
+                        original = next(
+                            row for row in rows if row["language_code"] == "cs"
+                        )
+                        duplicate = dict(
+                            original,
+                            id=max(row["id"] for row in rows) + 1,
+                            language_code="cs_CZ",
+                            filename=original["filename"].replace("cs.", "cs_CZ."),
+                        )
+                        rows.insert(0, duplicate)
+                        for proposal in data.get("glossary_term_proposals", []):
+                            proposal["translation_language"] = duplicate[
+                                "language_code"
+                            ]
+                        units = [
+                            dict(unit, translation_id=duplicate["id"])
+                            for unit in data["units"]
+                            if unit["translation_id"] == original["id"]
+                        ]
+                        for unit_data in data["units"]:
+                            if unit_data["translation_id"] == original["id"]:
+                                unit_data["comments"] = []
+                                unit_data["suggestions"] = []
+                        for key in ("pending_unit_changes", "screenshots"):
+                            for item in data[key]:
+                                if item["translation_id"] == original["id"]:
+                                    item["translation_id"] = duplicate["id"]
+                        data["units"].extend(units)
+                        prefix = f"vcs/{self.component.slug}/"
+                        target.writestr(
+                            prefix + duplicate["filename"],
+                            archive.read(prefix + original["filename"]),
+                        )
+                        content = json.dumps(data).encode()
+                    target.writestr(entry, content)
+        return ProjectBackup(output.name)
+
+    def test_restore_skips_confirmed_populated_target(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            is_glossary=True, glossary_term_review=True
+        )
+        GlossaryTermProposal.objects.create(
+            component=self.component,
+            target_translation=self.component.translation_set.get(language_code="cs"),
+            source="Proposed term",
+            target="Navržený výraz",
+            id_hash=self.component.source_translation.get_new_unit_id_hash(
+                "Proposed term", ""
+            ),
+            user=self.user,
+        )
+        backup = self.populated_duplicate_backup()
+        with self.assertRaisesRegex(ValidationError, "SIMPLIFY_LANGUAGES"):
+            backup.validate()
+        backup.validate(preview=True)
+        (skipped,) = backup.skipped_translations
+        self.assertEqual((skipped["kept_code"], skipped["code"]), ("cs", "cs_CZ"))
+        self.assertGreater(skipped["units"], 0)
+        self.assertEqual(
+            (
+                skipped["pending"],
+                skipped["comments"],
+                skipped["suggestions"],
+                skipped["screenshots"],
+            ),
+            (1, 1, 1, 1),
+        )
+        with self.assertRaisesRegex(ValidationError, "Review the duplicate"):
+            backup.restore(
+                "Duplicate", "duplicate", self.user, duplicate_scope="outdated"
+            )
+        stderr = StringIO()
+        call_command(
+            "import_projectbackup",
+            "Duplicate",
+            "duplicate",
+            self.user.username,
+            backup.filename,
+            "--skip-duplicate-translations",
+            stderr=stderr,
+        )
+        self.assertIn(skipped["filename"], stderr.getvalue())
+        component = Component.objects.get(
+            project__slug="duplicate", slug=self.component.slug
+        )
+        proposal = GlossaryTermProposal.objects.get(component=component)
+        self.assertEqual(
+            proposal.target_translation,
+            component.translation_set.get(language_code="cs"),
+        )
+        self.assertFalse(
+            PendingUnitChange.objects.filter(
+                unit__translation__component=component
+            ).exists()
+        )
+        self.assertFalse(
+            Comment.objects.filter(
+                unit__translation__component=component, comment="Omitted comment"
+            ).exists()
+        )
+        self.assertFalse(
+            Suggestion.objects.filter(
+                unit__translation__component=component, target="Omitted suggestion"
+            ).exists()
+        )
+        self.assertFalse(
+            Screenshot.objects.filter(
+                translation__component=component, name="Omitted screenshot"
+            ).exists()
+        )
+        component.create_translations(force=True, user=self.user)
+        self.assertEqual(
+            component.translation_set.get(language__code="cs").filename,
+            skipped["kept_filename"],
+        )
+        self.assertTrue(component.alert_set.filter(name="DuplicateLanguage").exists())
+        self.assertTrue((Path(component.full_path) / skipped["filename"]).exists())
+
+    def verify_duplicate_checkout(self, *, linked: bool) -> None:
+        component = (
+            self.create_link_existing(filemask="po/*.po") if linked else self.component
+        )
+        backup = self.populated_duplicate_backup(component)
+        prefix = f"vcs/{self.component.slug}/"
+        original_units = set(
+            component.translation_set.get(language_code="cs").unit_set.values_list(
+                "id_hash", "target"
+            )
+        )
+        for checkout in ("absent", "metadata", "partial"):
+            with (
+                self.subTest(checkout=checkout),
+                tempfile.NamedTemporaryFile(suffix=".zip") as output,
+            ):
+                with (
+                    ZipFile(backup.filename) as archive,
+                    ZipFile(output, "w") as target,
+                ):
+                    for entry in archive.infolist():
+                        if entry.filename.startswith(prefix) and not (
+                            checkout == "metadata"
+                            and entry.filename.startswith(f"{prefix}.git/")
+                        ):
+                            continue
+                        target.writestr(entry, archive.read(entry))
+                    if checkout == "partial":
+                        target.writestr(f"{prefix}README", "No translation files")
+                restore = ProjectBackup(output.name)
+                with self.assertRaisesRegex(ValidationError, "SIMPLIFY_LANGUAGES"):
+                    restore.validate()
+                restore.validate(preview=True)
+                slug = f"duplicate-{checkout}"
+                if checkout == "partial":
+                    with self.assertRaisesRegex(
+                        ValidationError, "Repository scan order"
+                    ):
+                        restore.restore(
+                            slug,
+                            slug,
+                            self.user,
+                            duplicate_scope=restore.duplicate_scope,
+                        )
+                    self.assertFalse(Project.objects.filter(slug=slug).exists())
+                    self.assertFalse(Path(Project(slug=slug).full_path).exists())
+                    continue
+                project = restore.restore(
+                    slug, slug, self.user, duplicate_scope=restore.duplicate_scope
+                )
+                restored = project.component_set.get(slug=component.slug)
+                translation = restored.translation_set.get(language__code="cs")
+                self.assertEqual(
+                    translation.filename,
+                    restore.skipped_translations[0]["kept_filename"],
+                )
+                self.assertSetEqual(
+                    set(translation.unit_set.values_list("id_hash", "target")),
+                    original_units,
+                )
+                self.assertFalse(
+                    restored.translation_set.filter(language_code="cs_CZ").exists()
+                )
+
+    def test_restore_duplicate_without_checkout(self) -> None:
+        self.verify_duplicate_checkout(linked=False)
+
+    def test_restore_linked_duplicate_without_checkout(self) -> None:
+        # The importer needs access to the repository owner in every new project.
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        self.verify_duplicate_checkout(linked=True)
+
+    @patch("weblate.trans.views.create.import_project_backup.delay")
+    def test_web_import_confirms_duplicate_scope(self, delay: Mock) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        backup = self.populated_duplicate_backup()
+        url = reverse("create-project-import")
+        with open(backup.filename, "rb") as handle:
+            preview = self.client.post(url, {"zipfile": handle}, follow=True)
+        self.assertContains(preview, "Skip duplicate target translations")
+        scope = preview.context["form"].projectbackup.duplicate_scope
+        post = {"name": "Duplicate", "slug": "duplicate", "duplicate_scope": scope}
+        self.assertContains(self.client.post(url, post), "This field is required")
+        delay.assert_not_called()
+        post["skip_duplicates"] = "on"
+        delay.return_value.id = "01234567-89ab-cdef-0123-456789abcdef"
+        self.client.post(url, post)
+        delay.assert_called_once()
+        self.addCleanup(os.unlink, delay.call_args.kwargs["filename"])
+        self.assertEqual(delay.call_args.kwargs["duplicate_scope"], scope)

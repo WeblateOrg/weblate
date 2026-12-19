@@ -19,7 +19,9 @@ import stat
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from glob import glob
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,6 +31,7 @@ from urllib.parse import urlsplit
 
 import httpx2
 import jsonschema.exceptions
+from celery.exceptions import Retry
 from crispy_forms.helper import FormHelper
 from crispy_forms.utils import render_crispy_form
 from django import forms
@@ -41,7 +44,7 @@ from django.core.management.commands.makemessages import (
     Command as DjangoMakemessagesCommand,
 )
 from django.core.management.utils import find_command
-from django.db import connection
+from django.db import connection, connections
 from django.template import Context, Template, TemplateSyntaxError
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext, override_settings
@@ -51,22 +54,32 @@ from django.utils.translation import get_language, override
 from django_celery_beat.models import IntervalSchedule, PeriodicTask, PeriodicTasks
 from rest_framework.test import APIClient
 from standardwebhooks.webhooks import Webhook, WebhookVerificationError
+from translate.storage.po import pofile
 from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 from weblate_schemas import validate_schema
 
+from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
+from weblate.addons.extractors.django.command import (
+    Command as WeblateDjangoMakemessagesCommand,
+)
 from weblate.addons.fedora_messaging import (
     FedoraMessagingConfigurationError,
     WeblateMessage,
 )
 from weblate.addons.forms import (
     AutoAddonForm,
+    DjangoExtractPotForm,
     FedoraMessagingAddonForm,
     MesonExtractPotForm,
     SphinxExtractPotForm,
     XgettextExtractPotForm,
 )
 from weblate.auth.models import Group, Permission, Role, User
+from weblate.formats.base import UpdateError
+from weblate.formats.helpers import NamedBytesIO
 from weblate.lang.models import Language
+from weblate.memory.models import Memory, MemoryScope
+from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ACTIONS_CONTENT, ActionEvents
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.defaults import DEFAULT_ADDON_MESSAGE
@@ -87,6 +100,7 @@ from weblate.trans.models import (
     Vote,
     WorkflowSetting,
 )
+from weblate.trans.tasks import BackgroundTaskRequest
 from weblate.trans.tests.test_views import (
     ComponentTestCase,
     ReusableViewTestCase,
@@ -103,7 +117,9 @@ from weblate.trans.tests.utils import (
 from weblate.trans.validators import MAX_NEW_TEXT_LENGTH
 from weblate.utils.celery import handle_task_failure
 from weblate.utils.change_origin import acting_user_context, get_acting_user
+from weblate.utils.commands import CommandOutputLimitError
 from weblate.utils.forms import FormFieldGroup
+from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.render import render_template
 from weblate.utils.rst import FullWidthRow
 from weblate.utils.site import get_site_url
@@ -120,6 +136,7 @@ from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
 from weblate.utils.unittest import tempdir_setting
 from weblate.vcs.base import Repository, RepositoryError
+from weblate.vcs.git import GitRepository
 
 from .autotranslate import DEFAULT_AUTO_TRANSLATE_THRESHOLD, AutoTranslateAddon
 from .base import (
@@ -199,12 +216,18 @@ from .removal import RemoveComments, RemoveSuggestions
 from .resx import ResxUpdateAddon
 from .scripts import BaseScriptAddon
 from .tasks import (
+    CDNProcessingLimitError,
     addon_change,
+    cdn_input_limit,
     cdn_parse_html,
     cleanup_addon_activity_log,
     daily_addons,
+    extract_cdn_strings,
     language_consistency,
     parse_cdn_html,
+    publish_cdn_files,
+    read_cdn_file,
+    read_component_file,
     run_addon_manually,
     update_addon_activity_log,
 )
@@ -221,6 +244,7 @@ if TYPE_CHECKING:
     from unittest.mock import Mock
 
     from weblate.trans.discovery import DetectedDiscoveryPreset
+    from weblate.trans.file_format_params import FileFormatParams
 
 
 def get_webhook_request_data(
@@ -419,11 +443,11 @@ class CrashAddon(UpdateBaseAddon):
     def can_install(
         cls,
         *,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         component: Component | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         category: Category | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         project: Project | None = None,
     ) -> bool:
         return False
@@ -1120,6 +1144,61 @@ class AddonBaseTest(TestAddonMixin, ComponentTestCase):
         self.assertIn("weblate.base.test", self.component.addons_cache.names)
 
 
+class DjangoExtractPotFormTest(SimpleTestCase):
+    def test_excluded_source_directories(self) -> None:
+        addon = SimpleNamespace(
+            instance=SimpleNamespace(component=None, pk=None),
+            documentation_build=False,
+        )
+        form = DjangoExtractPotForm(
+            None,
+            addon,
+            data={
+                "interval": "weekly",
+                "excluded_source_directories": " crm \n\napps/billing\ncrm",
+            },
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(
+            form.cleaned_data["excluded_source_directories"], "crm\napps/billing"
+        )
+        for directory in ("/crm", "../crm", "apps/../crm", ".", "C:/crm"):
+            with self.subTest(directory=directory):
+                form = DjangoExtractPotForm(
+                    None,
+                    addon,
+                    data={
+                        "interval": "weekly",
+                        "excluded_source_directories": directory,
+                    },
+                )
+                self.assertFalse(form.is_valid())
+                self.assertIn("excluded_source_directories", form.errors)
+
+    @override_settings(LOCALE_FILTER_FILES=False)
+    def test_rejects_newline_source_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "ordinary.py").write_text("", encoding="utf-8")
+            (source / "crafted\npath.py").write_text("", encoding="utf-8")
+            for exclusions in ([], [str(source / "excluded")]):
+                with self.subTest(exclusions=exclusions):
+                    command = WeblateDjangoMakemessagesCommand()
+                    command.source_prefix = "."
+                    command.excluded_directories = exclusions
+                    command.symlinks = False
+                    command.ignore_patterns = []
+                    command.extensions = {".py"}
+                    command.settings_available = False
+                    command.locale_paths = [directory]
+                    command.default_locale_path = directory
+                    command.verbosity = 0
+                    with self.assertRaisesRegex(
+                        CommandError, "Unsupported newline in source file path"
+                    ):
+                        command.find_files(directory)
+
+
 class XgettextExtractPotFormTest(SimpleTestCase):
     def test_rejects_potfiles_symlink_outside_repository_before_stat(self) -> None:
         repository_dir = tempfile.mkdtemp()
@@ -1542,7 +1621,10 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
             result = addon.execute_update(component, "", [])
 
         self.assertTrue(result, addon.alerts)
-        self.assertEqual(mocked.call_args.kwargs["cwd"], repository_dir)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            repository_dir,
+        )
         self.assertEqual(
             (Path(repository_dir) / "locale" / "django.pot").read_text(
                 encoding="utf-8"
@@ -1612,7 +1694,10 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
             result = addon.execute_update(component, "", [])
 
         self.assertTrue(result, addon.alerts)
-        self.assertEqual(mocked.call_args.kwargs["cwd"], repository_dir)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            repository_dir,
+        )
         self.assertEqual(
             (source_dir / "locale" / "django.pot").read_text(encoding="utf-8"),
             'msgid ""\nmsgstr ""\n',
@@ -1766,6 +1851,28 @@ class IntegrationTest(TestAddonMixin, ViewTestCase):
         change = self.component.change_set.get(action=ActionEvents.ADDON_REMOVE)
         self.assertEqual(change.user, self.component.get_update_user(None))
 
+    def test_scoped_addon_survives_component_handler_failure(self) -> None:
+        for scope in ("project", "sitewide"):
+            with self.subTest(scope=scope):
+                addon = NoOpAddon.create(
+                    acting_user=get_test_actor(self),
+                    project=self.project if scope == "project" else None,
+                    run=False,
+                ).instance
+                with (
+                    patch.object(NoOpAddon, "post_update", side_effect=RuntimeError),
+                    patch.object(NoOpAddon, "can_process", side_effect=(True, False)),
+                ):
+                    handle_addon_event(
+                        AddonEvent.EVENT_POST_UPDATE,
+                        "post_update",
+                        args=(self.component, "head", False, []),
+                        component=self.component,
+                        addon_queryset=[addon],
+                    )
+                self.assertTrue(Addon.objects.filter(pk=addon.pk).exists())
+                addon.delete()
+
     def test_process_error(self) -> None:
         addon = NoOpAddon.create(
             acting_user=get_test_actor(self), component=self.component
@@ -1777,6 +1884,38 @@ class IntegrationTest(TestAddonMixin, ViewTestCase):
 class GettextAddonTest(ReusableViewTestCase):
     def create_component(self):
         return self.create_po_new_base(new_lang="add")
+
+    def test_msgmerge_refreshes_language_team_header(self) -> None:
+        translation = self.get_translation()
+        path = translation.get_filename()
+        assert path is not None
+        filename = Path(path)
+        filename.chmod(0o755)
+        with filename.open("rb") as handle:
+            original = pofile(handle).parseheader()
+        language_team = f"Czech <{get_site_url(translation.get_absolute_url())}>"
+        self.assertNotEqual(original.get("Language-Team"), language_team)
+
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        for enabled in (False, True):
+            with self.subTest(enabled=enabled):
+                self.component.file_format_params["po_set_language_team"] = enabled
+                addon.update_translations(self.component, "", [])
+                with filename.open("rb") as handle:
+                    headers = pofile(handle).parseheader()
+                self.assertEqual(
+                    headers.get("Language-Team"),
+                    language_team if enabled else original.get("Language-Team"),
+                )
+                self.assertEqual(
+                    headers["Last-Translator"], original["Last-Translator"]
+                )
+                self.assertEqual(
+                    headers["PO-Revision-Date"], original["PO-Revision-Date"]
+                )
+                self.assertEqual(stat.S_IMODE(filename.stat().st_mode), 0o755)
 
     def test_alerts_include_addon_id(self) -> None:
         addon = MsgmergeAddon.create(
@@ -1799,6 +1938,58 @@ class GettextAddonTest(ReusableViewTestCase):
         ][0]
         self.assertEqual(occurrence["addon"], addon.name)
         self.assertEqual(occurrence["addon_id"], str(addon.instance.pk))
+
+    def test_msgmerge_alert_uses_relative_template_path(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        self.component.new_base = "po/missing.pot"
+        addon.update_translations(self.component, "", [])
+        occurrence = self.component.alert_set.get(name="MsgmergeAddonError").details[
+            "occurrences"
+        ][0]
+        self.assertEqual(occurrence["output"], "po/missing.pot")
+
+    def test_msgmerge_failure_omits_command_and_output(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        with patch.object(
+            self.component.file_format_cls,
+            "update_bilingual",
+            side_effect=UpdateError(
+                "msgmerge /private/command-path", "/private/output-path"
+            ),
+        ):
+            addon.update_translations(self.component, "", [])
+        alert = self.component.alert_set.get(name="MsgmergeAddonError")
+        self.assertNotIn("/private/", str(alert.details))
+        change = Change.objects.get(alert=alert, action=ActionEvents.ALERT)
+        for url in (
+            self.component.get_absolute_url(),
+            reverse("api:change-detail", kwargs={"pk": change.pk}),
+        ):
+            response = self.client.get(url)
+            self.assertContains(response, "Could not update translation")
+            self.assertNotContains(response, "/private/")
+
+    def test_msgmerge_deadline_stops_after_first_timeout(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        with (
+            patch("weblate.addons.gettext.monotonic", side_effect=[0, 0, 301]),
+            patch.object(
+                self.component.file_format_cls,
+                "update_bilingual",
+                side_effect=UpdateError("msgmerge", "timed out"),
+            ) as update,
+        ):
+            result = addon.update_translations(self.component, "", [])
+
+        update.assert_called_once()
+        self.assertEqual(update.call_args.kwargs["timeout"], 300)
+        self.assertEqual(result, AddonEventOutcome.error())
 
     def test_gettext_mo(self) -> None:
         translation = self.get_translation()
@@ -1987,6 +2178,15 @@ class GettextAddonTest(ReusableViewTestCase):
             ["it # Italian\n", "cs\n"],
         )
 
+    def test_linguas_many_removed_entries_keep_comments(self) -> None:
+        lines = ["obsolete\n"] * 4096 + ["# keep\n"] * 4096
+
+        changed, result = UpdateLinguasAddon.update_linguas(lines, {"de"})
+
+        self.assertTrue(changed)
+        self.assertIs(result, lines)
+        self.assertEqual(lines, ["# keep\n"] * 4096 + ["de\n"])
+
     def test_update_configure(self) -> None:
         translation = self.get_translation()
         configure = Path(self.component.full_path) / "configure"
@@ -2012,6 +2212,37 @@ class GettextAddonTest(ReusableViewTestCase):
         os.symlink(handle.name, configure_path)
 
         self.assertFalse(UpdateConfigureAddon.can_install(component=self.component))
+
+    def test_update_configure_ignores_directory(self) -> None:
+        configure_path = os.path.join(self.component.full_path, "configure")
+        os.unlink(configure_path)
+        os.mkdir(configure_path)
+
+        self.assertEqual(
+            list(UpdateConfigureAddon.get_configure_paths(self.component)), []
+        )
+        self.assertFalse(UpdateConfigureAddon.can_install(component=self.component))
+
+    def test_update_configure_ignores_unreadable_file(self) -> None:
+        with patch.object(Path, "read_text", side_effect=PermissionError):
+            self.assertFalse(UpdateConfigureAddon.can_install(component=self.component))
+
+    def test_update_configure_skips_unreadable_candidate_during_sync(self) -> None:
+        configure = Path(self.component.full_path) / "configure"
+        configure.write_bytes(b"\xff")
+        configure_ac = configure.with_name("configure.ac")
+        configure_ac.write_text('ALL_LINGUAS="old"\n', encoding="utf-8")
+        self.assertTrue(UpdateConfigureAddon.can_install(component=self.component))
+        addon = UpdateConfigureAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        paths = list(addon.get_configure_paths(self.component))
+        with self.component.repository.lock:
+            self.assertTrue(addon.sync_linguas(self.component, paths))
+        self.assertEqual(paths, [str(configure_ac)])
+        self.assertIn(
+            'ALL_LINGUAS="cs de it"', configure_ac.read_text(encoding="utf-8")
+        )
 
     def test_xgettext_form(self) -> None:
         form = XgettextAddon.get_add_form(
@@ -2868,6 +3099,59 @@ class GettextAddonTest(ReusableViewTestCase):
             addon.resolve_potfiles_entries(self.component), ["src/messages.py"]
         )
 
+    def test_xgettext_rejects_oversized_manifest_entries(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "input_mode": "potfiles",
+                "potfiles_path": "po/POTFILES.in",
+                "language": "Python",
+                "source_patterns": [],
+            },
+        )
+        manifest_dir = Path(self.component.full_path) / "po"
+        manifest_dir.mkdir(parents=True, exist_ok=True)
+        manifest = manifest_dir / "POTFILES.in"
+        manifest.write_text("src/messages.py\n", encoding="utf-8")
+        skip_manifest = manifest_dir / "POTFILES.skip"
+
+        for invalid_manifest in (manifest, skip_manifest):
+            invalid_manifest.write_text("a/" * 2049 + "file.py\n", encoding="utf-8")
+            with self.subTest(manifest=invalid_manifest.name):
+                self.assertIsNone(
+                    addon.resolve_manifest_entries(
+                        self.component,
+                        invalid_manifest,
+                        require_exists=False,
+                    )
+                )
+                self.assertEqual(
+                    addon.alerts[-1]["error"], "POTFILES entry exceeds 4096 bytes"
+                )
+            invalid_manifest.write_text("", encoding="utf-8")
+
+        manifest.write_bytes(b"#" + b"x" * (1024 * 1024))
+        self.assertIsNone(
+            addon.resolve_manifest_entries(
+                self.component, manifest, require_exists=False
+            )
+        )
+        self.assertEqual(addon.alerts[-1]["error"], "POTFILES manifest exceeds 1 MiB")
+
+        manifest.write_text(
+            "\u2003# comment\n\u2003src/messages.py\u2003\n", encoding="utf-8"
+        )
+        self.assertEqual(
+            addon.resolve_manifest_entries(
+                self.component, manifest, require_exists=False
+            ),
+            {"src/messages.py"},
+        )
+
     def test_xgettext_rejects_potfiles_directory_at_runtime(self) -> None:
         manifest = Path(self.component.full_path) / "po"
         manifest.mkdir(parents=True, exist_ok=True)
@@ -3697,6 +3981,39 @@ class GettextAddonTest(ReusableViewTestCase):
             "No source files matched configured patterns",
         )
 
+    def test_xgettext_source_patterns_repeated_wildcards(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "language": "Python",
+                "source_patterns": ["*?" * 20 + "Z", "src/*.py"],
+            },
+        )
+        source = Path(self.component.full_path) / "src" / "messages.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("", encoding="utf-8")
+        (source.parent / ("a" * 50 + ".txt")).write_text("", encoding="utf-8")
+        addon.get_component_state(self.component)["last_revision"] = "stored-revision"
+        addon.get_component_state(self.component)["configuration_signature"] = (
+            addon.get_configuration_signature()
+        )
+
+        # The checkout walk includes long file names, which used to take
+        # exponential time to reject with repeated wildcards.
+        self.assertEqual(addon.resolve_input_files(self.component), ["src/messages.py"])
+        with patch.object(
+            self.component.repository,
+            "list_changed_files",
+            return_value=["src/" + "a" * 50 + ".txt"],
+        ):
+            self.assertFalse(
+                addon.has_relevant_changes(self.component, "previous-head", [])
+            )
+
     def test_extract_pot_weekly_schedule(self) -> None:
         addon = XgettextAddon.create(
             acting_user=get_test_actor(self),
@@ -4476,7 +4793,7 @@ msgstr ""
 
         command = mocked.call_args.args[1]
         self.assertEqual(
-            command[:2], [sys.executable, os.fspath(DJANGO_EXTRACT_RUNNER)]
+            command[:3], [sys.executable, "-I", os.fspath(DJANGO_EXTRACT_RUNNER)]
         )
         self.assertIn("django", command)
         self.assertIn("--source-prefix", command)
@@ -4484,7 +4801,13 @@ msgstr ""
         self.assertNotIn("--keep-pot", command)
         self.assertNotIn("-a", command)
         self.assertIn("WEBLATE_EXTRACT_LOCALE_PATH", mocked.call_args.kwargs["env"])
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["cwd"], os.fspath(DJANGO_EXTRACT_RUNNER.parent)
+        )
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
 
     def test_django_command_po_template(self) -> None:
         self.component.filemask = "locale/*/LC_MESSAGES/django.po"
@@ -4548,7 +4871,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         self.assertIn("--source-prefix", command)
         self.assertIn("weblate", command)
 
@@ -4580,7 +4906,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         self.assertIn("--source-prefix", command)
         self.assertIn(".", command)
 
@@ -4614,7 +4943,10 @@ msgstr ""
             addon.execute_update(self.component, "", [])
 
         command = mocked.call_args.args[1]
-        self.assertEqual(mocked.call_args.kwargs["cwd"], self.component.full_path)
+        self.assertEqual(
+            mocked.call_args.kwargs["env"]["WEBLATE_EXTRACT_REPOSITORY_PATH"],
+            self.component.full_path,
+        )
         prefix_index = command.index("--source-prefix")
         self.assertEqual(command[prefix_index + 1], "django")
 
@@ -4842,6 +5174,58 @@ msgstr ""
             module_two_en_po.read_text(encoding="utf-8"),
         )
 
+    def test_django_excludes_exact_source_directory(self) -> None:
+        source_dir, *_ = self.prepare_django_extraction_fixture()
+        component_root = Path(self.component.full_path)
+        included = source_dir / "nested" / "module_one"
+        included.mkdir(parents=True)
+        (included / "views.py").write_text(
+            'gettext("Nested module with the same name")\n', encoding="utf-8"
+        )
+        addon = DjangoAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "normalize_header": False,
+                "excluded_source_directories": "extract-app/module_one",
+            },
+        )
+
+        self.assertTrue(addon.execute_update(self.component, "", []))
+        content = (component_root / self.component.new_base).read_text(encoding="utf-8")
+        self.assertIn('msgid "Nested module with the same name"', content)
+        self.assertIn("extract-app/nested/module_one/views.py", content)
+        self.assertNotIn(str(component_root), content)
+        self.assertNotIn('msgid "Module one string"', content)
+        self.assertIn('msgid "Module two template"', content)
+
+        self.component.new_base = "extract-app/module_one/locale/django.pot"
+        addon.instance.configuration.pop("excluded_source_directories")
+        self.assertTrue(addon.execute_update(self.component, "", []))
+        content = (component_root / self.component.new_base).read_text(encoding="utf-8")
+        self.assertIn('msgid "Module one string"', content)
+        self.assertNotIn('msgid "Module two template"', content)
+
+    def test_django_excludes_source_root_and_its_descendants(self) -> None:
+        source_dir, *_ = self.prepare_django_extraction_fixture()
+        self.component.new_base = "extract-app/module_one/locale/django.pot"
+        template = source_dir / "module_one" / "locale" / "django.pot"
+        template.write_text("existing POT\n", encoding="utf-8")
+        addon = DjangoAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={"interval": "weekly", "normalize_header": False},
+        )
+
+        for exclusion in ("extract-app/module_one", "extract-app"):
+            with self.subTest(exclusion=exclusion):
+                addon.instance.configuration["excluded_source_directories"] = exclusion
+                self.assertFalse(addon.execute_update(self.component, "", []))
+                self.assertEqual(template.read_text(encoding="utf-8"), "existing POT\n")
+
     def test_django_ignores_repository_locale_dirs_during_extraction(self) -> None:
         (
             _source_dir,
@@ -4886,6 +5270,35 @@ msgstr ""
         )
         self.assertFalse((module_one_po.parent / "django.pot").exists())
         self.assertFalse((module_two_po.parent / "django.pot").exists())
+
+    def test_django_does_not_import_repository_modules(self) -> None:
+        self.prepare_django_extraction_fixture()
+        repository = Path(self.component.full_path)
+        marker = repository / "repository-module-imported"
+        # Shadows a top-level module imported by the extraction runner
+        (repository / "translation_finder.py").write_text(
+            f"from pathlib import Path\n\nPath({os.fspath(marker)!r}).touch()\n",
+            encoding="utf-8",
+        )
+
+        addon = DjangoAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={"interval": "weekly", "normalize_header": False},
+        )
+
+        with patch.object(
+            DjangoAddon, "validate_django_repository_tree", return_value=True
+        ):
+            result = addon.execute_update(self.component, "", [])
+
+        self.assertFalse(marker.exists())
+        self.assertTrue(result)
+        generated = repository / "extract-app" / "locale" / "django.pot"
+        self.assertIn(
+            'msgid "Module one string"', generated.read_text(encoding="utf-8")
+        )
 
     def test_sphinx_command(self) -> None:
         self.component.new_base = "docs/locales/docs.pot"
@@ -4967,9 +5380,10 @@ msgstr ""
             (-1, f'msgid "{escaped_source}"'),
         ):
             with self.subTest(width=width):
-                self.component.file_format_params = (
+                params: FileFormatParams = (
                     {} if width == 77 else {"po_line_wrap": width}
                 )
+                self.component.file_format_params = params
                 template.write_text(
                     f"#: {source_dir / 'index.rst'}:1\n"
                     f'msgid "{escaped_source}"\n'
@@ -4985,7 +5399,7 @@ msgstr ""
                 self.assertIn(expected, content)
                 self.assertIn("#: index.rst:1", content)
                 parsed = self.component.file_format_cls(
-                    template, file_format_params=self.component.file_format_params
+                    template, file_format_params=params
                 )
                 self.assertEqual(parsed.content_units[0].source, source)
 
@@ -5173,6 +5587,41 @@ msgstr ""
                 "TOP SECRET INCLUDED CONTENT",
                 addon.alerts[-1].get("output", ""),
             )
+
+    def test_sphinx_does_not_import_include_parser(self) -> None:
+        if find_command("sphinx-build") is None:
+            self.skipTest("sphinx-build is not installed")
+
+        self.component.new_base = "docs/locales/docs.pot"
+        source_dir = Path(self.component.full_path) / "docs"
+        source_dir.mkdir(parents=True, exist_ok=True)
+        marker = source_dir / "imported.txt"
+        (source_dir / "repository_parser.py").write_text(
+            "from pathlib import Path\n\n"
+            "from docutils.parsers.rst import Parser\n\n"
+            'Path(__file__).with_name("imported.txt").touch()\n',
+            encoding="utf-8",
+        )
+        # Importing Weblate adds the working directory to the Python path
+        (source_dir / "index.rst").write_text(
+            "Heading\n=======\n\n"
+            ".. include:: missing.rst\n   :parser: weblate.missing\n\n"
+            ".. include:: missing.rst\n   :parser: repository_parser\n",
+            encoding="utf-8",
+        )
+
+        addon = SphinxAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={"interval": "weekly", "normalize_header": False},
+        )
+
+        with patch.object(SphinxAddon, "validate_repository_tree", return_value=True):
+            result = addon.execute_update(self.component, "", [])
+
+        self.assertTrue(result, addon.alerts)
+        self.assertFalse(marker.exists())
 
     def test_sphinx_emits_relative_source_references(self) -> None:
         if find_command("sphinx-build") is None:
@@ -5719,16 +6168,43 @@ msgstr ""
         )
 
         with patch(
-            "weblate.addons.gettext.subprocess.check_output",
+            "weblate.addons.gettext.run_bounded_process_group",
             side_effect=subprocess.TimeoutExpired(
-                ["xgettext"], timeout=addon.PROCESS_TIMEOUT
+                ["/private/bin/xgettext"],
+                timeout=addon.PROCESS_TIMEOUT,
+                output=b"/private/temp/input",
             ),
         ):
-            output = addon.run_process(self.component, ["xgettext"])
+            output = addon.run_process(
+                self.component, ["/private/bin/xgettext", "/private/temp/input"]
+            )
 
+        self.assertNotIn("/private", str(addon.alerts))
+        self.assertEqual(addon.alerts[0]["command"], "xgettext")
         self.assertIsNone(output)
         self.assertEqual(len(addon.alerts), 1)
         self.assertIn("timed out", addon.alerts[0]["error"].lower())
+
+    def test_extract_pot_output_limit(self) -> None:
+        addon = XgettextAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "interval": "weekly",
+                "update_po_files": False,
+                "language": "Python",
+                "source_patterns": ["src/*.py"],
+            },
+        )
+        with patch(
+            "weblate.addons.gettext.run_bounded_process_group",
+            side_effect=CommandOutputLimitError(1024),
+        ):
+            output = addon.run_process(self.component, ["/usr/bin/xgettext"])
+
+        self.assertIsNone(output)
+        self.assertIn("1024", addon.alerts[0]["error"])
 
     def test_extract_pot_uses_runtime_interpreter_path_for_commands(self) -> None:
         addon = XgettextAddon.create(
@@ -5806,6 +6282,41 @@ msgstr ""
         commit = self.component.repository.show(self.component.repository.last_revision)
         self.assertIn("stats/cs.json", commit)
         self.assertIn('"translated": 25', commit)
+
+    def test_generate_install_holds_repository_lock(self) -> None:
+        addon = GenerateFileAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "filename": "stats/{{ language_code }}.json",
+                "template": "{{ stats.translated_percent }}",
+            },
+        )
+        repository = self.component.repository
+        locked: list[bool] = []
+        render_repo_filename = addon.render_repo_filename
+        write_repo_file = addon.write_repo_file
+
+        def checked_render(*args, **kwargs):
+            locked.append(repository.lock.is_locked)
+            return render_repo_filename(*args, **kwargs)
+
+        def checked_write(*args, **kwargs):
+            locked.append(repository.lock.is_locked)
+            return write_repo_file(*args, **kwargs)
+
+        # The filename is validated against the checkout and then written, so
+        # a concurrent repository update must not get in between.
+        with (
+            patch.object(addon, "render_repo_filename", side_effect=checked_render),
+            patch.object(addon, "write_repo_file", side_effect=checked_write),
+        ):
+            self.assertIsNone(addon.post_install(self.component, True))
+        self.assertTrue(locked)
+        self.assertNotIn(False, locked)
+        self.assertFalse(repository.lock.is_locked)
+        self.assertTrue((Path(self.component.full_path) / "stats" / "cs.json").exists())
 
     def test_generate_render_failure_preserves_destination(self) -> None:
         addon = GenerateFileAddon.create(
@@ -6104,6 +6615,71 @@ msgstr ""
                 for text in unit.get_target_plurals():
                     self.assertIn(text, sources)
         self.assertFalse(PendingUnitChange.objects.exists())
+
+    @patch("weblate.checks.tasks.PROPAGATED_CHECK_REFRESH_BATCH_SIZE", 2)
+    def test_prefill_batches_propagated_refreshes(self) -> None:
+        translation = self.get_translation()
+        units = [
+            self.get_unit(source=source, translation=translation)
+            for source in (
+                "Hello, world!\n",
+                "Try Weblate at <https://demo.weblate.org/>!\n",
+                "Thank you for using Weblate.",
+            )
+        ]
+        target_units = Unit.objects.filter(
+            translation__component=self.component
+        ).exclude(translation__language=self.component.source_language)
+        target_units.exclude(pk__in=[unit.pk for unit in units]).update(
+            state=STATE_NEEDS_REWRITING
+        )
+        target_units.filter(pk__in=[unit.pk for unit in units]).update(
+            state=STATE_EMPTY, target=""
+        )
+        addon = PrefillAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+
+        with (
+            patch("weblate.checks.tasks.refresh_propagated_checks.delay") as delay,
+            patch.object(self.component, "commit_pending") as commit,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            handle_addon_event(
+                AddonEvent.EVENT_COMPONENT_UPDATE,
+                "component_update",
+                (self.component,),
+                component=self.component,
+                addon_queryset=[addon.instance],
+            )
+            delay.assert_not_called()
+
+        commit.assert_called_once_with("add-on", None)
+        self.assertEqual(delay.call_count, 2)
+        sources_by_batch = []
+        for call in delay.call_args_list:
+            project_id, groups, unit_ids = call.args
+            self.assertEqual(project_id, self.component.project_id)
+            self.assertEqual(unit_ids, [])
+            sources_by_batch.append(
+                [
+                    group["source"]
+                    for group in groups
+                    if group["check"] == "inconsistent"
+                ]
+            )
+        self.assertEqual(list(map(len, sources_by_batch)), [2, 1])
+        self.assertCountEqual(
+            [source for batch in sources_by_batch for source in batch],
+            [unit.source for unit in units],
+        )
+        for unit in units:
+            unit.refresh_from_db()
+            self.assertEqual(unit.target, unit.source)
+            self.assertEqual(unit.state, STATE_NEEDS_REWRITING)
+            self.assertEqual(
+                unit.change_set.get(action=ActionEvents.AUTO).user, addon.user
+            )
 
     def test_read_only(self) -> None:
         self.assertTrue(FillReadOnlyAddon.can_install(component=self.component))
@@ -6524,6 +7100,30 @@ class ViewTests(ViewTestCase):
         )
         self.assertContains(response, "Skipped")
         self.assertContains(response, "The add-on does not apply to this event.")
+
+    def test_addon_logs_cap_requested_page_size(self) -> None:
+        addon = MsgmergeAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        ).instance
+        AddonActivityLog.objects.bulk_create(
+            [
+                AddonActivityLog(
+                    addon=addon,
+                    component=self.component,
+                    event=AddonEvent.EVENT_PRE_COMMIT,
+                )
+                for _ in range(30)
+            ]
+        )
+
+        response = self.client.get(
+            reverse("addon-logs", kwargs={"pk": addon.pk}), {"limit": "2000"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        logs = response.context["addon_activity_log"]
+        self.assertEqual(len(logs), 25)
+        self.assertTrue(logs.has_next())
 
     def test_manual_run_button(self) -> None:
         addon = XgettextAddon.create(
@@ -7618,6 +8218,98 @@ class CommandTest(ComponentTestCase):
 
 
 class DiscoveryTest(ReusableViewTestCase):
+    def prepare_linked_translation_update(self) -> tuple[Component, Component]:
+        DiscoveryAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "file_format": "po",
+                "match": r"(?P<component>[^/]*)/(?P<language>[^/]*)\.po",
+                "name_template": "{{ component|title }}",
+                "language_regex": "^(?!xx).+$",
+                "base_file_template": "",
+                "remove": True,
+            },
+        )
+        self.component.store_local_revision()
+        self.component.create_translations(force=True)
+
+        owner = Component.objects.get(pk=self.component.pk)
+        child = owner.component_set.get(filemask="po-mono/*.po")
+        translation = child.translation_set.get(language_code="cs")
+        self.assertEqual(
+            child.processed_revision, child.versioned_revision(owner.local_revision)
+        )
+        with tempfile.TemporaryDirectory() as workdir:
+            upstream = GitRepository.clone(
+                self.format_test_repo_url(self.git_repo_path), workdir, owner.branch
+            )
+            filename = translation.filename
+            with Path(workdir, filename).open("a", encoding="utf-8") as handle:
+                handle.write(
+                    '\nmsgid "New linked source"\nmsgstr "New linked target"\n'
+                )
+            with upstream.lock:
+                upstream.commit(
+                    "Update linked translation",
+                    "Test <test@example.com>",
+                    timezone.now(),
+                    [filename],
+                )
+                upstream.push("")
+        return owner, child
+
+    def assert_linked_translation_updated(
+        self, owner: Component, child: Component
+    ) -> None:
+        child.refresh_from_db()
+        revision = owner.repository.last_revision
+        self.assertEqual(child.local_revision, revision)
+        self.assertEqual(child.processed_revision, child.versioned_revision(revision))
+        unit = child.translation_set.get(language_code="cs").unit_set.get(
+            source="New linked source"
+        )
+        self.assertEqual(unit.target, "New linked target")
+
+    def test_pull_imports_changed_discovered_component(self) -> None:
+        owner, child = self.prepare_linked_translation_update()
+        self.assertTrue(owner.do_update())
+        self.assert_linked_translation_updated(owner, child)
+
+    def test_pull_recovers_skipped_discovered_component(self) -> None:
+        owner, child = self.prepare_linked_translation_update()
+        previous_revision = child.processed_revision
+        with patch.object(owner, "finish_update"):
+            self.assertTrue(owner.do_update())
+
+        # Simulate the former behavior where the owner completed the import and
+        # left the linked component on its previous processed revision.
+        revision = owner.repository.last_revision
+        Component.objects.filter(pk=owner.pk).update(
+            processed_revision=owner.versioned_revision(revision)
+        )
+        owner = Component.objects.get(pk=owner.pk)
+        child.refresh_from_db()
+        self.assertEqual(child.local_revision, revision)
+        self.assertEqual(child.processed_revision, previous_revision)
+        self.assertFalse(
+            child.translation_set.get(language_code="cs")
+            .unit_set.filter(source="New linked source")
+            .exists()
+        )
+
+        with patch.object(owner, "push_if_needed") as push:
+            self.assertTrue(owner.do_update())
+        push.assert_not_called()
+        self.assert_linked_translation_updated(owner, child)
+
+        with self.assertNumQueries(1):
+            self.assertFalse(owner.needs_branch_update_scan())
+
+        with patch.object(owner, "finish_update") as finish_update:
+            self.assertTrue(owner.do_update())
+        finish_update.assert_not_called()
+
     def test_template_failure_is_reported(self) -> None:
         addon = DiscoveryAddon.create(
             acting_user=get_test_actor(self),
@@ -7689,6 +8381,42 @@ class DiscoveryTest(ReusableViewTestCase):
         with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
             addon.post_update(self.component, "", False, [])
         self.assertEqual(Component.objects.filter(repo=link).count(), 4)
+
+    def test_format_preview_and_exclusion(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        data = {
+            "name": "weblate.discovery.discovery",
+            "form": "1",
+            "file_format": "po",
+            "discovery_method": "format",
+            "include": ".*/.*",
+            "exclude": r"po-mono/\*\.po",
+            "name_template": "{{ directory }}",
+        }
+        scan = DiscoveryResults(
+            [
+                DiscoveryResult({"file_format": "po", "filemask": mask})
+                for mask in ("second-po/*.po", "po-mono/*.po")
+            ]
+        )
+        url = reverse("addons", kwargs=self.kw_component)
+        with patch("weblate.trans.discovery.discover", return_value=scan):
+            response = self.client.post(url, data, follow=True)
+            self.assertContains(response, 'data-exclude-path="second-po/*.po"')
+            self.assertContains(response, "Excluded paths and matching expressions")
+            self.assertContains(
+                response, "Automatically discover new components of this file format."
+            )
+            self.assertContains(response, 'id="id_confirm"')
+            self.client.post(url, {**data, "confirm": "on"}, follow=True)
+        addon = self.component.addon_set.get(name=data["name"])
+        self.assertEqual(addon.configuration["exclude"], data["exclude"])
+        self.assertEqual(addon.configuration["discovery_method"], "format")
+        self.assertEqual(
+            set(self.component.linked_children.values_list("filemask", flat=True)),
+            {"second-po/*.po"},
+        )
 
     def test_form(self) -> None:
         self.user.is_superuser = True
@@ -8496,6 +9224,24 @@ class DiscoveryTest(ReusableViewTestCase):
 
 
 class ScriptsTest(TestAddonMixin, ComponentTestCase):
+    def test_failed_script_alert_omits_process_details(self) -> None:
+        addon = ExamplePreAddon.create(
+            acting_user=get_test_actor(self), component=self.component, run=False
+        )
+        with patch(
+            "weblate.addons.base.subprocess.check_output",
+            side_effect=subprocess.CalledProcessError(
+                7, ["/private/bin/script"], output="/private/data"
+            ),
+        ):
+            addon.pre_commit(self.get_translation(), "", True)
+        alert = self.component.alert_set.get(name="AddonScriptError")
+        self.assertEqual(
+            alert.details["occurrences"][0]["error"], "Command exited with status 7"
+        )
+        self.assertNotIn("/private", str(alert.details))
+        self.assertNotIn(self.component.full_path, str(alert.details))
+
     def test_example_pre(self) -> None:
         self.assertTrue(ExamplePreAddon.can_install(component=self.component))
         translation = self.get_translation()
@@ -8536,6 +9282,24 @@ class LanguageConsistencyTest(ComponentTestCase):
         self.assertEqual(preview.component_count, 0)
         self.assertEqual(preview.action_count, 0)
         self.assertEqual(preview.failure_count, 0)
+
+    def test_consistency_installation_reports_busy_checkout(self) -> None:
+        self.make_manager()
+        self.client.force_login(self.user)
+        error = WeblateLockTimeoutError(
+            "repository locked", lock=self.component.repository.lock.lock_object
+        )
+        with patch.object(
+            LanguageConsistencyAddon, "get_installation_preview", side_effect=error
+        ):
+            response = self.client.post(
+                reverse("addons", kwargs={"path": self.project.get_url_path()}),
+                {"name": LanguageConsistencyAddon.name},
+            )
+
+        self.assertContains(
+            response, "Could not obtain the repository lock", status_code=423
+        )
 
     def test_consistency_preview_lists_actions(self) -> None:
         self.component.new_lang = "add"
@@ -8822,8 +9586,13 @@ class LanguageConsistencyTest(ComponentTestCase):
         addon_instance = Addon.objects.get(name="weblate.consistency.languages")
         new_lang = Language.objects.get(code="it")
 
-        # Remove "it" from comp_nested so we can verify it gets re-added
-        Translation.objects.filter(component=comp_nested, language=new_lang).delete()
+        # Remove both the translation and its file so language creation can
+        # legitimately re-add it. An occupied path must remain untouched.
+        nested_italian = Translation.objects.get(
+            component=comp_nested, language=new_lang
+        )
+        os.unlink(nested_italian.get_filename())
+        nested_italian.delete()
 
         outside_langs_before_post_add = set(
             Translation.objects.filter(component=outside_component).values_list(
@@ -9171,7 +9940,13 @@ class GitSquashAddonTest(ViewTestCase):
 
         self.assertIs(context.exception, error)
         execute.assert_called_once_with(
-            ["log", "--no-merges", "--format=%H %aE", "origin/main..HEAD"],
+            [
+                "log",
+                "-z",
+                "--no-merges",
+                "--format=%H%x00%an%x00%ae",
+                "origin/main..HEAD",
+            ],
             remote_op="none",
         )
 
@@ -9193,6 +9968,127 @@ class GitSquashAddonTest(ViewTestCase):
         self.change_unit("Diky za pouzivani Weblate.", "Thank you for using Weblate.")
         self.component.commit_pending("test", None)
         self.assertEqual(self.component.repository.count_outgoing(), 3)
+
+    def assert_squash_preserves_full_identity(self, mode: str) -> None:
+        author_email = self.user.profile.get_commit_email()
+        self.anotheruser.full_name = author_email
+        self.anotheruser.save(update_fields=["full_name"])
+        self.create(mode)
+
+        self.edit()
+
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            fields = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        identities = set(zip(fields[::2], fields[1::2], strict=True))
+        self.assertEqual(
+            identities,
+            {
+                (self.user.profile.get_commit_name(), author_email),
+                (
+                    self.anotheruser.profile.get_commit_name(),
+                    self.anotheruser.profile.get_commit_email(),
+                ),
+            },
+        )
+
+    def test_author_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author")
+
+    def test_author_language_squash_preserves_full_identity(self) -> None:
+        self.assert_squash_preserves_full_identity("author-language")
+
+    def test_author_squash_preserves_backslash_in_name(self) -> None:
+        self.user.full_name = r"A\B"
+        self.user.save(update_fields=["full_name"])
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def outgoing_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = outgoing_authors()
+        self.create("author").post_commit(self.component, True)
+
+        self.assertEqual(outgoing_authors(), before)
+
+    def test_author_squash_preserves_email_when_name_has_angle_brackets(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+        with repository.lock:
+            repository.execute(
+                ["commit", "--amend", "--no-edit", "--reset-author"],
+                remote_op="none",
+                environment={
+                    "GIT_AUTHOR_NAME": "A <B> C",
+                    "GIT_AUTHOR_EMAIL": "real@example.org",
+                },
+            )
+            repository.clean_revision_cache()
+            before = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+
+        self.create("author").post_commit(self.component, True)
+
+        with repository.lock:
+            after = repository.execute(
+                ["log", "-z", "--format=%aN%x00%aE", f"{remote}..HEAD"],
+                remote_op="none",
+            ).split("\0")[:-1]
+        self.assertEqual(
+            set(zip(before[::2], before[1::2], strict=True)),
+            set(zip(after[::2], after[1::2], strict=True)),
+        )
+        self.assertIn("real@example.org", after)
+
+    def test_author_squash_uses_raw_identity_with_mailmap(self) -> None:
+        self.edit()
+        repository = self.component.repository
+        remote = repository.get_remote_branch_name()
+
+        def raw_authors() -> set[tuple[str, str]]:
+            with repository.lock:
+                fields = repository.execute(
+                    ["log", "-z", "--format=%an%x00%ae", f"{remote}..HEAD"],
+                    remote_op="none",
+                ).split("\0")[:-1]
+            return set(zip(fields[::2], fields[1::2], strict=True))
+
+        before = raw_authors()
+        with tempfile.TemporaryDirectory() as directory:
+            mailmap = Path(directory) / ".mailmap"
+            mailmap.write_text(
+                f"Mapped Author <mapped@example.org> <{self.user.profile.get_commit_email()}>\n"
+            )
+            with repository.lock:
+                repository.execute(
+                    ["config", "mailmap.file", str(mailmap)], remote_op="none"
+                )
+                mapped = repository.execute(
+                    ["log", "--format=%aN", f"{remote}..HEAD"], remote_op="none"
+                )
+            self.assertIn("Mapped Author", mapped)
+            try:
+                self.create("author").post_commit(self.component, True)
+                self.assertEqual(raw_authors(), before)
+            finally:
+                with repository.lock:
+                    repository.execute(
+                        ["config", "--unset", "mailmap.file"], remote_op="none"
+                    )
 
     def test_author_language(self) -> None:
         self.test_squash("author-language", 4)
@@ -9229,6 +10125,29 @@ class GitSquashAddonTest(ViewTestCase):
 
     def test_multiple_authors_on_same_file(self) -> None:
         self.test_squash("author", 3, repeated=True)
+
+    def test_author_revert(self, *, partial: bool = False) -> None:
+        self.create("author")
+        repository = self.component.repository
+        self.change_unit("Nazdar svete!\n")
+        self.component.commit_pending("test", self.user)
+        self.change_unit("Ahoj svete!\n", user=self.anotheruser)
+        self.component.commit_pending("test", self.anotheruser)
+        # Restore the translation changed by anotheruser
+        self.change_unit("Nazdar svete!\n")
+        if partial:
+            self.change_unit("Diky za pouziti Weblate.", "Thank you for using Weblate.")
+        self.component.commit_pending("test", self.user)
+        # The restoring commit can not be squashed with the first one
+        self.assertEqual(repository.count_outgoing(), 3)
+        content = repository.get_file("po/cs.po", repository.last_revision)
+        self.assertIn("Nazdar svete!", content)
+        self.assertNotIn("Ahoj svete!", content)
+        if partial:
+            self.assertIn("Diky za pouziti Weblate.", content)
+
+    def test_author_partial_revert(self) -> None:
+        self.test_author_revert(partial=True)
 
     def test_commit_message(self) -> None:
         commit_message = "Squashed commit message"
@@ -9742,6 +10661,25 @@ class TestRemoval(ComponentTestCase):
         daily_addons(modulo=False)
         self.assert_count()
 
+    def test_daily_configure_directory(self) -> None:
+        other = self.create_po(
+            name="Other", project=self.create_project(name="Other", slug="other")
+        )
+        configure = UpdateConfigureAddon.create(
+            acting_user=get_test_actor(self), project=other.project, run=False
+        )
+        configure_path = os.path.join(other.full_path, "configure")
+        os.unlink(configure_path)
+        os.mkdir(configure_path)
+        suggestions, comments = self.install(project=True)
+        self.add_content()
+        self.age_content()
+
+        handle_daily_addon_event(
+            [configure.instance, suggestions.instance, comments.instance]
+        )
+        self.assert_count()
+
     def test_old_category_direct(self) -> None:
         """Test removal addon daily method works with category kwarg."""
         category = self.create_category(self.project)
@@ -9756,6 +10694,63 @@ class TestRemoval(ComponentTestCase):
 
 
 class AutoTranslateAddonTest(ComponentTestCase):
+    def test_screenshot_change_event_scopes_strings(self) -> None:
+        addon = AutoTranslateAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "component": None,
+                "q": "state:<translated",
+                "auto_source": "others",
+                "engines": [],
+                "threshold": 80,
+                "mode": "translate",
+            },
+        )
+        first, second = self.component.source_translation.unit_set.order_by("pk")[:2]
+        screenshot = Screenshot.objects.create(
+            name="Example", translation=self.component.source_translation
+        )
+        screenshot.units.add(first, second)
+
+        for action in (ActionEvents.SCREENSHOT_ADDED, ActionEvents.SCREENSHOT_REMOVED):
+            with (
+                self.subTest(action=action),
+                patch.object(addon, "trigger_autotranslate") as trigger,
+            ):
+                addon.change_event(
+                    Change(
+                        action=action,
+                        screenshot=screenshot,
+                        unit=first,
+                        user=self.user,
+                    )
+                )
+                unit_ids = {
+                    unit_id
+                    for call in trigger.call_args_list
+                    for unit_id in call.kwargs["unit_ids"]
+                }
+                self.assertIn(first.pk, unit_ids)
+                self.assertNotIn(second.pk, unit_ids)
+
+        with patch.object(addon, "trigger_autotranslate") as trigger:
+            addon.change_event(
+                Change(
+                    action=ActionEvents.SCREENSHOT_UPLOADED,
+                    screenshot=screenshot,
+                    user=self.user,
+                )
+            )
+        unit_ids = {
+            unit_id
+            for call in trigger.call_args_list
+            for unit_id in call.kwargs["unit_ids"]
+        }
+        self.assertIn(first.pk, unit_ids)
+        self.assertIn(second.pk, unit_ids)
+
     def test_change_history_redacts_source_component(self) -> None:
         source = self.create_link_existing(
             name="Restricted automatic translation source",
@@ -10121,6 +11116,7 @@ class AutoTranslateAddonTest(ComponentTestCase):
             threshold=80,
             source_component_id=None,
             user_id=self.user.id,
+            machinery_user_id=None,
             unit_ids=[1, 2],
             translation_id=self.translation.id,
             activity_log_id=None,
@@ -10431,6 +11427,57 @@ class AutoTranslateAddonTest(ComponentTestCase):
     def test_auto_change_event_uses_triggering_user(self) -> None:
         self.assert_auto_change_event(self.user)
 
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=True)
+    def test_auto_change_event_mt_uses_addon_access_and_keeps_actor(self) -> None:
+        addon = AutoTranslateAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            run=False,
+            configuration={
+                "component": None,
+                "q": "state:<translated",
+                "auto_source": "mt",
+                "engines": ["weblate-translation-memory"],
+                "threshold": 80,
+                "mode": "translate",
+            },
+        )
+        unit = self.get_unit()
+        memory = Memory.objects.create(
+            source_language=self.component.source_language,
+            target_language=unit.translation.language,
+            source=unit.source,
+            target="Personal memory\n",
+            origin="test",
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.create(
+            memory=memory, scope=MemoryScope.SCOPE_USER, user=self.user
+        )
+        change = Change(action=ActionEvents.CHANGE, unit=unit, user=self.user)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            addon.change_event(change)
+        self.assertEqual(self.get_unit().target, "")
+
+        MemoryScope.objects.create(
+            memory=memory, scope=MemoryScope.SCOPE_USER, user=addon.user
+        )
+        with (
+            patch.object(Unit, "update_translation_memory") as update_memory,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            addon.change_event(change)
+        translated = self.get_unit()
+        self.assertEqual(translated.target, memory.target)
+        update_memory.assert_not_called()
+        self.assertEqual(
+            translated.change_set.get(action=ActionEvents.AUTO).user, self.user
+        )
+        self.assertNotEqual(
+            translated.change_set.get(action=ActionEvents.AUTO).author, self.user
+        )
+
 
 class AddonConfigurationUnitTest(SimpleTestCase):
     def test_base_addon_configuration_normalizes_stored_values(self) -> None:
@@ -10537,6 +11584,7 @@ class AddonConfigurationUnitTest(SimpleTestCase):
             threshold=80,
             source_component_id=None,
             user_id=1,
+            machinery_user_id=None,
             unit_ids=[3, 4],
             translation_id=2,
             activity_log_id=None,
@@ -10900,6 +11948,37 @@ class BulkEditAddonTest(ViewTestCase):
         self.assertTrue(unit.readonly)
         self.assertEqual(unit.source_unit.extra_flags, "")
 
+    def test_flags_history(self) -> None:
+        unit = self.get_unit()
+        addon = BulkEditAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={
+                "q": f"id:{unit.pk}",
+                "state": -1,
+                "add_labels": [],
+                "remove_labels": [],
+                "add_flags": "read-only",
+                "remove_flags": "",
+            },
+        )
+        addon.component_update(self.component)
+        unit.refresh_from_db()
+        self.assertTrue(unit.readonly)
+        change = unit.change_set.get(action=ActionEvents.EXTRA_FLAGS)
+        self.assertEqual(
+            (change.user, change.author, change.old, change.target),
+            (addon.user, addon.user, "", "read-only"),
+        )
+        self.assertEqual(
+            list(
+                unit.translation.unit_set.search(
+                    "change_action:extra-flags-updated", user=self.user
+                )
+            ),
+            [unit],
+        )
+
     def test_create(self) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -10930,6 +12009,121 @@ class BulkEditAddonTest(ViewTestCase):
 class CDNJSAddonTest(ViewTestCase):
     def create_component(self):
         return self.create_json_mono()
+
+    def test_selector_is_bounded_in_worker(self) -> None:
+        self.assertEqual(
+            extract_cdn_strings("<p class='l10n'>Hello</p>", ".l10n", 5),
+            ["Hello"],
+        )
+        with (
+            patch(
+                "weblate.addons.tasks.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["cdn_worker"], 5),
+            ) as run,
+            self.assertRaises(subprocess.TimeoutExpired),
+        ):
+            extract_cdn_strings("<p>Hello</p>", "p ~ p", 5)
+        self.assertEqual(run.call_args.kwargs["timeout"], 5)
+        self.assertEqual(run.call_args.kwargs["env"], {"PYTHONUTF8": "1"})
+
+    def test_macos_worker_rejects_large_input_before_parsing(self) -> None:
+        with (
+            patch("weblate.addons.tasks.cdn_input_limit", return_value=256 * 1024),
+            patch("weblate.addons.tasks.subprocess.run") as run,
+            patch("weblate.addons.tasks.json.dumps") as dumps,
+            self.assertRaises(CDNProcessingLimitError),
+        ):
+            extract_cdn_strings("x" * (256 * 1024), ".l10n", 5)
+        run.assert_not_called()
+        dumps.assert_not_called()
+
+    def test_macos_worker_uses_smaller_input_limit(self) -> None:
+        with patch("weblate.addons.tasks.sys.platform", "darwin"):
+            self.assertEqual(cdn_input_limit(), 256 * 1024)
+
+    def test_large_local_html_is_rejected_before_reading(self) -> None:
+        with (
+            patch("weblate.addons.tasks.cdn_input_limit", return_value=1),
+            patch.object(Path, "read_text") as read,
+            self.assertRaises(CDNProcessingLimitError),
+        ):
+            read_component_file(self.component, "html/en.html")
+        read.assert_not_called()
+
+    @override_settings(ALLOWED_ASSET_SIZE=17)
+    def test_remote_html_respects_asset_size_limit(self) -> None:
+        with patch(
+            "weblate.addons.tasks.fetch_restricted_asset_url",
+            return_value=SimpleNamespace(text="<p>Hello</p>"),
+        ) as fetch:
+            self.assertEqual(
+                read_cdn_file(self.component, "https://example.com/index.html"),
+                "<p>Hello</p>",
+            )
+        self.assertEqual(fetch.call_args.kwargs["max_response_size"], 17)
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_selector_timeout_records_alert(self) -> None:
+        addon = self.create_addon(
+            component=self.component,
+            configuration={
+                "threshold": 0,
+                "files": "page.html",
+                "cookie_name": "django_languages",
+                "css_selector": ".l10n",
+            },
+            run=False,
+        )
+        with (
+            patch("weblate.addons.tasks.read_cdn_file", return_value="<p>Hello</p>"),
+            patch(
+                "weblate.addons.tasks.extract_cdn_strings",
+                side_effect=subprocess.TimeoutExpired(["cdn_worker"], 20),
+            ),
+        ):
+            errors = parse_cdn_html(addon.instance, self.component)
+
+        self.assertEqual(len(errors), 1)
+        self.assertIn("resource limit", errors[0]["error"])
+
+    def test_sanitize_legacy_remote_alerts(self) -> None:
+        migration = importlib.import_module(
+            "weblate.trans.migrations.0127_sanitize_cdn_addon_alert_urls"
+        )
+        self.component.add_alert(
+            "CDNAddonError",
+            occurrences=[
+                {
+                    "filename": "HtTpS://deploy:secret@cdn.example.org/a.html?token=secret",
+                    "error": "Could not fetch secret URL",
+                },
+                {
+                    "filename": "https://cdn.example.org/long.html#secret",
+                    "error": "Translation text too long",
+                },
+                {"filename": "docs/index.html", "error": "Local file missing"},
+            ],
+        )
+        for _ in range(2):
+            migration.sanitize_cdn_addon_alert_urls(
+                apps, SimpleNamespace(connection=connection)
+            )
+        alert = self.component.alert_set.get(name="CDNAddonError")
+        self.assertEqual(
+            alert.details["occurrences"],
+            [
+                {
+                    "filename": "Remote source",
+                    "error": "Could not read remote source",
+                },
+                {
+                    "filename": "Remote source",
+                    "error": "Translation text too long",
+                },
+                {"filename": "docs/index.html", "error": "Local file missing"},
+            ],
+        )
 
     def create_addon(
         self,
@@ -11044,11 +12238,10 @@ class CDNJSAddonTest(ViewTestCase):
                 throw=False,
             )
 
-        self.assertTrue(task_result.failed())
-        self.assertIn("Document is empty", str(task_result.result))
+        self.assertTrue(task_result.successful())
         activity.refresh_from_db()
         self.assertEqual(activity.status, AddonActivityLog.Status.ERROR)
-        self.assertIn("Document is empty", activity.details["result"])
+        self.assertIn("HTML processing failed", str(activity.details["result"]))
 
     @override_settings(
         ALLOWED_ASSET_DOMAINS=["*"],
@@ -11068,7 +12261,7 @@ class CDNJSAddonTest(ViewTestCase):
             component=self.component,
             data={
                 "threshold": 0,
-                "files": "https://private.example.com/messages.html",
+                "files": "HTTPS://private.example.com/messages.html",
                 "cookie_name": "django_languages",
                 "css_selector": ".l10n",
             },
@@ -11224,6 +12417,32 @@ class CDNJSAddonTest(ViewTestCase):
             Unit.objects.filter(translation__component=self.component).count(), 14
         )
 
+    def test_extract_local_html_holds_checkout_lock(self) -> None:
+        repository = self.component.repository
+        resolve = repository.resolve_symlinks
+
+        def check_resolution(filename):
+            self.assertTrue(repository.lock.is_read_locked)
+            return resolve(filename)
+
+        def check_read(*args, **kwargs):
+            self.assertTrue(repository.lock.is_read_locked)
+            msg = "read failed"
+            raise OSError(msg)
+
+        with (
+            patch.object(
+                repository, "resolve_symlinks", side_effect=check_resolution
+            ) as check,
+            patch.object(Path, "read_text", side_effect=check_read) as read,
+            self.assertRaisesMessage(OSError, "read failed"),
+        ):
+            read_component_file(self.component, "html/en.html")
+
+        check.assert_called_once_with("html/en.html")
+        read.assert_called_once()
+        self.assertFalse(repository.lock.is_read_locked)
+
     @tempdir_setting("LOCALIZE_CDN_PATH")
     @override_settings(LOCALIZE_CDN_URL="http://localhost/")
     def test_extract_reads_streamed_remote_html(self) -> None:
@@ -11243,9 +12462,13 @@ class CDNJSAddonTest(ViewTestCase):
             content=b"<html><body><div class='l10n'>Remote string</div></body></html>",
         )
 
+        def fetch_without_lock(*args, **kwargs):
+            self.assertFalse(self.component.repository.lock.is_read_locked)
+            return response
+
         with patch(
             "weblate.addons.tasks.fetch_restricted_asset_url",
-            return_value=response,
+            side_effect=fetch_without_lock,
         ):
             errors = parse_cdn_html(addon.instance, self.component)
 
@@ -11263,7 +12486,7 @@ class CDNJSAddonTest(ViewTestCase):
             component=self.component,
             configuration={
                 "threshold": 0,
-                "files": "https://cdn.example.com/messages.html",
+                "files": "HtTpS://cdn-user:cdn-password@example.com/cdn-path?token=cdn-token",
                 "cookie_name": "django_languages",
                 "css_selector": ".l10n",
             },
@@ -11272,16 +12495,34 @@ class CDNJSAddonTest(ViewTestCase):
 
         with patch(
             "weblate.addons.tasks.fetch_restricted_asset_url",
-            side_effect=httpx2.ConnectError("CDN unavailable"),
-        ):
+            side_effect=httpx2.ConnectError("cdn-exception"),
+        ) as fetch:
             errors = parse_cdn_html(addon.instance, self.component)
 
+        fetch.assert_called_once()
         self.assertEqual(len(errors), 1)
-        self.assertIn("CDN unavailable", errors[0]["error"])
+        self.assertEqual(errors[0]["error"], "Could not read remote source")
         alert = self.component.alert_set.get(name="CDNAddonError")
+        self.assertEqual(errors, alert.details["occurrences"])
         self.assertEqual(
             alert.details["occurrences"][0]["addon_id"], str(addon.instance.pk)
         )
+
+        change = Change.objects.get(alert=alert, action=ActionEvents.ALERT)
+        for url in (
+            self.component.get_absolute_url(),
+            reverse("api:change-detail", kwargs={"pk": change.pk}),
+        ):
+            response = self.client.get(url)
+            self.assertContains(response, "Remote source (line 1)")
+            for secret in (
+                "cdn-user",
+                "cdn-password",
+                "cdn-path",
+                "cdn-token",
+                "cdn-exception",
+            ):
+                self.assertNotContains(response, secret)
 
     @tempdir_setting("LOCALIZE_CDN_PATH")
     @override_settings(LOCALIZE_CDN_URL="http://localhost/")
@@ -11290,7 +12531,7 @@ class CDNJSAddonTest(ViewTestCase):
             component=self.component,
             configuration={
                 "threshold": 0,
-                "files": "https://cdn.example.com/messages.html",
+                "files": "https://cdn-user:cdn-password@example.com/cdn-path?token=cdn-token",
                 "cookie_name": "django_languages",
                 "css_selector": ".l10n",
             },
@@ -11313,9 +12554,10 @@ class CDNJSAddonTest(ViewTestCase):
 
         self.assertEqual(
             [(error["filename"], error["error"]) for error in errors],
-            [("https://cdn.example.com/messages.html", "Translation text too long")],
+            [("Remote source (line 1)", "Translation text too long")],
         )
         alert = self.component.alert_set.get(name="CDNAddonError")
+        self.assertEqual(errors, alert.details["occurrences"])
         self.assertEqual(
             alert.details["occurrences"][0]["addon_id"], str(addon.instance.pk)
         )
@@ -11399,9 +12641,12 @@ class CDNJSAddonTest(ViewTestCase):
         alert = self.component.alert_set.get(name="CDNAddonError")
         self.assertIn("parent directory", alert.details["occurrences"][0]["error"])
 
+    @http_mock.activate
     @tempdir_setting("LOCALIZE_CDN_PATH")
     @override_settings(
-        LOCALIZE_CDN_URL="http://localhost/", ALLOWED_ASSET_DOMAINS=[".allowed.com"]
+        LOCALIZE_CDN_URL="http://localhost/",
+        ALLOWED_ASSET_DOMAINS=[".allowed.com"],
+        ASSET_RESTRICT_PRIVATE=False,
     )
     def test_extract_refuses_disallowed_remote_domain(self) -> None:
         self.make_manager()
@@ -11410,6 +12655,12 @@ class CDNJSAddonTest(ViewTestCase):
             Unit.objects.filter(translation__component=self.component).count(), 8
         )
 
+        http_mock.register(
+            "GET",
+            "https://blocked.example.com/messages.html",
+            status_code=200,
+            text="<html></html>",
+        )
         self.create_addon(
             component=self.component,
             configuration={
@@ -11424,7 +12675,10 @@ class CDNJSAddonTest(ViewTestCase):
             Unit.objects.filter(translation__component=self.component).count(), 8
         )
         alert = self.component.alert_set.get(name="CDNAddonError")
-        self.assertIn("domain is not allowed", alert.details["occurrences"][0]["error"])
+        self.assertEqual(
+            alert.details["occurrences"][0]["error"], "Could not read remote source"
+        )
+        self.assertEqual(len(http_mock.calls), 0)
 
     @http_mock.activate
     @tempdir_setting("LOCALIZE_CDN_PATH")
@@ -11472,7 +12726,9 @@ class CDNJSAddonTest(ViewTestCase):
             Unit.objects.filter(translation__component=self.component).count(), 8
         )
         alert = self.component.alert_set.get(name="CDNAddonError")
-        self.assertIn("domain is not allowed", alert.details["occurrences"][0]["error"])
+        self.assertEqual(
+            alert.details["occurrences"][0]["error"], "Could not read remote source"
+        )
         self.assertNotIn(
             "https://blocked.example.com/messages.html",
             [call.request.url for call in http_mock.calls],
@@ -11514,8 +12770,8 @@ class CDNJSAddonTest(ViewTestCase):
         self.assertGreaterEqual(mocked_getaddrinfo.call_count, 1)
         self.assertEqual(len(http_mock.calls), 0)
         alert = self.component.alert_set.get(name="CDNAddonError")
-        self.assertIn(
-            "internal or non-public address", alert.details["occurrences"][0]["error"]
+        self.assertEqual(
+            alert.details["occurrences"][0]["error"], "Could not read remote source"
         )
 
     @http_mock.activate
@@ -11567,8 +12823,8 @@ class CDNJSAddonTest(ViewTestCase):
         self.assertGreaterEqual(mocked_getaddrinfo.call_count, 2)
         self.assertGreaterEqual(mocked_get_peer.call_count, 1)
         alert = self.component.alert_set.get(name="CDNAddonError")
-        self.assertIn(
-            "internal or non-public address", alert.details["occurrences"][0]["error"]
+        self.assertEqual(
+            alert.details["occurrences"][0]["error"], "Could not read remote source"
         )
         self.assertNotIn(
             "https://private.example.com/messages.html",
@@ -11639,6 +12895,7 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                     content.index('id="addon-form"'),
                 )
 
+    @mock_dns("example.com")
     def test_instructions_with_invalid_settings(self) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -11666,6 +12923,17 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                         content.index("</section>"), content.index('id="addon-form"')
                     )
                 self.assertTrue(response.context["form"].errors)
+
+
+class CDNFilePathValidationTest(SimpleTestCase):
+    def test_rejects_unsafe_output_names(self) -> None:
+        for filename in (
+            "de/../../victim/title.txt",
+            "/absolute/victim/title.txt",
+            "C:\\victim\\title.txt",
+        ):
+            with self.subTest(filename=filename), self.assertRaises(ValueError):
+                CDNFilesAddon.validate_output_filename(filename)
 
 
 class CDNFilesAddonTest(ViewTestCase):
@@ -11802,11 +13070,88 @@ class CDNFilesAddonTest(ViewTestCase):
         stale_file = Path(addon.cdn_path("de.json"))
         stale_file.write_text("stale", encoding="utf-8")
 
-        addon.component_update(self.component)
+        with self.captureOnCommitCallbacks(execute=True):
+            addon.component_update(self.component)
 
         self.assertFalse(stale_file.exists())
         self.assertTrue(os.path.isfile(addon.cdn_path("en.json")))
         self.assertTrue(os.path.isfile(addon.cdn_path("cs.json")))
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_cdn_files_removes_rejected_outputs(self) -> None:
+        addon = CDNFilesAddon.create(
+            acting_user=get_test_actor(self), component=self.component, configuration={}
+        )
+        checkout = Path(self.component.full_path)
+        target = checkout / self.get_translation().filename
+        lstat = Path.lstat
+
+        def simulate_symlink(path):
+            if path == target:
+                return SimpleNamespace(st_mode=stat.S_IFLNK)
+            return lstat(path)
+
+        with patch.object(Path, "lstat", simulate_symlink):
+            addon.post_update(self.component, "", False, [])
+        self.assert_manifest(addon, {"en": ["en.json"]})
+        self.assertFalse(Path(addon.cdn_path("cs.json")).exists())
+
+        def simulate_symlinked_directory(path):
+            if path == target.parent:
+                return SimpleNamespace(st_mode=stat.S_IFLNK)
+            return lstat(path)
+
+        with patch.object(Path, "lstat", simulate_symlinked_directory):
+            addon.post_update(self.component, "", False, [])
+        self.assert_manifest(addon, {})
+        self.assertFalse(Path(addon.cdn_path("en.json")).exists())
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_linked_cdn_files_holds_checkout_and_publication_locks(self) -> None:
+        linked = self.create_link_existing(
+            file_format=self.component.file_format,
+            filemask=self.component.filemask,
+            template=self.component.template,
+        )
+        repository_lock = linked.repository.lock
+        self.assertEqual(repository_lock.name, self.component.repository.lock.name)
+        addon = CDNFilesAddon.create(
+            acting_user=get_test_actor(self),
+            component=linked,
+            configuration={},
+            run=False,
+        )
+        publication_lock = WeblateLock(scope=LockScope.CDN_FILES, key=addon.instance.pk)
+        copy_file = addon.copy_cdn_file
+        cleanup = addon.delete_stale_cdn_files
+
+        def assert_copy_locked(source: str, filename: str) -> None:
+            self.assertTrue(repository_lock.is_read_locked)
+            self.assertTrue(publication_lock.is_locked)
+            copy_file(source, filename)
+
+        def assert_cleanup_locked(expected: set[str]) -> None:
+            self.assertTrue(repository_lock.is_read_locked)
+            self.assertTrue(publication_lock.is_locked)
+            cleanup(expected)
+
+        with (
+            patch("weblate.addons.cdn.WeblateLock", return_value=publication_lock),
+            patch.object(
+                addon, "copy_cdn_file", side_effect=assert_copy_locked
+            ) as copy,
+            patch.object(
+                addon, "delete_stale_cdn_files", side_effect=assert_cleanup_locked
+            ) as remove,
+        ):
+            addon.publish_files(linked)
+
+        self.assertGreater(copy.call_count, 0)
+        remove.assert_called_once()
+        self.assertFalse(repository_lock.is_read_locked)
+        self.assertFalse(publication_lock.is_locked)
 
     @tempdir_setting("LOCALIZE_CDN_PATH")
     @override_settings(LOCALIZE_CDN_URL="http://localhost/")
@@ -11870,7 +13215,8 @@ class CDNFilesAddonTest(ViewTestCase):
             return_value=[
                 SimpleNamespace(
                     language=self.translation.language,
-                    filenames=[addon.cdn_path("missing")],
+                    component=self.component,
+                    filename="missing.json",
                 )
             ],
         ):
@@ -11921,6 +13267,27 @@ class CDNFilesAddonTest(ViewTestCase):
             addon.publish_files(self.component)
         copy_file.assert_not_called()
         self.assertEqual(manifest.read_bytes(), previous)
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_publish_rejects_unsafe_output_name(self) -> None:
+        addon = CDNFilesAddon.create(
+            acting_user=get_test_actor(self), component=self.component, configuration={}
+        )
+        with (
+            patch.object(
+                addon,
+                "get_output_filename",
+                return_value="de/../../victim/title.txt",
+            ),
+            patch.object(addon, "copy_cdn_file") as copy_file,
+            self.assertRaises(ValueError),
+        ):
+            addon.publish_files(self.component)
+        copy_file.assert_not_called()
+
+        addon.publish_files(self.component)
+        self.assert_manifest(addon, {"en": ["en.json"], "cs": ["cs.json"]})
 
     @tempdir_setting("LOCALIZE_CDN_PATH")
     @override_settings(LOCALIZE_CDN_URL="http://localhost/")
@@ -12035,6 +13402,138 @@ class CDNFilesAppStoreAddonTest(ViewTestCase):
             content = Path(addon.cdn_path(entry["url"])).read_bytes()
             self.assertEqual(entry["sha256"], hashlib.sha256(content).hexdigest())
             self.assertEqual(entry["size"], len(content))
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    @override_settings(LOCALIZE_CDN_URL="http://localhost/")
+    def test_cdn_files_checks_appstore_paths_before_discovery_and_copy(self) -> None:
+        translation = self.get_translation()
+        base = Path(self.component.full_path, translation.filename)
+        blocked_file = base / "title.txt"
+        blocked_directory = base / "changelogs"
+        blocked_file.write_text("Sample title", encoding="utf-8")
+        blocked_directory.mkdir(exist_ok=True)
+        (blocked_directory / "1.txt").write_text("Sample changelog", encoding="utf-8")
+        addon = CDNFilesAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={},
+            run=False,
+        )
+        addon.publish_files(self.component)
+        locale = translation.language.code
+        self.assertTrue(Path(addon.cdn_path(f"{locale}/title.txt")).exists())
+        self.assertTrue(Path(addon.cdn_path(f"{locale}/changelogs/1.txt")).exists())
+        lstat = Path.lstat
+
+        def simulate_symlinks(path):
+            if path in {blocked_file, blocked_directory}:
+                return SimpleNamespace(st_mode=stat.S_IFLNK)
+            return lstat(path)
+
+        with (
+            patch.object(Path, "lstat", simulate_symlinks),
+            patch("weblate.formats.txt.glob", wraps=glob) as search_files,
+            patch("weblate.formats.txt.TextParser") as parser,
+        ):
+            addon.publish_files(self.component)
+
+        parser.assert_not_called()
+        self.assertFalse(
+            any(
+                Path(args[0]).parent == blocked_directory
+                for args, _ in search_files.call_args_list
+            )
+        )
+        self.assertFalse(Path(addon.cdn_path(f"{locale}/title.txt")).exists())
+        self.assertFalse(Path(addon.cdn_path(f"{locale}/changelogs/1.txt")).exists())
+        manifest = json.loads(Path(addon.cdn_path("manifest.json")).read_bytes())
+        urls = {entry["url"] for entry in manifest["locales"][locale]}
+        self.assertTrue(urls)
+        self.assertFalse({f"{locale}/title.txt", f"{locale}/changelogs/1.txt"} & urls)
+
+
+@override_settings(LOCALIZE_CDN_URL="http://localhost/")
+class CDNFilesPublicationTransactionTest(RepoTestMixin, TransactionTestCase):
+    def setUp(self) -> None:
+        self.clone_test_repos()
+        super().setUp()
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    def test_component_updates_publish_after_releasing_component_lock(self) -> None:
+        component = self.create_json_mono()
+        actor = get_test_actor(self)
+        addon = CDNFilesAddon.create(
+            acting_user=actor, component=component, configuration={}, run=False
+        )
+        source = component.source_translation
+        publish = CDNFilesAddon.publish_files
+
+        def check_publish(
+            instance: CDNFilesAddon, published_component: Component
+        ) -> None:
+            self.assertFalse(component.lock.is_locked)
+            publish(instance, published_component)
+
+        activity = AddonActivityLog.objects.filter(
+            addon=addon.instance, event=AddonEvent.EVENT_COMPONENT_UPDATE
+        )
+        with patch.object(
+            CDNFilesAddon, "publish_files", autospec=True, side_effect=check_publish
+        ) as run:
+            source.add_unit(None, "new-key", "New source string", None, author=actor)
+            run.assert_called_once()
+
+            run.reset_mock()
+            source.handle_upload(
+                BackgroundTaskRequest(actor),
+                NamedBytesIO("en.json", b'{"uploaded-key": "Uploaded source string"}'),
+                conflicts="",
+                method="add",
+                author=actor,
+            )
+            run.assert_called()
+
+        self.assertEqual(
+            list(activity.values_list("status", flat=True)),
+            [AddonActivityLogStatus.SUCCESS] * 2,
+        )
+
+    @tempdir_setting("LOCALIZE_CDN_PATH")
+    def test_worker_retries_overlapping_publication(self) -> None:
+        component = self.create_json_mono()
+        addon = CDNFilesAddon.create(
+            acting_user=get_test_actor(self),
+            component=component,
+            configuration={},
+            run=False,
+        )
+        activity = AddonActivityLog.objects.create(
+            addon=addon.instance,
+            component=component,
+            event=AddonEvent.EVENT_COMPONENT_UPDATE,
+            status=AddonActivityLogStatus.PENDING,
+        )
+
+        def worker() -> None:
+            try:
+                publish_cdn_files.run(addon.instance.pk, component.pk, activity.pk)
+            finally:
+                connections.close_all()
+
+        with (
+            WeblateLock(scope=LockScope.CDN_FILES, key=addon.instance.pk),
+            patch.object(publish_cdn_files, "retry", side_effect=Retry) as retry,
+            ThreadPoolExecutor(max_workers=1) as executor,
+        ):
+            with self.assertRaises(Retry):
+                executor.submit(worker).result(timeout=10)
+            retry.assert_called_once()
+            activity.refresh_from_db()
+            self.assertEqual(activity.status, AddonActivityLogStatus.PENDING)
+
+        publish_cdn_files.run(addon.instance.pk, component.pk, activity.pk)
+        activity.refresh_from_db()
+        self.assertEqual(activity.status, AddonActivityLogStatus.SUCCESS)
 
 
 class SiteWideAddonsTest(ViewTestCase):
@@ -12184,7 +13683,6 @@ class TargetChangeAddonTest(ComponentTestCase):
                 updated_json_content, encoding="utf-8"
             )
             with repo.lock:
-                repo.set_committer("Toast", "toast@example.net")
                 repo.commit(
                     "Simulate commit directly into remote repo",
                     "Toast <test@example.net>",
@@ -12252,6 +13750,24 @@ class WebhookActivityLogTest(SimpleTestCase):
                     if headers:
                         self.assertIn("<b>X-Header</b>: &lt;unsafe&gt;", rendered)
 
+    def test_long_response_is_truncated_before_escaping(self) -> None:
+        rendered = self.render_result(
+            WebhookAddon,
+            {
+                "result": {
+                    "request": {"headers": {}, "payload": {}},
+                    "response": {
+                        "status_code": 200,
+                        "headers": {},
+                        "content": "<" * 100_000,
+                    },
+                }
+            },
+        )
+
+        self.assertLess(len(rendered), 10_000)
+        self.assertIn("Response content was truncated for display.", rendered)
+
     def test_pending_and_errors(self) -> None:
         for addon_class in (WebhookAddon, SlackWebhookAddon):
             for details, expected in (
@@ -12302,6 +13818,27 @@ class WebhookDeliveryTest(SimpleTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.enterContext(mock_dns("example.com"))
+
+    @http_mock.activate
+    def test_response_charset(self) -> None:
+        storage = MagicMock()
+        storage.configuration = {"webhook_url": "https://example.com/webhooks"}
+        for content_type, body, expected in (
+            ("text/plain; charset=punycode", b"9" * 1024, "9" * 1024),
+            ("text/plain; charset=iso-8859-2", "čaj".encode("iso-8859-2"), "čaj"),
+        ):
+            with self.subTest(content_type=content_type):
+                http_mock.reset()
+                http_mock.register(
+                    "POST",
+                    storage.configuration["webhook_url"],
+                    content=body,
+                    headers={"Content-Type": content_type},
+                )
+                result = WebhookAddon(storage).send_message(
+                    MagicMock(spec=Change), {}, {}
+                )
+                self.assertEqual(result["content"], expected)
 
     def test_transport_errors(self) -> None:
         storage = MagicMock()
@@ -12993,6 +14530,9 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
         self.assertContains(response, "No add-ons currently installed")
 
         # invalid secret
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
         response = self.client.post(
             reverse("addons", kwargs=self.kw_component),
             {
@@ -13003,13 +14543,21 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
                 "event_filter": CHANGE_EVENT_FILTER_CUSTOM,
                 "secret": "xxxx-xx",
             },
-            follow=True,
         )
-        self.assertContains(response, "Invalid base64 encoded string")
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        verified = self.client.post(
+            response["Location"], {"password": "testpassword"}, follow=True
+        )
+        self.assertContains(verified, "Invalid base64 encoded string")
+        self.assertNotContains(verified, "The saved submission could not be completed")
 
         # valid secret
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        addons_url = reverse("addons", kwargs=self.kw_component)
         response = self.client.post(
-            reverse("addons", kwargs=self.kw_component),
+            addons_url,
             {
                 "name": "weblate.webhook.webhook",
                 "form": "1",
@@ -13018,9 +14566,11 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
                 "events": [ActionEvents.NEW],
                 "event_filter": CHANGE_EVENT_FILTER_CUSTOM,
             },
-            follow=True,
         )
-        self.assertContains(response, "Installed 1 add-on")
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        self.assertFalse(Addon.objects.filter(component=self.component).exists())
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, addons_url)
         addon = Addon.objects.get(component=self.component)
         self.assertEqual(
             addon.configuration["event_filter"], CHANGE_EVENT_FILTER_CUSTOM
@@ -13031,8 +14581,12 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
         )
 
         # switching presets preserves the previous individual event selection
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        detail_url = reverse("addon-detail", kwargs={"pk": addon.id})
         response = self.client.post(
-            reverse("addon-detail", kwargs={"pk": addon.id}),
+            detail_url,
             {
                 "name": "weblate.webhook.webhook",
                 "form": "1",
@@ -13040,13 +14594,14 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
                 "secret": "xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx",
                 "event_filter": CHANGE_EVENT_FILTER_CONTENT,
             },
-            follow=True,
         )
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        addon.refresh_from_db()
         self.assertEqual(
-            response.redirect_chain,
-            [(reverse("addon-detail", kwargs={"pk": addon.id}), 302)],
+            addon.configuration["event_filter"], CHANGE_EVENT_FILTER_CUSTOM
         )
-        self.assertContains(response, "Configure add-on")
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, detail_url)
         addon.refresh_from_db()
         self.assertEqual(
             addon.configuration["event_filter"], CHANGE_EVENT_FILTER_CONTENT
@@ -13055,6 +14610,16 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
             {str(item) for item in addon.configuration["events"]},
             {str(ActionEvents.NEW)},
         )
+
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        response = self.client.post(detail_url, {"delete": addon.name, "run": "1"})
+        self.assertTrue(response["Location"].startswith(reverse("first-factor-verify")))
+        self.assertTrue(Addon.objects.filter(pk=addon.pk).exists())
+        verified = self.client.post(response["Location"], {"password": "testpassword"})
+        self.assertRedirects(verified, addons_url)
+        self.assertFalse(Addon.objects.filter(pk=addon.pk).exists())
 
     def test_form_blocks_private_webhook_target_by_default(self) -> None:
         self.user.is_superuser = True

@@ -424,19 +424,23 @@
                     <tr>
                       <td class="align-middle">{{ link_form.project_name }}</td>
                       <td>
-                        <form id="link-form-{{ link_form.link_id.value }}"
-                              method="post"
-                              action="{% url 'component-link-categories' path=object.get_url_path %}">
-                          {% csrf_token %}
-                          {{ link_form.link_id }}
-                          {{ link_form.category }}
-                        </form>
+                        {% if link_form.can_categorize %}
+                          <form id="link-form-{{ link_form.link_id.value }}"
+                                method="post"
+                                action="{% url 'component-link-categories' path=object.get_url_path %}">
+                            {% csrf_token %}
+                            {{ link_form.link_id }}
+                            {{ link_form.category }}
+                          </form>
+                        {% endif %}
                       </td>
                       <td class="align-middle">
-                        <input type="submit"
-                               form="link-form-{{ link_form.link_id.value }}"
-                               class="btn btn-primary btn-sm"
-                               value="{% translate "Save"|force_escape %}">
+                        {% if link_form.can_categorize %}
+                          <input type="submit"
+                                 form="link-form-{{ link_form.link_id.value }}"
+                                 class="btn btn-primary btn-sm"
+                                 value="{% translate "Save"|force_escape %}">
+                        {% endif %}
                         <form class="d-inline"
                               method="post"
                               action="{% url 'component-link-delete' path=object.get_url_path %}">

@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from contextvars import ContextVar
 from typing import TYPE_CHECKING
 
@@ -14,6 +14,7 @@ from django.db import connection, transaction
 
 from weblate.trans.propagation import get_propagation_scope
 from weblate.utils.lock import AdvisoryLock
+from weblate.utils.tracing import start_span
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -33,12 +34,19 @@ _component_read_locks: ContextVar[tuple[tuple[Component, bool], ...]] = ContextV
 
 
 @contextmanager
-def check_boundary_lock(project: Project) -> Generator[None, None, None]:
+def check_boundary_lock(
+    project: Project, component_name: str | None = None
+) -> Generator[None, None, None]:
     """Reuse boundary locks across model instances and eager task callbacks."""
-    lock = project.propagation_checks_lock
+    lock = project.propagation_checks_lock(component_name)
     active = _boundary_locks.get() or {}
     lock = active.get(lock.name, lock)
-    with lock:
+    span = (
+        nullcontext()
+        if lock.name in active
+        else start_span(op="checks.boundary_hold", name=lock.name)
+    )
+    with lock, span:
         token = _boundary_locks.set({**active, lock.name: lock})
         try:
             yield

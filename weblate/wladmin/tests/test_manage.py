@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import time
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from io import StringIO
@@ -18,6 +19,7 @@ from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
 import httpx2
+from celery.signals import beat_init
 from django.apps import apps
 from django.conf import settings
 from django.contrib.sessions.backends.signed_cookies import SessionStore
@@ -28,17 +30,25 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
+from django.templatetags.static import static
+from django.test import Client
 from django.test import TestCase as DjangoTestCase
 from django.test.client import RequestFactory
 from django.test.utils import CaptureQueriesContext, modify_settings, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
+from django.utils.html import escape
 from django_celery_beat.models import IntervalSchedule, PeriodicTask, PeriodicTasks
+from django_otp.plugins.otp_totp.models import TOTPDevice
 from lxml import html
 
-from weblate.accounts.models import AuditLog
-from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
-from weblate.auth.models import Group, Invitation, Permission, Role
+from weblate.accounts.models import AccountActivity, AuditLog
+from weblate.accounts.utils import (
+    SESSION_SECOND_FACTOR_TIMESTAMP,
+    SESSION_SENSITIVE_FACTOR_GRANT,
+)
+from weblate.auth.models import Group, Invitation, Permission, Role, User
 from weblate.memory.models import Memory, MemoryScope, MemoryScopeMigrationState
 from weblate.metrics.models import Metric
 from weblate.metrics.wrapper import MetricsWrapper
@@ -75,7 +85,7 @@ from weblate.wladmin.models import (
     get_support_url,
 )
 from weblate.wladmin.tasks import backup as backup_task
-from weblate.wladmin.tasks import backup_service
+from weblate.wladmin.tasks import backup_service, support_status_update
 from weblate.wladmin.views import (
     DISCOVERY_REGISTRATION_SESSION,
     DISCOVERY_REGISTRATION_STATE_AGE,
@@ -117,6 +127,21 @@ class BackupFailureService:
 
     def create_backup_log(self, event: str, result: BorgResult) -> None:
         BackupService.create_backup_log(cast("BackupService", self), event, result)
+
+
+class SupportStatusTaskTest(DjangoTestCase):
+    def test_schedule_refresh_on_beat_startup(self) -> None:
+        with patch.object(support_status_update, "apply_async") as enqueue:
+            beat_init.send(sender=object())
+
+        enqueue.assert_called_once_with(countdown=120)
+
+    def test_skip_disabled_support(self) -> None:
+        SupportStatus.objects.create(name="hosted", secret="123456", enabled=False)
+        with patch.object(SupportStatus, "refresh") as refresh:
+            support_status_update()
+
+        refresh.assert_not_called()
 
 
 class BackupTaskTest(TestCase):
@@ -217,6 +242,96 @@ class BackupTaskTest(TestCase):
         service.backup.assert_called_once_with()
         service.prune.assert_called_once_with()
         service.cleanup.assert_called_once_with()
+
+
+class RegisterSupportCommandTest(DjangoTestCase):
+    def mock_support(self, repository: str = "/backup/support") -> None:
+        http_mock.register(
+            "POST",
+            get_support_url(),
+            json={
+                "name": "basic",
+                "backup_repository": repository,
+                "expiry": (timezone.now() + timedelta(days=30)).isoformat(),
+                "in_limits": True,
+                "has_subscription": True,
+                "limits": {},
+            },
+        )
+
+    @http_mock.activate
+    def test_register(self) -> None:
+        self.mock_support()
+        previous = SupportStatus.objects.create(secret="old", discoverable=True)
+        with patch("sys.stdin", StringIO("new-token\n")):
+            call_command("register_support", "-")
+        previous.refresh_from_db()
+        self.assertFalse(previous.enabled)
+        self.assertFalse(previous.discoverable)
+        self.assertEqual(SupportStatus.objects.get_current().secret, "new-token")
+        self.assertFalse(
+            BackupService.objects.get(repository="/backup/support").enabled
+        )
+
+    @http_mock.activate
+    def test_enable_new_backup_only(self) -> None:
+        self.mock_support()
+        call_command("register_support", "token", "--enable-backup")
+        service = BackupService.objects.get(repository="/backup/support")
+        self.assertTrue(service.enabled)
+        status = SupportStatus.objects.get_current()
+        status.discoverable = True
+        status.save()
+        service.enabled = False
+        service.save()
+
+        call_command("register_support", "token", "--enable-backup")
+        service.refresh_from_db()
+        self.assertFalse(service.enabled)
+        self.assertTrue(SupportStatus.objects.get(pk=status.pk).discoverable)
+        self.assertEqual(SupportStatus.objects.count(), 1)
+
+    @http_mock.activate
+    def test_preserve_enabled_backup(self) -> None:
+        self.mock_support()
+        service = BackupService.objects.create(repository="/backup/support")
+        call_command("register_support", "token")
+        service.refresh_from_db()
+        self.assertTrue(service.enabled)
+
+    def test_empty_token(self) -> None:
+        with (
+            patch("sys.stdin", StringIO("")),
+            self.assertRaisesRegex(CommandError, "Invalid activation token"),
+        ):
+            call_command("register_support", "-")
+        self.assertFalse(SupportStatus.objects.exists())
+
+    @http_mock.activate
+    def test_no_repository(self) -> None:
+        self.mock_support("")
+        output = StringIO()
+        call_command("register_support", "token", "--enable-backup", stdout=output)
+        self.assertIn("No backup repository", output.getvalue())
+        self.assertEqual(SupportStatus.objects.get_current().name, "basic")
+        self.assertFalse(BackupService.objects.exists())
+
+    @http_mock.activate
+    def test_invalid_token(self) -> None:
+        previous = SupportStatus.objects.create(secret="old")
+        http_mock.register("POST", get_support_url(), status_code=404)
+        with self.assertRaisesRegex(CommandError, "Invalid activation token"):
+            call_command("register_support", "invalid")
+        self.assertEqual(SupportStatus.objects.get_current(), previous)
+        self.assertFalse(BackupService.objects.exists())
+
+    @http_mock.activate
+    def test_invalid_repository(self) -> None:
+        self.mock_support("/backup/repo::archive")
+        with self.assertRaisesRegex(CommandError, "Could not register"):
+            call_command("register_support", "token", "--enable-backup")
+        self.assertFalse(SupportStatus.objects.exists())
+        self.assertFalse(BackupService.objects.exists())
 
 
 class BackupCommandTest(DjangoTestCase):
@@ -538,6 +653,21 @@ class BackupServiceStatusTest(DjangoTestCase):
 
 class WorkspaceCreateTest(ViewTestCase):
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_workspace_add_defaults_to_automatic_naming(self) -> None:
+        self.user.groups.add(Group.objects.get(name="Project creators"))
+        url = reverse("manage-workspace-add")
+        response = self.client.get(url)
+        self.assertTrue(response.context["form"]["name_managed"].value())
+        response = self.client.post(
+            url, {"name_managed_present": "1", "name_managed": "on"}
+        )
+        self.assertEqual(response.status_code, 302)
+        workspace = Workspace.objects.get(defined_groups__user=self.user)
+        self.assertTrue(workspace.name_managed)
+        self.assertEqual(workspace.name, "")
+        self.assertEqual(response["Location"], workspace.get_absolute_url())
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     def test_workspace_add_denied_without_permission(self) -> None:
         response = self.client.get(reverse("manage-workspace-add"))
 
@@ -659,6 +789,7 @@ class ManagementAccessControlTest(ViewTestCase):
         for url_name in (
             "manage-users",
             "manage-teams",
+            "manage-api-tokens",
             "manage-memory",
             "manage-memory-download",
             "manage-machinery",
@@ -704,6 +835,51 @@ class ManagementAccessControlTest(ViewTestCase):
 
         response = self.client.get(reverse("manage-users-check"), {"q": email})
         self.assertEqual(response.status_code, 403)
+
+    def test_user_list_searches_primary_email(self) -> None:
+        self.grant_global_permissions("management.use", "user.view")
+        target = User.objects.create_user(
+            "search-target", "hosted@weblate.org", full_name="Search Target"
+        )
+        self.assertFalse(target.social_auth.exists())
+
+        url = reverse("manage-users")
+        for query in (
+            "hosted@weblate.org",
+            "HOSTED@WEBLATE.ORG",
+            "email:hosted@weblate.org",
+            "email:HOSTED@weblate",
+        ):
+            with self.subTest(query=query):
+                response = self.client.get(url, {"q": query})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(list(response.context["object_list"]), [target])
+
+    def test_user_list_filters_pending_removal(self) -> None:
+        self.grant_global_permissions("management.use", "user.view")
+        scheduled = User.objects.create_user("scheduled", "scheduled@example.com")
+        overdue = User.objects.create_user("overdue", "overdue@example.com")
+        cleared = User.objects.create_user("cleared", "cleared@example.com")
+        User.objects.create_user("untracked", "untracked@example.com")
+        timestamp = timezone.now()
+        AccountActivity.objects.create(
+            user=scheduled, removal_at=timestamp + timedelta(days=1)
+        )
+        AccountActivity.objects.create(
+            user=overdue, removal_at=timestamp - timedelta(days=1), reminded=True
+        )
+        AccountActivity.objects.create(user=cleared, last_activity=timestamp)
+
+        url = reverse("manage-users")
+        response = self.client.get(url, {"q": "is:pending-removal"})
+        self.assertEqual(response.status_code, 200)
+        self.assertCountEqual(response.context["object_list"], [scheduled, overdue])
+
+        response = self.client.get(
+            url, {"q": "is:pending-removal AND username:scheduled"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["object_list"]), [scheduled])
 
     def test_user_list_verifies_before_rendering_and_preserves_query(self) -> None:
         self.grant_global_permissions("management.use", "user.view")
@@ -1230,10 +1406,20 @@ class AdminTest(ReusableViewTestCase):
         super().setUp()
         self.user.is_superuser = True
         self.user.save()
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+            "user": self.user.pk,
+            "hash": self.user.get_session_auth_hash(),
+            "time": int(time.time()),
+        }
+        session.save()
 
     def test_index(self) -> None:
         response = self.client.get(reverse("admin:index"))
         self.assertContains(response, "SSH")
+        self.assertContains(
+            response, f'<link rel="icon" href="{static("favicon.ico")}">', html=True
+        )
 
     @override_settings(SITE_TITLE="Test Weblate")
     def test_manage_index(self) -> None:
@@ -1335,6 +1521,24 @@ class AdminTest(ReusableViewTestCase):
         self.assertContains(response, "table-striped")
         self.assertContains(response, "Translated")
         self.assertContains(response, "Unfinished words")
+
+    def test_workspaces_search_shows_automatic_name(self) -> None:
+        workspace = Workspace.objects.create()
+        project = Project.objects.create(
+            name="Public workspace project",
+            slug="public-workspace-project",
+            workspace=workspace,
+        )
+
+        response = self.client.get(reverse("manage-workspaces"), {"q": project.name})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            html.fromstring(response.content).xpath(
+                'normalize-space(//th[@class="object-link"]/a[@href=$url])',
+                url=workspace.get_absolute_url(),
+            ),
+            project.name,
+        )
 
     def test_workspaces_stats_sort_preserves_search(self) -> None:
         workspaces = Workspace.objects.bulk_create(
@@ -1509,6 +1713,89 @@ class AdminTest(ReusableViewTestCase):
         response = self.client.get(reverse("manage-ssh"))
         self.assertContains(response, "SSH keys")
 
+    def test_ssh_generation_requires_verification_and_resumes_once(self) -> None:
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT]["time"] -= 601
+        session.save()
+        with (
+            patch("weblate.wladmin.views.can_generate_key", return_value=True),
+            patch("weblate.wladmin.views.generate_ssh_key") as generate_key,
+        ):
+            response = self.client.post(
+                reverse("manage-ssh"), {"action": "generate", "type": "ed25519"}
+            )
+            self.assertEqual(
+                urlparse(response["Location"]).path, reverse("first-factor-verify")
+            )
+            generate_key.assert_not_called()
+            verified = self.client.post(
+                response["Location"], {"password": "testpassword"}
+            )
+            self.assertRedirects(verified, reverse("manage-ssh"))
+            self.client.post(response["Location"], {"password": "testpassword"})
+        generate_key.assert_called_once()
+        self.assertEqual(generate_key.call_args.kwargs, {"key_type": "ed25519"})
+
+    def test_ssh_key_download_requires_recent_second_factor(self) -> None:
+        TOTPDevice.objects.create(user=self.user, name="SSH test", confirmed=True)
+        url = reverse("manage-ssh-key", query={"type": "ed25519"})
+        with patch(
+            "weblate.wladmin.views.get_key_data_raw", return_value=("key", b"key data")
+        ) as read_key:
+            response = self.client.get(url)
+            self.assertEqual(
+                urlparse(response["Location"]).path, reverse("2fa-login", args=["totp"])
+            )
+            self.assertEqual(
+                parse_qs(urlparse(response["Location"]).query)["next"], [url]
+            )
+            read_key.assert_not_called()
+            session = self.client.session
+            session[SESSION_SECOND_FACTOR_TIMESTAMP] = {
+                "user": self.user.pk,
+                "time": int(time.time()),
+            }
+            session.save()
+            self.assertContains(self.client.get(url), "key data")
+        read_key.assert_called_once_with(key_type="ed25519", kind="private")
+
+    def test_backup_credentials_are_only_returned_after_verification(self) -> None:
+        with (
+            TemporaryDirectory() as backup_dir,
+            override_settings(BACKUP_DIR=backup_dir),
+        ):
+            service = BackupService.objects.create(repository=backup_dir)
+            passphrase = escape(service.passphrase)
+            overview_url = reverse("manage-backups")
+            credentials_url = reverse("manage-backup-credentials", args=[service.pk])
+            self.assertNotContains(self.client.get(overview_url), passphrase)
+            credentials = self.client.get(credentials_url)
+            self.assertContains(credentials, passphrase)
+            breadcrumbs = html.fromstring(credentials.content).xpath(
+                "//ol[@class='breadcrumb']/li[@class='breadcrumb-item active']"
+            )
+            self.assertEqual(
+                [crumb.text_content() for crumb in breadcrumbs],
+                ["Backup service credentials"],
+            )
+
+            session = self.client.session
+            session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+            session.save()
+            response = self.client.get(credentials_url)
+            self.assertEqual(
+                urlparse(response["Location"]).path, reverse("first-factor-verify")
+            )
+            self.assertNotContains(response, passphrase, status_code=302)
+            with patch("weblate.wladmin.views.backup.delay") as backup_delay:
+                response = self.client.post(
+                    overview_url, {"service": service.pk, "trigger": "1"}
+                )
+                self.assertEqual(
+                    urlparse(response["Location"]).path, reverse("first-factor-verify")
+                )
+                backup_delay.assert_not_called()
+
     @tempdir_setting("DATA_DIR")
     def test_ssh_generate(self) -> None:
         self.assertEqual(check_data_writable(app_configs=None, databases=None), [])
@@ -1668,10 +1955,16 @@ class AdminTest(ReusableViewTestCase):
     def test_performance_filesystem_latency(self, measure_mock: Mock) -> None:
         response = self.client.get(reverse("manage-performance"))
 
-        self.assertContains(response, "Data directory latency")
-        self.assertContains(response, "Cache directory latency")
-        self.assertContains(response, "1.5 ms")
-        self.assertContains(response, "0.0 ms")
+        self.assertContains(
+            response,
+            '<tr><td>Data directory latency</td><td class="number">2 ms</td></tr>',
+            html=True,
+        )
+        self.assertContains(
+            response,
+            '<tr><td>Cache directory latency</td><td class="number">0 ms</td></tr>',
+            html=True,
+        )
         self.assertEqual(response.context["data_dir_latency"], 1.5)
         self.assertEqual(response.context["cache_dir_latency"], 0.0)
         measure_mock.assert_called_once_with()
@@ -1687,6 +1980,16 @@ class AdminTest(ReusableViewTestCase):
 
         self.assertContains(response, "Not measured", count=2)
         measure_mock.assert_called_once_with()
+
+    def test_performance_warns_about_uwsgi_executable(self) -> None:
+        with patch(
+            "weblate.utils.apps.sys",
+            SimpleNamespace(executable="/usr/bin/uwsgi-core"),
+        ):
+            response = self.client.get(reverse("manage-performance"))
+
+        self.assertContains(response, "weblate.W055")
+        self.assertContains(response, "Set py-executable")
 
     def test_performance_memory_migration_status(self) -> None:
         Memory.objects.all().delete()
@@ -2026,6 +2329,34 @@ class AdminTest(ReusableViewTestCase):
         )
         self.assertContains(response, "User invitation e-mail was sent")
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_invite_new_superuser_with_local_password(self) -> None:
+        url = reverse("manage-users")
+        response = self.client.get(url)
+        self.assertContains(response, 'name="allow_local_password"', count=1)
+        self.assertFalse(
+            response.context["invite_form"]["allow_local_password"].value()
+        )
+        data = {
+            "email": "new-superuser@example.com",
+            "group": Group.objects.get(name="Users").pk,
+            "allow_local_password": "on",
+        }
+        response = self.client.post(url, data)
+        self.assertFormError(
+            response.context["invite_form"],
+            "allow_local_password",
+            "Local password setup requires superuser status.",
+        )
+        self.assertFalse(Invitation.objects.filter(email=data["email"]).exists())
+        self.assertFalse(mail.outbox)
+
+        response = self.client.post(url, {**data, "is_superuser": "on"})
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        invitation = Invitation.objects.get(email=data["email"])
+        self.assertTrue(invitation.allow_local_password)
+        self.assertTrue(invitation.is_superuser)
+        self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
 
     def test_manage_users_workspace_teams_avoid_workspace_fetches(self) -> None:
         workspace = Workspace.objects.create(name="User management workspace")
@@ -2380,6 +2711,31 @@ class AdminTest(ReusableViewTestCase):
         self.assertContains(response, "Please change SITE_TITLE")
         status.refresh_from_db()
         self.assertFalse(status.discoverable)
+
+    @modify_settings(
+        MIDDLEWARE={"append": "django.contrib.auth.middleware.LoginRequiredMiddleware"}
+    )
+    def test_discovery_proof_requires_active_opt_in(self) -> None:
+        nonce = "a" * 64
+        path = reverse("discovery-verification", kwargs={"nonce": nonce})
+        client = Client()
+        support = SupportStatus.objects.create(
+            secret="test-support", discoverable=False
+        )
+        self.assertEqual(client.get(path).status_code, 404)
+
+        support.discoverable = True
+        support.save(update_fields=["discoverable"])
+        response = client.get(path)
+        expected = salted_hmac(
+            "weblate.discovery", nonce, secret=support.secret, algorithm="sha256"
+        ).hexdigest()
+        self.assertContains(response, expected)
+        self.assertIn("no-store", response.headers["Cache-Control"])
+
+        support.enabled = False
+        support.save(update_fields=["enabled"])
+        self.assertEqual(client.get(path).status_code, 404)
 
     @override_settings(
         ENABLE_HTTPS=True,
@@ -2744,6 +3100,7 @@ class AdminTest(ReusableViewTestCase):
 
         refresh_body = parse_qs(get_response_call_body(0))
         self.assertEqual(refresh_body["discoverable"], ["1"])
+        self.assertEqual(refresh_body["discovery_verification"], ["1"])
         discover_projects = json.loads(refresh_body["public_projects"][0])
         self.assertEqual(
             {project["name"] for project in discover_projects},

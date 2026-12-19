@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import time
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
@@ -569,34 +570,43 @@ class ReviewStateTest(ReusableViewTestCase):
         }
 
     def test_state_conflict_preserves_draft(self) -> None:
-        for actor in (self.user, self.anotheruser):
-            with self.subTest(actor=actor.username):
-                self.change_unit("Nazdar svete!\n", state=STATE_NEEDS_REWRITING)
-                self.change_unit("Nazdar svete!\n", state=STATE_TRANSLATED, user=actor)
-                change_count = Change.objects.filter(unit=self.unit).count()
-                for _attempt in range(2):
-                    response = self.client.post(self.url, self.data)
-                    self.assertContains(
-                        response,
-                        "The review state of this string has changed from "
-                        "Needs editing (Needs rewriting) to Translated",
-                    )
-                    self.assertNotContains(
-                        response, "This review state is not available"
-                    )
-                    self.assertNotContains(response, "Select a valid choice")
-                    self.assertContains(response, self.data["target_0"])
-                    self.assertContains(response, 'name="initial_state" value="11"')
-                    self.assertContains(response, 'data-unsaved="true"')
-                self.unit.refresh_from_db()
-                self.assertEqual(self.unit.target, "Nazdar svete!\n")
-                self.assertEqual(self.unit.state, STATE_TRANSLATED)
-                self.assertEqual(
-                    Change.objects.filter(unit=self.unit).count(), change_count
-                )
+        """Another user changed the state: the stale form is rejected."""
+        self.change_unit("Nazdar svete!\n", state=STATE_NEEDS_REWRITING)
+        self.change_unit(
+            "Nazdar svete!\n", state=STATE_TRANSLATED, user=self.anotheruser
+        )
+        change_count = Change.objects.filter(unit=self.unit).count()
+        for _attempt in range(2):
+            response = self.client.post(self.url, self.data)
+            self.assertContains(
+                response,
+                "The review state of this string has changed from "
+                "Needs editing (Needs rewriting) to Translated",
+            )
+            self.assertNotContains(response, "This review state is not available")
+            self.assertNotContains(response, "Select a valid choice")
+            self.assertContains(response, self.data["target_0"])
+            self.assertContains(response, 'name="initial_state" value="11"')
+            self.assertContains(response, 'data-unsaved="true"')
+        self.unit.refresh_from_db()
+        self.assertEqual(self.unit.target, "Nazdar svete!\n")
+        self.assertEqual(self.unit.state, STATE_TRANSLATED)
+        self.assertEqual(Change.objects.filter(unit=self.unit).count(), change_count)
+
+    def test_state_conflict_same_author_allowed(self) -> None:
+        """Same user changed the state (browser Back): the stale form is accepted."""
+        self.change_unit("Nazdar svete!\n", state=STATE_NEEDS_REWRITING)
+        self.change_unit("Nazdar svete!\n", state=STATE_TRANSLATED, user=self.user)
+        response = self.client.post(self.url, self.data)
+        self.assertEqual(response.status_code, 302)
+        self.unit.refresh_from_db()
+        self.assertEqual(self.unit.target, self.data["target_0"])
+        self.assertEqual(self.unit.state, STATE_TRANSLATED)
 
     def test_conflict_with_still_available_choice(self) -> None:
-        self.change_unit("Nazdar svete!\n", state=STATE_NEEDS_CHECKING)
+        self.change_unit(
+            "Nazdar svete!\n", state=STATE_NEEDS_CHECKING, user=self.anotheruser
+        )
         response = self.client.post(self.url, {**self.data, "review": "20"})
         self.assertContains(response, "The review state of this string has changed")
         self.unit.refresh_from_db()
@@ -659,7 +669,9 @@ class ReviewStateTest(ReusableViewTestCase):
                 self.assertEqual(self.unit.target, "Nazdar svete!\n")
 
     def test_zen_state_conflict(self) -> None:
-        self.change_unit("Nazdar svete!\n", state=STATE_TRANSLATED)
+        self.change_unit(
+            "Nazdar svete!\n", state=STATE_TRANSLATED, user=self.anotheruser
+        )
         response = self.client.post(
             reverse("save_zen", kwargs=self.kw_translation), self.data
         )
@@ -2945,11 +2957,13 @@ class EditComplexTest(ReusableViewTestCase):
         target = "Nazdar svete!\n"
         target_2 = "Hei maailma!\n"
         self.edit_unit(source, target)
-        # Ensure other edit gets different timestamp
-        time.sleep(1)
         self.edit_unit(source, target_2)
         unit = self.get_unit()
         changes = Change.objects.content().filter(unit=unit).order()
+        newer = changes.get(target=target_2)
+        changes.filter(target=target).update(
+            timestamp=newer.timestamp - timedelta(seconds=1)
+        )
         self.assertEqual(changes[1].target, target)
         self.assertEqual(changes[0].target, target_2)
         self.assert_backend(1)
@@ -3664,11 +3678,13 @@ class EditComplexTest(ReusableViewTestCase):
             "Orangutan má %d banánů.\n",
         ]
         self.edit_unit(source, target[0], target_1=target[1], target_2=target[2])
-        # Ensure other edit gets different timestamp
-        time.sleep(1)
         self.edit_unit(source, target_2[0], target_1=target_2[1], target_2=target_2[2])
         unit = self.get_unit(source)
         changes = Change.objects.content().filter(unit=unit).order()
+        newer = changes.get(target=join_plural(target_2))
+        changes.filter(target=join_plural(target)).update(
+            timestamp=newer.timestamp - timedelta(seconds=1)
+        )
         self.assertEqual(changes[1].target, join_plural(target))
         self.assertEqual(changes[0].target, join_plural(target_2))
         self.assert_backend(1)

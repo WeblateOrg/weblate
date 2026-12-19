@@ -14,6 +14,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponseBase, HttpResponseRedirect
 from django.urls import reverse
@@ -24,13 +25,21 @@ from django_otp import DEVICE_ID_SESSION_KEY
 from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from django_otp_webauthn.helpers import WebAuthnHelper
-from django_otp_webauthn.models import WebAuthnCredential
+from django_otp_webauthn.models import WebAuthnCredential, WebAuthnUserHandle
 from rest_framework.authtoken.models import Token
 from social_django.models import Code
 
-from weblate.accounts.models import AuditLog, VerifiedEmail
-from weblate.auth.models import User
+from weblate.accounts.models import AccountActivity, AuditLog, Profile, VerifiedEmail
+from weblate.auth.audit import audit_actor, lock_teams_for_audit
+from weblate.auth.models import (
+    BOT_NOREPLY_EMAIL_SUFFIX,
+    SITE_BOT_USERNAME_PREFIX,
+    Group,
+    User,
+)
 from weblate.memory.models import Memory, MemoryScope
+from weblate.trans.defines import USERNAME_LENGTH
+from weblate.trans.models import commit_pending_for_user
 from weblate.trans.signals import user_pre_delete
 from weblate.utils.email import email_key, email_key_expression
 from weblate.utils.token import get_token
@@ -38,6 +47,7 @@ from weblate.utils.token import get_token
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from django.db.models import QuerySet
     from django.http import HttpRequest
     from django_otp.models import Device
 
@@ -46,6 +56,7 @@ if TYPE_CHECKING:
 
 SESSION_WEBAUTHN_AUDIT = "weblate:second_factor:webauthn_audit_log"
 SESSION_SECOND_FACTOR_USER = "weblate:second_factor:user"
+SESSION_SECOND_FACTOR_CONTINUATION = "weblate:second_factor:continuation"
 SESSION_SECOND_FACTOR_HASH = "weblate:second_factor:auth_hash"
 SESSION_SECOND_FACTOR_TIMESTAMP = "weblate:second_factor:timestamp"
 SESSION_SECOND_FACTOR_SOCIAL = "weblate:second_factor:social"
@@ -96,6 +107,14 @@ def has_recent_sensitive_verification(request: AuthenticatedHttpRequest) -> bool
         return False
     if user.profile.has_2fa:
         return has_recent_second_factor(request)
+    return has_recent_first_factor_verification(request)
+
+
+def has_recent_first_factor_verification(
+    request: AuthenticatedHttpRequest, *, invitation: bool = False
+) -> bool:
+    """Check the account and lifetime of a first-factor verification."""
+    user = request.user
     grant = request.session.get(SESSION_SENSITIVE_FACTOR_GRANT)
     if not isinstance(grant, dict):
         return False
@@ -105,16 +124,21 @@ def has_recent_sensitive_verification(request: AuthenticatedHttpRequest) -> bool
         and not isinstance(timestamp, bool)
         and timestamp <= int(time.time())
         and timestamp + FIRST_FACTOR_VERIFY_SECONDS >= int(time.time())
+        and (not invitation or grant.get("invitation") is True)
         and grant.get("user") == user.pk
         and grant.get("hash") == user.get_session_auth_hash()
     )
 
 
 def grant_sensitive_verification(
-    request: AuthenticatedHttpRequest, *, user: User | None = None
+    request: AuthenticatedHttpRequest,
+    *,
+    user: User | None = None,
+    invitation: bool = False,
 ) -> None:
     user = user or request.user
     request.session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+        "invitation": invitation,
         "user": user.pk,
         "hash": user.get_session_auth_hash(),
         "time": int(time.time()),
@@ -222,46 +246,28 @@ def require_sensitive_verification(
     return wrapped
 
 
-def require_project_sensitive_verification(
-    view: Callable[..., HttpResponseBase],
-) -> Callable[..., HttpResponseBase]:
-    """Return project access POST actions to a GET page after verification."""
-
-    @wraps(view)
-    def wrapped(
-        request: AuthenticatedHttpRequest, *args: object, **kwargs: object
-    ) -> HttpResponseBase:
-        if not has_recent_sensitive_verification(request):
-            project = kwargs["project"]
-            return sensitive_verification_redirect(
-                request, reverse("manage-access", kwargs={"project": project})
-            )
-        return view(request, *args, **kwargs)
-
-    return wrapped
+BOT_USERNAME_COLLISION_SUFFIX_LENGTH = 5
 
 
-def require_recent_second_factor(
-    view: Callable[..., HttpResponseBase],
-) -> Callable[..., HttpResponseBase]:
-    """Require a fresh second factor before an authenticated account action."""
-
-    @wraps(view)
-    def wrapped(
-        request: AuthenticatedHttpRequest, *args: object, **kwargs: object
-    ) -> HttpResponseBase:
-        if not has_recent_second_factor(request):
-            return second_factor_verification_redirect(request, request.path)
-        return view(request, *args, **kwargs)
-
-    return wrapped
+def bound_bot_basename(basename: str) -> str:
+    """Truncate a bot username base so collision suffixes still fit."""
+    limit = USERNAME_LENGTH - BOT_USERNAME_COLLISION_SUFFIX_LENGTH
+    return basename if len(basename) <= limit else basename[:limit]
 
 
 def create_api_token(user: User) -> Token:
-    """Create an API token for a user."""
-    return Token.objects.create(
-        user=user, key=get_token("wlp" if user.is_bot else "wlu")
-    )
+    """
+    Create an API token for a user.
+
+    The key prefix is chosen here so every token kind is defined in one place.
+    """
+    if user.is_site_api_token_bot:
+        prefix = "wls"
+    elif user.is_bot:
+        prefix = "wlp"
+    else:
+        prefix = "wlu"
+    return Token.objects.create(user=user, key=get_token(prefix))
 
 
 def delete_api_tokens(user: User) -> None:
@@ -275,28 +281,107 @@ def reset_api_token(user: User) -> Token:
     return create_api_token(user)
 
 
+def get_site_api_tokens() -> QuerySet[User]:
+    """Return site-wide API token bots."""
+    return User.objects.filter(
+        is_bot=True,
+        username__startswith=SITE_BOT_USERNAME_PREFIX,
+        email__endswith=BOT_NOREPLY_EMAIL_SUFFIX,
+    )
+
+
+class RemovalScopeChangedError(Exception):
+    """The account acquired a team outside the locked removal scope."""
+
+
+def removal_teams(user: User) -> list[Group]:
+    return list(
+        Group.objects.filter(Q(user=user) | Q(admins=user)).distinct().order_by("pk")
+    )
+
+
 def remove_user(
     user: User,
     request: AuthenticatedHttpRequest | None,
     *,
     activity: str = "removed",
+    actor: User | None = None,
+    membership_actor: User | None = None,
+    can_remove: Callable[[User], bool] | None = None,
     **params,
 ) -> None:
     """Remove user account."""
-    # Send signal (to commit any pending changes)
+    # Repository commits can lock the author row while holding a repository lock.
+    # A scheduled membership-only actor does not inherit an unrelated request actor.
+    if membership_actor is None or request is not None:
+        actor = audit_actor(request, actor)
+    commit_pending_for_user(user, actor)
+    while True:
+        try:
+            _anonymize_user(
+                user,
+                request,
+                activity,
+                actor,
+                can_remove,
+                membership_actor=membership_actor or actor,
+                **params,
+            )
+        except RemovalScopeChangedError:
+            # Roll back these locks before acquiring the expanded scope.
+            continue
+        return
+
+
+@transaction.atomic
+def _anonymize_user(
+    user: User,
+    request: AuthenticatedHttpRequest | None,
+    activity: str,
+    actor: User | None,
+    can_remove: Callable[[User], bool] | None,
+    *,
+    membership_actor: User | None,
+    **params,
+) -> None:
+    teams = removal_teams(user)
+    lock_teams_for_audit(teams)
+    # E-mail recovery can hold this row while waiting for an invitation's team.
+    # Scheduled removal can defer and let that sign-in finish.
+    try:
+        user.refresh_from_db(
+            from_queryset=User.objects.select_for_update(
+                skip_locked=can_remove is not None
+            )
+        )
+    except User.DoesNotExist:
+        if can_remove is None:
+            raise
+        return
+    current_teams = removal_teams(user)
+    locked_scopes = {(team.pk, team.defining_project_id) for team in teams}
+    if any(
+        (team.pk, team.defining_project_id) not in locked_scopes
+        for team in current_teams
+    ):
+        raise RemovalScopeChangedError
+    if user.is_anonymized:
+        return
+    if can_remove is not None and not can_remove(user):
+        return
+
+    # Revoke provider credentials in the same transaction as anonymization.
     user_pre_delete.send(instance=user, sender=user.__class__)
 
     # Store activity log and notify
     if activity == "removed":
         params["email"] = user.email
-    AuditLog.objects.create(user, request, activity, **params)
+    AuditLog.objects.create(user, request, activity, actor=actor, **params)
 
     # Preserve the original identity and actor in each scope's membership log.
     # Acquire the audit locks before changing the account or its memberships.
-    for team in user.groups.select_related(
-        "defining_project", "defining_workspace"
-    ).order_by("defining_project_id", "pk"):
-        user.remove_team(request, team)
+    for team in current_teams:
+        user.remove_team(request, team, actor=membership_actor)
 
     # Remove any email validation codes
     invalidate_reset_codes(user)
@@ -332,30 +417,41 @@ def remove_user(
     ).delete_scope(scope_query, delete_legacy=False)
     Memory.objects.filter(legacy_user=user, scopes__isnull=True).delete()
 
-    # Clear subscriptions
+    # Anonymization retains the user, so these relations do not cascade.
     user.subscription_set.all().delete()
-    user.profile.watched.clear()
+    user.savedsearch_set.all().delete()
+    user.invitation_set.all().delete()
+    clear_private_profile(user)
 
-    # Cleanup profile
+    delete_api_tokens(user)
+    StaticDevice.objects.filter(user=user).delete()
+    TOTPDevice.objects.filter(user=user).delete()
+    WebAuthnCredential.objects.filter(user=user).delete()
+    WebAuthnUserHandle.objects.filter(user=user).delete()
+    AccountActivity.objects.filter(user=user).delete()
+
+
+def clear_private_profile(user: User) -> None:
     try:
         profile = user.profile
     except ObjectDoesNotExist:
-        pass
-    else:
-        profile.website = ""
-        profile.liberapay = ""
-        profile.fediverse = ""
-        profile.codesite = ""
-        profile.github = ""
-        profile.twitter = ""
-        profile.linkedin = ""
-        profile.location = ""
-        profile.company = ""
-        profile.public_email = ""
-        profile.save()
+        return
 
-    # Delete API tokens
-    delete_api_tokens(user)
+    profile.watched.clear()
+    profile.languages.clear()
+    profile.secondary_languages.clear()
+
+    # Retain contribution statistics and the profile linked to historical work.
+    defaults = Profile()
+    retained = {"user", "suggested", "translated", "uploaded", "commented"}
+    fields = [
+        field.attname
+        for field in Profile._meta.concrete_fields  # ruff: ignore[private-member-access]
+        if not field.primary_key and field.name not in retained
+    ]
+    for name in fields:
+        setattr(profile, name, getattr(defaults, name))
+    profile.save(update_fields=fields)
 
 
 def lock_user(
@@ -541,6 +637,7 @@ def set_second_factor_session(
     *,
     social: bool = False,
 ) -> None:
+    request.session.pop(SESSION_SECOND_FACTOR_CONTINUATION, None)
     request.session[SESSION_SECOND_FACTOR_USER] = (user.id, backend)
     request.session[SESSION_SECOND_FACTOR_HASH] = user.get_session_auth_hash()
     if social:
@@ -552,6 +649,7 @@ def set_second_factor_session(
 def clear_second_factor_session(
     request: HttpRequest, *, preserve_social: bool = False
 ) -> None:
+    request.session.pop(SESSION_SECOND_FACTOR_CONTINUATION, None)
     request.session.pop(SESSION_SECOND_FACTOR_USER, None)
     request.session.pop(SESSION_SECOND_FACTOR_HASH, None)
     if not preserve_social:

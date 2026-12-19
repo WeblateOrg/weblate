@@ -43,6 +43,16 @@ For application-developer workflows and broader product integration guidance, us
   and model or form rules; import portable settings only, never counters, audit
   history, credentials, or source account identifiers. Represent exported
   project and component references with slugs or slug paths, never database IDs.
+- Review account removal whenever adding user data, including settings covered
+  by export or import. Removal anonymizes the user and retains the profile, so
+  ``on_delete=CASCADE`` on either model does not erase private data. Reset private
+  fields and explicitly clear personal relations and credentials in the shared
+  anonymization transaction. Preserve shared project data, contribution history,
+  and audit records subject to retention policies. Clear the inactivity schedule
+  (`AccountActivity`) on removal and keep the removal event in `AuditLog` until
+  `AUDITLOG_EXPIRY`. Document intentional retention and test both cleanup and
+  preservation. For existing omissions, backfill using
+  the strict deleted-account identity checks in the account cleanup migrations.
 - Do not add tests that duplicate OpenAPI schema expectations covered by the
   tracked snapshot in `docs/specs/openapi.yaml`; schema changes are visible
   during review. Allow focused tests of configuration-dependent behavior that
@@ -81,6 +91,12 @@ For application-developer workflows and broader product integration guidance, us
   work concerns actor attribution, not cross-version task compatibility.
 - In templates, use `{% translate %}` / `{% blocktranslate %}` for translatable
   text.
+- Hosted Weblate updates `weblate/locale/django.pot`,
+  `weblate/locale/djangojs.pot`, and the language-specific `django.po` and
+  `djangojs.po` files in separate translation commits. Leave catalog updates
+  out of feature and bug-fix commits. When reviewing new strings, check the
+  translation helpers in Python and JavaScript and the translation tags in
+  templates. A missing catalog diff is expected.
 - Preserve accessibility and the existing Bootstrap/jQuery-based frontend
   patterns. For user-facing HTML, CSS, or JavaScript changes, follow
   `ACCESSIBILITY.md` and `docs/contributing/frontend.rst`, including keyboard
@@ -90,8 +106,13 @@ For application-developer workflows and broader product integration guidance, us
   `<type>(<optional scope>): <description>`. Common types include `feat`,
   `fix`, `docs`, `refactor`, `test`, `ci`, and `chore`. Example:
   `fix(translations): handle empty component slug`. Include a concise commit
-  body describing the motivation. When the commit resolves an issue, add a
-  `Fixes #123` clause.
+  body describing the motivation. Use the tracker-specific reference in the
+  commit body for each resolved issue.
+  - For GitHub, use `Fixes #123`.
+  - For Sentry, use the short ID, as in `Fixes WEBLATE-3B89`. Omit the URL and
+    numeric issue ID.
+  - For HackerOne, use the report URL, as in
+    `Fixes https://hackerone.com/reports/123456`.
 - Pin dependencies to exact versions using `==`. Use a non-exact constraint
   only when there is a deliberate reason, and document that reason next to the
   dependency declaration, as is done for `certifi` to allow newer certificate
@@ -144,6 +165,11 @@ For application-developer workflows and broader product integration guidance, us
 - Be careful with repository, webhook, and file-handling code; validate inputs
   and avoid introducing path traversal, command injection, or script injection
   risks.
+- Review regexes over user or repository data for worst-case cost across the
+  whole operation, including failed matches and repeated searches. Prefer a
+  forward-only scan where practical. For backtracking searches without a clear
+  bound, use the timeout helpers in `weblate/utils/regex.py` and handle timeout
+  explicitly. Add a focused regression test for the relevant failure path.
 - Create and update repository files atomically using existing interfaces:
   `TranslationFormat.save_atomic()` for format writers and
   `BaseAddon.write_repo_file()` for add-ons. Stage external-tool output before
@@ -193,11 +219,27 @@ For application-developer workflows and broader product integration guidance, us
   when creating them. Do not use an unordered queryset's first row when the
   assertion depends on which row was selected. Use an explicit `order_by()`
   when order is the behavior under test.
+- Test large inputs using observable results and production-enforced resource
+  limits. Count operations only when the count is part of the contract, such
+  as a database query budget. Avoid assertions tied to implementation details.
+  Keep execution-time thresholds and timing ratios out of mandatory CI.
+  Use opt-in benchmarks for performance measurements.
+- For expiry and deadline tests, patch the consumer's clock binding without
+  changing the shared clock used by other threads or tasks. Synchronize
+  concurrent and browser tests on events or observable state, with bounded
+  waits and useful failure diagnostics. Use generous watchdogs to bound hangs
+  in integration tests.
 - Screenshot tests must explicitly configure the services and fixture data
   visible in the captured UI. Do not depend on configuration inherited from
-  other tests or reusable database snapshots. Wait for asynchronous content to
-  finish loading before capture, and avoid competing providers whose response
-  order changes the rendered output.
+  other tests or reusable database snapshots. Set visible IDs, dates, profile
+  preferences, and selected records explicitly when they affect the image.
+  Wait for asynchronous content to finish loading before capture, and avoid
+  competing providers whose response order changes the rendered output.
+  Use the shared page capture helpers to suppress the blinking caret while
+  preserving focus and focus indicators. Disable browser spellcheck on technical
+  sample inputs if its annotations affect the capture. When fixing a visual
+  flake, compare captures from two independent test runs. Vary test order when
+  fixture state could affect the result, and check the changed region in Argos.
 - Complex data migrations must have populated upgrade tests in `ci/run-migrate`:
   add old-version setup and post-upgrade assertion scripts in
   `ci/migrate-scripts/`, gated to applicable source releases. Seed data that
@@ -213,6 +255,9 @@ For application-developer workflows and broader product integration guidance, us
   the commands below. Run `./scripts/devcontainer doctor` to diagnose setup,
   and `./scripts/devcontainer bootstrap` after dependency changes. The test
   environment uses PostgreSQL and Valkey; it does not start application workers.
+- On rootless Podman hosts, use `./scripts/devcontainer --backend compose`
+  for the test environment and `./rundev.sh` for application QA. Follow the
+  Podman socket and Compose provider setup in `docs/contributing/start.rst`.
 - Use `./scripts/devcontainer verify` for full lint, typing, documentation, and
   frontend verification, or repeat `--check lint`, `--check types`, `--check docs`,
   and `--check frontend` to select groups. This requires an already prepared

@@ -23,8 +23,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-19 18:05-0600\n"
-"PO-Revision-Date: 2026-11-16 15:45+0000\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"PO-Revision-Date: 2026-12-15 17:41+0000\n"
 "Last-Translator: hoanghuy309 <hoanghuy309@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/weblate/"
 "application/vi/>\n"
@@ -33,7 +33,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -41,6 +41,9 @@ msgstr "Không có"
 
 msgid "User avatar"
 msgstr "Ảnh đại diện người dùng"
+
+msgid "The saved submission could not be completed. Please submit it again."
+msgstr "Bản gửi đã lưu không thể hoàn tất. Vui lòng gửi lại."
 
 msgid "No notification"
 msgstr "Không thông báo"
@@ -101,6 +104,9 @@ msgstr "Nhập các lựa chọn nhận dạng commit"
 
 msgid "The user data file is too large."
 msgstr "Tệp dữ liệu người dùng quá lớn."
+
+msgid "The uploaded file contains too many saved searches."
+msgstr "Tệp đã tải lên chứa quá nhiều tìm kiếm đã lưu."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -227,6 +233,12 @@ msgstr ""
 
 msgid "Your password has been changed."
 msgstr "Mật khẩu của bạn đã được cập nhật."
+
+msgid "User to add"
+msgstr "Người dùng cần thêm"
+
+msgid "Please type in an existing Weblate account name."
+msgstr "Vui lòng nhập tên tài khoản Weblate hiện có."
 
 msgid "Current password"
 msgstr "Mật khẩu hiện tại"
@@ -424,6 +436,9 @@ msgstr "Nhập đường dẫn đối tượng hợp lệ."
 msgid "The target does not exist or you cannot access it."
 msgstr "Mục tiêu không tồn tại hoặc bạn không thể truy cập được."
 
+msgid "Expiry cannot be in the past."
+msgstr "Thời Hạn không thể trong quá khứ."
+
 msgid "Notification setting"
 msgstr "Cài đặt thông báo"
 
@@ -614,17 +629,13 @@ msgid "User access to the {team} team was changed by {username}."
 msgstr ""
 "Quyền truy cập của người dùng vào nhóm {team} đã được {username} thay đổi."
 
-#, fuzzy, python-brace-format
-#| msgid "User access to the {team} team was changed by {username}."
+#, python-brace-format
 msgid "Team administrator access to {team} was granted by {username}."
-msgstr ""
-"Quyền truy cập của người dùng vào nhóm {team} đã được {username} thay đổi."
+msgstr "{username} đã cấp quyền quản trị nhóm cho {team}."
 
-#, fuzzy, python-brace-format
-#| msgid "User access to the {team} team was changed by {username}."
+#, python-brace-format
 msgid "Team administrator access to {team} was removed by {username}."
-msgstr ""
-"Quyền truy cập của người dùng vào nhóm {team} đã được {username} thay đổi."
+msgstr "Quyền quản trị nhóm {team} đã bị {username} thu hồi."
 
 #, python-brace-format
 msgid "User was removed from the {team} team by {username}."
@@ -690,6 +701,14 @@ msgstr "Được mời đến {project} bởi {username}."
 msgid "Password configured."
 msgstr "Mật khẩu đã được cấu hình."
 
+#. Translators: Audit log entry
+msgid "Site-wide API token was created."
+msgstr "Mã token API toàn trang đã được tạo."
+
+#. Translators: Audit log entry
+msgid "Site-wide API token was removed."
+msgstr "Mã token API toàn trang web đã bị xóa."
+
 msgid ""
 "Reset your password to restore password access and review your account "
 "activity."
@@ -744,41 +763,29 @@ msgctxt "User agent device type"
 msgid "iOS-Device"
 msgstr "Thiết Bị iOS"
 
-#, fuzzy
-#| msgid "site-wide"
 msgid "Site-wide"
-msgstr "trên toàn trang"
+msgstr "Trên toàn trang"
 
 msgid "Workspace"
 msgstr "Không gian làm việc"
 
-#, fuzzy
-#| msgid "Backup created"
 msgid "Team created"
-msgstr "Bản sao lưu đã được tạo"
+msgstr "Nhóm đã được tạo"
 
-#, fuzzy
-#| msgid "Last change"
 msgid "Team changed"
-msgstr "Thay đổi cuối cùng"
+msgstr "Nhóm đã thay đổi"
 
 msgid "Team deleted"
 msgstr "Đội đã bị xóa"
 
-#, fuzzy
-#| msgid "Label added"
 msgid "Team member added"
-msgstr "Đã thêm nhãn"
+msgstr "Thành viên nhóm đã bổ sung"
 
-#, fuzzy
-#| msgid "Label removed"
 msgid "Team member removed"
-msgstr "Đã xóa nhãn"
+msgstr "Thành viên nhóm bị loại bỏ"
 
-#, fuzzy
-#| msgid "User access changed"
 msgid "Team member access changed"
-msgstr "Quyền truy cập của người dùng đã thay đổi"
+msgstr "Quyền truy cập của thành viên nhóm đã thay đổi"
 
 msgid "Account activity"
 msgstr "Hoạt động tài khoản"
@@ -1337,7 +1344,9 @@ msgstr[0] "Mật khẩu của bạn phải chứa tối đa %(max_length)d ký t
 msgid "Can not reuse previously used password."
 msgstr "Không thể dùng lại mật khẩu đã dùng trước đó."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "Mật khẩu của bạn không khớp với mật khẩu bạn đã dùng trước đây."
 
 msgid "The registration link has been invalidated."
@@ -1365,10 +1374,7 @@ msgstr ""
 "Lời mời này chỉ có thể được chấp nhận bằng địa chỉ e-mail do người mời chọn; "
 "nó không thể được sử dụng bởi tài khoản của bạn."
 
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Your e-mail no longer belongs to verified account, it has been changed to "
-#| "{0}."
+#, python-brace-format
 msgid ""
 "Your e-mail no longer belongs to a verified account, it has been changed to "
 "{0}."
@@ -1380,6 +1386,10 @@ msgid ""
 "verify an e-mail address to recover your password, then select it as your "
 "account e-mail in Account settings to receive notifications."
 msgstr ""
+"Địa chỉ email tài khoản của bạn không còn được xác minh và đã bị xóa. Thêm "
+"và xác minh một địa chỉ email để khôi phục mật khẩu, sau đó chọn địa chỉ "
+"email đó làm địa chỉ email tài khoản của bạn trong Cài đặt tài khoản để nhận "
+"thông báo."
 
 msgid ""
 "Your e-mail address has been added. You can now select it as your account e-"
@@ -1460,6 +1470,9 @@ msgstr "Hồ sơ của bạn đã được cập nhật."
 msgid "User profile"
 msgstr "Hồ sơ người dùng"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Tài khoản của bạn đã được xoá."
 
@@ -1496,9 +1509,6 @@ msgstr "Dùng thử miễn phí"
 #, python-format
 msgid "Notification diagnostics for %(user)s"
 msgstr "Chẩn đoán thông báo cho %(user)s"
-
-msgid "This user can not be edited."
-msgstr "Người dùng này không thể chỉnh sửa."
 
 #, python-format
 msgid "Reverting edits by %(user)s site-wide was scheduled."
@@ -1546,6 +1556,14 @@ msgstr "Đặt mật khẩu"
 
 msgid "Password reset has been already completed."
 msgstr "Quá trình đặt lại mật khẩu đã hoàn tất."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Quá nhiều truy vấn tìm kiếm, vui lòng thử lại sau."
+
+msgid "Request the export again after verification."
+msgstr "Yêu cầu xuất dữ liệu lại sau khi xác minh."
 
 #, python-format
 msgid " and %s more"
@@ -1768,6 +1786,9 @@ msgstr "CDN tập tin dịch thuật"
 
 msgid "Publishes translation files into a content delivery network."
 msgstr "Đăng tải các tệp dịch thuật lên mạng phân phối nội dung."
+
+msgid "The filename can not contain reference to a parent directory."
+msgstr "Tên tệp không được chứa tham chiếu đến thư mục cha."
 
 msgid "The translation files CDN add-on cannot publish weblate.js."
 msgstr ""
@@ -2257,6 +2278,16 @@ msgstr ""
 "Tiện ích bổ sung Meson yêu cầu thư mục Meson gettext với các tệp meson.build "
 "và POTFILES hoặc POTFILES.in."
 
+msgid "Excluded source directories"
+msgstr "Các thư mục nguồn bị loại trừ"
+
+msgid ""
+"Repository-relative directories to skip during extraction, one per line."
+msgstr ""
+
+msgid "Enter a repository-relative directory path."
+msgstr "Nhập đường dẫn thư mục tương đối so với kho lưu trữ."
+
 msgid "The component has to define a gettext template for new translations."
 msgstr "Thành phần này cần định nghĩa một mẫu gettext cho các bản dịch mới."
 
@@ -2374,6 +2405,42 @@ msgstr "Tôi xác nhận các thao tác trên đều chính xác"
 msgid "Please review and confirm the missing language changes."
 msgstr "Vui lòng xem xét và xác nhận những thay đổi ngôn ngữ còn thiếu."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Khám phá Weblate"
+
+msgid "Regular expression"
+msgstr "Biểu thức chính quy"
+
+msgid "File format"
+msgstr "Định dạng tệp"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Included user days"
+msgid "Included paths"
+msgstr "Bao gồm số ngày người dùng"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Excluded paths"
+msgstr "Ngày người dùng bị loại trừ"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Biểu thức chính quy để khớp với các tệp dịch"
 
@@ -2388,14 +2455,14 @@ msgstr ""
 "mặt nạ tệp được đặt, hãy bỏ qua ngôn ngữ và thay vào đó khớp với cơ sở đơn "
 "ngữ hoặc tệp cơ sở mới."
 
-msgid "File format"
-msgstr "Định dạng tệp"
-
 msgid "Customize the component name"
 msgstr "Tuỳ biến tên thành phần"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
-msgstr "Sử dụng cú pháp mẫu Django. Mẫu này phải bao gồm {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
+msgstr ""
 
 msgid "Define the monolingual base filename"
 msgstr "Xác định tên tệp cơ sở đơn ngữ"
@@ -2476,6 +2543,11 @@ msgstr "Cài đặt sẵn chung: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "định dạng chưa được thiết lập trước"
 
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "Không thể thêm tệp dịch mới."
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "cơ sở đơn ngữ: %(base)s"
@@ -2532,6 +2604,35 @@ msgid ""
 msgstr ""
 "Khớp với bố cục thuộc tính Java lồng nhau và cũng điền vào mẫu tên thành "
 "phần."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s mã khôi phục có sẵn."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Thành phần bị hạn chế"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Định dạng thành phần tự động"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2660,6 +2761,16 @@ msgstr "Văn bản được thêm vào sau"
 
 msgid "Text expansion"
 msgstr "Mở rộng văn bản"
+
+#, fuzzy
+#| msgid "Format must be a string of at most 128 characters."
+msgid "Ensure this value has at most 100 characters."
+msgstr "Định dạng phải là một chuỗi ký tự có độ dài tối đa 128 ký tự."
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Giá trị trọng số phải nằm trong khoảng từ 0 đến 1: %s"
 
 msgid "The source and target have to be different languages."
 msgstr "Nguồn và đích phải là những ngôn ngữ khác nhau."
@@ -2883,6 +2994,9 @@ msgstr ""
 msgid "ITS rule file is too large."
 msgstr "Tệp quy tắc ITS quá lớn."
 
+msgid "ITS rules must be encoded in UTF-8."
+msgstr "Các quy tắc ITS phải được mã hóa bằng UTF-8."
+
 msgid "ITS rule file contains too many XPath expressions."
 msgstr "tệp quy tắc ITS chứa quá nhiều biểu thức XPath."
 
@@ -2936,7 +3050,7 @@ msgid "ITS targets must name a rule in the same directory."
 msgstr "Các mục tiêu ITS phải đặt tên một quy tắc trong cùng thư mục."
 
 msgid "ITS target is missing or is a symbolic link."
-msgstr ""
+msgstr "Mục tiêu ITS bị thiếu hoặc là một liên kết tượng trưng."
 
 msgid "ITS directories must not contain symbolic links."
 msgstr "Thư mục ITS không được chứa liên kết tượng trưng."
@@ -2947,6 +3061,8 @@ msgstr "Thư mục ITS không tồn tại: %(path)s"
 
 msgid "ITS rules must be regular files, not symbolic links."
 msgstr ""
+"Các quy tắc ITS phải là các tệp thông thường, không phải là các liên kết "
+"tượng trưng."
 
 #, python-format
 msgid "Invalid ITS rule %(path)s: %(error)s"
@@ -3095,6 +3211,14 @@ msgstr ""
 "Có thể tạo các token dự án mà quyền truy cập vào API chỉ giới hạn ở các thao "
 "tác liên quan đến dự án đó. Các token này có tiền tố `wlp_`."
 
+msgid ""
+"Site administrators can create site-wide tokens in the management interface. "
+"These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
+msgstr ""
+"Quản trị viên trang web có thể tạo mã thông báo toàn trang trong giao diện "
+"quản trị. Các mã thông báo này có tiền tố `wls_` và không khả dụng trên "
+"Hosted Weblate."
+
 msgid "Successful response."
 msgstr "Phản hồi thành công."
 
@@ -3142,6 +3266,17 @@ msgid ""
 "Filter by change action. Repeat this parameter to filter by multiple actions."
 msgstr ""
 "Lọc theo hành động thay đổi. Lặp lại tham số này để lọc theo nhiều hành động."
+
+msgid "List changes at or after this ISO 8601 timestamp."
+msgstr "Liệt kê các thay đổi tại hoặc sau mốc thời gian ISO 8601 này."
+
+msgid "List changes at or before this ISO 8601 timestamp."
+msgstr "Liệt kê các thay đổi tại hoặc trước mốc thời gian ISO 8601 này."
+
+#, fuzzy
+#| msgid "Triggered by {username}."
+msgid "Filter by username."
+msgstr "Được kích hoạt bởi {username}."
 
 msgid "Allowed number of requests to perform"
 msgstr "Số lượng yêu cầu được phép thực hiện"
@@ -3346,6 +3481,12 @@ msgid ""
 "Could not obtain the %(scope)s lock for %(origin)s to perform the operation."
 msgstr ""
 "Không thể lấy được khóa %(scope)s cho %(origin)s để thực hiện thao tác."
+
+msgid "This user can not be edited."
+msgstr "Người dùng này không thể chỉnh sửa."
+
+msgid "Site-wide API tokens can only be changed from the management interface."
+msgstr ""
 
 msgid "Expected an object."
 msgstr "Dự kiến là một đối tượng."
@@ -3898,6 +4039,14 @@ msgstr "%(details)s; và %(count)d nữa"
 msgid "User invitation e-mail was sent."
 msgstr "Email mời người dùng đã được gửi."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+#, fuzzy
+#| msgid "No repositories available from connected accounts."
+msgid "Local password setup is only available for new accounts."
+msgstr "Không có kho lưu trữ nào từ các tài khoản được kết nối."
+
 msgid "E-mail addresses"
 msgstr "Địa chỉ email"
 
@@ -3968,6 +4117,12 @@ msgstr ""
 msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
+msgstr ""
+
+msgid ""
+"Remove the language from team member and invitation language limits before "
+"deleting it. Deleting the last language of a limit would expand the member's "
+"access."
 msgstr ""
 
 msgid "Roles"
@@ -4108,9 +4263,6 @@ msgstr ""
 "Các ghi chú nội bộ liên quan đến việc chặn người dùng mà người dùng không "
 "thể nhìn thấy."
 
-msgid "User to add"
-msgstr "Người dùng cần thêm"
-
 msgid "Please type in an existing Weblate account name or e-mail address."
 msgstr "Vui lòng nhập tên tài khoản Weblate hoặc địa chỉ email hiện có."
 
@@ -4119,6 +4271,14 @@ msgstr "Đề xuất tên người dùng. Tên này có thể được thay đ�
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Đề xuất tên đầy đủ của người dùng. Tên này có thể thay đổi sau."
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Bạn không có quyền chỉnh sửa các mục trong bảng thuật ngữ."
@@ -4233,6 +4393,11 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr "Tính năng thêm chuỗi bị vô hiệu hóa trong cấu hình thành phần."
 
 #, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Chỉ bao gồm các bản dịch đã được phê duyệt"
+
+#, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Tính năng thêm chuỗi bị vô hiệu hóa trong cấu hình thành phần."
@@ -4249,6 +4414,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 "Không thể loại bỏ bản dịch thuật ngữ. Thay vào đó, hãy loại bỏ chuỗi nguồn."
+
+msgid "Propose this source term for review before adding it."
+msgstr ""
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Tính năng thêm bản dịch mới bị tắt trong cấu hình thành phần."
@@ -4334,6 +4502,9 @@ msgstr "Lời mời của người dùng đã bị xóa."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Vui lòng hoàn tất quá trình đăng ký để chấp nhận lời mời."
 
+msgid "Create account"
+msgstr "Tạo tài khoản"
+
 #, python-format
 msgid "Accepted invitation to the %s team."
 msgstr "Đã chấp nhận lời mời vào nhóm %s."
@@ -4376,6 +4547,10 @@ msgstr "Ảnh chụp màn hình được liên kết với một chuỗi ký t�
 
 msgid "Automation nesting is too deep."
 msgstr "Độ sâu lồng ghép tự động hóa quá lớn."
+
+#, python-format
+msgid "%(path)s: Lists cannot exceed %(count)d items."
+msgstr ""
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr ""
@@ -4470,10 +4645,8 @@ msgstr "Danh mục này không thuộc dự án đã chọn."
 msgid "CEL expression"
 msgstr "Biểu thức chính quy"
 
-#, fuzzy
-#| msgid "The translation has come to an end."
 msgid "The expression has to evaluate to a boolean."
-msgstr "Quá trình dịch đã đi đến kết thúc."
+msgstr "Biểu thức phải được đánh giá thành một giá trị boolean."
 
 #, fuzzy
 #| msgid "Category name"
@@ -4774,7 +4947,7 @@ msgstr "Sự kiện thanh toán"
 
 #, fuzzy
 #| msgid "Projects without components"
-msgid "Project has no components."
+msgid "Workspace has no components."
 msgstr "Dự án không có thành phần"
 
 msgid "monthly"
@@ -4832,12 +5005,15 @@ msgstr "Không thể xóa không gian làm việc liên quan đến thanh toán.
 msgid "Cannot merge such a billing."
 msgstr "Không thể gộp các hóa đơn như vậy."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr ""
 
@@ -5541,6 +5717,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5819,6 +5998,16 @@ msgstr "Đánh dấu reStructuredText sau đây bị thiếu: {}"
 msgid "The following reStructuredText markup is extra: {}"
 msgstr "Đánh dấu reStructuredText sau đây là phần bổ sung: {}"
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too long to check."
+msgstr "Chuỗi nguồn cần được đánh giá."
+
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Chuỗi nguồn cần được đánh giá."
+
 msgid "reStructuredText syntax error"
 msgstr "Lỗi cú pháp eStructuredText"
 
@@ -5851,14 +6040,16 @@ msgstr "MDX an toàn"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Các biểu thức JSX trong bản dịch không khớp với bản gốc."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Trình giữ chỗ"
 
 msgid "Translation is missing some placeholders."
 msgstr "Bản dịch còn thiếu một số chỗ giữ chỗ."
-
-msgid "Regular expression"
-msgstr "Biểu thức chính quy"
 
 msgid "Translation does not match regular expression."
 msgstr "Bản dịch không khớp với biểu thức chính quy."
@@ -5902,6 +6093,14 @@ msgstr "Bản dịch không thay đổi"
 msgid "Source and translation are identical."
 msgstr "Nguồn và bản dịch giống hệt nhau."
 
+msgid "Saving string failed"
+msgstr "Lưu chuỗi thất bại"
+
+#, fuzzy
+#| msgid "Only approved translations are written to the translation file."
+msgid "The string could not be written to the translation file."
+msgstr "Chỉ những bản dịch đã được phê duyệt mới được ghi vào tệp dịch thuật."
+
 msgid "Unpluralised"
 msgstr "Không số nhiều"
 
@@ -5941,6 +6140,14 @@ msgstr "Đã lâu chưa dịch"
 msgid "The string has not been translated for a long time."
 msgstr "Chuỗi này đã không được dịch trong một thời gian dài."
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Báo cáo sự cố"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Lỗi kiểm tra"
 
@@ -5957,6 +6164,13 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+"Đã vượt quá giới hạn hiển thị phông chữ: chỉ sử dụng tối đa 16.000 ký tự, 64 "
+"dòng, phông chữ 256 px và kích thước xem trước 2.048 px."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Chuỗi nguồn không thể chỉnh sửa."
 
 msgid "Font style"
 msgstr "Kiểu phông chữ"
@@ -6082,6 +6296,11 @@ msgstr "XLIFF 1.1 với mở rộng gettext"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
+#, fuzzy
+#| msgid "XLIFF 1.2 translation file"
+msgid "XLIFF 1.1 (plain text)"
+msgstr "Tệp phiên dịch XLIFF 1.2"
+
 msgid "TBX"
 msgstr "TBX"
 
@@ -6122,6 +6341,11 @@ msgstr "Excel Open XML"
 #| msgid "Could not update the repository."
 msgid "Could not open the workbook archive."
 msgstr "Không thể cập nhật kho lưu trữ."
+
+#, fuzzy
+#| msgid "The resource is locked."
+msgid "The workbook header row is empty."
+msgstr "Tài nguyên đã bị khóa."
 
 #, python-format
 msgid ""
@@ -6267,6 +6491,14 @@ msgstr "Khóa này xung đột với một khóa phân cấp hiện có."
 msgid "JSON file"
 msgstr "Tệp JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Tệp ZIP chứa quá nhiều mục."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Tệp JSON của WebExtension"
@@ -6401,6 +6633,14 @@ msgstr "Haiku catkeys"
 msgid "Stringsdict file"
 msgstr "Tệp Stringsdict"
 
+#, fuzzy
+#| msgid "The HTML {tag} tag is nested too deeply."
+msgid "The value is too complex or nested too deeply"
+msgstr "Thẻ HTML {tag} được lồng quá sâu."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Tệp Fluent"
@@ -6413,6 +6653,10 @@ msgid "App store metadata files"
 msgstr "Tệp dữ liệu mô tả cửa hàng ứng dụng"
 
 msgid "File validation is required for directory-based formats."
+msgstr ""
+
+#, python-format
+msgid "Workbook header exceeds the maximum width of %d columns."
 msgstr ""
 
 #, python-format
@@ -6455,8 +6699,28 @@ msgstr ""
 msgid "Git export failed."
 msgstr "Quá trình xuất Git thất bại."
 
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "Git request body is too large."
+msgstr "Tệp quy tắc ITS quá lớn."
+
+#, fuzzy
+#| msgid "Invalid request."
+msgid "Invalid compressed Git request."
+msgstr "Yêu cầu không hợp lệ."
+
+#, fuzzy
+#| msgid "Search query is too complex."
+msgid "Git request is too complex."
+msgstr "Truy vấn tìm kiếm quá phức tạp."
+
 msgid "Unsupported Git service."
 msgstr "Dịch vụ Git không được hỗ trợ."
+
+#, fuzzy
+#| msgid "Git export failed."
+msgid "Git export backend timed out."
+msgstr "Quá trình xuất Git thất bại."
 
 msgid "Glossaries"
 msgstr "Thuật ngữ"
@@ -6467,12 +6731,77 @@ msgstr "Danh sách số nguyên không hợp lệ!"
 msgid "Glossary"
 msgstr "Bảng thuật ngữ"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Chuỗi nguồn"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Bối cảnh"
+
+msgid "Explanation"
+msgstr "Giải thích"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Bản dịch được đề xuất"
+
+#, fuzzy
+#| msgid "Select all strings on this page"
+msgid "Select an existing term in this glossary."
+msgstr "Chọn tất cả các chuỗi trên trang này"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "A translation project was removed."
+msgid "A translation key is required."
+msgstr "Một dự án dịch đã bị xóa bỏ."
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Quyền Truy Cập Bị Từ Chối"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Không thể thêm thuật ngữ vào bảng chú giải vì một hoạt động nền khác đang "
 "diễn ra. Vui lòng thử lại sau."
+
+#, fuzzy
+#| msgid "This component is already shared in %s."
+msgid "The component is busy. Please try again."
+msgstr "Thành phần này đã được chia sẻ trong %s."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Dịch vụ này được cài đặt trên toàn bộ trang web."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Nơi bản dịch có thể được kiểm tra hoặc khi chúng được phát hành."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Thuật ngữ"
 
 msgid "Maximum build age (days)"
 msgstr "Tuổi tối đa của bản dựng (ngày)"
@@ -7189,6 +7518,14 @@ msgstr ""
 msgid "Enter a valid Azure region name."
 msgstr "Nhập tên vùng Azure hợp lệ."
 
+#, fuzzy
+#| msgid "Language-specific instructions must be a JSON object."
+msgid "Google service account credentials must be a JSON object."
+msgstr "Các hướng dẫn dành riêng cho từng ngôn ngữ phải là một đối tượng JSON."
+
+msgid "Google service account credentials have an invalid token URL."
+msgstr ""
+
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
 msgstr "Thông tin tài khoản dịch vụ Google Dịch"
@@ -7617,6 +7954,20 @@ msgctxt "Source language selection"
 msgid "Secondary language defined in project or component"
 msgstr "Ngôn ngữ thứ hai được định nghĩa trong dự án hoặc thành phần"
 
+msgid "Rephrasing"
+msgstr ""
+
+#, fuzzy
+#| msgid "Permission required on:"
+msgid "Rephrasing (requires Pro)"
+msgstr "Cần có cấp phép trên:"
+
+msgid "Rephrasing requires DeepL Pro."
+msgstr ""
+
+msgid "Translation context"
+msgstr "Ngữ cảnh dịch thuật"
+
 msgid "Rate limit reset."
 msgstr "Đặt lại giới hạn tốc độ."
 
@@ -7835,10 +8186,8 @@ msgstr ""
 msgid "Read your name and username"
 msgstr ""
 
-#, fuzzy
-#| msgid "Use account e-mail address"
 msgid "Read your e-mail address"
-msgstr "Dùng địa chỉ email tài khoản"
+msgstr "Đọc địa chỉ email của bạn"
 
 msgid "Read the version of the legal documents you accepted"
 msgstr ""
@@ -8206,13 +8555,16 @@ msgstr ""
 "Sau khi xác nhận, bạn sẽ có thể xác thực vào Weblate bằng cách sử dụng "
 "%(backend_verbose)s (%(uid)s)."
 
-#, fuzzy
-#| msgid "Verify new e-mail address"
 msgid "Add e-mail address"
-msgstr "Xác minh địa chỉ email mới"
+msgstr "Thêm địa chỉ email"
 
 msgid "Confirm"
 msgstr "Xác nhận"
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
 
 msgid "Contact server administrators"
 msgstr "Liên hệ với quản trị viên máy chủ"
@@ -8357,16 +8709,14 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "The confirmation link will expire after %(count)s hour."
 #| msgid_plural "The confirmation link will expire after %(count)s hours."
-msgid ""
-"If you receive a verification link, it will expire after %(count)s hour."
-msgid_plural ""
-"If you receive a verification link, it will expire after %(count)s hours."
-msgstr[0] "Liên kết xác nhận sẽ hết hạn sau %(count)s giờ."
+msgid "If you receive a verification link, it is valid for up to %(duration)s."
+msgstr "Liên kết xác nhận sẽ hết hạn sau %(count)s giờ."
 
-#, python-format
-msgid "The confirmation link will expire after %(count)s hour."
-msgid_plural "The confirmation link will expire after %(count)s hours."
-msgstr[0] "Liên kết xác nhận sẽ hết hạn sau %(count)s giờ."
+#, fuzzy, python-format
+#| msgid "The confirmation link will expire after %(count)s hour."
+#| msgid_plural "The confirmation link will expire after %(count)s hours."
+msgid "The confirmation link is valid for up to %(duration)s."
+msgstr "Liên kết xác nhận sẽ hết hạn sau %(count)s giờ."
 
 msgid "Request a new confirmation link if it expires."
 msgstr "Hãy yêu cầu liên kết xác nhận mới nếu liên kết hiện tại hết hạn."
@@ -8397,11 +8747,10 @@ msgstr ""
 "Email không phải là công nghệ tức thời. Vui lòng chờ email xác nhận ít nhất "
 "30 phút trước khi liên hệ với chúng tôi về các vấn đề phát sinh."
 
-#, fuzzy
-#| msgid "If there is a problem with your registration, please contact us."
 msgid "If there is a problem verifying your e-mail address, please contact us."
 msgstr ""
-"Nếu có vấn đề gì trong quá trình đăng ký, vui lòng liên hệ với chúng tôi."
+"Nếu có vấn đề khi xác minh địa chỉ email của bạn, vui lòng liên hệ với chúng "
+"tôi."
 
 msgid "If there is a problem with your registration, please contact us."
 msgstr ""
@@ -8414,11 +8763,15 @@ msgid ""
 "Verification instructions will be sent to the new e-mail address. You do not "
 "need access to your old mailbox."
 msgstr ""
+"Hướng dẫn xác minh sẽ được gửi đến địa chỉ email mới. Bạn không cần truy cập "
+"vào hộp thư cũ nữa."
 
 msgid ""
 "Adding an address does not change your account e-mail address. After "
 "verification, you can select the new address in Account settings."
 msgstr ""
+"Việc thêm địa chỉ mới không làm thay đổi địa chỉ email tài khoản của bạn. "
+"Sau khi xác minh, bạn có thể chọn địa chỉ mới trong phần Cài đặt tài khoản."
 
 #, fuzzy
 #| msgid "Send test e-mail"
@@ -8445,6 +8798,8 @@ msgid ""
 "Your previous e-mail verification has expired. Reset your password to "
 "continue."
 msgstr ""
+"Mã xác minh email trước đây của bạn đã hết hạn. Vui lòng đặt lại mật khẩu để "
+"tiếp tục."
 
 msgid "Sign out and reset password by e-mail"
 msgstr ""
@@ -8916,21 +9271,6 @@ msgstr ""
 "Khóa API cũng được sử dụng để xác thực với các kho lưu trữ Git được xuất tự "
 "động."
 
-msgid "Code-hosting connections"
-msgstr "Kết nối lưu trữ mã"
-
-#, fuzzy
-#| msgid "Manage code-hosting accounts connected to workspaces you administer."
-msgid ""
-"Manage code-hosting accounts connected to workspaces you administer. These "
-"connections are separate from sign-in identities."
-msgstr ""
-"Quản lý các tài khoản lưu trữ mã được kết nối với các không gian làm việc mà "
-"bạn quản trị."
-
-msgid "Manage code-hosting connections"
-msgstr "Quản lý các kết nối lưu trữ mã"
-
 msgid "Pending invitation"
 msgstr "Đang chờ thư mời"
 
@@ -9243,6 +9583,16 @@ msgstr "Lần cuối đăng nhập vào %(date)s"
 
 msgid "Never signed-in"
 msgstr "Chưa từng đăng nhập"
+
+#, fuzzy, python-format
+#| msgid "Last sign-in on %(date)s"
+msgid "Last activity on %(date)s"
+msgstr "Lần cuối đăng nhập vào %(date)s"
+
+#, fuzzy, python-format
+#| msgid "Scheduled removal"
+msgid "Scheduled for removal on %(date)s"
+msgstr "Xóa theo lịch trình"
 
 #, python-format
 msgid "Account expires on %(date)s"
@@ -9729,6 +10079,9 @@ msgstr "Chung"
 msgid "Matched files"
 msgstr "Các tệp phù hợp"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "Đã tìm thấy các lỗi sau"
 
@@ -9743,6 +10096,11 @@ msgstr "Các thành phần sau đây sẽ bị xóa"
 
 msgid "The following components would be created"
 msgstr "Các thành phần sau đây sẽ được tạo ra"
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Exclude path"
+msgstr "Ngày người dùng bị loại trừ"
 
 msgid "The following components matched existing ones"
 msgstr "Các thành phần sau đây phù hợp với các thành phần hiện có"
@@ -9838,6 +10196,8 @@ msgid ""
 "After installation, return to this page to copy the updated Gradle "
 "configuration."
 msgstr ""
+"Sau khi cài đặt xong, hãy quay lại trang này để sao chép cấu hình Gradle đã "
+"cập nhật."
 
 msgid "Configure the Kotlin SDK Gradle plugin with these values:"
 msgstr ""
@@ -10015,6 +10375,11 @@ msgstr "Tiêu đề HTTP"
 msgid "Response content"
 msgstr "Nội dung phản hồi"
 
+#, fuzzy
+#| msgid "A component was unlocked for translation."
+msgid "Response content was truncated for display."
+msgstr "Một thành phần đã được mở khóa để dịch."
+
 msgid "Request payload"
 msgstr "Gói tin yêu cầu"
 
@@ -10064,15 +10429,12 @@ msgstr "Phân công tự động"
 msgid "Access control"
 msgstr "Kiểm soát truy cập"
 
-#, fuzzy
-#| msgid ""
-#| "Automatically add newly created users to this team based on their e-mail "
-#| "address."
 msgid ""
 "Automatically invite newly created users to this team based on their e-mail "
 "address. Users join only after accepting the invitation."
 msgstr ""
-"Tự động thêm người dùng mới tạo vào nhóm này dựa trên địa chỉ email của họ."
+"Tự động mời người dùng mới tạo vào nhóm này dựa trên địa chỉ email của họ. "
+"Người dùng chỉ tham gia sau khi chấp nhận lời mời."
 
 msgid ""
 "Automatically add newly created users to this team based on their e-mail "
@@ -10187,9 +10549,6 @@ msgstr "Thêm thành phần dịch thuật mới"
 
 msgid "Start new translation"
 msgstr "Bắt đầu bản dịch mới"
-
-msgid "Try Weblate for free"
-msgstr "Thử Weblate miễn phí"
 
 msgid "Billing overview"
 msgstr "Tổng quan về thanh toán"
@@ -10321,13 +10680,29 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+"Resolve the issues below by %(date)s to keep Libre hosting for your "
+"workspace."
 msgstr ""
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
 "warning. Project maintainers can unlock them."
 msgstr ""
+
+#, fuzzy
+#| msgid "Subscribed projects"
+msgid "Add a component to keep Libre hosting"
+msgstr "Chủ đề đã đăng ký theo dõi"
+
+#, fuzzy
+#| msgid "Add projects to workspace"
+msgid "Add a project to get started"
+msgstr "Thêm dự án vào không gian làm việc"
+
+#, fuzzy
+#| msgid "Affected components"
+msgid "View affected components"
+msgstr "Các thành phần bị ảnh hưởng"
 
 msgid "Customer"
 msgstr "Khách hàng"
@@ -10739,6 +11114,11 @@ msgstr "Nhân bản thành phần này"
 msgid "Share in projects"
 msgstr "Chia sẻ trong các dự án"
 
+#, fuzzy
+#| msgid "Ask for Libre hosting"
+msgid "May affect Libre hosting"
+msgstr "Yêu cầu lưu trữ Tự Do"
+
 msgid "dismissed"
 msgstr "đã bỏ qua"
 
@@ -11113,6 +11493,65 @@ msgstr "Trạng thái"
 msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Trở thành người ủng hộ Weblate"
+
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Đã phê duyệt"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Xâu đã chấp thuận"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Dự án"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Thuật ngữ bị cấm"
+
+#, fuzzy
+#| msgid "PHP strings"
+msgid "Add a glossary term"
+msgstr "PHP strings"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Chỉnh sửa thuật ngữ"
+
+#, fuzzy
+#| msgid "Notification on any translation"
+msgid "Open translation"
+msgstr "Nhận thông báo về bất kỳ bản dịch nào"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Thêm chuỗi dịch mới"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Thêm chuỗi mới"
 
 msgid "Some repository operations require additional permissions"
 msgstr "Một số thao tác trên kho lưu trữ yêu cầu quyền bổ sung"
@@ -11529,6 +11968,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Công cụ"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Chuỗi nguồn được gắn nhãn"
 
 msgid "Resolved comment"
 msgstr "Đã xử lí bình luận"
@@ -12014,6 +12458,9 @@ msgid ""
 "%(site_title)s. This address is already associated with an account and "
 "cannot be added to another."
 msgstr ""
+"Có người yêu cầu thêm địa chỉ email này vào một tài khoản khác tại "
+"%(site_title)s. Địa chỉ này đã được liên kết với một tài khoản và không thể "
+"được thêm vào tài khoản khác."
 
 msgid ""
 "If you intended to access the existing account, sign out and use password "
@@ -12037,15 +12484,51 @@ msgstr ""
 #. Translators: e-mail subject
 #, python-format
 msgid "E-mail address already associated with an account on %(site_title)s"
+msgstr "Địa chỉ email đã được liên kết với một tài khoản trên %(site_title)s"
+
+#, fuzzy, python-format
+#| msgid "Your account has been removed."
+msgid "Your account at %(site_title)s has been removed due to inactivity."
+msgstr "Tài khoản của bạn đã được xoá."
+
+#, python-format
+msgid ""
+"Your account at %(site_title)s has been inactive and is scheduled for "
+"removal on %(date)s."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Edit team membership for %(username)s"
+msgid "View profile for %(username)s"
+msgstr "Chỉnh sửa tư cách thành viên nhóm cho %(username)s"
+
+msgid ""
+"To keep your account, sign in or use your Weblate API token before that date."
+msgstr ""
+
+#, python-format
+msgid "Your inactive account %(username)s at %(site_title)s was removed"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Activity on your account at %(site_title)s"
+msgid "Reminder to keep your account %(username)s at %(site_title)s"
+msgstr "Hoạt động trên tài khoản của bạn tại %(site_title)s"
+
+#, fuzzy, python-format
+#| msgid "Your translation project is scheduled for removal"
+msgid ""
+"Your inactive account %(username)s at %(site_title)s is scheduled for removal"
+msgstr "Dự án dịch của bạn đã được lên lịch xóa"
 
 msgid "View invitation"
 msgstr "Xem lời mời"
 
-#, python-format
-msgid "The invitation will expire after %(count)s hour."
-msgid_plural "The invitation will expire after %(count)s hours."
-msgstr[0] "Lời mời sẽ hết hạn sau %(count)s giờ."
+#, fuzzy, python-format
+#| msgid "The invitation will expire after %(count)s hour."
+#| msgid_plural "The invitation will expire after %(count)s hours."
+msgid "The invitation expires after %(duration)s."
+msgstr "Lời mời sẽ hết hạn sau %(count)s giờ."
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -12287,10 +12770,8 @@ msgstr "Xác nhận xóa tài khoản"
 msgid "Confirm invitation"
 msgstr "Xác nhận lời mời"
 
-#, fuzzy
-#| msgid "Verify new e-mail address"
 msgid "Verify e-mail address"
-msgstr "Xác minh địa chỉ email mới"
+msgstr "Xác minh địa chỉ email"
 
 #, fuzzy
 #| msgid ""
@@ -12358,10 +12839,9 @@ msgid "Verify this e-mail address for your account at %(site_title)s."
 msgstr "Xác minh địa chỉ email này cho tài khoản của bạn tại %(site_title)s."
 
 #. Translators: e-mail subject
-#, fuzzy, python-format
-#| msgid "Account removal on %(site_title)s"
+#, python-format
 msgid "Verify your e-mail address on %(site_title)s"
-msgstr "Xóa tài khoản trên %(site_title)s"
+msgstr "Xác minh địa chỉ email của bạn trên %(site_title)s"
 
 msgid "Component diagnostics"
 msgstr "Chẩn đoán thành phần"
@@ -12371,6 +12851,36 @@ msgstr "Dự án không có thành phần"
 
 msgid "Congratulations, your setup seems to work."
 msgstr "Chúc mừng, hệ thống của bạn dường như hoạt động tốt."
+
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "API key"
+msgid "API tokens"
+msgstr "Khoá API"
+
+#, fuzzy
+#| msgid "Edit team membership for %(username)s"
+msgid "Edit team membership"
+msgstr "Chỉnh sửa tư cách thành viên nhóm cho %(username)s"
+
+#, fuzzy, python-format
+#| msgid "This will delete the group <b>%(name)s</b>."
+msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
+msgstr "Việc này sẽ xóa nhóm <b>%(name)s</b>."
+
+msgid "No site-wide API tokens yet."
+msgstr ""
+
+#, fuzzy
+#| msgid "Manage site-wide add-ons"
+msgid "Create site-wide token"
+msgstr "Quản lý add-on trên toàn trang"
+
+msgid "Create"
+msgstr "Tạo"
+
+msgid "Error while loading form:"
+msgstr "Lỗi khi tải biểu mẫu:"
 
 msgid "Appearance"
 msgstr "Giao diện"
@@ -12383,6 +12893,9 @@ msgstr "Đặt lại tùy chỉnh"
 
 msgid "Backups"
 msgstr "Sao lưu"
+
+msgid "Backup service credentials"
+msgstr "Thông tin xác thực dịch vụ sao lưu"
 
 #, python-format
 msgid "Backup service: %(url)s"
@@ -12409,9 +12922,6 @@ msgstr ""
 
 msgid "Manage your subscription"
 msgstr "Quản lý gói đăng ký của bạn"
-
-msgid "Backup service credentials"
-msgstr "Thông tin xác thực dịch vụ sao lưu"
 
 msgid "Failed"
 msgstr "Thất bại"
@@ -12540,8 +13050,10 @@ msgstr ""
 "Khi được bật, weblate.org liệt kê chi tiết trang web của bạn và các dự án "
 "công khai hoặc được bảo vệ."
 
-msgid "Your Weblate is listed on weblate.org"
-msgstr "Weblate của bạn được liệt kê trên weblate.org"
+msgid ""
+"Discovery is enabled. New listings appear after weblate.org verifies this "
+"instance."
+msgstr ""
 
 msgid "Your Weblate is not listed on weblate.org"
 msgstr "Weblate của bạn không được liệt kê trên weblate.org"
@@ -12792,22 +13304,28 @@ msgid ""
 "on and two-factor settings are preserved. Accounts whose passwords have "
 "changed will be skipped."
 msgstr ""
+"Vô hiệu hóa các mật khẩu trùng khớp, hủy bỏ các phiên đăng nhập và thu hồi "
+"tất cả mã thông báo API. Người dùng có địa chỉ email sẽ nhận được thông báo. "
+"Cài đặt đăng nhập một lần và xác thực hai yếu tố được giữ nguyên. Các tài "
+"khoản có mật khẩu đã thay đổi sẽ được bỏ qua."
 
 msgid ""
 "Remove the selected lookalike verified e-mail addresses and associated sign-"
 "in identities, disable account passwords, invalidate sessions, and revoke "
 "API tokens. Account owners will be notified at their primary e-mail address."
 msgstr ""
+"Xóa các địa chỉ email đã được xác minh tương tự đã chọn và các thông tin "
+"đăng nhập liên quan, vô hiệu hóa mật khẩu tài khoản, hủy bỏ phiên làm việc "
+"và thu hồi mã thông báo API. Chủ sở hữu tài khoản sẽ được thông báo qua địa "
+"chỉ email chính của họ."
 
 msgid ""
 "Dismiss the selected findings without changing credentials or notifying "
 "users. A new report confirming the same exposure can reopen them."
 msgstr ""
 
-#, fuzzy
-#| msgid "Reset my password"
 msgid "Reset passwords"
-msgstr "Đặt lại mật khẩu của tôi"
+msgstr "Đặt lại mật khẩu"
 
 msgid "Remove identities and reset accounts"
 msgstr "Xóa danh tính và đặt lại tài khoản"
@@ -12871,10 +13389,8 @@ msgstr "Trang báo cáo %(number)s trên %(total)s"
 msgid "Previous reports"
 msgstr "Các báo cáo đã được tạo trước đó"
 
-#, fuzzy
-#| msgid "Past reports"
 msgid "Next reports"
-msgstr "Các báo cáo trước đây"
+msgstr "Các báo cáo tiếp theo"
 
 #, fuzzy
 #| msgid "Back to account settings"
@@ -12942,10 +13458,8 @@ msgid "Actions apply only to checked findings on this page."
 msgstr ""
 "Các hành động chỉ áp dụng cho các kết quả đã được kiểm tra trên trang này."
 
-#, fuzzy
-#| msgid "Select all strings on this page"
 msgid "Select all on this page"
-msgstr "Chọn tất cả các chuỗi trên trang này"
+msgstr "Chọn tất cả trên trang này"
 
 #, fuzzy
 #| msgid "Project selection"
@@ -12972,7 +13486,7 @@ msgid "Bot"
 msgstr "Ghi chú"
 
 msgid "No e-mail address: notification unavailable"
-msgstr ""
+msgstr "Không có địa chỉ email: không thể nhận thông báo"
 
 msgid "Date joined:"
 msgstr "Ngày gia nhập:"
@@ -13015,6 +13529,8 @@ msgid ""
 "Dismissing findings marks them as reviewed without changing passwords or "
 "notifying users."
 msgstr ""
+"Việc bác bỏ các phát hiện này đánh dấu chúng là đã được xem xét mà không cần "
+"thay đổi mật khẩu hoặc thông báo cho người dùng."
 
 #, fuzzy
 #| msgid "Back to account settings"
@@ -13269,8 +13785,9 @@ msgstr "Ngôn ngữ được hiển thị"
 msgid "Translation memory status"
 msgstr "Trạng thái bộ nhớ dịch"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Số lượng mục nhập cho %(workspace)s"
 
 #, python-format
@@ -13368,6 +13885,19 @@ msgstr "Nhập bộ nhớ dịch"
 msgid "Delete announcement"
 msgstr "Xóa thông báo"
 
+msgid "Contributors"
+msgstr "Người đóng góp"
+
+#, fuzzy
+#| msgid "Contributor license agreement was removed."
+msgid "Contributor rankings are being prepared."
+msgstr "Thỏa thuận cấp phép cho người đóng góp đã bị xóa bỏ."
+
+#, fuzzy
+#| msgid "No recent contributions found."
+msgid "No contributors found."
+msgstr "Không tìm thấy bài đóng góp gần đây nào."
+
 msgid ""
 "The translator instructions has info on how to start translating into other "
 "languages."
@@ -13458,6 +13988,16 @@ msgstr "Tên tác giả"
 msgid "Deny"
 msgstr ""
 
+#, fuzzy
+#| msgid "First name"
+msgid "First page"
+msgstr "Tên"
+
+#, fuzzy
+#| msgid "Previous"
+msgid "Previous page"
+msgstr "Trước đó"
+
 msgid "Click to edit position"
 msgstr "Nhấp chuột để chỉnh sửa vị trí"
 
@@ -13475,6 +14015,14 @@ msgstr "Chuyển đến"
 #, python-format
 msgid "/ %(total)s"
 msgstr "/ %(total)s"
+
+msgid "Next page"
+msgstr "Trang tiếp theo"
+
+#, fuzzy
+#| msgid "Last update"
+msgid "Last page"
+msgstr "Cập nhật lần cuối"
 
 msgid "Labels"
 msgstr "Nhãn"
@@ -13495,12 +14043,27 @@ msgstr "Mô tả"
 msgid "Labeled source strings"
 msgstr "Chuỗi nguồn được gắn nhãn"
 
+#, fuzzy, python-format
+#| msgid "This will delete the group <b>%(name)s</b>."
+msgid "This will permanently delete the label “%(name)s”."
+msgstr "Việc này sẽ xóa nhóm <b>%(name)s</b>."
+
+#, fuzzy, python-format
+#| msgid "A label was removed from a string."
+msgid "The label will be removed from %(count)s string."
+msgid_plural "The label will be removed from %(count)s strings."
+msgstr[0] "Một nhãn đã bị xóa khỏi một chuỗi."
+
 msgid "Add label"
 msgstr "Thêm nhãn"
 
 msgid ""
 "Saved searches of this project are offered in the search filters to "
 "everybody translating it."
+msgstr ""
+
+#, python-format
+msgid "Current automatic name: %(name)s"
 msgstr ""
 
 #, python-format
@@ -13643,12 +14206,6 @@ msgstr "Tài liệu tìm kiếm ảnh chụp màn hình"
 msgid "Sort By"
 msgstr "Sắp Xếp Theo"
 
-msgid "Ascending"
-msgstr "Tăng dần"
-
-msgid "Descending"
-msgstr "Giảm dần"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -13673,6 +14230,11 @@ msgstr ""
 "Ảnh chụp màn hình bằng ngôn ngữ nguồn được hiển thị cho mọi bản dịch của "
 "chuỗi này. Các ảnh chụp màn hình khác chỉ được hiển thị cho ngôn ngữ tương "
 "ứng."
+
+#, fuzzy
+#| msgid "Image widgets"
+msgid "Image text match"
+msgstr "Tiện ích hình ảnh"
 
 #, fuzzy
 #| msgid "Select"
@@ -13806,6 +14368,16 @@ msgstr ""
 "Dịch tự động bằng máy sử dụng các công cụ dịch máy chủ động để có được bản "
 "dịch tốt nhất có thể và áp dụng chúng trong dự án này."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Gói thanh toán của bạn đã vượt quá giới hạn."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Hãy chọn một dự án hoặc một không gian làm việc."
+
 msgid "This might be caused by missing subscription."
 msgstr "Nguyên nhân có thể là do thiếu đăng ký."
 
@@ -13885,6 +14457,11 @@ msgid_plural ""
 "The translation was automatically locked due to the following alerts:"
 msgstr[0] "Bản dịch đã tự động bị khóa do các cảnh báo sau:"
 
+#, fuzzy
+#| msgid "Source locations"
+msgid "More actions"
+msgstr "Vị trí nguồn"
+
 msgid "Clear filters"
 msgstr "Xóa bộ lọc"
 
@@ -13943,6 +14520,11 @@ msgstr "Chuỗi mục tiêu"
 
 msgid "Loading results…"
 msgstr "Đang tải kết quả…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Giấy phép dịch thuật"
 
 msgid "Configure two-factor authentication"
 msgstr "Cấu hình xác thực hai yếu tố"
@@ -14119,6 +14701,11 @@ msgstr "Phân biệt chữ hoa chữ thường"
 msgid "Most active translators"
 msgstr "Những dịch giả tích cực nhất"
 
+#, fuzzy
+#| msgid "New contributor"
+msgid "Browse contributors"
+msgstr "Người đóng góp mới"
+
 msgid "Browse all users"
 msgstr "Xem tất cả người dùng"
 
@@ -14198,9 +14785,6 @@ msgstr "Xu hướng trong 30 ngày qua"
 msgid "Quick numbers"
 msgstr "Số liệu nhanh"
 
-msgid "Contributors"
-msgstr "Người đóng góp"
-
 msgid "Translations"
 msgstr "Bản dịch"
 
@@ -14248,6 +14832,12 @@ msgid ""
 "contributions may use your configured commit name and e-mail address. "
 "Existing repository commits will remain unchanged."
 msgstr ""
+"Bản sao lưu dự án được khôi phục sẽ gán các đóng góp trước đó cho tên người "
+"dùng của bạn. Chấp nhận lời mời này sẽ xác nhận quyền tác giả đã nhập, bao "
+"gồm lịch sử và các thay đổi được lan truyền đến các dự án khác. Các lần "
+"commit trong tương lai của những đóng góp này có thể sử dụng tên commit và "
+"địa chỉ email mà bạn đã cấu hình. Các commit hiện có trong kho lưu trữ sẽ "
+"không thay đổi."
 
 #, python-format
 msgid ""
@@ -14274,19 +14864,32 @@ msgctxt "Change metadata tooltip"
 msgid "IP address recorded for this change."
 msgstr "Địa chỉ IP đã được sao chép vào bảng nhớ tạm."
 
-msgid "Revert"
-msgstr "Hoàn nguyên"
-
-msgid "Block user"
-msgstr "Chặn người dùng"
-
-msgid "View notification"
-msgstr "Xem thông báo"
+msgid "This translation is locked."
+msgstr "Bản dịch này đã bị khóa."
 
 #, fuzzy
 #| msgid "All changes"
 msgid "View full change"
 msgstr "Tất cả các thay đổi"
+
+#, fuzzy
+#| msgid "All changes"
+msgid "View change"
+msgstr "Tất cả các thay đổi"
+
+#, fuzzy
+#| msgid "Internal Weblate team"
+msgid "Open related item"
+msgstr "Nhóm Weblate nội bộ"
+
+msgid "Revert"
+msgstr "Hoàn nguyên"
+
+msgid "View notification"
+msgstr "Xem thông báo"
+
+msgid "Block user"
+msgstr "Chặn người dùng"
 
 msgid "No matching activity found."
 msgstr "Không tìm thấy hoạt động phù hợp."
@@ -14554,6 +15157,27 @@ msgstr "Truy vấn"
 msgid "Refresh results"
 msgstr "Làm mới kho lưu trữ"
 
+#, fuzzy
+#| msgctxt "Translation memory scope"
+#| msgid "Personal file"
+msgid "Original file"
+msgstr "Tệp cá nhân"
+
+#, fuzzy
+#| msgid "File in original format as translated in the repository"
+msgid "File in its original format, as stored in the repository."
+msgstr "Tệp ở định dạng gốc như đã được dịch trong kho lưu trữ"
+
+#, fuzzy
+#| msgid ""
+#| "All strings, converted files enriched with comments; suitable for offline "
+#| "translation"
+msgid ""
+"Converted files enriched with comments; suitable for offline translation."
+msgstr ""
+"Tất cả các chuỗi, các tệp đã được chuyển đổi được bổ sung thêm chú thích; "
+"phù hợp cho việc dịch ngoại tuyến"
+
 msgid ""
 "You don't have permission to view reports for all users; contributor reports "
 "will list only your contributions."
@@ -14616,6 +15240,10 @@ msgstr "Chưa có báo cáo nào được tạo ra."
 
 msgid "Report history pagination"
 msgstr "Phân trang lịch sử báo cáo"
+
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
 
 msgid "Reviews are enabled for this language."
 msgstr "Chức năng đánh giá đã được bật cho ngôn ngữ này."
@@ -14698,6 +15326,17 @@ msgstr "Trang tương tác"
 msgid "Status widgets"
 msgstr "Tiện ích trạng thái"
 
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Giảm dần"
+
+msgid "Ascending"
+msgstr "Tăng dần"
+
+msgid "Descending"
+msgstr "Giảm dần"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "Khóa SSH công khai của %(key_type)s"
@@ -14727,6 +15366,25 @@ msgstr ""
 msgid "IP address copied to clipboard."
 msgstr "Địa chỉ IP đã được sao chép vào bảng nhớ tạm."
 
+msgid "Strings"
+msgstr "Chuỗi"
+
+#, python-format
+msgid "%(number)s word"
+msgid_plural "%(number)s words"
+msgstr[0] "%(number)s từ"
+
+#, python-format
+msgid "%(number)s character"
+msgid_plural "%(number)s characters"
+msgstr[0] "%(number)s ký tự"
+
+msgid "Vote for"
+msgstr "Bình chọn cho"
+
+msgid "Vote against"
+msgstr "Bỏ phiếu chống"
+
 msgid "Suggestion added"
 msgstr "Đề xuất đã được thêm"
 
@@ -14735,15 +15393,17 @@ msgid "%(count)s vote"
 msgid_plural "%(count)s votes"
 msgstr[0] "%(count)s bình chọn"
 
-msgid "Vote for"
-msgstr "Bình chọn cho"
+msgid "Suggested change:"
+msgstr "Đề xuất thay đổi:"
 
-msgid "Vote against"
-msgstr "Bỏ phiếu chống"
+msgctxt "String state"
+msgid "Failing checks:"
+msgstr "Lỗi kiểm tra:"
 
-#, python-format
-msgid "Accept all suggestions from %(username)s in %(translation)s"
-msgstr "Chấp nhận tất cả đề xuất từ %(username)s trong %(translation)s"
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Một số cài đặt không thể nhập: %s"
 
 msgid "Accept"
 msgstr "Chấp nhận"
@@ -14754,18 +15414,17 @@ msgstr "Chấp nhận và phê duyệt"
 msgid "Accept and edit"
 msgstr "Chấp nhận và chỉnh sửa"
 
-msgid "Rejection reason"
+#, python-format
+msgid "Accept all suggestions from %(username)s in %(translation)s"
+msgstr "Chấp nhận tất cả đề xuất từ %(username)s trong %(translation)s"
+
+#, fuzzy
+#| msgid "Rejection reason"
+msgid "Rejection reason (optional)"
 msgstr "Lý do từ chối"
 
 msgid "Reject suggestion"
 msgstr "Từ chối đề xuất"
-
-msgid "Suggested change:"
-msgstr "Đề xuất thay đổi:"
-
-msgctxt "String state"
-msgid "Failing checks:"
-msgstr "Lỗi kiểm tra:"
 
 msgid "Using Weblate in your organization?"
 msgstr "Bạn đang sử dụng Weblate trong tổ chức của mình?"
@@ -14793,9 +15452,6 @@ msgstr "Loại mục tiêu"
 msgid "Translation status"
 msgstr "Trạng thái bản dịch"
 
-msgid "Strings"
-msgstr "Chuỗi"
-
 msgid "Words"
 msgstr "Từ"
 
@@ -14822,6 +15478,9 @@ msgstr "Chuỗi nguồn không thể chỉnh sửa. Bạn có thể xóa chúng 
 
 msgid "The source string cannot be edited."
 msgstr "Chuỗi nguồn không thể chỉnh sửa."
+
+msgid "Untranslatable term"
+msgstr "Thuật ngữ không thể dịch"
 
 msgid ""
 "Uploading translations at this level is not supported. Open an individual "
@@ -14911,14 +15570,12 @@ msgstr ""
 msgid "You are about to continue removing your Weblate account."
 msgstr "Bạn sắp tiếp tục xóa tài khoản Weblate của mình."
 
-#, fuzzy
-#| msgid ""
-#| "You are about to continue resetting the password for your Weblate account."
 msgid ""
 "You are about to continue adding this e-mail address to your existing "
 "Weblate account."
 msgstr ""
-"Bạn sắp tiếp tục quá trình đặt lại mật khẩu cho tài khoản Weblate của mình."
+"Bạn sắp tiếp tục thêm địa chỉ email này vào tài khoản Weblate hiện có của "
+"mình."
 
 msgid "You are about to accept an invitation and create a Weblate account."
 msgstr "Bạn sắp chấp nhận lời mời và tạo tài khoản Weblate."
@@ -14943,18 +15600,12 @@ msgstr "Xác thực E-mail"
 msgid "Accept invitation"
 msgstr "Chấp nhận lời mời"
 
-msgid "Create account"
-msgstr "Tạo tài khoản"
-
 #, python-format
 msgid "Configure %(addon)s"
 msgstr "Cấu hình %(addon)s"
 
 msgid "Weblate could not execute script add-on."
 msgstr "Weblate không thể thực thi tiện ích bổ sung tập lệnh."
-
-msgid "The following occurrences were found:"
-msgstr "Các trường hợp sau đây đã được phát hiện:"
 
 msgid "Command"
 msgstr "Lệnh"
@@ -14984,6 +15635,9 @@ msgstr ""
 "Các mã ngôn ngữ này biểu thị một ngôn ngữ vĩ mô và thay vào đó, tốt hơn nên "
 "sử dụng mã của từng ngôn ngữ."
 
+msgid "The following occurrences were found:"
+msgstr "Các trường hợp sau đây đã được phát hiện:"
+
 msgid "Suggested individual language codes"
 msgstr "Mã ngôn ngữ riêng được đề xuất"
 
@@ -15008,6 +15662,15 @@ msgid ""
 msgstr ""
 "Thành phần này có vẻ như chứa các tệp PO gettext thông thường, nhưng nó được "
 "cấu hình là PO gettext đơn ngữ."
+
+#, python-format
+msgid ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entry has an empty source string and context that looks like source text."
+msgid_plural ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entries have empty source strings and context that looks like source text."
+msgstr[0] ""
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -15138,6 +15801,9 @@ msgid ""
 msgstr ""
 "Kho lưu trữ thượng nguồn không được tìm thấy. Vui lòng kiểm tra xem nó có "
 "tồn tại và có thể truy cập được vào Weblate không."
+
+msgid "Replace the expired SSH key in Azure DevOps"
+msgstr ""
 
 msgid ""
 "The upstream repository could not be accessed. Please check whether it is "
@@ -15433,10 +16099,25 @@ msgstr "Các tệp sau đây không còn tồn tại trong kho lưu trữ:"
 msgid "Template for new translations"
 msgstr "Mẫu dành cho các bản dịch mới"
 
-msgid "Weblate could not merge upstream changes while updating the repository."
+#, fuzzy
+#| msgid ""
+#| "Weblate could not merge upstream changes while updating the repository."
+msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate không thể hợp nhất các thay đổi từ kho lưu trữ gốc trong quá trình "
 "cập nhật kho lưu trữ."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Dọn dẹp các tệp bản dịch"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s dự án bị ảnh hưởng nhiều hơn."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -15481,6 +16162,17 @@ msgstr ""
 "Thành phần dịch thuật trông có vẻ đơn ngữ, nhưng nó không được thiết lập như "
 "vậy."
 
+#, python-format
+msgid ""
+"In <code>%(example_filename)s</code>, none of the source strings contain "
+"spaces, while some translated strings do."
+msgstr ""
+
+msgid ""
+"In one of the translations, none of the source strings contain spaces, while "
+"some translated strings do."
+msgstr ""
+
 msgid "Please add a monolingual base language file in the component settings."
 msgstr "Vui lòng thêm tệp ngôn ngữ cơ sở đơn ngữ vào cài đặt thành phần."
 
@@ -15517,11 +16209,15 @@ msgstr ""
 "code> có khớp với các tệp trong kho lưu trữ hệ thống kiểm soát phiên bản của "
 "bạn hay không."
 
-#. Translators: This is shown when an alert contains too many occurrences, the count will be always at least 100
 #, python-format
-msgid "Only some of the %(count)s occurrence is shown."
-msgid_plural "Only some of the %(count)s occurrences are shown."
-msgstr[0] "Chỉ một số trong %(count)s lần xuất hiện được hiển thị."
+msgid "Showing the first %(shown)s of %(total)s occurrences."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Last occurrence"
+msgid "%(total)s occurrence found."
+msgid_plural "%(total)s occurrences found."
+msgstr[0] "Lần cuối sự việc xảy ra"
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -15558,9 +16254,31 @@ msgstr "Weblate không thể đẩy các thay đổi lên kho lưu trữ nguồn
 msgid "Push the repository"
 msgstr "Đẩy kho lưu trữ lên"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
 msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Dự án đã được triển khai tích cực trong ít nhất ba tháng."
+
+#, fuzzy
+#| msgid "Repository changes were pushed upstream."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Các thay đổi trong kho lưu trữ đã được đẩy lên kho lưu trữ chính."
+
+#, python-format
+msgid ""
+"The repository has %(count)s outgoing commit compared to the tracked "
+"upstream branch."
+msgid_plural ""
+"The repository has %(count)s outgoing commits compared to the tracked "
+"upstream branch."
+msgstr[0] ""
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository has many changes compared to the upstream. Please "
+#| "merge the changes manually or set up push to automate this."
+msgid "Please merge the changes manually or set up push to automate this."
 msgstr ""
 "Kho lưu trữ VCS có nhiều thay đổi so với kho lưu trữ gốc. Vui lòng hợp nhất "
 "các thay đổi theo cách thủ công hoặc thiết lập push để tự động hóa quá trình "
@@ -15571,6 +16289,25 @@ msgstr "Weblate không thể khôi phục hoạt động kho lưu trữ bị gi�
 
 msgid "Reset the repository"
 msgstr "Đặt lại kho lưu trữ"
+
+#, python-format
+msgid ""
+"The local repository is missing %(count)s commit from the tracked upstream "
+"branch."
+msgid_plural ""
+"The local repository is missing %(count)s commits from the tracked upstream "
+"branch."
+msgstr[0] ""
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository is not up to date with the upstream one. Please merge "
+#| "changes manually or set up hooks to automate this."
+msgid "Please merge changes manually or set up hooks to automate this."
+msgstr ""
+"Kho lưu trữ VCS hiện tại chưa được cập nhật so với kho lưu trữ gốc. Vui lòng "
+"hợp nhất các thay đổi theo cách thủ công hoặc thiết lập các móc nối để tự "
+"động hóa quá trình này."
 
 msgid ""
 "The VCS repository is not up to date with the upstream one. Please merge "
@@ -15607,6 +16344,19 @@ msgid_plural ""
 "The component has not received any translation within %(count)s days."
 msgstr[0] ""
 "Thành phần này chưa nhận được bản dịch nào trong vòng %(count)s ngày."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "Weblate has pending translation changes for these projects since %(date)s."
+msgid "Most recent recorded translation change was on %(date)s."
+msgstr ""
+"Weblate có các thay đổi dịch thuật đang chờ xử lý cho các dự án này kể từ "
+"%(date)s."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "No translation changes have been recorded."
+msgstr "Bản dịch đã bị xóa."
 
 msgid "Please consider removing the component if it is no longer useful."
 msgstr "Vui lòng xem xét gỡ bỏ thành phần này nếu nó không còn hữu ích nữa."
@@ -15796,42 +16546,19 @@ msgstr ""
 "Tạo một tệp ZIP chứa bất kỳ tệp bản dịch hiện có nào bạn có, và "
 "%(link_start)stải tệp đó lên%(link_end)s."
 
-msgid ""
-"Pick a repository from a connected account. The component creation form will "
-"be pre-filled with the clone URL, default branch, and matching VCS driver."
+#, fuzzy
+#| msgid ""
+#| "Select a repository to import. This will pre-fill the component creation "
+#| "form with the repository URL and branch."
+msgid "Choose a connected repository to pre-fill the component creation form."
 msgstr ""
-"Chọn kho lưu trữ từ tài khoản đã kết nối. Biểu mẫu tạo thành phần sẽ được "
-"điền sẵn URL sao chép, nhánh mặc định và trình điều khiển VCS phù hợp."
+"Chọn kho lưu trữ để nhập. Thao tác này sẽ tự động điền URL kho lưu trữ và "
+"nhánh vào biểu mẫu tạo thành phần."
 
-msgid "Add or configure account"
-msgstr "Thêm hoặc cấu hình tài khoản"
-
-msgid "Visibility"
-msgstr "Khả năng hiển thị"
-
-msgid "Import"
-msgstr "Nhập"
-
-msgid ""
-"No repositories available yet. Connect a code-hosting account to make "
-"repositories available here."
-msgstr ""
-"Chưa có kho lưu trữ nào. Kết nối tài khoản lưu trữ mã để cung cấp kho lưu "
-"trữ tại đây."
-
-msgid ""
-"No repositories are available from connected accounts for this project "
-"workspace."
-msgstr ""
-"Không có kho lưu trữ nào từ các tài khoản được kết nối cho không gian làm "
-"việc của dự án này."
-
-msgid ""
-"Select a project with a workspace to connect an account or import "
-"repositories from an existing connection."
-msgstr ""
-"Chọn một dự án có không gian làm việc để kết nối tài khoản hoặc nhập kho lưu "
-"trữ từ kết nối hiện có."
+#, fuzzy
+#| msgid "Show components with linked repositories"
+msgid "Browse connected repositories"
+msgstr "Hiển thị các thành phần có kho lưu trữ được liên kết"
 
 msgid ""
 "You will be able to edit more options in the component settings after "
@@ -15959,57 +16686,21 @@ msgid ""
 "You can configure missing translation files manually."
 msgstr ""
 
-msgid "Typical workflow for fixing merge conflicts"
+msgid ""
+"To keep changes from both repositories, use Lock and Commit in Repository "
+"maintenance. Merge the Weblate commits into an up-to-date upstream checkout "
+"and resolve the conflicting files there. Land the merge directly or through "
+"a pull request that preserves the Weblate commits. Then use Update and "
+"Unlock in Repository maintenance."
+msgstr ""
+
+msgid "How to resolve merge conflicts"
+msgstr ""
+
+#, fuzzy
+#| msgid "Typical workflow for fixing merge conflicts"
+msgid "How to avoid merge conflicts"
 msgstr "Quy trình làm việc điển hình để khắc phục xung đột hợp nhất"
-
-msgid ""
-"The exported Weblate repository can be shallow by default, so this workflow "
-"works best from an up-to-date upstream checkout. Cloning from the exported "
-"Weblate repository or using an outdated upstream checkout can fail even when "
-"Weblate and upstream are in sync. See the FAQ below for details."
-msgstr ""
-"Kho lưu trữ Weblate được xuất ra có thể có dung lượng nông theo mặc định, vì "
-"vậy quy trình này hoạt động tốt nhất khi sử dụng bản sao chép cập nhật từ "
-"nguồn gốc. Việc sao chép từ kho lưu trữ Weblate đã xuất hoặc sử dụng bản sao "
-"chép lỗi thời từ nguồn gốc có thể thất bại ngay cả khi Weblate và nguồn gốc "
-"đồng bộ. Xem phần Câu hỏi thường gặp bên dưới để biết thêm chi tiết."
-
-msgid ""
-"Open an existing checkout of the upstream repository or perform a fresh one."
-msgstr ""
-"Mở một bản kiểm tra hiện có của kho lưu trữ thượng nguồn hoặc thực hiện một "
-"bản kiểm tra mới."
-
-msgid ""
-"Commit all pending changes in Weblate and lock the translation component."
-msgstr ""
-"Ghi nhận tất cả các thay đổi đang chờ xử lý trong Weblate và khóa thành phần "
-"dịch thuật."
-
-msgid "Add Weblate exported repository as a remote."
-msgstr "Thêm kho lưu trữ đã xuất từ Weblate làm kho lưu trữ từ xa."
-
-msgid "Merge Weblate changes and resolve any conflicts."
-msgstr "Hợp nhất các thay đổi từ Weblate và giải quyết mọi xung đột."
-
-msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
-msgstr ""
-"Cập nhật các thay đổi của Weblate lên trên phiên bản gốc và giải quyết mọi "
-"xung đột."
-
-msgid "Push changes into upstream repository."
-msgstr "Đẩy các thay đổi lên kho lưu trữ gốc."
-
-msgid ""
-"Weblate should now be able to see updated repository and you can unlock it."
-msgstr ""
-"Giờ đây, Weblate sẽ có thể nhận diện kho lưu trữ đã được cập nhật và bạn có "
-"thể mở khóa nó."
-
-msgid "Check the FAQ for info on how to resolve this."
-msgstr ""
-"Kiểm tra phần Câu hỏi thường gặp để biết thông tin về cách giải quyết vấn đề "
-"này."
 
 msgid "You can use Django templates markup in the commit messages."
 msgstr ""
@@ -16081,17 +16772,11 @@ msgstr[0] ""
 "Nhóm này có %(count)s thành viên. Việc xóa nhóm có thể ảnh hưởng đến quyền "
 "truy cập của họ vào dự án."
 
-msgid "Create"
-msgstr "Tạo"
-
 msgid "Personal API key"
 msgstr "Khóa API cá nhân"
 
 msgid "This is your personal API key, do not share it with anybody else."
 msgstr "Đây là khóa API cá nhân của bạn, xin đừng chia sẻ với bất kỳ ai khác."
-
-msgid "Error while loading form:"
-msgstr "Lỗi khi tải biểu mẫu:"
 
 msgid "Import translation project"
 msgstr "Nhập dự án dịch"
@@ -16116,9 +16801,23 @@ msgid "Public access on import"
 msgstr ""
 
 msgid ""
+"If the selected workspace's billing plan requires public content, this "
+"project will be publicly accessible after import."
+msgstr ""
+
+msgid ""
 "If the selected workspace's billing plan requires public content, the "
-"project and the following restricted components will be publicly accessible "
-"after import:"
+"following restricted components will be publicly accessible after import:"
+msgstr ""
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting translation files"
+msgstr "Dọn dẹp các tệp bản dịch"
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check the "
+"destination languages and SIMPLIFY_LANGUAGES to preserve every translation."
 msgstr ""
 
 msgid "Token copied to clipboard."
@@ -16150,6 +16849,44 @@ msgstr ""
 #| msgid "Edit source"
 msgid "Edit source"
 msgstr "Chỉnh sửa nguồn"
+
+#, fuzzy
+#| msgid "A user's access permissions were changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "Quyền truy cập của người dùng đã được thay đổi."
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"Khóa SSH của kho lưu trữ đã thay đổi. Hãy xác minh dấu vân tay mới, xóa khóa "
+"máy chủ đã lưu và thêm khóa mới vào trang SSH trong giao diện quản trị."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate không thể đẩy các thay đổi lên kho lưu trữ nguồn."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Khóa SSH"
 
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Tìm hiểu thêm về cách triển khai các thay đổi từ Weblate."
@@ -16186,9 +16923,6 @@ msgstr "Thay đổi nguồn"
 msgid "Intermediate language"
 msgstr "Ngôn ngữ trung cấp"
 
-msgid "Explanation"
-msgstr "Giải thích"
-
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
 "becomes available."
@@ -16205,6 +16939,16 @@ msgstr "Thêm biến thể của chuỗi này"
 
 msgid "Add alternative translation"
 msgstr "Thêm bản dịch thay thế"
+
+#, fuzzy
+#| msgid "Select all strings on this page"
+msgid "Delete this string in this language"
+msgstr "Chọn tất cả các chuỗi trên trang này"
+
+#, fuzzy
+#| msgid "Translations of this string in the other languages"
+msgid "Delete this string in all languages"
+msgstr "Bản dịch của chuỗi ký tự này sang các ngôn ngữ khác"
 
 msgid "Save and continue"
 msgstr "Lưu và tiếp tục"
@@ -16300,8 +17044,10 @@ msgstr "Bộ nhớ phiên dịch dùng chung"
 msgid "No matching machine translations found."
 msgstr "Không tìm thấy chuỗi phù hợp."
 
-msgid "Delete entry"
-msgstr "Xóa mục"
+#, fuzzy
+#| msgid "Delete translation memory"
+msgid "Delete translation memory entry"
+msgstr "Xóa bộ nhớ dịch"
 
 msgid "Source:"
 msgstr "Nguồn:"
@@ -16385,8 +17131,28 @@ msgstr "Tải ảnh chụp màn hình lên"
 msgid "String information"
 msgstr "Thông tin chuỗi"
 
+#, fuzzy
+#| msgid "Target translation"
+msgid "Last translator"
+msgstr "Bản dịch mục tiêu"
+
+#, fuzzy
+#| msgid "Translation approved"
+msgid "Last approver"
+msgstr "Bản dịch đã được phê duyệt"
+
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Giải thích"
+
 msgid "No explanation currently provided."
 msgstr "Không có sự giải thích nào hiện tại được cung cấp."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Sửa nhãn"
 
 msgid "No labels currently set."
 msgstr "Hiện chưa có nhãn nào được thiết lập."
@@ -16532,23 +17298,6 @@ msgid ""
 "permission. Use a generated export below for offline translation."
 msgstr ""
 
-msgid "File in original format as translated in the repository"
-msgstr "Tệp ở định dạng gốc như đã được dịch trong kho lưu trữ"
-
-msgid ""
-"All strings, converted files enriched with comments; suitable for offline "
-"translation"
-msgstr ""
-"Tất cả các chuỗi, các tệp đã được chuyển đổi được bổ sung thêm chú thích; "
-"phù hợp cho việc dịch ngoại tuyến"
-
-msgid ""
-"Unfinished strings, converted files enriched with comments; suitable for "
-"offline translation"
-msgstr ""
-"Các chuỗi chưa hoàn chỉnh, các tệp đã được chuyển đổi và bổ sung thêm chú "
-"thích; phù hợp cho việc dịch ngoại tuyến"
-
 msgid "The uploaded file will be merged with the current translation."
 msgstr "Tệp được tải lên sẽ được hợp nhất với bản dịch hiện tại."
 
@@ -16564,77 +17313,6 @@ msgid ""
 "deletion."
 msgstr ""
 "Thông báo này sẽ hiển thị trên trang dịch cho đến khi hết hạn hoặc bị xóa."
-
-msgid ""
-"You do not manage any workspaces. VCS accounts can be connected only to "
-"workspaces you manage."
-msgstr ""
-"Bạn không quản lý bất kỳ không gian làm việc nào. Tài khoản VCS chỉ có thể "
-"được kết nối với không gian làm việc mà bạn quản lý."
-
-msgid ""
-"No code-hosting connections are available. A site administrator needs to "
-"register a code-hosting app first."
-msgstr ""
-"Hiện không có kết nối lưu trữ mã nguồn nào khả dụng. Quản trị viên trang web "
-"cần đăng ký ứng dụng lưu trữ mã nguồn trước."
-
-#, python-format
-msgid ""
-"Connect code-hosting accounts to %(workspace)s. These accounts can then be "
-"used when creating components from version control."
-msgstr ""
-"Kết nối tài khoản lưu trữ mã với %(workspace)s. Sau đó, những tài khoản này "
-"có thể được sử dụng khi tạo các thành phần từ kiểm soát phiên bản."
-
-msgid ""
-"Connect code-hosting accounts to workspaces you manage. These accounts can "
-"then be used when creating components from version control."
-msgstr ""
-"Kết nối tài khoản lưu trữ mã với không gian làm việc mà bạn quản lý. Sau đó, "
-"những tài khoản này có thể được sử dụng khi tạo các thành phần từ kiểm soát "
-"phiên bản."
-
-msgid "Code-hosting app"
-msgstr "Ứng dụng lưu trữ mã"
-
-msgid "Not registered"
-msgstr "Chưa đăng ký"
-
-#, python-format
-msgid ""
-"Code-hosting app credentials are not registered for %(hostname)s. Existing "
-"connected accounts can be removed, but new accounts cannot be connected "
-"until a site administrator registers the app again."
-msgstr ""
-"Thông tin đăng nhập ứng dụng lưu trữ mã nguồn không được đăng ký cho "
-"%(hostname)s. Các tài khoản đã kết nối hiện có thể bị xóa, nhưng không thể "
-"kết nối tài khoản mới cho đến khi quản trị viên trang web đăng ký lại ứng "
-"dụng."
-
-msgid "Connect accounts"
-msgstr "Kết nối tài khoản"
-
-msgid "Connect GitHub account"
-msgstr "Kết nối tài khoản GitHub"
-
-msgid "Connected accounts"
-msgstr "Tài khoản được kết nối"
-
-msgid "Provider ID"
-msgstr "ID Nhà cung cấp"
-
-msgid "Repositories"
-msgstr "Kho lưu trữ"
-
-msgid "Refresh"
-msgstr "Làm mới"
-
-msgid "No connected accounts yet."
-msgstr "Chưa có tài khoản nào được kết nối."
-
-msgid "Code-hosting integrations"
-msgstr "Tích hợp lưu trữ mã"
 
 #, python-format
 msgid "Migrate %(workspace_name)s to the Weblate GitHub App"
@@ -16665,9 +17343,6 @@ msgstr "Các tài khoản GitHub đã liên kết:"
 msgid "Refresh repositories"
 msgstr "Làm mới kho lưu trữ"
 
-msgid "Migrate selected components"
-msgstr "Di chuyển các thành phần đã chọn"
-
 msgid ""
 "Connect or update the GitHub App to grant access to the remaining "
 "repositories."
@@ -16692,16 +17367,34 @@ msgstr ""
 msgid "Migration status"
 msgstr "Trạng thái di chuyển"
 
+#, fuzzy, python-format
+#| msgid "New alert on %(component)s"
+msgid "Select %(component)s"
+msgstr "Cảnh báo mới về %(component)s"
+
+#, fuzzy
+#| msgctxt "Label on donate page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "Using GitHub App"
+msgstr "Sao GitHub"
+
 msgid "Ready"
 msgstr "Sẵn sàng"
 
 msgid "Repository access needed"
 msgstr "Cần có quyền truy cập kho lưu trữ"
 
+msgid "Migrate selected components"
+msgstr "Di chuyển các thành phần đã chọn"
+
 msgid "There are no GitHub components in this workspace that can be migrated."
 msgstr ""
 "Không có thành phần GitHub nào trong không gian làm việc này có thể được di "
 "chuyển."
+
+msgid "Code-hosting connections"
+msgstr "Kết nối lưu trữ mã"
 
 msgid "Register Weblate GitHub App"
 msgstr "Đăng ký ứng dụng Weblate trên GitHub"
@@ -16770,6 +17463,107 @@ msgstr "Tên ứng dụng"
 msgid "Continue to %(host)s"
 msgstr "Tiếp tục đến %(host)s"
 
+#, fuzzy
+#| msgid "Migrate selected components"
+msgid "Migrate eligible components"
+msgstr "Di chuyển các thành phần đã chọn"
+
+#, python-format
+msgid ""
+"More than %(batch_size)s candidate components were found. Review migration "
+"in each connected workspace."
+msgstr ""
+
+#, fuzzy
+#| msgid ""
+#| "Select existing Git or GitHub components to use the Weblate GitHub App. "
+#| "Their repository URLs will be replaced by canonical HTTPS URLs, and "
+#| "separate push URLs will be removed."
+msgid ""
+"The components below will use the GitHub App. Their repository URLs will be "
+"replaced with canonical HTTPS URLs, and separate push URLs will be removed."
+msgstr ""
+"Chọn các thành phần Git hoặc GitHub hiện có để sử dụng Ứng dụng Weblate "
+"GitHub. URL kho lưu trữ của họ sẽ được thay thế bằng URL HTTPS chuẩn và các "
+"URL đẩy riêng biệt sẽ bị xóa."
+
+#, python-format
+msgid ""
+"This batch contains %(batch_size)s components. Return here after migrating "
+"them to review the next batch."
+msgstr ""
+"Lô này chứa %(batch_size)s thành phần. Quay lại đây sau khi di chuyển chúng "
+"để xem xét lô tiếp theo."
+
+#, fuzzy
+#| msgid "Migrate selected components"
+msgid "Migrate these components"
+msgstr "Di chuyển các thành phần đã chọn"
+
+#, fuzzy
+#| msgid "Components to migrate"
+msgid "No components are ready to migrate."
+msgstr "Các thành phần cần di chuyển"
+
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Back to connections"
+msgstr "Quay lại cài đặt tài khoản"
+
+msgid "Connected accounts"
+msgstr "Tài khoản được kết nối"
+
+msgid "Provider ID"
+msgstr "ID Nhà cung cấp"
+
+msgid "Repositories"
+msgstr "Kho lưu trữ"
+
+msgid "No connected accounts yet."
+msgstr "Chưa có tài khoản nào được kết nối."
+
+#, fuzzy
+#| msgid "Select a workspace before connecting a GitHub account."
+msgid "Create a workspace before connecting a GitHub account."
+msgstr "Chọn không gian làm việc trước khi kết nối tài khoản GitHub."
+
+msgid ""
+"A site administrator needs to register a GitHub App for this host before an "
+"account can be connected."
+msgstr ""
+
+#, python-format
+msgid "Choose a workspace to connect on %(hostname)s"
+msgstr ""
+
+msgid "Connect GitHub account"
+msgstr "Kết nối tài khoản GitHub"
+
+#, fuzzy, python-format
+#| msgid "Connected GitHub account: %(login)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
+msgstr "Tài khoản GitHub được kết nối: %(login)s"
+
+msgid ""
+"Choose an existing installation to give this workspace access to its "
+"selected repositories."
+msgstr ""
+
+#, fuzzy
+#| msgid "Connect or update GitHub account"
+msgid "Install on another GitHub account"
+msgstr "Kết nối hoặc cập nhật tài khoản GitHub"
+
+#, fuzzy
+#| msgid "Inherit from workspace"
+msgid "Accounts from workspaces you own"
+msgstr "Kế thừa từ không gian làm việc"
+
+#, fuzzy
+#| msgid "Other components"
+msgid "Other accounts"
+msgstr "Các thành phần khác"
+
 msgid ""
 "GitHub only shows accounts where your GitHub user can install or request "
 "this app. If an organization is missing, check your organization role and "
@@ -16778,6 +17572,28 @@ msgstr ""
 "GitHub chỉ hiển thị các tài khoản mà người dùng GitHub của bạn có thể cài "
 "đặt hoặc yêu cầu ứng dụng này. Nếu thiếu tổ chức, hãy kiểm tra vai trò tổ "
 "chức của bạn và các hạn chế cài đặt Ứng dụng GitHub trong GitHub."
+
+#, fuzzy
+#| msgid "GitHub rejected the registration code. Start the registration again."
+msgid ""
+"GitHub rejected the authorization code. Authorize again to finish connecting "
+"this installation."
+msgstr "GitHub đã từ chối mã đăng ký. Hãy bắt đầu lại quá trình đăng ký."
+
+#, fuzzy
+#| msgid "Authentication"
+msgid "Authorize again"
+msgstr "Xác thực"
+
+msgid ""
+"Choose the workspace that should have access to this installation’s "
+"repositories, then authorize Weblate on GitHub."
+msgstr ""
+
+#, fuzzy
+#| msgid "Continue to GitHub"
+msgid "Authorize on GitHub"
+msgstr "Tiếp tục đến GitHub"
 
 msgid "Choose GitHub host"
 msgstr "Chọn máy chủ GitHub"
@@ -16797,6 +17613,9 @@ msgstr "Cài đặt trên %(hostname)s"
 msgid "Connected GitHub account: %(login)s"
 msgstr "Tài khoản GitHub được kết nối: %(login)s"
 
+msgid "Add or configure account"
+msgstr "Thêm hoặc cấu hình tài khoản"
+
 #, python-format
 msgid ""
 "Weblate GitHub app credentials are not registered for %(hostname)s. Token "
@@ -16815,6 +17634,12 @@ msgstr "Kho lưu trữ đã được cập nhật"
 
 msgid "Available Repositories"
 msgstr "Kho Lưu Trữ Có Sẵn"
+
+msgid "Visibility"
+msgstr "Khả năng hiển thị"
+
+msgid "Import"
+msgstr "Nhập"
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -16844,6 +17669,11 @@ msgstr ""
 "liên lạc với các nhà cung cấp dịch vụ lưu trữ mã nguồn. Kết nối một tài "
 "khoản với mỗi ứng dụng để nhập kho lưu trữ từ tài khoản đó."
 
+#, fuzzy
+#| msgid "No authenticator apps registered yet."
+msgid "No code-hosting app is registered yet."
+msgstr "Chưa có ứng dụng xác thực nào được đăng ký."
+
 msgid "Remove app"
 msgstr "Gỡ ứng dụng"
 
@@ -16871,18 +17701,42 @@ msgstr ""
 "Bản thân Ứng dụng vẫn được cài đặt trên GitHub. Xóa riêng nó khỏi GitHub nếu "
 "bạn không còn cần nó nữa."
 
-msgid ""
-"No connected accounts yet. Use the button above to connect an organization "
-"or user account."
-msgstr ""
-"Chưa có tài khoản nào được kết nối. Sử dụng nút ở trên để kết nối một tổ "
-"chức hoặc tài khoản người dùng."
+#, fuzzy, python-format
+#| msgid "From connected account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Từ tài khoản được kết nối"
+
+#, fuzzy
+#| msgid "Code-hosting connections"
+msgid "View connections"
+msgstr "Kết nối lưu trữ mã"
+
+#, fuzzy
+#| msgid "Code-hosting connections"
+msgid "View all connections"
+msgstr "Kết nối lưu trữ mã"
 
 msgid "From connected account"
 msgstr "Từ tài khoản được kết nối"
 
 msgid "Import from connected account"
 msgstr "Nhập từ tài khoản được kết nối"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+"Chọn một dự án có không gian làm việc trước khi kết nối tài khoản. Tài khoản "
+"lưu trữ mã được kết nối với không gian làm việc."
+
+msgid "Refresh"
+msgstr "Làm mới"
+
+#, fuzzy
+#| msgid "No repositories available from connected accounts."
+msgid "Repositories from these accounts"
+msgstr "Không có kho lưu trữ nào từ các tài khoản được kết nối."
 
 msgid ""
 "Select a repository to import. This will pre-fill the component creation "
@@ -16900,18 +17754,107 @@ msgstr ""
 "Cài đặt ứng dụng Weblate GitHub để kết nối một tổ chức hoặc tài khoản người "
 "dùng."
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-"Chọn một dự án có không gian làm việc trước khi kết nối tài khoản. Tài khoản "
-"lưu trữ mã được kết nối với không gian làm việc."
+#, fuzzy
+#| msgid "Select a workspace before connecting a GitHub account."
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "Chọn không gian làm việc trước khi kết nối tài khoản GitHub."
 
 msgid "Weblate GitHub app is not registered on this Weblate instance."
 msgstr "Ứng dụng Weblate GitHub chưa được đăng ký trên phiên bản Weblate này."
 
 msgid "Try refreshing the repository list."
 msgstr "Hãy thử làm mới danh sách kho lưu trữ."
+
+#, fuzzy, python-format
+#| msgid "Migrate to GitHub App"
+msgid "Migrate to GitHub App on %(host)s"
+msgstr "Di chuyển sang Ứng dụng GitHub"
+
+msgid ""
+"Connect accounts and review components as a site administrator, or leave "
+"these steps to the project administrators. Connecting an account requires "
+"workspace management rights."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add projects to workspace"
+msgid "Find projects and workspaces"
+msgstr "Thêm dự án vào không gian làm việc"
+
+#, fuzzy
+#| msgid "A project was moved into or out of a workspace."
+msgid "Projects moved to these workspaces:"
+msgstr "Một dự án đã được di chuyển vào hoặc ra khỏi không gian làm việc."
+
+#, fuzzy
+#| msgid "Add projects to workspace"
+msgid "Projects without a workspace"
+msgstr "Thêm dự án vào không gian làm việc"
+
+msgid "Workspace creation on this site is managed through billing."
+msgstr ""
+
+#, fuzzy
+#| msgid "You do not have permission to edit the current workspace."
+msgid "You do not have permission to create workspaces."
+msgstr "Bạn không có quyền chỉnh sửa không gian làm việc hiện tại."
+
+msgid ""
+"Project administrators become owners of their own project's new workspace. "
+"If you choose a shared workspace, you can delegate ownership after creating "
+"it. Owners can manage all GitHub connections in their workspace."
+msgstr ""
+
+#, fuzzy
+#| msgid "Affected projects"
+msgid "Move selected projects"
+msgstr "Các dự án bị ảnh hưởng"
+
+#, fuzzy
+#| msgid "Creating a project without a workspace is not allowed."
+msgid "No projects without a workspace match your search."
+msgstr "Việc tạo dự án mà không có không gian làm việc là không được phép."
+
+#, fuzzy
+#| msgctxt "Access-control role"
+#| msgid "Workspace administration"
+msgid "Workspaces without a connection"
+msgstr "Quản trị không gian làm việc"
+
+#, fuzzy
+#| msgid "No connected accounts yet."
+msgid "No unconnected workspaces match your search."
+msgstr "Chưa có tài khoản nào được kết nối."
+
+#, fuzzy
+#| msgid "Weblate workspaces"
+msgid "Connected workspaces"
+msgstr "Không gian làm việc Weblate"
+
+#, fuzzy
+#| msgid "Create component"
+msgid "Review component migration"
+msgstr "Tạo thành phần"
+
+#, fuzzy
+#| msgid "Connected accounts"
+msgid "Connect another account"
+msgstr "Tài khoản được kết nối"
+
+#, fuzzy
+#| msgid "No connected accounts yet."
+msgid "No connected workspaces match your search."
+msgstr "Chưa có tài khoản nào được kết nối."
+
+#, fuzzy
+#| msgid "All components in current workspace"
+msgid "Migrate all eligible components across workspaces"
+msgstr "Tất cả các thành phần trong không gian làm việc hiện tại"
+
+#, fuzzy
+#| msgid "Manage code-hosting connections"
+msgid "Choose a workspace for code-hosting connections"
+msgstr "Quản lý các kết nối lưu trữ mã"
 
 msgid "Remove connected account?"
 msgstr "Xóa tài khoản đã kết nối?"
@@ -16944,6 +17887,58 @@ msgid "and %(counter)s more component"
 msgid_plural "and %(counter)s more components"
 msgstr[0] "và thêm %(counter)s thành phần nữa"
 
+#, fuzzy
+#| msgid "Add workspace"
+msgid "Find a workspace"
+msgstr "Thêm không gian làm việc"
+
+#, fuzzy
+#| msgid "No workspaces found."
+msgid "No workspaces match your search."
+msgstr "Không tìm thấy không gian làm việc nào."
+
+#, fuzzy
+#| msgid ""
+#| "No code-hosting connections are available. A site administrator needs to "
+#| "register a code-hosting app first."
+msgid "A site administrator needs to register a code-hosting app first."
+msgstr ""
+"Hiện không có kết nối lưu trữ mã nguồn nào khả dụng. Quản trị viên trang web "
+"cần đăng ký ứng dụng lưu trữ mã nguồn trước."
+
+#, fuzzy
+#| msgid ""
+#| "Select a project with a workspace to connect an account or import "
+#| "repositories from an existing connection."
+msgid ""
+"Use connected accounts to import repositories and migrate existing "
+"components."
+msgstr ""
+"Chọn một dự án có không gian làm việc để kết nối tài khoản hoặc nhập kho lưu "
+"trữ từ kết nối hiện có."
+
+#, fuzzy
+#| msgid "Migrate selected components"
+msgid "Migrate all eligible components"
+msgstr "Di chuyển các thành phần đã chọn"
+
+msgid "Code-hosting app"
+msgstr "Ứng dụng lưu trữ mã"
+
+msgid "Not registered"
+msgstr "Chưa đăng ký"
+
+#, python-format
+msgid ""
+"Code-hosting app credentials are not registered for %(hostname)s. Existing "
+"connected accounts can be removed, but new accounts cannot be connected "
+"until a site administrator registers the app again."
+msgstr ""
+"Thông tin đăng nhập ứng dụng lưu trữ mã nguồn không được đăng ký cho "
+"%(hostname)s. Các tài khoản đã kết nối hiện có thể bị xóa, nhưng không thể "
+"kết nối tài khoản mới cho đến khi quản trị viên trang web đăng ký lại ứng "
+"dụng."
+
 msgid "Invitations"
 msgstr "Lời mời"
 
@@ -16962,6 +17957,15 @@ msgstr "Lời mời này thuộc về một người dùng khác."
 #, python-format
 msgid "Invitation to %(project_name)s"
 msgstr "Thư mời tham dự %(project_name)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "Tiện ích"
@@ -17039,10 +18043,13 @@ msgstr "Không thể xóa không gian làm việc liên quan đến thanh toán.
 msgid "I understand the consequences, delete this workspace"
 msgstr "Tôi hiểu hậu quả, hãy xóa không gian làm việc này"
 
-#, python-format
+#, fuzzy, python-format
+#| msgid ""
+#| "This action cannot be undone. This will permanently delete the %(object)s "
+#| "workspace and all related workspace data."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Thao tác này không thể hoàn tác. Thao tác này sẽ xóa vĩnh viễn không gian "
 "làm việc của %(object)s và tất cả dữ liệu liên quan đến không gian làm việc "
@@ -17477,9 +18484,6 @@ msgstr "Đã di chuyển danh mục"
 msgid "Weblate could not save a changed string."
 msgstr "Weblate không thể lưu chuỗi đã thay đổi."
 
-msgid "Saving string failed"
-msgstr "Lưu chuỗi thất bại"
-
 msgid "A new string was found while synchronizing from the repository."
 msgstr ""
 "Một chuỗi mới đã được tìm thấy trong quá trình đồng bộ hóa từ kho lưu trữ."
@@ -17704,6 +18708,13 @@ msgstr "Cập nhật kho lưu trữ VCS"
 
 msgid "Update quality checks"
 msgstr "Cập nhật kiểm tra chất lượng"
+
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Có vẻ như đang có một thao tác đang diễn ra trên kho lưu trữ. Vui lòng thử "
+"lại sau."
 
 msgid "Administrators"
 msgstr "Quản trị viên"
@@ -17995,6 +19006,11 @@ msgstr ""
 "Quá trình dịch tự động đã bỏ qua một số bản dịch vì không có thành phần "
 "nguồn nào khác."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "Tệp ZIP chứa quá nhiều mục."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Mã kiểm tra phải có chính xác 16 ký tự thập lục phân."
 
@@ -18023,6 +19039,9 @@ msgstr "Tên đội bị trùng lặp."
 
 msgid "Screenshot image is missing."
 msgstr "Ảnh chụp màn hình bị thiếu."
+
+msgid "The project backup JSON exceeds the memory limit."
+msgstr ""
 
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr ""
@@ -18081,6 +19100,25 @@ msgstr "Tệp đã tải lên quá lớn."
 msgid "Could not validate screenshot: %(error)s"
 msgstr "Không thể xác thực ảnh chụp màn hình: %(error)s"
 
+#, fuzzy, python-format
+#| msgid "Add the string to the source language instead."
+msgid "Multiple files resolve to the source language %(language)s."
+msgstr "Thay vào đó, thêm chuỗi vào ngôn ngữ nguồn."
+
+#, python-format
+msgid ""
+"Cannot determine which file the component will scan first for %(language)s."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) and %(code)s (%(filename)s) "
+"resolve to %(language)s. Keeping %(kept_filename)s omits %(filename)s from "
+"Weblate (units: %(units)d, comments: %(comments)d, suggestions: "
+"%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
+"%(pending)d, screenshots: %(screenshots)d)."
+msgstr ""
+
 msgid "Referenced component does not exist."
 msgstr "Thành phần được tham chiếu không tồn tại."
 
@@ -18098,10 +19136,24 @@ msgstr ""
 "Các thành phần được liên kết với kho lưu trữ không thể chứa dữ liệu kho lưu "
 "trữ."
 
+msgid ""
+"Multiple backup languages resolve to one destination language. Check "
+"SIMPLIFY_LANGUAGES."
+msgstr ""
+
+msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
+msgstr ""
+
 #, fuzzy
 #| msgid "Important dates"
 msgid "Imported authors"
 msgstr "Ngày quan trọng"
+
+#, python-format
+msgid ""
+"Project access changed from %(original)s to %(current)s because the target "
+"workspace's billing plan requires public content."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -18131,6 +19183,21 @@ msgstr ""
 
 #, python-format
 msgid ""
+"Authorship for %(username)s was skipped because the local account conflicts "
+"with the internal bot definition."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid ""
+#| "A repository was skipped because one or more of its components are not "
+#| "accessible."
+msgid "Team %(team)s was skipped because none of its components were restored."
+msgstr ""
+"Kho lưu trữ đã bị bỏ qua vì một hoặc nhiều thành phần của nó không thể truy "
+"cập được."
+
+#, python-format
+msgid ""
 "Parameter %(parameter)s in %(family)s of %(component)s was skipped because "
 "it is unknown."
 msgstr ""
@@ -18149,8 +19216,40 @@ msgstr "Các tham số kiểm soát phiên bản"
 msgid "File format parameters"
 msgstr "Các tham số định dạng tệp"
 
+#, python-format
+msgid ""
+"No compatible plural rule for language %(language)s and plural source "
+"%(source)s."
+msgstr ""
+
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Tệp ZIP chứa quá nhiều mục."
+
+msgid ""
+"Repository scan order does not match the duplicate translations in the "
+"preview."
+msgstr ""
+
+#, fuzzy
+#| msgid "No Weblate GitHub app installation available."
+msgid "You cannot use GitHub App installations in this workspace."
+msgstr "Không có cài đặt ứng dụng Weblate GitHub."
+
 msgid "The project repository directory already exists."
 msgstr "Thư mục lưu trữ dự án đã tồn tại."
+
+msgid "The repositories in this backup changed after import was authorized."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove selected translation memory entries"
+msgid "Review the duplicate translations before importing."
+msgstr "Xóa các mục bộ nhớ dịch đã chọn"
 
 msgid "Invalid search type."
 msgstr "Loại tìm kiếm không hợp lệ."
@@ -18169,6 +19268,12 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 
 #, fuzzy
@@ -18251,10 +19356,6 @@ msgid "%(count)d character edited"
 msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d ký tự đã sửa"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Bối cảnh"
-
 msgid "Backup file"
 msgstr "Tệp sao lưu"
 
@@ -18272,6 +19373,9 @@ msgstr "Các thành phần bị bỏ qua"
 
 msgid "Original component"
 msgstr "Thành phần gốc"
+
+msgid "Rejection reason"
+msgstr "Lý do từ chối"
 
 msgid "Current translation"
 msgstr "Bản dịch hiện tại"
@@ -18323,6 +19427,15 @@ msgstr "Độ nghiêm trọng"
 msgid "Actionable by me"
 msgstr "Tôi có thể thực hiện"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 msgid "Discovery configuration"
 msgstr "Cấu hình khám phá"
 
@@ -18364,6 +19477,38 @@ msgid ""
 msgstr ""
 "Mặt nạ tệp được sử dụng để khám phá quá phức tạp và mất quá nhiều thời gian "
 "để đánh giá."
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because matching translation files would "
+#| "require too many comparisons."
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+"Quá trình phát hiện thành phần đã dừng vì các tệp dịch phù hợp sẽ yêu cầu "
+"quá nhiều so sánh."
+
+#, fuzzy
+#| msgid ""
+#| "The file mask used for discovery is too complex and took too long to "
+#| "evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr ""
+"Mặt nạ tệp được sử dụng để khám phá quá phức tạp và mất quá nhiều thời gian "
+"để đánh giá."
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid "Could not detect translation files in the repository."
+msgstr "Được nhập từ các tệp dịch thuật trong kho lưu trữ."
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Bản dịch được cập nhật bởi nguồn tải lên"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -18470,6 +19615,9 @@ msgid ""
 "Add contributor names and years to header comments. SPDX also converts "
 "existing recognized contributor comments to SPDX-FileCopyrightText entries."
 msgstr ""
+"Thêm tên người đóng góp và năm vào các chú thích đầu tệp. SPDX cũng chuyển "
+"đổi các chú thích hiện có về người đóng góp được nhận diện thành các mục "
+"SPDX-FileCopyrightText."
 
 msgid "Keep previous msgids of translated strings"
 msgstr "Giữ các msgid trước đó của các chuỗi đã dịch"
@@ -18894,8 +20042,19 @@ msgstr ""
 msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr "Giải thích thêm để làm rõ ý nghĩa hoặc cách sử dụng của chuỗi ký tự."
 
+msgid "To propose an explanation change, leave a comment."
+msgstr ""
+
 msgid "Source string explanation"
 msgstr "Giải thích chuỗi nguồn"
+
+msgid ""
+"Suggestions can only change the translation. To suggest a translation, "
+"restore the original explanation."
+msgstr ""
+
+msgid "To save the explanation directly, use Save and stay."
+msgstr ""
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr "Chuỗi nguồn đã thay đổi. Vui lòng kiểm tra lại các thay đổi của bạn."
@@ -19333,6 +20492,23 @@ msgstr ""
 msgid "No matching workspace found."
 msgstr "Không tìm thấy không gian làm việc nào phù hợp."
 
+#, fuzzy
+#| msgid "Duplicated translation."
+msgid "Skip duplicate target translations"
+msgstr "Bản dịch trùng lặp."
+
+msgid ""
+"The repository files are preserved. Weblate data listed for the skipped "
+"translations will be omitted."
+msgstr ""
+
+msgid ""
+"The conflicting translations changed. Reload this page to review the updated "
+"preview."
+msgstr ""
+"Các bản dịch mâu thuẫn đã được thay đổi. Vui lòng tải lại trang này để xem "
+"bản xem trước đã được cập nhật."
+
 msgid "ZIP file containing project backup"
 msgstr "Tệp ZIP chứa bản sao lưu dự án"
 
@@ -19394,9 +20570,6 @@ msgstr ""
 msgid "Mark this option for translations that should not be used."
 msgstr "Đánh dấu tùy chọn này cho những bản dịch không nên sử dụng."
 
-msgid "Untranslatable term"
-msgstr "Thuật ngữ không thể dịch"
-
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
@@ -19422,6 +20595,8 @@ msgid ""
 "Case-sensitive text or regular expression to replace in matching strings. "
 "Leave empty to disable replacement."
 msgstr ""
+"Văn bản phân biệt chữ hoa chữ thường hoặc biểu thức chính quy để thay thế "
+"trong các chuỗi khớp. Để trống để vô hiệu hóa tính năng thay thế."
 
 msgid "Replacement string"
 msgstr "Chuỗi thay thế"
@@ -19430,6 +20605,8 @@ msgid ""
 "Leave empty to remove matching text. In regular expression mode, use \\1 for "
 "the first captured group. Named group references are also supported."
 msgstr ""
+"Để trống để xóa văn bản khớp. Ở chế độ biểu thức chính quy, sử dụng \\1 cho "
+"nhóm được bắt đầu tiên. Tham chiếu nhóm được đặt tên cũng được hỗ trợ."
 
 msgid "State to set"
 msgstr "Trạng thái cần thiết lập"
@@ -19598,8 +20775,9 @@ msgstr "Chia sẻ trong các dự án"
 msgid "A saved search with this name already exists."
 msgstr "Đã có người dùng có tên người dùng đó."
 
-msgid "Expiry cannot be in the past."
-msgstr "Thời Hạn không thể trong quá khứ."
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
 
 #, python-format
 msgid "Limit languages for %(team)s"
@@ -19721,6 +20899,12 @@ msgid ""
 msgstr ""
 "Cho phép truy cập ẩn danh vào các trang tương tác và tiện ích trạng thái cho "
 "các dự án Riêng tư và Tùy chỉnh."
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Các thao tác đã được thực hiện trong kho lưu trữ"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -19963,6 +21147,11 @@ msgstr "Danh mục chính phải nằm trong cùng một dự án!"
 msgid "Parent category has to be different!"
 msgstr "Danh mục cha phải khác!"
 
+#, fuzzy
+#| msgid "Repository path for this category already exists and is not empty."
+msgid "Repository path for this category is not valid."
+msgstr "Đường dẫn kho lưu trữ cho danh mục này đã tồn tại và không trống."
+
 msgid "Repository path for this category already exists and is not empty."
 msgstr "Đường dẫn kho lưu trữ cho danh mục này đã tồn tại và không trống."
 
@@ -19983,11 +21172,6 @@ msgstr "Thành phần được tạo bằng cách tải lên tệp ZIP"
 
 msgid "Component created via document upload"
 msgstr "Thành phần được tạo bằng cách tải lên tài liệu"
-
-#. Translators: condensed rendering of a change action in history
-#, python-format
-msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
-msgstr "%(action)s lúc %(time)s trên %(translation)s bởi %(user)s"
 
 msgctxt "Change origin badge"
 msgid "API"
@@ -20043,8 +21227,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Nguồn cần được đánh giá"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Bình luận mới"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Nguồn"
 
 msgid "Merge"
 msgstr "Gộp"
@@ -20366,6 +21558,10 @@ msgid ""
 "when the update did not commit any translations. When turned off, commits "
 "made by the update are pushed with the next translation commit."
 msgstr ""
+"Liệu kho lưu trữ có nên được đẩy lên kho nguồn sau khi cập nhật hay không, "
+"ngay cả khi bản cập nhật không commit bất kỳ bản dịch nào. Khi tắt tùy chọn "
+"này, các commit được tạo bởi quá trình cập nhật sẽ được đẩy lên cùng với "
+"commit bản dịch tiếp theo."
 
 msgid "Age of changes to commit"
 msgstr "Tuổi thay đổi để cam kết"
@@ -20425,6 +21621,14 @@ msgstr ""
 "Thuật ngữ khác với bản dịch thông thường nhưng giúp theo dõi và chia sẻ "
 "thuật ngữ thống nhất."
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Chuỗi nguồn"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Màu thuật ngữ"
 
@@ -20449,20 +21653,28 @@ msgstr "Sử dụng ngôn ngữ phụ đã được cấu hình trong danh mục
 msgid "The linked repository path is ambiguous."
 msgstr "Thư mục lưu trữ dự án đã tồn tại."
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"Không thể xác minh khóa máy chủ SSH. Vui lòng thêm khóa này vào trang SSH "
-"trong giao diện quản trị."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "Khóa SSH của kho lưu trữ đã thay đổi. Hãy xác minh dấu vân tay mới, xóa khóa "
 "máy chủ đã lưu và thêm khóa mới vào trang SSH trong giao diện quản trị."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"Không thể xác minh khóa máy chủ SSH. Vui lòng thêm khóa này vào trang SSH "
+"trong giao diện quản trị."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -20607,6 +21819,16 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Liên kết đến dự án Weblate không hợp lệ, không thể liên kết đến chính nó!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository path for this category already exists and is not empty."
+msgid "Repository path for this component is not valid."
+msgstr "Đường dẫn kho lưu trữ cho danh mục này đã tồn tại và không trống."
+
 msgid "The file mask did not match any files."
 msgstr "Mặt nạ tệp không khớp với bất kỳ tệp nào."
 
@@ -20668,6 +21890,11 @@ msgstr "Việc sử dụng tệp .pot làm tệp cơ sở không được hỗ t
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Không thể phân tích cú pháp tệp cơ sở dịch thuật: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Không thể thêm tệp dịch mới."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -21122,6 +22349,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Tệp tin đã tải lên chứa một chuỗi quá dài: %s"
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Tệp tin đã tải lên không phải là dữ liệu người dùng hợp lệ: %s"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -21154,6 +22386,16 @@ msgstr ""
 #, python-format
 msgid "Suggestion uploads are limited to %d strings."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not parse translation file: %s"
+msgid "Could not add the translation to %(language)s: %(reason)s"
+msgstr "Không thể phân tích tệp dịch: %s"
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to edit string flags."
+msgstr "Bạn không có quyền chỉnh sửa chuỗi nguồn."
 
 #, python-format
 msgid "Could not parse translation file: %s"
@@ -21197,6 +22439,11 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -21245,11 +22492,25 @@ msgstr "Đánh dấu là không thể dịch"
 msgid "Mark as read-only for all languages"
 msgstr "Đánh dấu là chỉ đọc"
 
-msgid "Mark as forbidden translation"
-msgstr "Đánh dấu là bản dịch bị cấm"
+#, fuzzy
+#| msgid "Mark as read-only"
+msgid "Mark as forbidden for all languages"
+msgstr "Đánh dấu là chỉ đọc"
 
-msgid "Unmark as forbidden translation"
-msgstr "Bỏ đánh dấu là bản dịch bị cấm"
+#, fuzzy
+#| msgid "This translation is forbidden."
+msgid "Mark this translation as forbidden"
+msgstr "Bản dịch này bị cấm."
+
+#, fuzzy
+#| msgid "Unmark as read-only"
+msgid "Unmark as forbidden for all languages"
+msgstr "Bỏ chọn chế độ chỉ đọc"
+
+#, fuzzy
+#| msgid "Unmark this translation as read-only"
+msgid "Unmark this translation as forbidden"
+msgstr "Bỏ đánh dấu bản dịch này là chỉ đọc"
 
 #, fuzzy
 #| msgid "Mark as terminology"
@@ -21297,6 +22558,11 @@ msgstr "Người dùng không xem dự án này."
 msgid "Source languages cannot form a cycle."
 msgstr "Ngôn ngữ nguồn không thể tạo thành một chu trình."
 
+#, fuzzy
+#| msgid "Invalid symbolic link in a repository."
+msgid "Invalid file path during repository recovery."
+msgstr "Liên kết tượng trưng không hợp lệ trong kho lưu trữ."
+
 msgid "Could not reapply translations to the reconstructed repository."
 msgstr "Không thể áp dụng lại các bản dịch cho kho lưu trữ đã được tái tạo."
 
@@ -21318,11 +22584,6 @@ msgstr "Định dạng tập tin không hỗ trợ điều này."
 
 msgid "Keep the existing number of nonempty source forms."
 msgstr ""
-
-#, fuzzy
-#| msgid "A translation project was removed."
-msgid "A translation key is required."
-msgstr "Một dự án dịch đã bị xóa bỏ."
 
 #, fuzzy
 #| msgid "Could not add new translation file."
@@ -21419,14 +22680,14 @@ msgstr[0] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Chỉnh sửa hàng loạt đã hoàn tất, không có chuỗi nào được cập nhật."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "A user's access permissions were changed."
 msgid "The target or permissions changed."
 msgstr "Quyền truy cập của người dùng đã được thay đổi."
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21474,6 +22735,27 @@ msgstr "Ưu tiên: Thấp"
 msgid "Priority: Very low"
 msgstr "Ưu tiên: Rất thấp"
 
+#, fuzzy, python-format
+#| msgid "%(count)s vote"
+#| msgid_plural "%(count)s votes"
+msgid "%(count)s hour"
+msgid_plural "%(count)s hours"
+msgstr[0] "%(count)s bình chọn"
+
+#, fuzzy, python-format
+#| msgid "%(count)s vote"
+#| msgid_plural "%(count)s votes"
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "%(count)s bình chọn"
+
+#, fuzzy, python-format
+#| msgid "%(count)s comment"
+#| msgid_plural "%(count)s comments"
+msgid "%(count)s second"
+msgid_plural "%(count)s seconds"
+msgstr[0] "%(count)s bình luận"
+
 msgid "Translated without any problems"
 msgstr "Đã dịch mà không gặp vấn đề gì"
 
@@ -21493,9 +22775,6 @@ msgstr "Thành phần này được liên kết với kho lưu trữ %(target)s.
 
 msgid "Fix this component to clear its diagnostics."
 msgstr "Hãy sửa lỗi thành phần này để xóa thông báo lỗi."
-
-msgid "This translation is locked."
-msgstr "Bản dịch này đã bị khóa."
 
 msgid "Updating translation component…"
 msgstr "Đang cập nhật thành phần dịch thuật…"
@@ -21670,6 +22949,11 @@ msgstr "Tham gia nhóm dịch hoặc bắt đầu dịch dự án của riêng b
 msgid "Join the translation."
 msgstr "Rham gia dịch thuật."
 
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "Bạn không có quyền chỉnh sửa chuỗi nguồn."
+
 msgid "Source upload is only supported on the source language."
 msgstr "Việc tải lên mã nguồn chỉ được hỗ trợ ở ngôn ngữ nguồn."
 
@@ -21683,6 +22967,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "Việc cập nhật chuỗi nguồn để tải lên không được hỗ trợ với định dạng này."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Mặt nạ tệp không chứa * làm phần giữ chỗ ngôn ngữ!"
@@ -21986,20 +23275,15 @@ msgstr "Bình luận đã bị xóa."
 msgid "Comment has been resolved."
 msgstr "Bình luận đã được giải quyết."
 
+msgid "New string has been added."
+msgstr "Đã thêm chuỗi mới."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Không thể thêm chuỗi vì một hoạt động nền khác đang diễn ra. Vui lòng thử "
 "lại sau."
-
-msgid "New string has been added."
-msgstr "Đã thêm chuỗi mới."
-
-#, fuzzy
-#| msgid "This component is already shared in %s."
-msgid "The component is busy. Please try again."
-msgstr "Thành phần này đã được chia sẻ trong %s."
 
 msgid "Source string updated."
 msgstr "Đã cập nhật chuỗi nguồn."
@@ -22025,13 +23309,6 @@ msgstr "Sử dụng nút trên trang trạng thái kho lưu trữ để chạy h
 
 msgid "Another repository operation is already in progress."
 msgstr "Một hoạt động kho lưu trữ khác đang được tiến hành."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Có vẻ như đang có một thao tác đang diễn ra trên kho lưu trữ. Vui lòng thử "
-"lại sau."
 
 msgid "This repository operation is already queued."
 msgstr "Hoạt động kho lưu trữ này đã được xếp hàng đợi."
@@ -22191,6 +23468,14 @@ msgstr "Một ngôn ngữ trong dự án đã bị loại bỏ."
 msgid "A language in the category was removed."
 msgstr "Một ngôn ngữ trong danh mục đã bị xóa."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Sửa cài đặt thành phần"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22319,6 +23604,18 @@ msgstr "Bạn không có quyền chỉnh sửa không gian làm việc mục ti�
 msgid "You do not have permission to add projects to the target workspace."
 msgstr "Bạn không có quyền thêm dự án vào không gian làm việc mục tiêu."
 
+#, python-format
+msgid ""
+"ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
+"address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
+
 msgid "Borg completed with warnings without any output."
 msgstr "Borg hoàn thành với cảnh báo mà không có bất kỳ đầu ra nào."
 
@@ -22337,11 +23634,13 @@ msgid ""
 "Customize your special characters in your profile to keep frequently used "
 "characters within reach."
 msgstr ""
+"Tùy chỉnh các ký tự đặc biệt trong hồ sơ của bạn để dễ dàng truy cập các ký "
+"tự thường dùng."
 
 msgid ""
 "Use the visual keyboard above the translation field to insert special "
 "characters."
-msgstr ""
+msgstr "Sử dụng bàn phím ảo phía trên trường dịch để chèn các ký tự đặc biệt."
 
 msgid ""
 "Save searches you use often so you can return to them from the search "
@@ -22356,6 +23655,7 @@ msgstr ""
 msgid ""
 "Search with regular expressions when a simple word search is not enough."
 msgstr ""
+"Tìm kiếm bằng biểu thức chính quy khi tìm kiếm từ khóa đơn giản không đủ."
 
 #, fuzzy
 #| msgid "Use flags to indicate special strings in your translation."
@@ -22397,11 +23697,15 @@ msgstr "Một đề xuất dịch thuật lỗi thời đã bị xóa trong quá
 msgid ""
 "Add terms to a project glossary to help translators use consistent wording."
 msgstr ""
+"Thêm các thuật ngữ vào bảng thuật ngữ dự án để giúp người dịch sử dụng từ "
+"ngữ nhất quán."
 
 msgid ""
 "Glossaries can mark terms as forbidden to help translators avoid unwanted "
 "wording."
 msgstr ""
+"Bảng thuật ngữ có thể đánh dấu các thuật ngữ bị cấm để giúp người dịch tránh "
+"sử dụng những từ ngữ không mong muốn."
 
 msgid "Glossaries can mark names and other terms as untranslatable."
 msgstr ""
@@ -22417,6 +23721,8 @@ msgstr ""
 
 msgid "Regular expression processing failed or exceeded its resource limit."
 msgstr ""
+"Quá trình xử lý biểu thức chính quy đã thất bại hoặc vượt quá giới hạn tài "
+"nguyên."
 
 msgid "Cumulative regex time limit exceeded."
 msgstr "Đã vượt quá giới hạn thời gian tích lũy của biểu thức chính quy."
@@ -22433,10 +23739,8 @@ msgstr ""
 msgid "Regex output exceeds its size limit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Topic prefix must not exceed %(limit)d characters."
 msgid "Pattern and replacement must not exceed 4096 characters."
-msgstr "Tiền tố chủ đề không được vượt quá %(limit)d ký tự."
+msgstr "Mẫu và phần thay thế không được vượt quá 4096 ký tự."
 
 msgid "Regex input exceeds 1 MiB per plural."
 msgstr ""
@@ -22763,10 +24067,8 @@ msgstr ""
 msgid "Attribute access and method calls are not supported."
 msgstr "Không hỗ trợ cách sắp xếp đã chọn."
 
-#, fuzzy
-#| msgid "Username needs to have at least five characters."
 msgid "Index exceeds the length limit of 128 characters."
-msgstr "Tên tài khoản phải có ít nhất năm ký tự."
+msgstr "Chỉ mục vượt quá giới hạn độ dài 128 ký tự."
 
 #, fuzzy
 #| msgid "The chosen sorting is not supported."
@@ -22827,7 +24129,7 @@ msgid "Intermediate value would exceed the size limit of %(limit)d bytes."
 msgstr ""
 
 msgid "Numeric input exceeds the conversion limit of 1240 characters."
-msgstr ""
+msgstr "Nhập số vượt quá giới hạn chuyển đổi là 1240 ký tự."
 
 msgid "Decimal exceeds the numeric conversion limit."
 msgstr ""
@@ -22851,10 +24153,8 @@ msgstr ""
 msgid "Slicing requires a list, tuple, or string."
 msgstr ""
 
-#, fuzzy
-#| msgid "Username needs to have at least five characters."
 msgid "Slice argument exceeds the length limit of 128 characters."
-msgstr "Tên tài khoản phải có ít nhất năm ký tự."
+msgstr "Đối số cắt lát vượt quá giới hạn độ dài 128 ký tự."
 
 msgid ""
 "Joining requires an iterable and a string separator with escaping disabled."
@@ -22899,16 +24199,14 @@ msgstr ""
 msgid "Plural suffixes must be a string."
 msgstr "Các khóa tự động hóa phải là chuỗi."
 
-#, fuzzy
-#| msgid "Username needs to have at least five characters."
 msgid "Precision argument exceeds the length limit of 128 characters."
-msgstr "Tên tài khoản phải có ít nhất năm ký tự."
+msgstr "Đối số độ chính xác vượt quá giới hạn độ dài 128 ký tự."
 
 msgid "Formatting precision exceeds the limit of 1000 places."
 msgstr ""
 
 msgid "Format must be a string of at most 128 characters."
-msgstr ""
+msgstr "Định dạng phải là một chuỗi ký tự có độ dài tối đa 128 ký tự."
 
 msgid ""
 "Format must contain one supported conversion without mapping keys or dynamic "
@@ -22997,10 +24295,8 @@ msgid ""
 msgstr ""
 "Không thể tải tài nguyên từ URL đã cung cấp (mã trạng thái HTTP: %(code)s)."
 
-#, fuzzy
-#| msgid "Search query is too complex."
 msgid "Regular expression is too complex."
-msgstr "Truy vấn tìm kiếm quá phức tạp."
+msgstr "Biểu thức chính quy quá phức tạp."
 
 msgid "Search query is too complex."
 msgstr "Truy vấn tìm kiếm quá phức tạp."
@@ -23157,9 +24453,6 @@ msgstr ""
 "Kết quả công thức số nhiều {result} cho số đếm {count} nằm ngoài phạm vi cho "
 "phép 0..{max}."
 
-msgid "The filename can not contain reference to a parent directory."
-msgstr "Tên tệp không được chứa tham chiếu đến thư mục cha."
-
 msgid "The filename can not be an absolute path."
 msgstr "Tên tệp không được là đường dẫn tuyệt đối."
 
@@ -23243,10 +24536,8 @@ msgstr "Tên miền URL không được phép."
 msgid "AMQP broker URLs must not contain query strings or fragments."
 msgstr ""
 
-#, fuzzy
-#| msgid "Name contains disallowed characters."
 msgid "Repository URL contains unsafe characters."
-msgstr "Tên chứa các ký tự không được phép."
+msgstr "URL kho lưu trữ chứa các ký tự không an toàn."
 
 #, python-format
 msgid "Fetching VCS repository using %s is not allowed."
@@ -23285,6 +24576,11 @@ msgstr "Thành phần và độ ưu tiên"
 
 msgid "Customer care is currently unavailable."
 msgstr "Dịch vụ chăm sóc khách hàng hiện không có sẵn."
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
 
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
@@ -23326,6 +24622,11 @@ msgstr "Thư mục lưu trữ dự án đã tồn tại."
 #| msgid "The checksum is invalid."
 msgid "The local repository checkout is invalid."
 msgstr "Mã kiểm tra không hợp lệ."
+
+msgid ""
+"The local repository directory already exists, but its Git history could not "
+"be read. Retry the operation or recover the checkout if the problem persists."
+msgstr ""
 
 #, python-format
 msgid "%(detail)s"
@@ -23407,6 +24708,11 @@ msgstr "Không có cài đặt ứng dụng Weblate GitHub."
 #, python-format
 msgid "No Weblate GitHub app installation available for %(hostname)s"
 msgstr "Không có cài đặt ứng dụng Weblate GitHub nào cho %(hostname)s"
+
+#, fuzzy
+#| msgid "This will push changes to the upstream Git repository."
+msgid "The Git push destination does not match the GitHub App repository."
+msgstr "Thao tác này sẽ đẩy các thay đổi lên kho lưu trữ Git gốc."
 
 #, python-format
 msgid "Could not obtain GitHub App access token: %(error)s"
@@ -23509,6 +24815,20 @@ msgstr ""
 #, python-format
 msgid "Repository has an interrupted Git %(operation)s operation."
 msgstr "Kho lưu trữ có hoạt động Git %(operation)s bị gián đoạn."
+
+msgid ""
+"The Git checkout changed during the update. Check the active branch and "
+"retry."
+msgstr ""
+
+#, python-format
+msgid ""
+"The Git checkout has tracked changes. Commit or restore these paths before "
+"updating: %(paths)s"
+msgstr ""
+
+msgid "Resolve the interrupted Git update before creating a project backup."
+msgstr ""
 
 #, python-format
 msgid "Could not recover interrupted Git %(operation)s operation."
@@ -23642,6 +24962,41 @@ msgstr "Các thành phần cần di chuyển"
 msgid "Select at least one component to migrate."
 msgstr "Chọn ít nhất một thành phần để di chuyển."
 
+#, fuzzy
+#| msgid "Project to remove"
+msgid "Projects to move"
+msgstr "Dự án cần loại bỏ"
+
+#, fuzzy
+#| msgid "Weblate workspaces"
+msgid "Create workspaces"
+msgstr "Không gian làm việc Weblate"
+
+#, fuzzy
+#| msgctxt "Access-control role"
+#| msgid "Add workspace projects"
+msgid "One workspace per project"
+msgstr "Thêm dự án không gian làm việc"
+
+#, fuzzy
+#| msgid "Manage workspaces"
+msgid "One shared workspace"
+msgstr "Quản lý không gian làm việc"
+
+#, fuzzy
+#| msgid "Workspace name"
+msgid "Shared workspace name"
+msgstr "Tên không gian làm việc"
+
+msgid "Required when creating a shared workspace."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Google Cloud Translation configuration"
+#| msgid "Enter a JSON key for the service account."
+msgid "Enter a name for the shared workspace."
+msgstr "Nhập khóa JSON cho tài khoản dịch vụ."
+
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
 "Server."
@@ -23687,11 +25042,6 @@ msgstr "Thao tác này sẽ buộc phải đẩy các thay đổi lên kho lưu 
 
 msgid "This will push changes to the upstream Git repository."
 msgstr "Thao tác này sẽ đẩy các thay đổi lên kho lưu trữ Git gốc."
-
-#, fuzzy
-#| msgid "Invalid symbolic link in a repository."
-msgid "Invalid file path during repository recovery."
-msgstr "Liên kết tượng trưng không hợp lệ trong kho lưu trữ."
 
 msgid "Reconstructed repository is not usable."
 msgstr "Kho lưu trữ được tái dựng không thể sử dụng được."
@@ -23991,6 +25341,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Không có địa chỉ SSH nào được xác thực."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Quá trình xuất Git thất bại."
+
 msgid "Could not read stored host keys."
 msgstr "Không thể đọc các khóa máy chủ đã lưu trữ."
 
@@ -24006,6 +25361,11 @@ msgid ""
 msgstr ""
 "Đã xóa khóa máy chủ cho %(host)s với dấu vân tay %(fingerprint)s "
 "(%(keytype)s)."
+
+#, fuzzy
+#| msgid "Could not determine the effective SSH destination."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Không thể xác định đích SSH hiệu dụng."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -24091,8 +25451,8 @@ msgstr "Chọn không gian làm việc trước khi kết nối tài khoản Git
 msgid "Weblate GitHub app is not configured for the selected host."
 msgstr "Ứng dụng Weblate GitHub không được định cấu hình cho máy chủ đã chọn."
 
-msgid "Connected GitHub account updated."
-msgstr "Đã cập nhật tài khoản GitHub được kết nối."
+msgid "GitHub did not return a valid installation ID."
+msgstr "GitHub không trả lại ID cài đặt hợp lệ."
 
 msgid ""
 "The Weblate GitHub app installation link is no longer valid. Start the "
@@ -24101,19 +25461,13 @@ msgstr ""
 "Liên kết cài đặt ứng dụng Weblate GitHub không còn hợp lệ. Bắt đầu cài đặt "
 "lại."
 
-msgid "You do not have permission to connect GitHub to this workspace."
-msgstr "Bạn không có quyền kết nối GitHub với không gian làm việc này."
-
-msgid "GitHub did not return a valid installation ID."
-msgstr "GitHub không trả lại ID cài đặt hợp lệ."
-
-msgid ""
-"Too many GitHub account connection attempts. The GitHub installation was not "
-"connected and might still be pending. Try connecting the account again later."
+#, fuzzy
+#| msgid ""
+#| "Weblate could not parse the translation files while updating the "
+#| "translations."
+msgid "Weblate could not verify the installation with GitHub. Try again later."
 msgstr ""
-"Quá nhiều lần đăng nhập không thành công vào tài khoản GitHub. Quá trình kết "
-"nối GitHub chưa hoàn tất và có thể vẫn đang chờ xử lý. Vui lòng thử kết nối "
-"lại tài khoản sau."
+"Weblate không thể phân tích các tệp dịch trong quá trình cập nhật bản dịch."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
@@ -24123,6 +25477,20 @@ msgstr ""
 "Weblate không thể xác nhận rằng bạn có thể quản trị cài đặt GitHub này. Hãy "
 "bắt đầu lại quá trình cài đặt với người dùng GitHub sở hữu tài khoản hoặc có "
 "quyền quản trị tổ chức."
+
+msgid "Connected GitHub account updated."
+msgstr "Đã cập nhật tài khoản GitHub được kết nối."
+
+msgid "You do not have permission to connect GitHub to this workspace."
+msgstr "Bạn không có quyền kết nối GitHub với không gian làm việc này."
+
+msgid ""
+"Too many GitHub account connection attempts. The GitHub installation was not "
+"connected and might still be pending. Try connecting the account again later."
+msgstr ""
+"Quá nhiều lần đăng nhập không thành công vào tài khoản GitHub. Quá trình kết "
+"nối GitHub chưa hoàn tất và có thể vẫn đang chờ xử lý. Vui lòng thử kết nối "
+"lại tài khoản sau."
 
 msgid ""
 "GitHub is still syncing the connected GitHub account. The connection is "
@@ -24143,24 +25511,47 @@ msgstr ""
 msgid "Connected GitHub account added."
 msgstr "Đã thêm tài khoản GitHub được kết nối."
 
+msgid "The project selection changed. Select the projects again."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not get GitLab project (%(status)s): %(error)s"
+msgid "Could not move projects to %(workspace)s: %(error)s"
+msgstr "Không thể tải dự án GitLab (%(status)s): %(error)s"
+
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "Could not lock a component for migration."
+msgstr "Không thể hoàn thành đăng ký."
+
+#, python-format
+msgid "Could not migrate %(component)s: %(error)s"
+msgstr "Không thể di chuyển %(component)s: %(error)s"
+
 #, python-format
 msgid "Migrated one component to the Weblate GitHub App."
 msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
 msgstr[0] "Đã chuyển %(count)d thành phần sang Ứng dụng GitHub của Weblate."
 
-#, python-format
-msgid ""
-"One component was not migrated because its repository is no longer available."
-msgid_plural ""
-"%(count)d components were not migrated because their repositories are no "
-"longer available."
-msgstr[0] ""
-"%(count)d thành phần không được di chuyển vì kho lưu trữ của chúng không còn "
-"khả dụng."
+#, fuzzy, python-format
+#| msgid "A component was unlocked for translation."
+msgid "One component was no longer eligible for migration."
+msgid_plural "%(count)d components were no longer eligible for migration."
+msgstr[0] "Một thành phần đã được mở khóa để dịch."
 
-#, python-format
-msgid "Could not migrate %(component)s: %(error)s"
-msgstr "Không thể di chuyển %(component)s: %(error)s"
+#, fuzzy
+#| msgid ""
+#| "The authentication response has expired. Please try signing in again."
+msgid "The migration preview has expired. Open it again to continue."
+msgstr "Thông báo xác thực đã hết hạn. Vui lòng thử đăng nhập lại."
+
+msgid "Some components in this preview are no longer eligible for migration."
+msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid "Submit the registration again after verification."
+msgstr "Vui lòng hoàn tất quá trình đăng ký để chấp nhận lời mời."
 
 msgid "Enter a valid GitHub App name and host."
 msgstr "Nhập tên và máy chủ GitHub App hợp lệ."
@@ -24172,6 +25563,11 @@ msgid ""
 msgstr ""
 "Một ứng dụng Weblate GitHub đã được đăng ký cho %(hostname)s. Hãy xóa ứng "
 "dụng này trước khi đăng ký ứng dụng khác."
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid "Start the registration again after verification."
+msgstr "Vui lòng hoàn tất quá trình đăng ký để chấp nhận lời mời."
 
 msgid "GitHub did not return a valid registration code."
 msgstr "GitHub không trả lại mã đăng ký hợp lệ."
@@ -24196,6 +25592,14 @@ msgstr ""
 
 msgid "Weblate GitHub App credentials updated."
 msgstr "Thông tin đăng nhập ứng dụng Weblate GitHub đã được cập nhật."
+
+msgid "The built-in Users team can act on public projects."
+msgstr ""
+
+msgid ""
+"The token is removed after the expiry, the same as deleting it from the "
+"management interface."
+msgstr ""
 
 msgid "Activation token"
 msgstr "Mã kích hoạt"
@@ -24306,6 +25710,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "At least one team is required for a project token."
+msgid "At least one team is required for a site-wide token."
+msgstr "Để nhận được token dự án, cần ít nhất một nhóm."
+
+msgid "Submit the form again after verification."
+msgstr ""
+
+#, fuzzy
 #| msgid "Configuration"
 msgid "Configuring"
 msgstr "Cấu hình"
@@ -24399,10 +25811,8 @@ msgstr "Khởi tạo kho lưu trữ"
 msgid "Leaked password"
 msgstr "Mật khẩu mới"
 
-#, fuzzy
-#| msgid "Verify new e-mail address"
 msgid "Lookalike verified e-mail address"
-msgstr "Xác minh địa chỉ email mới"
+msgstr "Địa chỉ email đã được xác minh tương tự"
 
 msgid "The uploaded report has expired. Upload it again."
 msgstr ""
@@ -24425,7 +25835,7 @@ msgid ""
 msgstr ""
 
 msgid "Choose a single delimiter character."
-msgstr ""
+msgstr "Chọn một ký tự phân cách duy nhất."
 
 #, fuzzy
 #| msgid "The uploaded file contains too many settings."
@@ -24469,9 +25879,7 @@ msgstr "Tham gia vào %(date)s"
 msgid "%(filename)s — %(report)s"
 msgstr "%(filename)s — %(report)s"
 
-msgid ""
-"Your identity verification has expired. Confirm your identity, then select "
-"and upload the CSV report again."
+msgid "Choose a CSV report of at most 10 MiB."
 msgstr ""
 
 #, fuzzy
@@ -24479,9 +25887,6 @@ msgstr ""
 msgid "Could not store the encrypted upload. Try again."
 msgstr ""
 "Không thể phân nhánh từ kho lưu trữ tại %(hostname)s. Vui lòng thử lại sau."
-
-msgid "Choose a CSV report of at most 10 MiB."
-msgstr ""
 
 #, fuzzy
 #| msgid "Could not fork repository at %(hostname)s. Please retry later."
@@ -24516,8 +25921,6 @@ msgstr "Tắt mật khẩu"
 msgid "Passwords that did not match"
 msgstr ""
 
-#, fuzzy
-#| msgid "Password reset"
 msgid "Passwords reset"
 msgstr "Đặt lại mật khẩu"
 
@@ -24543,15 +25946,11 @@ msgstr "Các bổ sung đã bỏ qua"
 msgid "Unsupported actions"
 msgstr "Hành động không được hỗ trợ"
 
-#, fuzzy
-#| msgid "Verify new e-mail address"
 msgid "Primary e-mail address"
-msgstr "Xác minh địa chỉ email mới"
+msgstr "Địa chỉ email chính"
 
-#, fuzzy
-#| msgid "Verify new e-mail address"
 msgid "Verified e-mail address"
-msgstr "Xác minh địa chỉ email mới"
+msgstr "Địa chỉ email đã được xác minh"
 
 #, fuzzy, python-format
 #| msgid "Edit team membership for %(username)s"
@@ -24683,8 +26082,25 @@ msgstr "Quá trình sao lưu đã được kích hoạt"
 msgid "Could not dismiss the configuration error!"
 msgstr "Không thể bỏ qua lỗi cấu hình!"
 
+#, fuzzy
+#| msgid ""
+#| "The string you wanted to translate could not be identified. Please reopen "
+#| "it and try again."
+msgid ""
+"The API token was revoked, but the account could not be removed. Please try "
+"again."
+msgstr "Không tìm thấy chuỗi bạn muốn dịch. Vui lòng mở lại và thử lại."
+
+#, fuzzy
+#| msgid "Source has been removed."
+msgid "Site-wide API token has been removed."
+msgstr "Nguồn đã bị xóa."
+
 msgid "Workspace created."
 msgstr "Đã tạo không gian làm việc."
+
+msgid "Workspace name"
+msgstr "Tên không gian làm việc"
 
 msgid "Weblate workspaces"
 msgstr "Không gian làm việc Weblate"
@@ -24695,11 +26111,21 @@ msgstr "Vui lòng nhập tên không gian làm việc để xác nhận việc x
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Tên không gian làm việc không khớp với tên đã được đánh dấu để xóa!"
 
+#, fuzzy
+#| msgid "Workspace name"
+msgid "Name workspace automatically"
+msgstr "Tên không gian làm việc"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "Mặc định của thành phần kế thừa"
-
-msgid "Workspace name"
-msgstr "Tên không gian làm việc"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
@@ -24746,6 +26172,184 @@ msgstr "Không thể xóa không gian làm việc vì nó vẫn đang được s
 
 msgid "The workspace has been removed."
 msgstr "Không gian làm việc đã bị xóa."
+
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr "Sử dụng cú pháp mẫu Django. Mẫu này phải bao gồm {{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Thử Weblate miễn phí"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "Kho lưu trữ VCS có nhiều thay đổi so với kho lưu trữ gốc. Vui lòng hợp "
+#~ "nhất các thay đổi theo cách thủ công hoặc thiết lập push để tự động hóa "
+#~ "quá trình này."
+
+#~ msgid "Source needs review"
+#~ msgstr "Nguồn cần được đánh giá"
+
+#~ msgid "Delete entry"
+#~ msgstr "Xóa mục"
+
+#~ msgid "Mark as forbidden translation"
+#~ msgstr "Đánh dấu là bản dịch bị cấm"
+
+#~ msgid "Unmark as forbidden translation"
+#~ msgstr "Bỏ đánh dấu là bản dịch bị cấm"
+
+#, fuzzy
+#~| msgid ""
+#~| "Manage code-hosting accounts connected to workspaces you administer."
+#~ msgid ""
+#~ "Manage code-hosting accounts connected to workspaces you administer. "
+#~ "These connections are separate from sign-in identities."
+#~ msgstr ""
+#~ "Quản lý các tài khoản lưu trữ mã được kết nối với các không gian làm việc "
+#~ "mà bạn quản trị."
+
+#~ msgid "Your Weblate is listed on weblate.org"
+#~ msgstr "Weblate của bạn được liệt kê trên weblate.org"
+
+#, python-format
+#~ msgid "Only some of the %(count)s occurrence is shown."
+#~ msgid_plural "Only some of the %(count)s occurrences are shown."
+#~ msgstr[0] "Chỉ một số trong %(count)s lần xuất hiện được hiển thị."
+
+#~ msgid ""
+#~ "Pick a repository from a connected account. The component creation form "
+#~ "will be pre-filled with the clone URL, default branch, and matching VCS "
+#~ "driver."
+#~ msgstr ""
+#~ "Chọn kho lưu trữ từ tài khoản đã kết nối. Biểu mẫu tạo thành phần sẽ được "
+#~ "điền sẵn URL sao chép, nhánh mặc định và trình điều khiển VCS phù hợp."
+
+#~ msgid ""
+#~ "No repositories available yet. Connect a code-hosting account to make "
+#~ "repositories available here."
+#~ msgstr ""
+#~ "Chưa có kho lưu trữ nào. Kết nối tài khoản lưu trữ mã để cung cấp kho lưu "
+#~ "trữ tại đây."
+
+#~ msgid ""
+#~ "No repositories are available from connected accounts for this project "
+#~ "workspace."
+#~ msgstr ""
+#~ "Không có kho lưu trữ nào từ các tài khoản được kết nối cho không gian làm "
+#~ "việc của dự án này."
+
+#~ msgid ""
+#~ "The exported Weblate repository can be shallow by default, so this "
+#~ "workflow works best from an up-to-date upstream checkout. Cloning from "
+#~ "the exported Weblate repository or using an outdated upstream checkout "
+#~ "can fail even when Weblate and upstream are in sync. See the FAQ below "
+#~ "for details."
+#~ msgstr ""
+#~ "Kho lưu trữ Weblate được xuất ra có thể có dung lượng nông theo mặc định, "
+#~ "vì vậy quy trình này hoạt động tốt nhất khi sử dụng bản sao chép cập nhật "
+#~ "từ nguồn gốc. Việc sao chép từ kho lưu trữ Weblate đã xuất hoặc sử dụng "
+#~ "bản sao chép lỗi thời từ nguồn gốc có thể thất bại ngay cả khi Weblate và "
+#~ "nguồn gốc đồng bộ. Xem phần Câu hỏi thường gặp bên dưới để biết thêm chi "
+#~ "tiết."
+
+#~ msgid ""
+#~ "Open an existing checkout of the upstream repository or perform a fresh "
+#~ "one."
+#~ msgstr ""
+#~ "Mở một bản kiểm tra hiện có của kho lưu trữ thượng nguồn hoặc thực hiện "
+#~ "một bản kiểm tra mới."
+
+#~ msgid ""
+#~ "Commit all pending changes in Weblate and lock the translation component."
+#~ msgstr ""
+#~ "Ghi nhận tất cả các thay đổi đang chờ xử lý trong Weblate và khóa thành "
+#~ "phần dịch thuật."
+
+#~ msgid "Add Weblate exported repository as a remote."
+#~ msgstr "Thêm kho lưu trữ đã xuất từ Weblate làm kho lưu trữ từ xa."
+
+#~ msgid "Merge Weblate changes and resolve any conflicts."
+#~ msgstr "Hợp nhất các thay đổi từ Weblate và giải quyết mọi xung đột."
+
+#~ msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
+#~ msgstr ""
+#~ "Cập nhật các thay đổi của Weblate lên trên phiên bản gốc và giải quyết "
+#~ "mọi xung đột."
+
+#~ msgid "Push changes into upstream repository."
+#~ msgstr "Đẩy các thay đổi lên kho lưu trữ gốc."
+
+#~ msgid ""
+#~ "Weblate should now be able to see updated repository and you can unlock "
+#~ "it."
+#~ msgstr ""
+#~ "Giờ đây, Weblate sẽ có thể nhận diện kho lưu trữ đã được cập nhật và bạn "
+#~ "có thể mở khóa nó."
+
+#~ msgid "Check the FAQ for info on how to resolve this."
+#~ msgstr ""
+#~ "Kiểm tra phần Câu hỏi thường gặp để biết thông tin về cách giải quyết vấn "
+#~ "đề này."
+
+#~ msgid ""
+#~ "Unfinished strings, converted files enriched with comments; suitable for "
+#~ "offline translation"
+#~ msgstr ""
+#~ "Các chuỗi chưa hoàn chỉnh, các tệp đã được chuyển đổi và bổ sung thêm chú "
+#~ "thích; phù hợp cho việc dịch ngoại tuyến"
+
+#~ msgid ""
+#~ "You do not manage any workspaces. VCS accounts can be connected only to "
+#~ "workspaces you manage."
+#~ msgstr ""
+#~ "Bạn không quản lý bất kỳ không gian làm việc nào. Tài khoản VCS chỉ có "
+#~ "thể được kết nối với không gian làm việc mà bạn quản lý."
+
+#, python-format
+#~ msgid ""
+#~ "Connect code-hosting accounts to %(workspace)s. These accounts can then "
+#~ "be used when creating components from version control."
+#~ msgstr ""
+#~ "Kết nối tài khoản lưu trữ mã với %(workspace)s. Sau đó, những tài khoản "
+#~ "này có thể được sử dụng khi tạo các thành phần từ kiểm soát phiên bản."
+
+#~ msgid ""
+#~ "Connect code-hosting accounts to workspaces you manage. These accounts "
+#~ "can then be used when creating components from version control."
+#~ msgstr ""
+#~ "Kết nối tài khoản lưu trữ mã với không gian làm việc mà bạn quản lý. Sau "
+#~ "đó, những tài khoản này có thể được sử dụng khi tạo các thành phần từ "
+#~ "kiểm soát phiên bản."
+
+#~ msgid "Connect accounts"
+#~ msgstr "Kết nối tài khoản"
+
+#~ msgid "Code-hosting integrations"
+#~ msgstr "Tích hợp lưu trữ mã"
+
+#~ msgid ""
+#~ "No connected accounts yet. Use the button above to connect an "
+#~ "organization or user account."
+#~ msgstr ""
+#~ "Chưa có tài khoản nào được kết nối. Sử dụng nút ở trên để kết nối một tổ "
+#~ "chức hoặc tài khoản người dùng."
+
+#, python-format
+#~ msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
+#~ msgstr "%(action)s lúc %(time)s trên %(translation)s bởi %(user)s"
+
+#, python-format
+#~ msgid ""
+#~ "One component was not migrated because its repository is no longer "
+#~ "available."
+#~ msgid_plural ""
+#~ "%(count)d components were not migrated because their repositories are no "
+#~ "longer available."
+#~ msgstr[0] ""
+#~ "%(count)d thành phần không được di chuyển vì kho lưu trữ của chúng không "
+#~ "còn khả dụng."
 
 #, python-format
 #~ msgid "Browse glossary %(name)s"
@@ -24859,11 +26463,6 @@ msgstr "Không gian làm việc đã bị xóa."
 
 #~ msgid "Manage machinery"
 #~ msgstr "Quản lý bộ máy"
-
-#, fuzzy
-#~| msgid "Create component"
-#~ msgid "Preview component ID"
-#~ msgstr "Tạo thành phần"
 
 #, fuzzy
 #~| msgid "Review changes"
@@ -25132,16 +26731,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~ msgid "Skipped components:"
 #~ msgstr "Các thành phần bị bỏ qua:"
 
-#~ msgid "Permission required on:"
-#~ msgstr "Cần có cấp phép trên:"
-
-#~ msgid ""
-#~ "A repository was skipped because one or more of its components are not "
-#~ "accessible."
-#~ msgstr ""
-#~ "Kho lưu trữ đã bị bỏ qua vì một hoặc nhiều thành phần của nó không thể "
-#~ "truy cập được."
-
 #~ msgid ""
 #~ "While Weblate remains free for all users, its development requires "
 #~ "continuous investment."
@@ -25351,9 +26940,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~ msgid "Configure component"
 #~ msgstr "Cấu hình thành phần"
 
-#~ msgid "Report issue"
-#~ msgstr "Báo cáo sự cố"
-
 #, python-format
 #~ msgid ""
 #~ "This action cannot be undone. This will permanently delete the %(object)s "
@@ -25457,13 +27043,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~| msgid "PHP strings"
 #~ msgid "VCS integrations"
 #~ msgstr "PHP strings"
-
-#, fuzzy
-#~| msgctxt "Label on donate page"
-#~| msgid "GitHub star"
-#~| msgid_plural "GitHub stars"
-#~ msgid "GitHub App"
-#~ msgstr "Sao GitHub"
 
 #, fuzzy
 #~| msgid "Administration"
@@ -25883,11 +27462,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~ msgid "I confirm logout"
 #~ msgstr "Tôi xác nhận đăng xuất"
 
-#, fuzzy
-#~| msgid "PHP strings"
-#~ msgid "Add new glossary term"
-#~ msgstr "PHP strings"
-
 #, fuzzy, python-format
 #~| msgid "Notification on any translation"
 #~ msgid "Forbidden translation: %s"
@@ -25902,11 +27476,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~| msgid "Notification on any translation"
 #~ msgid "Glossary translation: %s"
 #~ msgstr "Nhận thông báo về bất kỳ bản dịch nào"
-
-#, python-format
-#~ msgid "%(count)s word"
-#~ msgid_plural "%(count)s words"
-#~ msgstr[0] "%(count)s từ"
 
 #, fuzzy
 #~| msgid "Full name"
@@ -25967,9 +27536,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~ msgid "New string to translate"
 #~ msgstr "Nhận thông báo khi phần dịch bổ sung các chuỗi mới"
 
-#~ msgid "New contributor"
-#~ msgstr "Người đóng góp mới"
-
 #~ msgid "New announcement"
 #~ msgstr "Thông báo mới"
 
@@ -26027,9 +27593,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~| msgid "PHP strings"
 #~ msgid "Edited string"
 #~ msgstr "PHP strings"
-
-#~ msgid "Approved string"
-#~ msgstr "Xâu đã chấp thuận"
 
 #~ msgid "New language"
 #~ msgstr "Ngôn ngữ mới"
@@ -26457,11 +28020,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~ msgstr "PHP strings"
 
 #, fuzzy
-#~| msgid "Subscribed projects"
-#~ msgid "Add a component message"
-#~ msgstr "Chủ đề đã đăng ký theo dõi"
-
-#, fuzzy
 #~| msgid "Secondary languages"
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Ngôn ngữ thứ hai"
@@ -26777,11 +28335,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~ msgctxt "Number of strings needing review"
 #~ msgid "Review"
 #~ msgstr "Tổng quan"
-
-#, fuzzy
-#~| msgid "Notification on any translation"
-#~ msgid "Other translations"
-#~ msgstr "Nhận thông báo về bất kỳ bản dịch nào"
 
 #, fuzzy
 #~| msgid "PHP strings"
@@ -27634,11 +29187,6 @@ msgstr "Không gian làm việc đã bị xóa."
 
 #~ msgid "Traditional Chinese"
 #~ msgstr "Tiếng Trung (truyền thống)"
-
-#, fuzzy
-#~| msgid "First name"
-#~ msgid "First seen"
-#~ msgstr "Tên"
 
 #~ msgid ""
 #~ "Your profile has been migrated, you might want to adjust preferences."

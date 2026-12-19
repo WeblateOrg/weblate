@@ -10,8 +10,11 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar, cast
+from zipfile import ZipFile
 
+from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
+from lxml import etree
 
 from weblate.formats.convert import (
     AsciiDocFormat,
@@ -33,9 +36,10 @@ from weblate.trans.tests.utils import get_test_file
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
 
 if TYPE_CHECKING:
-    from translate.storage.pypo import pofile
+    from translate.storage.pypo import pofile, pounit
 
     from weblate.formats.base import TranslationFormat
+    from weblate.formats.convert import ConvertPoUnit
     from weblate.trans.file_format_params import FileFormatParams
     from weblate.trans.models import Unit
 
@@ -131,6 +135,33 @@ class HTMLFormatTest(ConvertFormatTest):
     def test_import_existing(self) -> None:
         storage = self.parse_file(HTML_FILE_TRANSLATED, HTML_FILE)
         self.assertEqual(storage.all_units[4].target, "Díky za Weblate.")
+
+    def test_translate_attributes(self) -> None:
+        content = (
+            '<html><body><p id="label">Label</p>'
+            '<button aria-label="Open" aria-labelledby="label" '
+            'data-error="Missing" data-translate-attribute="data-error">'
+            "OK</button></body></html>"
+        )
+        template = Path(self.tempdir) / "template.html"
+        translation = Path(self.tempdir) / "translation.html"
+        template.write_text(content, encoding="utf-8")
+        translation.write_text(content, encoding="utf-8")
+        storage = self.parse_file(str(translation), str(template))
+        units = {unit.source: unit for unit in storage.content_units}
+        self.assertEqual(set(units), {"Label", "Open", "Missing", "OK"})
+        units["Open"].set_target("Ouvrir")
+        units["Missing"].set_target('Erreur "introuvable" & réessayer')
+
+        storage.save()
+
+        self.assertEqual(
+            translation.read_text(encoding="utf-8"),
+            '<html><body><p id="label">Label</p>'
+            '<button aria-label="Ouvrir" aria-labelledby="label" '
+            'data-error="Erreur &quot;introuvable&quot; &amp; réessayer" '
+            'data-translate-attribute="data-error">OK</button></body></html>',
+        )
 
 
 class MarkdownFormatTest(ConvertFormatTest):
@@ -480,12 +511,50 @@ const messages = { hello: "Hello" }
 
 
 class MDXFormatSaveTest(SimpleTestCase):
+    def test_duplicate_headings_preserve_identity_translation(self) -> None:
+        content = "### Name {#first}\n\n### Name {#second}\n"
+        for translate_values in (False, True):
+            with (
+                self.subTest(translate_values=translate_values),
+                TemporaryDirectory() as tempdir,
+            ):
+                template = Path(tempdir) / "template.mdx"
+                translation = Path(tempdir) / "translation.mdx"
+                template.write_text(content, encoding="utf-8")
+                translation.write_text(content, encoding="utf-8")
+
+                storage = MDXFormat(
+                    str(translation),
+                    template_store=MDXFormat(str(template), is_template=True),
+                    file_format_params={
+                        "merge_duplicates": False,
+                        "md_frontmatter_translate_values": translate_values,
+                    },
+                )
+                first, second = storage.content_units
+                self.assertEqual((first.source, second.source), ("Name", "Name"))
+                first.set_target("Translated")
+                first.set_state(STATE_TRANSLATED)
+                second.set_target("Name")
+                second.set_state(STATE_TRANSLATED)
+
+                storage.save()
+
+                self.assertEqual(
+                    translation.read_text(encoding="utf-8"),
+                    "### Translated {#first}\n\n### Name {#second}\n",
+                )
+
     def test_duplicate_sources_save_distinct_targets(self) -> None:
         content = """import Box from "./Box"
 
 Repeated
 
 <Box>Do not translate this JSX.</Box>
+
+<Box>
+  Repeated
+</Box>
 
 Repeated
 """
@@ -500,15 +569,20 @@ Repeated
                 template_store=MDXFormat(str(template), is_template=True),
                 file_format_params={"merge_duplicates": False},
             )
-            units = [
-                unit for unit in storage.content_units if unit.source == "Repeated"
-            ]
-
-            self.assertEqual(len(units), 2)
-            units[0].set_target("First translation")
-            units[0].set_state(STATE_TRANSLATED)
-            units[1].set_target("Second translation")
-            units[1].set_state(STATE_TRANSLATED)
+            targets = {
+                ":3": "First translation",
+                ":8": "Translation inside JSX",
+                ":11": "Last translation",
+            }
+            units = {
+                unit.context: unit
+                for unit in storage.content_units
+                if unit.source == "Repeated"
+            }
+            self.assertEqual(units.keys(), targets.keys())
+            for context, target in targets.items():
+                units[context].set_target(target)
+                units[context].set_state(STATE_TRANSLATED)
 
             storage.save()
 
@@ -520,8 +594,92 @@ First translation
 
 <Box>Do not translate this JSX.</Box>
 
-Second translation
+<Box>
+  Translation inside JSX
+</Box>
+
+Last translation
 """,
+            )
+
+
+class MarkdownFormatSaveTest(SimpleTestCase):
+    def test_repeated_frontmatter_values_save_distinct_targets(self) -> None:
+        content = "---\ntitle: Repeated\nsummary: Repeated\n---\n\nBody\n"
+        params: FileFormatParams = {
+            "md_frontmatter_translate_values": True,
+            "merge_duplicates": False,
+        }
+        for format_class in (MarkdownFormat, MDXFormat):
+            with (
+                self.subTest(format=format_class.format_id),
+                TemporaryDirectory() as tempdir,
+            ):
+                template = Path(tempdir) / f"en.{format_class.extension()}"
+                translation = Path(tempdir) / f"cs.{format_class.extension()}"
+                template.write_text(content, encoding="utf-8")
+                translation.write_text(content, encoding="utf-8")
+                storage: TranslationFormat = format_class(
+                    str(translation),
+                    template_store=format_class(
+                        str(template), is_template=True, file_format_params=params
+                    ),
+                    file_format_params=params,
+                )
+                targets = {
+                    "frontmatter.title": "Translated title",
+                    "frontmatter.summary": "Translated summary",
+                }
+                units = {
+                    unit.context: unit
+                    for unit in storage.content_units
+                    if unit.source == "Repeated"
+                }
+                self.assertEqual(units.keys(), targets.keys())
+                for context, target in targets.items():
+                    units[context].set_target(target)
+                    units[context].set_state(STATE_TRANSLATED)
+
+                storage.save()
+
+                self.assertEqual(
+                    translation.read_text(encoding="utf-8"),
+                    "---\ntitle: Translated title\nsummary: Translated summary\n---\n\nBody\n",
+                )
+
+    def test_frontmatter_values_save_prefers_current_heading_key(self) -> None:
+        content = "---\ntitle: Page title\n---\n\n### Name {#name}\n"
+        params: FileFormatParams = {"md_frontmatter_translate_values": True}
+        with TemporaryDirectory() as tempdir:
+            template = Path(tempdir) / "template.md"
+            translation = Path(tempdir) / "translation.md"
+            template.write_text(content, encoding="utf-8")
+            translation.write_text(content, encoding="utf-8")
+            storage: MarkdownFormat[pofile, pounit, ConvertPoUnit] = MarkdownFormat(
+                str(translation),
+                template_store=MarkdownFormat(
+                    str(template), is_template=True, file_format_params=params
+                ),
+                file_format_params=params,
+            )
+            frontmatter, heading = storage.content_units
+            frontmatter.set_target("Title translation")
+            heading.set_target("")
+            storage.store.addsourceunit("Name {#name}").target = "Heading translation"
+
+            storage.save()
+
+            self.assertEqual(
+                translation.read_text(encoding="utf-8"),
+                "---\ntitle: Title translation\n---\n\n### Heading translation {#name}\n",
+            )
+
+            heading.set_target("Name")
+            storage.save()
+
+            self.assertEqual(
+                translation.read_text(encoding="utf-8"),
+                "---\ntitle: Title translation\n---\n\n### Name {#name}\n",
             )
 
 
@@ -572,6 +730,51 @@ class IDMLFormatTest(ConvertFormatTest):
     BASE = IDML_FILE
     EXPECTED_FLAGS = ""
     EDIT_OFFSET = 1
+    EDIT_TARGET = '<g id="0"><g id="1">TITULEK</g></g>'
+
+    def test_edit(self) -> None:
+        original = self.parse_file(self.FILE).all_units[self.EDIT_OFFSET]
+        self.assertEqual(original.source, self.FIND)
+        locations = original.unit.getlocations()
+        content = self._test_save(self.EDIT_TARGET)
+        reloaded = self.format_class(NamedBytesIO("test.idml", content))
+        self.assertEqual(
+            [
+                unit.source
+                for unit in reloaded.content_units
+                if unit.unit.getlocations() == locations
+            ],
+            [self.EDIT_TARGET],
+        )
+
+    def test_write_target_text(self) -> None:
+        testfile = Path(self.tempdir) / "target.idml"
+        original = Path(self.FILE).read_bytes()
+        for target, expected_text in (
+            (
+                '<g id="0"><g id="1">Trade &amp; sales < 10 & rising</g></g>',
+                "Trade & sales < 10 & rising",
+            ),
+            ("   ", "THE HEADLINE HERE"),
+            ('<g id="0"><g id="1"></g></g>', ""),
+        ):
+            with self.subTest(target=target):
+                testfile.write_bytes(original)
+                storage = self.parse_file(str(testfile), self.FILE)
+                unit = storage.all_units[self.EDIT_OFFSET]
+                _, story = unit.unit.getlocations()
+                storage.validate_pending_target(unit.source, target)
+                unit.set_target(target)
+                storage.save()
+
+                with ZipFile(testfile) as archive:
+                    root = etree.fromstring(archive.read(story))
+                self.assertEqual(
+                    root.findtext(
+                        "./Story/XMLElement/ParagraphStyleRange/CharacterStyleRange/Content"
+                    ),
+                    expected_text,
+                )
 
     def extract_document(self, content: bytes) -> str:
         document: pofile = cast(
@@ -628,6 +831,36 @@ BEGIN
     IDS_MSG2                "Nazdar"
 END
 """
+
+
+class ConverterTemplatePathTest(SimpleTestCase):
+    def test_save_revalidates_template_filename(self) -> None:
+        with TemporaryDirectory() as directory:
+            source = Path(directory, "en.txt")
+            target = Path(directory, "cs.txt")
+            outside = Path(directory, "secret.txt")
+            source.write_text("Hello\n\nBye", encoding="utf-8")
+            target.write_text("Ahoj\n\n", encoding="utf-8")
+            outside.write_text("private data", encoding="utf-8")
+
+            def validate(filename: str) -> str:
+                if Path(filename).is_symlink():
+                    msg = "Invalid symbolic link in a repository."
+                    raise ValidationError(msg)
+                return filename
+
+            template: TranslationFormat = PlainTextFormat(
+                str(source), is_template=True, file_validator=validate
+            )
+            translated: TranslationFormat = PlainTextFormat(
+                str(target), template_store=template, file_validator=validate
+            )
+            source.unlink()
+            source.symlink_to(outside)
+
+            with self.assertRaises(ValidationError):
+                translated.save()
+            self.assertEqual(target.read_text(encoding="utf-8"), "Ahoj\n\n")
 
 
 class PlainTextFormatTest(ConvertFormatTest):
@@ -753,6 +986,56 @@ class WXLFormatTest(ConvertFormatTest):
 
 
 class DatabaseBackedFormatTest(SimpleTestCase):
+    def test_save_duplicate_text_sources(self) -> None:
+        for format_class, pattern in (
+            (AsciiDocFormat, "== {first}\n\n{second}\n"),
+            (PlainTextFormat, "{first}\n\n{second}"),
+            (DokuWikiFormat, "== {first} ==\n\n{second}"),
+            (MediaWikiFormat, "== {first} ==\n\n{second}"),
+        ):
+            for merge_duplicates in (False, True):
+                with (
+                    self.subTest(
+                        format=format_class.format_id, merge_duplicates=merge_duplicates
+                    ),
+                    TemporaryDirectory() as directory,
+                ):
+                    source = Path(directory, "en")
+                    target = Path(directory, "cs")
+                    content = pattern.format(first="Repeated", second="Repeated")
+                    source.write_text(content, encoding="utf-8")
+                    target.write_text(content, encoding="utf-8")
+                    params: FileFormatParams = {"merge_duplicates": merge_duplicates}
+                    template: TranslationFormat = format_class(
+                        source, is_template=True, file_format_params=params
+                    )
+                    storage: TranslationFormat = format_class(
+                        target, template_store=template, file_format_params=params
+                    )
+                    expected_targets = (
+                        ["Shared translation"]
+                        if merge_duplicates
+                        else ["First translation", "Second translation"]
+                    )
+                    self.assertEqual(
+                        [unit.source for unit in storage.content_units],
+                        ["Repeated"] * len(expected_targets),
+                    )
+                    for unit, translation in zip(
+                        storage.content_units, expected_targets, strict=True
+                    ):
+                        unit.set_target(translation)
+                        unit.set_state(STATE_TRANSLATED)
+
+                    storage.save()
+
+                    self.assertEqual(
+                        target.read_text(encoding="utf-8"),
+                        pattern.format(
+                            first=expected_targets[0], second=expected_targets[-1]
+                        ),
+                    )
+
     def test_pending_database_target_is_written(self) -> None:
         for test_class, format_class in (
             (HTMLFormatTest, HTMLFormat),

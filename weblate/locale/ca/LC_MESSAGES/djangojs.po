@@ -11,7 +11,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "javascript/\n"
-"POT-Creation-Date: 2026-11-19 18:10-0600\n"
+"POT-Creation-Date: 2026-12-17 18:13-0600\n"
 "PO-Revision-Date: 2026-11-06 10:03+0000\n"
 "Last-Translator: Eduard Ereza Martínez "
 "<ereza@users.noreply.hosted.weblate.org>\n"
@@ -67,6 +67,11 @@ msgstr "Premeu Ordre+I i després %s per a ignorar això."
 msgid "Press Ctrl+I then %s to dismiss this."
 msgstr "Premeu Ctrl+I i després %s per a ignorar això."
 
+#, fuzzy
+#| msgid "Next month"
+msgid "Context match"
+msgstr "Mes següent"
+
 msgid "Slug"
 msgstr "URL amigable"
 
@@ -117,8 +122,12 @@ msgstr "Amaga els suggeriments"
 msgid "Show suggestions"
 msgstr "Mostra els suggeriments"
 
-msgid "Processed %(processed)s of %(total)s entries."
-msgstr "S’han processat %(processed)s de %(total)s entrades."
+#, fuzzy
+#| msgid "Processed %(processed)s of %(total)s entries."
+msgid "Processed %(processed)s of %(total)s entry."
+msgid_plural "Processed %(processed)s of %(total)s entries."
+msgstr[0] "S’han processat %(processed)s de %(total)s entrades."
+msgstr[1] "S’han processat %(processed)s de %(total)s entrades."
 
 #, javascript-format
 msgid "Results of action %s"
@@ -367,6 +376,12 @@ msgstr ""
 "No s’ha trobat cap marca que coincideixi amb «%s»; premeu Retorn per a "
 "afegir-la com a marca personalitzada."
 
+msgid "Please sign in again."
+msgstr "Torneu a iniciar la sessió."
+
+msgid "Error while loading page:"
+msgstr "S’ha produït un error en carregar la pàgina:"
+
 msgid "Image Pasted!"
 msgstr "S’ha enganxat la imatge!"
 
@@ -375,6 +390,35 @@ msgstr "Premeu Ctrl+V o Ordre+V per a enganxar una imatge."
 
 msgid "No image found in clipboard"
 msgstr "No s’ha trobat cap imatge al porta-retalls"
+
+msgid "Could not remove the source string."
+msgstr "No s’ha pogut eliminar la cadena d’origen."
+
+msgid "Some source strings could not be assigned."
+msgstr "Algunes cadenes d’origen no s’han pogut assignar."
+
+msgid "Error loading search results!"
+msgstr "S’ha produït un error en carregar els resultats de la cerca!"
+
+msgid "No new matching source strings found."
+msgstr "No s’han trobat noves cadenes d’origen coincidents."
+
+msgid "Could not load text recognition progress. Please try again."
+msgstr ""
+"No s’ha pogut carregar el progrés del reconeixement de text. Torneu-ho a "
+"provar."
+
+msgid "Could not load strings from the image. Please try again."
+msgstr ""
+"No s’han pogut carregar les cadenes a partir de la imatge. Torneu-ho a "
+"provar."
+
+msgid "Finding strings in image…"
+msgstr "S’estan cercant cadenes a la imatge…"
+
+msgid "Finding strings is taking longer than expected. Please try again later."
+msgstr ""
+"La cerca de cadenes està tardant més del normal. Torneu-ho a provar més tard."
 
 msgid "Loading screenshots…"
 msgstr "S’estan carregant les captures de pantalla…"
@@ -387,6 +431,9 @@ msgstr "S’està afegint la captura de pantalla…"
 
 msgid "Could not add screenshot. Please try again."
 msgstr "No s’ha pogut afegir la captura de pantalla. Torneu-ho a provar."
+
+msgid "Sort this column"
+msgstr "Ordena per aquesta columna"
 
 msgid ""
 "A pull or merge request will be created from a branch in the repository."
@@ -457,41 +504,6 @@ msgstr "S’ha copiat el text al porta-retalls."
 msgid "Error copying to clipboard."
 msgstr "S’ha produït un error en copiar al porta-retalls."
 
-msgid "Could not remove the source string."
-msgstr "No s’ha pogut eliminar la cadena d’origen."
-
-msgid "Some source strings could not be assigned."
-msgstr "Algunes cadenes d’origen no s’han pogut assignar."
-
-msgid "Error loading search results!"
-msgstr "S’ha produït un error en carregar els resultats de la cerca!"
-
-msgid "No new matching source strings found."
-msgstr "No s’han trobat noves cadenes d’origen coincidents."
-
-msgid "Sort this column"
-msgstr "Ordena per aquesta columna"
-
-msgid "Error while loading page:"
-msgstr "S’ha produït un error en carregar la pàgina:"
-
-msgid "Could not load text recognition progress. Please try again."
-msgstr ""
-"No s’ha pogut carregar el progrés del reconeixement de text. Torneu-ho a "
-"provar."
-
-msgid "Could not load strings from the image. Please try again."
-msgstr ""
-"No s’han pogut carregar les cadenes a partir de la imatge. Torneu-ho a "
-"provar."
-
-msgid "Finding strings in image…"
-msgstr "S’estan cercant cadenes a la imatge…"
-
-msgid "Finding strings is taking longer than expected. Please try again later."
-msgstr ""
-"La cerca de cadenes està tardant més del normal. Torneu-ho a provar més tard."
-
 msgid "Please press Ctrl+C to copy."
 msgstr "Premeu Ctrl+C per a copiar."
 
@@ -531,9 +543,6 @@ msgstr "El Weblate està escanejant el repositori, tingueu paciència."
 
 msgid "Nothing to preview."
 msgstr "No hi ha res a previsualitzar."
-
-msgid "Please sign in again."
-msgstr "Torneu a iniciar la sessió."
 
 msgid ""
 "Notification settings removed, please do not forget to save the changes."

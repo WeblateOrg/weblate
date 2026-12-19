@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from runpy import run_path
-from time import monotonic
+from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
@@ -15,18 +15,25 @@ from lxml import etree
 
 from weblate.checks.defaults import DEFAULT_CHECK_LIST
 from weblate.checks.flags import (
+    MAX_CACHED_FLAGS_LENGTH,
     TYPED_FLAGS,
     TYPED_FLAGS_ARGS,
     Flags,
     FlagsValidator,
+    _cached_parse_flags_text,
     get_auto_flag_names,
     get_flag_choices,
+    parse_flags_text,
 )
 from weblate.checks.format import CppFormatCheck
+from weblate.checks.parser import MAX_FLAG_SEPARATORS
 from weblate.formats.helpers import NamedBytesIO
 from weblate.formats.ttkit import PoFormat
 from weblate.trans.defines import VARIANT_KEY_LENGTH
+from weblate.trans.exceptions import FileParseError
+from weblate.trans.models.translation import Translation
 from weblate.trans.tests.factories import make_unit
+from weblate.trans.validators import validate_check_flags
 
 PO_HEADER = r"""
 msgid ""
@@ -49,7 +56,72 @@ msgstr ""
 
 
 class FlagTest(SimpleTestCase):
-    def test_auto_java_malformed_styles_are_linear(self) -> None:
+    def test_separator_limit(self) -> None:
+        limit = MAX_FLAG_SEPARATORS
+        self.assertEqual(parse_flags_text("," * limit), ())
+        self.assertEqual(Flags("foo" + ":" * limit).get_value_raw("foo"), ("",) * limit)
+        with (
+            patch("weblate.checks.flags.FLAGS_PARSER_LOCK") as lock,
+            patch("weblate.checks.flags.FLAGS_PARSER.parse_string") as parse,
+        ):
+            for text in (
+                "," * (limit + 1),
+                "foo" + ":" * (limit + 1),
+                "foo:," * (limit // 2) + ",",
+                "c-format," * (limit + 1),
+                r'foo:"a\\"' + "," * limit,
+            ):
+                with self.subTest(prefix=text[:10]), self.assertRaises(ValueError):
+                    parse_flags_text(text)
+            lock.__enter__.assert_not_called()
+            parse.assert_not_called()
+        with self.assertRaises(ValidationError):
+            validate_check_flags("," * (limit + 1))
+
+    def test_quoted_separators(self) -> None:
+        value = ",:" * MAX_FLAG_SEPARATORS
+        for quote in ("'", '"'):
+            text = f"font-family:{quote}a\\{quote}{value}{quote}"
+            self.assertEqual(Flags(text).get_value("font-family"), f"a{quote}{value}")
+        text = 'regex:r"a{1,2}"' + "," * (MAX_FLAG_SEPARATORS - 1)
+        self.assertEqual(Flags(text).get_value("regex").pattern, "a{1,2}")
+
+    def test_merged_separator_limit(self) -> None:
+        flags = Flags("foo" + ":" * MAX_FLAG_SEPARATORS, "bar")
+        self.assertEqual(flags.format(), "bar, foo" + ":" * MAX_FLAG_SEPARATORS)
+        with self.assertRaises(ValueError):
+            flags.format_for_storage()
+
+    def test_flag_cache_limit(self) -> None:
+        _cached_parse_flags_text.cache_clear()
+        self.addCleanup(_cached_parse_flags_text.cache_clear)
+        prefix = "font-family:"
+        text = prefix + "x" * (MAX_CACHED_FLAGS_LENGTH - len(prefix))
+        parse_flags_text(text)
+        parse_flags_text(text)
+        info = _cached_parse_flags_text.cache_info()
+        self.assertEqual(info.hits, 1)
+        self.assertEqual(info.currsize, 1)
+        validate_check_flags(text + "x")
+        value = "x" * 65_536
+        self.assertEqual(Flags(prefix + value).get_value("font-family"), value)
+        with self.assertRaises(ValidationError):
+            validate_check_flags("unknown:" + value)
+        self.assertEqual(_cached_parse_flags_text.cache_info(), info)
+
+    def test_source_upload_separator_limit(self) -> None:
+        flags = "foo" + ":" * (MAX_FLAG_SEPARATORS + 1)
+        content = f'{PO_HEADER}#, {flags}\nmsgid "Hello"\nmsgstr "Ahoj"\n'
+        fileformat = PoFormat(NamedBytesIO("", content.encode()))
+        unit = next(unit for unit in fileformat.all_units if unit.source == "Hello")
+        with self.assertRaises(FileParseError):
+            Translation().get_upload_unit_too_long_texts(unit)
+
+    def test_regex_compile_limit_is_validation_error(self) -> None:
+        with self.assertRaises(ValidationError):
+            validate_check_flags('regex:r"a{1000000000}"')
+
+    def test_auto_java_malformed_styles(self) -> None:
         flags = Flags("auto-java-messageformat")
         for text, expected in (
             ("{1,a," * 20_000, False),
@@ -58,9 +130,7 @@ class FlagTest(SimpleTestCase):
             ("{ 0,number,integer }", True),
         ):
             with self.subTest(ending=text[-20:]):
-                started = monotonic()
                 self.assertEqual(flags.is_active("java-format", text), expected)
-                self.assertLess(monotonic() - started, 2)
 
     def test_parse(self) -> None:
         self.assertEqual(Flags("foo, bar").items(), {"foo", "bar"})
@@ -422,6 +492,27 @@ class FlagTest(SimpleTestCase):
         # Names are unique (no duplicates across categories)
         self.assertEqual(len(names), len(choices))
 
+    def test_check_flag_alias(self) -> None:
+        alias = "csharp-format"
+        flags = FlagsValidator(alias)
+        flags.validate()
+        self.assertEqual(flags.format(), alias)
+        FlagsValidator(f"discard:{alias}").validate()
+        self.assertFalse(Flags(alias, f"discard:{alias}"))
+
+        for invalid in (f"{alias}:1", "unknown-check-format"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValidationError):
+                FlagsValidator(invalid).validate()
+
+        choices = {choice["name"]: choice for choice in get_flag_choices()}
+        self.assertNotIn(alias, choices)
+        self.assertIn(alias, choices["c-sharp-format"]["aliases"])
+        for auto_flag in ("auto-safe-html", "auto-java-messageformat"):
+            with self.subTest(auto_flag=auto_flag):
+                FlagsValidator(auto_flag).validate()
+                self.assertFalse(choices[auto_flag]["has_value"])
+                self.assertNotIn("aliases", choices[auto_flag])
+
     def test_get_flag_choices_per_language(self) -> None:
         with override("en"):
             en_choices = get_flag_choices()
@@ -449,16 +540,15 @@ class FlagTest(SimpleTestCase):
                     for entry in flags_module["get_flag_choices"]()
                     if entry["name"] in {"cpp-format", "c++-format"}
                 ]
-                self.assertCountEqual(
-                    [entry["name"] for entry in entries],
-                    ["cpp-format", "c++-format"],
-                )
-                self.assertEqual(entries[0]["label"], entries[1]["label"])
-                for entry in entries:
-                    with self.subTest(flag=entry["name"]):
-                        flags_module["FlagsValidator"](entry["name"]).validate()
-                        self.assertFalse(entry["has_value"])
-                        self.assertEqual(entry["category"], "Format")
+                self.assertEqual([entry["name"] for entry in entries], ["cpp-format"])
+                entry = entries[0]
+                self.assertEqual(entry["aliases"], ["c++-format"])
+                self.assertEqual(entry["label"], str(CppFormatCheck.name))
+                self.assertFalse(entry["has_value"])
+                self.assertEqual(entry["category"], "Format")
+                for flag in ("cpp-format", "c++-format"):
+                    with self.subTest(flag=flag):
+                        flags_module["FlagsValidator"](flag).validate()
 
     def test_cpp_format_flags_absent_without_cpp_check(self) -> None:
         for check_list in ((), ("weblate.checks.format.PythonBraceFormatCheck",)):

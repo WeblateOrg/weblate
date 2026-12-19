@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from datetime import timedelta
+from functools import partial
 from typing import TYPE_CHECKING
 
 from django.conf import settings
@@ -12,12 +13,18 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Prefetch, prefetch_related_objects
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from weblate.accounts.utils import (
+    has_recent_sensitive_verification,
+    sensitive_verification_redirect,
+)
 from weblate.accounts.views import mail_admins_contact
 from weblate.auth.models import TeamMembership
 from weblate.trans.backups import PROJECTBACKUP_PREFIX
@@ -25,8 +32,11 @@ from weblate.trans.models import Project
 from weblate.trans.models.project import prefetch_project_flags
 from weblate.utils import messages
 from weblate.utils.data import data_path
+from weblate.utils.errors import report_error
+from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.views import get_paginator, show_form_errors
 
+from . import policy
 from .defines import REMOVAL_EXTENSION_DAYS, TRIAL_DAYS
 from .forms import (
     BillingMergeConfirmForm,
@@ -43,9 +53,11 @@ from .models import (
 )
 
 if TYPE_CHECKING:
-    from django.http import HttpResponse
+    from django.http import HttpResponse, HttpResponseBase
 
     from weblate.auth.models import AuthenticatedHttpRequest, User
+
+    from .models import BillingLog
 
 HOSTING_TEMPLATE = """
 %(name)s <%(email)s> wants to host %(project)s
@@ -94,7 +106,9 @@ def merge_workspace_access(billing: Billing, other: Billing) -> None:
 
 
 @login_required
-def download_invoice(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
+def download_invoice(
+    request: AuthenticatedHttpRequest, pk: int
+) -> IncrementalFileResponse:
     """Download invoice PDF."""
     invoice = get_object_or_404(Invoice, pk=pk)
 
@@ -107,14 +121,14 @@ def download_invoice(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse
     if not request.user.has_perm("meta:billing.view", invoice.billing):
         raise PermissionDenied
 
-    if not invoice.filename_valid:
+    if not invoice.filename_valid or not invoice.filename_exists:
         msg = f"File {invoice.filename} does not exist!"
         raise Http404(msg)
 
-    return FileResponse(
+    return IncrementalFileResponse(
         open(filename, "rb"),
         as_attachment=True,
-        filename=invoice.filename,
+        filename=invoice.filename or "",
         content_type="application/pdf",
     )
 
@@ -123,18 +137,23 @@ BACKUP_RE = re.compile(r"^[0-9]+/[0-9]+.zip$")
 
 
 @login_required
-def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponse:
+@never_cache
+def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponseBase:
     if not request.user.is_superuser:
         raise PermissionDenied
     path = request.GET.get("path")
     if not path or not BACKUP_RE.match(path):
         msg = "Invalid backup path!"
         raise Http404(msg)
+    if not has_recent_sensitive_verification(request):
+        return sensitive_verification_redirect(
+            request, reverse("restore_backup", query={"path": path})
+        )
     backup_path = data_path(PROJECTBACKUP_PREFIX) / path
     if not backup_path.exists():
         msg = "File not found!"
         raise Http404(msg)
-    return FileResponse(
+    return IncrementalFileResponse(
         backup_path.open("rb"),
         as_attachment=True,
         filename=backup_path.name,
@@ -142,7 +161,9 @@ def restore_backup(request: AuthenticatedHttpRequest) -> HttpResponse:
     )
 
 
+@transaction.atomic
 def handle_termination(request: AuthenticatedHttpRequest, billing: Billing) -> None:
+    billing = Billing.objects.select_for_update().get(pk=billing.pk)
     if not billing.can_terminate:
         messages.error(
             request,
@@ -152,8 +173,54 @@ def handle_termination(request: AuthenticatedHttpRequest, billing: Billing) -> N
     billing.state = Billing.STATE_TERMINATED
     billing.expiry = None
     billing.removal = None
-    billing.save()
+    billing.save(termination_user=request.user)
     billing.billinglog_set.create(event=BillingEvent.TERMINATED, user=request.user)
+
+
+@transaction.atomic
+def record_libre_delivery_failure(log: BillingLog) -> None:
+    billing = Billing.objects.select_for_update().filter(pk=log.billing_id).first()
+    if billing is None:
+        return
+    requests = billing.billinglog_set.filter(event=BillingEvent.LIBRE_REQUEST)
+    if not requests.filter(pk=log.pk).update(
+        details={**log.details, "delivery_failed": True}
+    ):
+        return
+    # Approval or a new submission can race with the external delivery.
+    if billing.libre_request_pending and not requests.filter(pk__gt=log.pk).exists():
+        billing.libre_request_pending = False
+        billing.save(update_fields=["libre_request_pending"], skip_limits=True)
+
+
+def deliver_libre_request(
+    request: AuthenticatedHttpRequest, log: BillingLog, project: Project, message: str
+) -> None:
+    delivered = False
+    try:
+        delivered = mail_admins_contact(
+            request,
+            subject=log.summary,
+            message=HOSTING_TEMPLATE,
+            context={
+                "billing": log.billing,
+                "name": request.user.full_name,
+                "email": request.user.email,
+                "project": project,
+                "url": project.web,
+                "message": message,
+                "billing_url": log.billing.get_absolute_url(),
+            },
+            name=request.user.get_visible_name(),
+            email=request.user.email,
+            to=settings.ADMINS_HOSTING,
+        )
+    except OSError:
+        report_error("Could not deliver Libre hosting request")
+        messages.error(request, gettext("Could not send message to administrator."))
+    finally:
+        if not delivered:
+            record_libre_delivery_failure(log)
 
 
 def handle_post(request: AuthenticatedHttpRequest, billing: Billing) -> None:
@@ -231,25 +298,17 @@ def handle_post(request: AuthenticatedHttpRequest, billing: Billing) -> None:
                 subject = f"Hosting request for {project}"
                 billing.libre_request_pending = True
                 billing.save(update_fields=["libre_request_pending"])
-                billing.billinglog_set.create(
+                log = billing.billinglog_set.create(
                     event=BillingEvent.LIBRE_REQUEST, summary=subject, user=request.user
                 )
-                mail_admins_contact(
-                    request,
-                    subject=subject,
-                    message=HOSTING_TEMPLATE,
-                    context={
-                        "billing": billing,
-                        "name": request.user.full_name,
-                        "email": request.user.email,
-                        "project": project,
-                        "url": project.web,
-                        "message": form.cleaned_data["message"],
-                        "billing_url": billing.get_absolute_url(),
-                    },
-                    name=request.user.get_visible_name(),
-                    email=request.user.email,
-                    to=settings.ADMINS_HOSTING,
+                transaction.on_commit(
+                    partial(
+                        deliver_libre_request,
+                        request,
+                        log,
+                        project,
+                        form.cleaned_data["message"],
+                    )
                 )
             else:
                 show_form_errors(request, form)
@@ -269,6 +328,9 @@ def overview(request: AuthenticatedHttpRequest) -> HttpResponse:
         "billing/overview.html",
         {
             "billings": billings,
+            "policy_billing_list": policy.configured()
+            and bool(billings)
+            and not any(policy.allows_local(bill) for bill in billings),
             "active_billing_count": billings.filter(
                 state__in=(Billing.STATE_ACTIVE, Billing.STATE_TRIAL)
             ).count(),
@@ -289,6 +351,9 @@ def merge_billings(billing: Billing, other: Billing, user: User) -> None:
     other = locked_billings[other.pk]
     if Billing.PaymentMode.EXTERNAL in {billing.payment_mode, other.payment_mode}:
         msg = gettext("Externally managed billings cannot be merged.")
+        raise ValidationError(msg)
+    if not policy.allows_local(billing) or not policy.allows_local(other):
+        msg = gettext("Cannot merge such a billing.")
         raise ValidationError(msg)
 
     source_details = {"id": billing.pk, "name": str(billing)}
@@ -340,6 +405,8 @@ def merge(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
         if (
             not merge_form.is_valid()
             or merge_form.cleaned_data["other"].pk == billing.pk
+            or not policy.allows_local(billing)
+            or not policy.allows_local(merge_form.cleaned_data["other"])
         ):
             messages.error(request, gettext("Cannot merge such a billing."))
             return redirect(billing)
@@ -397,15 +464,18 @@ def logs(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
 
 
 @login_required
+@transaction.atomic
 def detail(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
-    billing = get_object_or_404(
-        Billing.objects.select_related("plan", "workspace"), pk=pk
-    )
+    queryset = Billing.objects.select_related("plan", "workspace")
+    if request.method == "POST":
+        queryset = queryset.select_for_update(of=("self",))
+    billing = get_object_or_404(queryset, pk=pk)
 
     if not request.user.has_perm("meta:billing.view", billing):
         raise PermissionDenied
 
     if request.method == "POST":
+        policy.require_local(billing)
         handle_post(request, billing)
         return redirect(billing)
 
@@ -426,6 +496,7 @@ def detail(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
 
     user_can_manage_billing = request.user.has_perm("billing.manage")
     context: dict[str, object] = {
+        **policy.presentation(billing, request.user),
         "billing": billing,
         "billing_logs": (
             billing.billinglog_set.recent().select_related("user")

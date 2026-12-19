@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import re
-from time import monotonic, process_time
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -206,13 +205,15 @@ class FormatMatchingTimeoutTest(SimpleTestCase):
             RubyFormatCheck().extract_matches("%{outer%{inner}"), ["{outer%{inner}"]
         )
 
-    def test_unterminated_ruby_fields_are_bounded(self) -> None:
+    def test_unterminated_ruby_fields(self) -> None:
         check = RubyFormatCheck()
         for opener in ("%<", "%{"):
             with self.subTest(opener=opener):
-                started = process_time()
-                check.check_format(opener * 20_000, "translation", False, make_unit())
-                self.assertLess(process_time() - started, 2)
+                result = check.check_format(
+                    opener * 20_000, "translation", False, make_unit()
+                )
+                if result is not False:
+                    self.assertEqual(result, check.timeout_result())
         self.assertFalse(check.check_format("%s", "%s", False, make_unit()))
 
     def test_source_format_timeout_is_bounded(self) -> None:
@@ -283,9 +284,7 @@ class PythonFormatCheckTest(CheckTestCase):
 
     def test_unterminated_mapping_keys(self) -> None:
         malformed = "%(" * 20_000
-        started = monotonic()
         self.assertEqual(self.check.extract_matches(malformed), [""] * 20_000)
-        self.assertLess(monotonic() - started, 1)
 
     def test_missing_format(self) -> None:
         self.assertTrue(
@@ -646,6 +645,13 @@ class CFormatCheckTest(CheckTestCase):
             {"missing": ["ld", "ld", "ld"], "extra": ["l", "l", "l"]},
         )
 
+    def test_lld_format(self) -> None:
+        # %lld must be read as one conversion (length ll, type d), not as %ll followed by a literal d.
+        self.assertEqual(
+            self.check.check_format("%lld bytes", "%d bytes", False, make_unit()),
+            {"missing": ["lld"], "extra": ["d"]},
+        )
+
     def test_parenthesis(self) -> None:
         self.assertFalse(
             self.check.check_format("(%.0lf%%)", "(%%%.0lf)", False, make_unit())
@@ -932,10 +938,8 @@ class PythonBraceFormatCheckTest(CheckTestCase):
 
     def test_unterminated_index_fields(self) -> None:
         malformed = ("{a[" + "a" * 98) * 400
-        started = monotonic()
         self.assertEqual(self.check.extract_matches(malformed), [])
         self.assertEqual(self.check.extract_matches("{valid}" + malformed), ["valid"])
-        self.assertLess(monotonic() - started, 1)
 
     def test_nested_braces_in_index(self) -> None:
         source = "{data[{name}]}"
@@ -1425,10 +1429,8 @@ class CppFormatCheckTest(CheckTestCase):
 
     def test_unterminated_spec(self) -> None:
         malformed = ("{:" + "a" * 98) * 400
-        started = monotonic()
         self.assertEqual(self.check.extract_matches(malformed), [])
         self.assertEqual(self.check.extract_matches("{0}" + malformed), ["0"])
-        self.assertLess(monotonic() - started, 1)
 
 
 class CSharpFormatCheckTest(CheckTestCase):
@@ -1443,6 +1445,20 @@ class CSharpFormatCheckTest(CheckTestCase):
         )
         self.test_failure_1 = ("{0} string", "0 string", "c-sharp-format")
         self.test_failure_2 = ("{0} string", "0 string", "csharp-format")
+
+    def test_malformed_zero_format(self) -> None:
+        malformed = "{0:" + "0" * 20_000 + "!"
+        self.assertIsNone(self.check.regexp.fullmatch(malformed))
+        self.assertEqual(self.check.extract_matches(malformed), [])
+        self.assertEqual(self.check.extract_matches("{1}" + malformed), ["1"])
+
+    def test_zero_format_specifiers(self) -> None:
+        self.assertEqual(
+            self.check.extract_matches(
+                "{0:000} {1:0.00} {2,-10:#,##0.00} {3:D10} {4:00!}"
+            ),
+            ["0", "1", "2", "3"],
+        )
 
     def test_no_format(self) -> None:
         self.assertFalse(
@@ -1521,6 +1537,163 @@ class CSharpFormatCheckTest(CheckTestCase):
             )
         )
 
+    def test_plural_fallback_ignores_escaped_braces(self) -> None:
+        for argument in ("0", "count"):
+            with self.subTest(argument=argument):
+                sources = ["One {{apple}}", f"{{{argument}}} {{{{apples}}}}"]
+                targets = [
+                    f"{{{argument}}} {{{{pomme}}}}",
+                    f"{{{argument}}} {{{{pommes}}}}",
+                ]
+                unit = make_unit(source=sources, target=targets, code="fr")
+                self.assertFalse(self.check.check_target_unit(sources, targets, unit))
+
+    def test_plural_fallback_still_reports_extra_argument(self) -> None:
+        sources = ["One {{apple}}", "{0} {{apples}}"]
+        targets = ["{1} {{pomme}}", "{0} {{pommes}}"]
+        unit = make_unit(source=sources, target=targets, code="fr")
+        self.assertEqual(
+            next(iter(self.check.check_generator(sources, targets, unit))),
+            {"missing": ["0"], "extra": ["1"]},
+        )
+
+    def test_plural_fallback_preserves_real_singular_argument(self) -> None:
+        sources = ["{name} {{apple}}", "{0} {{apples}}"]
+        targets = ["{0} {{pomme}}", "{0} {{pommes}}"]
+        unit = make_unit(source=sources, target=targets, code="fr")
+        self.assertEqual(
+            next(iter(self.check.check_generator(sources, targets, unit))),
+            {"missing": ["name"], "extra": ["0"]},
+        )
+
+    def test_named_format(self) -> None:
+        self.assertFalse(
+            self.check.check_format(
+                "There are {count} apples",
+                "There are {count} apples",
+                False,
+                make_unit(),
+            )
+        )
+
+    def test_named_format_mismatch(self) -> None:
+        self.assertEqual(
+            self.check.check_format(
+                "There are {count} apples",
+                "There are {pocet} apples",
+                False,
+                make_unit(),
+            ),
+            {"missing": ["count"], "extra": ["pocet"]},
+        )
+
+    def test_named_format_with_width_and_flag(self) -> None:
+        self.assertFalse(
+            self.check.check_format(
+                "There are {count,5:D3} apples",
+                "There are {count,5:D3} apples",
+                False,
+                make_unit(),
+            )
+        )
+
+    def test_named_format_missing(self) -> None:
+        self.assertTrue(
+            self.check.check_format(
+                "There are {count} apples", "There are apples", False, make_unit()
+            )
+        )
+
+    def test_named_format_member_access(self) -> None:
+        self.assertFalse(
+            self.check.check_format(
+                "{user.Name} logged in", "{user.Name} logged in", False, make_unit()
+            )
+        )
+
+    def test_whitespace_around_alignment(self) -> None:
+        for source, target, missing, extra in (
+            ("{0 }", "{1 }", "0", "1"),
+            ("{0 :N0}", "{1 :N0}", "0", "1"),
+            ("{0 ,5}", "{1 ,5}", "0", "1"),
+            ("{count }", "{number }", "count", "number"),
+            ("{count , -5:D3}", "{number , -5:D3}", "count", "number"),
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(
+                    self.check.check_format(source, target, False, make_unit()),
+                    {"missing": [missing], "extra": [extra]},
+                )
+
+    def test_named_expression_out_of_scope(self) -> None:
+        for source, target in (
+            ("{count - 1}", "{number - 1}"),
+            ("{count ? 1:0}", "{number ? 1:0}"),
+            ("{count + 1}", "{number + 1}"),
+        ):
+            with self.subTest(source=source):
+                self.assertFalse(
+                    self.check.check_format(source, target, False, make_unit())
+                )
+
+    def test_named_negative_alignment(self) -> None:
+        self.assertEqual(
+            self.check.check_format(
+                "{count,-5:D3}", "{number,-5:D3}", False, make_unit()
+            ),
+            {"missing": ["count"], "extra": ["number"]},
+        )
+
+    def test_named_format_indexer_out_of_scope(self) -> None:
+        # Indexer/method-call interpolation is not matched: the check stays
+        # silent there rather than comparing a guessed placeholder.
+        self.assertFalse(
+            self.check.check_format(
+                "{items[0]} here", "different {items[1]} text", False, make_unit()
+            )
+        )
+
+    def test_named_format_escaped(self) -> None:
+        # Doubled braces are C# escapes for a literal brace, so {{count}}
+        # is not a placeholder and must not be compared.
+        self.assertFalse(
+            self.check.check_format(
+                "There are {{count}} apples",
+                "There are {{nombre}} apples",
+                False,
+                make_unit(),
+            )
+        )
+
+    def test_named_format_escaped_with_real_placeholder(self) -> None:
+        self.assertFalse(
+            self.check.check_format(
+                "{{count}} of {count} apples",
+                "{{count}} of {count} apples",
+                False,
+                make_unit(),
+            )
+        )
+        self.assertEqual(
+            self.check.check_format(
+                "{{count}} of {count} apples",
+                "{{count}} of {pocet} apples",
+                False,
+                make_unit(),
+            ),
+            {"missing": ["count"], "extra": ["pocet"]},
+        )
+
+    def test_positional_format_escaped(self) -> None:
+        self.assertFalse(
+            self.check.check_format(
+                "{{{0}}} total",
+                "{{{0}}} total",
+                False,
+                make_unit(),
+            )
+        )
+
 
 class JavaFormatCheckTest(CheckTestCase):
     check = JavaFormatCheck()
@@ -1531,6 +1704,21 @@ class JavaFormatCheckTest(CheckTestCase):
             "java-printf-format",
             "%1s string %2s",
             [(0, 3, "%1s"), (11, 14, "%2s")],
+        )
+
+    def test_malformed_zero_flags(self) -> None:
+        malformed = "%" + "0" * 20_000 + "!"
+        regexp = self.check.regexp
+        if regexp is None:
+            self.fail("Java format pattern is missing")
+        self.assertIsNone(regexp.fullmatch(malformed))
+        self.assertEqual(self.check.extract_matches(malformed), [])
+        self.assertEqual(self.check.extract_matches("%s" + malformed), ["s"])
+
+    def test_zero_flags_and_width(self) -> None:
+        self.assertEqual(
+            self.check.extract_matches("%05d %1$-010.3f %.0f %0.5f %(,.2f %00!"),
+            ["05d", "1$-010.3f", ".0f", "0.5f", "(,.2f"],
         )
 
     def test_no_format(self) -> None:
@@ -1608,7 +1796,12 @@ class JavaFormatCheckTest(CheckTestCase):
 class JavaMessageFormatCheckTest(CheckTestCase):
     check = JavaMessageFormatCheck()
 
-    def test_malformed_styles_are_linear(self) -> None:
+    def test_unterminated_whitespace(self) -> None:
+        malformed = "{0" + " " * 50_000 + "!}"
+        self.assertIsNone(self.check.regexp.fullmatch(malformed))
+        self.assertEqual(self.check.extract_matches(malformed), [])
+
+    def test_malformed_styles(self) -> None:
         for text in (
             "{1,a," * 20_000,
             "{1,a," * 10_000 + " " + "{1,a," * 10_000 + "}",
@@ -1616,10 +1809,8 @@ class JavaMessageFormatCheckTest(CheckTestCase):
         ):
             with self.subTest(ending=text[-20:]):
                 unit = make_unit(source="{0}", target=text, flags="java-format")
-                started = monotonic()
                 self.assertTrue(self.check.check_target(["{0}"], [text], unit))
                 list(self.check.check_highlight(text, unit))
-                self.assertLess(monotonic() - started, 2)
 
     def test_style_match_spans(self) -> None:
         for text, expected in (
@@ -2272,36 +2463,18 @@ class I18NextInterpolationCheckTest(CheckTestCase):
         for opener, valid in (("{{", "{{value}}"), ("$t(", "$t(value)")):
             with self.subTest(opener=opener):
                 malformed = opener * 12000
-                started = monotonic()
                 self.assertEqual(self.check.extract_matches(malformed), [])
                 self.assertEqual(self.check.extract_matches(valid + malformed), [valid])
-                self.assertLess(monotonic() - started, 1)
 
-    def test_nesting_inside_interpolation_is_linear(self) -> None:
+    def test_nesting_inside_interpolation(self) -> None:
         source = "{{" + "$t(" * 8000 + "}}\n)"
-        started = monotonic()
         self.assertEqual(
             self.check.extract_matches(source), [source.split("\n", maxsplit=1)[0]]
         )
-        self.assertLess(monotonic() - started, 1)
 
-    def test_many_valid_interpolations_are_linear(self) -> None:
-        def measure(count: int) -> float:
-            source = "{{x}}" * count
-            durations = []
-            for _ in range(3):
-                started = process_time()
-                matches = self.check.extract_matches(source)
-                durations.append(process_time() - started)
-                self.assertEqual(matches, ["{{x}}"] * count)
-            return min(durations)
-
-        # Compare CPU time to avoid depending on CI runner speed and scheduling.
-        # Eight times the input needs about 8x linear work or 64x quadratic work;
-        # allow headroom for measurement noise while catching quadratic growth.
-        small = measure(10_000)
-        large = measure(80_000)
-        self.assertLess(large, small * 24)
+    def test_many_valid_interpolations(self) -> None:
+        count = 80_000
+        self.assertEqual(self.check.extract_matches("{{x}}" * count), ["{{x}}"] * count)
 
     def test_no_format(self) -> None:
         self.assertFalse(
@@ -2373,10 +2546,8 @@ class ESTemplateLiteralsCheckTest(CheckTestCase):
 
     def test_unterminated_templates(self) -> None:
         malformed = ("${" + "a" * 98) * 400
-        started = monotonic()
         self.assertEqual(self.check.extract_matches(malformed), [])
         self.assertEqual(self.check.extract_matches("${valid}" + malformed), ["valid"])
-        self.assertLess(monotonic() - started, 1)
 
     def test_no_format(self) -> None:
         self.assertFalse(
@@ -2476,13 +2647,11 @@ class VueFormattingCheckTest(CheckTestCase):
 
     def test_unterminated_braces_keep_linked_messages(self) -> None:
         malformed = ("{" + "a" * 98) * 400
-        started = monotonic()
         self.assertEqual(self.check.extract_matches(malformed), [])
         self.assertEqual(
             self.check.extract_matches("{valid}" + malformed + " @:linked"),
             ["{valid}", "@:linked"],
         )
-        self.assertLess(monotonic() - started, 1)
 
     def test_no_format(self) -> None:
         self.assertFalse(

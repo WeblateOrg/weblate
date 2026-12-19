@@ -22,6 +22,12 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 
+from weblate.accounts.continuation import (
+    Submission,
+    sensitive_operation,
+    stage_sensitive_submission,
+)
+from weblate.accounts.utils import has_recent_sensitive_verification
 from weblate.trans.forms import AutoForm, BulkEditForm, SearchForm
 from weblate.trans.models.change import Change
 from weblate.trans.models.project import Project, prefetch_project_flags
@@ -34,6 +40,7 @@ from weblate.utils import messages
 from weblate.utils.stats import WorkspaceLanguage, prefetch_stats
 from weblate.utils.views import get_paginator, show_form_errors
 from weblate.vcs.github import GitHubInstallation, remove_github_installation
+from weblate.vcs.permissions import user_can_migrate_to_github_app
 from weblate.workspaces.forms import WorkspaceDeleteForm, WorkspaceSearchForm
 from weblate.workspaces.models import Workspace
 
@@ -41,10 +48,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from uuid import UUID
 
-    from django.db.models import QuerySet
-
     from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.billing.models import Billing
+    from weblate.workspaces.models import WorkspaceQuerySet
 
 
 def get_workspace_billing(workspace: Workspace) -> Billing | None:
@@ -101,15 +107,16 @@ class WorkspaceListBase(ListView):
         super().setup(request, *args, **kwargs)
         self.search_form = WorkspaceSearchForm(request.GET)
 
-    def get_base_queryset(self) -> QuerySet[Workspace]:
+    def get_base_queryset(self) -> WorkspaceQuerySet:
         return Workspace.objects.all()
 
-    def get_queryset(self) -> QuerySet[Workspace]:
+    def get_queryset(self) -> WorkspaceQuerySet:
         review_projects = Project.objects.filter(workspace_id=OuterRef("pk")).filter(
             Q(source_review=True) | Q(translation_review=True)
         )
         queryset = (
             self.get_base_queryset()
+            .with_display_names()
             .annotate(
                 Count("projects"),
                 stats_has_review=Exists(review_projects),
@@ -120,12 +127,12 @@ class WorkspaceListBase(ListView):
                     queryset=Project.objects.only("id", "slug", "workspace"),
                 )
             )
-            .order_by("name")
+            .order_by_display_name()
         )
         if self.search_form.is_valid() and (
             query := self.search_form.cleaned_data["q"].strip()
         ):
-            filters = Q(name__icontains=query)
+            filters = Q(_display_name__icontains=query) | Q(pk__icontains=query)
             if self.include_billing():
                 filters |= Q(billing__customer_name__icontains=query)
             queryset = queryset.filter(filters)
@@ -201,7 +208,7 @@ class WorkspaceListBase(ListView):
 class WorkspaceListView(WorkspaceListBase):
     template_name = "workspaces.html"
 
-    def get_base_queryset(self) -> QuerySet[Workspace]:
+    def get_base_queryset(self) -> WorkspaceQuerySet:
         return Workspace.objects.relevant_to(self.request.user)
 
     def get_context_data(self, **kwargs) -> dict[str, Any]:
@@ -212,7 +219,7 @@ class WorkspaceListView(WorkspaceListBase):
 
 @never_cache
 def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
-    workspace = get_object_or_404(Workspace, pk=pk)
+    workspace = get_object_or_404(Workspace.objects.with_display_names(), pk=pk)
     projects = request.user.allowed_projects.filter(workspace=workspace).order()
     workspace_has_projects = workspace.projects.exists()
     billing = get_workspace_billing(workspace)
@@ -270,7 +277,7 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
                 [stat.obj for stat in workspace.stats.get_language_stats()],
                 lambda scope: language_orderer(scope.language),
             ),
-            "title": workspace.name,
+            "title": workspace.display_name,
             "query_params": QueryDict(),
             "show_review_columns": show_review_columns,
             "search_form": SearchForm(
@@ -293,6 +300,12 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
                 request.user, workspace=workspace
             ).recent(),
             "can_edit_workspace": can_edit_workspace,
+            "can_access_integrations": request.user.is_authenticated
+            and (
+                can_edit_workspace
+                or request.user.has_perm("management.use")
+                or user_can_migrate_to_github_app(request.user, workspace.pk)
+            ),
             "can_manage_access": can_manage_access,
             "can_download_workspace": can_download_workspace(request.user, workspace),
             "workspace_has_billing": billing is not None,
@@ -310,8 +323,15 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
 @never_cache
 @login_required
 @require_POST
-@transaction.atomic
 def remove(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
+    return submit_remove_workspace(request, Submission(request.POST, request.GET), pk)
+
+
+@sensitive_operation("remove-workspace")
+@transaction.atomic
+def submit_remove_workspace(
+    request: AuthenticatedHttpRequest, submission: Submission, pk
+) -> HttpResponse:
     workspace = get_object_or_404(Workspace.objects.select_for_update(), pk=pk)
     if not request.user.has_perm("workspace.edit", workspace):
         msg = "Access denied"
@@ -334,13 +354,19 @@ def remove(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
         )
         return redirect(f"{workspace.get_absolute_url()}#organize")
 
-    form = WorkspaceDeleteForm(workspace, request.POST)
+    form = WorkspaceDeleteForm(workspace, submission.data)
     if not form.is_valid():
         show_form_errors(request, form)
         return redirect(f"{workspace.get_absolute_url()}#organize")
 
+    installations = list(GitHubInstallation.objects.filter(workspace=workspace))
+    if installations and not has_recent_sensitive_verification(request):
+        return stage_sensitive_submission(
+            request, "remove-workspace", workspace.get_absolute_url(), pk=workspace.pk
+        )
+
     # Installations cascade with the workspace, uninstall the App first
-    for installation in GitHubInstallation.objects.filter(workspace=workspace):
+    for installation in installations:
         remove_github_installation(installation, best_effort=True)
 
     try:
@@ -394,7 +420,7 @@ def show_workspace_language(
             "path_object": obj,
             "workspace": obj.workspace,
             "language": obj.language,
-            "title": str(obj),
+            "title": f"{obj.workspace.get_display_name()} - {obj.language}",
             "translations": translations,
             "show_review_columns": obj.enable_review,
             "search_form": SearchForm(

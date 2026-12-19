@@ -8,24 +8,31 @@ import importlib
 import os.path
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 from django.apps import apps
 from django.contrib import admin
 from django.contrib.messages import get_messages
 from django.core import mail
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.db import connection, models
+from django.db import connection, models, transaction
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
+from django_otp.plugins.otp_totp.models import TOTPDevice
 from lxml import html
 from rest_framework.authtoken.models import Token
 
+from weblate.accounts.models import TeamAuditLog
 from weblate.auth.bots import InternalBot
 from weblate.auth.models import Group, Permission, Role, TeamMembership, User, UserBlock
 from weblate.billing.admin import BillingAdmin
@@ -39,6 +46,7 @@ from weblate.billing.models import (
     get_component_billing_alerts,
     get_payment_log_details,
     record_project_billing_workspace,
+    refresh_libre_warning,
 )
 from weblate.billing.tasks import (
     billing_check,
@@ -58,8 +66,10 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.community import (
     MissingTranslationInstructions,
 )
+from weblate.trans.backups import PROJECTBACKUP_PREFIX
 from weblate.trans.forms import ProjectTokenCreateForm
 from weblate.trans.models import (
+    Change,
     Component,
     PendingUnitChange,
     Project,
@@ -80,6 +90,9 @@ from weblate.workspaces.models import (
     Workspace,
 )
 
+if TYPE_CHECKING:
+    from django.http import FileResponse
+
 TEST_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-data")
 
 
@@ -98,6 +111,38 @@ class BillingTest(BaseTestCase):
         )
         self.projectnum = 0
         self.componentnum = 0
+
+    def test_restore_backup_requires_recent_verification(self) -> None:
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        self.client.force_login(self.user)
+        path = "123/456.zip"
+        url = reverse("restore_backup", query={"path": path})
+        with TemporaryDirectory() as directory, override_settings(DATA_DIR=directory):
+            archive = Path(directory) / PROJECTBACKUP_PREFIX / path
+            archive.parent.mkdir(parents=True)
+            archive.write_bytes(b"backup archive")
+
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302)
+            destination = urlsplit(response["Location"])
+            self.assertEqual(destination.path, reverse("first-factor-verify"))
+            self.assertEqual(parse_qs(destination.query)["next"], [url])
+            self.assertNotIn("Content-Disposition", response.headers)
+
+            verified = self.client.post(
+                response["Location"], {"password": "testpassword"}
+            )
+            self.assertRedirects(verified, url, fetch_redirect_response=False)
+            download = self.client.get(url)
+            self.assertEqual(download.status_code, 200)
+            self.assertEqual(
+                download["Content-Disposition"], 'attachment; filename="456.zip"'
+            )
+            self.assertEqual(
+                b"".join(cast("FileResponse", download).streaming_content),
+                b"backup archive",
+            )
 
     def refresh_from_db(self) -> None:
         self.billing = Billing.objects.get(pk=self.billing.pk)
@@ -273,6 +318,49 @@ class BillingTest(BaseTestCase):
         )
 
     @override_settings(OFFER_HOSTING=True)
+    def test_libre_cleanup_diagnostics_order(self) -> None:
+        self.use_libre_plan()
+        project = self.add_project()
+        component = self.add_component(project, "revision")
+        component.add_alert("RepositoryChanges")
+        component.add_alert("MissingLicense")
+        component.add_alert("ParseError", occurrences=[])
+        component.add_alert("UnusedComponent")
+        self.client.force_login(self.user)
+
+        for obj in (project, self.billing.workspace):
+            url = reverse("js-diagnostics", kwargs={"path": obj.get_url_path()})
+            for hosting, expected in (
+                (
+                    True,
+                    [
+                        "MissingLicense",
+                        "RepositoryChanges",
+                        "ParseError",
+                        "UnusedComponent",
+                    ],
+                ),
+                (
+                    False,
+                    [
+                        "ParseError",
+                        "MissingLicense",
+                        "RepositoryChanges",
+                        "UnusedComponent",
+                    ],
+                ),
+            ):
+                with (
+                    self.subTest(obj=obj, hosting=hosting),
+                    self.settings(OFFER_HOSTING=hosting),
+                ):
+                    response = self.client.get(url)
+                    self.assertEqual(
+                        [group.name for group in response.context["diagnostics"]],
+                        expected,
+                    )
+
+    @override_settings(OFFER_HOSTING=True)
     def test_libre_warning_locks_current_components_once(self) -> None:
         self.use_libre_plan()
         project = self.add_project()
@@ -391,6 +479,178 @@ class BillingTest(BaseTestCase):
         self.assertTrue(component.locked)
 
     @override_settings(OFFER_HOSTING=True)
+    def test_libre_warning_survives_dismissed_issue_in_other_project(self) -> None:
+        self.use_libre_plan()
+        first = self.add_component(self.add_project(), "first")
+        second = self.add_component(self.add_project(), "second")
+        old = timezone.now() - timedelta(days=91)
+        for component in (first, second):
+            self.set_alert_timestamp(component, "RepositoryChanges", old)
+        second.alert_set.filter(name="RepositoryChanges").update(dismissed_at=old)
+        libre_cleanup_check()
+        self.refresh_from_db()
+        warned_at = self.billing.libre_cleanup_warned_at
+        self.assertIsNotNone(warned_at)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            first.delete_alert("RepositoryChanges")
+        self.refresh_from_db()
+        self.assertEqual(self.billing.libre_cleanup_warned_at, warned_at)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_libre_warning_clears_after_alert_resolution(self) -> None:
+        self.use_libre_plan()
+        component = self.add_component(self.add_project(), "first")
+        self.set_alert_timestamp(
+            component, "RepositoryChanges", timezone.now() - timedelta(days=91)
+        )
+        self.set_alert_timestamp(component, "MissingLicense", timezone.now())
+        libre_cleanup_check()
+        self.refresh_from_db()
+        warned_at = self.billing.libre_cleanup_warned_at
+        self.assertIsNotNone(warned_at)
+        urls = (component.project.get_absolute_url(), self.billing.get_absolute_url())
+        self.client.force_login(self.user)
+        for url in urls:
+            self.assertContains(self.client.get(url), "Resolve the issues below")
+
+        with self.captureOnCommitCallbacks(execute=True), transaction.atomic():
+            component.delete_alert("RepositoryChanges")
+            transaction.set_rollback(True)
+        self.refresh_from_db()
+        self.assertEqual(self.billing.libre_cleanup_warned_at, warned_at)
+        component = Component.objects.get(pk=component.pk)
+        with self.captureOnCommitCallbacks(execute=True):
+            component.delete_alert("RepositoryChanges")
+            self.refresh_from_db()
+            self.assertEqual(self.billing.libre_cleanup_warned_at, warned_at)
+        self.refresh_from_db()
+        self.assertIsNone(self.billing.libre_cleanup_warned_at)
+        refresh_libre_warning(self.billing.pk, connection.alias)
+        self.assertEqual(
+            self.billing.billinglog_set.get(
+                event=BillingEvent.LIBRE_CLEANUP_CANCELED
+            ).user,
+            InternalBot.ALERTS.get_user(),
+        )
+        for url in urls:
+            self.assertNotContains(self.client.get(url), "Resolve the issues below")
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_libre_warning_clears_on_switch_to_local(self) -> None:
+        self.use_libre_plan()
+        component = self.add_component(self.add_project(), "first")
+        self.set_alert_timestamp(
+            component, "RepositoryChanges", timezone.now() - timedelta(days=91)
+        )
+        libre_cleanup_check()
+        self.refresh_from_db()
+        self.assertIsNotNone(self.billing.libre_cleanup_warned_at)
+
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            acting_user_context(self.user),
+            patch.object(Component, "sync_git_repo", return_value=False),
+        ):
+            component.vcs = "local"
+            component.repo = "local:"
+            component.save(update_fields=["vcs", "repo"])
+
+        self.refresh_from_db()
+        self.assertIsNone(self.billing.libre_cleanup_warned_at)
+        self.assertEqual(self.billing.state, Billing.STATE_ACTIVE)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_libre_warning_refresh_only_for_affected_billings(self) -> None:
+        self.use_libre_plan()
+        component = self.add_component(self.add_project(), "first")
+        component.add_alert("MissingLicense")
+        with (
+            patch("weblate.billing.models.refresh_libre_warning") as refresh,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            component.delete_alert("MissingLicense")
+        refresh.assert_not_called()
+
+        old = timezone.now() - timedelta(days=91)
+        for name in ("MissingLicense", "RepositoryChanges"):
+            self.set_alert_timestamp(component, name, old)
+        libre_cleanup_check()
+        component.add_alert("MissingTranslationInstructions")
+        with (
+            patch("weblate.billing.models.refresh_libre_warning") as refresh,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            component.delete_alert("MissingTranslationInstructions")
+        refresh.assert_not_called()
+
+        with (
+            patch(
+                "weblate.billing.models.refresh_libre_warning",
+                wraps=refresh_libre_warning,
+            ) as refresh,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            component.alert_set.filter(
+                name__in=["MissingLicense", "RepositoryChanges"]
+            ).delete()
+        refresh.assert_called_once_with(self.billing.pk, connection.alias)
+        self.refresh_from_db()
+        self.assertIsNone(self.billing.libre_cleanup_warned_at)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_libre_warning_refresh_on_project_removal(self) -> None:
+        self.use_libre_plan()
+        project = self.add_project()
+        for revision in ("first", "second"):
+            component = self.add_component(project, revision)
+            self.set_alert_timestamp(
+                component, "MissingLicense", timezone.now() - timedelta(days=91)
+            )
+        libre_cleanup_check()
+        with (
+            patch(
+                "weblate.billing.models.refresh_libre_warning",
+                wraps=refresh_libre_warning,
+            ) as refresh,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            project_removal.run(project.pk, self.user.pk, backup=False)
+        refresh.assert_called_once_with(self.billing.pk, connection.alias)
+        self.refresh_from_db()
+        self.assertIsNone(self.billing.libre_cleanup_warned_at)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_libre_warning_refresh_on_component_move(self) -> None:
+        self.use_libre_plan()
+        project = self.add_project()
+        component = self.add_component(project, "first")
+        destination = Project.objects.create(name="Destination", slug="destination")
+        other = Billing.objects.create(plan=self.plan)
+        other.add_project(destination)
+        other.libre_cleanup_empty_since = timezone.now() - timedelta(days=91)
+        other.save(update_fields=["libre_cleanup_empty_since"], skip_limits=True)
+        self.set_alert_timestamp(
+            component, "MissingLicense", timezone.now() - timedelta(days=91)
+        )
+        libre_cleanup_check()
+        for billing in (self.billing, other):
+            billing.refresh_from_db()
+            self.assertIsNotNone(billing.libre_cleanup_warned_at)
+        component = Component.objects.get(pk=component.pk)
+        component.project = destination
+        with (
+            acting_user_context(self.user),
+            patch.object(Component, "after_save"),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            component.save(update_fields=["project"])
+        for billing in (self.billing, other):
+            billing.refresh_from_db()
+            self.assertIsNone(billing.libre_cleanup_warned_at)
+        self.assertIsNone(other.libre_cleanup_empty_since)
+
+    @override_settings(OFFER_HOSTING=True)
     def test_libre_cleanup_billing_scope(self) -> None:
         project = self.add_project()
         libre_cleanup_check()
@@ -438,7 +698,10 @@ class BillingTest(BaseTestCase):
         self.assertIsNone(other.libre_cleanup_empty_since)
 
     def test_view_billing(self) -> None:
-        self.add_project()
+        project = Project.objects.create(
+            name="Public billing project", slug="public-billing"
+        )
+        self.billing.add_project(project)
         # Not authenticated
         response = self.client.get(reverse("billing"))
         self.assertEqual(302, response.status_code)
@@ -461,6 +724,10 @@ class BillingTest(BaseTestCase):
         self.user.save()
         response = self.client.get(reverse("billing"))
         self.assertContains(response, "Workspace")
+        self.assertContains(
+            response,
+            f'<a href="{self.billing.workspace.get_absolute_url()}">{project.name}</a>',
+        )
         response = self.client.get(self.billing.get_absolute_url())
         self.assertContains(response, "Audit log")
 
@@ -488,6 +755,21 @@ class BillingTest(BaseTestCase):
         self.assertIn("yearly", display)
         self.assertIn("&lt;script&gt;", display)
         self.assertNotIn("<script>", display)
+
+    def test_admin_termination_recurring_actor(self) -> None:
+        self.billing.payment = {"recurring": "original"}
+        self.billing.save(update_fields=["payment"])
+        request = RequestFactory().post("/")
+        request.user = self.user
+        self.billing.state = Billing.STATE_TERMINATED
+
+        with acting_user_context(None):
+            BillingAdmin(Billing, admin.site).save_model(
+                request, self.billing, form=None, change=True
+            )
+
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, self.user)
 
     def test_admin_plan_change(self) -> None:
         new_plan = Plan.objects.create(
@@ -548,7 +830,7 @@ class BillingTest(BaseTestCase):
         )
 
         self.assertContains(response, self.billing.workspace.get_absolute_url())
-        self.assertContains(response, self.billing.workspace.name)
+        self.assertContains(response, str(self.billing.workspace))
         self.assertNotContains(
             response,
             f'<a href="{reverse("profile")}">Your profile</a>',
@@ -623,7 +905,7 @@ class BillingTest(BaseTestCase):
         invoice_filename = self.invoice.filename
         assert invoice_filename is not None
         self.assertContains(response, invoice_filename)
-        self.assertNotContains(
+        self.assertContains(
             response, reverse("invoice-download", kwargs={"pk": self.invoice.pk})
         )
         invoice_queries = [
@@ -859,6 +1141,8 @@ class BillingTest(BaseTestCase):
         workspace_editor.add_team(None, workspace_editors)
         self.billing.expiry = timezone.now()
         self.billing.removal = timezone.now() + timedelta(days=1)
+        self.billing.payment = {"all": ["original"], "recurring": "original"}
+        self.billing.inactive_recurring_disable = timezone.now()
         self.billing.save(skip_limits=True)
         self.client.login(username=workspace_editor.username, password="testpassword")
         billing_url = reverse("billing-detail", kwargs={"pk": self.billing.pk})
@@ -872,6 +1156,83 @@ class BillingTest(BaseTestCase):
         self.assertIsNone(self.billing.removal)
         log = self.billing.billinglog_set.get(event=BillingEvent.TERMINATED)
         self.assertEqual(log.user, workspace_editor)
+
+        self.assertEqual(self.billing.payment, {"all": ["original"]})
+        self.assertIsNone(self.billing.inactive_recurring_disable)
+        disabled = self.billing.billinglog_set.get(
+            event=BillingEvent.DISABLED_RECURRING
+        )
+        self.assertEqual(disabled.user, workspace_editor)
+        response = self.client.get(billing_url)
+        self.assertNotContains(response, "Recurring payment")
+        self.assertNotContains(response, "Terminate recurring payment")
+
+    def test_terminated_recurring_state_save(self) -> None:
+        self.billing.payment = {"recurring": "original"}
+        self.billing.inactive_recurring_notification = timezone.now()
+        self.billing.save()
+        self.billing.state = Billing.STATE_TERMINATED
+        with acting_user_context(None):
+            self.billing.save(update_fields=["state"])
+        self.refresh_from_db()
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, InternalBot.ALERTS.get_user())
+        self.assertEqual(self.billing.payment, {})
+        self.assertIsNone(self.billing.inactive_recurring_notification)
+        self.billing.state = Billing.STATE_ACTIVE
+        self.billing.save(update_fields=["state"])
+        self.refresh_from_db()
+        self.assertNotIn("recurring", self.billing.payment)
+
+    def test_terminated_recurring_migration(self) -> None:
+        migration = importlib.import_module(
+            "weblate.billing.migrations.0019_disable_terminated_recurring"
+        )
+        bot = InternalBot.ALERTS.get_user()
+        history = {"all": ["original"], "other": "keep"}
+        payment = {**history, "recurring": "original"}
+        active = Billing.objects.create(
+            plan=self.plan, state=Billing.STATE_ACTIVE, payment=payment
+        )
+        trial = Billing.objects.create(
+            plan=self.plan, state=Billing.STATE_TRIAL, payment=payment
+        )
+        Billing.objects.filter(pk=self.billing.pk).update(
+            state=Billing.STATE_TERMINATED,
+            payment=payment,
+            inactive_recurring_disable=timezone.now(),
+        )
+        migration.disable_terminated_recurring(apps, None)
+        migration.disable_terminated_recurring(apps, None)
+        self.refresh_from_db()
+        self.assertEqual(self.billing.payment, history)
+        self.assertIsNone(self.billing.inactive_recurring_disable)
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, bot)
+        for billing in (active, trial):
+            billing.refresh_from_db()
+            self.assertEqual(billing.payment, payment)
+
+    def test_terminated_recurring_migration_creates_bot_only_when_needed(self) -> None:
+        migration = importlib.import_module(
+            "weblate.billing.migrations.0019_disable_terminated_recurring"
+        )
+        alerts = User.objects.filter(username="weblate:alerts")
+        alerts.update(username="previous-alerts-bot")
+        migration.disable_terminated_recurring(apps, None)
+        self.assertFalse(alerts.exists())
+
+        Billing.objects.filter(pk=self.billing.pk).update(
+            state=Billing.STATE_TERMINATED, payment={"recurring": "original"}
+        )
+        migration.disable_terminated_recurring(apps, None)
+
+        bot = alerts.get()
+        self.assertTrue(bot.is_bot)
+        self.assertFalse(bot.is_active)
+        self.assertFalse(bot.has_usable_password())
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, bot)
 
     def test_terminate_with_projects(self) -> None:
         self.add_project()
@@ -1022,6 +1383,112 @@ class BillingTest(BaseTestCase):
         )
         self.assertNotIn("Your billing plan has exceeded its limits.", content)
         self.assertNotIn(f"{component.get_absolute_url()}?alerts=1#alerts", content)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_libre_checklist_redacts_repository_credentials(self) -> None:
+        self.plan.price = 0
+        self.plan.save(update_fields=["price"])
+        project = self.add_project()
+        project.web = "https://example.org/"
+        project.access_control = Project.ACCESS_PUBLIC
+        self.enterContext(acting_user_context(self.user))
+        project.save(update_fields=["web", "access_control"])
+        token = "test-repository-token"
+        component = self.add_component(
+            project,
+            "000000",
+            repo=f"https://owner:{token}@example.org/repo.git",
+        )
+        component.add_alert("NoLibreConditions")
+        self.refresh_from_db()
+
+        check = next(
+            item
+            for item in self.billing.libre_component_checklist_without_alerts
+            if item.component.pk == component.pk
+        )
+        safe_link = (
+            '<a href="https://example.org/repo.git">https://example.org/repo.git</a>'
+        )
+        self.assertIn(safe_link, str(check.repository_url))
+        self.assertNotIn(token, str(check))
+
+        outsider = create_another_user()
+        alert = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": outsider},
+        )
+        self.assertIn(safe_link, alert)
+        self.assertNotIn(token, alert)
+
+        self.client.force_login(outsider)
+        response = self.client.get(component.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, token)
+
+    @override_settings(OFFER_HOSTING=True)
+    def test_no_libre_alert_hides_inaccessible_objects(self) -> None:
+        self.plan.price = 0
+        self.plan.change_access_control = False
+        self.plan.save(update_fields=["price", "change_access_control"])
+        project = self.add_project()
+        private = self.add_project()
+        Project.objects.filter(pk=project.pk).update(
+            access_control=Project.ACCESS_PUBLIC
+        )
+        Project.objects.filter(pk=private.pk).update(
+            name="Hidden project",
+            web="https://hidden.example.org/",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        component = self.add_component(project, "000000")
+        restricted = self.add_component(
+            project, "000001", repo="https://example.org/secret.git"
+        )
+        hidden = self.add_component(
+            private, "000002", repo="https://example.org/hidden.git"
+        )
+        Component.objects.filter(pk=restricted.pk).update(
+            name="Secret component", restricted=True
+        )
+        Component.objects.filter(pk=hidden.pk).update(name="Hidden component")
+        component = Component.objects.get(pk=component.pk)
+        leaks = (
+            "Hidden project",
+            "https://hidden.example.org/",
+            "Secret component",
+            "https://example.org/secret.git",
+            "Hidden component",
+            "https://example.org/hidden.git",
+            private.get_absolute_url(),
+            restricted.get_absolute_url(),
+            hidden.get_absolute_url(),
+        )
+
+        content = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": create_another_user()},
+        )
+        self.assertIn(component.get_absolute_url(), content)
+        self.assertNotIn("Only public projects are allowed", content)
+        self.assertNotIn(
+            "Restricted components are not allowed by this billing plan.", content
+        )
+        for leak in leaks:
+            self.assertNotIn(leak, content)
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        content = render_to_string(
+            "trans/alert/nolibreconditions.html",
+            {"component": component, "user": self.user},
+        )
+        self.assertIn("Only public projects are allowed", content)
+        self.assertIn(
+            "Restricted components are not allowed by this billing plan.", content
+        )
+        for leak in leaks:
+            self.assertIn(leak, content)
 
     @override_settings(OFFER_HOSTING=True)
     def test_billing_overview_compacts_component_checklist(self) -> None:
@@ -1291,6 +1758,48 @@ class BillingTest(BaseTestCase):
         self.assertEqual(self.billing.state, Billing.STATE_TERMINATED)
         self.assertEqual(self.billing.count_projects, 0)
 
+    def test_external_billing_hides_local_checkout(self) -> None:
+        self.add_project()
+        for state in (
+            Billing.STATE_ACTIVE,
+            Billing.STATE_TRIAL,
+            Billing.STATE_TERMINATED,
+        ):
+            with self.subTest(state=state):
+                self.billing.state = state
+                self.billing.payment_mode = Billing.PaymentMode.LOCAL
+                self.assertTrue(self.billing.can_be_paid)
+                self.billing.payment_mode = Billing.PaymentMode.EXTERNAL
+                self.assertFalse(self.billing.can_be_paid)
+
+    def test_external_removal_rechecks_deadline(self) -> None:
+        self.add_project()
+        self.billing.payment_mode = Billing.PaymentMode.EXTERNAL
+        now = timezone.now()
+        for state, deadline in (
+            (Billing.STATE_ACTIVE, None),
+            (Billing.STATE_ACTIVE, now + timedelta(days=1)),
+            (Billing.STATE_TERMINATED, now - timedelta(days=1)),
+        ):
+            with self.subTest(state=state, deadline=deadline):
+                self.billing.state = state
+                self.billing.removal = deadline
+                self.billing.save()
+                log_count = self.billing.billinglog_set.count()
+                with (
+                    patch("weblate.billing.tasks.send_notification_email") as notify,
+                    patch("weblate.billing.tasks.create_project_backup") as backup,
+                    patch("weblate.billing.tasks.project_removal.delay") as remove,
+                ):
+                    remove_single_billing(self.billing.pk)
+                notify.assert_not_called()
+                backup.assert_not_called()
+                remove.assert_not_called()
+                self.refresh_from_db()
+                self.assertEqual(self.billing.state, state)
+                self.assertEqual(self.billing.removal, deadline)
+                self.assertEqual(self.billing.billinglog_set.count(), log_count)
+
     def test_external_payment_renewal_cancels_removal(self) -> None:
         self.add_project()
         self.billing.payment_mode = Billing.PaymentMode.EXTERNAL
@@ -1537,12 +2046,130 @@ class BillingTest(BaseTestCase):
         self.assertIsInstance(billing.workspace_id, UUID)
         self.assertTrue(billing.workspace.name_managed)
 
-    def test_default_workspace_name_is_not_localized(self) -> None:
+    def test_customerless_workspace_hides_private_project_name(self) -> None:
+        private = Project.objects.create(
+            name="Private merger",
+            slug="private-merger",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        public = Project.objects.create(
+            name="Public app", slug="public-app", access_control=Project.ACCESS_PUBLIC
+        )
+        self.billing.add_project(private)
+        public.workspace = self.billing.workspace
+        self.enterContext(acting_user_context(self.user))
+        public.save(update_fields=["workspace"])
+
+        self.billing.workspace.refresh_from_db()
+        self.assertEqual(self.billing.workspace.name, "")
+        self.assertIn(str(self.billing.workspace.pk), str(self.billing))
+        self.assertNotIn(private.name, str(self.billing))
+        response = self.client.get(public.get_absolute_url())
+        self.assertContains(response, str(self.billing.workspace.pk))
+        self.assertNotContains(response, private.name)
+        move = public.change_set.filter(action=ActionEvents.MOVE_PROJECT).latest("pk")
+        self.assertEqual(move.details["workspace_name"], str(self.billing.workspace.pk))
+
+    def test_customerless_name_migration_scrubs_move_history(self) -> None:
+        migration = importlib.import_module(
+            "weblate.billing.migrations.0018_clear_customerless_workspace_names"
+        )
+        workspace = self.billing.workspace
+        Workspace.objects.filter(pk=workspace.pk).update(name="Private merger")
+        workspace_id = str(workspace.pk)
+        change = Change.objects.create(
+            action=ActionEvents.MOVE_PROJECT,
+            user=self.user,
+            details={
+                "workspace": workspace_id,
+                "workspace_name": "Private merger",
+                "old_workspace": workspace_id,
+                "old_workspace_name": "Previous private name",
+                "unrelated": "keep this",
+            },
+        )
+        audit = TeamAuditLog.objects.create(
+            team_name="Private team",
+            scope="workspace",
+            scope_label="Private merger",
+            workspace=workspace,
+            actor=self.user,
+            event="created",
+            details={
+                "current": {
+                    "workspace_id": workspace_id,
+                    "workspace_name": "Private merger",
+                }
+            },
+        )
+        named = Billing.objects.create(plan=self.plan, customer_name="Named customer")
+        named_change = Change.objects.create(
+            action=ActionEvents.MOVE_PROJECT,
+            user=self.user,
+            details={
+                "workspace": str(named.workspace_id),
+                "workspace_name": "Former private project name",
+                "old_workspace": str(named.workspace_id),
+                "old_workspace_name": "Earlier private project name",
+            },
+        )
+        manual_billing = Billing.objects.create(plan=self.plan)
+        Workspace.objects.filter(pk=manual_billing.workspace_id).update(
+            name="Customer chosen name", name_managed=False
+        )
+        manual_change = Change.objects.create(
+            action=ActionEvents.MOVE_PROJECT,
+            user=self.user,
+            details={
+                "workspace": str(manual_billing.workspace_id),
+                "workspace_name": "Former private project name",
+            },
+        )
+        manual = Workspace.objects.create(name="Manual workspace")
+        unrelated = Change.objects.create(
+            action=ActionEvents.MOVE_PROJECT,
+            user=self.user,
+            details={
+                "workspace": str(manual.pk),
+                "workspace_name": manual.name,
+            },
+        )
+
+        migration.clear_customerless_workspace_names(apps, None)
+
+        workspace.refresh_from_db()
+        change.refresh_from_db()
+        audit.refresh_from_db()
+        named_change.refresh_from_db()
+        manual_change.refresh_from_db()
+        unrelated.refresh_from_db()
+        self.assertEqual(workspace.name, "")
+        self.assertEqual(change.details["workspace_name"], workspace_id)
+        self.assertEqual(change.details["old_workspace_name"], workspace_id)
+        self.assertEqual(change.details["unrelated"], "keep this")
+        self.assertEqual(audit.scope_label, workspace_id)
+        self.assertEqual(audit.details["current"]["workspace_name"], workspace_id)
+        named.workspace.refresh_from_db()
+        self.assertEqual(named.workspace.name, "Named customer")
+        self.assertEqual(
+            named_change.details["workspace_name"], str(named.workspace_id)
+        )
+        self.assertEqual(
+            named_change.details["old_workspace_name"], str(named.workspace_id)
+        )
+        manual_billing.workspace.refresh_from_db()
+        self.assertEqual(manual_billing.workspace.name, "Customer chosen name")
+        self.assertEqual(
+            manual_change.details["workspace_name"], str(manual_billing.workspace_id)
+        )
+        self.assertEqual(unrelated.details["workspace_name"], manual.name)
+
+    def test_default_workspace_name_uses_uuid_without_customer(self) -> None:
         with translation.override("de"):
-            self.assertEqual(translation.gettext("Billing"), "Abrechnung")
             billing = Billing.objects.create(plan=self.plan)
 
-        self.assertEqual(billing.workspace.name, "Billing")
+        self.assertEqual(billing.workspace.name, "")
+        self.assertEqual(str(billing.workspace), str(billing.workspace.pk))
         self.assertTrue(billing.workspace.name_managed)
 
     def test_customer_name_used_for_workspace(self) -> None:
@@ -1563,7 +2190,7 @@ class BillingTest(BaseTestCase):
         self.billing.add_project(project)
 
         self.billing.workspace.refresh_from_db()
-        self.assertEqual(self.billing.workspace.name, "Hosted app")
+        self.assertEqual(self.billing.workspace.name, "")
         self.assertTrue(self.billing.workspace.name_managed)
 
     def test_second_project_keeps_managed_workspace_name(self) -> None:
@@ -1582,7 +2209,7 @@ class BillingTest(BaseTestCase):
         self.billing.add_project(second)
 
         self.billing.workspace.refresh_from_db()
-        self.assertEqual(self.billing.workspace.name, "Hosted app")
+        self.assertEqual(self.billing.workspace.name, "")
 
     def test_first_project_preserves_customer_workspace_name(self) -> None:
         billing = Billing.objects.create(
@@ -1603,7 +2230,7 @@ class BillingTest(BaseTestCase):
         billing.save(update_fields=["customer_name"])
 
         billing.workspace.refresh_from_db()
-        self.assertEqual(billing.workspace.name, project.name)
+        self.assertEqual(billing.workspace.name, "")
 
     def test_first_project_preserves_manual_workspace_name(self) -> None:
         self.billing.workspace.name = "Manual workspace name"
@@ -1674,7 +2301,7 @@ class BillingTest(BaseTestCase):
         self.assertEqual(manual.workspace.name, "Manual workspace name")
         self.assertEqual(customer.workspace.name, "Acme Billing LLC")
         self.assertEqual(multiple.workspace.name, "Billing")
-        self.assertEqual(empty.workspace.name, "Billing")
+        self.assertEqual(empty.workspace.name, "")
 
     def test_customer_name_updates_workspace_after_plan_change(self) -> None:
         paid_plan = Plan.objects.create(
@@ -1737,6 +2364,7 @@ class BillingTest(BaseTestCase):
         self.assertEqual(Billing.objects.filter(workspace=workspace).count(), 1)
 
     def test_commands(self) -> None:
+        billing_label = f"{self.billing.workspace_id} (Basic plan)"
         out = StringIO()
         call_command("billing_check", stdout=out)
         self.assertEqual(out.getvalue(), "")
@@ -1746,7 +2374,7 @@ class BillingTest(BaseTestCase):
         call_command("billing_check", stdout=out)
         self.assertEqual(
             out.getvalue(),
-            "Following billings are over limit:\n * test0, test1 (Basic plan)\n",
+            f"Following billings are over limit:\n * {billing_label}\n",
         )
         out = StringIO()
         call_command("billing_check", "--valid", stdout=out)
@@ -1757,9 +2385,9 @@ class BillingTest(BaseTestCase):
         self.assertEqual(
             out.getvalue(),
             "Following billings are over limit:\n"
-            " * test0, test1 (Basic plan)\n"
+            f" * {billing_label}\n"
             "Following billings are past due date:\n"
-            " * test0, test1 (Basic plan)\n",
+            f" * {billing_label}\n",
         )
         call_command("billing_check", "--notify", stdout=out)
         self.assertEqual(len(mail.outbox), 1)
@@ -1932,20 +2560,30 @@ class BillingTest(BaseTestCase):
         self.assertIsNotNone(self.billing.inactive_recurring_disable)
         self.assertIn("repository changes waiting", mail.outbox[0].body)
 
-    def test_reopened_repository_changes_resets_alert_age(self) -> None:
+    def test_repository_changes_dismissal_survives_until_backlog_clears(self) -> None:
         project = self.add_project()
         component = self.add_component(project, "new-upstream")
+        details = {
+            "backlog_fingerprint": "test-backlog",
+            "repository_owner_id": component.pk,
+        }
         old_timestamp = timezone.now() - timedelta(days=200)
-        self.set_alert_timestamp(component, "RepositoryChanges", old_timestamp)
+        component.add_alert("RepositoryChanges", **details)
+        component.alert_set.filter(name="RepositoryChanges").update(
+            timestamp=old_timestamp
+        )
         alert = component.alert_set.get(name="RepositoryChanges")
         self.assertTrue(alert.dismiss(self.user))
 
         component.local_revision = "new-local-revision"
-        component.add_alert("RepositoryChanges")
+        component.add_alert("RepositoryChanges", **details)
+        self.assertIsNone(self.billing.get_oldest_active_alert("RepositoryChanges"))
 
-        reopened_timestamp = self.billing.get_oldest_active_alert("RepositoryChanges")
-        assert reopened_timestamp is not None
-        self.assertGreater(reopened_timestamp, old_timestamp)
+        component.delete_alert("RepositoryChanges")
+        component.add_alert("RepositoryChanges", **details)
+        new_timestamp = self.billing.get_oldest_active_alert("RepositoryChanges")
+        assert new_timestamp is not None
+        self.assertGreater(new_timestamp, old_timestamp)
 
     @override_settings(EMAIL_SUBJECT_PREFIX="")
     def test_inactive_recurring_uses_push_failure_alert(self) -> None:
@@ -2131,6 +2769,7 @@ class BillingTest(BaseTestCase):
             end=timezone.now().date() + timedelta(days=2),
             amount=10,
         )
+        self.assertFalse(invoice.filename_exists)
         response = self.client.get(
             reverse("invoice-download", kwargs={"pk": invoice.pk})
         )
@@ -2192,11 +2831,15 @@ class BillingTest(BaseTestCase):
         )
 
         # Final removal
+        self.billing.payment = {"recurring": "original"}
         self.billing.removal = timezone.now() - timedelta(days=30)
         self.billing.save(skip_limits=True)
         perform_removal()
         self.refresh_from_db()
         self.assertEqual(self.billing.state, Billing.STATE_TERMINATED)
+        self.assertNotIn("recurring", self.billing.payment)
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, InternalBot.ALERTS.get_user())
         self.assertFalse(self.billing.paid)
         self.assertEqual(self.billing.count_projects, 0)
         self.assertEqual(len(mail.outbox), 1)
@@ -2345,7 +2988,24 @@ class BillingTest(BaseTestCase):
                     "username", flat=True
                 )
             ),
-            {self.user.username, second_user.username},
+            {self.user.username},
+        )
+
+    def test_remove_project_without_workspace_owner(self) -> None:
+        second_user = create_another_user()
+        project = self.add_project()
+        project.add_user(second_user, "Administration")
+        self.billing.workspace.get_owners_group().user_set.remove(self.user)
+
+        project.delete()
+
+        self.assertEqual(
+            set(
+                self.billing.workspace.get_owners_group().user_set.values_list(
+                    "pk", flat=True
+                )
+            ),
+            {second_user.pk},
         )
 
     def test_project_workspace_change_updates_previous_billing(self) -> None:
@@ -2366,7 +3026,7 @@ class BillingTest(BaseTestCase):
         self.assertEqual(other.count_projects, 1)
         self.assertTrue(other.in_limits)
         other.workspace.refresh_from_db()
-        self.assertEqual(other.workspace.name, project.name)
+        self.assertEqual(other.workspace.name, "")
 
     def test_project_workspace_change_can_retry_after_rollback(self) -> None:
         self.check_project_workspace_retry_after_rollback(deferred=False)
@@ -2430,7 +3090,7 @@ class BillingTest(BaseTestCase):
         self.billing.workspace.refresh_from_db()
         other.workspace.refresh_from_db()
         self.assertEqual(self.billing.workspace.name, previous_name)
-        self.assertEqual(other.workspace.name, project.name)
+        self.assertEqual(other.workspace.name, "")
         self.assertEqual(self.billing.get_projects_queryset().get(), remaining)
 
     def test_project_billing_workspace_recording_ignores_unrelated_updates(
@@ -2836,7 +3496,7 @@ class BillingTest(BaseTestCase):
         project.refresh_from_db()
         other.workspace.refresh_from_db()
         self.assertEqual(project.workspace_id, other.workspace_id)
-        self.assertEqual(other.workspace.name, project.name)
+        self.assertEqual(other.workspace.name, "")
 
     def test_plan_change_requires_billing_manage(self) -> None:
         plan = Plan.objects.create(
@@ -3038,6 +3698,14 @@ class BillingRemovalTest(RepoTestCase):
         self.project.add_user(self.admin, "Administration")
         self.client.force_login(self.admin)
 
+    def age_owner_activity(self) -> None:
+        from weblate.accounts.models import AccountActivity  # ruff: ignore[import-outside-top-level]
+
+        old = timezone.now() - timedelta(days=91)
+        User.objects.filter(pk=self.owner.pk).update(last_login=old, date_joined=old)
+        AccountActivity.objects.filter(user=self.owner).update(last_activity=old)
+        Change.objects.filter(user=self.owner).update(timestamp=old)
+
     def assert_no_workspace_access(self) -> None:
         self.assertEqual(
             set(
@@ -3091,6 +3759,7 @@ class BillingRemovalTest(RepoTestCase):
         self.assert_no_workspace_access()
 
     def test_remove_last_project_keeps_billing_access(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
         self.project.delete()
         self.assertFalse(self.billing.get_projects_queryset().exists())
         self.assertTrue(
@@ -3102,13 +3771,190 @@ class BillingRemovalTest(RepoTestCase):
             self.client.get(self.billing.get_absolute_url()).status_code, 200
         )
 
-    def test_remove_last_project_does_not_promote_blocked_admin(self) -> None:
-        UserBlock.objects.create(user=self.admin, project=self.project)
-        self.assertFalse(self.admin.has_perm("project.edit", self.project))
+    def test_project_creator_does_not_gain_workspace_access(self) -> None:
+        creator = create_another_user(suffix="-creator")
+        creator.add_team(
+            None,
+            self.billing.workspace.setup_groups()[WORKSPACE_PROJECT_CREATORS_GROUP],
+        )
+        self.assertTrue(
+            creator.has_perm("workspace.add_project", self.billing.workspace)
+        )
+        # Project.post_create gives project creators the Administration role.
+        self.project.add_user(creator, "Administration")
+        creator.clear_permissions_cache()
+        self.assertTrue(creator.has_perm("project.edit", self.project))
+        self.assertFalse(creator.has_perm("workspace.edit", self.billing.workspace))
+
+        self.project.delete()
+
+        self.assertEqual(
+            set(
+                self.billing.workspace.get_owners_group().user_set.values_list(
+                    "pk", flat=True
+                )
+            ),
+            {self.owner.pk},
+        )
+        self.client.force_login(creator)
+        self.assertEqual(
+            self.client.get(self.billing.get_absolute_url()).status_code, 403
+        )
+
+    def test_inactive_workspace_owner_allows_fallback(self) -> None:
+        self.owner.is_active = False
+        self.owner.save(update_fields=["is_active"])
+
+        self.project.delete()
+
+        self.assertTrue(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_owner_without_recent_activity_allows_fallback(self) -> None:
+        self.age_owner_activity()
+
+        self.project.delete()
+
+        self.assertTrue(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_recent_owner_sign_in_prevents_fallback(self) -> None:
+        self.age_owner_activity()
+        User.objects.filter(pk=self.owner.pk).update(last_login=timezone.now())
+
+        self.project.delete()
+
+        self.assert_no_workspace_access()
+
+    def test_recent_owner_account_use_prevents_fallback(self) -> None:
+        from weblate.accounts.models import AccountActivity  # ruff: ignore[import-outside-top-level]
+
+        self.age_owner_activity()
+        AccountActivity.objects.update_or_create(
+            user=self.owner, defaults={"last_activity": timezone.now()}
+        )
+
+        self.project.delete()
+
+        self.assert_no_workspace_access()
+
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=0)
+    def test_owner_session_records_activity_without_account_expiry(self) -> None:
+        from weblate.accounts.models import AccountActivity  # ruff: ignore[import-outside-top-level]
+
+        self.client.force_login(self.owner)
+        self.age_owner_activity()
+        cache.delete(f"account-activity:{self.owner.pk}")
+        self.addCleanup(cache.delete, f"account-activity:{self.owner.pk}")
+
+        self.assertEqual(self.client.get(reverse("home")).status_code, 200)
+        last_activity = AccountActivity.objects.get(user=self.owner).last_activity
+        assert last_activity is not None
+        self.assertGreater(
+            last_activity,
+            timezone.now() - timedelta(minutes=1),
+        )
+
+        self.client.force_login(self.admin)
         self.project.delete()
         self.assert_no_workspace_access()
 
+    def test_recent_owner_change_prevents_fallback(self) -> None:
+        self.age_owner_activity()
+        Change.objects.create(user=self.owner)
+
+        self.project.delete()
+
+        self.assert_no_workspace_access()
+
+    def test_active_workspace_owner_without_2fa_prevents_fallback(self) -> None:
+        owners_group = self.billing.workspace.get_owners_group()
+        owners_group.enforced_2fa = True
+        owners_group.save(update_fields=["enforced_2fa"])
+        self.assertFalse(self.owner.has_perm("workspace.edit", self.billing.workspace))
+
+        self.project.delete()
+
+        self.assertFalse(owners_group.user_set.filter(pk=self.admin.pk).exists())
+
+    def test_active_workspace_manager_does_not_suppress_owner_handoff(self) -> None:
+        self.owner.is_active = False
+        self.owner.save(update_fields=["is_active"])
+        manager = create_another_user(suffix="-workspace-manager")
+        role = Role.objects.create(name="Workspace billing manager")
+        role.permissions.add(Permission.objects.get(codename="workspace.edit"))
+        group = Group.objects.create(
+            name="Workspace billing managers",
+            defining_workspace=self.billing.workspace,
+        )
+        group.roles.add(role)
+        manager.add_team(None, group)
+        self.assertTrue(manager.has_perm("workspace.edit", self.billing.workspace))
+
+        self.project.delete()
+
+        self.assertTrue(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_global_manager_does_not_suppress_owner_handoff(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
+        manager = create_another_user(suffix="-global-manager")
+        role = Role.objects.create(name="Two-factor billing manager")
+        role.permissions.add(Permission.objects.get(codename="billing.manage"))
+        group = Group.objects.create(name="Two-factor global billing managers")
+        group.roles.add(role)
+        group.enforced_2fa = True
+        group.save(update_fields=["enforced_2fa"])
+        manager.add_team(None, group)
+        TOTPDevice.objects.create(user=manager, confirmed=True)
+        manager.clear_permissions_cache()
+        self.assertTrue(manager.has_perm("billing.manage"))
+
+        self.project.delete()
+
+        self.assertTrue(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_active_superuser_does_not_suppress_owner_handoff(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
+        superuser = User.objects.create_user(
+            username="billing-superuser", is_superuser=True
+        )
+
+        self.project.delete()
+
+        self.assertTrue(superuser.is_active)
+        self.assertTrue(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
+    def test_remove_last_project_does_not_promote_blocked_admin(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
+        UserBlock.objects.create(user=self.admin, project=self.project)
+        self.assertFalse(self.admin.has_perm("project.edit", self.project))
+        self.project.delete()
+        self.assertFalse(
+            self.billing.workspace.get_owners_group()
+            .user_set.filter(pk=self.admin.pk)
+            .exists()
+        )
+
     def test_remove_last_project_does_not_promote_bot(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
         bot = User.objects.create_user(
             username="custom-billing-bot", is_bot=True, full_name="Billing bot"
         )
@@ -3130,22 +3976,19 @@ class BillingRemovalTest(RepoTestCase):
         )
 
     def test_token_deleting_last_project_is_revoked(self) -> None:
+        self.billing.workspace.get_owners_group().user_set.remove(self.owner)
         form = ProjectTokenCreateForm(
             self.project, {"full_name": "Billing token", "date_expires": ""}
         )
         self.assertTrue(form.is_valid(), form.errors)
         bot = form.save(acting_user=self.admin)
+        # Cover tokens whose display name already matches a removed account.
+        bot.full_name = "Deleted User"
+        bot.save(update_fields=["full_name"])
         token = Token.objects.get(user=bot)
         headers = {"authorization": f"Token {token.key}"}
         original_username = bot.username
         self.client.logout()
-        response = self.client.patch(
-            reverse("api:user-detail", kwargs={"username": bot.username}),
-            {"full_name": "Deleted User"},
-            content_type="application/json",
-            headers=headers,
-        )
-        self.assertEqual(response.status_code, 200)
 
         with patch("weblate.api.views.project_removal.delay") as removal:
             removal.return_value.id = "token-project-removal"
@@ -3168,7 +4011,7 @@ class BillingRemovalTest(RepoTestCase):
                     "pk", flat=True
                 )
             ),
-            {self.owner.pk, self.admin.pk},
+            {self.admin.pk},
         )
         audit = bot.auditlog_set.get(activity="token-removed")
         self.assertEqual(audit.params["username"], original_username)
@@ -3227,11 +4070,13 @@ class HostingTest(RepoTestCase):
 
         # Valid for libre
         self.assertTrue(billing.valid_libre)
-        response = self.client.post(
-            billing.get_absolute_url(),
-            {"request": "1", "message": "msg"},
-            follow=True,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                billing.get_absolute_url(),
+                {"request": "1", "message": "msg"},
+                follow=True,
+            )
+            self.assertEqual(len(mail.outbox), 0)
         self.assertContains(response, "Pending approval")
 
         # Verify message

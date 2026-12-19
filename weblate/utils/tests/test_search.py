@@ -8,9 +8,11 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 from unittest.mock import patch
 
 from django.db import connection
-from django.db.models import Count, Exists, F, OuterRef, Q, Sum
-from django.test import TestCase
+from django.db.models import Exists, F, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
+from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils.timezone import get_current_timezone
 from pyparsing import ParserElement
 
@@ -32,14 +34,22 @@ from weblate.trans.tests.test_views import ViewTestCase
 from weblate.trans.tests.utils import create_another_user, get_test_actor
 from weblate.trans.util import PLURAL_SEPARATOR
 from weblate.utils.search import (
+    MAX_PARSED_QUERY_SIZE,
     MAX_SEARCH_QUERY_LENGTH,
     MAX_SEARCH_QUERY_TERMS,
+    ParsedQuery,
+    SearchHighlightField,
     SearchQueryError,
     UnitTermExpr,
     build_parser,
+    parse_highlight,
     parse_query,
     parse_string,
     parser_to_query,
+)
+from weblate.utils.search_budget import (
+    SearchBudgetExceededError,
+    search_budget_session,
 )
 from weblate.utils.state import (
     FUZZY_STATES,
@@ -71,6 +81,18 @@ class SearchTestCase(TestCase):
         self.assertEqual(
             Unit.objects.filter(filters).query.sql_with_params(),
             Unit.objects.filter(expected_filter).query.sql_with_params(),
+        )
+        self.assertFalse(Unit.objects.filter(filters).exists())
+
+    def assert_related_alternatives(self, string: str, *alternatives: Q) -> None:
+        filters, annotations = parse_query(string, user=User(is_superuser=True))
+        self.assertEqual(annotations, {})
+        expected = Q()
+        for alternative in alternatives:
+            expected |= Q(Exists(Unit.objects.filter(alternative, pk=OuterRef("pk"))))
+        self.assertEqual(
+            Unit.objects.filter(filters).query.sql_with_params(),
+            Unit.objects.filter(expected).query.sql_with_params(),
         )
         self.assertFalse(Unit.objects.filter(filters).exists())
 
@@ -189,6 +211,38 @@ class BooleanOperatorParserTest(TestCase):
         )
 
 
+class ParsedQueryComplexityTest(SimpleTestCase):
+    def test_nested_search_expression(self) -> None:
+        query = "comment:a"
+        for _ in range(8):
+            query = f"NOT ({query} AND (changed:1 OR changed:2))"
+            parse_query(query)
+
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            parse_query(f"NOT ({query} AND (changed:1 OR changed:2))")
+
+    def test_nested_change_query_expansion(self) -> None:
+        pair = ParsedQuery.from_change_query(Q(action=1)).combine_or(
+            ParsedQuery.from_change_query(Q(action=2))
+        )
+        query = ParsedQuery.from_query(Q(comment="a"))
+        for _ in range(8):
+            query = query.combine_and(pair).negate()
+
+        self.assertLessEqual(query.size, MAX_PARSED_QUERY_SIZE)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            query.combine_and(pair)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            query.combine_or(query)
+
+    def test_plain_queries_cannot_hide_expanded_size(self) -> None:
+        expanded = ParsedQuery.from_query(Q(comment="a"), size=MAX_PARSED_QUERY_SIZE)
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            expanded.combine_and(ParsedQuery.from_query(Q(source="b")))
+        with self.assertRaisesMessage(SearchQueryError, "Search query is too complex"):
+            expanded.combine_or(ParsedQuery.from_query(Q(source="b")))
+
+
 def source_query(**lookup: str | int | datetime) -> Q:
     """Build the expected lookup against the effective source."""
     return (
@@ -264,32 +318,24 @@ class UnitQueryParserTest(SearchTestCase):
         self.assert_related_query(
             "comment_author:nijel", Q(comment__user__username__iexact="nijel")
         )
-        self.assert_related_query(
+        self.assert_related_alternatives(
             "source_comment:TEXT",
-            (
-                Q(source_unit__comment__comment__substring="TEXT")
-                & Q(source_unit__comment__resolved=False)
-            )
-            | (
-                Q(translation_parent__comment__comment__substring="TEXT")
-                & Q(translation_parent__comment__resolved=False)
-            ),
+            Q(source_unit__comment__comment__substring="TEXT")
+            & Q(source_unit__comment__resolved=False),
+            Q(translation_parent__comment__comment__substring="TEXT")
+            & Q(translation_parent__comment__resolved=False),
         )
-        self.assert_related_query(
+        self.assert_related_alternatives(
             "resolved_source_comment:TEXT",
-            (
-                Q(source_unit__comment__comment__substring="TEXT")
-                & Q(source_unit__comment__resolved=True)
-            )
-            | (
-                Q(translation_parent__comment__comment__substring="TEXT")
-                & Q(translation_parent__comment__resolved=True)
-            ),
+            Q(source_unit__comment__comment__substring="TEXT")
+            & Q(source_unit__comment__resolved=True),
+            Q(translation_parent__comment__comment__substring="TEXT")
+            & Q(translation_parent__comment__resolved=True),
         )
-        self.assert_related_query(
+        self.assert_related_alternatives(
             "source_comment_author:nijel",
-            Q(source_unit__comment__user__username__iexact="nijel")
-            | Q(translation_parent__comment__user__username__iexact="nijel"),
+            Q(source_unit__comment__user__username__iexact="nijel"),
+            Q(translation_parent__comment__user__username__iexact="nijel"),
         )
 
     def test_field(self) -> None:
@@ -643,15 +689,16 @@ class UnitQueryParserTest(SearchTestCase):
         self.assert_query("has:note", ~Q(note=""))
         self.assert_query("has:location", ~Q(location=""))
         self.assert_related_query("has:resolved-comment", Q(comment__resolved=True))
-        source_comment = Q(source_unit__comment__resolved=False) | Q(
-            translation_parent__comment__resolved=False
+        source_comments = (
+            Q(source_unit__comment__resolved=False),
+            Q(translation_parent__comment__resolved=False),
         )
-        self.assert_related_query("has:source-comment", source_comment)
-        self.assert_related_query("has:source_comment", source_comment)
-        self.assert_related_query(
+        self.assert_related_alternatives("has:source-comment", *source_comments)
+        self.assert_related_alternatives("has:source_comment", *source_comments)
+        self.assert_related_alternatives(
             "has:resolved-source-comment",
-            Q(source_unit__comment__resolved=True)
-            | Q(translation_parent__comment__resolved=True),
+            Q(source_unit__comment__resolved=True),
+            Q(translation_parent__comment__resolved=True),
         )
         self.assert_related_query("has:dismissed-check", Q(check__dismissed=True))
         self.assert_query("has:translation", Q(state__gte=STATE_TRANSLATED))
@@ -659,15 +706,16 @@ class UnitQueryParserTest(SearchTestCase):
             "has:variant",
             Q(defined_variants__isnull=False)
             | (
-                ~Q(variant__variant_regex="")
-                & Q(context__regex=F("variant__variant_regex"))
+                Q(variant__variant_regex__gt="")
+                & (~Q(context=F("variant__key")) | Q(variant__regex_matches_key=True))
             ),
         )
         self.assert_related_query("has:label", Q(source_unit__labels__isnull=False))
         self.assert_query("has:context", ~Q(context=""))
-        self.assert_related_query(
+        self.assert_related_alternatives(
             "has:screenshot",
-            Q(screenshots__isnull=False) | Q(source_unit__screenshots__isnull=False),
+            Q(screenshots__isnull=False),
+            Q(source_unit__screenshots__isnull=False),
         )
         self.assert_query("has:flags", ~Q(source_unit__extra_flags=""))
         self.assert_query("has:explanation", ~Q(source_unit__explanation=""))
@@ -977,11 +1025,21 @@ class ScreenshotQueryParserTest(SearchTestCase):
         self.assert_query("has:path", ~Q(repository_filename=""))
 
     def test_strings_count(self) -> None:
-        annotation = {"strings": Count("units", distinct=True)}
-        self.assert_query("strings:2", Q(strings=2), expected_annotations=annotation)
-        self.assert_query(
-            "strings:>2", Q(strings__gt=2), expected_annotations=annotation
-        )
+        for text, expected in (
+            ("strings:2", Q(strings=2)),
+            ("strings:>2", Q(strings__gt=2)),
+        ):
+            filters, annotations = parse_query(text, parser=self.parser)
+            self.assertEqual(filters, expected)
+            self.assertEqual(set(annotations), {"strings"})
+            annotation = annotations["strings"]
+            self.assertIsInstance(annotation, Coalesce)
+            self.assertIsInstance(annotation.get_source_expressions()[0], Subquery)
+            self.assertFalse(
+                self.object_class.objects.annotate(**annotations)
+                .filter(filters)
+                .exists()
+            )
 
     def test_timestamp(self) -> None:
         self.assert_query(
@@ -1030,6 +1088,10 @@ class UserQueryParserTest(SearchTestCase):
             self.assert_query("is:superuser", Q(is_superuser=True))
         with self.assertRaises(SearchQueryError):
             self.assert_query("is:active", Q(is_active=True))
+        with self.assertRaises(SearchQueryError):
+            self.assert_query(
+                "is:pending-removal", Q(activity_state__removal_at__isnull=False)
+            )
 
     def test_language(self) -> None:
         self.assert_query("language:cs", (Q(profile__languages__code__iexact="cs")))
@@ -1113,13 +1175,21 @@ class SuperuserQueryParserTest(UserQueryParserTest):
             (
                 Q(username__icontains="hello")
                 | Q(full_name__icontains="hello")
+                | Q(email__iexact="hello")
                 | Q(social_auth__verifiedemail__email__iexact="hello")
             ),
         )
 
     def test_email(self) -> None:
         self.assert_query(
-            "email:hello", Q(social_auth__verifiedemail__email__icontains="hello")
+            "email:hello",
+            Q(email__icontains="hello")
+            | Q(social_auth__verifiedemail__email__icontains="hello"),
+        )
+        self.assert_query(
+            "email:=hello@example.org",
+            Q(email__exact="hello@example.org")
+            | Q(social_auth__verifiedemail__email__exact="hello@example.org"),
         )
 
     def test_ip(self) -> None:
@@ -1133,6 +1203,7 @@ class SuperuserQueryParserTest(UserQueryParserTest):
             "192.0.2.1",
             Q(username__icontains="192.0.2.1")
             | Q(full_name__icontains="192.0.2.1")
+            | Q(email__iexact="192.0.2.1")
             | Q(social_auth__verifiedemail__email__iexact="192.0.2.1")
             | Q(auditlog__address="192.0.2.1"),
         )
@@ -1141,6 +1212,9 @@ class SuperuserQueryParserTest(UserQueryParserTest):
         self.assert_query("is:bot", Q(is_bot=True))
         self.assert_query("is:superuser", Q(is_superuser=True))
         self.assert_query("is:active", Q(is_active=True))
+        self.assert_query(
+            "is:pending-removal", Q(activity_state__removal_at__isnull=False)
+        )
 
 
 class SearchTest(ViewTestCase, SearchTestCase):
@@ -1265,6 +1339,8 @@ class SearchTest(ViewTestCase, SearchTestCase):
             "comment:alpha OR comment:beta",
             f"comment:alpha AND comment_author:={other.username}",
             f"(comment:alpha OR comment:beta) AND comment_author:={other.username}",
+            f"(comment:alpha OR suggestion:missing) AND comment_author:={other.username}",
+            f"(comment:alpha OR suggestion:beta) AND comment_author:={other.username}",
             f"NOT (comment:alpha AND comment_author:={other.username})",
             f"comment:alpha AND NOT comment_author:={other.username}",
             "comment:alpha AND resolved_comment:alpha",
@@ -1285,8 +1361,8 @@ class SearchTest(ViewTestCase, SearchTestCase):
         )
         for query in queries:
             with self.subTest(query=query):
-                # Compare with the original join-based predicate, including its
-                # shared-row and negation semantics, rather than a new oracle.
+                # The original joined predicate defines shared-row matching
+                # and negation. Search also preserves counts and aggregates.
                 original = parser_to_query(
                     parse_string(query, "unit"), {"project": self.project}
                 )
@@ -1331,6 +1407,91 @@ class SearchTest(ViewTestCase, SearchTestCase):
             units.distinct("target").search("has:comment").query.distinct_fields,
             ("target",),
         )
+
+    def test_related_search_avoids_cross_product_on_missing_terms(self) -> None:
+        unit = self.get_unit()
+        Comment.objects.bulk_create(
+            [
+                Comment(unit=unit, user=self.user, comment=f"target-{index}")
+                for index in range(12)
+            ]
+            + [
+                Comment(
+                    unit=unit.source_unit,
+                    user=self.user,
+                    comment=f"source-{index}",
+                )
+                for index in range(12)
+            ]
+        )
+        Suggestion.objects.bulk_create(
+            [
+                Suggestion(unit=unit, user=self.user, target=f"suggestion-{index}")
+                for index in range(12)
+            ]
+        )
+
+        for query, comments in (
+            ("comment:absent OR source_comment:absent OR suggestion:absent", 3),
+            ("comment:absent AND comment_author:alice AND suggestion:absent", 1),
+        ):
+            with self.subTest(query=query):
+                matching = Unit.objects.filter(pk=unit.pk).search(
+                    query, user=User(is_superuser=True)
+                )
+                self.assertEqual(matching.count(), 0)
+                sql = str(matching.query)
+                subqueries = [
+                    part.split(" LIMIT 1)", 1)[0] for part in sql.split("EXISTS(")[1:]
+                ]
+                self.assertEqual(len(subqueries), comments + 1)
+                for subquery in subqueries:
+                    self.assertEqual(
+                        subquery.count('"trans_comment"')
+                        + subquery.count('"trans_suggestion"'),
+                        1,
+                    )
+                self.assertEqual(
+                    sum('"trans_comment"' in part for part in subqueries), comments
+                )
+                self.assertEqual(
+                    sum('"trans_suggestion"' in part for part in subqueries), 1
+                )
+
+    def test_related_search_uses_database_budget_for_combined_joins(self) -> None:
+        matching = Unit.objects.search(
+            "(comment:alpha OR suggestion:beta) AND comment_author:alice",
+            user=User(is_superuser=True),
+        )
+        with search_budget_session() as budget:
+            self.assertFalse(matching.exists())
+            self.assertIsNotNone(budget.remaining_ms)
+            budget.remaining_ms = 0
+            with self.assertRaisesMessage(
+                SearchBudgetExceededError, "Search query is too complex."
+            ):
+                matching.count()
+
+    def test_related_search_disables_named_cursor_before_iterator(self) -> None:
+        original_settings = connection.settings_dict
+        with search_budget_session() as budget:
+            matching = Unit.objects.search(
+                "(comment:alpha OR suggestion:beta) AND comment_author:alice",
+                user=User(is_superuser=True),
+            )
+            self.assertIsNotNone(budget.remaining_ms)
+            self.assertTrue(connection.settings_dict["DISABLE_SERVER_SIDE_CURSORS"])
+            self.assertEqual(list(matching.iterator(chunk_size=200)), [])
+        self.assertIs(connection.settings_dict, original_settings)
+
+    def test_related_search_budget_error_in_api(self) -> None:
+        self.client.force_login(self.user)
+        with patch("weblate.utils.search_budget.SEARCH_REGEX_BUDGET_SECONDS", 0):
+            response = self.client.get(
+                reverse("api:unit-list"),
+                {"q": "(comment:alpha OR suggestion:beta) AND comment_author:alice"},
+            )
+        self.assertContains(response, "Search query is too complex.", status_code=400)
 
     def test_label_count_is_independent_of_related_matches(self) -> None:
         unit = self.get_unit()
@@ -1464,4 +1625,119 @@ class SearchTest(ViewTestCase, SearchTestCase):
             Q(source__iregex=expected),
             exists=True,
             project=self.project,
+        )
+
+    def test_glossary_search_uses_database_budget(self) -> None:
+        glossary = self.project.glossaries[0].translation_set.get(language_code="cs")
+        glossary.add_unit(None, "", "hello", "ahoj", author=self.user)
+
+        with search_budget_session() as budget:
+            query, _ = parse_query("has:glossary", project=self.project)
+            self.assertIsNotNone(budget.remaining_ms)
+            budget.remaining_ms = 0
+            with self.assertRaises(SearchBudgetExceededError):
+                Unit.objects.filter(query).exists()
+
+
+class SearchHighlightTest(SimpleTestCase):
+    def assert_highlight(
+        self,
+        query: str,
+        value: str,
+        expected: list[str],
+        field: SearchHighlightField | None = None,
+    ) -> None:
+        highlight = parse_highlight(query)
+        self.assertIsNotNone(highlight)
+        assert highlight is not None
+        self.assertEqual(
+            [value[start:end] for start, end in highlight.finditer(value, field)],
+            expected,
+        )
+
+    def test_words(self) -> None:
+        self.assert_highlight(
+            "hello world", "Hello, world! Hello", ["Hello", "world", "Hello"]
+        )
+
+    def test_phrase(self) -> None:
+        self.assert_highlight('"hello world"', "Hello world, world", ["Hello world"])
+
+    def test_bare_terms_all_fields(self) -> None:
+        for field in ("source", "target", "context"):
+            with self.subTest(field=field):
+                self.assert_highlight("hello", "Hello", ["Hello"], field)
+
+    def test_field_specific(self) -> None:
+        self.assert_highlight("source:hello", "Hello", ["Hello"], "source")
+        self.assert_highlight("source:hello", "Hello", [], "target")
+        self.assert_highlight("target:hello", "Hello", ["Hello"], "target")
+        self.assert_highlight("key:hello", "hello", ["hello"], "context")
+        self.assert_highlight("key:hello", "hello", [], "source")
+
+    def test_unknown_field_uses_all(self) -> None:
+        self.assert_highlight(
+            "source:hello target:world", "Hello world", ["Hello", "world"]
+        )
+
+    def test_exact(self) -> None:
+        self.assert_highlight('source:="Hello"', "Hello", ["Hello"], "source")
+        self.assert_highlight('source:="Hello"', "Hello world", [], "source")
+        self.assert_highlight('source:="Hello"', "hello", [], "source")
+
+    def test_regex(self) -> None:
+        self.assert_highlight('source:r"^H.l+o"', "Hello hello", ["Hello"], "source")
+        self.assert_highlight('r"(?i)w.rld"', "World", ["World"])
+        self.assert_highlight('r"w.rld"', "World", [])
+
+    def test_regex_unsupported(self) -> None:
+        # Valid in PostgreSQL, not understood by Python
+        self.assertIsNone(parse_highlight(r'r"\yword\y"'))
+        # Word boundaries are supported by both
+        self.assert_highlight(r'r"\mword\M"', "words word", ["word"])
+
+    def test_overlapping(self) -> None:
+        self.assert_highlight("hello llo, 'o, w'", "Hello, world", ["Hello, w"])
+
+    def test_negated(self) -> None:
+        self.assertIsNone(parse_highlight("NOT hello"))
+        self.assert_highlight("hello AND NOT world", "Hello world", ["Hello"])
+        self.assert_highlight("NOT NOT hello", "Hello", ["Hello"])
+        self.assert_highlight("NOT (hello OR NOT world)", "Hello world", ["world"])
+
+    def test_or(self) -> None:
+        self.assert_highlight("hello OR world", "Hello world", ["Hello", "world"])
+
+    def test_non_text(self) -> None:
+        self.assertIsNone(parse_highlight("state:<translated"))
+        self.assertIsNone(parse_highlight("has:comment"))
+        self.assert_highlight(
+            "state:<translated hello", "Hello world", ["Hello"], "source"
+        )
+
+    def test_invalid(self) -> None:
+        self.assertIsNone(parse_highlight(""))
+        self.assertIsNone(parse_highlight("(hello"))
+
+    def test_repeated_terms_deduplicated(self) -> None:
+        highlight = parse_highlight("source:a source:a a")
+        assert highlight is not None
+        self.assertEqual(len(highlight.patterns["source"]), 1)
+        self.assertEqual(len(highlight.patterns["target"]), 1)
+        self.assertEqual(len(highlight.get_patterns("source")), 1)
+
+    def test_regex_dot_matches_newline(self) -> None:
+        self.assert_highlight('r"o.w"', "Hello\nworld", ["o\nw"])
+
+    def test_regex_timeout_disables_regexes(self) -> None:
+        highlight = parse_highlight('hello OR r"(a|aa)+$" OR r"b"')
+        assert highlight is not None
+        value = f"hello {'a' * 64}b"
+        with patch("weblate.utils.search.REGEX_TIMEOUT", 0.001):
+            spans = highlight.finditer(value)
+        # The regex after the timed out one is skipped within the same scan
+        self.assertEqual([value[start:end] for start, end in spans], ["hello"])
+        self.assertEqual(highlight.disabled, set(highlight.user_regexes))
+        self.assertEqual(
+            [value[start:end] for start, end in highlight.finditer(value)], ["hello"]
         )

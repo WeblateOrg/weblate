@@ -18,27 +18,40 @@ from django.core.checks import run_checks
 from django.core.exceptions import PermissionDenied
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Count, Max
-from django.http import Http404, HttpResponse
-from django.shortcuts import redirect, render
+from django.db.models import Count, F, Max, Prefetch
+from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.utils.decorators import method_decorator
 from django.utils.html import format_html
 from django.utils.http import content_disposition_header
 from django.utils.translation import gettext, gettext_lazy
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import ListView
 from django.views.generic.edit import CreateView, FormMixin
 
+from weblate.accounts.continuation import (
+    Submission,
+    sensitive_operation,
+    stage_sensitive_submission,
+)
 from weblate.accounts.forms import AdminUserSearchForm, ContactForm
 from weblate.accounts.utils import (
+    delete_api_tokens,
+    get_site_api_tokens,
     has_recent_sensitive_verification,
+    remove_user,
+    require_sensitive_verification,
     sensitive_verification_redirect,
 )
 from weblate.accounts.views import UserList, get_initial_contact
 from weblate.auth.audit import audit_team_changes
 from weblate.auth.decorators import (
+    check_management_access,
     management_access,
     management_permission_required,
 )
@@ -47,31 +60,26 @@ from weblate.auth.forms import (
     AdminInviteUserForm,
     SitewideTeamForm,
 )
-from weblate.auth.models import (
-    Group,
-    Invitation,
-    User,
+from weblate.auth.models import Group, Invitation, TeamMembership, User
+from weblate.auth.utils import (
+    format_membership_limit_language_codes,
+    prefetch_membership_limit_languages,
 )
 from weblate.configuration.models import Setting, SettingCategory
 from weblate.configuration.views import CustomCSSView
+from weblate.lang.forms import get_language_code_choices
+from weblate.lang.models import Language
 from weblate.memory.models import Memory, MemoryScopeMigrationState
 from weblate.memory.tasks import MEMORY_SCOPE_COMPACTION_STATE
 from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.base import AlertSeverity
 from weblate.trans.forms import AnnouncementForm
-from weblate.trans.models import (
-    Alert,
-    Announcement,
-    Change,
-    Component,
-    Project,
-)
+from weblate.trans.models import Alert, Announcement, Change, Component, Project
 from weblate.trans.util import redirect_param
 from weblate.utils import messages
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.cache import measure_cache_latency
 from weblate.utils.celery import get_queue_stats
-from weblate.utils.const import SUPPORT_STATUS_CACHE_KEY
 from weblate.utils.db import (
     get_database_disk_usage,
     get_database_size,
@@ -102,9 +110,14 @@ from weblate.wladmin.forms import (
     AppearanceForm,
     BackupForm,
     BackupSelectionForm,
+    SiteTokenCreateForm,
+    SiteTokenGroupForm,
+    SiteTokenManageForm,
     SSHAddForm,
     TestMailForm,
     WorkspaceCreateForm,
+    apply_site_token_groups,
+    sitewide_teams_queryset,
 )
 from weblate.wladmin.middleware import (
     claim_configuration_health_check,
@@ -125,6 +138,7 @@ from weblate.workspaces.views import WorkspaceListBase
 if TYPE_CHECKING:
     from django.db.models import QuerySet
     from django.forms import ModelForm
+    from django.http import HttpRequest
     from django.http.request import QueryDict
     from django_stubs_ext import StrOrPromise
 
@@ -141,6 +155,7 @@ MENU: tuple[tuple[str, str, StrOrPromise], ...] = (
     ("workspaces", "manage-workspaces", gettext_lazy("Workspaces")),
     ("users", "manage-users", gettext_lazy("Users")),
     ("teams", "manage-teams", gettext_lazy("Teams")),
+    ("api-tokens", "manage-api-tokens", gettext_lazy("API tokens")),
     ("appearance", "manage-appearance", gettext_lazy("Appearance")),
     ("tools", "manage-tools", gettext_lazy("Tools")),
     ("machinery", "manage-machinery", gettext_lazy("Translation services")),
@@ -199,13 +214,6 @@ def get_discovery_unavailable_reason() -> str:
             "to recognize in Discover Weblate."
         )
     return ""
-
-
-def unlink_support_status() -> None:
-    SupportStatus.objects.select_for_update().filter(enabled=True).update(
-        discoverable=False, enabled=False
-    )
-    cache.delete(SUPPORT_STATUS_CACHE_KEY)
 
 
 @management_access
@@ -458,6 +466,18 @@ def discovery_callback(request: AuthenticatedHttpRequest) -> HttpResponse:
     return redirect("manage")
 
 
+@require_GET
+@never_cache
+def discovery_verification(request: HttpRequest, nonce: str) -> HttpResponse:
+    support = SupportStatus.objects.get_current()
+    if not support.discoverable or not support.secret:
+        raise Http404
+    proof = salted_hmac(
+        "weblate.discovery", nonce, secret=support.secret, algorithm="sha256"
+    ).hexdigest()
+    return HttpResponse(proof, content_type="text/plain")
+
+
 def _get_support_action_messages(*, refresh: bool) -> tuple[str, str, str, str]:
     if refresh:
         return (
@@ -502,7 +522,7 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
             support.discoverable = False
         else:
             support = None
-            unlink_support_status()
+            SupportStatus.objects.unlink()
             messages.success(request, success_message)
     else:
         success_message, retry_error, token_error, unexpected_error = (
@@ -532,7 +552,7 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
             activation_error = unexpected_error % error
         if activation_error:
             if unlink:
-                unlink_support_status()
+                SupportStatus.objects.unlink()
                 messages.error(
                     request,
                     gettext(
@@ -546,12 +566,9 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
         else:
             if unlink:
                 support.save()
-                unlink_support_status()
-            elif not support.pk:
-                unlink_support_status()
-                support.save()
+                SupportStatus.objects.unlink()
             else:
-                support.save()
+                support.save_registration()
             messages.success(request, success_message)
     return redirect("manage")
 
@@ -572,31 +589,16 @@ def repos(request: AuthenticatedHttpRequest) -> HttpResponse:
 
 @management_permission_required("management.configure")
 def backups(request: AuthenticatedHttpRequest) -> HttpResponse:
-    form = BackupForm()
     if request.method == "POST":
-        if "repository" in request.POST:
-            form = BackupForm(request.POST)
-            if form.is_valid():
-                form.save()
-                return redirect("manage-backups")
-        else:
-            modelform = BackupSelectionForm(request.POST)
-            if modelform.is_valid():
-                service = cast("BackupService", modelform.cleaned_data["service"])
-                if "remove" in request.POST:
-                    service.delete()
-                    return redirect("manage-backups")
-                if "toggle" in request.POST:
-                    service.enabled = not service.enabled
-                    service.save()
-                    return redirect("manage-backups")
-                if "trigger" in request.POST:
-                    backup.delay([service.pk])
-                    messages.success(request, gettext("Backup process triggered"))
-                    return redirect("manage-backups")
-            else:
-                show_form_errors(request, modelform)
+        if not has_recent_sensitive_verification(request):
+            return stage_sensitive_submission(request, "site-backup", request.path)
+        return submit_site_backup(
+            request, Submission(request.POST, request.GET), render_result=True
+        )
+    return render_backups(request, BackupForm())
 
+
+def render_backups(request: AuthenticatedHttpRequest, form: BackupForm) -> HttpResponse:
     context = {
         "services": BackupService.objects.all(),
         "menu_items": MENU,
@@ -605,6 +607,59 @@ def backups(request: AuthenticatedHttpRequest) -> HttpResponse:
         "activate_form": ActivateForm(),
     }
     return render(request, "manage/backups.html", context)
+
+
+@sensitive_operation("site-backup")
+def submit_site_backup(
+    request: AuthenticatedHttpRequest,
+    submission: Submission,
+    *,
+    render_result: bool = False,
+) -> HttpResponse:
+    check_management_access(request, "management.configure")
+    data = submission.data
+    if "repository" in data:
+        form = BackupForm(data)
+        if form.is_valid():
+            form.save()
+        elif render_result:
+            return render_backups(request, form)
+        else:
+            show_form_errors(request, form)
+    else:
+        selection = BackupSelectionForm(data)
+        if selection.is_valid():
+            service = cast("BackupService", selection.cleaned_data["service"])
+            if "remove" in data:
+                service.delete()
+            elif "toggle" in data:
+                BackupService.objects.filter(pk=service.pk).update(
+                    enabled=~F("enabled")
+                )
+            elif "trigger" in data:
+                backup.delay([service.pk])
+                messages.success(request, gettext("Backup process triggered"))
+        else:
+            show_form_errors(request, selection)
+            if render_result:
+                return render_backups(request, BackupForm())
+    return redirect("manage-backups")
+
+
+@management_permission_required("management.configure")
+@require_GET
+@never_cache
+@require_sensitive_verification
+def backup_credentials(request: AuthenticatedHttpRequest, pk: int) -> HttpResponse:
+    return render(
+        request,
+        "manage/backup-credentials.html",
+        {
+            "service": get_object_or_404(BackupService, pk=pk),
+            "menu_items": MENU,
+            "menu_page": "backups",
+        },
+    )
 
 
 def get_memory_migration_status() -> dict[str, Any]:
@@ -756,8 +811,14 @@ def get_key_type(data: QueryDict) -> KeyType:
 
 
 @management_permission_required("management.configure")
+@require_GET
+@never_cache
 def ssh_key(request: AuthenticatedHttpRequest) -> HttpResponse:
     key_type = get_key_type(request.GET)
+    if not has_recent_sensitive_verification(request):
+        return sensitive_verification_redirect(
+            request, reverse("manage-ssh-key", query={"type": key_type})
+        )
     filename, data = get_key_data_raw(key_type=key_type, kind="private")
     if data is None:
         raise Http404
@@ -773,25 +834,55 @@ def ssh_key(request: AuthenticatedHttpRequest) -> HttpResponse:
 @management_permission_required("management.configure")
 def ssh(request: AuthenticatedHttpRequest) -> HttpResponse:
     """Show information and manipulate with SSH key."""
-    # Check whether we can generate SSH key
+    if request.method == "POST" and request.POST.get("action") in {
+        "generate",
+        "add-host",
+        "remove-host",
+    }:
+        if not has_recent_sensitive_verification(request):
+            return stage_sensitive_submission(request, "site-ssh", request.path)
+        return submit_site_ssh(
+            request, Submission(request.POST, request.GET), render_result=True
+        )
+    return render_ssh(request, SSHAddForm())
+
+
+def render_ssh(request: AuthenticatedHttpRequest, form: SSHAddForm) -> HttpResponse:
     can_generate = can_generate_key()
-
-    # Grab action type
-    action = request.POST.get("action")
-
-    # Generate key if it does not exist yet
-    if can_generate and action == "generate":
-        key_type = get_key_type(request.POST)
-        generate_ssh_key(request, key_type=key_type)
-        return redirect("manage-ssh")
-
-    # Read key data if it exists
     keys = get_all_key_data()
+    return render(
+        request,
+        "manage/ssh.html",
+        {
+            "public_ssh_keys": keys,
+            "can_generate": can_generate,
+            "missing_ssh_keys": [
+                keydata for keydata in keys.values() if keydata["key"] is None
+            ],
+            "host_keys": get_host_key_entries(),
+            "menu_items": MENU,
+            "menu_page": "ssh",
+            "add_form": form,
+        },
+    )
 
-    # Add host key
+
+@sensitive_operation("site-ssh")
+def submit_site_ssh(
+    request: AuthenticatedHttpRequest,
+    submission: Submission,
+    *,
+    render_result: bool = False,
+) -> HttpResponse:
+    check_management_access(request, "management.configure")
+    data = submission.data
+    action = data.get("action")
+    if action == "generate" and can_generate_key():
+        generate_ssh_key(request, key_type=get_key_type(data))
+        return redirect("manage-ssh")
     form = SSHAddForm()
     if action == "add-host":
-        form = SSHAddForm(request.POST)
+        form = SSHAddForm(data)
         if form.is_valid():
             add_host_key(
                 request,
@@ -800,22 +891,13 @@ def ssh(request: AuthenticatedHttpRequest) -> HttpResponse:
                 accept_fingerprint=form.cleaned_data["fingerprint"],
                 restrict_private=True,
             )
+        elif not render_result:
+            show_form_errors(request, form)
     elif action == "remove-host":
-        remove_host_key(request, request.POST.get("host_key", ""))
-
-    context = {
-        "public_ssh_keys": keys,
-        "can_generate": can_generate,
-        "missing_ssh_keys": [
-            keydata for keydata in keys.values() if keydata["key"] is None
-        ],
-        "host_keys": get_host_key_entries(),
-        "menu_items": MENU,
-        "menu_page": "ssh",
-        "add_form": form,
-    }
-
-    return render(request, "manage/ssh.html", context)
+        remove_host_key(request, data.get("host_key", ""))
+    if render_result:
+        return render_ssh(request, form)
+    return redirect("manage-ssh")
 
 
 @management_access
@@ -864,23 +946,29 @@ class AdminUserList(UserList):
         ):
             raise PermissionDenied
         if not has_recent_sensitive_verification(request):
-            return sensitive_verification_redirect(request, request.get_full_path())
+            return stage_sensitive_submission(
+                request, "invite-site-users", request.get_full_path()
+            )
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request: AuthenticatedHttpRequest, **kwargs) -> HttpResponse:
-        if "emails" in request.POST:
-            bulk_invite_form = self.get_bulk_invite_form(request.POST)
+        return self.submit(request, Submission(request.POST, request.GET))
+
+    def submit(self, request: AuthenticatedHttpRequest, submission: Submission):
+        check_management_access(request, "user.edit")
+        if "emails" in submission.data:
+            bulk_invite_form = self.get_bulk_invite_form(submission.data)
             if bulk_invite_form.is_valid():
                 bulk_invite_form.save(request)
                 return redirect("manage-users")
             show_form_errors(request, bulk_invite_form)
-        elif "email" in request.POST:
-            invite_form = self.get_invite_form(request.POST)
+        elif "email" in submission.data:
+            invite_form = self.get_invite_form(submission.data)
             if invite_form.is_valid():
                 invite_form.save(request)
                 return redirect("manage-users")
             show_form_errors(request, invite_form)
-        return super().get(request, **kwargs)
+        return super().get(request)
 
     def get_context_data(self, **kwargs) -> dict[str, Any]:
         result = super().get_context_data(**kwargs)
@@ -930,6 +1018,221 @@ class AdminUserList(UserList):
             "group__defining_workspace",
         )
         return result
+
+
+def check_site_token_view_access(request: AuthenticatedHttpRequest) -> None:
+    """Require site-wide tokens to be available and user.view or user.edit."""
+    if settings.OFFER_HOSTING:
+        raise Http404
+    if not (request.user.has_perm("user.view") or request.user.has_perm("user.edit")):
+        raise PermissionDenied
+
+
+def site_token_verification_redirect(
+    request: AuthenticatedHttpRequest, operation: str
+) -> HttpResponseRedirect | None:
+    if has_recent_sensitive_verification(request):
+        return None
+    return stage_sensitive_submission(request, operation, reverse("manage-api-tokens"))
+
+
+def get_site_token_memberships_prefetch(groups):
+    return Prefetch(
+        "team_memberships",
+        queryset=TeamMembership.objects.filter(group__in=groups)
+        .select_related("group")
+        .prefetch_related(prefetch_membership_limit_languages())
+        .order_by("group__name"),
+        to_attr="site_group_memberships",
+    )
+
+
+def setup_site_token_membership_badges(user) -> None:
+    for membership in user.site_group_memberships:
+        membership.limit_language_codes = format_membership_limit_language_codes(
+            membership
+        )
+
+
+def setup_site_token_group_edit_form(
+    user, groups, limit_language_choices
+) -> SiteTokenGroupForm:
+    initial = {"user": user.username, "groups": user.site_groups}
+    setup_site_token_membership_badges(user)
+    for membership in user.site_group_memberships:
+        initial[SiteTokenGroupForm.get_limit_languages_field(membership.group)] = (
+            membership.limit_languages.all()
+        )
+    return SiteTokenGroupForm(
+        initial=initial,
+        auto_id=f"id_site_token_{user.id}_%s",
+        group_queryset=groups,
+        limit_language_choices=limit_language_choices,
+    )
+
+
+@management_access
+def api_tokens(request: AuthenticatedHttpRequest) -> HttpResponse:
+    """Manage site-wide API tokens."""
+    check_site_token_view_access(request)
+    can_edit_users = request.user.has_perm("user.edit")
+    groups = sitewide_teams_queryset()
+    site_tokens = list(
+        get_site_api_tokens()
+        .order()  # type: ignore[attr-defined]
+        .prefetch_related(get_site_token_memberships_prefetch(groups))
+    )
+    for token_user in site_tokens:
+        setup_site_token_membership_badges(token_user)
+
+    create_form = (
+        SiteTokenCreateForm(auto_id="id_site_token_%s") if can_edit_users else None
+    )
+
+    return render(
+        request,
+        "manage/api_tokens.html",
+        {
+            "menu_items": MENU,
+            "menu_page": "api-tokens",
+            "site_tokens": site_tokens,
+            "can_edit_users": can_edit_users,
+            "create_site_token_form": create_form,
+        },
+    )
+
+
+@require_POST
+@management_permission_required("user.edit")
+def create_site_token(request: AuthenticatedHttpRequest) -> HttpResponse:
+    """Create a site-wide API token."""
+    check_site_token_view_access(request)
+    if redirect_ := site_token_verification_redirect(request, "create-site-token"):
+        return redirect_
+    return submit_site_token(request, Submission(request.POST, request.GET))
+
+
+@sensitive_operation("create-site-token")
+@transaction.atomic
+def submit_site_token(
+    request: AuthenticatedHttpRequest, submission: Submission
+) -> HttpResponse:
+    check_management_access(request, "user.edit")
+    check_site_token_view_access(request)
+    form = SiteTokenCreateForm(submission.data)
+    if form.is_valid():
+        token = form.save(acting_user=request.user, request=request)
+        messages.info(
+            request,
+            render_to_string(
+                "trans/projecttoken-created.html", {"token": token.auth_token.key}
+            ),
+        )
+    else:
+        show_form_errors(request, form)
+    return redirect("manage-api-tokens")
+
+
+@require_POST
+@management_permission_required("user.edit")
+def delete_site_token(request: AuthenticatedHttpRequest) -> HttpResponse:
+    """Revoke a site-wide API token by deleting its bot user."""
+    check_site_token_view_access(request)
+    if redirect_ := site_token_verification_redirect(request, "delete-site-token"):
+        return redirect_
+    return submit_site_token_removal(request, Submission(request.POST, request.GET))
+
+
+@sensitive_operation("delete-site-token")
+def submit_site_token_removal(
+    request: AuthenticatedHttpRequest, submission: Submission
+) -> HttpResponse:
+    check_management_access(request, "user.edit")
+    check_site_token_view_access(request)
+    form = SiteTokenManageForm(submission.data)
+    if form.is_valid():
+        user = form.cleaned_data["user"]
+        # Revoke the key before remove_user commits pending edits. A commit or
+        # lock failure must not roll this back with the account cleanup.
+        delete_api_tokens(user)
+        try:
+            with transaction.atomic():
+                remove_user(
+                    user,
+                    request,
+                    activity="token-removed",
+                    method="site",
+                    username=request.user.username,
+                )
+        except Exception:
+            report_error("Could not remove site-wide API token")
+            messages.error(
+                request,
+                gettext(
+                    "The API token was revoked, but the account could not be removed. "
+                    "Please try again."
+                ),
+            )
+        else:
+            messages.success(request, gettext("Site-wide API token has been removed."))
+    else:
+        show_form_errors(request, form)
+    return redirect("manage-api-tokens")
+
+
+@require_POST
+@management_permission_required("user.edit")
+def set_site_token_groups(request: AuthenticatedHttpRequest) -> HttpResponse:
+    """Change team membership for a site-wide API token."""
+    check_site_token_view_access(request)
+    if redirect_ := site_token_verification_redirect(request, "set-site-token-groups"):
+        return redirect_
+    return submit_site_token_groups(request, Submission(request.POST, request.GET))
+
+
+@sensitive_operation("set-site-token-groups")
+@transaction.atomic
+def submit_site_token_groups(
+    request: AuthenticatedHttpRequest, submission: Submission
+) -> HttpResponse:
+    check_management_access(request, "user.edit")
+    check_site_token_view_access(request)
+    form = SiteTokenGroupForm(submission.data)
+    if form.is_valid():
+        apply_site_token_groups(request, form.cleaned_data["user"], form)
+    else:
+        show_form_errors(request, form)
+    return redirect("manage-api-tokens")
+
+
+@management_access
+def site_token_groups(request: AuthenticatedHttpRequest, user_id: int) -> HttpResponse:
+    """Render team assignment form for a site-wide API token."""
+    check_site_token_view_access(request)
+    if not request.user.has_perm("user.edit"):
+        raise PermissionDenied
+
+    groups = sitewide_teams_queryset().prefetch_related("languages")
+    user = get_object_or_404(
+        get_site_api_tokens()
+        .filter(pk=user_id)
+        .prefetch_related(
+            Prefetch(
+                "groups",
+                queryset=groups,
+                to_attr="site_groups",
+            ),
+            get_site_token_memberships_prefetch(groups),
+        )
+    )
+    group_edit_form = setup_site_token_group_edit_form(
+        user, groups, get_language_code_choices(Language.objects.order())
+    )
+    return render(
+        request,
+        "trans/project-access-team-form.html",
+        {"form": group_edit_form},
+    )
 
 
 @management_permission_required("user.edit")
@@ -1052,6 +1355,13 @@ def billing(request: AuthenticatedHttpRequest) -> HttpResponse:
     )
 
 
+@sensitive_operation("invite-site-users")
+def submit_site_invitations(request: AuthenticatedHttpRequest, submission: Submission):
+    view = AdminUserList()
+    view.setup(request)
+    return view.submit(request, submission)
+
+
 @method_decorator(management_access, name="dispatch")
 class TeamListView(FormMixin, ListView):
     request: AuthenticatedHttpRequest
@@ -1092,8 +1402,14 @@ class TeamListView(FormMixin, ListView):
 
     def post(self, request: AuthenticatedHttpRequest, *args, **kwargs) -> HttpResponse:
         if not has_recent_sensitive_verification(request):
-            return sensitive_verification_redirect(request, request.path)
-        form = self.get_form()
+            return stage_sensitive_submission(request, "create-site-team", request.path)
+        return self.submit(Submission(request.POST, request.GET))
+
+    def submit(self, submission: Submission) -> HttpResponse:
+        check_management_access(self.request, "group.edit")
+        kwargs = self.get_form_kwargs()
+        kwargs.update(data=submission.data, files=submission.files)
+        form = self.get_form_class()(**kwargs)
         if form.is_valid():
             return self.form_valid(form)
         return self.form_invalid(form)
@@ -1102,6 +1418,13 @@ class TeamListView(FormMixin, ListView):
         with audit_team_changes(form.instance, self.request.user, self.request):
             form.save()
         return super().form_valid(form)
+
+
+@sensitive_operation("create-site-team")
+def submit_site_team(request: AuthenticatedHttpRequest, submission: Submission):
+    view = TeamListView()
+    view.setup(request)
+    return view.submit(submission)
 
 
 @method_decorator(management_access, name="dispatch")

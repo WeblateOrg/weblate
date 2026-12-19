@@ -94,7 +94,10 @@ class ChangesView(PathViewMixin, ListView):
         if isinstance(self.path_object, ProjectLanguage):
             return pgettext("Changes in project", "Changes in %s") % self.path_object
         if isinstance(self.path_object, Workspace):
-            return pgettext("Changes in workspace", "Changes in %s") % self.path_object
+            return (
+                pgettext("Changes in workspace", "Changes in %s")
+                % self.path_object.get_display_name()
+            )
         if self.path_object is None:
             return gettext("Changes")
         msg = f"Unsupported {self.path_object}"
@@ -334,10 +337,12 @@ class ChangesView(PathViewMixin, ListView):
                 if direction == "older"
                 else keys.filter(self.cursor_filter(*older, "older")).exists()
             )
+            # Without a boundary, the first row is already the newest match.
             has_newer = (
                 has_more
                 if direction == "newer"
-                else keys.filter(self.cursor_filter(*newer, "newer")).exists()
+                else boundary is not None
+                and keys.filter(self.cursor_filter(*newer, "newer")).exists()
             )
         else:
             older = newer = boundary
@@ -418,7 +423,12 @@ class ChangesRSSView(ChangesView):
             # Translators: %s is site title here
             return gettext("Recent changes on %s") % settings.SITE_TITLE
         # Translators: %s is translation/project/component/language name
-        return gettext("Recent changes in %s") % self.path_object
+        return gettext("Recent changes in %s") % self.get_feed_scope_label()
+
+    def get_feed_scope_label(self) -> str:
+        if isinstance(self.path_object, Workspace):
+            return self.path_object.get_display_name()
+        return str(self.path_object)
 
     def get_feed_description(self):
         if self.path_object is None:
@@ -428,7 +438,8 @@ class ChangesRSSView(ChangesView):
             )
         # Translators: %s is translation/project/component/language name
         return (
-            gettext("All recent changes made using Weblate in %s.") % self.path_object
+            gettext("All recent changes made using Weblate in %s.")
+            % self.get_feed_scope_label()
         )
 
     def get(  # type: ignore[override]
@@ -502,7 +513,10 @@ def show_change(request: AuthenticatedHttpRequest, pk: int):
     else:
         notifications = NOTIFICATIONS_ACTIONS[change.action]
         notification = notifications[0](None)
-        context = notification.get_context(change if not others else None)
+        context = notification.get_context(
+            change if not others else None,
+            extracontext={"subscription_user": request.user},
+        )
         context["request"] = request
         context["changes"] = changes
         context["subject"] = notification.render_template(

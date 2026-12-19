@@ -3,12 +3,7 @@
 {% load i18n %}
 
 {% block breadcrumbs %}
-  <li class="breadcrumb-item">
-    <a href="{% url 'manage' %}">{% translate "Manage" %}</a>
-  </li>
-  <li class="breadcrumb-item">
-    <a href="{% url 'manage-github-accounts' %}">{% translate "Code-hosting connections" %}</a>
-  </li>
+  {% include "vcs/workspace_breadcrumbs.html" with workspace=installation.workspace only %}
   <li class="breadcrumb-item">{{ installation.target_login }}</li>
 {% endblock breadcrumbs %}
 
@@ -60,7 +55,7 @@
         </dd>
         <dt class="col-sm-3">{% translate "Workspace" %}</dt>
         <dd class="col-sm-9">
-          <a href="{{ installation.workspace.get_absolute_url }}">{{ installation.workspace }}</a>
+          <a href="{{ installation.workspace.get_absolute_url }}">{{ installation.workspace.get_display_name }}</a>
         </dd>
         <dt class="col-sm-3">{% translate "Hostname" %}</dt>
         <dd class="col-sm-9">

@@ -92,7 +92,7 @@ project_copyright = "Michal Čihař"
 author = "Michal Čihař"
 
 # The full version, including alpha/beta/rc tags
-release = "2026.12"
+release = "2027.1.0"
 
 # -- General configuration ---------------------------------------------------
 
@@ -334,6 +334,7 @@ nitpick_ignore = [
     ("py:class", "collections.abc.Iterator"),
     ("py:class", "collections.abc.Mapping"),
     ("py:class", "requests.models.Response"),
+    ("py:class", "requests.Response"),
     ("py:class", "wlc.base.LazyObject"),
 ]
 
@@ -393,6 +394,8 @@ linkcheck_ignore = [
     "https://mymemory.translated.net/",
     "https://docs.oasis-open.org/",
     "https://digital-strategy.ec.europa.eu/",
+    "https://wiki.apertium.org/",
+    "https://www.pylint.org/",
     # Responds with HTTP 418 I'm a teapot
     "https://www.freedesktop.org/",
 ]
@@ -426,6 +429,7 @@ autodoc_mock_imports = [
     "django_redis",
     "lxml",
     "translate",
+    "requests",
     "siphashc",
     "git",
     "PIL",

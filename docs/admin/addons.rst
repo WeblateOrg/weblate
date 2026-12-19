@@ -122,11 +122,14 @@ The :ref:`addon-weblate.cdn.kotlin` add-on uses a separate build-specific
 
 The :ref:`addon-weblate.discovery.discovery` add-on stops with an error if the
 repository scan exceeds 100,000 paths or matching translation files would
-require more than 1,000,000 path-to-mask comparisons. The comparison limit is
-checked using the number of repository paths multiplied by the number of file
-masks. These fixed limits bound resource consumption when repository content
-determines the masks. When either limit is exceeded, discovery does not create
-or remove components.
+require more than 1,000,000 path-to-mask comparisons. When all masks have a
+single wildcard in the filename, Weblate only counts comparisons within the
+same directory. Otherwise it counts every path against every mask.
+
+You can specify up to 32 exclusion expressions. Weblate allows up to 1,000,000
+path filter comparisons per scan. If a filter times out, a scan exceeds its
+limits, or the file format detector reports incomplete results, Weblate does
+not create or remove components.
 
 When configuring the add-on, Weblate also suggests presets detected from the
 repository. Preset detection analyzes at most 4,096 distinct results with file
@@ -337,5 +340,8 @@ inputs but found nothing to change.
 
 For scope-wide add-ons that process components independently, the activity log
 contains a separate entry for each component.
+
+The log page shows at most 25 entries at a time. Long webhook response content
+is shortened for display; the complete accepted response remains in the stored log entry.
 
 The logs can be pruned after a certain time interval by configuring the :setting:`ADDON_ACTIVITY_LOG_EXPIRY`.

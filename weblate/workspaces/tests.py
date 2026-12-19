@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 from unittest.mock import PropertyMock, patch
 
 from asgiref.sync import async_to_sync
+from django.conf import settings
 from django.contrib.admin.sites import AdminSite
 from django.core.exceptions import ValidationError
 from django.http import Http404
@@ -16,15 +18,25 @@ from django.test.utils import override_settings
 from django.urls import reverse
 from lxml import html
 
+from weblate.accounts.models import TeamAuditLog
 from weblate.auth.admin import WeblateGroupAdmin
+from weblate.auth.audit import record_team_event, team_state
 from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
-from weblate.auth.models import Group, User, get_anonymous
-from weblate.billing.models import Billing, BillingQuerySet
+from weblate.auth.models import Group, Role, User, get_anonymous
+from weblate.billing.models import Billing, BillingQuerySet, Plan
 from weblate.lang.models import Language
+from weblate.machinery.models import MachineryInstallation
 from weblate.memory.models import Memory, MemoryScope
 from weblate.trans.actions import ActionEvents
 from weblate.trans.formatting import get_breadcrumbs
-from weblate.trans.models import Change, ComponentLink, Project, Suggestion
+from weblate.trans.models import (
+    Change,
+    ComponentLink,
+    Project,
+    Suggestion,
+    Unit,
+    WorkflowSetting,
+)
 from weblate.trans.tests.test_models import BaseTestCase
 from weblate.trans.tests.test_views import (
     FixtureComponentTestCase,
@@ -39,14 +51,17 @@ from weblate.trans.tests.utils import (
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.hash import hash_to_checksum
 from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED
-from weblate.utils.stats import WorkspaceLanguage
+from weblate.utils.stats import ProjectLanguage, WorkspaceLanguage
 from weblate.utils.tests import http_mock
+from weblate.utils.tests.network import mock_dns
 from weblate.utils.views import (
     UnsupportedPathObjectError,
     aparse_path,
+    get_paginator,
     parse_path,
     parse_path_units,
 )
+from weblate.vcs.admin import GitHubInstallationAdmin
 from weblate.vcs.github import GitHubAppCredentials, GitHubInstallation
 from weblate.vcs.tests.utils import generate_private_key
 from weblate.workspaces.admin import WorkspaceAdmin
@@ -84,6 +99,29 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertNotEqual(first.metric_id, second.metric_id)
         self.assertIsInstance(first.metric_id, int)
         self.assertNotEqual(first.pk, first.metric_id)
+
+    def test_workspace_name_defaults_to_automatic_unless_supplied(self) -> None:
+        self.assertTrue(Workspace.objects.create().name_managed)
+        workspace = Workspace.objects.create(name="Explicit workspace")
+        self.assertFalse(workspace.name_managed)
+        with self.assertNumQueries(0):
+            self.assertEqual(str(workspace), str(workspace.pk))
+            self.assertEqual(workspace.get_display_name(), workspace.name)
+
+    def test_workspace_team_audit_uses_uuid_for_named_workspace(self) -> None:
+        workspace = Workspace.objects.create(name="Explicit audit workspace")
+        actor = get_test_actor(self)
+        team = workspace.get_owners_group()
+        state = team_state(team) or {}
+        self.assertEqual(state.get("workspace_name"), str(workspace.pk))
+        record_team_event(team, actor, TeamAuditLog.Event.CHANGED, {"current": state})
+        record = TeamAuditLog.objects.get(
+            team=team,
+            workspace=workspace,
+            actor=actor,
+            event=TeamAuditLog.Event.CHANGED,
+        )
+        self.assertEqual(record.scope_label, str(workspace.pk))
 
     def test_billing_or_none_without_billing_relation(self) -> None:
         workspace = Workspace.objects.create(name="Unbilled workspace")
@@ -137,6 +175,127 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertContains(response, assigned.name)
         self.assertNotContains(response, unassigned.name, status_code=200)
 
+    @override_settings(OFFER_HOSTING=True)
+    def test_single_public_libre_project_names_workspace(self) -> None:
+        billing = Billing.objects.create(
+            plan=Plan.objects.create(
+                name="Libre", slug="libre", change_access_control=False
+            )
+        )
+        workspace = billing.workspace
+        project = self.create_project(
+            workspace, name="Libre example", slug="libre-example"
+        )
+        for url in (workspace.get_absolute_url(), project.get_absolute_url()):
+            response = self.client.get(url)
+            self.assertContains(
+                response, f'href="{workspace.get_absolute_url()}">{project.name}</a>'
+            )
+        self.assertEqual(str(workspace), str(workspace.pk))
+
+        owner = create_test_user()
+        workspace.add_owner(owner)
+        self.client.force_login(owner)
+        response = self.client.get(reverse("workspaces"), {"q": project.name})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            html.fromstring(response.content).xpath(
+                'normalize-space(//th[@class="object-link"]/a[@href=$url])',
+                url=workspace.get_absolute_url(),
+            ),
+            project.name,
+        )
+
+    def test_workspace_name_stays_opaque_for_a_restricted_project(self) -> None:
+        reader = create_test_user()
+        creator = create_another_user()
+        self.client.force_login(creator)
+        for access in (Project.ACCESS_PRIVATE, Project.ACCESS_CUSTOM):
+            with self.subTest(access=access):
+                workspace = Workspace.objects.create(name_managed=True)
+                workspace.add_owner(reader)
+                creator.groups.add(
+                    workspace.defined_groups.get(name=WORKSPACE_PROJECT_CREATORS_GROUP)
+                )
+                project = self.create_project(
+                    workspace,
+                    name=f"Restricted name {access}",
+                    slug=f"restricted-name-{access}",
+                    access_control=access,
+                )
+                team = Group.objects.create(
+                    name="Project readers", defining_project=project
+                )
+                team.projects.add(project)
+                team.roles.add(Role.objects.get(name="Administration"))
+                reader.groups.add(team)
+                response = self.client.get(workspace.get_absolute_url())
+                self.assertContains(response, str(workspace.pk))
+                self.assertNotContains(response, project.name)
+                response = self.client.get(reverse("workspaces"), {"q": project.name})
+                self.assertEqual(list(response.context["object_list"]), [])
+
+                self.client.force_login(reader)
+                response = self.client.get(workspace.get_absolute_url())
+                self.assertContains(response, project.name)
+                self.assertEqual(response.context["title"], str(workspace.pk))
+                response = self.client.get(reverse("workspaces"), {"q": project.name})
+                self.assertEqual(list(response.context["object_list"]), [])
+                self.client.force_login(creator)
+
+    def test_automatic_workspace_label_tracks_project_changes(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        destination = Workspace.objects.create(name_managed=True)
+        project = self.create_project(
+            workspace, name="Original project", slug="original"
+        )
+        self.assertEqual(workspace.get_display_name(), project.name)
+        with acting_user_context(get_test_actor(self)):
+            project.name = "Renamed project"
+            project.save(update_fields=["name"])
+            self.assertEqual(workspace.get_display_name(), project.name)
+            project.access_control = Project.ACCESS_PROTECTED
+            project.save(update_fields=["access_control"])
+            self.assertEqual(workspace.get_display_name(), str(workspace.pk))
+            project.access_control = Project.ACCESS_PRIVATE
+            project.save(update_fields=["access_control"])
+            self.assertEqual(workspace.get_display_name(), str(workspace.pk))
+            audit_state = team_state(workspace.get_owners_group()) or {}
+            self.assertEqual(audit_state.get("workspace_name"), str(workspace.pk))
+            sibling = self.create_project(
+                workspace, name="Public project", slug="public"
+            )
+            self.assertEqual(workspace.get_display_name(), str(workspace.pk))
+            sibling.workspace = destination
+            sibling.save(update_fields=["workspace"])
+            self.assertEqual(destination.get_display_name(), sibling.name)
+            move = sibling.change_set.get(action=ActionEvents.MOVE_PROJECT)
+            self.assertEqual(move.details["workspace_name"], str(destination.pk))
+            self.assertEqual(move.details["old_workspace_name"], str(workspace.pk))
+            sibling.delete()
+            self.assertEqual(destination.get_display_name(), str(destination.pk))
+            project.workspace = destination
+            project.save(update_fields=["workspace"])
+            move = project.change_set.get(action=ActionEvents.MOVE_PROJECT)
+            self.assertEqual(move.details["old_workspace_name"], str(workspace.pk))
+
+    def test_workspace_display_names_use_one_query(self) -> None:
+        user = create_test_user()
+        for name in ("Zulu", "Alpha"):
+            workspace = Workspace.objects.create(name_managed=True)
+            workspace.add_owner(user)
+            self.create_project(workspace, name=name, slug=name.lower())
+        workspaces = (
+            Workspace.objects.relevant_to(user)
+            .with_display_names()
+            .only("id")
+            .order_by_display_name()
+        )
+        with self.assertNumQueries(1):
+            self.assertEqual(
+                [workspace.display_name for workspace in workspaces], ["Alpha", "Zulu"]
+            )
+
     def test_my_workspaces_does_not_expand_superuser_access(self) -> None:
         user = create_test_user()
         user.is_superuser = True
@@ -156,8 +315,9 @@ class WorkspaceViewTest(BaseTestCase):
         for name in ("First workspace", "Second workspace"):
             Workspace.objects.create(name=name).add_owner(user)
 
+        anonymous = get_anonymous()
         with self.assertNumQueries(0):
-            self.assertEqual(list(Workspace.objects.relevant_to(get_anonymous())), [])
+            self.assertEqual(list(Workspace.objects.relevant_to(anonymous)), [])
 
         response = self.client.get(reverse("about"))
         self.assertEqual(response.context["navigation_workspaces"], [])
@@ -510,7 +670,7 @@ class WorkspaceViewTest(BaseTestCase):
         workspace = Workspace.objects.create(name="Settings workspace")
         workspace.add_owner(user)
         settings_url = reverse("settings", kwargs={"path": workspace.get_url_path()})
-        integrations_url = f"{reverse('account-vcs')}?workspace={workspace.pk}"
+        integrations_url = reverse("workspace-integrations", args=[workspace.pk])
 
         self.client.login(username=user.username, password="testpassword")
         response = self.client.get(workspace.get_absolute_url())
@@ -609,6 +769,7 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertFalse(Change.objects.filter(pk=workspace_change.pk).exists())
 
     @http_mock.activate
+    @mock_dns("api.github.com")
     def test_workspace_removal_uninstalls_github_app(self) -> None:
         """Cascading the installation away must not orphan the app on GitHub."""
         user = create_test_user()
@@ -637,7 +798,15 @@ class WorkspaceViewTest(BaseTestCase):
         remove_url = reverse("workspace-remove", kwargs={"pk": workspace.pk})
 
         self.client.login(username=user.username, password="testpassword")
-        response = self.client.post(remove_url, {"confirm": workspace.name})
+        verification = self.client.post(remove_url, {"confirm": workspace.name})
+        self.assertTrue(
+            verification["Location"].startswith(reverse("first-factor-verify"))
+        )
+        self.assertTrue(Workspace.objects.filter(pk=workspace.pk).exists())
+        self.assertEqual(len(http_mock.calls), 0)
+        response = self.client.post(
+            verification["Location"], {"password": "testpassword"}
+        )
 
         self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
         self.assertFalse(Workspace.objects.filter(pk=workspace.pk).exists())
@@ -647,6 +816,7 @@ class WorkspaceViewTest(BaseTestCase):
         )
 
     @http_mock.activate
+    @mock_dns("api.github.com")
     def test_workspace_removal_survives_github_failure(self) -> None:
         """A GitHub outage must not block removing the workspace."""
         user = create_test_user()
@@ -667,7 +837,7 @@ class WorkspaceViewTest(BaseTestCase):
             target_login="test-org",
             workspace=workspace,
         )
-        http_mock.register(
+        uninstall = http_mock.register(
             "DELETE",
             "https://api.github.com/app/installations/12345",
             status_code=500,
@@ -675,11 +845,15 @@ class WorkspaceViewTest(BaseTestCase):
         remove_url = reverse("workspace-remove", kwargs={"pk": workspace.pk})
 
         self.client.login(username=user.username, password="testpassword")
+        verification = self.client.post(remove_url, {"confirm": workspace.name})
         with patch("weblate.vcs.github.report_error"):
-            response = self.client.post(remove_url, {"confirm": workspace.name})
+            response = self.client.post(
+                verification["Location"], {"password": "testpassword"}
+            )
 
         self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
         self.assertFalse(Workspace.objects.filter(pk=workspace.pk).exists())
+        self.assertEqual(len(uninstall.calls), 1)
 
     def test_workspace_removal_requires_matching_name(self) -> None:
         user = create_test_user()
@@ -801,6 +975,84 @@ class WorkspaceViewTest(BaseTestCase):
         change = workspace.change_set.get(action=ActionEvents.WORKSPACE_SETTING_CHANGE)
         self.assertEqual(change.user, user)
         self.assertEqual(change.details["field"], "name")
+
+    def test_managed_empty_name_can_save_other_settings(self) -> None:
+        user = create_test_user()
+        workspace = Workspace.objects.create(name="", name_managed=True)
+        workspace.add_owner(user)
+        url = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.client.force_login(user)
+
+        response = self.client.post(url, {"name": "", "propagation_scope": "workspace"})
+
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "")
+        self.assertTrue(workspace.name_managed)
+        self.assertEqual(workspace.propagation_scope, "workspace")
+
+    def test_automatic_mode_ignores_submitted_name(self) -> None:
+        user = create_test_user()
+        workspace = Workspace.objects.create(name="Customer name", name_managed=True)
+        workspace.add_owner(user)
+        url = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.client.force_login(user)
+
+        response = self.client.post(
+            url, {"name_managed_present": "1", "name_managed": "on", "name": "x" * 101}
+        )
+
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "Customer name")
+        self.assertTrue(workspace.name_managed)
+
+    def test_workspace_naming_mode_switches_between_custom_and_billing(self) -> None:
+        user = create_test_user()
+        billing = create_test_billing(user)
+        workspace = billing.workspace
+        url = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.client.force_login(user)
+
+        response = self.client.post(
+            url, {"name_managed_present": "1", "name": "Custom"}
+        )
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertFalse(workspace.name_managed)
+        self.assertEqual(workspace.name, "Custom")
+        change = workspace.change_set.get(
+            action=ActionEvents.WORKSPACE_SETTING_CHANGE, details__field="name_managed"
+        )
+        self.assertEqual(change.user, user)
+
+        billing.customer_name = "Customer"
+        billing.save(update_fields=["customer_name"])
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "Custom")
+
+        response = self.client.post(url, {"name_managed_present": "1", "name": ""})
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.get_display_name(), str(workspace.pk))
+
+        response = self.client.post(
+            url, {"name_managed_present": "1", "name_managed": "on"}
+        )
+        self.assertEqual(response.status_code, 302)
+        workspace.refresh_from_db()
+        self.assertTrue(workspace.name_managed)
+        self.assertEqual(workspace.get_display_name(), "Customer")
+
+    def test_customerless_workspace_can_be_found_by_uuid(self) -> None:
+        user = create_test_user()
+        workspace = Workspace.objects.create(name="", name_managed=True)
+        workspace.add_owner(user)
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("workspaces"), {"q": str(workspace.pk)[:8]})
+
+        self.assertContains(response, str(workspace.pk))
 
     def test_workspace_propagation_settings(self) -> None:
         user = create_test_user()
@@ -1077,7 +1329,7 @@ class WorkspaceViewTest(BaseTestCase):
         self.assertNotContains(response, other.name, status_code=200)
 
     def test_workspace_changes_rss(self) -> None:
-        workspace = Workspace.objects.create(name="RSS workspace")
+        workspace = Workspace.objects.create(name_managed=True)
         project = self.create_project(
             workspace,
             name="RSS history project",
@@ -1093,7 +1345,25 @@ class WorkspaceViewTest(BaseTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/rss+xml; charset=utf-8")
-        self.assertContains(response, "Recent changes in RSS workspace")
+        self.assertContains(response, f"Recent changes in {project.name}")
+        self.assertContains(
+            response, f"All recent changes made using Weblate in {project.name}."
+        )
+
+    def test_workspace_language_label_resolves_automatic_name(self) -> None:
+        workspace = Workspace.objects.create(name_managed=True)
+        project = self.create_project(
+            workspace,
+            name="Workspace language project",
+            slug="workspace-language-project",
+        )
+        language = Language.objects.get(code="cs")
+        expected = f"{project.name} - {language}"
+        self.assertEqual(str(WorkspaceLanguage(workspace, language)), expected)
+
+        annotated = Workspace.objects.with_display_names().get(pk=workspace.pk)
+        with self.assertNumQueries(0):
+            self.assertEqual(str(WorkspaceLanguage(annotated, language)), expected)
 
     def test_billing_link_is_shown_to_workspace_owner(self) -> None:
         user = create_test_user()
@@ -1226,6 +1496,22 @@ class WorkspaceLanguageTest(FixtureComponentTestCase):
             {self.translation.pk},
         )
 
+    def test_component_navigation_preserves_tab(self) -> None:
+        page = get_paginator(
+            self.get_request(), [self.translation] * 2, max_page_limit=1
+        )
+        with patch("weblate.workspaces.views.get_paginator", return_value=page):
+            response = self.client.get(self.scope.get_absolute_url())
+        document = html.fromstring(response.content)
+        components = document.get_element_by_id("components")
+        links = components.xpath('.//th//a[contains(@href, "sort_by=")]/@href')
+        self.assertTrue(links)
+        for link in links:
+            self.assertTrue(link.endswith("#components"), link)
+        next_page = components.xpath('.//a[@rel="next"]/@href')[0]
+        self.assertTrue(next_page.endswith("#components"), next_page)
+        self.assertEqual(components.xpath(".//form/@action"), ["#components"])
+
     def test_path_parsing(self) -> None:
         for parser in (parse_path, async_to_sync(aparse_path)):
             with self.subTest(parser=parser):
@@ -1297,7 +1583,8 @@ class WorkspaceLanguageTest(FixtureComponentTestCase):
                 self.assertEqual(response.context["object"].workspace, self.workspace)
                 self.assertContains(response, self.scope.get_translate_url())
                 if mode == "translate":
-                    self.assertEqual(response.context["project"], self.project)
+                    self.assertIsNone(response.context["project"])
+                    self.assertEqual(response.context["unit_project"], self.project)
                     self.assertTrue(
                         response.context["next_unit_url"].startswith(
                             self.scope.get_translate_url()
@@ -1409,12 +1696,228 @@ class WorkspaceLanguageEditorTest(ReusableViewTestCase):
             unit = response.context["unit"]
             seen.add(unit.pk)
             self.assertEqual(
-                response.context["project"], unit.translation.component.project
+                response.context["unit_project"], unit.translation.component.project
             )
             self.assertTrue(response.context["next_unit_url"].startswith(url))
         self.assertEqual(seen, expected_ids)
         response = self.client.get(url, {"offset": len(expected_ids) + 1})
         self.assertRedirects(response, self.scope.get_absolute_url())
+
+    def test_project_entry_uses_unit_owner_for_editor_features(self) -> None:
+        unit = self.second_translation.unit_set.get(source=self.get_unit().source)
+        navigation = ProjectLanguage(self.project, self.translation.language)
+        units = Unit.objects.filter(pk=unit.pk).prefetch()
+
+        with override_settings(
+            WEBLATE_MACHINERY=(
+                *settings.WEBLATE_MACHINERY,
+                "weblate.machinery.dummy.DummyTranslation",
+            )
+        ):
+            navigation_service = MachineryInstallation.objects.create(
+                project=self.project, engine="dummy"
+            )
+            owner_service = MachineryInstallation.objects.create(
+                project=self.second_project, engine="dummy"
+            )
+            with patch(
+                "weblate.trans.views.edit.parse_path_units",
+                return_value=(navigation, units, {"project": self.project}),
+            ):
+                response = self.client.get(navigation.get_translate_url())
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context["project"], self.project)
+            self.assertEqual(response.context["unit_project"], self.second_project)
+            services = json.loads(response.context["machinery_services"])
+            self.assertIn(owner_service.selector, services)
+            self.assertNotIn(navigation_service.selector, services)
+            response = self.client.post(
+                reverse(
+                    "js-translate",
+                    kwargs={"unit_id": unit.pk, "service": owner_service.selector},
+                )
+            )
+            self.assertContains(response, "Ahoj")
+
+    def test_project_entry_matches_glossaries_for_each_owner_in_zen(self) -> None:
+        self.create_po(
+            name="owner-glossary", project=self.second_project, is_glossary=True
+        )
+        canonical = self.get_unit()
+        child = self.second_translation.unit_set.get(source=canonical.source)
+        navigation = ProjectLanguage(self.project, self.translation.language)
+        units = Unit.objects.filter(pk__in=[canonical.pk, child.pk]).prefetch()
+
+        with (
+            patch(
+                "weblate.trans.views.edit.parse_path_units",
+                return_value=(navigation, units, {"project": self.project}),
+            ),
+            patch("weblate.trans.views.edit.fetch_glossary_terms") as fetch_terms,
+        ):
+            response = self.client.get(
+                reverse("zen", kwargs={"path": navigation.get_url_path()})
+            )
+
+        self.assertEqual(response.status_code, 200)
+        fetch_terms.assert_called_once_with([child], full=False)
+
+    def test_editor_filters_glossary_terms_by_owner(self) -> None:
+        glossary = self.create_po(
+            name="owner-glossary", project=self.second_project, is_glossary=True
+        )
+        canonical = self.get_unit()
+        child = self.second_translation.unit_set.get(source=canonical.source)
+        glossary.source_translation.unit_set.filter(source=canonical.source).update(
+            source="Owner term", state=STATE_TRANSLATED
+        )
+        glossary.invalidate_glossary_cache()
+        Unit.objects.filter(pk__in=[canonical.pk, child.pk]).update(
+            source="An Owner term here"
+        )
+        navigation = ProjectLanguage(self.project, self.translation.language)
+        units = Unit.objects.filter(pk__in=[canonical.pk, child.pk]).prefetch()
+
+        for scope in (units.filter(pk=child.pk), units):
+            with self.assertNumQueries(5):
+                matching_ids = list(
+                    scope.search("has:glossary", glossary_scope=scope).values_list(
+                        "pk", flat=True
+                    )
+                )
+            self.assertEqual(matching_ids, [child.pk])
+
+        with patch(
+            "weblate.trans.views.edit.parse_path_units",
+            return_value=(navigation, units, {"project": self.project}),
+        ):
+            response = self.client.get(
+                navigation.get_translate_url(), {"q": "has:glossary"}
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["unit"], child)
+        self.assertEqual(response.context["filter_count"], 1)
+
+        response = self.client.get(
+            self.scope.get_translate_url(),
+            {"q": f"has:glossary AND (id:{canonical.pk} OR id:{child.pk})"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["unit"], child)
+        self.assertEqual(response.context["filter_count"], 1)
+
+        ComponentLink.objects.create(component=glossary, project=self.project)
+        with self.assertNumQueries(5):
+            shared_matching_ids = set(
+                units.search("has:glossary", glossary_scope=units).values_list(
+                    "pk", flat=True
+                )
+            )
+        self.assertEqual(shared_matching_ids, {canonical.pk, child.pk})
+
+    def test_project_entry_searches_and_orders_effective_sources(self) -> None:
+        canonical = self.get_unit()
+        child = self.second_translation.unit_set.get(source=canonical.source)
+        parent = self.second_component.translation_set.get(
+            language__code="de"
+        ).unit_set.get(source=canonical.source)
+        WorkflowSetting.objects.create(
+            project=self.second_project,
+            language=child.translation.language,
+            source_language=parent.translation.language,
+        )
+        Unit.objects.filter(pk=canonical.pk).update(source="Editor middle")
+        Unit.objects.filter(pk=parent.pk).update(target="Editor first")
+        Unit.objects.filter(pk=child.pk).update(
+            source="Editor last", translation_parent=parent
+        )
+        navigation = ProjectLanguage(self.project, self.translation.language)
+        units = Unit.objects.filter(pk__in=[canonical.pk, child.pk]).prefetch()
+
+        with patch(
+            "weblate.trans.views.edit.parse_path_units",
+            return_value=(navigation, units, {"project": self.project}),
+        ):
+            url = navigation.get_translate_url()
+            response = self.client.get(url, {"q": 'source:="Editor first"'})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context["unit"], child)
+            self.assertEqual(
+                response.context["unit"].effective_source_language.code, "de"
+            )
+            response = self.client.get(url, {"q": "source:Editor", "sort_by": "source"})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context["unit"], child)
+            response = self.client.get(
+                reverse("zen", kwargs={"path": navigation.get_url_path()}),
+                {"q": "source:Editor", "sort_by": "-source", "offset": "1"},
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(
+                [item["unit"] for item in response.context["unitdata"]],
+                [canonical, child],
+            )
+
+    def test_merge_keeps_workspace_scope(self) -> None:
+        unit = self.second_translation.unit_set.get(source=self.get_unit().source)
+        peer_component = self.create_po(name="merge-peer", project=self.second_project)
+        peer = peer_component.translation_set.get(
+            language=self.translation.language
+        ).unit_set.get(source=unit.source)
+        peer_target = "Merged workspace translation\n"
+        Unit.objects.filter(pk=peer.pk).update(
+            target=peer_target, state=STATE_TRANSLATED
+        )
+        query = f"id:{unit.pk} OR id:{self.get_unit().pk}"
+        url = self.scope.get_translate_url()
+        response = self.client.get(url, {"q": query})
+        self.assertEqual(response.status_code, 200)
+        if response.context["unit"] != unit:
+            response = self.client.get(response.context["next_unit_url"])
+        self.assertEqual(response.context["unit"], unit)
+        expected_redirect = response.context["next_unit_url"]
+        (action,) = html.fromstring(response.content).xpath(
+            '//div[@id="others"]/form/@action'
+        )
+        self.assertTrue(action.startswith(response.context["this_unit_url"]))
+        response = self.client.post(action, {"merge": peer.pk})
+        self.assertRedirects(response, expected_redirect, fetch_redirect_response=False)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, peer_target)
+
+    def test_full_editor_save_retains_workspace_snapshot(self) -> None:
+        unit = self.second_translation.unit_set.get(source=self.get_unit().source)
+        url = self.scope.get_translate_url()
+        response = self.client.get(
+            url,
+            {"q": f"id:{unit.pk} OR id:{self.get_unit().pk}", "sort_by": "component"},
+        )
+        self.assertEqual(response.status_code, 200)
+        if response.context["unit"] != unit:
+            response = self.client.get(response.context["next_unit_url"])
+        self.assertEqual(response.context["unit"], unit)
+        action = response.context["this_unit_url"]
+        key = f"search_{self.scope.cache_key}_{response.context['search_url']}"
+        snapshot = self.client.session[key]["ids"]
+        response = self.client.post(
+            action,
+            {
+                "unit_id": unit.pk,
+                "checksum": unit.checksum,
+                "contentsum": hash_to_checksum(unit.edit_content_hash),
+                "translationsum": hash_to_checksum(unit.get_target_hash()),
+                "initial_state": str(unit.state),
+                "target_0": "Workspace translation\n",
+                "review": str(STATE_TRANSLATED),
+                "save-stay": "1",
+            },
+        )
+        self.assertRedirects(response, action, fetch_redirect_response=False)
+        self.assertEqual(self.client.session[key]["ids"], snapshot)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Workspace translation\n")
 
     def test_zen_load_and_refresh_preserve_cross_project_scope(self) -> None:
         url = reverse("zen", kwargs={"path": self.scope.get_url_path()})
@@ -1667,6 +2170,66 @@ class WorkspaceAdminTest(BaseTestCase):
         request = self.factory.post("/")
         request.user = self.actor
         return request
+
+    def test_automatic_workspace_names_in_admin(self) -> None:
+        workspaces = {}
+        for label in ("Admin label Alpha", "Admin label Beta"):
+            workspace = Workspace.objects.create()
+            Project.objects.create(
+                name=label, slug=label.replace(" ", "-").lower(), workspace=workspace
+            )
+            workspaces[label] = workspace
+
+        request = self.get_request()
+        with self.assertNumQueries(1):
+            queryset = self.workspace_admin.get_queryset(request).filter(
+                pk__in=[workspace.pk for workspace in workspaces.values()]
+            )
+            self.assertEqual(
+                [
+                    self.workspace_admin.workspace_name(workspace)
+                    for workspace in queryset
+                ],
+                list(workspaces),
+            )
+
+        self.client.force_login(self.actor)
+        verification = self.client.post(
+            reverse("first-factor-verify"),
+            {"target": "sensitive", "password": "testpassword"},
+        )
+        self.assertRedirects(
+            verification, reverse("profile"), fetch_redirect_response=False
+        )
+        response = self.client.get(
+            reverse("admin:autocomplete"),
+            {
+                "app_label": "vcs",
+                "model_name": "githubinstallation",
+                "field_name": "workspace",
+                "term": "Admin label",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["results"],
+            [
+                {"id": str(workspace.pk), "text": label}
+                for label, workspace in workspaces.items()
+            ],
+        )
+
+        installation_admin = GitHubInstallationAdmin(GitHubInstallation, self.site)
+        field = installation_admin.formfield_for_foreignkey(
+            GitHubInstallation._meta.get_field("workspace"),  # ruff: ignore[private-member-access]
+            request,
+        )
+        if field is None:
+            self.fail("GitHub installation admin did not expose a workspace field")
+        self.assertIn(
+            "Admin label Alpha",
+            field.widget.render("workspace", str(workspaces["Admin label Alpha"].pk)),
+        )
 
     def test_workspace_groups_do_not_block_admin_removal(self) -> None:
         workspace = Workspace.objects.create(name="Admin removal workspace")

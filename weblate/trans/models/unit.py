@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 from functools import partial
-from typing import TYPE_CHECKING, Any, TypedDict, cast
+from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, cast
 
 from django.conf import settings
 from django.contrib.postgres import indexes as postgres_indexes
@@ -17,6 +17,7 @@ from django.db import DatabaseError, connections, models, transaction
 from django.db import Error as DjangoDatabaseError
 from django.db.models import (
     Count,
+    Exists,
     F,
     ManyToManyField,
     Max,
@@ -38,6 +39,7 @@ from weblate.auth.results import PermissionResult
 from weblate.auth.scope import get_permission_scope_query
 from weblate.checks.flags import Flags, FlagsValidator
 from weblate.checks.models import CHECKS, Check
+from weblate.checks.parser import FlagLimitError
 from weblate.formats.helpers import CONTROLCHARS, CONTROLCHARS_TRANS
 from weblate.memory.tasks import (
     get_unit_memory_update,
@@ -74,6 +76,8 @@ from weblate.trans.util import (
     split_plural,
 )
 from weblate.trans.validators import (
+    TranslationTextTooLongError,
+    is_autofixed_text_too_long,
     is_translation_text_change_too_long,
     validate_check_flags,
     validate_translation_text_change,
@@ -88,6 +92,7 @@ from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
     STATE_FUZZY,
+    STATE_NEEDS_CHECKING,
     STATE_NEEDS_REWRITING,
     STATE_READONLY,
     STATE_TRANSLATED,
@@ -140,6 +145,14 @@ UNIT_SOURCE_UPDATE_FIELDS = (
     "num_words",
     "last_updated",
 )
+
+
+class UnitFlagAction(NamedTuple):
+    action: str
+    flag: str
+    label: str
+    scope: str
+    disabled_reason: str = ""
 
 
 def orders_units_by_component(obj: object) -> bool:
@@ -233,7 +246,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
         # unit content, including JSON, is passed through field preparation and
         # query parameters.
         sql = (
-            f"UPDATE {quote(model_meta.db_table)} AS existing SET {assignments} "  # ruff: ignore[hardcoded-sql-expression]
+            f"UPDATE {quote(model_meta.db_table)} AS existing SET {assignments} "  # ruff: ignore[suspicious-sql-string-construction]
             "FROM (VALUES "
             + ", ".join([row_sql] * len(units))
             + f") AS incoming ({', '.join(columns)}) "
@@ -325,7 +338,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             ),
             models.Prefetch(
                 "translation__component__project__workspace",
-                queryset=Workspace.objects.defer_huge(),
+                queryset=Workspace.objects.defer_huge().with_display_names(),
             ),
             "translation__component__source_language",
             "translation__component__category__project__workspace",
@@ -382,6 +395,13 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
         fill_in_source_translation(self)
         return self
 
+    def with_source_issues(self) -> UnitQuerySet:
+        return self.annotate(
+            _has_source_issue=Exists(
+                Comment.objects.open_source_issues().filter(unit_id=OuterRef("pk"))
+            )
+        )
+
     def prefetch_all_checks(self):
         return self.prefetch_related(
             "source_unit",
@@ -396,7 +416,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
                 queryset=Check.objects.order(),
                 to_attr="all_checks",
             ),
-        )
+        ).with_source_issues()
 
     def count_screenshots(self):
         return self.annotate(Count("screenshots"))
@@ -669,7 +689,9 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             )
         return result
 
-    def order_by_request(self, form_data, obj) -> UnitQuerySet:
+    def order_by_request(
+        self, form_data, obj, *, custom_sources: bool | None = None
+    ) -> UnitQuerySet:
         sort_list_request = form_data.get("sort_by", "").split(",")
         available_sort_choices = [
             "priority",
@@ -728,7 +750,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
                 sort_list = ["-priority", "position"]
         queryset = self
         if "source" in sort_list or "-source" in sort_list:
-            queryset = self.with_source_ordering(obj)
+            queryset = self.with_source_ordering(obj, custom_sources=custom_sources)
             sort_list = [
                 choice.replace("source", "sort_source")
                 if choice in {"source", "-source"}
@@ -741,15 +763,17 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             )
         return queryset.order_by(*sort_list)
 
-    def with_source_ordering(self, obj):
-        project = obj if isinstance(obj, Project) else getattr(obj, "project", None)
-        if project is None and hasattr(obj, "component"):
-            project = obj.component.project
-        source = self.effective_source_expression(
-            custom_sources=project is None
-            or bool(project.translation_parent_language_ids)
+    def with_source_ordering(self, obj, *, custom_sources: bool | None = None):
+        if custom_sources is None:
+            project = obj if isinstance(obj, Project) else getattr(obj, "project", None)
+            if project is None and hasattr(obj, "component"):
+                project = obj.component.project
+            custom_sources = project is None or bool(
+                project.translation_parent_language_ids
+            )
+        return self.alias(
+            sort_source=self.effective_source_expression(custom_sources=custom_sources)
         )
-        return self.alias(sort_source=source)
 
     def order_by_count(self, choice: str, count_filter) -> UnitQuerySet:
         model = choice.split("__", 1)[0].replace("-", "")
@@ -1300,6 +1324,7 @@ class Unit(models.Model, LoggerMixin):
         """
         # Avoid fetching empty list of checks from the database
         self.__dict__["all_checks"] = []
+        self.__dict__["_has_source_issue"] = False
         # Avoid fetching empty list of variants
         if not hasattr(self, "_prefetched_objects_cache"):
             self._prefetched_objects_cache = {}
@@ -1464,6 +1489,12 @@ class Unit(models.Model, LoggerMixin):
         return bool(self.active_checks)
 
     @property
+    def has_source_issue(self) -> bool:
+        if "_has_source_issue" in self.__dict__:
+            return self.__dict__["_has_source_issue"]
+        return self.pk is not None and self.comment_set.open_source_issues().exists()
+
+    @property
     def has_comment(self) -> bool:
         if "api_comments" in self.__dict__:
             return bool(self.__dict__["api_comments"])
@@ -1548,7 +1579,18 @@ class Unit(models.Model, LoggerMixin):
                 )
                 component.log_warning("variant regex timed out for %s", self.context)
 
-        if remove or new_variant or has_variant_match:
+        stale_regex_link = bool(
+            self.variant_id
+            and self.context != self.old_unit["context"]
+            and Variant.objects.filter(
+                pk=self.variant_id, variant_regex__gt=""
+            ).exists()
+        )
+        if stale_regex_link:
+            Unit.objects.filter(pk=self.pk).update(variant=None)
+            self.variant = None
+
+        if remove or new_variant or has_variant_match or stale_regex_link:
             if self.trigger_update_variants:
                 component.update_variants()
             else:
@@ -1664,7 +1706,7 @@ class Unit(models.Model, LoggerMixin):
                 "note": note,
                 "location": location,
                 "explanation": explanation,
-                "flags": flags.format(),
+                "flags": flags.format_for_storage(),
                 "details": {"tbx_terms": deepcopy(source_terms), "tbx_flags": tbx_flags}
                 if source_terms is not None
                 else {},
@@ -1722,7 +1764,7 @@ class Unit(models.Model, LoggerMixin):
             source_unit.source_updated = True
             source_unit.location = location
             source_unit.explanation = explanation
-            source_unit.flags = flags.format()
+            source_unit.flags = flags.format_for_storage()
             source_unit.note = note
             if (
                 same_flags
@@ -2025,7 +2067,7 @@ class Unit(models.Model, LoggerMixin):
         self.location = location
         if (not same_data and not preserve_pending_target) or not supports_explanation:
             self.explanation = explanation
-        self.flags = flags.format()
+        self.flags = flags.format_for_storage()
         self.source = source
         if not same_data and not preserve_pending_target:
             self.target = target
@@ -2416,8 +2458,10 @@ class Unit(models.Model, LoggerMixin):
         current = unit.get_target_plurals()
         if not is_translation_text_change_too_long(unit, target_plurals, current):
             return True
-        if submitted_target is not None and not is_translation_text_change_too_long(
-            unit, submitted_target, current
+        if (
+            submitted_target is not None
+            and not is_translation_text_change_too_long(unit, submitted_target, current)
+            and not is_autofixed_text_too_long(unit, target_plurals, submitted_target)
         ):
             return True
         component = unit.translation.component
@@ -2744,8 +2788,15 @@ class Unit(models.Model, LoggerMixin):
             delta_failed = False
             translation_delta_data: dict[int, TranslationDeltaEntry] = {}
 
-            # Find relevant units
-            units = self.unit_set.exclude(id=self.id).prefetch().prefetch_bulk()
+            # Find relevant units and lock them, each one is fully saved below
+            # and a concurrent change would otherwise be overwritten by stale data
+            units = (
+                self.unit_set.exclude(id=self.id)
+                .order_by("pk")
+                .select_for_update()
+                .prefetch()
+                .prefetch_bulk()
+            )
             for unit in units:
                 if not self.update_unit_from_source_change(
                     unit,
@@ -2969,6 +3020,7 @@ class Unit(models.Model, LoggerMixin):
         return result
 
     def clear_checks_cache(self) -> None:
+        self.__dict__.pop("_has_source_issue", None)
         if "all_checks" in self.__dict__:
             del self.__dict__["all_checks"]
         if "_all_checks_names_cache" in self.__dict__:
@@ -3000,6 +3052,12 @@ class Unit(models.Model, LoggerMixin):
             and enforced_checks
             and not self._all_checks_names().isdisjoint(enforced_checks)
         ):
+            if (
+                self.is_source
+                and "source_issue" in enforced_checks
+                and self.has_check("source_issue")
+            ):
+                return STATE_NEEDS_CHECKING
             return STATE_NEEDS_REWRITING
         return state
 
@@ -3086,8 +3144,12 @@ class Unit(models.Model, LoggerMixin):
             checks = CHECKS.source
             target_checks = False
         elif self.readonly:
-            checks = {}
-            target_checks = False
+            checks = {
+                name: check
+                for name, check in CHECKS.target.items()
+                if not check.ignore_readonly
+            }
+            target_checks = True
         elif self.state:
             checks = CHECKS.target
             target_checks = True
@@ -3337,9 +3399,26 @@ class Unit(models.Model, LoggerMixin):
             self.details = deepcopy(old_unit.details)
             self.__dict__.pop("content_hash", None)
 
+    def fix_target_with_length_limit(
+        self,
+        target: list[str],
+        submitted_target: list[str],
+        validate_length: bool,
+    ) -> list[str]:
+        """Apply fixups without storing excessive expansion."""
+        if self.translation.is_template:
+            return target
+        fixed, self.fixups = fix_target(target, self)
+        if is_autofixed_text_too_long(self, fixed, submitted_target):
+            if validate_length:
+                raise TranslationTextTooLongError
+            self.fixups = []
+            return submitted_target
+        return fixed
+
     @transaction.atomic
     @source_operation_method
-    # ruff: ignore[too-many-arguments]
+    # ruff: ignore[too-many-parameters]
     def translate(
         self,
         user: User | None,
@@ -3357,6 +3436,7 @@ class Unit(models.Model, LoggerMixin):
         expected_source_hash: int | None = None,
         expected_state: int | None = None,
         validate_length: bool = True,
+        record_translation_memory: bool = True,
     ) -> bool:
         """
         Store new translation of a unit.
@@ -3401,8 +3481,9 @@ class Unit(models.Model, LoggerMixin):
         submitted_target = list(new_target_list)
 
         # Apply autofixes
-        if not self.translation.is_template:
-            new_target_list, self.fixups = fix_target(new_target_list, self)
+        new_target_list = self.fix_target_with_length_limit(
+            new_target_list, submitted_target, validate_length
+        )
 
         # Files containing these characters would fail validation on reload.
         new_target_list = [
@@ -3479,7 +3560,8 @@ class Unit(models.Model, LoggerMixin):
                 # Indicate as saved
                 saved = True
 
-        self.update_translation_memory(user)
+        if record_translation_memory:
+            self.update_translation_memory(user)
 
         return saved
 
@@ -3493,22 +3575,27 @@ class Unit(models.Model, LoggerMixin):
 
         return Flags(self.translation.all_flags, unit_flags)
 
-    def get_all_flags(self, override: Flags | str | None = None) -> Flags:
+    def get_all_flags(
+        self,
+        override: Flags | str | None = None,
+        *,
+        source_flags: str | None = None,
+        extra_flags: str | None = None,
+    ) -> Flags:
         """Return inherited flags with source and translation overrides."""
+        if source_flags is None:
+            # The source_unit is None before saving the object for the first time.
+            source_flags = getattr(self.source_unit, "extra_flags", "")
         # Ordering is important here as that defines overriding
         flags = Flags(
             self.get_inherited_flags(override),
-            # The source_unit is None before saving the object for the first time
-            getattr(self.source_unit, "extra_flags", ""),
-            # This unit flag overrides
-            self.extra_flags,
+            source_flags,
+            self.extra_flags if extra_flags is None else extra_flags,
         )
 
         # Explicit source-wide read-only cannot be discarded by a translation.
         # Do not inherit source translation restrictions imposed by its format.
-        if not self.is_source and "read-only" in Flags(
-            getattr(self.source_unit, "extra_flags", "")
-        ):
+        if not self.is_source and "read-only" in Flags(source_flags):
             flags.merge("read-only")
         return flags
 
@@ -3526,11 +3613,15 @@ class Unit(models.Model, LoggerMixin):
         edited there (for example source strings of a bilingual file).
         Glossaries use this to tell untranslatable terms apart.
         """
-        # The source_unit is None before saving the object for the first time
-        source_flags = Flags(getattr(self.source_unit, "extra_flags", ""))
+        return self._has_untranslatable_flag(
+            getattr(self.source_unit, "extra_flags", ""), self.extra_flags
+        )
+
+    def _has_untranslatable_flag(self, source_flags: str, extra_flags: str) -> bool:
+        parsed_source = Flags(source_flags)
 
         # Explicit source-wide read-only cannot be discarded by a translation.
-        if not self.is_source and "read-only" in source_flags:
+        if not self.is_source and "read-only" in parsed_source:
             return True
 
         # Validate flags from the unit to avoid crash
@@ -3542,9 +3633,9 @@ class Unit(models.Model, LoggerMixin):
         return "read-only" in Flags(
             # Apply unit flags from the file format
             unit_flags,
-            source_flags,
+            parsed_source,
             # This unit flag overrides
-            self.extra_flags,
+            extra_flags,
         )
 
     def get_unit_flags(self) -> Flags:
@@ -3564,6 +3655,9 @@ class Unit(models.Model, LoggerMixin):
         """Return syntax highlighting mode for Prismjs."""
         flags = self.all_flags
         if "icu-message-format" in flags:
+            icu_flags = flags.get_value_fallback("icu-flags", [])
+            if "xml" in icu_flags or "strict-xml" in icu_flags:
+                return "icu-message-format-xml"
             return "icu-message-format"
         if "rst-text" in flags:
             return "rest"
@@ -3728,9 +3822,58 @@ class Unit(models.Model, LoggerMixin):
         unit = self if self.is_source else self.source_unit
         return unit.labels.all()
 
-    def get_flag_actions(
-        self, user: User | None = None
-    ) -> list[tuple[str, str, str, str]]:
+    def get_flag_action_error(
+        self, action: str, flag: str, extra_flags: str | None = None
+    ) -> str:
+        """Explain why a Tools action on this unit would create a glossary conflict."""
+        if (
+            not self.translation.component.is_glossary
+            or action == "removeflag"
+            or flag not in {"read-only", "forbidden"}
+        ):
+            return ""
+        if extra_flags is None:
+            flags = self.get_unit_flags()
+            flags.merge(flag)
+            try:
+                extra_flags = flags.format_for_storage()
+            except FlagLimitError:
+                return FlagLimitError.get_message()
+        if self.extra_flags != extra_flags and self._introduces_glossary_flag_conflict(
+            extra_flags
+        ):
+            return gettext(
+                "A glossary entry cannot be both untranslatable and forbidden in the same language."
+            )
+        return ""
+
+    def _introduces_glossary_flag_conflict(self, extra_flags: str) -> bool:
+        source_flags = (
+            self.extra_flags if self.is_source else self.source_unit.extra_flags
+        )
+
+        def has_conflict(unit: Unit, source_flags: str, extra_flags: str) -> bool:
+            return "forbidden" in unit.get_all_flags(
+                source_flags=source_flags, extra_flags=extra_flags
+            ) and unit._has_untranslatable_flag(source_flags, extra_flags)
+
+        if has_conflict(
+            self, extra_flags if self.is_source else source_flags, extra_flags
+        ) and not has_conflict(self, source_flags, self.extra_flags):
+            return True
+
+        if not self.is_source:
+            return False
+
+        for unit in self.unit_set.exclude(pk=self.pk).select_related("translation"):
+            unit.translation.component = self.translation.component
+            if has_conflict(unit, extra_flags, unit.extra_flags) and not has_conflict(
+                unit, source_flags, unit.extra_flags
+            ):
+                return True
+        return False
+
+    def get_flag_actions(self, user: User | None = None) -> list[UnitFlagAction]:
         """Return flag operations with explicit source or translation scope."""
         result = []
         source = self.source_unit
@@ -3755,10 +3898,13 @@ class Unit(models.Model, LoggerMixin):
                 and not source.can_set_extra_flags(user, "terminology")
             ):
                 return
-            if user is None or all(
+            if user is not None and not all(
                 user.has_perm("meta:unit.flag", unit.translation) for unit in targets
             ):
-                result.append((action, flag, label, scope))
+                return
+            # Promotion keeps the translation untranslatable through the source.
+            disabled_reason = targets[0].get_flag_action_error(action, flag)
+            result.append(UnitFlagAction(action, flag, label, scope, disabled_reason))
 
         if source_readonly:
             # Only offer removal when removing the stored flag can unlock it.
@@ -3813,8 +3959,12 @@ class Unit(models.Model, LoggerMixin):
                     "forbidden",
                     self,
                     "source" if self.is_source else "translation",
-                    gettext("Mark as forbidden translation"),
-                    gettext("Unmark as forbidden translation"),
+                    gettext("Mark as forbidden for all languages")
+                    if self.is_source
+                    else gettext("Mark this translation as forbidden"),
+                    gettext("Unmark as forbidden for all languages")
+                    if self.is_source
+                    else gettext("Unmark this translation as forbidden"),
                 ),
                 (
                     "terminology",

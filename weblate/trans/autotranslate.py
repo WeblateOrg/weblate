@@ -42,6 +42,7 @@ from weblate.trans.models import (
 from weblate.trans.models.source import source_operation, source_operation_method
 from weblate.trans.util import is_plural, split_plural
 from weblate.trans.validators import TranslationTextTooLongError
+from weblate.utils.search_budget import SearchBudgetExceededError, with_search_budget
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_FUZZY,
@@ -268,6 +269,7 @@ class AutoTranslate(BaseAutoTranslate):
         *,
         translation: Translation,
         user: User | None,
+        machinery_user: User | None = None,
         q: str,
         mode: str,
         component_wide: bool = False,
@@ -286,6 +288,7 @@ class AutoTranslate(BaseAutoTranslate):
             ),
         )
         self.translation: Translation = translation
+        self.machinery_user = machinery_user if machinery_user is not None else user
         self.enforce_permissions = enforce_permissions
         translation.component.start_batched_checks()
         self.progress_base = 0
@@ -314,7 +317,13 @@ class AutoTranslate(BaseAutoTranslate):
         return {"translation": self.translation.pk}
 
     def update(
-        self, unit: Unit, state: StringState, target: list[str], user=None
+        self,
+        unit: Unit,
+        state: StringState,
+        target: list[str],
+        user=None,
+        *,
+        record_translation_memory: bool = True,
     ) -> None:
         ensure_translation_session()
         if isinstance(target, str):
@@ -346,12 +355,14 @@ class AutoTranslate(BaseAutoTranslate):
             unit.is_batch_update = True
             try:
                 saved = unit.translate(
-                    user or self.user,
+                    self.user or user,
                     target,
                     state,
                     change_action=ActionEvents.AUTO,
+                    author=user,
                     propagate=False,
                     select_for_update=False,
+                    record_translation_memory=record_translation_memory,
                 )
             except TranslationTextTooLongError:
                 self.add_warning(
@@ -684,7 +695,7 @@ class AutoTranslate(BaseAutoTranslate):
 
         translations = fetch_machinery_matches(
             units=units,
-            user=self.user,
+            user=self.machinery_user,
             services=engines,
             threshold=threshold,
             set_progress=self.set_progress,
@@ -731,11 +742,13 @@ class AutoTranslate(BaseAutoTranslate):
                     self.target_state,
                     translation["translation"],
                     user=user,
+                    record_translation_memory=False,
                 )
                 self.set_progress(self.progress_base + pos + 1)
 
             self.post_process()
 
+    @with_search_budget
     def perform(
         self,
         *,
@@ -798,7 +811,11 @@ class AutoTranslate(BaseAutoTranslate):
                 self.process_mt(engines, threshold)
             else:
                 self.process_others(source_component_ids)
-        except (MachineTranslationError, Component.DoesNotExist) as error:
+        except (
+            MachineTranslationError,
+            Component.DoesNotExist,
+            SearchBudgetExceededError,
+        ) as error:
             translation.log_error("failed automatic translation: %s", error)
             self.add_error(str(error))
             self.failure_message = gettext("Automatic translation failed: %s") % error
@@ -817,6 +834,7 @@ class BatchAutoTranslate(BaseAutoTranslate):
         obj: Translation | Component | Category | ProjectLanguage | Workspace,
         *,
         user: User | None,
+        machinery_user: User | None = None,
         q: str,
         mode: str,
         component_wide: bool = False,
@@ -835,6 +853,7 @@ class BatchAutoTranslate(BaseAutoTranslate):
             ),
         )
         self._task_meta: dict[str, Any] = {}
+        self.machinery_user = machinery_user if machinery_user is not None else user
         self.workspace_source_component_ids: dict[int, list[int]] | None = None
         self.enforce_permissions = enforce_permissions
 
@@ -1042,6 +1061,7 @@ class BatchAutoTranslate(BaseAutoTranslate):
             position = len(continuation.completed)
         self.set_progress(position)
 
+    @with_search_budget
     def perform(
         self,
         *,
@@ -1086,6 +1106,7 @@ class BatchAutoTranslate(BaseAutoTranslate):
 
             auto_translate = AutoTranslate(
                 user=self.user,
+                machinery_user=self.machinery_user,
                 translation=translation,
                 q=self.q,
                 mode=self.mode,

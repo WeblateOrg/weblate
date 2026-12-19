@@ -13,6 +13,7 @@ import tempfile
 from datetime import date, timedelta
 from functools import partial
 from pathlib import Path, PurePosixPath
+from time import monotonic
 from typing import TYPE_CHECKING, ClassVar, cast
 
 from django.core.exceptions import ValidationError
@@ -21,7 +22,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy, override
 
-from weblate.addons.base import BaseAddon, UpdateBaseAddon
+from weblate.addons.base import BaseAddon, UpdateBaseAddon, process_failure_message
 from weblate.addons.events import (
     AddonActivityLogReason,
     AddonEvent,
@@ -44,11 +45,20 @@ from weblate.addons.gettext_rules import (
 )
 from weblate.formats.base import UpdateError
 from weblate.formats.exporters import MoExporter
-from weblate.trans.file_format_params import GettextReportMsgidBugsTo
+from weblate.trans.file_format_params import (
+    GettextReportMsgidBugsTo,
+    GettextSetLanguageTeamHeader,
+)
 from weblate.utils.change_origin import get_acting_user
-from weblate.utils.commands import find_runtime_command, get_clean_env
+from weblate.utils.commands import (
+    CommandOutputLimitError,
+    find_runtime_command,
+    get_clean_env,
+    run_bounded_process_group,
+)
 from weblate.utils.errors import report_error
-from weblate.utils.files import cleanup_error_message
+from weblate.utils.files import match_path_pattern
+from weblate.utils.limited_command import MSGMERGE_TIMEOUT
 from weblate.utils.site import get_site_url
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
 from weblate.vcs.base import RepositoryError
@@ -218,8 +228,8 @@ class UpdateLinguasAddon(GettextBaseAddon):
 
         # Remove no longer present codes
         if remove:
-            for i in reversed(remove):
-                del lines[i]
+            removed = set(remove)
+            lines[:] = [line for i, line in enumerate(lines) if i not in removed]
             changed = True
 
         # Add missing codes
@@ -307,7 +317,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
                 path = component.get_validated_component_filename(name)
             except ValidationError:
                 continue
-            if path and os.path.exists(path):
+            if path and os.path.isfile(path):
                 yield path
 
     @classmethod
@@ -328,7 +338,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
             try:
                 if 'ALL_LINGUAS="' in Path(name).read_text(encoding="utf-8"):
                     return True
-            except UnicodeDecodeError:
+            except (OSError, UnicodeDecodeError):
                 continue
         return False
 
@@ -340,9 +350,14 @@ class UpdateConfigureAddon(GettextBaseAddon):
             .order_by("language_code")
         )
         expected = f'ALL_LINGUAS="{codes}"\n'
+        readable_paths: list[str] = []
         for path in paths:
-            with open(path, encoding="utf-8") as handle:
-                lines = handle.readlines()
+            try:
+                with open(path, encoding="utf-8") as handle:
+                    lines = handle.readlines()
+            except (OSError, UnicodeDecodeError):
+                continue
+            readable_paths.append(path)
 
             for i, line in enumerate(lines):
                 stripped = line.strip()
@@ -358,6 +373,7 @@ class UpdateConfigureAddon(GettextBaseAddon):
             if added:
                 self.write_repo_file(path, "".join(lines))
 
+        paths[:] = readable_paths
         return added
 
     def _sync_linguas_for_translation(
@@ -453,7 +469,7 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
                 {
                     "addon": self.name,
                     "command": "msgmerge",
-                    "output": template or "<missing>",
+                    "output": component.new_base or "<missing>",
                     "error": "Template for new translations not found",
                 }
             )
@@ -463,7 +479,13 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
         file_format_cls = cast("PoFormat", component.file_format_cls)
         args = file_format_cls.get_msgmerge_args(component)
         repo_temp_dir = component.repository.get_repo_temp_dir()
-        for translation in component.translation_set.iterator():
+        update_language_team = GettextSetLanguageTeamHeader.get_value(
+            component.file_format_params
+        )
+        deadline = monotonic() + MSGMERGE_TIMEOUT
+        for translation in component.translation_set.select_related(
+            "language"
+        ).iterator():
             filename = translation.get_filename()
             if (
                 (translation.is_source and not translation.is_template)
@@ -471,24 +493,43 @@ class MsgmergeAddon(GettextBaseAddon, UpdateBaseAddon):
                 or not os.path.exists(filename)
             ):
                 continue
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                self.alerts.append(
+                    {
+                        "addon": self.name,
+                        "command": "msgmerge",
+                        "output": translation.filename,
+                        "error": "Could not update translation within the time limit",
+                    }
+                )
+                break
             try:
                 file_format_cls.update_bilingual(
                     filename,
                     template,
                     args=args,
                     file_format_params=component.file_format_params,
+                    language_team=(
+                        translation.get_language_team_header()
+                        if update_language_team
+                        else None
+                    ),
                     repo_temp_dir=repo_temp_dir,
+                    timeout=remaining,
                 )
             except UpdateError as error:
                 self.alerts.append(
                     {
                         "addon": self.name,
-                        "command": error.cmd,
-                        "output": str(error.output),
-                        "error": str(error),
+                        "command": "msgmerge",
+                        "output": translation.filename,
+                        "error": "Could not update translation",
                     }
                 )
                 component.log_info("%s addon failed: %s", self.name, error)
+                if monotonic() >= deadline:
+                    break
         failed = bool(self.alerts)
         self.trigger_alerts(component)
         if failed:
@@ -792,16 +833,20 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
     ) -> str | None:
         component.log_debug("%s add-on exec: %s", self.name, " ".join(cmd))
         try:
-            output = subprocess.check_output(
+            result = run_bounded_process_group(
                 cmd,
                 env=get_clean_env(env, extra_path),
                 cwd=component.full_path if cwd is None else cwd,
-                stderr=subprocess.STDOUT,
                 text=True,
                 timeout=self.PROCESS_TIMEOUT,
+                output_limit=50 * 1024 * 1024,
             )
+            result.check_returncode()
+            output = cast("str", result.stdout)
         except subprocess.TimeoutExpired as err:
             output = getattr(err, "output", "") or ""
+            if isinstance(output, bytes):
+                output = output.decode(errors="replace")
             component.log_error(
                 "timed out exec %s after %s seconds", repr(cmd), self.PROCESS_TIMEOUT
             )
@@ -810,12 +855,24 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
             self.alerts.append(
                 {
                     "addon": self.name,
-                    "command": " ".join(cmd),
-                    "output": cleanup_error_message(output),
+                    "command": Path(cmd[0]).name,
                     "error": f"Command timed out after {self.PROCESS_TIMEOUT} seconds",
                 }
             )
             report_error("Add-on script timeout", project=component.project)
+            return None
+        except CommandOutputLimitError as err:
+            component.log_error(
+                "output from %s exceeded %s bytes", repr(cmd), err.limit
+            )
+            self.alerts.append(
+                {
+                    "addon": self.name,
+                    "command": Path(cmd[0]).name,
+                    "error": str(err),
+                }
+            )
+            report_error("Add-on script output limit", project=component.project)
             return None
         except (OSError, subprocess.CalledProcessError) as err:
             output = getattr(err, "output", "")
@@ -825,9 +882,8 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
             self.alerts.append(
                 {
                     "addon": self.name,
-                    "command": " ".join(cmd),
-                    "output": cleanup_error_message(output),
-                    "error": str(err),
+                    "command": Path(cmd[0]).name,
+                    "error": process_failure_message(err),
                 }
             )
             report_error("Add-on script error", project=component.project)
@@ -942,8 +998,14 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
         root: Path | None = None,
         *,
         ignore_patterns: tuple[str, ...] = (),
+        excluded_directories: frozenset[str] = frozenset(),
     ) -> bool:
-        pending = [root or Path(component.full_path)]
+        root = root or Path(component.full_path)
+        relative_root = Path(os.path.relpath(root, component.full_path))
+        if any(relative_root.is_relative_to(path) for path in excluded_directories):
+            return True
+
+        pending = [root]
         seen: set[str] = set()
 
         while pending:
@@ -964,11 +1026,13 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
                 continue
 
             for entry in current.iterdir():
-                if ignore_patterns:
+                if ignore_patterns or excluded_directories:
                     entry_path = os.path.relpath(entry, component.full_path).replace(
                         os.sep, "/"
                     )
-                    if is_ignored_path(entry_path, ignore_patterns):
+                    if entry_path in excluded_directories or is_ignored_path(
+                        entry_path, ignore_patterns
+                    ):
                         continue
                 try:
                     component.repository.resolve_symlinks(os.fspath(entry))
@@ -1163,11 +1227,22 @@ class XgettextAddon(ExtractPotBaseAddon):
 
     @staticmethod
     def iter_manifest_lines(manifest: Path) -> list[str]:
-        return [
-            line.strip()
-            for line in manifest.read_text(encoding="utf-8").splitlines()
-            if line.strip() and not line.lstrip().startswith("#")
-        ]
+        with manifest.open("rb") as handle:
+            data = handle.read(1024 * 1024 + 1)
+        if len(data) > 1024 * 1024:
+            msg = "POTFILES manifest exceeds 1 MiB"
+            raise ValueError(msg)
+        text = data.decode("utf-8")
+        lines = []
+        for raw_line in text.splitlines():
+            line = raw_line.strip()
+            if not line or line.lstrip().startswith("#"):
+                continue
+            if len(line.encode("utf-8")) > 4096:
+                msg = "POTFILES entry exceeds 4096 bytes"
+                raise ValueError(msg)
+            lines.append(line)
+        return lines
 
     def get_potfiles_skip_manifest_filename(self, manifest: Path) -> Path:
         return manifest.parent / "POTFILES.skip"
@@ -1177,14 +1252,25 @@ class XgettextAddon(ExtractPotBaseAddon):
     ) -> set[str] | None:
         result: set[str] = set()
         base_dir = Path(component.full_path)
-        for line in self.iter_manifest_lines(manifest):
+        try:
+            lines = self.iter_manifest_lines(manifest)
+        except ValueError as error:
+            self.alerts.append(
+                {
+                    "addon": self.name,
+                    "command": "xgettext",
+                    "output": manifest.name,
+                    "error": str(error),
+                }
+            )
+            return None
+        for line in lines:
             candidate = Path(line)
             if candidate.is_absolute():
                 self.alerts.append(
                     {
                         "addon": self.name,
                         "command": "xgettext",
-                        "output": line,
                         "error": "POTFILES entries must be relative paths",
                     }
                 )
@@ -1242,7 +1328,7 @@ class XgettextAddon(ExtractPotBaseAddon):
                 {
                     "addon": self.name,
                     "command": "xgettext",
-                    "output": os.fspath(manifest),
+                    "output": manifest.name,
                     "error": "POTFILES manifest points outside repository",
                 }
             )
@@ -1284,7 +1370,7 @@ class XgettextAddon(ExtractPotBaseAddon):
                 {
                     "addon": self.name,
                     "command": "xgettext",
-                    "output": os.fspath(skip_manifest),
+                    "output": skip_manifest.name,
                     "error": "POTFILES.skip manifest points outside repository",
                 }
             )
@@ -1394,7 +1480,7 @@ class XgettextAddon(ExtractPotBaseAddon):
             result = any(path in watched_paths for path in changed)
         else:
             result = any(
-                PurePosixPath(path).match(pattern)
+                match_path_pattern(path, pattern)
                 for pattern in self.get_source_patterns()
                 for path in changed
             )
@@ -1420,7 +1506,7 @@ class XgettextAddon(ExtractPotBaseAddon):
                     os.sep, "/"
                 )
                 if not any(
-                    PurePosixPath(relative).match(pattern) for pattern in patterns
+                    match_path_pattern(relative, pattern) for pattern in patterns
                 ):
                     continue
                 try:
@@ -1465,7 +1551,9 @@ class XgettextAddon(ExtractPotBaseAddon):
                     "addon": self.name,
                     "command": "xgettext",
                     "output": "",
-                    "error": str(error),
+                    "error": str(error)
+                    if isinstance(error, ValidationError)
+                    else "Could not read ITS data directories",
                 }
             )
             return False
@@ -1805,6 +1893,7 @@ class DjangoAddon(ExtractPotBaseAddon):
             return False
         command = [
             sys.executable,
+            "-I",
             os.fspath(DJANGO_EXTRACT_RUNNER),
             "-d",
             domain,
@@ -1812,12 +1901,22 @@ class DjangoAddon(ExtractPotBaseAddon):
             self.get_source_prefix(component, source_dir),
             *self.get_gettext_format_args(component),
         ]
+        command.extend(
+            f"--exclude-directory={directory}"
+            for directory in self.get_excluded_source_directories()
+        )
         with tempfile.TemporaryDirectory(prefix="weblate-django-") as tempdir:
             locale_dir = Path(tempdir) / "locale"
-            env = {"WEBLATE_EXTRACT_LOCALE_PATH": os.fspath(locale_dir)}
+            env = {
+                "WEBLATE_EXTRACT_LOCALE_PATH": os.fspath(locale_dir),
+                "WEBLATE_EXTRACT_REPOSITORY_PATH": os.fspath(component.full_path),
+            }
             if (
                 self.run_process(
-                    component, command, env=env, cwd=os.fspath(component.full_path)
+                    component,
+                    command,
+                    env=env,
+                    cwd=os.fspath(DJANGO_EXTRACT_RUNNER.parent),
                 )
                 is None
             ):
@@ -1837,6 +1936,13 @@ class DjangoAddon(ExtractPotBaseAddon):
             self.write_repo_file(template, generated.read_bytes())
         return self.finalize_template(component, template)
 
+    def get_excluded_source_directories(self) -> tuple[str, ...]:
+        return tuple(
+            str(
+                self.instance.configuration.get("excluded_source_directories", "")
+            ).splitlines()
+        )
+
     def validate_django_repository_tree(
         self, component: Component, source_dir: Path
     ) -> bool:
@@ -1844,6 +1950,7 @@ class DjangoAddon(ExtractPotBaseAddon):
             component,
             source_dir,
             ignore_patterns=DJANGO_IGNORE_PATTERNS,
+            excluded_directories=frozenset(self.get_excluded_source_directories()),
         )
 
     @classmethod

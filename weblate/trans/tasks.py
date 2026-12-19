@@ -52,6 +52,10 @@ from weblate.checks.models import Check
 from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.actions import ActionEvents
+from weblate.trans.alerts.vcs import (
+    RepositoryChanges,
+    RepositoryDivergenceAlert,
+)
 from weblate.trans.autotranslate import BatchAutoTranslate
 from weblate.trans.component_copy import copy_component_addons
 from weblate.trans.coordination import translation_task
@@ -72,6 +76,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.removal import RemovalBatch, logged_removal, removal_batch_context
 from weblate.trans.repository import (
+    REPOSITORY_OPERATION_RUNNING_TTL,
     RepositoryOperation,
     RepositoryOperationConflictError,
     acquire_repository_operation,
@@ -105,6 +110,8 @@ from weblate.utils.data import data_dir
 from weblate.utils.errors import log_handled_exception, report_error
 from weblate.utils.files import MANAGED_VCS_METADATA_DIRS, remove_tree
 from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.search import SearchQueryError
+from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED
 from weblate.utils.stats import ProjectLanguage, prefetch_stats
 from weblate.utils.task_log import (
@@ -114,7 +121,11 @@ from weblate.utils.task_log import (
     record_task_failure,
     store_task_failure_dependencies,
 )
-from weblate.vcs.base import RepositoryError, RepositoryTemplateError
+from weblate.vcs.base import (
+    LocalRepositoryInitializationConflictError,
+    RepositoryError,
+    RepositoryTemplateError,
+)
 
 COMPONENT_MEMORY_CLEANUP_BATCH_SIZE = 1000
 LEGACY_REPOSITORY_LOCK_MAX_RETRIES = 3
@@ -405,7 +416,10 @@ def perform_repository_operation(
     reservation_acquired = False
     release_reservation = True
     try:
-        acquire_repository_operation(component_ids, operation, task_id)
+        # Shorten the queue TTL as soon as this worker claims the reservation
+        acquire_repository_operation(
+            component_ids, operation, task_id, ttl=REPOSITORY_OPERATION_RUNNING_TTL
+        )
         reservation_acquired = True
         store_repository_operation_tracking(
             task_id,
@@ -844,12 +858,14 @@ def bulk_edit_task(
     path: list[str],
     data: dict[str, list[str]],
     selected_ids: list[int] | None = None,
+    preview_fingerprints: list[tuple[int, str]] | None = None,
 ) -> dict[str, Any]:
     """Apply a browser bulk edit with fresh scope and permission checks."""
     from django.http import Http404, QueryDict  # ruff: ignore[import-outside-top-level]
 
     from weblate.trans.bulk import (  # ruff: ignore[import-outside-top-level]
         bulk_perform,
+        get_bulk_changed_message,
         get_bulk_too_long_message,
     )
     from weblate.trans.forms import BulkEditForm  # ruff: ignore[import-outside-top-level]
@@ -867,6 +883,7 @@ def bulk_edit_task(
     processed = 0
     updated_so_far = 0
     too_long: set[int] = set()
+    changed: set[int] = set()
 
     def report_progress(done: int, total: int, updated: int) -> None:
         nonlocal processed, updated_so_far
@@ -897,16 +914,31 @@ def bulk_edit_task(
                 unit_set,
                 progress=report_progress,
                 too_long_unit_ids=too_long,
+                preview_fingerprints=(
+                    {int(pk): fingerprint for pk, fingerprint in preview_fingerprints}
+                    if preview_fingerprints is not None
+                    else None
+                ),
+                changed_unit_ids=changed,
                 **get_bulk_edit_options(form, context),
             )
-        except (ValidationError, PermissionDenied, Http404) as error:
+        except (
+            ValidationError,
+            PermissionDenied,
+            Http404,
+            SearchBudgetExceededError,
+        ) as error:
+            if isinstance(error, ValidationError):
+                detail = "; ".join(error.messages)
+            elif isinstance(error, SearchBudgetExceededError):
+                detail = error.get_message()
+            else:
+                detail = gettext("The target or permissions changed.")
             message = gettext(
                 "Bulk edit failed after processing %(count)d strings: %(error)s"
             ) % {
                 "count": processed,
-                "error": "; ".join(error.messages)
-                if isinstance(error, ValidationError)
-                else gettext("The target or permissions changed."),
+                "error": detail,
             }
             return {
                 "message": message,
@@ -938,6 +970,9 @@ def bulk_edit_task(
         level = "success"
         if too_long:
             message = f"{message} {get_bulk_too_long_message(len(too_long))}"
+            level = "warning"
+        if changed:
+            message = f"{message} {get_bulk_changed_message(len(changed))}"
             level = "warning"
         return {
             "message": message,
@@ -1278,7 +1313,8 @@ def _cleanup_stale_repos(
     empty_dir = True
     for path in root.glob("*"):
         if (
-            not path.is_dir()
+            path.is_symlink()
+            or not path.is_dir()
             or (
                 root_is_known_container
                 and path.name.casefold() in MANAGED_VCS_METADATA_DIRS
@@ -1306,10 +1342,10 @@ def _cleanup_stale_repo_child(
 
     try:
         is_link = lookup.component_is_link(parts)
-        if lookup.is_container(parts):
-            return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         if is_link is False:
             return False
+        if lookup.is_container(parts):
+            return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         if not ((path / ".git").exists() or (path / ".hg").exists()):
             return _cleanup_stale_repos(path, vcs_root, yesterday, lookup)
         return path.stat().st_mtime <= yesterday and _remove_stale_checkout(path, parts)
@@ -1348,6 +1384,10 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
     for component in non_linked.iterator():
         try:
             update_repository_alerts(component, threshold)
+        except WeblateLockTimeoutError:
+            component.log_info(
+                "Repository diagnostics skipped while repository is busy"
+            )
         except RepositoryError as error:
             report_error("Could not check repository status", project=component.project)
             component.add_alert(
@@ -1356,22 +1396,22 @@ def repository_alerts(threshold: int = settings.REPOSITORY_ALERT_THRESHOLD) -> N
 
 
 def update_repository_alerts(component: Component, threshold: int) -> None:
-    missing = component.repository.count_missing()
-    if missing > threshold:
-        component.add_alert(
-            "RepositoryOutdated", commit_count=missing, repository_owner_id=component.pk
-        )
-    else:
+    if not RepositoryDivergenceAlert.is_relevant(component):
         component.delete_alert("RepositoryOutdated")
-    outgoing = component.repository.count_outgoing()
-    if outgoing > threshold:
-        component.add_alert(
-            "RepositoryChanges",
-            commit_count=len(component.repository.get_tracked_outgoing_revisions()),
-            repository_owner_id=component.pk,
-        )
-    else:
-        component.delete_alert("RepositoryChanges")
+        RepositoryChanges.clear(component)
+        return
+    lock = component.repository.lock
+    with lock.without_recovery(), lock:
+        missing = component.repository.count_missing()
+        if missing > threshold:
+            component.add_alert(
+                "RepositoryOutdated",
+                commit_count=missing,
+                repository_owner_id=component.pk,
+            )
+        else:
+            component.delete_alert("RepositoryOutdated")
+        RepositoryChanges.update_backlog(component)
 
 
 @app.task(trail=False)
@@ -1390,7 +1430,11 @@ def component_alerts(component_ids=None) -> None:
 
 @app.task(
     trail=False,
-    autoretry_for=(Component.DoesNotExist, WeblateLockTimeoutError),
+    autoretry_for=(
+        Component.DoesNotExist,
+        LocalRepositoryInitializationConflictError,
+        WeblateLockTimeoutError,
+    ),
     retry_backoff=60,
 )
 @transaction.atomic
@@ -1508,6 +1552,7 @@ class ComponentMemoryCleanup:
     """Component identifiers retained across component deletion."""
 
     component_ids: frozenset[int]
+    project_ids: frozenset[int]
     origins: frozenset[str]
 
 
@@ -1525,6 +1570,7 @@ def collect_component_memory_cleanup(batch: RemovalBatch) -> ComponentMemoryClea
     )
     return ComponentMemoryCleanup(
         component_ids=frozenset(component.id for component in components),
+        project_ids=frozenset(component.project_id for component in components),
         origins=frozenset(component.full_slug for component in components),
     )
 
@@ -1548,14 +1594,26 @@ def delete_collected_component_memory(cleanup: ComponentMemoryCleanup) -> None:
             automatic_scopes & Q(source_component_id__in=component_ids),
             delete_legacy=False,
         )
+    # The origin does not identify the component on its own: entries keep the
+    # old path when a project or category is renamed and the path can be reused
+    # later, even by another project. Match it only for unattributed scopes
+    # owned by the projects of the removed components.
+    unattributed_scopes = Q(source_component__isnull=True) & (
+        Q(scope=MemoryScope.SCOPE_PROJECT, project_id__in=cleanup.project_ids)
+        | Q(
+            scope__in=(MemoryScope.SCOPE_SHARED, MemoryScope.SCOPE_WORKSPACE),
+            source_project_id__in=cleanup.project_ids,
+        )
+    )
     for origins in batched(cleanup.origins, COMPONENT_MEMORY_CLEANUP_BATCH_SIZE):
         Memory.objects.delete_scope(
-            automatic_scopes & Q(memory__origin__in=origins),
+            unattributed_scopes & Q(memory__origin__in=origins),
             delete_legacy=False,
         )
         # TODO(2028.1): Remove legacy unscoped cleanup once Weblate no longer
         # supports direct upgrades from 2026 releases.
         Memory.objects.filter(
+            legacy_project_id__in=cleanup.project_ids,
             scopes__isnull=True,
             origin__in=origins,
             legacy_user__isnull=True,
@@ -1684,6 +1742,7 @@ def cleanup_project_tokens(project: Project, user: User | None) -> None:
         remove_user(
             token_user,
             None,
+            actor=user,
             activity="token-removed",
             project=project.name,
             username=username,
@@ -1709,6 +1768,7 @@ def _remove_project(pk: int, uid: int | None) -> None:
         Change.objects.create(
             action=ActionEvents.REMOVE_PROJECT,
             target=project.slug,
+            details={"access_control": project.access_control},
             user=user,
             author=user,
         )
@@ -1823,10 +1883,11 @@ def get_auto_translate_target(
 
 @app.task(trail=False, max_retries=None)
 @translation_task
-# ruff: ignore[too-many-arguments]
+# ruff: ignore[too-many-parameters]
 def auto_translate(
     *,
     user_id: int | None,
+    machinery_user_id: int | None = None,
     mode: str,
     q: str,
     auto_source: Literal["mt", "others"],
@@ -1891,6 +1952,11 @@ def auto_translate(
         auto = BatchAutoTranslate(
             obj,
             user=user,
+            machinery_user=(
+                User.objects.get(pk=machinery_user_id)
+                if machinery_user_id is not None
+                else user
+            ),
             q=q,
             mode=mode,
             component_wide=component_wide,
@@ -1906,14 +1972,24 @@ def auto_translate(
                     [source_component_id] if source_component_id is not None else None
                 ),
             )
-        except PermissionDenied as error:
+        except (
+            PermissionDenied,
+            SearchBudgetExceededError,
+            SearchQueryError,
+        ) as error:
+            errors = auto.get_errors()
+            if (
+                isinstance(error, (SearchBudgetExceededError, SearchQueryError))
+                and str(error) not in errors
+            ):
+                errors = [*errors, str(error)]
             result.update(
                 {
                     "message": auto.get_message() if auto.errors else str(error),
                     "_automatic_translation_failed": True,
                     "warnings": auto.get_warnings(),
                     "_warning_details": auto.get_warning_details(),
-                    "errors": auto.get_errors(),
+                    "errors": errors,
                     "_error_details": auto.get_error_details(),
                 }
             )
@@ -2061,7 +2137,7 @@ def update_checks(pk: int, update_token: str, update_state: bool = False) -> Non
         source_translation,
     )
     for translation in translations:
-        units = translation.unit_set.prefetch_related(
+        units = translation.unit_set.with_source_issues().prefetch_related(
             Prefetch("check_set", queryset=Check.objects.order(), to_attr="all_checks")
         )
         if update_state:
@@ -2218,6 +2294,9 @@ def restore_project_backup(
     filename: str,
     billing_id: int | None,
     workspace_id: str | None = None,
+    duplicate_scope: str = "",
+    *,
+    approved_repositories: list[str] | None = None,
 ) -> tuple[Project, list[str]]:
     # ruff: ignore[import-outside-top-level]
     from weblate.trans.backups import ProjectBackup
@@ -2238,7 +2317,7 @@ def restore_project_backup(
         workspace = Workspace.objects.get(pk=workspace_id)
     restore = ProjectBackup(filename)
     report_task_progress(10)
-    restore.validate()
+    restore.validate(preview=bool(duplicate_scope))
     report_task_progress(30)
     project = restore.restore(
         project_name=project_name,
@@ -2247,6 +2326,8 @@ def restore_project_backup(
         billing=billing,
         workspace=workspace,
         progress_callback=report_restore_component_progress,
+        duplicate_scope=duplicate_scope,
+        approved_repositories=approved_repositories,
     )
     report_task_progress(95)
     return project, restore.get_restore_warnings()
@@ -2260,6 +2341,9 @@ def import_project_backup(
     filename: str,
     billing_id: int | None = None,
     workspace_id: str | None = None,
+    duplicate_scope: str = "",
+    *,
+    approved_repositories: list[str] | None = None,
 ) -> dict[str, Any]:
     try:
         project, restore_warnings = restore_project_backup(
@@ -2269,6 +2353,8 @@ def import_project_backup(
             filename,
             billing_id,
             workspace_id,
+            duplicate_scope,
+            approved_repositories=approved_repositories,
         )
     finally:
         with suppress(OSError):

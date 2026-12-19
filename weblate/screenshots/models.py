@@ -249,6 +249,29 @@ class ScreenshotOCR(models.Model):
     requested_at = models.DateTimeField(null=True)
     error = models.CharField(max_length=16, blank=True)
 
+    first_pass_text = models.GeneratedField(
+        expression=models.Func(
+            "data",
+            models.Value(0),
+            function="weblate_ocr_pass_text",
+            output_field=models.TextField(),
+        ),
+        output_field=models.TextField(),
+        db_persist=True,
+        null=True,
+    )
+    second_pass_text = models.GeneratedField(
+        expression=models.Func(
+            "data",
+            models.Value(1),
+            function="weblate_ocr_pass_text",
+            output_field=models.TextField(),
+        ),
+        output_field=models.TextField(),
+        db_persist=True,
+        null=True,
+    )
+
     def __str__(self) -> str:
         return f"Text recognition for screenshot {self.screenshot_id}"
 
@@ -350,10 +373,11 @@ def sync_screenshots_from_repo(
     )
 
     # Update existing screenshots
+    handled_paths = set()
     for screenshot in screenshots:
         filename = screenshot.repository_filename
         component.log_debug("detected screenshot change in repository: %s", filename)
-        changed_files.remove(filename)
+        handled_paths.add(filename)
 
         if full_name := validate_screenshot_image(component, filename):
             with open(full_name, "rb") as f:
@@ -370,7 +394,9 @@ def sync_screenshots_from_repo(
                 )
 
     # Add new screenshots matching screenshot filemask
-    for filename in changed_files:
+    for filename in dict.fromkeys(changed_files):
+        if filename in handled_paths:
+            continue
         if fnmatch.fnmatch(filename, component.screenshot_filemask) and (
             full_name := validate_screenshot_image(component, filename)
         ):

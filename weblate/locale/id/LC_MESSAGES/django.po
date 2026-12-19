@@ -21,10 +21,9 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-19 18:05-0600\n"
-"PO-Revision-Date: 2026-11-13 08:10+0000\n"
-"Last-Translator: GitHub webhook <noreply-webhook-github-"
-"integration@weblate.org>\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"PO-Revision-Date: 2026-12-14 14:08+0000\n"
+"Last-Translator: Arif Budiman <arifpedia@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Indonesian <https://hosted.weblate.org/projects/weblate/"
 "application/id/>\n"
 "Language: id\n"
@@ -32,7 +31,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -40,6 +39,10 @@ msgstr "Tidak ada"
 
 msgid "User avatar"
 msgstr "Avatar pengguna"
+
+msgid "The saved submission could not be completed. Please submit it again."
+msgstr ""
+"Pengiriman yang tersimpan tidak dapat diselesaikan. Silakan kirim ulang."
 
 msgid "No notification"
 msgstr "Tidak ada notifikasi"
@@ -101,6 +104,9 @@ msgstr "Impor pilihan identitas komit"
 
 msgid "The user data file is too large."
 msgstr "Berkas data pengguna terlalu besar."
+
+msgid "The uploaded file contains too many saved searches."
+msgstr "Berkas yang diunggah berisi terlalu banyak pencarian tersimpan."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -227,6 +233,12 @@ msgstr ""
 
 msgid "Your password has been changed."
 msgstr "Kata sandi Anda telah diubah."
+
+msgid "User to add"
+msgstr "Pengguna untuk ditambahkan"
+
+msgid "Please type in an existing Weblate account name."
+msgstr "Silakan ketik nama akun Weblate yang ada."
 
 msgid "Current password"
 msgstr "Kata sandi saat ini"
@@ -428,6 +440,9 @@ msgstr "Masukkan jalur objek yang valid."
 msgid "The target does not exist or you cannot access it."
 msgstr "Target tidak ada atau Anda tidak memiliki akses ke target tersebut."
 
+msgid "Expiry cannot be in the past."
+msgstr "Tanggal kedaluwarsa tidak boleh di masa lalu."
+
 msgid "Notification setting"
 msgstr "Pengaturan notifikasi"
 
@@ -615,15 +630,13 @@ msgstr "Pengguna ditambahkan ke {team} oleh {username}."
 msgid "User access to the {team} team was changed by {username}."
 msgstr "Akses pengguna ke tim {team} telah diubah oleh {username}."
 
-#, fuzzy, python-brace-format
-#| msgid "User access to the {team} team was changed by {username}."
+#, python-brace-format
 msgid "Team administrator access to {team} was granted by {username}."
-msgstr "Akses pengguna ke tim {team} telah diubah oleh {username}."
+msgstr "Akses administrator tim ke {team} diberikan oleh {username}."
 
-#, fuzzy, python-brace-format
-#| msgid "User access to the {team} team was changed by {username}."
+#, python-brace-format
 msgid "Team administrator access to {team} was removed by {username}."
-msgstr "Akses pengguna ke tim {team} telah diubah oleh {username}."
+msgstr "Akses administrator tim ke {team} dicabut oleh {username}."
 
 #, python-brace-format
 msgid "User was removed from the {team} team by {username}."
@@ -689,6 +702,14 @@ msgstr "Diundang ke {project} oleh {username}."
 msgid "Password configured."
 msgstr "Kata sandi dikonfigurasikan."
 
+#. Translators: Audit log entry
+msgid "Site-wide API token was created."
+msgstr "Token API tingkat situs telah dibuat."
+
+#. Translators: Audit log entry
+msgid "Site-wide API token was removed."
+msgstr "Token API tingkat situs telah dihapus."
+
 msgid ""
 "Reset your password to restore password access and review your account "
 "activity."
@@ -741,43 +762,29 @@ msgctxt "User agent device type"
 msgid "iOS-Device"
 msgstr "Perangkat iOS"
 
-#, fuzzy
-#| msgid "site-wide"
 msgid "Site-wide"
-msgstr "seluruh situs"
+msgstr "Seluruh situs"
 
 msgid "Workspace"
 msgstr "Ruang kerja"
 
-#, fuzzy
-#| msgid "Backup created"
 msgid "Team created"
-msgstr "Cadangan dibuat"
+msgstr "Tim dibuat"
 
-#, fuzzy
-#| msgid "Last change"
 msgid "Team changed"
-msgstr "Perubahan terakhir"
+msgstr "Tim diubah"
 
-#, fuzzy
-#| msgid "Font deleted."
 msgid "Team deleted"
-msgstr "Huruf dihapus."
+msgstr "Tim dihapus"
 
-#, fuzzy
-#| msgid "Label added"
 msgid "Team member added"
-msgstr "Label ditambahkan"
+msgstr "Anggota tim ditambahkan"
 
-#, fuzzy
-#| msgid "Label removed"
 msgid "Team member removed"
-msgstr "Label dihapus"
+msgstr "Anggota tim dihapus"
 
-#, fuzzy
-#| msgid "User access changed"
 msgid "Team member access changed"
-msgstr "Akses pengguna diubah"
+msgstr "Akses anggota tim diubah"
 
 msgid "Account activity"
 msgstr "Aktivitas akun"
@@ -1341,7 +1348,9 @@ msgid "Can not reuse previously used password."
 msgstr ""
 "Tidak dapat menggunakan ulang kata sandi yang telah digunakan sebelumnya."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Kata sandi Anda tidak boleh cocok dengan kata sandi yang telah Anda gunakan "
 "di masa lalu."
@@ -1371,22 +1380,22 @@ msgstr ""
 "Undangan ini hanya dapat diterima oleh alamat surel yang dipilih oleh pihak "
 "yang mengundang; undangan ini tidak dapat digunakan oleh akun Anda."
 
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Your e-mail no longer belongs to verified account, it has been changed to "
-#| "{0}."
+#, python-brace-format
 msgid ""
 "Your e-mail no longer belongs to a verified account, it has been changed to "
 "{0}."
 msgstr ""
-"Surel Anda tidak lagi milik akun terverifikasi, akun Anda telah diubah "
-"menjadi {0}."
+"Surel Anda tidak lagi terkait dengan akun terverifikasi; surel tersebut "
+"telah diubah menjadi {0}."
 
 msgid ""
 "Your account e-mail is no longer verified and has been removed. Add and "
 "verify an e-mail address to recover your password, then select it as your "
 "account e-mail in Account settings to receive notifications."
 msgstr ""
+"Surel akun Anda tidak lagi terverifikasi dan telah dihapus. Tambahkan dan "
+"verifikasi alamat surel untuk memulihkan kata sandi Anda, lalu pilih sebagai "
+"surel akun Anda di Pengaturan akun untuk menerima pemberitahuan."
 
 msgid ""
 "Your e-mail address has been added. You can now select it as your account e-"
@@ -1469,6 +1478,9 @@ msgstr "Profil Anda telah diperbarui."
 msgid "User profile"
 msgstr "Profil pengguna"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Akun Anda telah dihapus."
 
@@ -1505,9 +1517,6 @@ msgstr "Uji coba gratis"
 #, python-format
 msgid "Notification diagnostics for %(user)s"
 msgstr "Diagnostik notifikasi untuk %(user)s"
-
-msgid "This user can not be edited."
-msgstr "Pengguna ini tidak dapat diedit."
 
 #, python-format
 msgid "Reverting edits by %(user)s site-wide was scheduled."
@@ -1554,6 +1563,14 @@ msgstr "Atur kata sandi"
 
 msgid "Password reset has been already completed."
 msgstr "Atur ulang kata sandi sudah selesai."
+
+#, fuzzy
+#| msgid "Too many branch requests. Please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Terlalu banyak permintaan cabang. Silakan coba lagi nanti."
+
+msgid "Request the export again after verification."
+msgstr "Minta ekspor lagi setelah verifikasi."
 
 #, python-format
 msgid " and %s more"
@@ -1779,6 +1796,9 @@ msgstr "CDN berkas terjemahan"
 
 msgid "Publishes translation files into a content delivery network."
 msgstr "Menerbitkan berkas terjemahan ke dalam jaringan pengiriman konten."
+
+msgid "The filename can not contain reference to a parent directory."
+msgstr "Nama berkas tidak dapat berisi referensi ke direktori induk."
 
 msgid "The translation files CDN add-on cannot publish weblate.js."
 msgstr "Add‑on CDN berkas terjemahan tidak dapat menerbitkan weblate.js."
@@ -2269,6 +2289,18 @@ msgstr ""
 "Pengaya Meson mengharapkan direktori gettext Meson dengan meson.build dan "
 "POTFILES atau POTFILES.in."
 
+msgid "Excluded source directories"
+msgstr "Direktori sumber yang dikecualikan"
+
+msgid ""
+"Repository-relative directories to skip during extraction, one per line."
+msgstr ""
+"Direktori relatif terhadap repositori yang dilewati saat ekstraksi, satu per "
+"baris."
+
+msgid "Enter a repository-relative directory path."
+msgstr "Masukkan jalur direktori relatif terhadap repositori."
+
 msgid "The component has to define a gettext template for new translations."
 msgstr "Komponen harus mendefinisikan templat gettext untuk terjemahan baru."
 
@@ -2385,6 +2417,42 @@ msgstr "Saya mengonfirmasi bahwa tindakan di atas terlihat benar"
 msgid "Please review and confirm the missing language changes."
 msgstr "Harap tinjau dan konfirmasi perubahan bahasa yang hilang."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Jelajahi Weblate"
+
+msgid "Regular expression"
+msgstr "Ekspresi reguler"
+
+msgid "File format"
+msgstr "Format berkas"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Included user days"
+msgid "Included paths"
+msgstr "Hari pengguna yang disertakan"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Excluded paths"
+msgstr "Hari pengguna yang dikecualikan"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Ekspresi reguler untuk mencocokkan berkas terjemahan dengan"
 
@@ -2399,16 +2467,14 @@ msgstr ""
 "terjemahan. Jika masker berkas ditetapkan, abaikan bahasa dan cocokkan "
 "berkas dasar monolingual atau berkas dasar baru sebagai gantinya."
 
-msgid "File format"
-msgstr "Format berkas"
-
 msgid "Customize the component name"
 msgstr "Sesuaikan nama komponen"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Gunakan sintaks templat Django. Templat ini harus menyertakan "
-"{{ component }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Definisikan nama berkas basis ekabahasa"
@@ -2492,6 +2558,11 @@ msgstr "Prasetel generik: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "format bukan prasetel"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "Menambahkan berkas bahasa secara otomatis"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "basis monolingual: %(base)s"
@@ -2548,6 +2619,35 @@ msgid ""
 msgstr ""
 "Cocok dengan tata letak properti Java bertingkat dan juga mengisi templat "
 "nama komponen."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s kode pemulihan yang tersedia."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Komponen yang dibatasi"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Pemformatan komponen Automattic"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2679,6 +2779,12 @@ msgstr "Teks yang ditambahkan di akhir"
 msgid "Text expansion"
 msgstr "Perluasan teks"
 
+msgid "Ensure this value has at most 100 characters."
+msgstr "Pastikan nilai ini terdiri dari paling banyak 100 karakter."
+
+msgid "Ensure this value is between 0 and 10."
+msgstr "Pastikan nilai ini berada di antara 0 dan 10."
+
 msgid "The source and target have to be different languages."
 msgstr "Sumber dan target harus bahasa yang berbeda."
 
@@ -2752,25 +2858,23 @@ msgstr ""
 "Tempelkan hanya blok sertifikat PEM yang diawali dengan \"-----BEGIN "
 "CERTIFICATE-----\"; jangan tempelkan keluaran dari \"openssl x509 -text\"."
 
-#, fuzzy
-#| msgid "Connection attempts"
 msgid "Connection timeout"
-msgstr "Upaya koneksi"
+msgstr "Waktu tunggu koneksi habis"
 
-#, fuzzy
-#| msgid "How many seconds to wait between connection attempts."
 msgid "How many seconds to allow for connection and channel setup per attempt."
-msgstr "Jumlah detik untuk menunggu di antara percobaan koneksi."
+msgstr ""
+"Berapa detik waktu yang diberikan untuk koneksi dan penyiapan kanal pada "
+"setiap percobaan."
 
 msgid "Publish timeout"
 msgstr "Batas waktu publikasi"
 
-#, fuzzy
-#| msgid "How many seconds to wait for the broker delivery acknowledgement."
 msgid ""
 "How many seconds to allow for sending and the broker delivery "
 "acknowledgement per attempt, after connection setup."
-msgstr "Jumlah detik untuk menunggu pengakuan pengiriman dari broker."
+msgstr ""
+"Berapa detik waktu yang diberikan untuk pengiriman dan konfirmasi pengiriman "
+"broker pada setiap percobaan, setelah koneksi disiapkan."
 
 msgid "Connection attempts"
 msgstr "Upaya koneksi"
@@ -2906,6 +3010,9 @@ msgstr ""
 msgid "ITS rule file is too large."
 msgstr "Berkas aturan ITS terlalu besar."
 
+msgid "ITS rules must be encoded in UTF-8."
+msgstr "Aturan ITS harus dikodekan dalam UTF-8."
+
 msgid "ITS rule file contains too many XPath expressions."
 msgstr "Berkas aturan ITS memuat terlalu banyak ekspresi XPath."
 
@@ -2990,15 +3097,11 @@ msgstr "Add-on API harus dipasang langsung pada sebuah komponen."
 msgid "This add-on is already installed on this component."
 msgstr "Add-on ini sudah dipasang pada komponen ini."
 
-#, fuzzy
-#| msgid ""
-#| "Repository operations require permission on the component that owns the "
-#| "shared repository."
 msgid ""
 "Repository add-ons must be installed on the component owning the repository."
 msgstr ""
-"Operasi repositori memerlukan izin pada komponen yang memiliki repositori "
-"bersama."
+"Add-on repositori harus dipasang pada komponen yang memiliki repositori "
+"tersebut."
 
 msgid "This add-on cannot be triggered manually."
 msgstr "Add-on ini tidak dapat dipicu secara manual."
@@ -3060,10 +3163,8 @@ msgctxt "Add-on scope"
 msgid "Site"
 msgstr "Situs"
 
-#, fuzzy
-#| msgid "This component does not exist or you cannot access it."
 msgid "a component you cannot access"
-msgstr "Komponen ini tidak ada atau Anda tidak dapat mengaksesnya."
+msgstr "komponen yang tidak dapat Anda akses"
 
 #, python-format
 msgid "Invalid add-on name: ”%s”"
@@ -3118,6 +3219,14 @@ msgstr ""
 "Dimungkinkan membuat token proyek di mana akses API terbatas pada tindakan "
 "dalam proyek yang berkaitan. Token ini memiliki prefiks `wlp_`."
 
+msgid ""
+"Site administrators can create site-wide tokens in the management interface. "
+"These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
+msgstr ""
+"Administrator situs dapat membuat token tingkat situs di antarmuka "
+"manajemen. Token ini memiliki awalan `wls_` dan tidak tersedia di Hosted "
+"Weblate."
+
 msgid "Successful response."
 msgstr "Respons berhasil."
 
@@ -3165,6 +3274,15 @@ msgid ""
 msgstr ""
 "Filter berdasarkan tindakan perubahan. Ulangi parameter ini untuk memfilter "
 "berdasarkan beberapa tindakan."
+
+msgid "List changes at or after this ISO 8601 timestamp."
+msgstr "Tampilkan perubahan pada atau setelah stempel waktu ISO 8601 ini."
+
+msgid "List changes at or before this ISO 8601 timestamp."
+msgstr "Tampilkan perubahan pada atau sebelum stempel waktu ISO 8601 ini."
+
+msgid "Filter by username."
+msgstr "Filter berdasarkan nama pengguna."
 
 msgid "Allowed number of requests to perform"
 msgstr "Jumlah permintaan yang diizinkan untuk dilakukan"
@@ -3366,6 +3484,12 @@ msgid ""
 msgstr ""
 "Tidak dapat memperoleh kunci %(scope)s bagi %(origin)s untuk melakukan "
 "operasi."
+
+msgid "This user can not be edited."
+msgstr "Pengguna ini tidak dapat diedit."
+
+msgid "Site-wide API tokens can only be changed from the management interface."
+msgstr "Token API tingkat situs hanya dapat diubah dari antarmuka manajemen."
 
 msgid "Expected an object."
 msgstr "Diharapkan sebuah objek."
@@ -3902,6 +4026,14 @@ msgstr "%(details)s; dan %(count)d lainnya"
 msgid "User invitation e-mail was sent."
 msgstr "Surel undangan pengguna dikirim."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+#, fuzzy
+#| msgid "No repositories available from connected accounts."
+msgid "Local password setup is only available for new accounts."
+msgstr "Tidak ada repositori yang tersedia dari akun yang terhubung."
+
 msgid "E-mail addresses"
 msgstr "Alamat surel"
 
@@ -3963,19 +4095,28 @@ msgid ""
 "Remove the component from project teams before moving it to another project."
 msgstr "Hapus komponen dari tim proyek sebelum memindahkannya ke proyek lain."
 
-#, fuzzy
-#| msgid ""
-#| "Remove the component from project teams before moving it to another "
-#| "project."
 msgid ""
 "Remove the component from its teams before deleting it. Deleting the last "
 "assigned component would expand the team's access."
-msgstr "Hapus komponen dari tim proyek sebelum memindahkannya ke proyek lain."
+msgstr ""
+"Hapus komponen dari tim-timnya sebelum menghapusnya. Menghapus komponen "
+"terakhir yang ditetapkan akan memperluas akses tim."
 
 msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
 msgstr ""
+"Hapus daftar komponen dari tim-timnya sebelum menghapusnya. Menghapus daftar "
+"komponen terakhir yang ditetapkan dapat memperluas akses tim."
+
+msgid ""
+"Remove the language from team member and invitation language limits before "
+"deleting it. Deleting the last language of a limit would expand the member's "
+"access."
+msgstr ""
+"Hapus bahasa ini dari batasan bahasa anggota tim dan undangan sebelum "
+"menghapusnya. Menghapus bahasa terakhir dari suatu batasan akan memperluas "
+"akses anggota."
 
 msgid "Roles"
 msgstr "Peran"
@@ -4112,9 +4253,6 @@ msgid ""
 msgstr ""
 "Catatan internal terkait pemblokiran pengguna tidak terlihat oleh pengguna."
 
-msgid "User to add"
-msgstr "Pengguna untuk ditambahkan"
-
 msgid "Please type in an existing Weblate account name or e-mail address."
 msgstr "Silakan ketik nama akun Weblate atau alamat surel yang sudah ada."
 
@@ -4124,6 +4262,14 @@ msgstr ""
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Sarankan nama lengkap untuk pengguna. Nama lengkap dapat diubah nanti."
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Anda tidak memiliki izin untuk mengedit entri glosarium."
@@ -4241,6 +4387,9 @@ msgstr "Tambahkan string ke bahasa sumber saja."
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Menambahkan string dinonaktifkan dalam konfigurasi komponen."
 
+msgid "Only reviewers can change approved strings."
+msgstr "Hanya reviewer yang dapat mengubah string yang telah disetujui."
+
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Pengeditan string sumber dinonaktifkan dalam konfigurasi komponen."
 
@@ -4255,6 +4404,9 @@ msgid ""
 msgstr ""
 "Tidak dapat menghapus terjemahan terminologi. Hapus string sumber saja."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Menambahkan string dimatikan dalam konfigurasi komponen."
 
@@ -4268,10 +4420,8 @@ msgstr ""
 "Saran dinonaktifkan untuk bahasa ini. Minta administrator proyek untuk "
 "mengaktifkannya."
 
-#, fuzzy
-#| msgid "You do not have permission to approve translations."
 msgid "You need to log in to upload translations."
-msgstr "Anda tidak memiliki izin untuk menyetujui terjemahan."
+msgstr "Anda perlu masuk untuk mengunggah terjemahan."
 
 msgid "The file format does not support updating source strings."
 msgstr "Format berkas tidak mendukung pembaruan string sumber."
@@ -4313,15 +4463,11 @@ msgstr "Pengguna tidak aktif tidak dapat ditetapkan ke tim."
 msgid "Project tokens can not be assigned to teams here."
 msgstr "Token proyek tidak dapat ditetapkan ke tim di sini."
 
-#, fuzzy
-#| msgid "View audit log"
 msgid "Team audit log"
-msgstr "Lihat catatan audit"
+msgstr "Log audit tim"
 
-#, fuzzy
-#| msgid "Team administrator"
 msgid "Team audit entry"
-msgstr "Administrator tim"
+msgstr "Entri audit tim"
 
 msgid "Cannot remove built-in team!"
 msgstr "Tidak dapat menghapus tim bawaan!"
@@ -4334,6 +4480,9 @@ msgstr "Undangan ini telah diterima atau dihapus."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "Cabut pemblokiran proyek sebelum menerima undangan ini."
+
+msgid "Create account"
+msgstr "Buat akun"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -4366,6 +4515,10 @@ msgstr "Cakupan pemicu memerlukan perubahan dengan string."
 
 msgid "Automation nesting is too deep."
 msgstr "Penyarangan otomasi terlalu dalam."
+
+#, python-format
+msgid "%(path)s: Lists cannot exceed %(count)d items."
+msgstr "%(path)s: Daftar tidak boleh melebihi %(count)d item."
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr "Definisi otomasi tidak boleh melebihi 64 KiB."
@@ -4689,10 +4842,8 @@ msgid "Contains %d component"
 msgid_plural "Contains %d components"
 msgstr[0] "Berisi %d komponen"
 
-#, fuzzy
-#| msgid "Only suggestions are allowed in this translation!"
 msgid "Restricted components are not allowed by this billing plan."
-msgstr "Hanya yang disarankan yang diperbolehkan dalam penerjemahan ini!"
+msgstr "Komponen terbatas tidak diizinkan oleh paket penagihan ini."
 
 msgid "Missing license"
 msgstr "Lisensi hilang"
@@ -4706,10 +4857,8 @@ msgstr "Penagihan"
 msgid "Billing event"
 msgstr "Peristiwa tagihan"
 
-#, fuzzy
-#| msgid "Projects without components"
-msgid "Project has no components."
-msgstr "Proyek tanpa komponen"
+msgid "Workspace has no components."
+msgstr "Workspace tidak memiliki komponen."
 
 msgid "monthly"
 msgstr "bulanan"
@@ -4759,20 +4908,21 @@ msgid "To terminate billing you have to remove all projects first."
 msgstr ""
 "Untuk mengakhiri penagihan Anda harus menghapus semua proyek terlebih dahulu."
 
-#, fuzzy
-#| msgid "A workspace associated with billing cannot be removed."
 msgid "Externally managed billings cannot be merged."
-msgstr "Ruang kerja yang terkait dengan penagihan tidak dapat dihapus."
+msgstr "Penagihan yang dikelola secara eksternal tidak dapat digabungkan."
 
 msgid "Cannot merge such a billing."
 msgstr "Tidak dapat menggabungkan tagihan tersebut."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr "Minor"
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr "Mayor"
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr "Kritis"
 
@@ -5471,10 +5621,11 @@ msgstr "Nilai Fluent tidak dapat diperiksa karena terlalu kompleks."
 msgid "the value is too complex or nested too deeply"
 msgstr "nilainya terlalu kompleks atau bersarang terlalu dalam"
 
-#, fuzzy
-#| msgid "Your billing plan has exceeded its limits."
+msgid "the value contains an empty Fluent pattern"
+msgstr "nilai berisi pola Fluent yang kosong"
+
 msgid "Format matching exceeded its time limit."
-msgstr "Paket langganan Anda telah melebihi batasnya."
+msgstr "Pencocokan format melebihi batas waktunya."
 
 msgid "The following format strings are in the wrong order:"
 msgstr "String format berikut dalam urutan yang salah:"
@@ -5729,7 +5880,7 @@ msgid "Markdown syntax does not match source."
 msgstr "Sintaks Markdown tidak cocok dengan sumber."
 
 msgid "Markdown syntax matching exceeded its time limit."
-msgstr ""
+msgstr "Pencocokan sintaks Markdown melebihi batas waktunya."
 
 msgid "The translation does not contain a URL."
 msgstr "Terjemahan tidak berisi URL."
@@ -5752,6 +5903,12 @@ msgstr "Markah reStructuredText berikut hilang: {}"
 
 msgid "The following reStructuredText markup is extra: {}"
 msgstr "Markah reStructuredText berikut adalah ekstra: {}"
+
+msgid "The reStructuredText is too long to check."
+msgstr "reStructuredText terlalu panjang untuk diperiksa."
+
+msgid "The reStructuredText is too complex to check."
+msgstr "reStructuredText terlalu kompleks untuk diperiksa."
 
 msgid "reStructuredText syntax error"
 msgstr "Galat sintaksis reStructuredText"
@@ -5784,14 +5941,16 @@ msgstr "MDX Aman"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Ekspresi JSX dalam terjemahan tidak cocok dengan sumber."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Pengganti"
 
 msgid "Translation is missing some placeholders."
 msgstr "Terjemahan kehilangan beberapa pengganti."
-
-msgid "Regular expression"
-msgstr "Ekspresi reguler"
 
 msgid "Translation does not match regular expression."
 msgstr "Terjemahan tidak cocok dengan ekspresi reguler."
@@ -5835,6 +5994,12 @@ msgstr "Terjemahan tidak berubah"
 msgid "Source and translation are identical."
 msgstr "Sumber dan terjemahan identik."
 
+msgid "Saving string failed"
+msgstr "Penyimpanan string gagal"
+
+msgid "The string could not be written to the translation file."
+msgstr "String tidak dapat ditulis ke berkas terjemahan."
+
 msgid "Unpluralised"
 msgstr "Tidak dijamak"
 
@@ -5876,6 +6041,14 @@ msgstr "Lama belum diterjemahkan"
 msgid "The string has not been translated for a long time."
 msgstr "String tidak diterjemahkan untuk waktu yang lama."
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Laporkan isu"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Pemeriksaan gagal"
 
@@ -5892,6 +6065,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+"Batas rendering font terlampaui: gunakan paling banyak 16.000 karakter, 64 "
+"baris, font 256 piksel, dan dimensi pratinjau 2.048 piksel."
+
+msgid "The selected font cannot be rendered."
+msgstr "Fon yang dipilih tidak dapat dirender."
 
 msgid "Font style"
 msgstr "Gaya huruf"
@@ -6015,6 +6193,9 @@ msgstr "XLIFF 1.1 dengan ekstensi gettext"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
+msgid "XLIFF 1.1 (plain text)"
+msgstr "XLIFF 1.1 (teks biasa)"
+
 msgid "TBX"
 msgstr "TBX"
 
@@ -6051,24 +6232,28 @@ msgstr "String iOS"
 msgid "Excel Open XML"
 msgstr "Excel Open XML"
 
-#, fuzzy
-#| msgid "Could not update the repository."
 msgid "Could not open the workbook archive."
-msgstr "Tidak dapat memperbarui repositori."
+msgstr "Tidak dapat membuka arsip buku kerja."
+
+msgid "The workbook header row is empty."
+msgstr "Baris header workbook kosong."
 
 #, python-format
 msgid ""
 "Workbook exceeds the maximum allowed count of %d worksheet rows after the "
 "header."
 msgstr ""
+"Buku kerja melebihi jumlah maksimum %d baris lembar kerja yang diizinkan "
+"setelah tajuk."
 
 #, python-format
 msgid "Translation file exceeds the maximum allowed size of %d bytes."
 msgstr ""
+"Berkas terjemahan melebihi ukuran maksimum yang diizinkan, yaitu %d byte."
 
 #, python-format
 msgid "Translation file exceeds the maximum allowed count of %d strings."
-msgstr ""
+msgstr "Berkas terjemahan melebihi jumlah maksimum %d string yang diizinkan."
 
 msgid "Multivalue CSV file"
 msgstr "Berkas CSV multinilai"
@@ -6112,7 +6297,7 @@ msgstr "Metadata bentuk jamak dalam berkas CSV memerlukan id_hash."
 
 #, python-format
 msgid "CSV file exceeds the maximum allowed count of %d data rows."
-msgstr ""
+msgstr "Berkas CSV melebihi jumlah maksimum %d baris data yang diizinkan."
 
 #. Translators: File format name
 msgid "gettext PO file"
@@ -6188,6 +6373,12 @@ msgstr "Kunci ini bertentangan dengan kunci hierarkis yang sudah ada."
 #. Translators: File format name
 msgid "JSON file"
 msgstr "Berkas JSON"
+
+msgid "The JSON key is too deeply nested."
+msgstr "Kunci JSON terlalu dalam bersarang."
+
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Kunci JSON menyisakan terlalu banyak entri daftar yang kosong."
 
 #. Translators: File format name
 msgid "WebExtension JSON file"
@@ -6323,6 +6514,12 @@ msgstr "Catkey Haiku"
 msgid "Stringsdict file"
 msgstr "Berkas Stringsdict"
 
+msgid "The value is too complex or nested too deeply"
+msgstr "Nilai terlalu kompleks atau terlalu dalam bersarang"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr "Nilai berisi pola Fluent yang kosong"
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Berkas Fluent"
@@ -6338,11 +6535,18 @@ msgid "File validation is required for directory-based formats."
 msgstr "Validasi berkas diperlukan untuk format berbasis direktori."
 
 #, python-format
+msgid "Workbook header exceeds the maximum width of %d columns."
+msgstr "Header workbook melebihi lebar maksimum %d kolom."
+
+#, python-format
 msgid "Workbook archive exceeds the maximum expanded size of %d bytes."
 msgstr ""
+"Arsip buku kerja melebihi ukuran maksimum yang diizinkan setelah "
+"diekstraksi, yaitu %d byte."
 
 msgid "Converted workbook content exceeds the configured size limit."
 msgstr ""
+"Konten buku kerja yang dikonversi melebihi batas ukuran yang dikonfigurasi."
 
 msgid ""
 "Push is not supported over the Weblate Git exporter. Push to the upstream "
@@ -6377,8 +6581,20 @@ msgstr ""
 msgid "Git export failed."
 msgstr "Ekspor Git gagal."
 
+msgid "Git request body is too large."
+msgstr "Isi permintaan Git terlalu besar."
+
+msgid "Invalid compressed Git request."
+msgstr "Permintaan Git terkompresi tidak valid."
+
+msgid "Git request is too complex."
+msgstr "Permintaan Git terlalu kompleks."
+
 msgid "Unsupported Git service."
 msgstr "Layanan Git tidak didukung."
+
+msgid "Git export backend timed out."
+msgstr "Backend ekspor Git kehabisan waktu."
 
 msgid "Glossaries"
 msgstr "Glosarium"
@@ -6389,12 +6605,71 @@ msgstr "Daftar integer tidak valid!"
 msgid "Glossary"
 msgstr "Glosarium"
 
+#, fuzzy
+#| msgid "Source terms"
+msgid "Source term"
+msgstr "Istilah sumber"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Konteks"
+
+msgid "Explanation"
+msgstr "Penjelasan"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Terjemahan yang disarankan"
+
+#, fuzzy
+#| msgid "Select all strings on this page"
+msgid "Select an existing term in this glossary."
+msgstr "Pilih semua string pada halaman ini"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+msgid "A translation key is required."
+msgstr "Kunci terjemahan diperlukan."
+
+msgid "Permission denied."
+msgstr "Izin ditolak."
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Tidak dapat menambahkan istilah glosarium karena operasi latar belakang lain "
 "sedang berlangsung. Silakan coba lagi nanti."
+
+msgid "The component is busy. Please try again."
+msgstr "Komponen sedang sibuk. Silakan coba lagi."
+
+#, fuzzy
+#| msgid "This service is already installed here."
+msgid "This term is already awaiting review."
+msgstr "Layanan ini sudah terinstal di sini."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Tempat terjemahan dapat diuji atau waktu terjemahan dirilis."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Istilah glosarium"
 
 msgid "Maximum build age (days)"
 msgstr "Usia build maksimum (hari)"
@@ -7086,6 +7361,12 @@ msgstr ""
 msgid "Enter a valid Azure region name."
 msgstr "Masukkan nama wilayah Azure yang valid."
 
+msgid "Google service account credentials must be a JSON object."
+msgstr "Kredensial service account Google harus berupa objek JSON."
+
+msgid "Google service account credentials have an invalid token URL."
+msgstr "Kredensial service account Google memiliki URL token yang tidak valid."
+
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
 msgstr "Informasi akun layanan Google Translate"
@@ -7489,18 +7770,26 @@ msgctxt "Source language selection"
 msgid "Secondary language defined in project or component"
 msgstr "Bahasa kedua yang didefinisikan di proyek atau komponen"
 
+msgid "Rephrasing"
+msgstr "Rephrasing"
+
+msgid "Rephrasing (requires Pro)"
+msgstr "Rephrasing (memerlukan Pro)"
+
+msgid "Rephrasing requires DeepL Pro."
+msgstr "Rephrasing memerlukan DeepL Pro."
+
+msgid "Translation context"
+msgstr "Konteks terjemahan"
+
 msgid "Rate limit reset."
 msgstr "Batas laju telah diatur ulang."
 
-#, fuzzy
-#| msgid "The translation request timed out"
 msgid "Too many translation requests."
-msgstr "Permintaan penerjemahan batas waktu habis"
+msgstr "Terlalu banyak permintaan terjemahan."
 
-#, fuzzy
-#| msgid "Too many authentication attempts from this location."
 msgid "Too many concurrent translation requests for this service."
-msgstr "Terlalu banyak usaha autentikasi dari lokasi ini."
+msgstr "Terlalu banyak permintaan terjemahan serentak untuk layanan ini."
 
 msgid "File"
 msgstr "Berkas"
@@ -7631,10 +7920,8 @@ msgstr ""
 "Entri memori terjemahan yang dibuat dari terjemahan saat ini telah dihapus "
 "dan akan dibangun ulang di latar belakang."
 
-#, fuzzy
-#| msgid "Too many bulk edits, please try again later."
 msgid "Too many uploads, please try again later."
-msgstr "Terlalu banyak pengeditan massal, silakan coba lagi nanti."
+msgstr "Terlalu banyak unggahan; silakan coba lagi nanti."
 
 #, python-format
 msgid "Processed %(count)d active translation memory entry."
@@ -7718,6 +8005,8 @@ msgid ""
 "When the linked file changes, Weblate can replace the screenshot with the "
 "repository image. Repository access is required to change this path."
 msgstr ""
+"Saat berkas tertaut berubah, Weblate dapat mengganti tangkapan layar dengan "
+"gambar dari repositori. Akses repositori diperlukan untuk mengubah jalur ini."
 
 msgid "Image is too big."
 msgstr "Gambar terlalu besar."
@@ -8082,6 +8371,11 @@ msgstr "Tambahkan alamat email"
 msgid "Confirm"
 msgstr "Konfimasikan"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Hubungi administrator server"
 
@@ -8223,18 +8517,14 @@ msgid "Please look into your spam folder if you cannot see it in your inbox."
 msgstr "Silakan lihat map spam jika Anda tidak melihatnya dalam kotak Anda."
 
 #, python-format
-msgid ""
-"If you receive a verification link, it will expire after %(count)s hour."
-msgid_plural ""
-"If you receive a verification link, it will expire after %(count)s hours."
-msgstr[0] ""
-"Jika Anda menerima tautan verifikasi, tautan tersebut akan kedaluwarsa "
-"setelah %(count)s jam."
+msgid "If you receive a verification link, it is valid for up to %(duration)s."
+msgstr ""
+"Jika Anda menerima tautan verifikasi, tautan tersebut berlaku hingga "
+"%(duration)s."
 
 #, python-format
-msgid "The confirmation link will expire after %(count)s hour."
-msgid_plural "The confirmation link will expire after %(count)s hours."
-msgstr[0] "Tautan konfirmasi akan kedaluwarsa setelah %(count)s jam."
+msgid "The confirmation link is valid for up to %(duration)s."
+msgstr "Tautan konfirmasi berlaku hingga %(duration)s."
 
 msgid "Request a new confirmation link if it expires."
 msgstr "Minta tautan konfirmasi yang baru jika kedaluwarsa."
@@ -8769,19 +9059,6 @@ msgstr ""
 "Kunci API juga digunakan untuk mengautentikasikan penyimpanan Git yang "
 "diekspor secara otomatis."
 
-msgid "Code-hosting connections"
-msgstr "Koneksi hosting kode"
-
-msgid ""
-"Manage code-hosting accounts connected to workspaces you administer. These "
-"connections are separate from sign-in identities."
-msgstr ""
-"Kelola akun pemosting kode yang terhubung ke ruang kerja yang Anda kelola. "
-"Koneksi ini terpisah dari identitas masuk."
-
-msgid "Manage code-hosting connections"
-msgstr "Kelola koneksi hosting kode"
-
 msgid "Pending invitation"
 msgstr "Undangan ditunda"
 
@@ -9096,6 +9373,14 @@ msgstr "Masuk terakhir pada %(date)s"
 
 msgid "Never signed-in"
 msgstr "Tidak pernah masuk"
+
+#, python-format
+msgid "Last activity on %(date)s"
+msgstr "Aktivitas terakhir pada %(date)s"
+
+#, python-format
+msgid "Scheduled for removal on %(date)s"
+msgstr "Dijadwalkan untuk dihapus pada %(date)s"
 
 #, python-format
 msgid "Account expires on %(date)s"
@@ -9434,28 +9719,14 @@ msgstr "Pengaya hanya dapat dipasang pada tingkat komponen."
 msgid "Install"
 msgstr "Pasang"
 
-#, fuzzy
-#| msgid "This add-on is used for all components sharing this repository."
 msgid "Install on the component owning the repository."
-msgstr ""
-"Pengaya ini digunakan untuk semua komponen yang berbagi repositori ini."
+msgstr "Pasang pada komponen yang memiliki repositori tersebut."
 
-#, fuzzy
-#| msgid ""
-#| "One component was not migrated because its repository is no longer "
-#| "available."
-#| msgid_plural ""
-#| "%(count)d components were not migrated because their repositories are no "
-#| "longer available."
 msgid "The component owning this repository is not available to you."
-msgstr ""
-"Sebanyak %(count)d komponen tidak dimigrasikan karena repositorinya tidak "
-"lagi tersedia."
+msgstr "Komponen yang memiliki repositori ini tidak tersedia bagi Anda."
 
-#, fuzzy
-#| msgid "Repository changes"
 msgid "Open repository add-ons"
-msgstr "Perubahan repositori"
+msgstr "Buka add-on repositori"
 
 msgid "Unavailable"
 msgstr "Tidak tersedia"
@@ -9574,6 +9845,9 @@ msgstr "Generik"
 msgid "Matched files"
 msgstr "Berkas yang cocok"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "Galat berikut ditemukan"
 
@@ -9588,6 +9862,11 @@ msgstr "Komponen berikut akan dihapus"
 
 msgid "The following components would be created"
 msgstr "Komponen berikut akan dibuat"
+
+#, fuzzy
+#| msgid "Exclude"
+msgid "Exclude path"
+msgstr "Kecualikan"
 
 msgid "The following components matched existing ones"
 msgstr "Komponen berikut cocok dengan yang sudah ada"
@@ -9874,6 +10153,9 @@ msgstr "Kepala HTTP"
 msgid "Response content"
 msgstr "Konten respons"
 
+msgid "Response content was truncated for display."
+msgstr "Konten respons dipotong untuk ditampilkan."
+
 msgid "Request payload"
 msgstr "Muatan permintaan"
 
@@ -9891,17 +10173,13 @@ msgid "Cancel"
 msgstr "Batal"
 
 msgid "Actor"
-msgstr ""
+msgstr "Pelaku"
 
-#, fuzzy
-#| msgid "Delete entry"
 msgid "Deleted user"
-msgstr "Hapus entri"
+msgstr "Pengguna yang dihapus"
 
-#, fuzzy
-#| msgid "Administration"
 msgid "Administrative team changes"
-msgstr "Administrasi"
+msgstr "Perubahan tim administratif"
 
 msgid "Change"
 msgstr "Perubahan"
@@ -9909,10 +10187,8 @@ msgstr "Perubahan"
 msgid "View details"
 msgstr "Lihat rincian"
 
-#, fuzzy
-#| msgid "No audit log entries found."
 msgid "No team audit entries found."
-msgstr "Tidak ditemukan entri log audit."
+msgstr "Tidak ada entri audit tim yang ditemukan."
 
 msgid "Settings"
 msgstr "Pengaturan"
@@ -10044,9 +10320,6 @@ msgstr "Tambahkan komponen terjemahan baru"
 msgid "Start new translation"
 msgstr "Mulai terjemahan baru"
 
-msgid "Try Weblate for free"
-msgstr "Coba Weblate secara gratis"
-
 msgid "Billing overview"
 msgstr "Ikhtisar tagihan"
 
@@ -10174,13 +10447,27 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+"Resolve the issues below by %(date)s to keep Libre hosting for your "
+"workspace."
 msgstr ""
+"Selesaikan masalah di bawah ini paling lambat %(date)s untuk mempertahankan "
+"hosting Libre bagi workspace Anda."
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
 "warning. Project maintainers can unlock them."
 msgstr ""
+"Weblate mengunci komponen yang ada untuk terjemahan saat mengeluarkan "
+"peringatan ini. Pemelihara proyek dapat membukanya kembali."
+
+msgid "Add a component to keep Libre hosting"
+msgstr "Tambahkan komponen untuk mempertahankan hosting Libre"
+
+msgid "Add a project to get started"
+msgstr "Tambahkan proyek untuk memulai"
+
+msgid "View affected components"
+msgstr "Lihat komponen yang terdampak"
 
 msgid "Customer"
 msgstr "Pelanggan"
@@ -10578,6 +10865,9 @@ msgstr "Gandakan komponen ini"
 msgid "Share in projects"
 msgstr "Bagikan proyek"
 
+msgid "May affect Libre hosting"
+msgstr "Dapat memengaruhi hosting Libre"
+
 msgid "dismissed"
 msgstr "dihilangkan, dibuang"
 
@@ -10949,6 +11239,65 @@ msgstr "Status"
 msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Jadilah pendukung Weblate"
+
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Disetujui"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "String yang disetujui"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Proyek"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Istilah glosarium terlarang"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Tambahkan entri glosarium baru"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Sunting istilah glosarium"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Penerjemahan baru"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Tambahkan string terjemahan baru"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Tambahkan string baru"
 
 msgid "Some repository operations require additional permissions"
 msgstr "Beberapa operasi repositori memerlukan izin tambahan"
@@ -11328,6 +11677,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Alat"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "String sumber yang dilabeli"
 
 msgid "Resolved comment"
 msgstr "Komentar yang diselesaikan"
@@ -11733,15 +12087,12 @@ msgstr ""
 msgid "Recurring payment will be disabled for inactive projects"
 msgstr "Pembayaran berulang akan dinonaktifkan untuk proyek yang tidak aktif"
 
-#, fuzzy
-#| msgid "Does not meet Libre hosting conditions."
 msgid "Review Libre hosting conditions"
-msgstr "Tidak memenuhi ketentuan pengehosan Bebas."
+msgstr "Tinjau ketentuan hosting Libre"
 
-#, fuzzy, python-format
-#| msgid "Number of entries for %(project)s"
+#, python-format
 msgid "Libre hosting removal warning for %(project)s"
-msgstr "Jumlah entri untuk %(project)s"
+msgstr "Peringatan penghapusan hosting Libre untuk %(project)s"
 
 msgid "Translation change"
 msgstr "Perubahan terjemahan"
@@ -11838,13 +12189,51 @@ msgstr ""
 msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr "Alamat email sudah dikaitkan dengan suatu akun di %(site_title)s"
 
+#, python-format
+msgid "Your account at %(site_title)s has been removed due to inactivity."
+msgstr "Akun Anda di %(site_title)s telah dihapus karena tidak aktif."
+
+#, python-format
+msgid ""
+"Your account at %(site_title)s has been inactive and is scheduled for "
+"removal on %(date)s."
+msgstr ""
+"Akun Anda di %(site_title)s tidak aktif dan dijadwalkan untuk dihapus pada "
+"%(date)s."
+
+#, python-format
+msgid "View profile for %(username)s"
+msgstr "Lihat profil %(username)s"
+
+msgid ""
+"To keep your account, sign in or use your Weblate API token before that date."
+msgstr ""
+"Untuk mempertahankan akun Anda, masuk atau gunakan token API Weblate Anda "
+"sebelum tanggal tersebut."
+
+#, python-format
+msgid "Your inactive account %(username)s at %(site_title)s was removed"
+msgstr ""
+"Akun Anda yang tidak aktif, %(username)s, di %(site_title)s telah dihapus"
+
+#, python-format
+msgid "Reminder to keep your account %(username)s at %(site_title)s"
+msgstr ""
+"Pengingat untuk mempertahankan akun Anda %(username)s di %(site_title)s"
+
+#, python-format
+msgid ""
+"Your inactive account %(username)s at %(site_title)s is scheduled for removal"
+msgstr ""
+"Akun Anda yang tidak aktif, %(username)s, di %(site_title)s dijadwalkan "
+"untuk dihapus"
+
 msgid "View invitation"
 msgstr "Lihat undangan"
 
 #, python-format
-msgid "The invitation will expire after %(count)s hour."
-msgid_plural "The invitation will expire after %(count)s hours."
-msgstr[0] "Undangan akan kedaluwarsa setelah %(count)s jam."
+msgid "The invitation expires after %(duration)s."
+msgstr "Undangan kedaluwarsa setelah %(duration)s."
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -12170,6 +12559,30 @@ msgstr "Proyek tanpa komponen"
 msgid "Congratulations, your setup seems to work."
 msgstr "Selamat, penyiapan Anda tampaknya berfungsi."
 
+msgid "API tokens"
+msgstr "Token API"
+
+msgid "Edit team membership"
+msgstr "Sunting keanggotaan tim"
+
+#, python-format
+msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
+msgstr ""
+"Tindakan ini akan mencabut secara permanen token API tingkat situs "
+"<b>%(user)s</b>."
+
+msgid "No site-wide API tokens yet."
+msgstr "Belum ada token API tingkat situs."
+
+msgid "Create site-wide token"
+msgstr "Buat token tingkat situs"
+
+msgid "Create"
+msgstr "Buat"
+
+msgid "Error while loading form:"
+msgstr "Kesalahan saat memuat formulir:"
+
 msgid "Appearance"
 msgstr "Tampilan"
 
@@ -12181,6 +12594,9 @@ msgstr "Atur ulang penyesuaian"
 
 msgid "Backups"
 msgstr "Cadangan"
+
+msgid "Backup service credentials"
+msgstr "Kredensial layanan pencadangan"
 
 #, python-format
 msgid "Backup service: %(url)s"
@@ -12207,9 +12623,6 @@ msgstr ""
 
 msgid "Manage your subscription"
 msgstr "Kelola langganan Anda"
-
-msgid "Backup service credentials"
-msgstr "Kredensial layanan pencadangan"
 
 msgid "Failed"
 msgstr "Gagal"
@@ -12336,8 +12749,12 @@ msgstr ""
 "Saat diaktifkan, weblate.org mencantumkan detail situs Anda serta proyek "
 "publik atau terlindungi."
 
-msgid "Your Weblate is listed on weblate.org"
-msgstr "Weblate Anda terdaftar di weblate.org"
+msgid ""
+"Discovery is enabled. New listings appear after weblate.org verifies this "
+"instance."
+msgstr ""
+"Discovery diaktifkan. Listing baru akan muncul setelah weblate.org "
+"memverifikasi instans ini."
 
 msgid "Your Weblate is not listed on weblate.org"
 msgstr "Weblate Anda tidak terdaftar di weblate.org"
@@ -13005,8 +13422,9 @@ msgstr "Bahasa yang ditampilkan"
 msgid "Translation memory status"
 msgstr "Status memori terjemahan"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Jumlah entri untuk %(workspace)s"
 
 #, python-format
@@ -13106,6 +13524,15 @@ msgstr "Impor memori terjemahan"
 msgid "Delete announcement"
 msgstr "Hapus pengumuman"
 
+msgid "Contributors"
+msgstr "Kontributor"
+
+msgid "Contributor rankings are being prepared."
+msgstr "Peringkat kontributor sedang disiapkan."
+
+msgid "No contributors found."
+msgstr "Tidak ada kontributor yang ditemukan."
+
 msgid ""
 "The translator instructions has info on how to start translating into other "
 "languages."
@@ -13191,6 +13618,12 @@ msgstr "Izinkan"
 msgid "Deny"
 msgstr "Tolak"
 
+msgid "First page"
+msgstr "Halaman pertama"
+
+msgid "Previous page"
+msgstr "Halaman sebelumnya"
+
 msgid "Click to edit position"
 msgstr "Klik untuk menyunting posisi"
 
@@ -13208,6 +13641,12 @@ msgstr "Lompat ke"
 #, python-format
 msgid "/ %(total)s"
 msgstr "/ %(total)s"
+
+msgid "Next page"
+msgstr "Halaman berikutnya"
+
+msgid "Last page"
+msgstr "Halaman terakhir"
 
 msgid "Labels"
 msgstr "Label"
@@ -13228,6 +13667,15 @@ msgstr "Deskripsi"
 msgid "Labeled source strings"
 msgstr "String sumber yang dilabeli"
 
+#, python-format
+msgid "This will permanently delete the label “%(name)s”."
+msgstr "Tindakan ini akan menghapus label “%(name)s” secara permanen."
+
+#, python-format
+msgid "The label will be removed from %(count)s string."
+msgid_plural "The label will be removed from %(count)s strings."
+msgstr[0] "Label akan dihapus dari %(count)s string."
+
 msgid "Add label"
 msgstr "Tambahkan label"
 
@@ -13237,6 +13685,10 @@ msgid ""
 msgstr ""
 "Pencarian yang disimpan dari proyek ini ditawarkan dalam filter pencarian "
 "kepada semua orang yang menerjemahkannya."
+
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr "Nama otomatis saat ini: %(name)s"
 
 #, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -13371,12 +13823,6 @@ msgstr "Dokumentasi pencarian tangkapan layar"
 msgid "Sort By"
 msgstr "Sortir Berdasarkan"
 
-msgid "Ascending"
-msgstr "Naik"
-
-msgid "Descending"
-msgstr "Turun"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -13400,6 +13846,9 @@ msgid ""
 msgstr ""
 "Tangkapan layar bahasa sumber ditampilkan untuk setiap terjemahan string "
 "ini. Tangkapan layar lainnya hanya ditampilkan untuk bahasanya masing-masing."
+
+msgid "Image text match"
+msgstr "Kecocokan teks gambar"
 
 msgid "Selected"
 msgstr "Dipilih"
@@ -13519,6 +13968,16 @@ msgstr ""
 "Penerjemahan otomatis menggunakan layanan penerjemahan aktif untuk "
 "mendapatkan terjemahan terbaik dan menerapkannya di proyek ini."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Paket langganan Anda telah melebihi batasnya."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Pilih salah satu: proyek atau workspace."
+
 msgid "This might be caused by missing subscription."
 msgstr "Ini mungkin disebabkan oleh langganan yang hilang."
 
@@ -13590,6 +14049,9 @@ msgid_plural ""
 "The translation was automatically locked due to the following alerts:"
 msgstr[0] "Terjemahan dikunci secara otomatis karena peringatan berikut:"
 
+msgid "More actions"
+msgstr "Tindakan lainnya"
+
 msgid "Clear filters"
 msgstr "Hapus filter"
 
@@ -13650,6 +14112,11 @@ msgstr "String target"
 msgid "Loading results…"
 msgstr "Memuat hasil…"
 
+#, fuzzy, python-format
+#| msgid "Translation services"
+msgid "Translate “%(source)s”"
+msgstr "Layanan penerjemahan"
+
 msgid "Configure two-factor authentication"
 msgstr "Konfigurasikan autentikasi dua faktor"
 
@@ -13673,10 +14140,8 @@ msgstr "Repositori kode sumber"
 msgid "Repository URL copied to clipboard."
 msgstr "URL repositori disalin ke papan klip."
 
-#, fuzzy
-#| msgid "Renamed component"
 msgid "Linked component"
-msgstr "Komponen yang diubah nama"
+msgstr "Komponen tertaut"
 
 msgid "Repository branch"
 msgstr "Cabang repositori"
@@ -13817,6 +14282,9 @@ msgstr "Peka huruf kapital"
 msgid "Most active translators"
 msgstr "Penerjemah paling aktif"
 
+msgid "Browse contributors"
+msgstr "Telusuri kontributor"
+
 msgid "Browse all users"
 msgstr "Telusuri semua pengguna"
 
@@ -13896,9 +14364,6 @@ msgstr "Tren dalam 30 hari terakhir"
 msgid "Quick numbers"
 msgstr "Angka cepat"
 
-msgid "Contributors"
-msgstr "Kontributor"
-
 msgid "Translations"
 msgstr "Terjemahan"
 
@@ -13941,6 +14406,8 @@ msgid ""
 "Accepting this invitation will also make you a team administrator, allowing "
 "you to add or remove team members."
 msgstr ""
+"Menerima undangan ini juga akan menjadikan Anda administrator tim, sehingga "
+"Anda dapat menambahkan atau menghapus anggota tim."
 
 msgid ""
 "A restored project backup attributes earlier contributions to your username. "
@@ -13949,6 +14416,12 @@ msgid ""
 "contributions may use your configured commit name and e-mail address. "
 "Existing repository commits will remain unchanged."
 msgstr ""
+"Pemulihan cadangan proyek mengatribusikan kontribusi sebelumnya ke nama "
+"pengguna Anda. Menerima undangan ini akan mengklaim kepengarangan hasil "
+"impor tersebut, termasuk riwayat dan perubahan yang disebarkan ke proyek "
+"lain. Komit kontribusi ini di masa mendatang dapat menggunakan nama komit "
+"dan alamat surel yang Anda konfigurasikan. Komit repositori yang sudah ada "
+"akan tetap tidak berubah."
 
 #, python-format
 msgid ""
@@ -13973,17 +14446,26 @@ msgctxt "Change metadata tooltip"
 msgid "IP address recorded for this change."
 msgstr "Alamat IP tercatat untuk perubahan ini."
 
+msgid "This translation is locked."
+msgstr "Terjemahan ini dikunci."
+
+msgid "View full change"
+msgstr "Lihat perubahan lengkap"
+
+msgid "View change"
+msgstr "Lihat perubahan"
+
+msgid "Open related item"
+msgstr "Buka item terkait"
+
 msgid "Revert"
 msgstr "Kembalikan"
-
-msgid "Block user"
-msgstr "Bokir pengguna"
 
 msgid "View notification"
 msgstr "Lihat notifikasi"
 
-msgid "View full change"
-msgstr "Lihat perubahan lengkap"
+msgid "Block user"
+msgstr "Bokir pengguna"
 
 msgid "No matching activity found."
 msgstr "Tidak ditemukan aktivitas yang cocok."
@@ -14109,10 +14591,8 @@ msgstr "Jamak: %(source_description)s"
 msgid "Plurals"
 msgstr "Jamak"
 
-#, fuzzy
-#| msgid "No strings found!"
 msgid "No integer examples found"
-msgstr "Tidak ada string yang ditemukan!"
+msgstr "Tidak ada contoh bilangan bulat yang ditemukan"
 
 msgid "First"
 msgstr "Awal"
@@ -14246,6 +14726,18 @@ msgstr "Kueri"
 msgid "Refresh results"
 msgstr "Segarkan hasil"
 
+msgid "Original file"
+msgstr "Berkas asli"
+
+msgid "File in its original format, as stored in the repository."
+msgstr "Berkas dalam format aslinya, sebagaimana tersimpan di repositori."
+
+msgid ""
+"Converted files enriched with comments; suitable for offline translation."
+msgstr ""
+"Berkas hasil konversi yang diperkaya dengan komentar; cocok untuk "
+"penerjemahan luring."
+
 msgid ""
 "You don't have permission to view reports for all users; contributor reports "
 "will list only your contributions."
@@ -14312,6 +14804,10 @@ msgstr "Belum ada laporan yang dibuat."
 
 msgid "Report history pagination"
 msgstr "Paginasi riwayat laporan"
+
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
 
 msgid "Reviews are enabled for this language."
 msgstr "Peninjauan diaktifkan untuk bahasa ini."
@@ -14392,6 +14888,17 @@ msgstr "Halaman pengikutan"
 msgid "Status widgets"
 msgstr "Widget status"
 
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Turun"
+
+msgid "Ascending"
+msgstr "Naik"
+
+msgid "Descending"
+msgstr "Turun"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "Kunci SSH %(key_type)s publik"
@@ -14421,6 +14928,25 @@ msgstr ""
 msgid "IP address copied to clipboard."
 msgstr "Alamat IP disalin ke papan klip."
 
+msgid "Strings"
+msgstr "String"
+
+#, python-format
+msgid "%(number)s word"
+msgid_plural "%(number)s words"
+msgstr[0] "%(number)s kata"
+
+#, python-format
+msgid "%(number)s character"
+msgid_plural "%(number)s characters"
+msgstr[0] "%(number)s karakter"
+
+msgid "Vote for"
+msgstr "Tambahkan suara"
+
+msgid "Vote against"
+msgstr "Kurangi Suara"
+
 msgid "Suggestion added"
 msgstr "Saran ditambahkan"
 
@@ -14429,15 +14955,15 @@ msgid "%(count)s vote"
 msgid_plural "%(count)s votes"
 msgstr[0] "%(count)s suara"
 
-msgid "Vote for"
-msgstr "Tambahkan suara"
+msgid "Suggested change:"
+msgstr "Saran diubah:"
 
-msgid "Vote against"
-msgstr "Kurangi Suara"
+msgctxt "String state"
+msgid "Failing checks:"
+msgstr "Pemeriksaan gagal:"
 
-#, python-format
-msgid "Accept all suggestions from %(username)s in %(translation)s"
-msgstr "Terima semua saran dari %(username)s dalam %(translation)s"
+msgid "Some suggestion checks could not be completed."
+msgstr "Beberapa pemeriksaan saran tidak dapat diselesaikan."
 
 msgid "Accept"
 msgstr "Terima"
@@ -14448,18 +14974,15 @@ msgstr "Terima dan setujui"
 msgid "Accept and edit"
 msgstr "Setuju dan sunting"
 
-msgid "Rejection reason"
-msgstr "Alasan penolakan"
+#, python-format
+msgid "Accept all suggestions from %(username)s in %(translation)s"
+msgstr "Terima semua saran dari %(username)s dalam %(translation)s"
+
+msgid "Rejection reason (optional)"
+msgstr "Alasan penolakan (opsional)"
 
 msgid "Reject suggestion"
 msgstr "Tolak saran"
-
-msgid "Suggested change:"
-msgstr "Saran diubah:"
-
-msgctxt "String state"
-msgid "Failing checks:"
-msgstr "Pemeriksaan gagal:"
 
 msgid "Using Weblate in your organization?"
 msgstr "Menggunakan Weblate di organisasi Anda?"
@@ -14478,9 +15001,6 @@ msgstr "Istilah target"
 
 msgid "Translation status"
 msgstr "Status terjemahan"
-
-msgid "Strings"
-msgstr "String"
 
 msgid "Words"
 msgstr "Kata"
@@ -14511,6 +15031,9 @@ msgstr ""
 
 msgid "The source string cannot be edited."
 msgstr "String sumber tidak dapat disunting."
+
+msgid "Untranslatable term"
+msgstr "Istilah yang belum dapat diterjemahkan"
 
 msgid ""
 "Uploading translations at this level is not supported. Open an individual "
@@ -14625,18 +15148,12 @@ msgstr "Lanjutkan verifikasi email"
 msgid "Accept invitation"
 msgstr "Terima undangan"
 
-msgid "Create account"
-msgstr "Buat akun"
-
 #, python-format
 msgid "Configure %(addon)s"
 msgstr "Konfigurasikan %(addon)s"
 
 msgid "Weblate could not execute script add-on."
 msgstr "Weblate tidak dapat mengeksekusi skrip pengaya."
-
-msgid "The following occurrences were found:"
-msgstr "Kemunculan berikut ini ditemukan:"
 
 msgid "Command"
 msgstr "Perintah"
@@ -14660,6 +15177,9 @@ msgid ""
 msgstr ""
 "Kode bahasa ini menunjukkan bahasa makro dan biasanya lebih baik menggunakan "
 "kode bahasa individu sebagai gantinya."
+
+msgid "The following occurrences were found:"
+msgstr "Kemunculan berikut ini ditemukan:"
 
 msgid "Suggested individual language codes"
 msgstr "Kode bahasa individual yang disarankan"
@@ -14685,6 +15205,18 @@ msgid ""
 msgstr ""
 "Komponen ini tampaknya berisi berkas PO gettext biasa, tetapi dikonfigurasi "
 "sebagai gettext PO monolingual."
+
+#, python-format
+msgid ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entry has an empty source string and context that looks like source text."
+msgid_plural ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entries have empty source strings and context that looks like source text."
+msgstr[0] ""
+"Dalam sampel dari berkas dasar <code>%(sampled_template)s</code>, %(count)s "
+"entri memiliki string sumber kosong dan konteks yang tampak seperti teks "
+"sumber."
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -14826,6 +15358,9 @@ msgid ""
 msgstr ""
 "Repositori hulu tidak ditemukan. Silakan periksa jika repositorinya tersedia "
 "dan dapat diakses oleh Weblate."
+
+msgid "Replace the expired SSH key in Azure DevOps"
+msgstr "Ganti kunci SSH yang telah kedaluwarsa di Azure DevOps"
 
 msgid ""
 "The upstream repository could not be accessed. Please check whether it is "
@@ -15133,9 +15668,18 @@ msgstr "Berkas berikut tidak lagi ada di repositori:"
 msgid "Template for new translations"
 msgstr "Templat untuk terjemahan baru"
 
-msgid "Weblate could not merge upstream changes while updating the repository."
+msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
-"Weblate tidak dapat menggabungkan perubahan hulu saat memperbarui repositori."
+"Weblate tidak dapat mengintegrasikan perubahan upstream ke repositori "
+"lokalnya."
+
+msgid "Conflicting files"
+msgstr "Berkas yang konflik"
+
+#, python-format
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s berkas konflik lainnya"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -15180,6 +15724,21 @@ msgstr ""
 "Komponen terjemahan terlihat ekabahasa, tetapi sebenarnya tidak disiapkan "
 "untuk itu."
 
+#, python-format
+msgid ""
+"In <code>%(example_filename)s</code>, none of the source strings contain "
+"spaces, while some translated strings do."
+msgstr ""
+"Di <code>%(example_filename)s</code>, tidak ada string sumber yang "
+"mengandung spasi, sedangkan beberapa string terjemahan mengandungnya."
+
+msgid ""
+"In one of the translations, none of the source strings contain spaces, while "
+"some translated strings do."
+msgstr ""
+"Pada salah satu terjemahan, tidak ada string sumber yang mengandung spasi, "
+"sedangkan beberapa string terjemahan mengandungnya."
+
 msgid "Please add a monolingual base language file in the component settings."
 msgstr ""
 "Silakan tambahkan berkas bahasa dasar ekabahasa dalam pengaturan komponen."
@@ -15216,11 +15775,14 @@ msgstr ""
 "Jika terjemahan sudah ada, periksa apakah berkas mask <code>%(filemask)s</"
 "code> cocok dengan berkas di repositori sistem kontrol versi Anda."
 
-#. Translators: This is shown when an alert contains too many occurrences, the count will be always at least 100
 #, python-format
-msgid "Only some of the %(count)s occurrence is shown."
-msgid_plural "Only some of the %(count)s occurrences are shown."
-msgstr[0] "Hanya beberapa dari %(count)s total kejadian yang ditampilkan."
+msgid "Showing the first %(shown)s of %(total)s occurrences."
+msgstr "Menampilkan %(shown)s pertama dari %(total)s kemunculan."
+
+#, python-format
+msgid "%(total)s occurrence found."
+msgid_plural "%(total)s occurrences found."
+msgstr[0] "%(total)s kemunculan ditemukan."
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -15248,19 +15810,61 @@ msgstr "Weblate tidak bisa mendorong perubahan ke repositori hulu."
 msgid "Push the repository"
 msgstr "Dorong repositori"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
 msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Proyek memiliki pengembangan aktif setidaknya selama tiga bulan."
+
+#, fuzzy
+#| msgid ""
+#| "The repository has %(count)s outgoing commit compared to the tracked "
+#| "upstream branch."
+#| msgid_plural ""
+#| "The repository has %(count)s outgoing commits compared to the tracked "
+#| "upstream branch."
+msgid "The VCS repository has many changes compared to the upstream."
 msgstr ""
-"Repositori VCS memiliki banyak perubahan dibandingkan dengan repositori "
-"hulu. Silakan gabungkan perubahan secara manual atau mengatur pendorongan "
-"untuk mengotomatisasinya."
+"Repositori memiliki %(count)s commit keluar dibandingkan dengan branch "
+"upstream yang dilacak."
+
+#, python-format
+msgid ""
+"The repository has %(count)s outgoing commit compared to the tracked "
+"upstream branch."
+msgid_plural ""
+"The repository has %(count)s outgoing commits compared to the tracked "
+"upstream branch."
+msgstr[0] ""
+"Repositori memiliki %(count)s commit keluar dibandingkan dengan branch "
+"upstream yang dilacak."
+
+msgid "Please merge the changes manually or set up push to automate this."
+msgstr ""
+"Silakan gabungkan perubahan secara manual atau siapkan push untuk "
+"mengotomatiskannya."
 
 msgid "Weblate could not recover an interrupted repository operation."
 msgstr "Weblate tidak dapat memulihkan operasi repositori yang terputus."
 
 msgid "Reset the repository"
 msgstr "Atur ulang repositori"
+
+#, python-format
+msgid ""
+"The local repository is missing %(count)s commit from the tracked upstream "
+"branch."
+msgid_plural ""
+"The local repository is missing %(count)s commits from the tracked upstream "
+"branch."
+msgstr[0] ""
+"Repositori lokal tidak memiliki %(count)s commit dari branch upstream yang "
+"dilacak."
+
+msgid "Please merge changes manually or set up hooks to automate this."
+msgstr ""
+"Silakan gabungkan perubahan secara manual atau siapkan hook untuk "
+"mengotomatiskannya."
 
 msgid ""
 "The VCS repository is not up to date with the upstream one. Please merge "
@@ -15301,6 +15905,13 @@ msgid "The component has not received any translation within %(count)s day."
 msgid_plural ""
 "The component has not received any translation within %(count)s days."
 msgstr[0] "Komponen tidak menerima terjemahan apa pun dalam %(count)s hari."
+
+#, python-format
+msgid "Most recent recorded translation change was on %(date)s."
+msgstr "Perubahan terjemahan terakhir yang tercatat terjadi pada %(date)s."
+
+msgid "No translation changes have been recorded."
+msgstr "Belum ada perubahan terjemahan yang tercatat."
 
 msgid "Please consider removing the component if it is no longer useful."
 msgstr ""
@@ -15487,42 +16098,13 @@ msgstr ""
 "Buat berkas ZIP yang berisi berkas terjemahan yang Anda miliki dan "
 "%(link_start)smengunggahnya%(link_end)s."
 
-msgid ""
-"Pick a repository from a connected account. The component creation form will "
-"be pre-filled with the clone URL, default branch, and matching VCS driver."
+msgid "Choose a connected repository to pre-fill the component creation form."
 msgstr ""
-"Pilih repositori dari akun yang terhubung. Formulir pembuatan komponen akan "
-"diisi sebelumnya dengan URL klon, cabang default, dan driver VCS yang sesuai."
+"Pilih repositori yang terhubung untuk mengisi formulir pembuatan komponen "
+"secara otomatis."
 
-msgid "Add or configure account"
-msgstr "Tambahkan atau konfigurasi akun"
-
-msgid "Visibility"
-msgstr "Visibilitas"
-
-msgid "Import"
-msgstr "Impor"
-
-msgid ""
-"No repositories available yet. Connect a code-hosting account to make "
-"repositories available here."
-msgstr ""
-"Belum ada repositori yang tersedia. Hubungkan akun hosting kode agar "
-"repositori tersedia di sini."
-
-msgid ""
-"No repositories are available from connected accounts for this project "
-"workspace."
-msgstr ""
-"Tidak ada repositori yang tersedia dari akun yang terhubung untuk ruang "
-"kerja proyek ini."
-
-msgid ""
-"Select a project with a workspace to connect an account or import "
-"repositories from an existing connection."
-msgstr ""
-"Pilih proyek dengan ruang kerja untuk menghubungkan akun atau mengimpor "
-"repositori dari koneksi yang sudah ada."
+msgid "Browse connected repositories"
+msgstr "Telusuri repositori yang terhubung"
 
 msgid ""
 "You will be able to edit more options in the component settings after "
@@ -15658,52 +16240,25 @@ msgstr ""
 "tidak lengkap. Anda dapat mengonfigurasi berkas terjemahan yang belum "
 "ditemukan secara manual."
 
-msgid "Typical workflow for fixing merge conflicts"
-msgstr "Alur kerja umum untuk memperbaiki konflik dalam penggabungan"
-
 msgid ""
-"The exported Weblate repository can be shallow by default, so this workflow "
-"works best from an up-to-date upstream checkout. Cloning from the exported "
-"Weblate repository or using an outdated upstream checkout can fail even when "
-"Weblate and upstream are in sync. See the FAQ below for details."
+"To keep changes from both repositories, use Lock and Commit in Repository "
+"maintenance. Merge the Weblate commits into an up-to-date upstream checkout "
+"and resolve the conflicting files there. Land the merge directly or through "
+"a pull request that preserves the Weblate commits. Then use Update and "
+"Unlock in Repository maintenance."
 msgstr ""
-"Repositori Weblate yang diekspor secara bawaan dapat bersifat dangkal, "
-"sehingga alur kerja ini paling baik digunakan dari checkout hulu yang "
-"mutakhir. Mengkloning dari repositori Weblate yang diekspor atau menggunakan "
-"checkout hulu yang kedaluwarsa dapat gagal meskipun Weblate dan hulu sudah "
-"tersinkronisasi. Lihat FAQ di bawah untuk rinciannya."
+"Untuk mempertahankan perubahan dari kedua repositori, gunakan Lock and "
+"Commit di Repository maintenance. Gabungkan commit Weblate ke checkout "
+"upstream yang mutakhir, lalu selesaikan berkas yang konflik di sana. "
+"Daratkan penggabungan secara langsung atau melalui pull request yang "
+"mempertahankan commit Weblate. Kemudian gunakan Update and Unlock di "
+"Repository maintenance."
 
-msgid ""
-"Open an existing checkout of the upstream repository or perform a fresh one."
-msgstr ""
-"Buka checkout yang sudah ada dari repositori hulu atau lakukan yang baru."
+msgid "How to resolve merge conflicts"
+msgstr "Cara menyelesaikan konflik penggabungan"
 
-msgid ""
-"Commit all pending changes in Weblate and lock the translation component."
-msgstr ""
-"Komit perubahan yang tertunda dalam Weblate dan kunci komponen terjemahan."
-
-msgid "Add Weblate exported repository as a remote."
-msgstr "Tambahkan repositori yang diekspor Weblate sebagai jarak jauh."
-
-msgid "Merge Weblate changes and resolve any conflicts."
-msgstr "Gabungkan perubahan Weblate dan selesaikan konflik apapun."
-
-msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
-msgstr ""
-"Basis ulang perubahan Weblate di atas hulu dan selesaikan konflik apa pun."
-
-msgid "Push changes into upstream repository."
-msgstr "Dorong perubahan ke repositori hulu."
-
-msgid ""
-"Weblate should now be able to see updated repository and you can unlock it."
-msgstr ""
-"Weblate seharusnya sekarang dapat melihat repositori yang diperbarui dan "
-"Anda dapat membukanya."
-
-msgid "Check the FAQ for info on how to resolve this."
-msgstr "Periksa FAQ untuk info tentang cara menyelesaikan ini."
+msgid "How to avoid merge conflicts"
+msgstr "Cara menghindari konflik penggabungan"
 
 msgid "You can use Django templates markup in the commit messages."
 msgstr "Anda dapat menggunakan markah templat Django dalam pesan komit."
@@ -15775,17 +16330,11 @@ msgstr[0] ""
 "Tim ini terdiri dari %(count)s anggota. Menghapus tim mungkin akan "
 "memengaruhi akses mereka ke proyek."
 
-msgid "Create"
-msgstr "Buat"
-
 msgid "Personal API key"
 msgstr "Kunci API pribadi"
 
 msgid "This is your personal API key, do not share it with anybody else."
 msgstr "Ini adalah kunci API pribadi Anda, jangan bagikan dengan orang lain."
-
-msgid "Error while loading form:"
-msgstr "Kesalahan saat memuat formulir:"
 
 msgid "Import translation project"
 msgstr "Impor proyek terjemahan"
@@ -15807,13 +16356,31 @@ msgid "Created on %(server)s (%(domain)s) by Weblate %(version)s"
 msgstr "Dibuat pada %(server)s (%(domain)s) oleh Weblate %(version)s"
 
 msgid "Public access on import"
+msgstr "Akses publik saat impor"
+
+msgid ""
+"If the selected workspace's billing plan requires public content, this "
+"project will be publicly accessible after import."
 msgstr ""
+"Jika paket penagihan workspace yang dipilih mewajibkan konten publik, proyek "
+"ini akan dapat diakses publik setelah diimpor."
 
 msgid ""
 "If the selected workspace's billing plan requires public content, the "
-"project and the following restricted components will be publicly accessible "
-"after import:"
+"following restricted components will be publicly accessible after import:"
 msgstr ""
+"Jika paket penagihan workspace yang dipilih mewajibkan konten publik, "
+"komponen terbatas berikut akan dapat diakses publik setelah diimpor:"
+
+msgid "Conflicting translation files"
+msgstr "Berkas terjemahan yang konflik"
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check the "
+"destination languages and SIMPLIFY_LANGUAGES to preserve every translation."
+msgstr ""
+"Beberapa bahasa cadangan diselesaikan ke satu bahasa tujuan. Periksa bahasa "
+"tujuan dan SIMPLIFY_LANGUAGES untuk mempertahankan setiap terjemahan."
 
 msgid "Token copied to clipboard."
 msgstr "Token disalin ke papan klip."
@@ -15841,6 +16408,45 @@ msgstr ""
 
 msgid "Edit source"
 msgstr "Edit sumber"
+
+#, fuzzy
+#| msgid "The target or permissions changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "Target atau izin telah berubah."
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"Kunci host SSH untuk repositori telah berubah. Verifikasi sidik jari baru, "
+"hapus kunci host yang tersimpan, dan tambahkan yang baru di halaman SSH pada "
+"antarmuka admin."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate tidak bisa mendorong perubahan ke repositori hulu."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Kunci SSH"
 
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Pelajari lebih lanjut tentang mendorong perubahan dari Weblate."
@@ -15877,9 +16483,6 @@ msgstr "Perubahan sumber"
 msgid "Intermediate language"
 msgstr "Bahasa Intermediasi"
 
-msgid "Explanation"
-msgstr "Penjelasan"
-
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
 "becomes available."
@@ -15898,6 +16501,12 @@ msgstr "Tambahkan varian string ini"
 
 msgid "Add alternative translation"
 msgstr "Tambahkan terjemahan alternatif"
+
+msgid "Delete this string in this language"
+msgstr "Hapus string ini dalam bahasa ini"
+
+msgid "Delete this string in all languages"
+msgstr "Hapus string ini dalam semua bahasa"
 
 msgid "Save and continue"
 msgstr "Simpan dan lanjutkan"
@@ -15987,8 +16596,8 @@ msgstr "Cari memori terjemahan"
 msgid "No matching machine translations found."
 msgstr "Tidak ditemukan terjemahan mesin yang sesuai."
 
-msgid "Delete entry"
-msgstr "Hapus entri"
+msgid "Delete translation memory entry"
+msgstr "Hapus entri translation memory"
 
 msgid "Source:"
 msgstr "Sumber:"
@@ -16072,8 +16681,24 @@ msgstr "Unggah tangkapan layar"
 msgid "String information"
 msgstr "Informasi string"
 
+msgid "Last translator"
+msgstr "Penerjemah terakhir"
+
+msgid "Last approver"
+msgstr "Penyetuju terakhir"
+
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Penjelasan"
+
 msgid "No explanation currently provided."
 msgstr "Saat ini tidak ada penjelasan yang disediakan."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Sunting label"
 
 msgid "No labels currently set."
 msgstr "Tidak ada label yang saat ini diatur."
@@ -16105,14 +16730,13 @@ msgstr "Terakhir diperbarui"
 msgid "Source string age"
 msgstr "Usia string sumber"
 
-#, fuzzy, python-format
-#| msgid "%(filename)s, string %(position)s"
+#, python-format
 msgid "%(filename)s, line %(line)s"
-msgstr "%(filename)s, string %(position)s"
+msgstr "%(filename)s, baris %(line)s"
 
 #, python-format
 msgid "line %(line)s"
-msgstr ""
+msgstr "baris %(line)s"
 
 #, python-format
 msgid "%(filename)s, string %(position)s"
@@ -16217,23 +16841,6 @@ msgstr ""
 "Berkas asli dapat berisi identitas kontributor dan memerlukan izin tambahan. "
 "Gunakan hasil ekspor yang dihasilkan di bawah ini untuk penerjemahan luring."
 
-msgid "File in original format as translated in the repository"
-msgstr "Berkas dalam format asli sebagai diterjemahkan di repositori"
-
-msgid ""
-"All strings, converted files enriched with comments; suitable for offline "
-"translation"
-msgstr ""
-"Semua string, berkas yang dikonversi diperkaya dengan komentar; cocok untuk "
-"terjemahan luring"
-
-msgid ""
-"Unfinished strings, converted files enriched with comments; suitable for "
-"offline translation"
-msgstr ""
-"String yang belum selesai, berkas yang dikonversi diperkaya dengan komentar; "
-"cocok untuk terjemahan luring"
-
 msgid "The uploaded file will be merged with the current translation."
 msgstr "Berkas unggahan akan digabungkan dengan terjemahan saat ini."
 
@@ -16250,75 +16857,6 @@ msgid ""
 msgstr ""
 "Pesan ditampilkan di halaman terjemahan hingga masa berlakunya habis atau "
 "dihapus."
-
-msgid ""
-"You do not manage any workspaces. VCS accounts can be connected only to "
-"workspaces you manage."
-msgstr ""
-"Anda tidak mengelola ruang kerja apa pun. Akun VCS hanya dapat dihubungkan "
-"ke ruang kerja yang Anda kelola."
-
-msgid ""
-"No code-hosting connections are available. A site administrator needs to "
-"register a code-hosting app first."
-msgstr ""
-"Tidak ada koneksi hosting kode yang tersedia. Administrator situs harus "
-"terlebih dahulu mendaftarkan aplikasi hosting kode."
-
-#, python-format
-msgid ""
-"Connect code-hosting accounts to %(workspace)s. These accounts can then be "
-"used when creating components from version control."
-msgstr ""
-"Hubungkan akun hosting kode ke %(workspace)s. Akun ini kemudian dapat "
-"digunakan saat membuat komponen dari kontrol versi."
-
-msgid ""
-"Connect code-hosting accounts to workspaces you manage. These accounts can "
-"then be used when creating components from version control."
-msgstr ""
-"Hubungkan akun hosting kode ke ruang kerja yang Anda kelola. Akun ini "
-"kemudian dapat digunakan saat membuat komponen dari kontrol versi."
-
-msgid "Code-hosting app"
-msgstr "Aplikasi hosting kode"
-
-msgid "Not registered"
-msgstr "Belum terdaftar"
-
-#, python-format
-msgid ""
-"Code-hosting app credentials are not registered for %(hostname)s. Existing "
-"connected accounts can be removed, but new accounts cannot be connected "
-"until a site administrator registers the app again."
-msgstr ""
-"Kredensial aplikasi hosting kode belum terdaftar untuk %(hostname)s. Akun "
-"yang sudah terhubung dapat dihapus, tetapi akun baru tidak dapat dihubungkan "
-"hingga administrator situs mendaftarkan ulang aplikasi tersebut."
-
-msgid "Connect accounts"
-msgstr "Hubungkan akun"
-
-msgid "Connect GitHub account"
-msgstr "Hubungkan akun GitHub"
-
-msgid "Connected accounts"
-msgstr "Akun yang terhubung"
-
-msgid "Provider ID"
-msgstr "ID penyedia"
-
-msgid "Repositories"
-msgstr "Repositori"
-
-msgid "Refresh"
-msgstr "Segarkan"
-
-msgid "No connected accounts yet."
-msgstr "Belum ada akun yang terhubung."
-
-msgid "Code-hosting integrations"
-msgstr "Integrasi hosting kode"
 
 #, python-format
 msgid "Migrate %(workspace_name)s to the Weblate GitHub App"
@@ -16348,9 +16886,6 @@ msgstr "Akun GitHub yang terhubung:"
 msgid "Refresh repositories"
 msgstr "Segarkan repositori"
 
-msgid "Migrate selected components"
-msgstr "Migrasikan komponen yang dipilih"
-
 msgid ""
 "Connect or update the GitHub App to grant access to the remaining "
 "repositories."
@@ -16375,14 +16910,27 @@ msgstr ""
 msgid "Migration status"
 msgstr "Status migrasi"
 
+#, python-format
+msgid "Select %(component)s"
+msgstr "Pilih %(component)s"
+
+msgid "Using GitHub App"
+msgstr "Menggunakan GitHub App"
+
 msgid "Ready"
 msgstr "Siap"
 
 msgid "Repository access needed"
 msgstr "Akses repositori diperlukan"
 
+msgid "Migrate selected components"
+msgstr "Migrasikan komponen yang dipilih"
+
 msgid "There are no GitHub components in this workspace that can be migrated."
 msgstr "Tidak ada komponen GitHub di ruang kerja ini yang dapat dimigrasikan."
+
+msgid "Code-hosting connections"
+msgstr "Koneksi hosting kode"
 
 msgid "Register Weblate GitHub App"
 msgstr "Daftarkan Aplikasi GitHub Weblate"
@@ -16451,6 +16999,91 @@ msgstr "Nama App"
 msgid "Continue to %(host)s"
 msgstr "Lanjutkan ke %(host)s"
 
+msgid "Migrate eligible components"
+msgstr "Migrasikan komponen yang memenuhi syarat"
+
+#, python-format
+msgid ""
+"More than %(batch_size)s candidate components were found. Review migration "
+"in each connected workspace."
+msgstr ""
+"Ditemukan lebih dari %(batch_size)s komponen kandidat. Tinjau migrasi di "
+"setiap workspace yang terhubung."
+
+msgid ""
+"The components below will use the GitHub App. Their repository URLs will be "
+"replaced with canonical HTTPS URLs, and separate push URLs will be removed."
+msgstr ""
+"Komponen di bawah ini akan menggunakan GitHub App. URL repositori mereka "
+"akan diganti dengan URL HTTPS kanonis, dan URL push terpisah akan dihapus."
+
+#, python-format
+msgid ""
+"This batch contains %(batch_size)s components. Return here after migrating "
+"them to review the next batch."
+msgstr ""
+"Batch ini berisi %(batch_size)s komponen. Kembali ke sini setelah "
+"memigrasikannya untuk meninjau batch berikutnya."
+
+msgid "Migrate these components"
+msgstr "Migrasikan komponen ini"
+
+msgid "No components are ready to migrate."
+msgstr "Tidak ada komponen yang siap dimigrasikan."
+
+msgid "Back to connections"
+msgstr "Kembali ke koneksi"
+
+msgid "Connected accounts"
+msgstr "Akun yang terhubung"
+
+msgid "Provider ID"
+msgstr "ID penyedia"
+
+msgid "Repositories"
+msgstr "Repositori"
+
+msgid "No connected accounts yet."
+msgstr "Belum ada akun yang terhubung."
+
+msgid "Create a workspace before connecting a GitHub account."
+msgstr "Buat workspace sebelum menghubungkan akun GitHub."
+
+msgid ""
+"A site administrator needs to register a GitHub App for this host before an "
+"account can be connected."
+msgstr ""
+"Administrator situs perlu mendaftarkan GitHub App untuk host ini sebelum "
+"akun dapat dihubungkan."
+
+#, python-format
+msgid "Choose a workspace to connect on %(hostname)s"
+msgstr "Pilih workspace untuk dihubungkan di %(hostname)s"
+
+msgid "Connect GitHub account"
+msgstr "Hubungkan akun GitHub"
+
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
+msgstr "Hubungkan akun GitHub ke %(workspace)s"
+
+msgid ""
+"Choose an existing installation to give this workspace access to its "
+"selected repositories."
+msgstr ""
+"Pilih instalasi yang ada untuk memberi workspace ini akses ke repositori "
+"yang dipilihnya."
+
+msgid "Install on another GitHub account"
+msgstr "Instal di akun GitHub lain"
+
+msgid "Accounts from workspaces you own"
+msgstr "Akun dari workspace yang Anda miliki"
+
+msgid "Other accounts"
+msgstr "Akun lain"
+
 msgid ""
 "GitHub only shows accounts where your GitHub user can install or request "
 "this app. If an organization is missing, check your organization role and "
@@ -16459,6 +17092,26 @@ msgstr ""
 "GitHub hanya menampilkan akun tempat pengguna GitHub Anda dapat memasang "
 "atau meminta aplikasi ini. Jika organisasi tidak ada, periksa peran Anda "
 "dalam organisasi serta pembatasan pemasangan GitHub App di GitHub."
+
+msgid ""
+"GitHub rejected the authorization code. Authorize again to finish connecting "
+"this installation."
+msgstr ""
+"GitHub menolak kode otorisasi. Otorisasi ulang untuk menyelesaikan "
+"penghubungan instalasi ini."
+
+msgid "Authorize again"
+msgstr "Otorisasi ulang"
+
+msgid ""
+"Choose the workspace that should have access to this installation’s "
+"repositories, then authorize Weblate on GitHub."
+msgstr ""
+"Pilih workspace yang harus memiliki akses ke repositori instalasi ini, lalu "
+"otorisasi Weblate di GitHub."
+
+msgid "Authorize on GitHub"
+msgstr "Otorisasi di GitHub"
 
 msgid "Choose GitHub host"
 msgstr "Pilih host GitHub"
@@ -16478,6 +17131,9 @@ msgstr "Pasang di %(hostname)s"
 msgid "Connected GitHub account: %(login)s"
 msgstr "Akun GitHub yang terhubung: %(login)s"
 
+msgid "Add or configure account"
+msgstr "Tambahkan atau konfigurasi akun"
+
 #, python-format
 msgid ""
 "Weblate GitHub app credentials are not registered for %(hostname)s. Token "
@@ -16496,6 +17152,12 @@ msgstr "Repositori diperbarui"
 
 msgid "Available Repositories"
 msgstr "Repositori yang tersedia"
+
+msgid "Visibility"
+msgstr "Visibilitas"
+
+msgid "Import"
+msgstr "Impor"
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -16526,6 +17188,9 @@ msgstr ""
 "berkomunikasi dengan penyedia hosting kode. Hubungkan akun ke setiap "
 "aplikasi untuk mengimpor repositori dari akun tersebut."
 
+msgid "No code-hosting app is registered yet."
+msgstr "Belum ada aplikasi code-hosting yang terdaftar."
+
 msgid "Remove app"
 msgstr "Hapus aplikasi"
 
@@ -16553,18 +17218,35 @@ msgstr ""
 "App itu sendiri tetap terpasang di GitHub. Hapus secara terpisah dari GitHub "
 "jika Anda tidak lagi membutuhkannya."
 
-msgid ""
-"No connected accounts yet. Use the button above to connect an organization "
-"or user account."
-msgstr ""
-"Belum ada akun yang terhubung. Gunakan tombol di atas untuk menghubungkan "
-"akun organisasi atau pengguna."
+#, python-format
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "%(count)s akun terhubung"
+
+msgid "View connections"
+msgstr "Lihat koneksi"
+
+msgid "View all connections"
+msgstr "Lihat semua koneksi"
 
 msgid "From connected account"
 msgstr "Dari akun yang terhubung"
 
 msgid "Import from connected account"
 msgstr "Impor dari akun yang terhubung"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+"Pilih proyek dengan ruang kerja sebelum menghubungkan akun. Akun hosting "
+"kode dihubungkan ke ruang kerja."
+
+msgid "Refresh"
+msgstr "Segarkan"
+
+msgid "Repositories from these accounts"
+msgstr "Repositori dari akun-akun ini"
 
 msgid ""
 "Select a repository to import. This will pre-fill the component creation "
@@ -16581,18 +17263,82 @@ msgid ""
 msgstr ""
 "Pasang Weblate GitHub App untuk menghubungkan akun organisasi atau pengguna."
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-"Pilih proyek dengan ruang kerja sebelum menghubungkan akun. Akun hosting "
-"kode dihubungkan ke ruang kerja."
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "Minta pemilik workspace untuk menghubungkan akun GitHub."
 
 msgid "Weblate GitHub app is not registered on this Weblate instance."
 msgstr "Weblate GitHub App belum terdaftar pada instans Weblate ini."
 
 msgid "Try refreshing the repository list."
 msgstr "Coba segarkan daftar repositori."
+
+#, python-format
+msgid "Migrate to GitHub App on %(host)s"
+msgstr "Migrasi ke GitHub App di %(host)s"
+
+msgid ""
+"Connect accounts and review components as a site administrator, or leave "
+"these steps to the project administrators. Connecting an account requires "
+"workspace management rights."
+msgstr ""
+"Hubungkan akun dan tinjau komponen sebagai administrator situs, atau "
+"serahkan langkah-langkah ini kepada administrator proyek. Menghubungkan akun "
+"memerlukan hak pengelolaan workspace."
+
+msgid "Find projects and workspaces"
+msgstr "Cari proyek dan workspace"
+
+msgid "Projects moved to these workspaces:"
+msgstr "Proyek yang dipindahkan ke workspace ini:"
+
+msgid "Projects without a workspace"
+msgstr "Proyek tanpa workspace"
+
+msgid "Workspace creation on this site is managed through billing."
+msgstr "Pembuatan workspace di situs ini dikelola melalui penagihan."
+
+msgid "You do not have permission to create workspaces."
+msgstr "Anda tidak memiliki izin untuk membuat workspace."
+
+msgid ""
+"Project administrators become owners of their own project's new workspace. "
+"If you choose a shared workspace, you can delegate ownership after creating "
+"it. Owners can manage all GitHub connections in their workspace."
+msgstr ""
+"Administrator proyek menjadi pemilik workspace baru untuk proyek mereka "
+"sendiri. Jika Anda memilih workspace bersama, Anda dapat mendelegasikan "
+"kepemilikan setelah membuatnya. Pemilik dapat mengelola semua koneksi GitHub "
+"di workspace mereka."
+
+msgid "Move selected projects"
+msgstr "Pindahkan proyek yang dipilih"
+
+msgid "No projects without a workspace match your search."
+msgstr "Tidak ada proyek tanpa workspace yang cocok dengan pencarian Anda."
+
+msgid "Workspaces without a connection"
+msgstr "Workspace tanpa koneksi"
+
+msgid "No unconnected workspaces match your search."
+msgstr "Tidak ada workspace tanpa koneksi yang cocok dengan pencarian Anda."
+
+msgid "Connected workspaces"
+msgstr "Workspace yang terhubung"
+
+msgid "Review component migration"
+msgstr "Tinjau migrasi komponen"
+
+msgid "Connect another account"
+msgstr "Hubungkan akun lain"
+
+msgid "No connected workspaces match your search."
+msgstr "Tidak ada workspace terhubung yang cocok dengan pencarian Anda."
+
+msgid "Migrate all eligible components across workspaces"
+msgstr "Migrasikan semua komponen yang memenuhi syarat di seluruh workspace"
+
+msgid "Choose a workspace for code-hosting connections"
+msgstr "Pilih workspace untuk koneksi code-hosting"
 
 msgid "Remove connected account?"
 msgstr "Hapus akun yang terhubung?"
@@ -16623,6 +17369,42 @@ msgid "and %(counter)s more component"
 msgid_plural "and %(counter)s more components"
 msgstr[0] "dan %(counter)s komponen lainnya"
 
+msgid "Find a workspace"
+msgstr "Cari workspace"
+
+msgid "No workspaces match your search."
+msgstr "Tidak ada workspace yang cocok dengan pencarian Anda."
+
+msgid "A site administrator needs to register a code-hosting app first."
+msgstr ""
+"Administrator situs perlu mendaftarkan aplikasi code-hosting terlebih dahulu."
+
+msgid ""
+"Use connected accounts to import repositories and migrate existing "
+"components."
+msgstr ""
+"Gunakan akun yang terhubung untuk mengimpor repositori dan memigrasikan "
+"komponen yang ada."
+
+msgid "Migrate all eligible components"
+msgstr "Migrasikan semua komponen yang memenuhi syarat"
+
+msgid "Code-hosting app"
+msgstr "Aplikasi hosting kode"
+
+msgid "Not registered"
+msgstr "Belum terdaftar"
+
+#, python-format
+msgid ""
+"Code-hosting app credentials are not registered for %(hostname)s. Existing "
+"connected accounts can be removed, but new accounts cannot be connected "
+"until a site administrator registers the app again."
+msgstr ""
+"Kredensial aplikasi hosting kode belum terdaftar untuk %(hostname)s. Akun "
+"yang sudah terhubung dapat dihapus, tetapi akun baru tidak dapat dihubungkan "
+"hingga administrator situs mendaftarkan ulang aplikasi tersebut."
+
 msgid "Invitations"
 msgstr "Undangan"
 
@@ -16641,6 +17423,15 @@ msgstr "Undangan ini dimiliki oleh pengguna yang berbeda."
 #, python-format
 msgid "Invitation to %(project_name)s"
 msgstr "Undangan ke %(project_name)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "Widget"
@@ -16719,10 +17510,13 @@ msgstr "Ruang kerja yang terkait dengan penagihan tidak dapat dihapus."
 msgid "I understand the consequences, delete this workspace"
 msgstr "Saya memahami konsekuensinya, hapus ruang kerja ini"
 
-#, python-format
+#, fuzzy, python-format
+#| msgid ""
+#| "This action cannot be undone. This will permanently delete the %(object)s "
+#| "workspace and all related workspace data."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Tindakan ini tidak dapat dibatalkan. Ini akan menghapus ruang kerja "
 "%(object)s dan semua data ruang kerja terkait secara permanen."
@@ -17153,9 +17947,6 @@ msgstr "Kategori dipindahkan"
 msgid "Weblate could not save a changed string."
 msgstr "Weblate tidak dapat menyimpan string yang diubah."
 
-msgid "Saving string failed"
-msgstr "Penyimpanan string gagal"
-
 msgid "A new string was found while synchronizing from the repository."
 msgstr "String baru ditemukan saat menyinkronkan dari repositori."
 
@@ -17374,6 +18165,13 @@ msgstr "Perbarui repositori VCS"
 
 msgid "Update quality checks"
 msgstr "Perbarui pemeriksaan kualitas"
+
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Tampaknya ada operasi yang sedang berlangsung pada repositori. Silakan coba "
+"lagi nanti."
 
 msgid "Administrators"
 msgstr "Administrator"
@@ -17595,11 +18393,9 @@ msgid "Automatic translation completed, %d string was updated."
 msgid_plural "Automatic translation completed, %d strings were updated."
 msgstr[0] "Terjemahan otomatis selesai, %d string telah diperbarui."
 
-#, fuzzy
-#| msgid "Automatic translation skipped because the target no longer exists."
 msgid ""
 "Automatic translation skipped strings that exceed the text length limit."
-msgstr "Terjemahan otomatis dilewati karena target tidak lagi ada."
+msgstr "Terjemahan otomatis melewati string yang melebihi batas panjang teks."
 
 #, python-format
 msgid ""
@@ -17651,6 +18447,9 @@ msgstr ""
 "Terjemahan otomatis melewati sebagian terjemahan karena tidak ada komponen "
 "sumber lain yang tersedia."
 
+msgid "The backup contains too many saved searches."
+msgstr "Cadangan berisi terlalu banyak pencarian tersimpan."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Checksum harus tepat 16 karakter heksadesimal."
 
@@ -17678,13 +18477,15 @@ msgstr "Nama pencarian yang disimpan duplikat."
 msgid "Screenshot image is missing."
 msgstr "Gambar tangkapan layar hilang."
 
+msgid "The project backup JSON exceeds the memory limit."
+msgstr "JSON cadangan proyek melebihi batas memori."
+
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr "Revisi harus berupa ID objek heksadesimal lengkap."
 
-#, fuzzy, python-format
-#| msgid "Could not validate push URL: %s"
+#, python-format
 msgid "Could not validate repository URL: %s"
-msgstr "Tidak dapat memvalidasi URL push: %s"
+msgstr "Tidak dapat memvalidasi URL repositori: %s"
 
 msgid "Duplicate check name."
 msgstr "Nama pemeriksaan duplikat."
@@ -17735,6 +18536,32 @@ msgstr "Berkas terunggah terlalu besar."
 msgid "Could not validate screenshot: %(error)s"
 msgstr "Tidak dapat memvalidasi tangkapan layar: %(error)s"
 
+#, python-format
+msgid "Multiple files resolve to the source language %(language)s."
+msgstr "Beberapa berkas diselesaikan ke bahasa sumber %(language)s."
+
+#, python-format
+msgid ""
+"Cannot determine which file the component will scan first for %(language)s."
+msgstr ""
+"Tidak dapat menentukan berkas mana yang akan dipindai terlebih dahulu oleh "
+"komponen untuk %(language)s."
+
+#, python-format
+msgid ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) and %(code)s (%(filename)s) "
+"resolve to %(language)s. Keeping %(kept_filename)s omits %(filename)s from "
+"Weblate (units: %(units)d, comments: %(comments)d, suggestions: "
+"%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
+"%(pending)d, screenshots: %(screenshots)d)."
+msgstr ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) dan %(code)s (%(filename)s) "
+"diselesaikan ke %(language)s. Mempertahankan %(kept_filename)s akan "
+"menghilangkan %(filename)s dari Weblate (unit: %(units)d, komentar: "
+"%(comments)d, saran: %(suggestions)d, suara: %(votes)d, pemeriksaan: "
+"%(checks)d, suntingan tertunda: %(pending)d, tangkapan layar: "
+"%(screenshots)d)."
+
 msgid "Referenced component does not exist."
 msgstr "Komponen yang dirujuk tidak ada."
 
@@ -17751,10 +18578,26 @@ msgid "Repository-linked components can not contain repository data."
 msgstr ""
 "Komponen yang terhubung ke repositori tidak dapat berisi data repositori."
 
-#, fuzzy
-#| msgid "Important dates"
+msgid ""
+"Multiple backup languages resolve to one destination language. Check "
+"SIMPLIFY_LANGUAGES."
+msgstr ""
+"Beberapa bahasa cadangan diselesaikan ke satu bahasa tujuan. Periksa "
+"SIMPLIFY_LANGUAGES."
+
+msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
+msgstr "Periksa definisi bahasa tujuan dan SIMPLIFY_LANGUAGES."
+
 msgid "Imported authors"
-msgstr "Tanggal penting"
+msgstr "Penulis hasil impor"
+
+#, python-format
+msgid ""
+"Project access changed from %(original)s to %(current)s because the target "
+"workspace's billing plan requires public content."
+msgstr ""
+"Akses proyek diubah dari %(original)s menjadi %(current)s karena paket "
+"penagihan workspace target mewajibkan konten publik."
 
 #, python-format
 msgid ""
@@ -17769,18 +18612,36 @@ msgid ""
 "Restricted component %(component)s was restored as public because the target "
 "workspace's billing plan requires public content."
 msgstr ""
+"Komponen terbatas %(component)s dipulihkan sebagai publik karena paket "
+"penagihan ruang kerja tujuan mengharuskan konten bersifat publik."
 
 #, python-format
 msgid ""
 "User %(username)s was skipped because no eligible local account matches the "
 "backup."
 msgstr ""
+"Pengguna %(username)s dilewati karena tidak ada akun lokal yang memenuhi "
+"syarat dan cocok dengan cadangan."
 
 #, python-format
 msgid ""
 "User %(username)s is awaiting invitation acceptance; imported authorship "
 "remains anonymous until accepted."
 msgstr ""
+"Pengguna %(username)s masih menunggu penerimaan undangan; kepengarangan "
+"hasil impor tetap anonim sampai diterima."
+
+#, python-format
+msgid ""
+"Authorship for %(username)s was skipped because the local account conflicts "
+"with the internal bot definition."
+msgstr ""
+"Atribusi penulis untuk %(username)s dilewati karena akun lokal tersebut "
+"bertentangan dengan definisi bot internal."
+
+#, python-format
+msgid "Team %(team)s was skipped because none of its components were restored."
+msgstr "Tim %(team)s dilewati karena tidak ada komponennya yang dipulihkan."
 
 #, python-format
 msgid ""
@@ -17804,8 +18665,40 @@ msgstr "Parameter kontrol versi"
 msgid "File format parameters"
 msgstr "Parameter format berkas"
 
+#, python-format
+msgid ""
+"No compatible plural rule for language %(language)s and plural source "
+"%(source)s."
+msgstr ""
+"Tidak ada aturan jamak yang kompatibel untuk bahasa %(language)s dan sumber "
+"jamak %(source)s."
+
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The backup contains too many saved searches."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Cadangan berisi terlalu banyak pencarian tersimpan."
+
+msgid ""
+"Repository scan order does not match the duplicate translations in the "
+"preview."
+msgstr ""
+"Urutan pemindaian repositori tidak sesuai dengan terjemahan duplikat di "
+"pratinjau."
+
+msgid "You cannot use GitHub App installations in this workspace."
+msgstr "Anda tidak dapat menggunakan instalasi GitHub App di workspace ini."
+
 msgid "The project repository directory already exists."
 msgstr "Direktori repositori proyek sudah ada."
+
+msgid "The repositories in this backup changed after import was authorized."
+msgstr "Repositori dalam cadangan ini berubah setelah impor diotorisasi."
+
+msgid "Review the duplicate translations before importing."
+msgstr "Tinjau terjemahan duplikat sebelum mengimpor."
 
 msgid "Invalid search type."
 msgstr "Jenis pencarian tidak valid."
@@ -17819,12 +18712,21 @@ msgid ""
 msgid_plural ""
 "%d strings will be left unchanged because the edited text would be too long."
 msgstr[0] ""
+"%d string akan dibiarkan tidak berubah karena teks yang diedit terlalu "
+"panjang."
 
 #, python-format
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
 msgstr[0] ""
+"%d string dibiarkan tidak berubah karena teks yang diedit terlalu panjang."
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
+msgstr[0] "%d string dibiarkan tidak berubah karena berubah setelah pratinjau."
 
 msgid "Invalid target state."
 msgstr "Status target tidak valid."
@@ -17903,10 +18805,6 @@ msgid "%(count)d character edited"
 msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d karakter disunting"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Konteks"
-
 msgid "Backup file"
 msgstr "Berkas cadangan"
 
@@ -17924,6 +18822,9 @@ msgstr "Komponen yang dilewati"
 
 msgid "Original component"
 msgstr "Komponen asli"
+
+msgid "Rejection reason"
+msgstr "Alasan penolakan"
 
 msgid "Current translation"
 msgstr "Terjemahan saat ini"
@@ -17944,10 +18845,8 @@ msgstr "Saran tertunda"
 msgid "Needs review"
 msgstr "Harus ditinjau"
 
-#, fuzzy
-#| msgid "The source and target have to be different languages."
 msgid "The source and destination checkouts must be different."
-msgstr "Sumber dan target harus bahasa yang berbeda."
+msgstr "Checkout sumber dan tujuan harus berbeda."
 
 msgid "This component does not exist or you cannot access it."
 msgstr "Komponen ini tidak ada atau Anda tidak dapat mengaksesnya."
@@ -17973,13 +18872,21 @@ msgstr "Keparahan"
 msgid "Actionable by me"
 msgstr "Dapat ditindaklanjuti oleh saya"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Line %(line)d: %(message)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Baris %(line)d: %(message)s"
+
 msgid "Discovery configuration"
 msgstr "Konfigurasi penemuan"
 
-#, fuzzy, python-format
-#| msgid "Could not render template: {}"
+#, python-format
 msgid "Could not render %(setting)s template: %(error)s"
-msgstr "Tidak dapat merender templat: {}"
+msgstr "Tidak dapat merender templat %(setting)s: %(error)s"
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -18013,6 +18920,36 @@ msgid ""
 msgstr ""
 "Pola berkas yang digunakan untuk penemuan terlalu kompleks dan membutuhkan "
 "waktu terlalu lama untuk dievaluasi."
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because matching translation files would "
+#| "require too many comparisons."
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+"Penemuan komponen dihentikan karena pencocokan berkas terjemahan memerlukan "
+"terlalu banyak perbandingan."
+
+#, fuzzy
+#| msgid "The file mask is too complex and took too long to evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr ""
+"Pola pencocokan berkas terlalu kompleks dan membutuhkan waktu terlalu lama "
+"untuk dievaluasi."
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid "Could not detect translation files in the repository."
+msgstr "Diimpor dari berkas terjemahan di repositori."
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Terjemahan diperbarui oleh sumber unggahan"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -18548,8 +19485,21 @@ msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr ""
 "Penjelasan tambahan untuk mengklarifikasikan arti atau penggunaan string."
 
+msgid "To propose an explanation change, leave a comment."
+msgstr "Untuk mengusulkan perubahan penjelasan, tinggalkan komentar."
+
 msgid "Source string explanation"
 msgstr "Penjelasan string sumber"
+
+msgid ""
+"Suggestions can only change the translation. To suggest a translation, "
+"restore the original explanation."
+msgstr ""
+"Saran hanya dapat mengubah terjemahan. Untuk menyarankan terjemahan, "
+"pulihkan penjelasan aslinya."
+
+msgid "To save the explanation directly, use Save and stay."
+msgstr "Untuk menyimpan penjelasan secara langsung, gunakan Save and stay."
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr "String sumber telah diubah. Silakan periksa perubahan Anda."
@@ -18886,10 +19836,8 @@ msgstr "Terlalu banyak permintaan cabang. Silakan coba lagi nanti."
 msgid "Could not load repository branches. Please try again."
 msgstr "Tidak dapat memuat cabang repositori. Silakan coba lagi."
 
-#, fuzzy
-#| msgid "You do not have permission to edit this glossary."
 msgid "You do not have permission to edit this project."
-msgstr "Anda tidak memiliki izin untuk mengedit glosarium ini."
+msgstr "Anda tidak memiliki izin untuk mengedit proyek ini."
 
 msgid "ZIP file containing translations"
 msgstr "Berkas ZIP berisi terjemahan"
@@ -18972,6 +19920,23 @@ msgstr ""
 msgid "No matching workspace found."
 msgstr "Tidak ada workspace yang cocok ditemukan."
 
+msgid "Skip duplicate target translations"
+msgstr "Lewati terjemahan target duplikat"
+
+msgid ""
+"The repository files are preserved. Weblate data listed for the skipped "
+"translations will be omitted."
+msgstr ""
+"Berkas repositori dipertahankan. Data Weblate yang tercantum untuk "
+"terjemahan yang dilewati akan dihilangkan."
+
+msgid ""
+"The conflicting translations changed. Reload this page to review the updated "
+"preview."
+msgstr ""
+"Terjemahan yang konflik telah berubah. Muat ulang halaman ini untuk meninjau "
+"pratinjau yang diperbarui."
+
 msgid "ZIP file containing project backup"
 msgstr "Berkas ZIP berisi cadangan proyek"
 
@@ -19031,9 +19996,6 @@ msgstr "String akan menjadi bagian dari glosarium di semua bahasa"
 
 msgid "Mark this option for translations that should not be used."
 msgstr "Tandai pilihan ini untuk terjemahan yang tidak boleh digunakan."
-
-msgid "Untranslatable term"
-msgstr "Istilah yang belum dapat diterjemahkan"
 
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
@@ -19231,8 +20193,9 @@ msgstr "Semua orang di proyek {}"
 msgid "A saved search with this name already exists."
 msgstr "Pencarian yang disimpan dengan nama ini sudah ada."
 
-msgid "Expiry cannot be in the past."
-msgstr "Tanggal kedaluwarsa tidak boleh di masa lalu."
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr "Anda dapat menyimpan paling banyak %d pencarian di setiap cakupan."
 
 #, python-format
 msgid "Limit languages for %(team)s"
@@ -19351,6 +20314,12 @@ msgstr ""
 "Mengizinkan akses anonim ke halaman keterlibatan dan widget status untuk "
 "proyek Privat dan Khusus. Proyek Publik dan Terlindungi selalu dibagikan "
 "secara publik, terlepas dari pengaturan ini."
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Operasi dilakukan di repositori"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -19588,6 +20557,9 @@ msgstr "Induk kategori harus dalam proyek yang sama!"
 msgid "Parent category has to be different!"
 msgstr "Induk kategori harus berbeda!"
 
+msgid "Repository path for this category is not valid."
+msgstr "Jalur repositori untuk kategori ini tidak valid."
+
 msgid "Repository path for this category already exists and is not empty."
 msgstr "Jalur repositori untuk kategori ini sudah ada dan tidak kosong."
 
@@ -19608,11 +20580,6 @@ msgstr "Komponen dibuat melalui unggahan ZIP"
 
 msgid "Component created via document upload"
 msgstr "Komponen dibuat melalui unggahan dokumen"
-
-#. Translators: condensed rendering of a change action in history
-#, python-format
-msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
-msgstr "%(action)s pada %(time)s di %(translation)s oleh %(user)s"
 
 msgctxt "Change origin badge"
 msgid "API"
@@ -19659,8 +20626,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Dibuat oleh Weblate tanpa permintaan inisiasi yang tercatat."
 
-msgid "Source needs review"
-msgstr "Sumber perlu ditinjau"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Komentar baru"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Sumber"
 
 msgid "Merge"
 msgstr "Gabungkan"
@@ -20036,6 +21011,14 @@ msgstr ""
 "Glosarium berbeda dari terjemahan biasa tetapi membantu melacak dan berbagi "
 "terminologi yang konsisten."
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Tinjau string sumber dalam %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Warna glosarium"
 
@@ -20055,26 +21038,32 @@ msgstr "Pengaturan ini diwariskan dari proyek jika dibiarkan kosong."
 msgid "Use the secondary language configured in the category or project."
 msgstr "Gunakan bahasa sekunder yang dikonfigurasi di kategori atau proyek."
 
-#, fuzzy
-#| msgid "The local repository checkout is missing."
 msgid "The linked repository path is ambiguous."
-msgstr "Checkout repositori lokal hilang."
+msgstr "Jalur repositori yang ditautkan ambigu."
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"Tidak dapat memverifikasi kunci host SSH. Harap tambahkan di halaman SSH "
-"pada antarmuka admin."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "Kunci host SSH untuk repositori telah berubah. Verifikasi sidik jari baru, "
 "hapus kunci host yang tersimpan, dan tambahkan yang baru di halaman SSH pada "
 "antarmuka admin."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"Tidak dapat memverifikasi kunci host SSH. Harap tambahkan di halaman SSH "
+"pada antarmuka admin."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -20223,6 +21212,16 @@ msgstr ""
 "Tautan ke proyek Weblate tidak valid, tidak dapat menautkan ke dirinya "
 "sendiri!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+"Komponen lain sudah ditautkan ke repositori ini. Perbarui tautan tersebut "
+"sebelum menautkan komponen ini."
+
+msgid "Repository path for this component is not valid."
+msgstr "Jalur repositori untuk komponen ini tidak valid."
+
 msgid "The file mask did not match any files."
 msgstr "Mask berkas tidak cocok dengan berkas apa pun."
 
@@ -20286,6 +21285,9 @@ msgstr "Menggunakan berkas .pot sebagai berkas dasar tidak didukung."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Tidak dapat mengurai berkas dasar terjemahan: %s"
+
+msgid "Could not validate the file mask against the base file."
+msgstr "Tidak dapat memvalidasi file mask terhadap berkas dasar."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -20362,10 +21364,8 @@ msgstr ""
 "repositori. Konfigurasi URL pendorongan dengan kredensial, atau gunakan URL "
 "repositori SSH."
 
-#, fuzzy
-#| msgid "This role cannot be assigned to this team."
 msgid "Version control system cannot be changed to this backend."
-msgstr "Peran ini tidak dapat ditetapkan ke tim ini."
+msgstr "Sistem kendali versi tidak dapat diubah ke backend ini."
 
 msgid "The file mask is too complex and took too long to evaluate."
 msgstr ""
@@ -20670,10 +21670,9 @@ msgstr "Deskripsi pencarian"
 msgid "Could not accept suggestion!"
 msgstr "Tidak dapat menerima saran!"
 
-#, fuzzy, python-format
-#| msgid "Some settings could not be imported: %s"
+#, python-format
 msgid "The suggestion could not be accepted automatically: %s"
-msgstr "Beberapa pengaturan tidak dapat diimpor: %s"
+msgstr "Saran tidak dapat diterima secara otomatis: %s"
 
 msgid "Uploaded translation file is too big."
 msgstr "Berkas terjemahan yang diunggah terlalu besar."
@@ -20730,17 +21729,19 @@ msgstr "Bentuk jamak %d dalam berkas yang diunggah berada di luar jangkauan."
 msgid "Plural form %d in the uploaded file is missing."
 msgstr "Bentuk jamak %d dalam berkas yang diunggah hilang."
 
-#, fuzzy, python-format
-#| msgid "The uploaded file contains too many settings."
+#, python-format
 msgid "The uploaded file contains a string that is too long: %s"
-msgstr "Berkas yang diunggah berisi terlalu banyak pengaturan."
+msgstr "Berkas yang diunggah memuat string yang terlalu panjang: %s"
 
 #, fuzzy, python-format
-#| msgid "String could not be propagated to %d component."
-#| msgid_plural "String could not be propagated to %d components."
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Berkas yang diunggah bukan data pengguna yang valid: %s"
+
+#, python-format
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
-msgstr[0] "String tidak dapat dipropagasikan ke %d komponen."
+msgstr[0] "%d string tidak dapat disebarkan ke semua komponen."
 
 msgid "The uploaded file contains too many language declarations."
 msgstr "Berkas yang diunggah berisi terlalu banyak deklarasi bahasa."
@@ -20769,7 +21770,14 @@ msgstr "Tidak dapat mengurai berkas sebagai {file_format}: {error}"
 
 #, python-format
 msgid "Suggestion uploads are limited to %d strings."
-msgstr ""
+msgstr "Unggahan saran dibatasi hingga %d string."
+
+#, python-format
+msgid "Could not add the translation to %(language)s: %(reason)s"
+msgstr "Tidak dapat menambahkan terjemahan ke %(language)s: %(reason)s"
+
+msgid "You do not have permission to edit string flags."
+msgstr "Anda tidak memiliki izin untuk menyunting flag string."
 
 #, python-format
 msgid "Could not parse translation file: %s"
@@ -20817,6 +21825,13 @@ msgstr ""
 "%(current)s saat Anda mengeditnya. Muat ulang editor dan tinjau perubahan "
 "Anda sebelum menyimpan."
 
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
+"Entri glosarium tidak boleh sekaligus tidak dapat diterjemahkan dan dilarang "
+"dalam bahasa yang sama."
+
 msgid "Unmark as untranslatable for all languages"
 msgstr "Hapus tanda tidak dapat diterjemahkan untuk semua bahasa"
 
@@ -20847,11 +21862,17 @@ msgstr "Tandai sebagai tidak dapat diterjemahkan untuk semua bahasa"
 msgid "Mark as read-only for all languages"
 msgstr "Tandai sebagai hanya-baca untuk semua bahasa"
 
-msgid "Mark as forbidden translation"
-msgstr "Tandai sebagai terjemahan terlarang"
+msgid "Mark as forbidden for all languages"
+msgstr "Tandai sebagai dilarang untuk semua bahasa"
 
-msgid "Unmark as forbidden translation"
-msgstr "Hapus tanda sebagai terjemahan terlarang"
+msgid "Mark this translation as forbidden"
+msgstr "Tandai terjemahan ini sebagai dilarang"
+
+msgid "Unmark as forbidden for all languages"
+msgstr "Hapus tanda dilarang untuk semua bahasa"
+
+msgid "Unmark this translation as forbidden"
+msgstr "Hapus tanda dilarang dari terjemahan ini"
 
 msgid "Mark as terminology for all languages"
 msgstr "Tandai sebagai terminologi untuk semua bahasa"
@@ -20891,6 +21912,9 @@ msgstr "Bahasa sumber harus ada dalam proyek ini."
 msgid "Source languages cannot form a cycle."
 msgstr "Bahasa sumber tidak dapat membentuk siklus."
 
+msgid "Invalid file path during repository recovery."
+msgstr "Jalur berkas tidak valid selama pemulihan repositori."
+
 msgid "Could not reapply translations to the reconstructed repository."
 msgstr ""
 "Tidak dapat menerapkan ulang terjemahan ke repositori yang direkonstruksi."
@@ -20908,9 +21932,6 @@ msgstr "Format berkas tidak mendukung pengeditan ini."
 
 msgid "Keep the existing number of nonempty source forms."
 msgstr "Pertahankan jumlah bentuk sumber yang tidak kosong saat ini."
-
-msgid "A translation key is required."
-msgstr "Kunci terjemahan diperlukan."
 
 msgid "Could not find the string in the translation file."
 msgstr "Tidak dapat menemukan string dalam berkas terjemahan."
@@ -20958,10 +21979,9 @@ msgstr "Pisah em"
 msgid "User configured character: {}"
 msgstr "Karakter dikonfigurasikan oleh pengguna: {}"
 
-#, fuzzy, python-format
-#| msgid "Could not push the repository."
+#, python-format
 msgid "Changes committed, but could not push the repository: %s"
-msgstr "Tidak dapat mendorong repositori."
+msgstr "Perubahan telah dikomit, tetapi repositori tidak dapat didorong: %s"
 
 msgid "Repository operation could not be completed because it remained locked."
 msgstr ""
@@ -21005,12 +22025,12 @@ msgstr[0] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Parameter pengeditan massal tidak lagi valid."
 
+msgid "The target or permissions changed."
+msgstr "Target atau izin telah berubah."
+
 #, python-format
 msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
 msgstr "Pengeditan massal gagal setelah memproses %(count)d string: %(error)s"
-
-msgid "The target or permissions changed."
-msgstr "Target atau izin telah berubah."
 
 #, python-format
 msgid ""
@@ -21058,6 +22078,21 @@ msgstr "Prioritas: Rendah"
 msgid "Priority: Very low"
 msgstr "Prioritas: Sangat rendah"
 
+#, python-format
+msgid "%(count)s hour"
+msgid_plural "%(count)s hours"
+msgstr[0] "%(count)s jam"
+
+#, python-format
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "%(count)s menit"
+
+#, python-format
+msgid "%(count)s second"
+msgid_plural "%(count)s seconds"
+msgstr[0] "%(count)s detik"
+
 msgid "Translated without any problems"
 msgstr "Diterjemahkan tanpa masalah"
 
@@ -21077,9 +22112,6 @@ msgstr "Komponen ini ditautkan ke repositori %(target)s."
 
 msgid "Fix this component to clear its diagnostics."
 msgstr "Perbaiki komponen ini untuk menghapus diagnostiknya."
-
-msgid "This translation is locked."
-msgstr "Terjemahan ini dikunci."
 
 msgid "Updating translation component…"
 msgstr "Memperbarui komponen terjemahan…"
@@ -21183,35 +22215,25 @@ msgstr ""
 msgid "Updates source strings in bilingual translation file."
 msgstr "Memperbarui string sumber dalam berkas terjemahan dwibahasa."
 
-#, fuzzy
-#| msgid "Updates of translations are in progress."
 msgid "A translation upload is already in progress."
-msgstr "Pembaruan terjemahan sedang diproses."
+msgstr "Unggahan terjemahan sudah sedang berlangsung."
 
-#, fuzzy
-#| msgid "The uploaded report has expired. Upload it again."
 msgid "The uploaded file has expired or was already processed."
-msgstr "Laporan yang diunggah telah kedaluwarsa. Unggah kembali."
+msgstr "Berkas yang diunggah telah kedaluwarsa atau sudah diproses."
 
-#, fuzzy
-#| msgid "The uploaded image was invalid."
 msgid "The uploaded file has expired."
-msgstr "Gambar yang diunggah tidak valid."
+msgstr "Berkas yang diunggah telah kedaluwarsa."
 
-#, fuzzy
-#| msgid "The target or permissions changed."
 msgid "The upload target or permissions changed."
-msgstr "Target atau izin telah berubah."
+msgstr "Target unggahan atau izin telah berubah."
 
 msgid "Plural forms in the uploaded file do not match current translation."
 msgstr ""
 "Bentuk jamak dalam berkas yang diunggah tidak sesuai dengan terjemahan saat "
 "ini."
 
-#, fuzzy
-#| msgid "Too many bulk edits, please try again later."
 msgid "File upload has failed. Please try again later."
-msgstr "Terlalu banyak pengeditan massal, silakan coba lagi nanti."
+msgstr "Unggahan berkas gagal. Silakan coba lagi nanti."
 
 msgid "Very high"
 msgstr "Sangat tinggi"
@@ -21249,6 +22271,11 @@ msgstr ""
 msgid "Join the translation."
 msgstr "Gabunglah terjemahan."
 
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "Anda tidak memiliki izin untuk mengedit string sumber."
+
 msgid "Source upload is only supported on the source language."
 msgstr "Pengunggahan sumber hanya didukung pada bahasa sumber."
 
@@ -21261,6 +22288,13 @@ msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
 msgstr "Pengunggahan pembaruan string sumber tidak didukung dalam format ini."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+"Ekspresi reguler varian hanya mendukung teks literal, alternatif dalam tanda "
+"kurung yang tidak tumpang tindih, serta anchor awal atau akhir yang opsional."
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Berkas mask tidak berisi * sebagai pengganti bahasa!"
@@ -21560,18 +22594,15 @@ msgstr "Komentar telah dihapus."
 msgid "Comment has been resolved."
 msgstr "Komentar telah diselesaikan."
 
+msgid "New string has been added."
+msgstr "String baru telah ditambahkan."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Tidak dapat menambahkan string karena operasi latar belakang lain sedang "
 "berlangsung. Silakan coba lagi nanti."
-
-msgid "New string has been added."
-msgstr "String baru telah ditambahkan."
-
-msgid "The component is busy. Please try again."
-msgstr "Komponen sedang sibuk. Silakan coba lagi."
 
 msgid "Source string updated."
 msgstr "String sumber diperbarui."
@@ -21589,10 +22620,8 @@ msgstr "Permintaan Buruk"
 msgid "Access denied."
 msgstr "Akses ditolak."
 
-#, fuzzy
-#| msgid "Translation uploaded"
 msgid "Translation upload in progress."
-msgstr "Terjemahan diunggah"
+msgstr "Unggahan terjemahan sedang berlangsung."
 
 msgid "Use the button on the repository status page to run this action."
 msgstr ""
@@ -21600,13 +22629,6 @@ msgstr ""
 
 msgid "Another repository operation is already in progress."
 msgstr "Operasi repositori lain sedang berlangsung."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Tampaknya ada operasi yang sedang berlangsung pada repositori. Silakan coba "
-"lagi nanti."
 
 msgid "This repository operation is already queued."
 msgstr "Operasi repositori ini sudah masuk antrean."
@@ -21756,6 +22778,12 @@ msgstr "Sebuah bahasa proyek dihapus."
 msgid "A language in the category was removed."
 msgstr "Sebuah bahasa dalam kategori dihapus."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr "Tidak dapat mengatur komponen ini karena pengaturannya tidak valid."
+
+msgid "Open component settings"
+msgstr "Buka pengaturan komponen"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -21826,15 +22854,11 @@ msgctxt "Status widget name"
 msgid "Vertical language bar chart"
 msgstr "Grafik batang bahasa vertikal"
 
-#, fuzzy
-#| msgid "Your languages"
 msgid "Sort languages by"
-msgstr "Bahasa Anda"
+msgstr "Urutkan bahasa berdasarkan"
 
-#, fuzzy
-#| msgid "Translation change"
 msgid "Translation percentage"
-msgstr "Perubahan terjemahan"
+msgstr "Persentase terjemahan"
 
 msgctxt "Status widget name"
 msgid "Horizontal language bar chart"
@@ -21863,6 +22887,8 @@ msgid ""
 "The target workspace's billing plan only allows public projects without "
 "restricted components."
 msgstr ""
+"Paket penagihan ruang kerja tujuan hanya mengizinkan proyek publik tanpa "
+"komponen terbatas."
 
 msgid "The project is already assigned to this workspace."
 msgstr "Proyek sudah ditugaskan ke workspace ini."
@@ -21878,6 +22904,23 @@ msgstr "Anda tidak memiliki izin untuk mengedit workspace target."
 
 msgid "You do not have permission to add projects to the target workspace."
 msgstr "Anda tidak memiliki izin untuk menambahkan proyek ke workspace target."
+
+#, python-format
+msgid ""
+"ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
+"address or quote the display name."
+msgstr ""
+"Entri ADMINS %(index)d bukan penerima SMTP yang valid. Gunakan alamat email "
+"biasa atau apit nama tampilan dengan tanda kutip."
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
+"uWSGI dikonfigurasi untuk menjalankan helper Python Weblate dengan "
+"executable uWSGI. Atur py-executable ke jalur absolut bin/python di virtual "
+"environment Anda, lalu mulai ulang uWSGI."
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg selesai dengan peringatan tanpa output apa pun."
@@ -22215,380 +23258,299 @@ msgstr ""
 "String format tidak lagi didukung, silakan gunakan bahasa templat sebagai "
 "gantinya."
 
-#, fuzzy
-#| msgid "Regex output exceeds its size limit."
 msgid "Template context exceeds its size limit."
-msgstr "Keluaran regex melampaui batas ukurannya."
+msgstr "Konteks templat melebihi batas ukurannya."
 
-#, fuzzy
-#| msgid "The HTML {tag} tag is nested too deeply."
 msgid "Template context is nested too deeply."
-msgstr "Tag HTML {tag} bersarang terlalu dalam."
+msgstr "Konteks templat bersarang terlalu dalam."
 
-#, fuzzy
-#| msgid "Unsupported ITS rule content."
 msgid "Unsupported nonfinite template context value."
-msgstr "Konten aturan ITS tidak didukung."
+msgstr "Nilai konteks templat non-finite tidak didukung."
 
-#, fuzzy
-#| msgid "Unsupported ITS rule content."
 msgid "Unsupported template context key."
-msgstr "Konten aturan ITS tidak didukung."
+msgstr "Kunci konteks templat tidak didukung."
 
-#, fuzzy
-#| msgid "Unsupported ITS rule content."
 msgid "Unsupported template context value."
-msgstr "Konten aturan ITS tidak didukung."
+msgstr "Nilai konteks templat tidak didukung."
 
-#, fuzzy
-#| msgid "Regex request exceeds its size limit."
 msgid "Template value exceeds its size limit."
-msgstr "Permintaan regex melampaui batas ukurannya."
+msgstr "Nilai templat melebihi batas ukurannya."
 
-#, fuzzy
-#| msgid "The entered token is not valid."
 msgid "Template text is not valid UTF-8."
-msgstr "Token yang dimasukkan tidak valid."
+msgstr "Teks templat bukan UTF-8 yang valid."
 
 #, python-format
 msgid "Tag \"%(name)s\""
-msgstr ""
+msgstr "Tag “%(name)s”"
 
-#, fuzzy
-#| msgid "Invalid target state."
 msgid "Invalid template syntax."
-msgstr "Status target tidak valid."
+msgstr "Sintaks templat tidak valid."
 
-#, fuzzy
-#| msgid "Undefined variable: \"%s\""
 msgid "Undefined template variable."
-msgstr "Variabel tidak didefinisikan: \"%s\""
+msgstr "Variabel templat tidak terdefinisi."
 
-#, fuzzy
-#| msgid "The translation is not valid XML."
 msgid "Text is not valid UTF-8."
-msgstr "Terjemahan bukan XML yang valid."
+msgstr "Teks bukan UTF-8 yang valid."
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "Division by zero is not supported."
-msgstr "Penyortiran yang dipilih tidak didukung."
+msgstr "Pembagian dengan nol tidak didukung."
 
-#, fuzzy
-#| msgid "Select a change for this automation."
 msgid "Numeric value is too large for this operation."
-msgstr "Pilih perubahan untuk otomatisasi ini."
+msgstr "Nilai numerik terlalu besar untuk operasi ini."
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Repository operation failed"
 msgid "Numeric operation failed."
-msgstr "Operasi repositori gagal"
+msgstr "Operasi numerik gagal."
 
 msgid "Value or argument has an unsupported type."
-msgstr ""
+msgstr "Nilai atau argumen memiliki tipe yang tidak didukung."
 
 msgid "Value or argument is incomplete or out of range."
-msgstr ""
+msgstr "Nilai atau argumen tidak lengkap atau di luar rentang."
 
-#, fuzzy
-#| msgid "Translation revision has an invalid format."
 msgid "Value or argument has an invalid format."
-msgstr "Format revisi terjemahan tidak valid."
+msgstr "Nilai atau argumen memiliki format tidak valid."
 
-#, fuzzy, python-format
-#| msgid "%(path)s: %(error)s"
+#, python-format
 msgid "%(operation)s: %(message)s"
-msgstr "%(path)s: %(error)s"
+msgstr "%(operation)s: %(message)s"
 
 #, python-format
 msgid "Line %(line)d: %(message)s"
-msgstr ""
+msgstr "Baris %(line)d: %(message)s"
 
-#, fuzzy
-#| msgid "Regex response exceeds its size limit."
 msgid "Template rendering exceeded its time limit."
-msgstr "Respons regex melampaui batas ukurannya."
+msgstr "Rendering templat melebihi batas waktunya."
 
-#, fuzzy, python-format
-#| msgid "Regex response exceeds its size limit."
+#, python-format
 msgid "Template exceeds the operation limit of %(limit)d."
-msgstr "Respons regex melampaui batas ukurannya."
+msgstr "Templat melebihi batas operasi sebanyak %(limit)d."
 
 #, python-format
 msgid "Template exceeds the cumulative work limit of %(limit)d bytes."
-msgstr ""
+msgstr "Templat melebihi batas kerja kumulatif sebesar %(limit)d byte."
 
-#, fuzzy, python-format
-#| msgid "Regex request exceeds its size limit."
+#, python-format
 msgid "Template value exceeds the size limit of %(limit)d bytes."
-msgstr "Permintaan regex melampaui batas ukurannya."
+msgstr "Nilai templat melebihi batas ukuran sebesar %(limit)d byte."
 
 msgid "Template value must be a supported scalar."
-msgstr ""
+msgstr "Nilai templat harus berupa skalar yang didukung."
 
 msgid "Integer exceeds the numeric limit of 4096 bits."
-msgstr ""
+msgstr "Bilangan bulat melebihi batas numerik 4096 bit."
 
-#, fuzzy
-#| msgid "YAML aliases and tags are not supported."
 msgid "Nonfinite numbers are not supported."
-msgstr "Alias dan tag YAML tidak didukung."
+msgstr "Bilangan non-finite tidak didukung."
 
-#, fuzzy, python-format
-#| msgid "File names"
+#, python-format
 msgid "Filter \"%(name)s\""
-msgstr "Nama berkas"
+msgstr "Filter “%(name)s”"
 
 #, python-format
 msgid "Template exceeds the filter application limit of %(limit)d."
-msgstr ""
+msgstr "Templat melebihi batas penerapan filter sebanyak %(limit)d."
 
-#, fuzzy
-#| msgid "Regex response exceeds its size limit."
 msgid "Template rendering exceeded its loop limit."
-msgstr "Respons regex melampaui batas ukurannya."
+msgstr "Rendering templat melebihi batas perulangannya."
 
-#, fuzzy
-#| msgid "YAML aliases and tags are not supported."
 msgid "Attribute access and method calls are not supported."
-msgstr "Alias dan tag YAML tidak didukung."
+msgstr "Akses atribut dan pemanggilan metode tidak didukung."
 
-#, fuzzy
-#| msgid "Username needs to have at least five characters."
 msgid "Index exceeds the length limit of 128 characters."
-msgstr "Nama pengguna harus memiliki setidaknya lima karakter."
+msgstr "Indeks melebihi batas panjang 128 karakter."
 
-#, fuzzy
-#| msgid "YAML aliases and tags are not supported."
 msgid "Translated template literals are not supported."
-msgstr "Alias dan tag YAML tidak didukung."
+msgstr "Literal templat yang diterjemahkan tidak didukung."
 
-#, fuzzy
-#| msgid "Invalid unit."
 msgid "Invalid filter."
-msgstr "Unit tidak valid."
+msgstr "Filter tidak valid."
 
 msgid "Identity comparisons require None, True, or False."
-msgstr ""
+msgstr "Perbandingan identitas memerlukan None, True, atau False."
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "This condition operator is not supported."
-msgstr "Penyortiran yang dipilih tidak didukung."
+msgstr "Operator kondisi ini tidak didukung."
 
-#, fuzzy
-#| msgid "Regex output exceeds its size limit."
 msgid "Template output exceeds its size limit."
-msgstr "Keluaran regex melampaui batas ukurannya."
+msgstr "Keluaran templat melebihi batas ukurannya."
 
 msgid "Loops require a list, string, dictionary, or dictionary view."
-msgstr ""
+msgstr "Perulangan memerlukan daftar, string, kamus, atau tampilan kamus."
 
 msgid "Loop unpacking requires a list, tuple, string, or dictionary."
-msgstr ""
+msgstr "Pembongkaran perulangan memerlukan daftar, tuple, string, atau kamus."
 
 msgid "Loop value cannot be unpacked into its variables."
-msgstr ""
+msgstr "Nilai perulangan tidak dapat dibongkar ke variabel-variabelnya."
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "This template tag is not supported."
-msgstr "Penyortiran yang dipilih tidak didukung."
+msgstr "Tag templat ini tidak didukung."
 
-#, fuzzy
-#| msgid "The detected file format is not supported."
 msgid "This template node is not supported."
-msgstr "Format berkas yang terdeteksi tidak didukung."
+msgstr "Node templat ini tidak didukung."
 
 msgid "Replacement requires string values and arguments."
-msgstr ""
+msgstr "Penggantian memerlukan nilai dan argumen berupa string."
 
 #, python-format
 msgid "Replacement exceeds the intermediate size limit of %(limit)d bytes."
-msgstr ""
+msgstr "Penggantian melebihi batas ukuran perantara sebesar %(limit)d byte."
 
 #, python-format
 msgid "Undefined variable: \"%s\""
 msgstr "Variabel tidak didefinisikan: \"%s\""
 
 msgid "This filter requires scalar values and arguments."
-msgstr ""
+msgstr "Filter ini memerlukan nilai dan argumen berupa skalar."
 
-#, fuzzy, python-format
-#| msgid "Regex request exceeds its size limit."
+#, python-format
 msgid "Intermediate value would exceed the size limit of %(limit)d bytes."
-msgstr "Permintaan regex melampaui batas ukurannya."
+msgstr "Nilai perantara akan melebihi batas ukuran sebesar %(limit)d byte."
 
 msgid "Numeric input exceeds the conversion limit of 1240 characters."
-msgstr ""
+msgstr "Masukan numerik melebihi batas konversi 1240 karakter."
 
 msgid "Decimal exceeds the numeric conversion limit."
-msgstr ""
+msgstr "Desimal melebihi batas konversi numerik."
 
-#, fuzzy
-#| msgid "This field is required."
 msgid "This filter requires strings."
-msgstr "Kolom ini diperlukan."
+msgstr "Filter ini memerlukan string."
 
-#, fuzzy
-#| msgid "Automation keys must be strings."
 msgid "Choices must be a string."
-msgstr "Kunci otomasi harus berupa string."
+msgstr "Pilihan harus berupa string."
 
 msgid "Length requires a list, string, dictionary, or dictionary view."
-msgstr ""
+msgstr "Panjang memerlukan daftar, string, kamus, atau tampilan kamus."
 
 msgid "This filter requires a list, tuple, or string."
-msgstr ""
+msgstr "Filter ini memerlukan daftar, tuple, atau string."
 
 msgid "Slicing requires a list, tuple, or string."
-msgstr ""
+msgstr "Pemotongan memerlukan daftar, tuple, atau string."
 
-#, fuzzy
-#| msgid "Username needs to have at least five characters."
 msgid "Slice argument exceeds the length limit of 128 characters."
-msgstr "Nama pengguna harus memiliki setidaknya lima karakter."
+msgstr "Argumen potongan melebihi batas panjang 128 karakter."
 
 msgid ""
 "Joining requires an iterable and a string separator with escaping disabled."
 msgstr ""
+"Penggabungan memerlukan iterable dan pemisah string dengan escaping "
+"dinonaktifkan."
 
-#, fuzzy
-#| msgid "Source string length"
 msgid "Joining requires string elements."
-msgstr "Panjang string sumber"
+msgstr "Penggabungan memerlukan elemen berupa string."
 
 #, python-format
 msgid "Joined value would exceed the size limit of %(limit)d bytes."
 msgstr ""
+"Nilai yang digabungkan akan melebihi batas ukuran sebesar %(limit)d byte."
 
 msgid "Sequence escaping requires a list, tuple, or string."
-msgstr ""
+msgstr "Escaping urutan memerlukan daftar, tuple, atau string."
 
 msgid "Sequence escaping requires scalar elements."
-msgstr ""
+msgstr "Escaping urutan memerlukan elemen berupa skalar."
 
 msgid "Date formatting requires a date, time, string, or None."
-msgstr ""
+msgstr "Pemformatan tanggal memerlukan tanggal, waktu, string, atau None."
 
-#, fuzzy
-#| msgid "Automation keys must be strings."
 msgid "Date format must be a string or None."
-msgstr "Kunci otomasi harus berupa string."
+msgstr "Format tanggal harus berupa string atau None."
 
-#, fuzzy
-#| msgid "Trigger scope requires a change with a string."
 msgid "Time comparison requires a date, time, string, or None."
-msgstr "Cakupan pemicu memerlukan perubahan dengan string."
+msgstr "Perbandingan waktu memerlukan tanggal, waktu, string, atau None."
 
 msgid "Time comparison argument must be a date or None."
-msgstr ""
+msgstr "Argumen perbandingan waktu harus berupa tanggal atau None."
 
 msgid "Concatenation requires sequences of the same type."
-msgstr ""
+msgstr "Penggabungan memerlukan urutan dengan tipe yang sama."
 
-#, fuzzy
-#| msgid "Automation keys must be strings."
 msgid "Plural suffixes must be a string."
-msgstr "Kunci otomasi harus berupa string."
+msgstr "Akhiran jamak harus berupa string."
 
-#, fuzzy
-#| msgid "Username needs to have at least five characters."
 msgid "Precision argument exceeds the length limit of 128 characters."
-msgstr "Nama pengguna harus memiliki setidaknya lima karakter."
+msgstr "Argumen presisi melebihi batas panjang 128 karakter."
 
 msgid "Formatting precision exceeds the limit of 1000 places."
-msgstr ""
+msgstr "Presisi pemformatan melebihi batas 1000 tempat."
 
 msgid "Format must be a string of at most 128 characters."
-msgstr ""
+msgstr "Format harus berupa string dengan paling banyak 128 karakter."
 
 msgid ""
 "Format must contain one supported conversion without mapping keys or dynamic "
 "widths."
 msgstr ""
+"Format harus memuat satu konversi yang didukung tanpa kunci pemetaan atau "
+"lebar dinamis."
 
-#, fuzzy
-#| msgid "YAML aliases and tags are not supported."
 msgid "Nested template delimiters are not supported."
-msgstr "Alias dan tag YAML tidak didukung."
+msgstr "Pembatas templat bersarang tidak didukung."
 
-#, fuzzy
-#| msgid "Unsupported ITS rule content."
 msgid "Unclosed template token."
-msgstr "Konten aturan ITS tidak didukung."
+msgstr "Token templat tidak ditutup."
 
-#, fuzzy, python-format
-#| msgid "Regex response exceeds its size limit."
+#, python-format
 msgid "Template token exceeds the size limit of %(limit)d bytes."
-msgstr "Respons regex melampaui batas ukurannya."
+msgstr "Token templat melebihi batas ukuran sebesar %(limit)d byte."
 
 msgid "Template tokens cannot span multiple lines."
-msgstr ""
+msgstr "Token templat tidak dapat mencakup beberapa baris."
 
-#, fuzzy, python-format
-#| msgid "Regex response exceeds its size limit."
+#, python-format
 msgid "Template exceeds the parsing limit of %(limit)d tokens."
-msgstr "Respons regex melampaui batas ukurannya."
+msgstr "Templat melebihi batas penguraian sebanyak %(limit)d token."
 
-#, fuzzy, python-format
-#| msgid "Regex response exceeds its size limit."
+#, python-format
 msgid "Template exceeds the parsing limit of %(limit)d filters."
-msgstr "Respons regex melampaui batas ukurannya."
+msgstr "Templat melebihi batas penguraian sebanyak %(limit)d filter."
 
 #, python-format
 msgid "Template exceeds the parsing work limit of %(limit)d units."
-msgstr ""
+msgstr "Templat melebihi batas kerja penguraian sebesar %(limit)d unit."
 
 #, python-format
 msgid "Unclosed template tag \"%(tag)s\"."
-msgstr ""
+msgstr "Tag templat “%(tag)s” tidak ditutup."
 
-#, fuzzy
-#| msgid "The report is empty."
 msgid "Template tag is empty."
-msgstr "Laporan kosong."
+msgstr "Tag templat kosong."
 
 #, python-format
 msgid "Condition exceeds the parsing limit of %(limit)d terms."
-msgstr ""
+msgstr "Kondisi melebihi batas penguraian sebanyak %(limit)d suku."
 
-#, fuzzy, python-format
-#| msgid "Regex response exceeds its size limit."
+#, python-format
 msgid "Template exceeds the nesting limit of %(limit)d levels."
-msgstr "Respons regex melampaui batas ukurannya."
+msgstr "Templat melebihi batas bersarang sebanyak %(limit)d tingkat."
 
 #, python-format
 msgid "Unexpected closing tag \"%(tag)s\"."
-msgstr ""
+msgstr "Tag penutup “%(tag)s” tidak diharapkan."
 
 #, python-format
 msgid "Tag \"%(tag)s\" requires an enclosing \"%(parent)s\" tag."
-msgstr ""
+msgstr "Tag “%(tag)s” memerlukan tag pembungkus “%(parent)s”."
 
-#, fuzzy, python-format
-#| msgid "Unsupported ITS rule content."
+#, python-format
 msgid "Unsupported template tag \"%(tag)s\"."
-msgstr "Konten aturan ITS tidak didukung."
+msgstr "Tag templat “%(tag)s” tidak didukung."
 
-#, fuzzy
-#| msgid "Unsupported ITS rule content."
 msgid "Unsupported template tag."
-msgstr "Konten aturan ITS tidak didukung."
+msgstr "Tag templat tidak didukung."
 
 #, python-format
 msgid "Serialized data exceeds the nesting limit of %(limit)d."
-msgstr ""
+msgstr "Data yang diserialisasi melebihi batas bersarang sebanyak %(limit)d."
 
 #, python-format
 msgid "Serialization exceeds the intermediate size limit of %(limit)d bytes."
-msgstr ""
+msgstr "Serialisasi melebihi batas ukuran perantara sebesar %(limit)d byte."
 
-#, fuzzy, python-format
-#| msgid "Regex request exceeds its size limit."
+#, python-format
 msgid "Serialized value exceeds the size limit of %(limit)d bytes."
-msgstr "Permintaan regex melampaui batas ukurannya."
+msgstr "Nilai yang diserialisasi melebihi batas ukuran sebesar %(limit)d byte."
 
 #, python-format
 msgid ""
@@ -22753,9 +23715,6 @@ msgstr ""
 "Hasil formula jamak {result} untuk jumlah {count} berada di luar jangkauan "
 "yang diizinkan 0..{max}."
 
-msgid "The filename can not contain reference to a parent directory."
-msgstr "Nama berkas tidak dapat berisi referensi ke direktori induk."
-
 msgid "The filename can not be an absolute path."
 msgstr "Nama berkas tidak boleh berupa jalur mutlak."
 
@@ -22880,6 +23839,13 @@ msgstr "Komponen dan prioritas"
 msgid "Customer care is currently unavailable."
 msgstr "Layanan pelanggan saat ini tidak tersedia."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+"Customer care menolak alamat email ini. Silakan periksa atau masukkan alamat "
+"lain."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Berkas ZIP mengandung jalur yang tidak valid: {path}"
@@ -22916,6 +23882,13 @@ msgstr "Checkout repositori lokal hilang."
 
 msgid "The local repository checkout is invalid."
 msgstr "Checkout repositori lokal tidak valid."
+
+msgid ""
+"The local repository directory already exists, but its Git history could not "
+"be read. Retry the operation or recover the checkout if the problem persists."
+msgstr ""
+"Direktori repositori lokal sudah ada, tetapi riwayat Git-nya tidak dapat "
+"dibaca. Ulangi operasi atau pulihkan checkout jika masalah berlanjut."
 
 #, python-format
 msgid "%(detail)s"
@@ -22996,6 +23969,9 @@ msgstr "Tidak ada pemasangan Weblate GitHub App yang tersedia."
 msgid "No Weblate GitHub app installation available for %(hostname)s"
 msgstr ""
 "Tidak ada instalasi aplikasi GitHub Weblate yang tersedia untuk %(hostname)s"
+
+msgid "The Git push destination does not match the GitHub App repository."
+msgstr "Tujuan push Git tidak cocok dengan repositori GitHub App."
 
 #, python-format
 msgid "Could not obtain GitHub App access token: %(error)s"
@@ -23090,6 +24066,24 @@ msgstr ""
 #, python-format
 msgid "Repository has an interrupted Git %(operation)s operation."
 msgstr "Repositori memiliki operasi Git %(operation)s yang terputus."
+
+msgid ""
+"The Git checkout changed during the update. Check the active branch and "
+"retry."
+msgstr ""
+"Checkout Git berubah selama pembaruan. Periksa branch aktif dan coba lagi."
+
+#, python-format
+msgid ""
+"The Git checkout has tracked changes. Commit or restore these paths before "
+"updating: %(paths)s"
+msgstr ""
+"Checkout Git memiliki perubahan yang dilacak. Commit atau pulihkan jalur ini "
+"sebelum memperbarui: %(paths)s"
+
+msgid "Resolve the interrupted Git update before creating a project backup."
+msgstr ""
+"Selesaikan pembaruan Git yang terhenti sebelum membuat cadangan proyek."
 
 #, python-format
 msgid "Could not recover interrupted Git %(operation)s operation."
@@ -23217,6 +24211,27 @@ msgstr "Komponen yang akan dimigrasikan"
 msgid "Select at least one component to migrate."
 msgstr "Pilih setidaknya satu komponen untuk dimigrasikan."
 
+msgid "Projects to move"
+msgstr "Proyek yang akan dipindahkan"
+
+msgid "Create workspaces"
+msgstr "Buat workspace"
+
+msgid "One workspace per project"
+msgstr "Satu workspace per proyek"
+
+msgid "One shared workspace"
+msgstr "Satu workspace bersama"
+
+msgid "Shared workspace name"
+msgstr "Nama workspace bersama"
+
+msgid "Required when creating a shared workspace."
+msgstr "Wajib diisi saat membuat workspace bersama."
+
+msgid "Enter a name for the shared workspace."
+msgstr "Masukkan nama untuk workspace bersama."
+
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
 "Server."
@@ -23262,9 +24277,6 @@ msgstr "Ini akan mendorong perubahan secara paksa ke repositori hulu."
 
 msgid "This will push changes to the upstream Git repository."
 msgstr "Ini akan mendorong perubahan ke repositori hulu Git."
-
-msgid "Invalid file path during repository recovery."
-msgstr "Jalur berkas tidak valid selama pemulihan repositori."
 
 msgid "Reconstructed repository is not usable."
 msgstr "Repositori yang direkonstruksi tidak dapat digunakan."
@@ -23382,10 +24394,8 @@ msgstr ""
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "Ini akan mendorong perubahan ke repositori hulu Mercurial."
 
-#, fuzzy
-#| msgid "Could not recover the repository."
 msgid "Could not remove nested repository metadata."
-msgstr "Tidak dapat memulihkan repositori."
+msgstr "Tidak dapat menghapus metadata repositori bersarang."
 
 msgid "GitHub"
 msgstr "GitHub"
@@ -23562,6 +24572,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Tidak ada alamat SSH tervalidasi yang tersedia."
 
+msgid "SSH host key scan timed out."
+msgstr "Pemindaian kunci host SSH kehabisan waktu."
+
 msgid "Could not read stored host keys."
 msgstr "Tidak dapat membaca kunci host yang tersimpan."
 
@@ -23577,6 +24590,9 @@ msgid ""
 msgstr ""
 "Kunci host untuk %(host)s dengan sidik jari %(fingerprint)s (%(keytype)s) "
 "telah dihapus."
+
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Tidak dapat menentukan tujuan SSH yang efektif tepat waktu."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -23660,8 +24676,8 @@ msgstr "Pilih ruang kerja sebelum menghubungkan akun GitHub."
 msgid "Weblate GitHub app is not configured for the selected host."
 msgstr "Weblate GitHub App belum dikonfigurasi untuk host yang dipilih."
 
-msgid "Connected GitHub account updated."
-msgstr "Akun GitHub yang terhubung telah diperbarui."
+msgid "GitHub did not return a valid installation ID."
+msgstr "GitHub tidak mengembalikan ID pemasangan yang valid."
 
 msgid ""
 "The Weblate GitHub app installation link is no longer valid. Start the "
@@ -23670,19 +24686,9 @@ msgstr ""
 "Tautan pemasangan Weblate GitHub App sudah tidak valid. Mulai pemasangan "
 "lagi."
 
-msgid "You do not have permission to connect GitHub to this workspace."
+msgid "Weblate could not verify the installation with GitHub. Try again later."
 msgstr ""
-"Anda tidak memiliki izin untuk menghubungkan GitHub ke ruang kerja ini."
-
-msgid "GitHub did not return a valid installation ID."
-msgstr "GitHub tidak mengembalikan ID pemasangan yang valid."
-
-msgid ""
-"Too many GitHub account connection attempts. The GitHub installation was not "
-"connected and might still be pending. Try connecting the account again later."
-msgstr ""
-"Terlalu banyak upaya koneksi akun GitHub. Pemasangan GitHub tidak terhubung "
-"dan mungkin masih tertunda. Coba hubungkan akun lagi nanti."
+"Weblate tidak dapat memverifikasi instalasi dengan GitHub. Coba lagi nanti."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
@@ -23692,6 +24698,20 @@ msgstr ""
 "Weblate tidak dapat mengonfirmasi bahwa Anda dapat mengelola pemasangan "
 "GitHub ini. Mulai pemasangan lagi dengan pengguna GitHub yang memiliki akun "
 "atau dapat mengelola organisasi."
+
+msgid "Connected GitHub account updated."
+msgstr "Akun GitHub yang terhubung telah diperbarui."
+
+msgid "You do not have permission to connect GitHub to this workspace."
+msgstr ""
+"Anda tidak memiliki izin untuk menghubungkan GitHub ke ruang kerja ini."
+
+msgid ""
+"Too many GitHub account connection attempts. The GitHub installation was not "
+"connected and might still be pending. Try connecting the account again later."
+msgstr ""
+"Terlalu banyak upaya koneksi akun GitHub. Pemasangan GitHub tidak terhubung "
+"dan mungkin masih tertunda. Coba hubungkan akun lagi nanti."
 
 msgid ""
 "GitHub is still syncing the connected GitHub account. The connection is "
@@ -23712,6 +24732,20 @@ msgstr ""
 msgid "Connected GitHub account added."
 msgstr "Akun GitHub yang terhubung ditambahkan."
 
+msgid "The project selection changed. Select the projects again."
+msgstr "Pilihan proyek berubah. Pilih proyek kembali."
+
+#, python-format
+msgid "Could not move projects to %(workspace)s: %(error)s"
+msgstr "Tidak dapat memindahkan proyek ke %(workspace)s: %(error)s"
+
+msgid "Could not lock a component for migration."
+msgstr "Tidak dapat mengunci komponen untuk migrasi."
+
+#, python-format
+msgid "Could not migrate %(component)s: %(error)s"
+msgstr "Tidak dapat memigrasikan %(component)s: %(error)s"
+
 #, python-format
 msgid "Migrated one component to the Weblate GitHub App."
 msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
@@ -23719,18 +24753,20 @@ msgstr[0] ""
 "Sebanyak %(count)d komponen telah dimigrasikan ke Weblate GitHub App."
 
 #, python-format
-msgid ""
-"One component was not migrated because its repository is no longer available."
-msgid_plural ""
-"%(count)d components were not migrated because their repositories are no "
-"longer available."
-msgstr[0] ""
-"Sebanyak %(count)d komponen tidak dimigrasikan karena repositorinya tidak "
-"lagi tersedia."
+msgid "One component was no longer eligible for migration."
+msgid_plural "%(count)d components were no longer eligible for migration."
+msgstr[0] "%(count)d komponen tidak lagi memenuhi syarat untuk migrasi."
 
-#, python-format
-msgid "Could not migrate %(component)s: %(error)s"
-msgstr "Tidak dapat memigrasikan %(component)s: %(error)s"
+msgid "The migration preview has expired. Open it again to continue."
+msgstr "Pratinjau migrasi telah kedaluwarsa. Buka kembali untuk melanjutkan."
+
+msgid "Some components in this preview are no longer eligible for migration."
+msgstr ""
+"Beberapa komponen dalam pratinjau ini tidak lagi memenuhi syarat untuk "
+"migrasi."
+
+msgid "Submit the registration again after verification."
+msgstr "Kirim ulang pendaftaran setelah verifikasi."
 
 msgid "Enter a valid GitHub App name and host."
 msgstr "Masukkan nama dan host GitHub App yang valid."
@@ -23742,6 +24778,9 @@ msgid ""
 msgstr ""
 "Weblate GitHub App sudah terdaftar untuk %(hostname)s. Hapus terlebih dahulu "
 "sebelum mendaftarkan yang lain."
+
+msgid "Start the registration again after verification."
+msgstr "Mulai ulang pendaftaran setelah verifikasi."
 
 msgid "GitHub did not return a valid registration code."
 msgstr "GitHub tidak mengembalikan kode pendaftaran yang valid."
@@ -23765,6 +24804,16 @@ msgstr ""
 
 msgid "Weblate GitHub App credentials updated."
 msgstr "Kredensial Weblate GitHub App telah diperbarui."
+
+msgid "The built-in Users team can act on public projects."
+msgstr "Tim Users bawaan dapat bertindak pada proyek publik."
+
+msgid ""
+"The token is removed after the expiry, the same as deleting it from the "
+"management interface."
+msgstr ""
+"Token dihapus setelah kedaluwarsa, sama seperti menghapusnya dari antarmuka "
+"manajemen."
 
 msgid "Activation token"
 msgstr "Token aktivasi"
@@ -23862,6 +24911,12 @@ msgid ""
 msgstr ""
 "Tentukan kedua nomor kolom, atau biarkan keduanya kosong agar dideteksi "
 "secara otomatis."
+
+msgid "At least one team is required for a site-wide token."
+msgstr "Setidaknya satu tim diperlukan untuk token tingkat situs."
+
+msgid "Submit the form again after verification."
+msgstr "Kirim ulang formulir setelah verifikasi."
 
 msgid "Configuring"
 msgstr "Sedang dikonfigurasi"
@@ -24015,18 +25070,11 @@ msgstr "Laporan dari %(date)s"
 msgid "%(filename)s — %(report)s"
 msgstr "%(filename)s — %(report)s"
 
-msgid ""
-"Your identity verification has expired. Confirm your identity, then select "
-"and upload the CSV report again."
-msgstr ""
-"Verifikasi identitas Anda telah kedaluwarsa. Konfirmasikan identitas Anda, "
-"lalu pilih dan unggah kembali laporan CSV."
+msgid "Choose a CSV report of at most 10 MiB."
+msgstr "Pilih laporan CSV berukuran maksimal 10 MiB."
 
 msgid "Could not store the encrypted upload. Try again."
 msgstr "Tidak dapat menyimpan unggahan terenkripsi. Coba lagi."
-
-msgid "Choose a CSV report of at most 10 MiB."
-msgstr "Pilih laporan CSV berukuran maksimal 10 MiB."
 
 msgid "Could not read the uploaded report. Upload it again."
 msgstr "Tidak dapat membaca laporan yang diunggah. Unggah kembali."
@@ -24206,8 +25254,20 @@ msgstr "Proses pencadangan dipicu"
 msgid "Could not dismiss the configuration error!"
 msgstr "Tidak dapat menghilangkan galat konfigurasi!"
 
+msgid ""
+"The API token was revoked, but the account could not be removed. Please try "
+"again."
+msgstr ""
+"Token API telah dicabut, tetapi akun tidak dapat dihapus. Silakan coba lagi."
+
+msgid "Site-wide API token has been removed."
+msgstr "Token API tingkat situs telah dihapus."
+
 msgid "Workspace created."
 msgstr "Workspace dibuat."
+
+msgid "Workspace name"
+msgstr "Nama ruang kerja"
 
 msgid "Weblate workspaces"
 msgstr "Ruang kerja Weblate"
@@ -24218,11 +25278,21 @@ msgstr "Ketik nama ruang kerja untuk mengonfirmasi penghapusannya."
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Nama ruang kerja tidak cocok dengan yang ditandai untuk dihapus!"
 
+msgid "Name workspace automatically"
+msgstr "Beri nama workspace secara otomatis"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+"Gunakan nama pelanggan penagihan atau nama proyek tunggal workspace jika "
+"bersifat publik."
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr "Pada mode manual, biarkan kosong untuk menampilkan UUID workspace."
+
 msgid "Inherited component defaults"
 msgstr "Penetapan default komponen yang diwarisi"
-
-msgid "Workspace name"
-msgstr "Nama ruang kerja"
 
 msgid "Translation propagation scope"
 msgstr "Cakupan propagasi terjemahan"
@@ -24263,6 +25333,184 @@ msgstr "Ruang kerja tidak dapat dihapus karena masih digunakan."
 
 msgid "The workspace has been removed."
 msgstr "Ruang kerja telah dihapus."
+
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Gunakan sintaks templat Django. Templat ini harus menyertakan "
+#~ "{{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Coba Weblate secara gratis"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "Repositori VCS memiliki banyak perubahan dibandingkan dengan repositori "
+#~ "hulu. Silakan gabungkan perubahan secara manual atau mengatur pendorongan "
+#~ "untuk mengotomatisasinya."
+
+#~ msgid "Source needs review"
+#~ msgstr "Sumber perlu ditinjau"
+
+#~ msgid "Delete entry"
+#~ msgstr "Hapus entri"
+
+#~ msgid "Mark as forbidden translation"
+#~ msgstr "Tandai sebagai terjemahan terlarang"
+
+#~ msgid "Unmark as forbidden translation"
+#~ msgstr "Hapus tanda sebagai terjemahan terlarang"
+
+#~ msgid ""
+#~ "Manage code-hosting accounts connected to workspaces you administer. "
+#~ "These connections are separate from sign-in identities."
+#~ msgstr ""
+#~ "Kelola akun pemosting kode yang terhubung ke ruang kerja yang Anda "
+#~ "kelola. Koneksi ini terpisah dari identitas masuk."
+
+#~ msgid "Your Weblate is listed on weblate.org"
+#~ msgstr "Weblate Anda terdaftar di weblate.org"
+
+#, python-format
+#~ msgid "Only some of the %(count)s occurrence is shown."
+#~ msgid_plural "Only some of the %(count)s occurrences are shown."
+#~ msgstr[0] "Hanya beberapa dari %(count)s total kejadian yang ditampilkan."
+
+#~ msgid ""
+#~ "Pick a repository from a connected account. The component creation form "
+#~ "will be pre-filled with the clone URL, default branch, and matching VCS "
+#~ "driver."
+#~ msgstr ""
+#~ "Pilih repositori dari akun yang terhubung. Formulir pembuatan komponen "
+#~ "akan diisi sebelumnya dengan URL klon, cabang default, dan driver VCS "
+#~ "yang sesuai."
+
+#~ msgid ""
+#~ "No repositories available yet. Connect a code-hosting account to make "
+#~ "repositories available here."
+#~ msgstr ""
+#~ "Belum ada repositori yang tersedia. Hubungkan akun hosting kode agar "
+#~ "repositori tersedia di sini."
+
+#~ msgid ""
+#~ "No repositories are available from connected accounts for this project "
+#~ "workspace."
+#~ msgstr ""
+#~ "Tidak ada repositori yang tersedia dari akun yang terhubung untuk ruang "
+#~ "kerja proyek ini."
+
+#~ msgid ""
+#~ "The exported Weblate repository can be shallow by default, so this "
+#~ "workflow works best from an up-to-date upstream checkout. Cloning from "
+#~ "the exported Weblate repository or using an outdated upstream checkout "
+#~ "can fail even when Weblate and upstream are in sync. See the FAQ below "
+#~ "for details."
+#~ msgstr ""
+#~ "Repositori Weblate yang diekspor secara bawaan dapat bersifat dangkal, "
+#~ "sehingga alur kerja ini paling baik digunakan dari checkout hulu yang "
+#~ "mutakhir. Mengkloning dari repositori Weblate yang diekspor atau "
+#~ "menggunakan checkout hulu yang kedaluwarsa dapat gagal meskipun Weblate "
+#~ "dan hulu sudah tersinkronisasi. Lihat FAQ di bawah untuk rinciannya."
+
+#~ msgid ""
+#~ "Open an existing checkout of the upstream repository or perform a fresh "
+#~ "one."
+#~ msgstr ""
+#~ "Buka checkout yang sudah ada dari repositori hulu atau lakukan yang baru."
+
+#~ msgid ""
+#~ "Commit all pending changes in Weblate and lock the translation component."
+#~ msgstr ""
+#~ "Komit perubahan yang tertunda dalam Weblate dan kunci komponen terjemahan."
+
+#~ msgid "Add Weblate exported repository as a remote."
+#~ msgstr "Tambahkan repositori yang diekspor Weblate sebagai jarak jauh."
+
+#~ msgid "Merge Weblate changes and resolve any conflicts."
+#~ msgstr "Gabungkan perubahan Weblate dan selesaikan konflik apapun."
+
+#~ msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
+#~ msgstr ""
+#~ "Basis ulang perubahan Weblate di atas hulu dan selesaikan konflik apa pun."
+
+#~ msgid "Push changes into upstream repository."
+#~ msgstr "Dorong perubahan ke repositori hulu."
+
+#~ msgid ""
+#~ "Weblate should now be able to see updated repository and you can unlock "
+#~ "it."
+#~ msgstr ""
+#~ "Weblate seharusnya sekarang dapat melihat repositori yang diperbarui dan "
+#~ "Anda dapat membukanya."
+
+#~ msgid "Check the FAQ for info on how to resolve this."
+#~ msgstr "Periksa FAQ untuk info tentang cara menyelesaikan ini."
+
+#~ msgid ""
+#~ "Unfinished strings, converted files enriched with comments; suitable for "
+#~ "offline translation"
+#~ msgstr ""
+#~ "String yang belum selesai, berkas yang dikonversi diperkaya dengan "
+#~ "komentar; cocok untuk terjemahan luring"
+
+#~ msgid ""
+#~ "You do not manage any workspaces. VCS accounts can be connected only to "
+#~ "workspaces you manage."
+#~ msgstr ""
+#~ "Anda tidak mengelola ruang kerja apa pun. Akun VCS hanya dapat "
+#~ "dihubungkan ke ruang kerja yang Anda kelola."
+
+#, python-format
+#~ msgid ""
+#~ "Connect code-hosting accounts to %(workspace)s. These accounts can then "
+#~ "be used when creating components from version control."
+#~ msgstr ""
+#~ "Hubungkan akun hosting kode ke %(workspace)s. Akun ini kemudian dapat "
+#~ "digunakan saat membuat komponen dari kontrol versi."
+
+#~ msgid ""
+#~ "Connect code-hosting accounts to workspaces you manage. These accounts "
+#~ "can then be used when creating components from version control."
+#~ msgstr ""
+#~ "Hubungkan akun hosting kode ke ruang kerja yang Anda kelola. Akun ini "
+#~ "kemudian dapat digunakan saat membuat komponen dari kontrol versi."
+
+#~ msgid "Connect accounts"
+#~ msgstr "Hubungkan akun"
+
+#~ msgid "Code-hosting integrations"
+#~ msgstr "Integrasi hosting kode"
+
+#~ msgid ""
+#~ "No connected accounts yet. Use the button above to connect an "
+#~ "organization or user account."
+#~ msgstr ""
+#~ "Belum ada akun yang terhubung. Gunakan tombol di atas untuk menghubungkan "
+#~ "akun organisasi atau pengguna."
+
+#, python-format
+#~ msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
+#~ msgstr "%(action)s pada %(time)s di %(translation)s oleh %(user)s"
+
+#, python-format
+#~ msgid ""
+#~ "One component was not migrated because its repository is no longer "
+#~ "available."
+#~ msgid_plural ""
+#~ "%(count)d components were not migrated because their repositories are no "
+#~ "longer available."
+#~ msgstr[0] ""
+#~ "Sebanyak %(count)d komponen tidak dimigrasikan karena repositorinya tidak "
+#~ "lagi tersedia."
+
+#~ msgid ""
+#~ "Your identity verification has expired. Confirm your identity, then "
+#~ "select and upload the CSV report again."
+#~ msgstr ""
+#~ "Verifikasi identitas Anda telah kedaluwarsa. Konfirmasikan identitas "
+#~ "Anda, lalu pilih dan unggah kembali laporan CSV."
 
 #, python-format
 #~ msgid "Browse glossary %(name)s"
@@ -24393,9 +25641,6 @@ msgstr "Ruang kerja telah dihapus."
 
 #~ msgid "Manage machinery"
 #~ msgstr "Kelola mesin"
-
-#~ msgid "Preview component ID"
-#~ msgstr "Pratinjau ID komponen"
 
 #~ msgid "Preview change ID"
 #~ msgstr "Pratinjau ID perubahan"
@@ -24666,16 +25911,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgid "Skipped components:"
 #~ msgstr "Komponen yang dilewati:"
 
-#~ msgid "Permission required on:"
-#~ msgstr "Izin diperlukan pada:"
-
-#~ msgid ""
-#~ "A repository was skipped because one or more of its components are not "
-#~ "accessible."
-#~ msgstr ""
-#~ "Sebuah repositori dilewati karena satu atau beberapa komponennya tidak "
-#~ "dapat diakses."
-
 #~ msgid ""
 #~ "While Weblate remains free for all users, its development requires "
 #~ "continuous investment."
@@ -24892,9 +26127,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgid "Configure component"
 #~ msgstr "Konfigurasikan komponen"
 
-#~ msgid "Report issue"
-#~ msgstr "Laporkan isu"
-
 #, python-format
 #~ msgid ""
 #~ "This action cannot be undone. This will permanently delete the %(object)s "
@@ -25035,13 +26267,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgstr "Kelola konfigurasi situs"
 
 #, fuzzy
-#~| msgctxt "Label on donate page"
-#~| msgid "GitHub star"
-#~| msgid_plural "GitHub stars"
-#~ msgid "GitHub App"
-#~ msgstr "Bintang GitHub"
-
-#, fuzzy
 #~| msgid "Invitations"
 #~ msgid "VCS Installations"
 #~ msgstr "Undangan"
@@ -25165,9 +26390,6 @@ msgstr "Ruang kerja telah dihapus."
 
 #~ msgid "Return to the component"
 #~ msgstr "Kembali ke komponen"
-
-#~ msgid "View all alerts"
-#~ msgstr "Lihat semua peringatan"
 
 #~ msgid "Review guidelines from the community localization checklist."
 #~ msgstr "Tinjau pedoman dari daftar periksa lokalisasi komunitas."
@@ -25354,26 +26576,11 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgid "a second ago"
 #~ msgstr "sedetik yang lalu"
 
-#, python-format
-#~ msgid "%(count)s second ago"
-#~ msgid_plural "%(count)s seconds ago"
-#~ msgstr[0] "%(count)s detik yang lalu"
-
 #~ msgid "a minute ago"
 #~ msgstr "satu menit yang lalu"
 
-#, python-format
-#~ msgid "%(count)s minute ago"
-#~ msgid_plural "%(count)s minutes ago"
-#~ msgstr[0] "%(count)s menit yang lalu"
-
 #~ msgid "an hour ago"
 #~ msgstr "satu jam yang lalu"
-
-#, python-format
-#~ msgid "%(count)s hour ago"
-#~ msgid_plural "%(count)s hours ago"
-#~ msgstr[0] "%(count)s jam yang lalu"
 
 #~ msgid "a year from now"
 #~ msgstr "satu tahun dari sekarang"
@@ -25863,9 +27070,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgid "I confirm logout"
 #~ msgstr "Saya mengonfirmasi untuk keluar"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Tambahkan entri glosarium baru"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Terjemahan terlarang: %s"
@@ -25877,11 +27081,6 @@ msgstr "Ruang kerja telah dihapus."
 #, python-format
 #~ msgid "Glossary translation: %s"
 #~ msgstr "Terjemahan glosarium: %s"
-
-#, python-format
-#~ msgid "%(count)s word"
-#~ msgid_plural "%(count)s words"
-#~ msgstr[0] "%(count)s kata"
 
 #~ msgid "Choose primary e-mail from verified addresses."
 #~ msgstr "Pilih surel utama dari alamat yang terverifikasi."
@@ -25915,9 +27114,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgid "Please request support through other means."
 #~ msgstr "Silakan meminta dukungan melalui cara yang lain."
 
-#~ msgid "New translation"
-#~ msgstr "Penerjemahan baru"
-
 #~ msgid "Committed changes"
 #~ msgstr "Perubahan telah di-commit"
 
@@ -25948,9 +27144,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgctxt "Name of event in the history"
 #~ msgid "New string to translate"
 #~ msgstr "String baru untuk diterjemahkan"
-
-#~ msgid "New contributor"
-#~ msgstr "Kontribusi baru"
 
 #~ msgid "New announcement"
 #~ msgstr "Pengumuman baru"
@@ -26031,9 +27224,6 @@ msgstr "Ruang kerja telah dihapus."
 
 #~ msgid "Edited string"
 #~ msgstr "String disunting"
-
-#~ msgid "Approved string"
-#~ msgstr "String yang disetujui"
 
 #~ msgid "New language"
 #~ msgstr "Bahasa baru"
@@ -26276,9 +27466,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgstr ""
 #~ "URL repositori, gunakan weblate://project/component untuk berbagi dengan "
 #~ "komponen lainnya."
-
-#~ msgid "No string matched your search!"
-#~ msgstr "Tidak ada string yang cocok dalam pencarian Anda!"
 
 #, fuzzy, python-format
 #~| msgid ""
@@ -26829,11 +28016,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgid "Translatable words"
 #~ msgstr "Kata yang bisa diterjemahkan"
 
-#, fuzzy
-#~| msgid "Number of words"
-#~ msgid "Number of characters"
-#~ msgstr "Jumlah kata"
-
 #~ msgid "Number of source strings"
 #~ msgstr "Jumlah string sumber"
 
@@ -27089,11 +28271,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgid "Publicly visible, only translatable for chosen users"
 #~ msgstr ""
 #~ "Terlihat oleh publik, hanya dapat diterjemahkan oleh pengguna terpilih"
-
-#, fuzzy
-#~| msgid "All components"
-#~ msgid "Add a component message"
-#~ msgstr "Semua komponen"
 
 #, fuzzy
 #~| msgid "Whiteboard message"
@@ -27407,9 +28584,6 @@ msgstr "Ruang kerja telah dihapus."
 #~ msgid "Dictionaries"
 #~ msgstr "Kamus"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Tinjau string sumber dalam %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "Pesan perlu disunting"
 
@@ -27557,9 +28731,6 @@ msgstr "Ruang kerja telah dihapus."
 
 #~ msgid "Host:"
 #~ msgstr "Host:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Menambahkan berkas bahasa secara otomatis"
 
 #, fuzzy
 #~| msgid "Your languages"
@@ -29982,9 +31153,6 @@ msgstr "Ruang kerja telah dihapus."
 
 #~ msgid "Avatar for %s"
 #~ msgstr "Avatar untuk %s"
-
-#~ msgid "First name"
-#~ msgstr "Nama depan"
 
 #~ msgid ""
 #~ "Your profile has been migrated, you might want to adjust preferences."

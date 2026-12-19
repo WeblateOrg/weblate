@@ -12,7 +12,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-# ruff: ignore[undefined-local-with-import-star]
+# ruff: ignore[star-import]
 from weblate.settings_example import *
 
 default_user = "postgres"

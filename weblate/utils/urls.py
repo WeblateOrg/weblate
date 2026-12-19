@@ -35,7 +35,8 @@ class WeblateSlugConverter(StringConverter):
 
 
 class GitPathConverter(StringConverter):
-    regex = "(info/|git-upload-pack|git-receive-pack)[a-z0-9_/-]*"
+    # Only the smart HTTP requests served by the Git exporter
+    regex = "(info/refs|git-upload-pack|git-receive-pack)"
 
 
 class WordConverter(StringConverter):

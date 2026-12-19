@@ -27,6 +27,7 @@ from weblate.trans.views.hooks import (
     HookRequestSerializer,
     extract_payload,
     extract_request_data,
+    get_hook_components,
     gitea_like_repo_variants,
     normalize_branch_ref,
     require_mapping,
@@ -941,7 +942,7 @@ AZURE_PAYLOAD_OLD = """
           "date": "2015-02-25T19:01:00Z"
         },
         "comment": "Fixed bug in web.config file",
-        "url": "https://f.visualstudio.com/c/_git/ATEST/commit/33b55f7cb7e7e2453239"
+        "url": "https://My-Org2.visualstudio.com/c/_git/ATEST/commit/33b55f7cb7e7e2453239"
       }
     ],
     "refUpdates": [
@@ -954,17 +955,17 @@ AZURE_PAYLOAD_OLD = """
     "repository": {
       "id": "278d5cd2-584d-4b63-824a-2ba458937249",
       "name": "ATEST",
-      "url": "https://f.visualstudio.com/c/_apis/git/repositories/278d5cd2-584d-4b63",
+      "url": "https://My-Org2.visualstudio.com/c/_apis/git/repositories/278d5cd2-584d-4b63",
       "project": {
         "id": "be9b3917-87e6-42a4-a549-2bc06a7a878f",
         "name": "c",
-        "url": "https://f.visualstudio.com/c/_apis/projects/6ce954b1-ce1f-45d1",
+        "url": "https://My-Org2.visualstudio.com/c/_apis/projects/6ce954b1-ce1f-45d1",
         "state": "wellFormed",
         "visibility": "unchanged",
         "lastUpdateTime": "0001-01-01T00:00:00"
       },
       "defaultBranch": "refs/heads/main",
-      "remoteUrl": "https://f.visualstudio.com/c/_git/ATEST"
+      "remoteUrl": "https://My-Org2.visualstudio.com/c/_git/ATEST"
     },
     "pushedBy": {
       "displayName": "Jamal Hartnett",
@@ -973,7 +974,7 @@ AZURE_PAYLOAD_OLD = """
     },
     "pushId": 14,
     "date": "2014-05-02T19:17:13.3309587Z",
-    "url": "https://f.visualstudio.com/c/_apis/git/repositories/278d5cd2/pushes/14"
+    "url": "https://My-Org2.visualstudio.com/c/_apis/git/repositories/278d5cd2/pushes/14"
   },
   "resourceVersion": "1.0",
   "resourceContainers": {
@@ -1586,6 +1587,78 @@ class HooksViewTest(ReusableViewTestCase):
             headers={"x-github-event": "push"},
         )
         self.assertContains(response, "Update triggered")
+
+    @override_settings(ENABLE_HOOKS=True)
+    def test_hook_github_path_is_not_userinfo(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            repo="https://git.example.net/mirrors/@github.com/defunkt/github.git"
+        )
+        with patch("weblate.trans.views.hooks.perform_update.delay") as enqueue:
+            response = self.client.post(
+                reverse("webhook", kwargs={"service": "github"}),
+                {"payload": GITHUB_NEW_PAYLOAD},
+                headers={"x-github-event": "push"},
+            )
+
+        self.assertContains(
+            response, "No matching repositories found!", status_code=202
+        )
+        self.assertNotContains(response, self.component.full_slug, status_code=202)
+        self.assertEqual(
+            response.json()["match_status"],
+            {
+                "repository_matches": 0,
+                "branch_matches": 0,
+                "enabled_hook_matches": 0,
+            },
+        )
+        enqueue.assert_not_called()
+        self.assertFalse(
+            self.component.change_set.filter(action=ActionEvents.HOOK).exists()
+        )
+
+    def test_hook_repository_credential_variants(self) -> None:
+        cases = (
+            ("https://user%40team:p%2Fq@host.example:8443/org/a.git", True),
+            ("https://user@other.example:8443/org/a.git", False),
+            ("https://user@host.example/org/a.git", False),
+            ("https://user@host.example:8443/org/b.git", False),
+            ("https://other.example?repo=@host.example:8443/org/a.git", False),
+            ("https://other.example#@host.example:8443/org/a.git", False),
+        )
+        target = "https://host.example:8443/org/a.git"
+        component = Component.objects.filter(pk=self.component.pk)
+        for configured, expected in cases:
+            with self.subTest(configured=configured):
+                component.update(repo=configured)
+                self.assertEqual(
+                    get_hook_components([target]).filter(pk=self.component.pk).exists(),
+                    expected,
+                )
+
+        configured = "http://user@host.example/org/a.git"
+        component.update(repo=configured)
+        self.assertTrue(
+            get_hook_components(["http://host.example/org/a.git"])
+            .filter(pk=self.component.pk)
+            .exists()
+        )
+        self.assertFalse(
+            get_hook_components(["http://host.example/org/a.git"], exact_match=True)
+            .filter(pk=self.component.pk)
+            .exists()
+        )
+        self.assertTrue(
+            get_hook_components([configured], exact_match=True)
+            .filter(pk=self.component.pk)
+            .exists()
+        )
+
+    def test_hook_repository_malformed_credential_variant(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(repo="http://user@[::1")
+        self.assertFalse(
+            get_hook_components(["http://[::1"]).filter(pk=self.component.pk).exists()
+        )
 
     @override_settings(ENABLE_HOOKS=True)
     def test_hook_github_trailing_slash(self) -> None:
@@ -2229,7 +2302,7 @@ class AzureBackendTest(HookBackendTestCase):
         self.assert_hook('{"diagnostics": "ping"}', None)
 
     def test_git_old(self) -> None:
-        url = "https://f.visualstudio.com/c/_git/ATEST"
+        url = "https://My-Org2.visualstudio.com/c/_git/ATEST"
         self.assert_hook(
             AZURE_PAYLOAD_OLD,
             {
@@ -2237,14 +2310,14 @@ class AzureBackendTest(HookBackendTestCase):
                 "full_name": "ATEST",
                 "repo_url": url,
                 "repos": [
-                    "https://dev.azure.com/f/c/_git/ATEST",
+                    "https://dev.azure.com/My-Org2/c/_git/ATEST",
                     (
-                        "https://dev.azure.com/f/be9b3917-87e6-42a4-a549-2bc06a7a878f/"
+                        "https://dev.azure.com/My-Org2/be9b3917-87e6-42a4-a549-2bc06a7a878f/"
                         "_git/278d5cd2-584d-4b63-824a-2ba458937249"
                     ),
-                    "git@ssh.dev.azure.com:v3/f/c/ATEST",
-                    "https://f.visualstudio.com/c/_git/ATEST",
-                    "f@vs-ssh.visualstudio.com:v3/f/c/ATEST",
+                    "git@ssh.dev.azure.com:v3/My-Org2/c/ATEST",
+                    url,
+                    "My-Org2@vs-ssh.visualstudio.com:v3/My-Org2/c/ATEST",
                 ],
                 "service_long_name": "Azure",
             },

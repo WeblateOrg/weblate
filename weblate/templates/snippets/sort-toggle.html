@@ -1,0 +1,13 @@
+{% load i18n icons %}
+
+<button type="button"
+        class="btn btn-outline-primary search-field query-sort-toggle"
+        aria-label="{% translate 'Sort descending'|force_escape %}"
+        aria-pressed="{% if sort_query.0 == '-' %}true{% else %}false{% endif %}">
+  <span title="{% translate 'Ascending'|force_escape %}"
+        class="search-icon asc"
+        aria-hidden="true">{% icon "sort-ascending.svg" %}</span>
+  <span title="{% translate 'Descending'|force_escape %}"
+        class="search-icon desc"
+        aria-hidden="true">{% icon "sort-descending.svg" %}</span>
+</button>

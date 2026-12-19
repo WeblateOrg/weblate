@@ -19,7 +19,7 @@ POLKIT_VERSION = "128"
 # renovate-its: datasource=github-tags depName=ximion/appstream
 APPSTREAM_VERSION = "v1.2.3"
 # renovate-its: datasource=github-tags depName=GNOME/glib
-GLIB_VERSION = "2.90.1"
+GLIB_VERSION = "2.90.3"
 # renovate-its: datasource=github-tags depName=GNOME/gtk
 GTK_VERSION = "3.24.52"
 # renovate-its: datasource=gitlab-tags depName=xdg/shared-mime-info registryUrl=https://gitlab.freedesktop.org
@@ -133,7 +133,7 @@ def update_rules(output_dir: Path, *, check: bool = False) -> bool:
     obsolete = sorted(
         path
         for path in (output_dir / "its").glob("*")
-        if path.suffix in {".its", ".loc"}
+        if path.name.endswith((".its", ".loc"))
         and (path.is_file() or path.is_symlink())
         and path not in generated
     )

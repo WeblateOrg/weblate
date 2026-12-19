@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
@@ -15,11 +16,14 @@ from django.core import mail
 from django.core.exceptions import ValidationError
 from django.test.utils import modify_settings, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from lxml.html import fromstring
 from social_django.models import UserSocialAuth
 
+from weblate.accounts.forms import UserManageForm
 from weblate.accounts.models import VerifiedEmail
 from weblate.auth.data import SELECTION_ALL
+from weblate.auth.forms import AdminInviteUserForm, InviteEmailForm, InviteUserForm
 from weblate.auth.models import (
     Group,
     Invitation,
@@ -33,7 +37,13 @@ from weblate.auth.models import (
 from weblate.lang.forms import LimitLanguagesField, validate_language_code
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
-from weblate.trans.forms import ProjectUserGroupForm, UserAddTeamForm
+from weblate.trans.forms import (
+    ChangesForm,
+    ProjectFilterForm,
+    ProjectUserGroupForm,
+    UserAddTeamForm,
+    UserBlockForm,
+)
 from weblate.trans.models import Change, Comment, Project, Suggestion
 from weblate.trans.tasks import (
     cleanup_user_contributions as cleanup_user_contributions_task,
@@ -43,12 +53,16 @@ from weblate.trans.tasks import (
 )
 from weblate.trans.tests.test_views import FixtureTestCase, RegistrationTestMixin
 from weblate.trans.tests.utils import enable_login_required_settings
+from weblate.utils.forms import UserField
 from weblate.utils.pii import mask_email
 from weblate.utils.state import STATE_APPROVED, STATE_EMPTY, STATE_TRANSLATED
 from weblate.utils.stats import TranslationStats
 
 if TYPE_CHECKING:
+    from django.db.models import QuerySet
+
     from weblate.accounts.models import AuditLog
+    from weblate.trans.models import Translation
 
 
 class ACLTest(FixtureTestCase, RegistrationTestMixin):
@@ -73,6 +87,96 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
     def add_acl(self) -> None:
         """Add user to ACL."""
         self.project.add_user(self.user, "Translate")
+
+    def test_email_shaped_username_does_not_capture_access_grant(self) -> None:
+        address = "alice@corp.example"
+        self.second_user.username = address
+        self.second_user.save(update_fields=["username"])
+
+        self.assertEqual(UserField().clean(address), self.second_user)
+
+        owner = User.objects.create_user("alice", address, "testpassword")
+        self.assertEqual(UserField().clean(address), owner)
+        changes_form = ChangesForm({"user": address, "exclude_user": address})
+        for field in ("user", "exclude_user"):
+            cast("UserField", changes_form.fields[field]).allow_email = True
+        self.assertTrue(changes_form.is_valid(), changes_form.errors)
+        self.assertEqual(changes_form.cleaned_data["user"], self.second_user)
+        self.assertEqual(changes_form.cleaned_data["exclude_user"], self.second_user)
+
+        project_form = ProjectFilterForm(
+            self.second_user, {"owned": address, "watched": address}
+        )
+        for field in ("owned", "watched"):
+            cast("UserField", project_form.fields[field]).allow_email = True
+        self.assertTrue(project_form.is_valid(), project_form.errors)
+        self.assertEqual(project_form.cleaned_data["owned"], self.second_user)
+        self.assertEqual(project_form.cleaned_data["watched"], self.second_user)
+
+        add_form = UserAddTeamForm({"user": address}, team=self.translate_group)
+        self.assertTrue(add_form.is_valid(), add_form.errors)
+        self.assertEqual(add_form.cleaned_data["user"], owner)
+        selected_form = UserAddTeamForm(
+            {"user": address, "user_selected": "1"}, team=self.translate_group
+        )
+        self.assertTrue(selected_form.is_valid(), selected_form.errors)
+        self.assertEqual(selected_form.cleaned_data["user"], self.second_user)
+        invite_form = InviteUserForm(
+            {
+                "user": address,
+                "group": self.translate_group.pk,
+                "user_selected": "1",
+            },
+            project=self.project,
+        )
+        self.assertTrue(invite_form.is_valid(), invite_form.errors)
+        self.assertEqual(invite_form.cleaned_data["user"], self.second_user)
+        self.assertNotIn("user", InviteEmailForm(project=self.project).fields)
+        self.assertNotIn("user", AdminInviteUserForm().fields)
+
+        manage_form = UserManageForm({"user": address})
+        self.assertTrue(manage_form.is_valid(), manage_form.errors)
+        self.assertEqual(manage_form.cleaned_data["user"], self.second_user)
+        block_form = UserBlockForm({"user": address})
+        self.assertTrue(block_form.is_valid(), block_form.errors)
+        self.assertEqual(block_form.cleaned_data["user"], self.second_user)
+        inline_form = UserAddTeamForm(
+            {"user": address, "add_user": "1"}, team=self.translate_group
+        )
+        self.assertTrue(inline_form.is_valid(), inline_form.errors)
+        self.assertEqual(inline_form.cleaned_data["user"], self.second_user)
+
+        owner.email = "other@corp.example"
+        owner.save(update_fields=["email"])
+        social = UserSocialAuth.objects.create(
+            user=owner, provider="test", uid="verified-alice"
+        )
+        verified = VerifiedEmail.objects.create(
+            social=social, email=address, is_deliverable=False
+        )
+        self.assertEqual(UserField().clean(address), self.second_user)
+        verified.is_deliverable = True
+        verified.save(update_fields=["is_deliverable"])
+        self.assertEqual(UserField().clean(address), owner)
+        secondary_form = ChangesForm({"user": address})
+        cast("UserField", secondary_form.fields["user"]).allow_email = True
+        self.assertTrue(secondary_form.is_valid(), secondary_form.errors)
+        self.assertEqual(secondary_form.cleaned_data["user"], self.second_user)
+        fallback_form = ChangesForm({"user": owner.email})
+        cast("UserField", fallback_form.fields["user"]).allow_email = True
+        self.assertTrue(fallback_form.is_valid(), fallback_form.errors)
+        self.assertEqual(fallback_form.cleaned_data["user"], owner)
+
+    def test_email_lookup_uses_ascii_case_folding(self) -> None:
+        self.second_user.email = "USER@EXAMPLE.COM"
+        self.second_user.save(update_fields=["email"])
+        self.assertEqual(UserField().clean("user@example.com"), self.second_user)
+
+        self.second_user.email = "user@domaın.example"
+        self.second_user.save(update_fields=["email"])
+
+        with self.assertRaisesMessage(ValidationError, "Could not find any such user"):
+            UserField().clean("user@domain.example")
 
     def create_sitewide_project_group(self) -> Group:
         role = Role.objects.create(name="Site-wide user manager")
@@ -299,7 +403,7 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
 
         self.assertEqual(
             list(response.context["invite_user_form"].fields),
-            ["user", "group", "limit_languages"],
+            ["user", "group", "user_selected", "limit_languages"],
         )
         self.assertEqual(
             list(response.context["invite_email_form"].fields),
@@ -906,6 +1010,94 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
             1,
         )
 
+    def test_set_group_keeps_limit_language_missing_in_project(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.project.add_user(self.second_user, "Translate")
+        french = Language.objects.get(code="fr")
+        self.assertNotIn(french, self.project.languages)
+        membership = TeamMembership.objects.get(
+            user=self.second_user, group=self.translate_group
+        )
+        membership.limit_languages.set([french])
+        field_name = f"limit_languages_{self.translate_group.pk}"
+
+        response = self.client.get(self.get_project_user_groups_url(self.second_user))
+        field = response.context["form"][field_name]
+        self.assertEqual(field.value(), ["fr"])
+        self.assertContains(response, '<option value="fr" selected>')
+
+        response = self.client.post(
+            reverse("set-groups", kwargs=self.kw_project),
+            {
+                "user": self.second_user.username,
+                "groups": [self.translate_group.pk],
+                field_name: field.value(),
+            },
+        )
+        self.assertRedirects(response, self.access_url)
+        self.assertEqual(
+            list(membership.limit_languages.values_list("code", flat=True)), ["fr"]
+        )
+        self.assertFalse(
+            self.project.change_set.filter(
+                action=ActionEvents.USER_ACCESS_CHANGE
+            ).exists()
+        )
+
+    def test_team_form_limit_language_missing_in_project(self) -> None:
+        self.project.add_user(self.second_user, "Translate")
+        french = Language.objects.get(code="fr")
+        data = {"user": self.second_user.username, "limit_languages": [french.code]}
+        form = UserAddTeamForm(data, team=self.translate_group)
+        self.assertFalse(form.is_valid())
+        self.assertIn("limit_languages", form.errors)
+
+        TeamMembership.objects.get(
+            user=self.second_user, group=self.translate_group
+        ).limit_languages.set([french])
+        form = UserAddTeamForm(data, team=self.translate_group)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        other_team_form = UserAddTeamForm(data, team=self.admin_group)
+        self.assertFalse(other_team_form.is_valid())
+        self.assertIn("limit_languages", other_team_form.errors)
+
+        group_form = ProjectUserGroupForm(
+            self.project,
+            data={
+                "user": self.second_user.username,
+                "groups": [self.translate_group.pk, self.admin_group.pk],
+                f"limit_languages_{self.translate_group.pk}": [french.code],
+                f"limit_languages_{self.admin_group.pk}": [french.code],
+            },
+        )
+        self.assertFalse(group_form.is_valid())
+        self.assertIn(f"limit_languages_{self.admin_group.pk}", group_form.errors)
+        self.assertNotIn(
+            f"limit_languages_{self.translate_group.pk}", group_form.errors
+        )
+
+        email_form = ProjectUserGroupForm(
+            self.project,
+            data={
+                "user": self.second_user.email,
+                "groups": [self.translate_group.pk],
+                f"limit_languages_{self.translate_group.pk}": [french.code],
+            },
+        )
+        self.assertFalse(email_form.is_valid())
+        self.assertIn("user", email_form.errors)
+
+        username_form = ProjectUserGroupForm(
+            self.project,
+            data={
+                "user": self.second_user.username,
+                "groups": [self.translate_group.pk],
+                f"limit_languages_{self.translate_group.pk}": [french.code],
+            },
+        )
+        self.assertTrue(username_form.is_valid(), username_form.errors)
+
     def test_group_edit_form_plain_dict_selection(self) -> None:
         form = ProjectUserGroupForm(
             self.project,
@@ -1114,6 +1306,31 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         self.assertEqual(self.project.userblock_set.count(), 1)
         self.assertEqual(self.project.userblock_set.filter(note="Spamming").count(), 1)
 
+    def test_block_user_replaces_expired_block(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.project.add_user(self.second_user, "Translate")
+        self.second_user.userblock_set.create(
+            project=self.project,
+            expiry=timezone.now() - timedelta(days=1),
+            note="Expired",
+        )
+
+        response = self.client.post(
+            reverse("block-user", kwargs=self.kw_project),
+            {"user": self.second_user.username, "note": "Spamming"},
+            follow=True,
+        )
+        self.assertContains(response, "User has been blocked on this project.")
+        block = self.second_user.userblock_set.get(project=self.project)
+        self.assertIsNone(block.expiry)
+        self.assertEqual(block.note, "Spamming")
+        self.assertTrue(
+            self.second_user.auditlog_set.filter(activity="blocked").exists()
+        )
+        self.assertFalse(
+            User.objects.get(pk=self.second_user.pk).can_access_project(self.project)
+        )
+
     def test_cannot_block_project_admin(self) -> None:
         self.project.add_user(self.user, "Administration")
         self.project.add_user(self.second_user, "Administration")
@@ -1127,6 +1344,21 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         )
         self.assertFalse(
             self.second_user.userblock_set.filter(project=self.project).exists()
+        )
+
+    def test_cannot_block_project_admin_with_expired_block(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.project.add_user(self.second_user, "Administration")
+        self.second_user.userblock_set.create(
+            project=self.project, expiry=timezone.now() - timedelta(days=1)
+        )
+        response = self.client.post(
+            reverse("block-user", kwargs=self.kw_project),
+            {"user": self.second_user.username},
+            follow=True,
+        )
+        self.assertContains(
+            response, "Remove project administration rights before blocking this user."
         )
 
     def test_cannot_block_broad_team_admin(self) -> None:
@@ -1506,6 +1738,126 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         self.assertEqual(
             change.get_details_display(viewer=self.user), self.second_user.username
         )
+
+    def test_revert_user_edits_uses_current_project_with_stale_history(self) -> None:
+        unit = self.get_unit()
+        self.change_unit("Original\n", user=self.user)
+        self.change_unit("Edited\n", user=self.second_user)
+        destination = Project.objects.create(
+            name="Destination", slug="destination", web="https://weblate.org/"
+        )
+        self.component.project = destination
+        self.component.save(update_fields=["project"])
+
+        # A previous move, import, or repair can leave a stale history project.
+        Change.objects.filter(unit=unit, user=self.second_user).update(
+            project=self.project
+        )
+        self.assertFalse(
+            Change.objects.latest_revertable_changes(
+                self.second_user, project=self.project
+            ).exists()
+        )
+        self.assertTrue(
+            Change.objects.latest_revertable_changes(
+                self.second_user, project=destination
+            ).exists()
+        )
+
+        old_result = revert_user_edits_task(
+            target_user_id=self.second_user.pk,
+            acting_user_id=self.user.pk,
+            project_id=self.project.pk,
+        )
+        self.assertEqual(old_result["reverted"], 0)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Edited\n")
+
+        new_result = revert_user_edits_task(
+            target_user_id=self.second_user.pk,
+            acting_user_id=self.user.pk,
+            project_id=destination.pk,
+        )
+        self.assertEqual(new_result["reverted"], 1)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Original\n")
+
+    def test_revert_user_edits_rechecks_project_after_selection(self) -> None:
+        unit = self.get_unit()
+        self.change_unit("Original\n", user=self.user)
+        self.change_unit("Edited\n", user=self.second_user)
+        destination = Project.objects.create(
+            name="Destination", slug="destination", web="https://weblate.org/"
+        )
+        revert_change = Change.revert_user_edits
+
+        def move_then_revert(
+            change: Change,
+            acting_user: User,
+            *,
+            project: Project | None,
+            change_action: ActionEvents,
+            request: object,
+            change_details: dict[str, str],
+            translations: dict[int, Translation],
+        ) -> bool:
+            # The manager has already selected this change from the old scope.
+            self.component.project = destination
+            self.component.save(update_fields=["project"])
+            return revert_change(
+                change,
+                acting_user,
+                project=project,
+                change_action=change_action,
+                request=request,
+                change_details=change_details,
+                translations=translations,
+            )
+
+        with patch.object(Change, "revert_user_edits", move_then_revert):
+            result = revert_user_edits_task(
+                target_user_id=self.second_user.pk,
+                acting_user_id=self.user.pk,
+                project_id=self.project.pk,
+            )
+
+        self.assertEqual(result["reverted"], 0)
+        self.assertEqual(result["skipped_failed"], 1)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Edited\n")
+        self.assertFalse(
+            Change.objects.filter(unit=unit, action=ActionEvents.USER_REVERT).exists()
+        )
+
+    def test_revert_user_edits_counters_when_component_enters_scope(self) -> None:
+        unit = self.get_unit()
+        self.change_unit("Original\n", user=self.user)
+        self.change_unit("Edited\n", user=self.second_user)
+        destination = Project.objects.create(
+            name="Destination", slug="destination", web="https://weblate.org/"
+        )
+        select_changes = Change.objects.latest_revertable_changes
+
+        def move_then_select(
+            target_user: User, *, project: Project | None
+        ) -> QuerySet[Change]:
+            # The count ran before this component entered the project.
+            self.component.project = destination
+            self.component.save(update_fields=["project"])
+            return select_changes(target_user, project=project)
+
+        with patch.object(
+            Change.objects, "latest_revertable_changes", side_effect=move_then_select
+        ):
+            result = Change.objects.revert_user_edits(
+                self.second_user, self.user, project=destination
+            )
+
+        self.assertEqual(result["reverted"], 1)
+        self.assertEqual(result["skipped_newer"], 0)
+        self.assertEqual(result["skipped"], 0)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Original\n")
 
     def test_revert_user_edits_task_requires_review_for_approved_state(self) -> None:
         self.project.translation_review = True

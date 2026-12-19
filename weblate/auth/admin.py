@@ -9,13 +9,19 @@ from typing import TYPE_CHECKING, TypeGuard, cast
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+from django.contrib.admin.utils import unquote
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import router, transaction
+from django.db.models import Q
 from django.template.response import TemplateResponse
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext, gettext_lazy
+from django.views.decorators.debug import sensitive_post_parameters
 
 from weblate.accounts.forms import FullNameField, UniqueEmailMixin, UniqueUsernameField
+from weblate.accounts.inactivity import account_expiry_days
 from weblate.accounts.utils import remove_user
 from weblate.auth.audit import (
     audit_membership_limits,
@@ -26,6 +32,7 @@ from weblate.auth.audit import (
     team_state,
 )
 from weblate.auth.models import AutoGroup, Group, Role, TeamMembership, User
+from weblate.wladmin.mixins import SensitiveModelAdmin
 from weblate.wladmin.models import WeblateModelAdmin
 
 if TYPE_CHECKING:
@@ -91,7 +98,7 @@ class UserTeamMembershipInline(admin.TabularInline):
 
 
 @admin.register(Role)
-class RoleAdmin(WeblateModelAdmin):
+class RoleAdmin(SensitiveModelAdmin, WeblateModelAdmin):
     list_display = ("name", "builtin_status", "customized_status")
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
@@ -171,10 +178,13 @@ class WeblateUserChangeForm(UserChangeForm):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["email"].required = True
-        cast(
-            "UniqueUsernameField", self.fields["username"]
-        ).valid = self.instance.username
+        if email := self.fields.get("email"):
+            email.required = True
+        if username := self.fields.get("username"):
+            cast("UniqueUsernameField", username).valid = self.instance.username
+        for name in self.instance.protected_account_fields:
+            if field := self.fields.get(name):
+                field.disabled = True
 
 
 class WeblateUserCreationForm(UserCreationForm, UniqueEmailMixin):
@@ -194,7 +204,7 @@ class WeblateUserCreationForm(UserCreationForm, UniqueEmailMixin):
         self.fields["email"].required = True
 
 
-class WeblateAuthAdmin(WeblateModelAdmin):
+class WeblateAuthAdmin(SensitiveModelAdmin, WeblateModelAdmin):
     def get_deleted_objects(self, objs, request: HttpRequest):
         (
             deleted_objects,
@@ -266,31 +276,78 @@ class WeblateUserAdmin(WeblateAuthAdmin, UserAdmin):
     list_filter = ("is_superuser", "is_active", "is_bot")
     filter_horizontal = ()
 
+    @staticmethod
+    def locks_account_edit(request: HttpRequest) -> bool:
+        match = request.resolver_match
+        return bool(
+            request.method == "POST"
+            and match is not None
+            and match.url_name
+            in {
+                "weblate_auth_user_change",
+                "auth_user_password_change",
+            }
+            and account_expiry_days()
+        )
+
     def get_queryset(self, request):
-        return super().get_queryset(request).prefetch_related("groups")
+        queryset = super().get_queryset(request).prefetch_related("groups")
+        if self.locks_account_edit(request):
+            queryset = queryset.select_for_update(of=("self",), no_key=True)
+        if request.user.is_bot:
+            queryset = queryset.annotate(is_own_bot=Q(pk=request.user.pk, is_bot=True))
+        return queryset
 
     def user_groups(self, obj):
         """Display comma separated list of user groups."""
         return ",".join(group.name for group in obj.groups.all())
 
     def action_checkbox(self, obj):
-        if obj.is_internal:
+        if obj.is_internal or getattr(obj, "is_own_bot", False):
             return ""
         return super().action_checkbox(obj)
 
+    def response_action(self, request, queryset, *args, **kwargs):
+        # Selecting all results also includes rows without checkboxes.
+        if request.user.is_bot:
+            queryset = queryset.exclude(pk=request.user.pk, is_bot=True)
+        return super().response_action(request, queryset, *args, **kwargs)
+
     def has_change_permission(self, request: HttpRequest, obj=None):
-        if obj and obj.is_internal:
+        if obj and obj.account_edit_blocked(request.user):
             return False
         return super().has_change_permission(request, obj)
 
+    @method_decorator(sensitive_post_parameters())
+    def user_change_password(
+        self,
+        request: HttpRequest,
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]  # Django's URL keyword.
+        form_url: str = "",
+    ):
+        # Django opens its own transaction for the regular change form.
+        if self.locks_account_edit(request):
+            with transaction.atomic(using=router.db_for_write(self.model)):
+                return self.change_password_with_verification(request, id, form_url)
+        return self.change_password_with_verification(request, id, form_url)
+
+    def change_password_with_verification(
+        self, request: HttpRequest, object_id: str, form_url: str
+    ):
+        if request.method == "POST" and self.requires_admin_verification(request):
+            obj = self.get_object(request, unquote(object_id))
+            if obj is not None and self.has_change_permission(request, obj):
+                return self.verify_admin_request(request)
+        return super().user_change_password(request, object_id, form_url)
+
     def has_delete_permission(self, request: HttpRequest, obj=None):
-        if obj and obj.is_internal:
+        if obj and obj.account_edit_blocked(request.user):
             return False
         return super().has_delete_permission(request, obj)
 
     def delete_model(self, request: HttpRequest, obj) -> None:
         """Given a model instance delete it from the database."""
-        if obj.is_internal:
+        if obj.account_edit_blocked(request.user):
             raise PermissionDenied
         if not is_authenticated_request(request):
             raise PermissionDenied
@@ -303,7 +360,7 @@ class WeblateUserAdmin(WeblateAuthAdmin, UserAdmin):
 
     def save_model(self, request: HttpRequest, obj, form, change) -> None:
         form.team_membership_limits_before = membership_limits(obj)
-        if change and obj.is_internal:
+        if change and obj.account_edit_blocked(request.user):
             raise PermissionDenied
         if change:
             original = User.objects.get(pk=obj.pk)
@@ -368,6 +425,7 @@ class GroupChangeForm(forms.ModelForm):
 
 @admin.register(Group)
 class WeblateGroupAdmin(WeblateAuthAdmin):
+    workspace_display_field = "defining_workspace"
     save_as = True
     model = Group
     form = GroupChangeForm
@@ -393,7 +451,7 @@ class WeblateGroupAdmin(WeblateAuthAdmin):
         "roles",
         "languages",
     )
-    list_display = ("name", "defining_project", "defining_workspace")
+    list_display = ("name", "defining_project", "workspace_label")
 
     def action_checkbox(self, obj):
         if obj.internal:

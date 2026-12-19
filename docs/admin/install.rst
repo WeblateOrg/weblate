@@ -247,10 +247,6 @@ Django REST Framework
        - | :pypi:`django-oauth-toolkit`
        - :ref:`oidc-provider`
 
-     * - ``postgres``
-       - | :pypi:`psycopg`
-       - PostgreSQL, see :ref:`database-setup`
-
      * - ``rollbar``
        - | :pypi:`rollbar`
        - :ref:`collecting-errors`
@@ -738,6 +734,10 @@ event-loop shutdown can therefore delay return after the HTTP budget expires.
 The timeout is not an unconditional wall-clock limit for the entire calling
 function, its local processing, or third-party provider SDKs.
 
+Requests restricted to validated addresses try at most the first 16 addresses
+the system resolver returns for a host. All returned addresses are still
+validated, but the remaining ones are not used for connecting.
+
 Operator-run crawler-range updates, maintenance scripts, and Sentry deployment
 use separate download paths and are outside these shared-client limits.
 
@@ -1046,7 +1046,12 @@ e-mails in case something goes wrong on the server, for example:
 
 .. code-block:: python
 
-    ADMINS = ("Your Name <your_email@example.com>",)
+    ADMINS = ('"Example.org Admin" <admin@example.org>',)
+
+Use a bare e-mail address or enclose the display name in double quotes, as in
+the example. Django's SMTP backend rejects unquoted display names containing
+periods. A single malformed address can prevent the error e-mail from reaching
+any administrator. Run :command:`weblate check --deploy` to check the configuration.
 
 .. seealso::
 
@@ -1571,12 +1576,16 @@ Configuration for uWSGI (:file:`weblate/examples/weblate.uwsgi.ini` in the sourc
 
 Set ``py-executable`` to the absolute path of :file:`bin/python` inside the
 environment configured by ``virtualenv``. Weblate uses Python's
-``sys.executable`` to launch helper processes, including the SSH connection
-proxy used for Git repositories. uWSGI can otherwise set this value to its own
-executable, causing repository operations to fail with an error such as
-``/usr/bin/uwsgi-core: invalid option -- 'I'``. Setting ``virtualenv`` alone does
-not ensure that ``sys.executable`` points to Python. Restart uWSGI after updating
-the configuration.
+``sys.executable`` to launch helper processes, including the regular expression
+worker and the SSH connection proxy used for Git repositories. With only
+``virtualenv`` configured, uWSGI can still set ``sys.executable`` to its own
+executable. The helpers can then fail with an error such as
+``/usr/bin/uwsgi-core: invalid option -- 'I'``. Restart uWSGI after updating the
+configuration.
+
+Open the :ref:`manage-performance` to check for warning ``weblate.W055`` in the
+running web process. Running :command:`weblate check --deploy` from a shell
+checks the command-line process's interpreter.
 
 .. seealso::
 
@@ -1942,6 +1951,8 @@ To disable this behavior, remove ``mail_admins`` from the
 :setting:`django:LOGGING` in Weblate settings, or disable
 :envvar:`WEBLATE_ADMIN_NOTIFY_ERROR` in the Docker environment.
 
+.. _sentry-integration:
+
 Sentry
 ++++++
 
@@ -1952,15 +1963,54 @@ it, it's enough to set :setting:`SENTRY_DSN` in the :file:`settings.py`:
 
    SENTRY_DSN = "https://id@your.sentry.example.com/"
 
+Self-hosted Sentry requires version 26.4.2 or later to ingest streamed spans
+from the Python SDK.
+
 Sentry can be also used to monitor performance of Weblate by collecting traces
 and profiles for defined percentage of operations. This can be configured using
 :setting:`SENTRY_TRACES_SAMPLE_RATE` and :setting:`SENTRY_PROFILES_SAMPLE_RATE`.
 
-Weblate redacts known credential fields, authentication headers, and sensitive
-URL query parameters from error reports and transaction events, including
-exception messages, serialized HTTP buffers, and breadcrumbs.
+Distributed traces inherit their parent's sampling decision. For repository
+load, update, and push, component auto-translation, check finalization, and
+language consistency tasks, Weblate records the worker spans in one quarter
+of sampled parent traces. A sampled HTTP request retains its request and
+queue-publish spans even when Weblate skips the worker spans.
+
+For new traces, Weblate's default sampler uses a share of
+:setting:`SENTRY_TRACES_SAMPLE_RATE` depending on the operation:
+
+* 100% for the translation editor, including Zen and machine translation requests from the editor.
+* 25% for repository load, update, and push, component auto-translation,
+  translation check updates and finalization, and language consistency tasks.
+* 5% for suggestion cleanup, language statistics parent updates, server metrics requests, and RSS feeds.
+* 2% for widget images and their redirects, avatars, JavaScript localization
+  catalogs, flags, and proof-of-work verification.
+* 1.25% for translation statistics parent updates.
+* 20% for all other operations.
+
+An existing ``traces_sampler`` in ``SENTRY_EXTRA_ARGS`` takes precedence over
+Weblate's default sampler. Weblate adds span filters for the Celery Beat
+scheduler poll and two Django database housekeeping signals to any
+``ignore_spans`` rules in ``SENTRY_EXTRA_ARGS``. Exception reporting and
+Celery Beat check-ins use their own settings.
+
+Weblate redacts known credential fields, authentication headers, sensitive URL
+query parameters, and tokens in invitation and callback URLs. Redaction covers
+error reports and streamed spans, including exception messages, serialized
+HTTP buffers, and breadcrumbs.
 This also applies when :setting:`SENTRY_SEND_PII` is enabled and
-after custom ``before_send`` or ``before_send_transaction`` callbacks run.
+after custom ``before_send`` or ``before_send_span`` callbacks run.
+
+When upgrading custom ``SENTRY_EXTRA_ARGS`` from Python SDK 2, replace
+``event_scrubber`` with ``data_collection`` or ``before_send``. Replace
+``before_send_transaction`` with ``before_send_span`` for span redaction,
+``ignore_spans`` to suppress matching spans, or ``traces_sampler`` to control
+which traces are collected. To configure a separate callback for Celery Beat
+check-ins, use ``before_send_check_in``.
+
+Explicit ``data_collection`` entries in ``SENTRY_EXTRA_ARGS`` override
+Weblate's collection defaults for those settings. Weblate applies its
+credential redaction after the SDK prepares the payload.
 
 Weblate shortens oversized exception chains before sending them to Sentry,
 preserving the original cause and final exception. The report records how many

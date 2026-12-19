@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+import re
 from email.utils import formataddr
 from html import escape
 from logging.handlers import SysLogHandler
@@ -55,6 +56,10 @@ SITE_TITLE = get_env_str("WEBLATE_SITE_TITLE", trans_defaults.DEFAULT_SITE_TITLE
 
 # Site domain
 SITE_DOMAIN = get_env_str("WEBLATE_SITE_DOMAIN", required=True)
+
+INACTIVE_ACCOUNT_EXPIRY = get_env_int(
+    "WEBLATE_INACTIVE_ACCOUNT_EXPIRY", accounts_defaults.DEFAULT_INACTIVE_ACCOUNT_EXPIRY
+)
 
 # Whether site uses https
 ENABLE_HTTPS = get_env_bool("WEBLATE_ENABLE_HTTPS", trans_defaults.DEFAULT_ENABLE_HTTPS)
@@ -158,6 +163,7 @@ LANGUAGES = (
     ("kk", "Қазақ тілі"),
     ("ko", "한국어"),
     ("lo", "ລາວ"),
+    ("mk", "Македонски"),
     ("nb", "Norsk bokmål"),
     ("nl", "Nederlands"),
     ("pl", "Polski"),
@@ -570,6 +576,20 @@ if SOCIAL_AUTH_FEDORA_OIDC_KEY:
 
     AUTHENTICATION_BACKENDS += ("social_core.backends.fedora.FedoraOpenIdConnect",)
 
+# openSUSE OpenID Connect
+SOCIAL_AUTH_OPENSUSE_OIDC_KEY = get_env_str("WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_KEY")
+if SOCIAL_AUTH_OPENSUSE_OIDC_KEY:
+    SOCIAL_AUTH_OPENSUSE_OIDC_SECRET = get_env_str(
+        "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET", required=True
+    )
+    SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT = get_env_str(
+        "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT", required=True
+    )
+    SOCIAL_AUTH_OPENSUSE_OIDC_TITLE = get_env_str(
+        "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_TITLE"
+    )
+    AUTHENTICATION_BACKENDS += ("social_core.backends.suse.OpenSUSEOpenIdConnect",)
+
 # Linux distros
 if get_env_str("WEBLATE_SOCIAL_AUTH_FEDORA"):
     AUTHENTICATION_BACKENDS += ("social_core.backends.fedora.FedoraOpenId",)
@@ -703,6 +723,7 @@ SOCIAL_AUTH_PIPELINE = [
     "social_core.pipeline.social_auth.associate_user",
     "social_core.pipeline.social_auth.load_extra_data",
     "weblate.accounts.pipeline.second_factor",
+    "weblate.accounts.pipeline.sync_username",
     "weblate.accounts.pipeline.user_full_name",
     "weblate.accounts.pipeline.store_email",
     "weblate.accounts.pipeline.handle_invite",
@@ -727,10 +748,24 @@ SOCIAL_AUTH_STRATEGY = "weblate.accounts.strategy.WeblateStrategy"
 SOCIAL_AUTH_RAISE_EXCEPTIONS = True
 
 SOCIAL_AUTH_EMAIL_VALIDATION_FUNCTION = "weblate.accounts.pipeline.send_validation"
+SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD = get_env_int_or_none(
+    "WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD"
+)
+if SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD is None:
+    SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD = get_env_int(
+        "WEBLATE_AUTH_TOKEN_VALID",
+        trans_defaults.DEFAULT_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,
+    )
 SOCIAL_AUTH_EMAIL_VALIDATION_URL = f"{URL_PREFIX}/accounts/email-sent/"
 SOCIAL_AUTH_LOGIN_ERROR_URL = f"{URL_PREFIX}/accounts/login/"
 SOCIAL_AUTH_EMAIL_FORM_URL = f"{URL_PREFIX}/accounts/email/"
 SOCIAL_AUTH_NEW_ASSOCIATION_REDIRECT_URL = f"{URL_PREFIX}/accounts/profile/#account"
+# Keep unset options absent so backend settings inherit the global default.
+for variable in os.environ:
+    option = variable.removesuffix("_FILE")
+    if re.fullmatch(r"WEBLATE_SOCIAL_AUTH_(?:[A-Z0-9_]+_)?SYNC_USERNAME", option):
+        globals()[option.removeprefix("WEBLATE_")] = get_env_bool(option)
+
 SOCIAL_AUTH_PROTECTED_USER_FIELDS = ("email",)
 SOCIAL_AUTH_SLUGIFY_USERNAMES = True
 SOCIAL_AUTH_SLUGIFY_FUNCTION = "weblate.accounts.pipeline.slugify_username"
@@ -927,6 +962,7 @@ BOT_PROTECTION_CRAWLER_FILE = get_env_str("WEBLATE_BOT_PROTECTION_CRAWLER_FILE",
 MIDDLEWARE = [
     "weblate.middleware.RedirectMiddleware",
     "weblate.middleware.ProxyMiddleware",
+    "weblate.middleware.SearchBudgetMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -1261,6 +1297,10 @@ PROJECT_BACKUP_IMPORT_MAX_MEMBERS = get_env_int(
 PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE = get_env_int(
     "WEBLATE_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE",
     trans_defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE,
+)
+PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE = get_env_int(
+    "WEBLATE_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE",
+    trans_defaults.DEFAULT_PROJECT_BACKUP_IMPORT_MAX_JSON_OBJECT_SIZE,
 )
 PROJECT_BACKUP_IMPORT_MAX_COMPRESSED_ENTRY_SIZE = get_env_int(
     "WEBLATE_PROJECT_BACKUP_IMPORT_MAX_COMPRESSED_ENTRY_SIZE",
@@ -1724,7 +1764,7 @@ GOOGLE_ANALYTICS_ID = get_env_str(
 )
 SENTRY_DSN = get_env_str("SENTRY_DSN", utils_defaults.DEFAULT_SENTRY_DSN)
 SENTRY_ENVIRONMENT = get_env_str("SENTRY_ENVIRONMENT", SITE_DOMAIN)
-SENTRY_MONITOR_BEAT_TASKS = get_env_bool(
+SENTRY_MONITOR_BEAT_TASKS = get_env_str(
     "SENTRY_MONITOR_BEAT_TASKS", utils_defaults.DEFAULT_SENTRY_MONITOR_BEAT_TASKS
 )
 SENTRY_TRACES_SAMPLE_RATE = get_env_float(
@@ -1774,4 +1814,4 @@ if ADDITIONAL_CONFIG.exists():
         ADDITIONAL_CONFIG.read_text(encoding="utf-8"), ADDITIONAL_CONFIG, "exec"
     )
     # pylint: disable-next=exec-used
-    exec(code)  # ruff: ignore[exec-builtin]
+    exec(code)  # ruff: ignore[exec]

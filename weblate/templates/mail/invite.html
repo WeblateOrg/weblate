@@ -3,16 +3,18 @@
 {% load i18n translations %}
 
 {% block content %}
-  <p>{% include "snippets/invite-info.html" %}</p>
+  <p>{% include "snippets/invite-info.html" with use_live_workspace_label=False %}</p>
 
   {% if invitation.user %}
     <div class="line buttons">
       <a class="button" href="{{ invitation.get_absolute_url }}">{% translate "View invitation" %}</a>
     </div>
 
-    <p>
-      {% blocktranslate count count=validity %}The invitation will expire after {{ count }} hour.{% plural %}The invitation will expire after {{ count }} hours.{% endblocktranslate %}
-    </p>
+    {% if validity %}
+      <p>
+        {% blocktranslate with duration=validity|auth_link_duration %}The invitation expires after {{ duration }}.{% endblocktranslate %}
+      </p>
+    {% endif %}
   {% else %}
     {% include "mail/shared-registration.html" with url=invitation.get_absolute_url action="invite" %}
   {% endif %}

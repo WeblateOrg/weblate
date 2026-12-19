@@ -9,15 +9,15 @@ from __future__ import annotations
 import codecs
 import os
 import shutil
-from collections import defaultdict, deque
+from collections import defaultdict
 from io import BytesIO
 from operator import attrgetter
-from typing import IO, TYPE_CHECKING, Any, ClassVar, NoReturn, Protocol, cast
+from pathlib import Path
+from typing import IO, TYPE_CHECKING, Any, ClassVar, NoReturn, cast
 from zipfile import ZipFile
 
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy
-from translate.convert import convert as tt_convert
 from translate.convert.po2asciidoc import AsciiDocTranslator
 from translate.convert.po2html import po2html
 from translate.convert.po2idml import translate_idml, write_idml
@@ -42,6 +42,7 @@ from translate.storage.xml_extract.extract import (
     build_store,
     make_postore_adder,
 )
+from translate.storage.xml_extract.generate import validate_po_target
 
 from weblate.formats.base import TranslationFormat
 from weblate.formats.extraction_limits import make_extraction_budget
@@ -57,7 +58,6 @@ from weblate.trans.file_format_params import (
     MergeDuplicates,
 )
 from weblate.trans.util import get_string
-from weblate.utils.concurrency import MARKDOWN_LOCK
 from weblate.utils.errors import report_error
 from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED, StringState
 
@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator
 
     from lxml import etree
+    from translate.convert.po2md import MarkdownTranslator
     from translate.storage.base import TranslationStore
     from translate.storage.base import TranslationUnit as TranslateToolkitUnit
 
@@ -73,17 +74,6 @@ if TYPE_CHECKING:
     from weblate.lang.models import Language
     from weblate.trans.file_format_params import FileFormatParams
     from weblate.trans.models import Unit
-
-
-class MarkdownTranslatorLike(Protocol):
-    inputstore: TranslationStore
-    outputthreshold: int | None
-    maxlength: int
-    extract_code_blocks: bool
-    extract_frontmatter: bool
-    no_placeholders: bool
-
-    def lookup(self, string: str) -> str: ...
 
 
 # TODO: the type ignore is wrong, we probably need some shared base class
@@ -167,6 +157,18 @@ class ConvertFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     }
     create_style = "copy"
 
+    def get_template_filename(self) -> str:
+        """Validate the cached template path at the point of use."""
+        if self.template_store is None:
+            msg = "Template store is required."
+            raise TypeError(msg)
+        templatename = self.template_store.storefile
+        if hasattr(templatename, "name"):
+            templatename = templatename.name
+        filename = cast("str", templatename)
+        validator = self.file_validator or self.template_store.file_validator
+        return validator(filename) if validator else filename
+
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
         raise NotImplementedError
@@ -186,7 +188,7 @@ class ConvertFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
         raise NotImplementedError
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def needs_target_sync(template_store: TranslationFormat | None) -> bool:
         return False
 
@@ -215,12 +217,12 @@ class ConvertFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     def create_new_file(
         cls,
         filename: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         language: Language,
         base: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         callback: Callable | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         file_format_params: FileFormatParams | None = None,
     ) -> None:
         """Handle creation of new translation file."""
@@ -239,11 +241,11 @@ class ConvertFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit](
     def is_valid_base_for_new(
         cls,
         base: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         monolingual: bool,
         errors: list[Exception] | None = None,
         fast: bool = False,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         file_format_params: FileFormatParams | None = None,
         file_validator: Callable[[str], str] | None = None,
     ) -> bool:
@@ -403,12 +405,7 @@ class HTMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
         converter = po2html()
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         with open(templatename, "rb") as templatefile:
             outputstring = converter.mergestore(
                 self.store, templatefile, includefuzzy=True
@@ -436,86 +433,32 @@ class MarkdownFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U,
     @staticmethod
     def get_parser_class() -> type[Any]:
         """Return parser class."""
-        # Lazy import as mistletoe is expensive
         # ruff: ignore[import-outside-top-level]
         from translate.storage.markdown import MarkdownFile
 
         return MarkdownFile
 
     @staticmethod
-    def get_translator_class() -> type[Any]:
+    def get_translator_class() -> type[MarkdownTranslator]:
         """Return translator class."""
-        # Lazy import as mistletoe is expensive
         # ruff: ignore[import-outside-top-level]
         from translate.convert.po2md import MarkdownTranslator
 
         return MarkdownTranslator
 
-    def get_save_translator_class(self) -> type[Any]:
-        """Return translator class for saving."""
-        translator_class = self.get_translator_class()
-
-        class WeblateMarkdownTranslator(translator_class):  # type: ignore[valid-type, misc]
-            def lookup(self, string: str) -> str:
-                unit = self.inputstore.sourceindex.get(string, None)
-                if unit is None:
-                    return string
-                unit = unit[0]
-                if unit.istranslated():
-                    return unit.target
-                if self.includefuzzy and unit.isfuzzy():
-                    return unit.target
-                return unit.source
-
-        return WeblateMarkdownTranslator
-
-    def translate_markdown(
-        self,
-        converter: MarkdownTranslatorLike,
-        templatefile: IO[bytes],
-        outputfile: IO[bytes],
-    ) -> int:
-        """Translate Markdown using the parser class directly."""
-        if not tt_convert.should_output_store(
-            converter.inputstore, converter.outputthreshold
-        ):
-            return False
-
-        outputstore = self.get_parser_class()(
-            inputfile=templatefile,
-            callback=converter.lookup,
-            max_line_length=converter.maxlength if converter.maxlength > 0 else None,
-            extract_code_blocks=converter.extract_code_blocks,
-            extract_frontmatter=converter.extract_frontmatter,
-            frontmatter_translate_values=MdFrontmatterTranslateValues.get_value(
-                self.file_format_params
-            ),
-            no_placeholders=converter.no_placeholders,
-        )
-        outputfile.write(outputstore.filesrc.encode("utf-8"))
-        return 1
-
     def convertfile(
         self, storefile: IO[bytes], template_store: TranslationFormat | None
     ) -> S:
-        # Hold Markdown lock because this is not thread-safe, see
-        # https://github.com/miyuchina/mistletoe/issues/210
-        with MARKDOWN_LOCK:
-            # Fake input file with a blank filename
-            mdparser = self.get_parser_class()(
-                inputfile=NamedBytesIO("", storefile.read()),
-                max_line_length=LineMaxLength.get_value(self.file_format_params),
-                extract_code_blocks=MdExtractCodeBlocks.get_value(
-                    self.file_format_params
-                ),
-                extract_frontmatter=MdExtractFrontmatter.get_value(
-                    self.file_format_params
-                ),
-                frontmatter_translate_values=MdFrontmatterTranslateValues.get_value(
-                    self.file_format_params
-                ),
-                no_placeholders=MdNoPlaceholders.get_value(self.file_format_params),
-            )
+        mdparser = self.get_parser_class()(
+            inputfile=NamedBytesIO("", storefile.read()),
+            max_line_length=LineMaxLength.get_value(self.file_format_params),
+            extract_code_blocks=MdExtractCodeBlocks.get_value(self.file_format_params),
+            extract_frontmatter=MdExtractFrontmatter.get_value(self.file_format_params),
+            frontmatter_translate_values=MdFrontmatterTranslateValues.get_value(
+                self.file_format_params
+            ),
+            no_placeholders=MdNoPlaceholders.get_value(self.file_format_params),
+        )
 
         duplicate_style = "msgctxt"
         if MergeDuplicates.get_value(self.file_format_params):
@@ -529,33 +472,26 @@ class MarkdownFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U,
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        # Hold Markdown lock because this is not thread-safe, see
-        # https://github.com/miyuchina/mistletoe/issues/210
-        with MARKDOWN_LOCK:
-            converter = self.get_save_translator_class()(
-                inputstore=self.store,
-                includefuzzy=True,
-                outputthreshold=None,
-                maxlength=LineMaxLength.get_value(self.file_format_params),
-                extract_code_blocks=MdExtractCodeBlocks.get_value(
+        converter = self.get_translator_class()(
+            inputstore=self.store,
+            includefuzzy=True,
+            outputthreshold=None,
+            maxlength=LineMaxLength.get_value(self.file_format_params),
+            extract_code_blocks=MdExtractCodeBlocks.get_value(self.file_format_params),
+            extract_frontmatter=MdExtractFrontmatter.get_value(self.file_format_params),
+            no_placeholders=MdNoPlaceholders.get_value(self.file_format_params),
+        )
+        templatename = self.get_template_filename()
+        with open(templatename, "rb") as templatefile:
+            converter.translate(
+                templatefile,
+                handle,
+                # Use the same filename-free locations as extraction.
+                location_filename="",
+                frontmatter_translate_values=MdFrontmatterTranslateValues.get_value(
                     self.file_format_params
                 ),
-                extract_frontmatter=MdExtractFrontmatter.get_value(
-                    self.file_format_params
-                ),
-                no_placeholders=MdNoPlaceholders.get_value(self.file_format_params),
             )
-            if self.template_store is None:
-                msg = "Template store is required."
-                raise TypeError(msg)
-            templatename = self.template_store.storefile
-            if hasattr(templatename, "name"):
-                templatename = templatename.name
-            with open(templatename, "rb") as templatefile:
-                if MdFrontmatterTranslateValues.get_value(self.file_format_params):
-                    self.translate_markdown(converter, templatefile, handle)
-                else:
-                    converter.translate(templatefile, handle)
 
     @staticmethod
     def mimetype() -> str:
@@ -587,70 +523,18 @@ class MDXFormat(MarkdownFormat):
     @staticmethod
     def get_parser_class() -> type[Any]:
         """Return parser class."""
-        # Lazy import as mistletoe is expensive
         # ruff: ignore[import-outside-top-level]
         from translate.storage.mdxfile import MDXFile
 
         return MDXFile
 
     @staticmethod
-    def get_translator_class() -> type[Any]:
+    def get_translator_class() -> type[MarkdownTranslator]:
         """Return translator class."""
-        # Lazy import as mistletoe is expensive
         # ruff: ignore[import-outside-top-level]
         from translate.convert.po2mdx import MDXTranslator
 
         return MDXTranslator
-
-    def get_save_translator_class(self) -> type[Any]:
-        """Return translator class for saving."""
-        if MergeDuplicates.get_value(self.file_format_params):
-            return super().get_save_translator_class()
-
-        # Lazy import as mistletoe is expensive
-        # ruff: ignore[import-outside-top-level]
-        from translate.convert.po2mdx import MDXTranslator
-
-        class ContextMDXTranslator(MDXTranslator):
-            def __init__(
-                self,
-                inputstore: TranslationStore,
-                includefuzzy: bool,
-                outputthreshold: int | None,
-                maxlength: int,
-                extract_code_blocks: bool = True,
-                extract_frontmatter: bool = True,
-                no_placeholders: bool = False,
-            ) -> None:
-                super().__init__(
-                    inputstore,
-                    includefuzzy,
-                    outputthreshold,
-                    maxlength,
-                    extract_code_blocks,
-                    extract_frontmatter,
-                    no_placeholders,
-                )
-                self._source_units: dict[str, deque[pounit]] = defaultdict(deque)
-                for unit in self.inputstore.units:
-                    if not unit.isheader():
-                        self._source_units[get_string(unit.source)].append(unit)
-
-            def lookup(self, string: str) -> str:
-                units = self._source_units.get(string)
-                if not units:
-                    return string
-                unit = units.popleft()
-                if unit.istranslated():
-                    return get_string(unit.target)
-                if self.includefuzzy and unit.isfuzzy():
-                    return get_string(unit.target)
-                return get_string(unit.source)
-
-            def _lookup(self, string: str) -> str:
-                return self.lookup(string)
-
-        return ContextMDXTranslator
 
     @staticmethod
     def mimetype() -> str:
@@ -707,12 +591,7 @@ class OpenDocumentFormat[S: Xliff1File, U: Xliff1Unit, T: ConvertXliffUnit](
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         # This is workaround for weird fuzzy handling in translate-toolkit
         for unit in self.all_units:
             if any(state == "translated" for state in unit.get_xliff_states()):  # type: ignore[attr-defined]
@@ -733,7 +612,7 @@ class OpenDocumentFormat[S: Xliff1File, U: Xliff1Unit, T: ConvertXliffUnit](
         return "odt"
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def needs_target_sync(template_store: TranslationFormat | None) -> bool:
         return True
 
@@ -744,6 +623,9 @@ class IDMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
     autoload = ("*.idml", "*.idms")
     format_id = "idml"
     check_flags = ("strict-same",)
+
+    def validate_pending_target(self, source: str, target: str) -> None:
+        validate_po_target(source, target)
 
     def convertfile(
         self, storefile: IO[bytes], template_store: TranslationFormat | None
@@ -771,12 +653,7 @@ class IDMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         with ZipFile(templatename, "r") as template_zip:
             translatable_files = [
                 filename
@@ -799,7 +676,7 @@ class IDMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
         return "idml"
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def needs_target_sync(template_store: TranslationFormat | None) -> bool:
         return True
 
@@ -854,12 +731,7 @@ class WindowsRCFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U
             lang = storage.lang
             if storage.sublang:
                 sublang = storage.sublang
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         encoding = "utf-8"
         with open(templatename, "rb") as templatefile:
             bom = templatefile.read(2)
@@ -913,20 +785,16 @@ class PlainTextFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
-        with open(cast("str", templatename), "rb") as templatefile:
-            converter = po2txt(
-                input_file=self.store,
-                output_file=None,
-                template_file=templatefile,
-                flavour=self.flavour,
-            )
-            outputstring = converter.merge_stores()
+        templatename = self.get_template_filename()
+        # Use the same filename-free locations as extraction.
+        templatefile = NamedBytesIO("", Path(templatename).read_bytes())
+        converter = po2txt(
+            input_file=self.store,
+            output_file=None,
+            template_file=templatefile,
+            flavour=self.flavour,
+        )
+        outputstring = converter.merge_stores()
         handle.write(outputstring.encode("utf-8"))
 
 
@@ -974,14 +842,10 @@ class AsciiDocFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U,
         converter = AsciiDocTranslator(
             inputstore=self.store, includefuzzy=True, outputthreshold=None
         )
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
-        with open(templatename, "rb") as templatefile:
-            converter.translate(templatefile, handle)
+        templatename = self.get_template_filename()
+        # Use the same filename-free locations as extraction.
+        templatefile = NamedBytesIO("", Path(templatename).read_bytes())
+        converter.translate(templatefile, handle)
 
     @staticmethod
     def mimetype() -> str:
@@ -1015,12 +879,7 @@ class WXLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T]):
 
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
-        if self.template_store is None:
-            msg = "Template store is required."
-            raise TypeError(msg)
-        templatename = self.template_store.storefile
-        if hasattr(templatename, "name"):
-            templatename = templatename.name
+        templatename = self.get_template_filename()
         with open(cast("str", templatename), "rb") as templatefile:
             wxlparser = WxlFile(inputfile=templatefile)
 

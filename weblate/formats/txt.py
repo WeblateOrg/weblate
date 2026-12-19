@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import os
-from glob import glob
+from glob import escape, glob
 from itertools import chain
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, NoReturn
@@ -110,28 +110,40 @@ class MultiParser(BaseStore):
             chain.from_iterable(parser.units for parser in self.parsers.values())
         )
 
-    def file_key(self, filename):
+    @staticmethod
+    def file_key(filename: str) -> str:
         return filename
+
+    @classmethod
+    def iter_file_matches(
+        cls, base: str, *, accept_directory: Callable[[str], bool] | None = None
+    ) -> Generator[tuple[str, str]]:
+        for name, flags in cls.filenames:
+            filename = os.path.join(escape(base), name)
+            if accept_directory is not None and not accept_directory(
+                os.path.dirname(os.path.join(base, name))
+            ):
+                continue
+            for match in sorted(glob(filename), key=cls.file_key):
+                yield match, flags
 
     def load_parser(self):
         result = {}
-        for name, flags in self.filenames:
-            filename = self.get_filename(name)
-            for match in sorted(glob(filename), key=self.file_key):
-                # Needed to allow overlapping globs, more specific first
-                if match in result:
-                    continue
-                try:
-                    match = self.file_validator(match)
-                    result[match] = TextParser(
-                        match, os.path.relpath(match, self.base), flags
-                    )
-                except Exception as error:
-                    raise MultiparserError(match, error) from error
+        for match, flags in self.iter_file_matches(self.base):
+            # Needed to allow overlapping globs, more specific first
+            if match in result:
+                continue
+            try:
+                match = self.file_validator(match)
+                result[match] = TextParser(
+                    match, os.path.relpath(match, self.base), flags
+                )
+            except Exception as error:
+                raise MultiparserError(match, error) from error
         return result
 
     def get_filename(self, name):
-        return os.path.join(self.base, name)
+        return self.file_validator(os.path.join(self.base, name))
 
 
 class AppStoreParser(MultiParser):
@@ -153,7 +165,8 @@ class AppStoreParser(MultiParser):
         ("*.txt", ""),
     )
 
-    def file_key(self, filename):
+    @staticmethod
+    def file_key(filename: str) -> str:
         parts = filename.rsplit("changelogs/", 1)
         if len(parts) == 2:
             try:
@@ -245,13 +258,13 @@ class AppStoreFormat(TranslationFormat):
     def create_new_file(
         cls,
         filename: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         language: Language,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         base: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         callback: Callable | None = None,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         file_format_params: FileFormatParams | None = None,
     ) -> None:
         """Handle creation of new translation file."""
@@ -284,11 +297,11 @@ class AppStoreFormat(TranslationFormat):
     def is_valid_base_for_new(
         cls,
         base: str,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         monolingual: bool,
         errors: list[Exception] | None = None,
         fast: bool = False,
-        # ruff: ignore[unused-class-method-argument]
+        # ruff: ignore[unused-class-method-parameter]
         file_format_params: FileFormatParams | None = None,
         file_validator: Callable[[str], str] | None = None,
     ) -> bool:

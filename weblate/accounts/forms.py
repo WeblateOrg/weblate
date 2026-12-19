@@ -7,25 +7,27 @@ from __future__ import annotations
 import json
 import struct
 from datetime import UTC, datetime, timedelta
+from secrets import token_hex
 from typing import TYPE_CHECKING, ClassVar, cast
 
 from altcha import Payload, create_challenge, verify_solution
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import HTML, Div, Field, Fieldset, Layout, Submit
+from crispy_forms.layout import Div, Field, Fieldset, Layout, Submit
 from django import forms
 from django.conf import settings
 from django.contrib.auth import authenticate, password_validation
 from django.contrib.auth.forms import SetPasswordForm as DjangoSetPasswordForm
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
-from django.db.models.fields import BLANK_CHOICE_DASH
+from django.db import IntegrityError, transaction
+from django.db.models import BLANK_CHOICE_DASH, Q
 from django.forms import Script
 from django.forms.utils import ErrorDict
 from django.http import Http404
 from django.middleware.csrf import rotate_token
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.functional import cached_property
-from django.utils.html import escape, format_html
+from django.utils.html import format_html
 from django.utils.translation import (
     activate,
     get_language,
@@ -54,28 +56,32 @@ from weblate.accounts.models import (
 from weblate.accounts.notifications import NOTIFICATIONS
 from weblate.accounts.utils import (
     adjust_session_expiry,
+    bound_bot_basename,
     cycle_session_keys,
     get_all_user_mails,
     get_totp_device_label,
     invalidate_reset_codes,
     reset_api_token,
 )
-from weblate.auth.models import Group, User
+from weblate.auth.models import BOT_NOREPLY_EMAIL_SUFFIX, Group, User
 from weblate.lang.forms import LimitLanguagesField, get_language_code_choices
 from weblate.lang.models import Language
 from weblate.logger import LOGGER
 from weblate.trans.defines import FULLNAME_LENGTH
-from weblate.trans.forms import FieldDocsMixin
 from weblate.trans.models import Category, Component, Project, Translation
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.utils import messages
 from weblate.utils.forms import (
     ContextDiv,
     EmailField,
+    FieldDocsMixin,
     QueryField,
     SearchableSelect,
     SortedSelect,
     SortedSelectMultiple,
+    UserField,
     UsernameField,
+    WeblateDateInput,
 )
 from weblate.utils.ratelimit import (
     check_rate_limit,
@@ -181,12 +187,6 @@ class FullNameField(forms.CharField):
 
 
 class ProfileBaseForm(forms.ModelForm):
-    @classmethod
-    def from_request(cls, request: AuthenticatedHttpRequest):
-        if request.method == "POST":
-            return cls(request.POST, instance=request.user.profile)
-        return cls(instance=request.user.profile)
-
     def add_error(self, field, error) -> None:
         if field is None and hasattr(error, "error_dict"):
             # Skip errors from model clean method on unknown fields as
@@ -214,6 +214,14 @@ class UserDataImportForm(forms.Form):
             raise forms.ValidationError(gettext("The user data file is too large."))
         try:
             data = json.load(uploaded)
+            if (
+                isinstance(data, dict)
+                and isinstance(searches := data.get("saved_searches"), list)
+                and len(searches) > MAX_SAVED_SEARCHES
+            ):
+                raise forms.ValidationError(
+                    gettext("The uploaded file contains too many saved searches.")
+                )
             validate_schema(data, "weblate-userdata.schema.json")
         except (ValueError, UnicodeError, SchemaValidationError) as error:
             detail = (
@@ -568,15 +576,17 @@ class UserForm(forms.ModelForm):
             )
         )
 
-    @classmethod
-    def from_request(cls, request: AuthenticatedHttpRequest):
-        if request.method == "POST":
-            return cls(request.POST, instance=request.user)
-        return cls(instance=request.user)
+    def save(self, commit: bool = True) -> User:
+        user = super().save(commit=False)
+        if commit and self.changed_data:
+            user.save(update_fields=set(self.changed_data) & set(self.Meta.fields))
+        return user
 
     def audit(self, request: AuthenticatedHttpRequest) -> None:
         orig = User.objects.get(pk=self.instance.pk)
         for attr in ("username", "full_name", "email"):
+            if attr not in self.changed_data:
+                continue
             orig_attr = getattr(orig, attr)
             new_attr = getattr(self.instance, attr)
             if orig_attr != new_attr:
@@ -899,6 +909,11 @@ class RegistrationForm(EmailForm):
         return self.cleaned_data
 
 
+class InvitedUserForm(forms.Form):
+    username = UniqueUsernameField()
+    full_name = FullNameField()
+
+
 class SetPasswordForm(DjangoSetPasswordForm):
     new_password1 = PasswordField(
         label=gettext_lazy("New password"),
@@ -923,13 +938,17 @@ class SetPasswordForm(DjangoSetPasswordForm):
     @transaction.atomic
     # pylint: disable-next=arguments-renamed
     def save(self, request: AuthenticatedHttpRequest, delete_session=False) -> None:
-        AuditLog.objects.create(
-            self.user,
-            request,
-            "password",
-            password=self.user.password,
-            method="changed" if self.user.has_usable_password() else "configured",
-        )
+        usable_password = self.user.has_usable_password()
+        if usable_password:
+            AuditLog.objects.create(
+                self.user,
+                request,
+                "password",
+                method="changed",
+                password=self.user.password,
+            )
+        else:
+            AuditLog.objects.create(self.user, request, "password", method="configured")
         # Change the password
         password = self.cleaned_data["new_password1"]
         self.user.set_password(password)
@@ -949,6 +968,15 @@ class SetPasswordForm(DjangoSetPasswordForm):
             request.session.flush()
 
         messages.success(request, gettext("Your password has been changed."))
+
+
+class UserManageForm(forms.Form):
+    user = UserField(
+        label=gettext_lazy("User to add"),
+        required=True,
+        allow_email=False,
+        help_text=gettext_lazy("Please type in an existing Weblate account name."),
+    )
 
 
 class EmptyConfirmForm(forms.Form):
@@ -1046,20 +1074,8 @@ class LoginForm(forms.Form):
                     )
                     % lockout_period
                 )
-            user = self.user_cache = cast(
-                "User | None",
-                authenticate(self.request, username=username, password=password),
-            )
+            user = self.user_cache = self.authenticate_account(username, password)
             if user is None:
-                for failed_user in try_get_user(username, True):
-                    audit = AuditLog.objects.create(
-                        failed_user,
-                        self.request,
-                        "failed-auth",
-                        method="password",
-                        name=username,
-                    )
-                    audit.check_rate_limit(self.request)
                 rotate_token(self.request)
                 raise forms.ValidationError(
                     self.error_messages["invalid_login"], code="invalid_login"
@@ -1068,26 +1084,48 @@ class LoginForm(forms.Form):
                 raise forms.ValidationError(
                     self.error_messages["inactive"], code="inactive"
                 )
-            AuditLog.objects.create(
-                user, self.request, "login", method="password", name=username
-            )
             adjust_session_expiry(request=self.request, user=user)
             # Keep failures from other accounts on this IP in the shared bucket.
             revert_rate_limit("login", self.request)
         return self.cleaned_data
+
+    @transaction.atomic
+    def authenticate_account(self, username: str, password: str) -> User | None:
+        # Lock before checking credentials so concurrent attempts see any
+        # password lockout committed by the preceding attempt.
+        accounts = list(try_get_user(username, True).select_for_update().order_by("pk"))
+        user = cast(
+            "User | None",
+            authenticate(self.request, username=username, password=password),
+        )
+        if user is not None and not self.allows_login(user):
+            return None
+        if user is None:
+            for account in accounts:
+                audit = AuditLog.objects.create(
+                    account,
+                    self.request,
+                    "failed-auth",
+                    method="password",
+                    name=username,
+                )
+                audit.check_rate_limit(self.request)
+        elif user.is_active and not user.is_bot:
+            AuditLog.objects.create(
+                user, self.request, "login", method="password", name=username
+            )
+        return user
+
+    def allows_login(self, user: User) -> bool:
+        return True
 
     def get_user(self):
         return self.user_cache
 
 
 class AdminLoginForm(LoginForm):
-    def clean(self):
-        data = super().clean()
-        if self.user_cache and not self.user_cache.is_superuser:
-            raise forms.ValidationError(
-                self.error_messages["inactive"], code="inactive"
-            )
-        return data
+    def allows_login(self, user: User) -> bool:
+        return user.is_superuser
 
 
 class NotificationForm(forms.Form):
@@ -1136,12 +1174,18 @@ class NotificationForm(forms.Form):
             "component",
             Fieldset(
                 gettext("Component wide notifications"),
-                HTML(escape(self.get_help_component())),
+                ContextDiv(
+                    template="accounts/notification-help.html",
+                    context={"text": self.get_help_component()},
+                ),
                 *component_fields,
             ),
             Fieldset(
                 gettext("Translation notifications"),
-                HTML(escape(self.get_help_translation())),
+                ContextDiv(
+                    template="accounts/notification-help.html",
+                    context={"text": self.get_help_translation()},
+                ),
                 *language_fields,
             ),
         )
@@ -1472,7 +1516,7 @@ class OTPTokenForm(DjangoOTPTokenForm):
         return None
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def device_choices(user):
         # Not needed as we do not support challenge/response devices
         # Also this is incompatible with WebAuthn
@@ -1606,3 +1650,56 @@ class NotificationDebugForm(forms.Form):
             raise forms.ValidationError(
                 gettext("The target does not exist or you cannot access it.")
             ) from error
+
+
+# A concurrent create can pass the availability check and then lose the insert.
+BOT_USERNAME_ALLOCATION_ATTEMPTS = 5
+
+
+class BaseTokenCreateForm(forms.ModelForm):
+    class Meta:
+        model = User
+        # ruff: ignore[mutable-class-default]
+        fields = ["full_name", "date_expires"]
+        # ruff: ignore[mutable-class-default]
+        widgets = {
+            "date_expires": WeblateDateInput(),
+        }
+
+    def clean_date_expires(self):
+        expires = self.cleaned_data["date_expires"]
+        if expires is None:
+            return expires
+        expires = expires.replace(hour=23, minute=59, second=59, microsecond=999999)
+        if expires < timezone.now():
+            raise ValidationError(gettext("Expiry cannot be in the past."))
+        return expires
+
+    def save(self, *args, acting_user: User | None = None, **kwargs):
+        self.instance.is_bot = True
+        base_name = bound_bot_basename(self.get_bot_basename())
+        name = base_name
+        error: IntegrityError | None = None
+        for _attempt in range(BOT_USERNAME_ALLOCATION_ATTEMPTS):
+            while User.objects.filter(
+                Q(username=name) | Q(email=f"{name}{BOT_NOREPLY_EMAIL_SUFFIX}")
+            ).exists():
+                name = f"{base_name}-{token_hex(2)}"
+            self.instance.username = name
+            self.instance.email = f"{name}{BOT_NOREPLY_EMAIL_SUFFIX}"
+            try:
+                # Savepoint so a uniqueness conflict does not abort the caller.
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError as exc:
+                self.instance.pk = None
+                name = f"{base_name}-{token_hex(2)}"
+                error = exc
+        if error is not None:
+            raise error
+        msg = "Could not allocate a unique bot username"
+        raise IntegrityError(msg)
+
+    def get_bot_basename(self) -> str:
+        msg = "Subclasses must implement this method"
+        raise NotImplementedError(msg)

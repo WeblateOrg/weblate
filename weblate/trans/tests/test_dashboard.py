@@ -7,7 +7,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
-from django.test.utils import override_settings
+from django.db import connection
+from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 
 from weblate.accounts.models import Profile
@@ -15,7 +16,9 @@ from weblate.lang.models import Language
 from weblate.trans.models import Announcement, ComponentList, Project
 from weblate.trans.models.component import translation_prefetch_tasks
 from weblate.trans.tests.test_views import FixtureTestCase
+from weblate.trans.views.dashboard import get_visible_componentlists
 from weblate.utils.state import STATE_APPROVED
+from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
     from unittest.mock import Mock
@@ -109,6 +112,46 @@ class DashboardTest(FixtureTestCase):
         )
         self.assertEqual(len(response.context["componentlists"]), 1)
 
+    def test_component_list_restricted(self) -> None:
+        restricted = self.create_po(
+            project=self.component.project, name="Restricted", restricted=True
+        )
+        clist = ComponentList.objects.create(name="RestrictedCL", slug="restrictedcl")
+        clist.components.add(restricted)
+
+        response = self.client.get(reverse("home"))
+        self.assertNotContains(response, "RestrictedCL")
+        self.assertEqual(len(response.context["all_componentlists"]), 0)
+
+        clist.components.add(self.component)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "RestrictedCL")
+        self.assertEqual(len(response.context["all_componentlists"]), 1)
+        self.assertGreater(restricted.stats.all, 0)
+        self.assertEqual(
+            response.context["all_componentlists"][0].stats.all,
+            self.component.stats.all,
+        )
+
+    def test_component_list_dashboard_stats_prefetch(self) -> None:
+        for index in range(3):
+            componentlist = ComponentList.objects.create(
+                name=f"List {index}", slug=f"list-{index}"
+            )
+            componentlist.components.add(self.component)
+
+        with CaptureQueriesContext(connection) as queries:
+            componentlists = get_visible_componentlists(self.user)
+
+        self.assertEqual(len(componentlists), 3)
+        self.assertIs(
+            componentlists[0].visible_components[0],
+            componentlists[1].visible_components[0],
+        )
+        # ruff: ignore[private-member-access]
+        through_table = ComponentList.components.through._meta.db_table
+        self.assertEqual(sum(through_table in query["sql"] for query in queries), 2)
+
     def test_component_list_ghost(self) -> None:
         new_component = self.create_po_new_base(
             project=self.component.project, name="New component", new_lang="add"
@@ -198,6 +241,9 @@ class DashboardTest(FixtureTestCase):
         self.assertContains(response, 'class="license badge">MIT</span>')
 
     def test_watched_translations_include_category(self) -> None:
+        workspace = Workspace.objects.create()
+        self.project.workspace = workspace
+        self.project.save(update_fields=["workspace"])
         category = self.create_category(self.project)
         self.component.category = category
         self.component.save(update_fields=["category"])
@@ -207,9 +253,47 @@ class DashboardTest(FixtureTestCase):
 
         self.assertContains(
             response,
+            f'<a href="{workspace.get_absolute_url()}">{self.project.name}</a>/'
+            f'<a href="{self.project.get_absolute_url()}">{self.project.name}</a>/'
             f'<a href="{category.get_absolute_url()}">{category.name}</a>/'
             f'<a href="{self.component.get_absolute_url()}">{self.component.name}</a>',
         )
+
+    def test_dashboard_links_prefetch_workspace_labels(self) -> None:
+        workspace = Workspace.objects.create()
+        other_workspace = Workspace.objects.create()
+        self.project.workspace = workspace
+        self.project.save(update_fields=["workspace"])
+        another_project = Project.objects.create(
+            name="Other dashboard project",
+            slug="other-dashboard-project",
+            workspace=other_workspace,
+        )
+        self.create_po(project=another_project, name="Other dashboard component")
+        self.user.profile.watched.add(self.project, another_project)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(reverse("home"))
+        for project, scope in (
+            (self.project, workspace),
+            (another_project, other_workspace),
+        ):
+            self.assertContains(
+                response,
+                f'<a href="{scope.get_absolute_url()}">{project.name}</a>/',
+            )
+        workspace_label_queries = [
+            query["sql"] for query in queries if 'AS "_display_name"' in query["sql"]
+        ]
+        self.assertTrue(
+            any(
+                workspace.pk.hex in query.replace("-", "")
+                and other_workspace.pk.hex in query.replace("-", "")
+                for query in workspace_label_queries
+            ),
+            workspace_label_queries,
+        )
+        for query in workspace_label_queries:
+            self.assertNotIn('WHERE "workspaces_workspace"."id" = ', query)
 
     def test_watched_translations_are_sorted_by_language(self) -> None:
         self.user.profile.languages.add(Language.objects.get(code="de"))

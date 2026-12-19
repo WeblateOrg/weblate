@@ -36,7 +36,7 @@ from django.core.exceptions import (
 from django.core.mail.message import EmailMessage
 from django.core.signing import BadSignature, SignatureExpired
 from django.db import transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.http import (
     Http404,
     HttpResponse,
@@ -65,6 +65,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import (
     DetailView,
@@ -94,21 +95,34 @@ from social_core.exceptions import (
     AuthConfigurationError,
     SocialAuthBaseException,
 )
-from social_django.utils import load_backend, load_strategy
+from social_core.utils import PARTIAL_TOKEN_SESSION_NAME, partial_pipeline_result
+from social_django.utils import Storage, load_backend, load_strategy
 from social_django.views import complete, disconnect
 
 from weblate.accounts.auth import WeblateUserBackend
 from weblate.accounts.avatar import get_avatar_image, get_fallback_avatar_url
+from weblate.accounts.continuation import (
+    Submission,
+    complete_sensitive_submission,
+    matches_second_factor_continuation,
+    pending_destination,
+    sensitive_operation,
+    stage_sensitive_submission,
+    start_pending_verification,
+)
 from weblate.accounts.data import (
     NotificationFrequency,
     NotificationScope,
 )
 from weblate.accounts.flows import (
+    EMAIL_SENT_SESSION,
+    PASSWORD_RESET_AUTH_HASH_SESSION,
     PASSWORD_RESET_EMAIL_SESSION,
     PASSWORD_RESET_SCOPE_SESSION,
     PASSWORD_RESET_SCOPE_TOKEN_PARAM,
     PASSWORD_RESET_SCOPE_TOKEN_SESSION,
     PASSWORD_RESET_USER_SESSION,
+    get_email_link_lifetime,
     get_signed_password_reset_scope,
 )
 from weblate.accounts.forms import (
@@ -140,6 +154,7 @@ from weblate.accounts.forms import (
     WebAuthnTokenForm,
 )
 from weblate.accounts.import_data import import_user_settings
+from weblate.accounts.inactivity import account_expiry_days
 from weblate.accounts.models import AuditLog, Subscription, VerifiedEmail
 from weblate.accounts.notification_debug import (
     NOTIFICATION_DETAIL_LIMIT,
@@ -152,7 +167,11 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.oidc import prepare_oidc_login
 from weblate.accounts.pipeline import adjust_primary_mail
-from weblate.accounts.strategy import WeblateStrategy
+from weblate.accounts.strategy import (
+    InvitationStrategy,
+    RemovalStrategy,
+    WeblateStrategy,
+)
 from weblate.accounts.tasks import notify_email_conflict
 from weblate.accounts.templatetags.authnames import get_auth_name
 from weblate.accounts.utils import (
@@ -165,6 +184,7 @@ from weblate.accounts.utils import (
     SESSION_SECOND_FACTOR_TIMESTAMP,
     SESSION_SECOND_FACTOR_TOTP,
     SESSION_SECOND_FACTOR_USER,
+    SESSION_SENSITIVE_FACTOR_GRANT,
     SESSION_WEBAUTHN_AUDIT,
     TOTP_ENROLLMENT_SECONDS,
     adjust_session_expiry,
@@ -175,12 +195,12 @@ from weblate.accounts.utils import (
     grant_first_factor,
     grant_sensitive_verification,
     has_first_factor_grant,
+    has_recent_first_factor_verification,
     has_recent_second_factor,
     has_recent_sensitive_verification,
     invalidate_reset_codes,
     lock_user,
     remove_user,
-    require_recent_second_factor,
     require_sensitive_verification,
     reset_api_token,
     second_factor_verification_redirect,
@@ -197,7 +217,7 @@ from weblate.accounts.visibility import (
     is_resource_bounded,
     profile_response,
 )
-from weblate.auth.decorators import check_management_access
+from weblate.auth.decorators import check_account_edit_access, check_management_access
 from weblate.auth.forms import UserEditForm
 from weblate.auth.models import Group, Invitation, User, get_anonymous
 from weblate.auth.utils import (
@@ -209,6 +229,7 @@ from weblate.auth.utils import (
 )
 from weblate.billing.defines import TRIAL_DAYS, TRIAL_PLAN_SLUG
 from weblate.logger import LOGGER
+from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.models import Change, Component, Project, Suggestion, Translation
 from weblate.trans.models.component import translation_prefetch_tasks
 from weblate.trans.models.project import prefetch_project_flags
@@ -218,7 +239,7 @@ from weblate.trans.tasks import (
 from weblate.trans.tasks import (
     revert_user_edits as revert_user_edits_task,
 )
-from weblate.trans.util import redirect_next
+from weblate.trans.util import redirect_next, sort_unicode
 from weblate.utils import messages
 from weblate.utils.errors import add_breadcrumb, log_handled_exception, report_error
 from weblate.utils.ratelimit import check_rate_limit, session_ratelimit_post
@@ -233,7 +254,11 @@ from weblate.utils.validators import (
 )
 from weblate.utils.version import USER_AGENT
 from weblate.utils.views import aparse_path, get_paginator
-from weblate.utils.zammad import ZammadError, submit_zammad_ticket
+from weblate.utils.zammad import (
+    ZammadError,
+    ZammadInvalidEmailError,
+    submit_zammad_ticket,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -266,6 +291,7 @@ CONTACT_SUBJECTS = {
     "hosting": "Commercial hosting",
     "account": "Suspicious account activity",
     "trial": "Trial extension request",
+    "ssh": "SSH host key verification",
 }
 
 ANCHOR_RE = re.compile(r"^#[a-z]+$")
@@ -293,11 +319,14 @@ class EmailSentView(TemplateView):
 
     do_password_reset: bool
     do_account_remove: bool
+    email_backend: str
 
     def get_context_data(self, **kwargs):
         """Create context for rendering page."""
         context = super().get_context_data(**kwargs)
-        context["validity"] = settings.AUTH_TOKEN_VALID // 3600
+        context["validity"] = get_email_link_lifetime(
+            load_strategy(self.request), self.email_backend
+        )
         context["is_reset"] = False
         context["is_remove"] = False
         context["is_email_verification"] = False
@@ -316,9 +345,11 @@ class EmailSentView(TemplateView):
         return context
 
     def get(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
-        if not request.session.get("registration-email-sent"):
+        backend = request.session.pop(EMAIL_SENT_SESSION, None)
+        if not backend:
             return redirect("home")
 
+        self.email_backend = backend if isinstance(backend, str) else "email"
         self.do_password_reset = request.session["password_reset"]
         self.do_account_remove = request.session["account_remove"]
 
@@ -327,8 +358,6 @@ class EmailSentView(TemplateView):
         # with multiple registrations from single browser.
         if not request.user.is_authenticated:
             request.session.flush()
-        else:
-            request.session.pop("registration-email-sent")
 
         return super().get(request, *args, **kwargs)
 
@@ -342,8 +371,9 @@ def mail_admins_contact(
     name: str,
     email: str,
     to: list[str],
-) -> None:
-    """Send a message to the admins, as defined by the ADMINS setting."""
+    raise_invalid_email: bool = False,
+) -> bool:
+    """Return whether the mail backend or Zammad accepted the message."""
     LOGGER.info("contact form from %s", email)
     subject = f"{settings.EMAIL_SUBJECT_PREFIX}{subject}"
     body = MESSAGE_TEMPLATE.format(
@@ -358,7 +388,7 @@ def mail_admins_contact(
     elif not settings.ADMINS:
         messages.error(request, gettext("Could not send message to administrator."))
         LOGGER.error("ADMINS not configured, cannot send message")
-        return
+        return False
 
     if settings.ZAMMAD_URL and len(to) == 1 and to[0].endswith("@weblate.org"):
         try:
@@ -369,13 +399,10 @@ def mail_admins_contact(
                 email=email,
             )
         except ZammadError as error:
+            if raise_invalid_email and isinstance(error, ZammadInvalidEmailError):
+                raise
             messages.error(request, str(error))
-        else:
-            messages.success(
-                request,
-                gettext("Your request has been sent, you will shortly hear from us."),
-            )
-
+            return False
     else:
         headers = get_email_headers("contact")
         sender = format_address(name, email)
@@ -390,12 +417,15 @@ def mail_admins_contact(
             subject=subject, body=body, to=to, from_email=from_email, headers=headers
         )
 
-        mail.send(fail_silently=False)
+        if not mail.send(fail_silently=False):
+            messages.error(request, gettext("Could not send message to administrator."))
+            return False
 
-        messages.success(
-            request,
-            gettext("Your request has been sent, you will shortly hear from us."),
-        )
+    messages.success(
+        request,
+        gettext("Your request has been sent, you will shortly hear from us."),
+    )
+    return True
 
 
 def redirect_profile(page: str | None = None):
@@ -405,7 +435,9 @@ def redirect_profile(page: str | None = None):
     return HttpResponseRedirect(url)
 
 
-def get_notification_forms(request: AuthenticatedHttpRequest, *, bound: bool = True):
+def get_notification_forms(request: AuthenticatedHttpRequest, *, data=None, query=None):
+    if query is None:
+        query = request.GET
     user = request.user
     subscriptions: dict[tuple[NotificationScope, int, int], dict[str, int]] = (
         defaultdict(dict)
@@ -425,9 +457,9 @@ def get_notification_forms(request: AuthenticatedHttpRequest, *, bound: bool = T
     active = (NotificationScope.SCOPE_WATCHED, -1, -1)
 
     # Include additional scopes from request
-    if "notify_project" in request.GET:
+    if "notify_project" in query:
         try:
-            project = user.allowed_projects.get(pk=request.GET["notify_project"])
+            project = user.allowed_projects.get(pk=query["notify_project"])
         except (ObjectDoesNotExist, ValueError):
             pass
         else:
@@ -438,10 +470,10 @@ def get_notification_forms(request: AuthenticatedHttpRequest, *, bound: bool = T
                 "project": project,
                 "component": None,
             }
-    if "notify_component" in request.GET:
+    if "notify_component" in query:
         try:
             component = Component.objects.filter_access(user).get(
-                pk=request.GET["notify_component"],
+                pk=query["notify_component"],
             )
         except (ObjectDoesNotExist, ValueError):
             pass
@@ -479,11 +511,11 @@ def get_notification_forms(request: AuthenticatedHttpRequest, *, bound: bool = T
             is_active=details[0] == active,
             initial=initials[details[0]],
             prefix=NOTIFICATION_PREFIX_TEMPLATE.format(i),
-            data=request.POST if request.method == "POST" and bound else None,
+            data=data,
         )
     for i in range(len(subscriptions), 200):
         prefix = NOTIFICATION_PREFIX_TEMPLATE.format(i)
-        if bound and f"{prefix}-scope" in request.POST:
+        if data is not None and f"{prefix}-scope" in data:
             yield NotificationForm(
                 user=user,
                 show_default=i > 1,
@@ -491,7 +523,7 @@ def get_notification_forms(request: AuthenticatedHttpRequest, *, bound: bool = T
                 subscriptions={},
                 is_active=i == 0,
                 prefix=prefix,
-                data=request.POST,
+                data=data,
                 initial=initials[active],
             )
 
@@ -499,7 +531,23 @@ def get_notification_forms(request: AuthenticatedHttpRequest, *, bound: bool = T
 @never_cache
 @login_required
 def user_profile(request: AuthenticatedHttpRequest):
+    if request.method == "POST":
+        return submit_profile(request, Submission(request.POST, request.GET))
+    return profile_settings(request)
+
+
+@sensitive_operation("account-profile")
+def submit_profile(request: AuthenticatedHttpRequest, submission: Submission):
+    return profile_settings(request, submission)
+
+
+def profile_settings(
+    request: AuthenticatedHttpRequest, submission: Submission | None = None
+):
+    data = submission.data if submission is not None else None
     user = request.user
+    if request.method == "POST":
+        check_account_edit_access(user)
     profile = user.profile
     profile.fixup_profile(request)
 
@@ -521,21 +569,24 @@ def user_profile(request: AuthenticatedHttpRequest):
         "#account",
         "#account",
     )
-    active_tab = request.POST.get("activetab") if request.method == "POST" else None
+    active_tab = data.get("activetab") if data is not None else None
     if active_tab and active_tab not in form_tabs:
         return HttpResponseBadRequest("Unknown profile tab")
 
     forms = [
-        form.from_request(request)
-        if request.method == "POST" and (not active_tab or active_tab == tab)
-        else form(instance=user if form is UserForm else profile)
+        form(
+            data if not active_tab or active_tab == tab else None,
+            instance=user if form is UserForm else profile,
+        )
         for form, tab in zip(form_classes, form_tabs, strict=True)
     ]
-    bind_notifications = request.method == "POST" and active_tab in {
-        None,
-        "#notifications",
-    }
-    forms.extend(get_notification_forms(request, bound=bind_notifications))
+    forms.extend(
+        get_notification_forms(
+            request,
+            data=data if active_tab in {None, "#notifications"} else None,
+            query=submission.query if submission is not None else None,
+        )
+    )
     if active_tab:
         submitted_forms = [
             form
@@ -549,11 +600,13 @@ def user_profile(request: AuthenticatedHttpRequest):
     all_backends = get_auth_keys()
     form_errors = False
 
-    if request.method == "POST":
+    if data is not None:
         if any(
             isinstance(form, (UserForm, CommitForm)) for form in submitted_forms
         ) and not has_recent_sensitive_verification(request):
-            return sensitive_verification_redirect(request, request.path)
+            return stage_sensitive_submission(
+                request, "account-profile", f"{reverse('profile')}#account"
+            )
         validation_results = [form.is_valid() for form in submitted_forms]
         form_errors = not all(validation_results)
         if not form_errors:
@@ -596,6 +649,26 @@ def user_profile(request: AuthenticatedHttpRequest):
         key=lambda component: component.effective_license,
     )
 
+    from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+    agreements = (
+        user.contributoragreement_set.order()
+        .select_related(
+            "project",
+            *(
+                "__".join([scope] + ["category"] * depth + ["project"])
+                for scope, max_depth in (
+                    ("component", CATEGORY_DEPTH),
+                    ("category", CATEGORY_DEPTH - 1),
+                )
+                for depth in range(max_depth + 1)
+            ),
+        )
+        .prefetch_related(
+            Prefetch("workspace", queryset=Workspace.objects.with_display_names())
+        )
+    )
+
     return render(
         request,
         "accounts/profile.html",
@@ -620,6 +693,7 @@ def user_profile(request: AuthenticatedHttpRequest):
             "profile": profile,
             "title": gettext("User profile"),
             "licenses": license_components,
+            "agreements": agreements,
             "associated": social,
             "new_backends": new_backends,
             "has_email_auth": "email" in all_backends,
@@ -639,27 +713,39 @@ def user_profile(request: AuthenticatedHttpRequest):
 @session_ratelimit_post("remove")
 @never_cache
 def user_remove(request: AuthenticatedHttpRequest):
+    if request.method == "POST":
+        check_account_edit_access(request.user)
     is_confirmation = "remove_confirm" in request.session
-    if is_confirmation:
-        if request.method == "POST":
+    if not is_confirmation and not request.user.email:
+        messages.error(
+            request,
+            gettext(
+                "An account e-mail address is required to confirm account removal."
+            ),
+        )
+        return redirect_profile("#account")
+    form_class = (
+        PasswordConfirmForm
+        if not is_confirmation and request.user.has_usable_password()
+        else EmptyConfirmForm
+    )
+    confirm_form = form_class(
+        request, request.POST if request.method == "POST" else None
+    )
+    if request.method == "POST" and confirm_form.is_valid():
+        if is_confirmation:
             remove_user(request.user, request)
             rotate_token(request)
             auth_logout(request)
             messages.success(request, gettext("Your account has been removed."))
             return redirect("home")
-        confirm_form = EmptyConfirmForm(request)
 
-    elif request.method == "POST":
-        confirm_form = PasswordConfirmForm(request, request.POST)
-        if confirm_form.is_valid():
-            store_userid(request, remove=True)
-            request.GET = {"email": request.user.email}  # type: ignore[assignment]
-            AuditLog.objects.create(
-                request.user, request, "removal-request", **request.GET
-            )
-            return send_email_confirmation(request)
-    else:
-        confirm_form = PasswordConfirmForm(request)
+        store_userid(request, remove=True)
+        request.GET = {"email": request.user.email}  # type: ignore[assignment]
+        AuditLog.objects.create(
+            request.user, request, "removal-request", email=request.user.email
+        )
+        return send_email_confirmation(request)
 
     return render(
         request,
@@ -675,6 +761,14 @@ def confirm(request: AuthenticatedHttpRequest):
     details = request.session.get("reauthenticate")
     if not details:
         return redirect("home")
+    if not details.get("partial_token"):
+        # Confirmations started before token binding cannot authorize a
+        # resumed pipeline. Discard them on submission and require a fresh
+        # confirmation without letting a GET erase a completed proof.
+        if request.method == "POST":
+            request.session.pop("reauthenticate", None)
+            request.session.pop("reauthenticate_done", None)
+        return redirect("home")
 
     if request.method == "POST":
         confirm_form = PasswordConfirmForm(
@@ -682,7 +776,10 @@ def confirm(request: AuthenticatedHttpRequest):
         )
         if confirm_form.is_valid():
             request.session.pop("reauthenticate")
-            request.session["reauthenticate_done"] = True
+            request.session["reauthenticate_done"] = {
+                key: details[key]
+                for key in ("backend", "uid", "user_pk", "partial_token")
+            }
             return redirect("social:complete", backend=details["backend"])
     else:
         confirm_form = PasswordConfirmForm(request)
@@ -722,16 +819,28 @@ def contact(request: AuthenticatedHttpRequest):
                 request, gettext("Too many messages sent, please try again later.")
             )
         elif form.is_valid():
-            mail_admins_contact(
-                request,
-                subject=form.cleaned_data["subject"],
-                message=CONTACT_TEMPLATE,
-                context=form.cleaned_data,
-                name=form.cleaned_data["name"],
-                email=form.cleaned_data["email"],
-                to=settings.ADMINS_CONTACT,
-            )
-            return redirect("home")
+            try:
+                mail_admins_contact(
+                    request,
+                    subject=form.cleaned_data["subject"],
+                    message=CONTACT_TEMPLATE,
+                    context=form.cleaned_data,
+                    name=form.cleaned_data["name"],
+                    email=form.cleaned_data["email"],
+                    to=settings.ADMINS_CONTACT,
+                    raise_invalid_email=True,
+                )
+            except ZammadInvalidEmailError as error:
+                form.add_error("email", str(error))
+                # Successful validation consumed the submitted CAPTCHA challenges.
+                if form.fields["captcha"].required:
+                    form.data = form.data.copy()
+                    form.data.pop("captcha", None)
+                    form.generate_captcha()
+                if form.fields["altcha"].required:
+                    form.store_challenge()
+            else:
+                return redirect("home")
     else:
         initial = get_initial_contact(request)
         if request.GET.get("t") in CONTACT_SUBJECTS:
@@ -764,6 +873,7 @@ def hosting(request: AuthenticatedHttpRequest):
     billings = (
         Billing.objects.for_user(request.user)
         .filter(state=Billing.STATE_TRIAL)
+        .prefetch()
         .order_by("-payment", "expiry")
     )
 
@@ -898,7 +1008,7 @@ class UserNotifications(DetailView):
         watched_projects = (
             user.profile.watched.all() & request.user.allowed_projects
         ).order()
-        languages = user.profile.languages.all().order()
+        languages = user.profile.languages.all()
         watched_count = watched_projects.count()
         language_count = languages.count()
         context = {
@@ -912,7 +1022,9 @@ class UserNotifications(DetailView):
             )
             if watched_count <= NOTIFICATION_DETAIL_LIMIT
             else [],
-            "notification_languages": list(languages[:NOTIFICATION_DETAIL_LIMIT])
+            "notification_languages": sort_unicode(
+                languages[:NOTIFICATION_DETAIL_LIMIT], str
+            )
             if language_count <= NOTIFICATION_DETAIL_LIMIT
             else [],
         }
@@ -945,23 +1057,31 @@ def team_search(request: AuthenticatedHttpRequest) -> JsonResponse:
     if page < 1 or page > 10000:
         return JsonResponse({"error": "Invalid page."}, status=400)
     query = request.GET.get("q", "").strip()[:200]
-    groups = Group.objects.select_related("defining_project", "defining_workspace")
+    from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+    groups = Group.objects.select_related("defining_project").annotate(
+        workspace_label=Workspace.objects.display_name_for("defining_workspace_id")
+    )
     if query:
         groups = groups.filter(
             Q(name__icontains=query)
             | Q(defining_project__name__icontains=query)
-            | Q(defining_workspace__name__icontains=query)
+            | Q(workspace_label__icontains=query)
         )
     offset = (page - 1) * 25
     matches = list(
-        groups.order_by(
-            "defining_project__name", "defining_workspace__name", "name", "pk"
-        )[offset : offset + 26]
+        groups.order_by("defining_project__name", "workspace_label", "name", "pk")[
+            offset : offset + 26
+        ]
     )
     return JsonResponse(
         {
             "results": [
-                {"id": group.pk, "text": group.long_name()} for group in matches[:25]
+                {
+                    "id": group.pk,
+                    "text": group.long_name(workspace_label=group.workspace_label),
+                }
+                for group in matches[:25]
             ],
             "more": len(matches) > 25,
         }
@@ -981,9 +1101,9 @@ class UserPage(UpdateView):
     request: AuthenticatedHttpRequest
 
     def handle_add_group(
-        self, request: AuthenticatedHttpRequest, user: User
+        self, request: AuthenticatedHttpRequest, user: User, data
     ) -> HttpResponseRedirect | None:
-        self.group_form = GroupAddForm(request.POST)
+        self.group_form = GroupAddForm(data)
         if not self.group_form.is_valid():
             return None
         try:
@@ -1004,31 +1124,33 @@ class UserPage(UpdateView):
         return HttpResponseRedirect(f"{self.get_success_url()}#groups")
 
     def post(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
+        return self.submit(request, Submission(request.POST, request.GET))
+
+    def submit(self, request: AuthenticatedHttpRequest, submission: Submission):
         check_management_access(request, "user.edit")
         user = self.object = self.get_object()
-        if user.is_internal:
-            raise PermissionDenied(gettext("This user can not be edited."))
+        data = submission.data
+        check_account_edit_access(request.user, user)
         if not has_recent_sensitive_verification(request):
-            return sensitive_verification_redirect(request, request.path)
-        if "add_group" in request.POST:
-            response = self.handle_add_group(request, user)
+            return stage_sensitive_submission(
+                request, "edit-user", request.path, user_id=user.pk
+            )
+        if "add_group" in data:
+            response = self.handle_add_group(request, user, data)
             if response is not None:
                 return response
-        if "remove_group" in request.POST:
-            form = GroupRemoveForm(request.POST)
-            if form.is_valid():
-                user.remove_team(request, form.cleaned_data["remove_group"])
+        if "remove_group" in data:
+            remove_form = GroupRemoveForm(data)
+            if remove_form.is_valid():
+                user.remove_team(request, remove_form.cleaned_data["remove_group"])
                 return HttpResponseRedirect(f"{self.get_success_url()}#groups")
-        if (
-            "cleanup_user_contributions" in request.POST
-            or "revert_user_edits" in request.POST
-        ):
-            cleanup_form_submitted = "cleanup_user_contributions" in request.POST
-            revert_edits = "revert_edits" in request.POST or (
-                "revert_user_edits" in request.POST and not cleanup_form_submitted
+        if "cleanup_user_contributions" in data or "revert_user_edits" in data:
+            cleanup_form_submitted = "cleanup_user_contributions" in data
+            revert_edits = "revert_edits" in data or (
+                "revert_user_edits" in data and not cleanup_form_submitted
             )
-            reject_suggestions = "reject_suggestions" in request.POST
-            delete_comments = "delete_comments" in request.POST
+            reject_suggestions = "reject_suggestions" in data
+            delete_comments = "delete_comments" in data
             if revert_edits:
                 revert_user_edits_task.delay(
                     target_user_id=user.id,
@@ -1062,11 +1184,11 @@ class UserPage(UpdateView):
             if not revert_edits and not reject_suggestions and not delete_comments:
                 messages.error(request, gettext("No cleanup action was selected."))
             return HttpResponseRedirect(f"{self.get_success_url()}#edit")
-        if "remove_user" in request.POST:
+        if "remove_user" in data:
             remove_user(user, request, skip_notify=True)
             return HttpResponseRedirect(f"{self.get_success_url()}#groups")
 
-        if "remove_2fa" in request.POST:
+        if "remove_2fa" in data:
             for device in user.profile.second_factors:
                 key_name = get_key_name(device)
                 device.delete()
@@ -1075,17 +1197,19 @@ class UserPage(UpdateView):
                 )
             return HttpResponseRedirect(f"{self.get_success_url()}#edit")
 
-        if "disable_password" in request.POST:
+        if "disable_password" in data:
             lock_user(
                 user,
                 "admin-locked",
                 request,
-                regenerate_api_key="regenerate_api_key" in request.POST,
+                regenerate_api_key="regenerate_api_key" in data,
             )
             return HttpResponseRedirect(f"{self.get_success_url()}#edit")
 
         user.store_audit_state()
-        form = self.get_form()
+        kwargs = self.get_form_kwargs()
+        kwargs.update(data=data, files=submission.files)
+        form = self.get_form_class()(**kwargs)
         if form.is_valid():
             return self.form_valid(form)
         return self.form_invalid(form)
@@ -1096,7 +1220,10 @@ class UserPage(UpdateView):
         return user
 
     def get_queryset(self):
-        return super().get_queryset().select_related("profile")
+        queryset = super().get_queryset().select_related("profile")
+        if self.request.user.has_perm("user.edit"):
+            queryset = queryset.select_related("activity_state")
+        return queryset
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -1140,7 +1267,7 @@ class UserPage(UpdateView):
         )
 
         context["page_profile"] = user.profile
-        context["can_edit_page_user"] = not user.is_internal
+        context["can_edit_page_user"] = not user.account_edit_blocked(request.user)
         # Last user activity
         context["last_changes"] = all_changes.recent()
         context["last_changes_url"] = urlencode({"user": user.username})
@@ -1157,10 +1284,17 @@ class UserPage(UpdateView):
         context["page_watched_projects"] = prefetch_project_flags(
             prefetch_stats(watched[:10]), user=request.user
         )
-        context["user_languages"] = user.profile.all_languages[:7]
+        context["user_languages"] = sort_unicode(user.profile.all_languages, str)[:7]
         context["page_user_billings"] = []
         if not request.user.has_perm("user.edit"):
             return context
+        activity = getattr(user, "activity_state", None)
+        context["page_user_last_activity"] = (
+            activity.last_activity if activity else None
+        )
+        context["page_user_removal_at"] = (
+            activity.removal_at if activity and account_expiry_days() else None
+        )
         context["page_user_blocks"] = user.userblock_set.select_related(
             "project", "user"
         )
@@ -1243,7 +1377,6 @@ PROFILE_EXTERNAL_LINKS: dict[str, tuple[Any, Callable[[str | None], None]]] = {
 }
 
 
-@login_not_required
 @profile_response
 def user_profile_link(request: AuthenticatedHttpRequest, user: str, link: str):
     page_user = get_object_or_404(User.objects.select_related("profile"), username=user)
@@ -1277,7 +1410,6 @@ def user_profile_link(request: AuthenticatedHttpRequest, user: str, link: str):
     )
 
 
-@login_not_required
 def user_contact(request: AuthenticatedHttpRequest, user: str):
     return user_profile_link(request, user, "contact")
 
@@ -1465,7 +1597,7 @@ class WeblateLogoutView(TemplateView):
 
 def fake_email_sent(request: AuthenticatedHttpRequest, reset: bool = False):
     """Fake redirect to e-mail sent page."""
-    request.session["registration-email-sent"] = True
+    request.session[EMAIL_SENT_SESSION] = "email"
     request.session["password_reset"] = reset
     request.session["account_remove"] = False
     return redirect("email-sent")
@@ -1611,14 +1743,20 @@ def verify_second_factor(request: AuthenticatedHttpRequest):
 @never_cache
 def password(request: AuthenticatedHttpRequest):
     """Password change / set form."""
+    user = request.user
+    check_account_edit_access(user)
     do_change = True
     change_form = None
-    user = request.user
     usable = user.has_usable_password()
     if not has_recent_sensitive_verification(request):
         return sensitive_verification_redirect(request, request.path)
 
-    if "email" not in get_auth_keys() and not usable:
+    invitation_setup = (
+        not usable
+        and user.is_superuser
+        and has_recent_first_factor_verification(request, invitation=True)
+    )
+    if "email" not in get_auth_keys() and not usable and not invitation_setup:
         messages.error(
             request,
             gettext("Cannot reset password, e-mail authentication is turned off."),
@@ -1634,8 +1772,12 @@ def password(request: AuthenticatedHttpRequest):
             do_change = False
 
     if request.method == "POST":
-        form = SetPasswordForm(request.user, request.POST)
-        if form.is_valid() and do_change:
+        form = SetPasswordForm(
+            request.user,
+            request.POST if do_change else None,
+            initial={"regenerate_api_key": "regenerate_api_key" in request.POST},
+        )
+        if do_change and form.is_valid():
             # Clear flag forcing user to set password
             redirect_page = "#security"
             if "show_set_password" in request.session:
@@ -1644,6 +1786,8 @@ def password(request: AuthenticatedHttpRequest):
 
             # Change the password
             form.save(request)
+            if invitation_setup:
+                request.session.pop(SESSION_SENSITIVE_FACTOR_GRANT, None)
 
             return redirect_profile(redirect_page)
     else:
@@ -1663,16 +1807,47 @@ def password(request: AuthenticatedHttpRequest):
 def reset_password_set(request: AuthenticatedHttpRequest):
     """Perform actual password reset."""
     user = User.objects.get(pk=request.session["perform_reset"])
-    if user.has_usable_password():
+    session_auth_hash = request.session.get(PASSWORD_RESET_AUTH_HASH_SESSION)
+
+    def is_current_reset(current_user: User) -> bool:
+        return (
+            not current_user.has_usable_password()
+            and isinstance(session_auth_hash, str)
+            and constant_time_compare(
+                session_auth_hash, current_user.get_session_auth_hash()
+            )
+        )
+
+    # An unusable password does not prove that this reset is still pending.
+    if not is_current_reset(user):
         request.session.flush()
         request.session.set_expiry(None)
         messages.error(request, gettext("Password reset has been already completed."))
         return redirect("login")
     if request.method == "POST":
+        if not check_rate_limit("password_reset", request, user=user):
+            rotate_token(request)
+            messages.error(
+                request,
+                gettext("Too many password reset attempts. Please try again later."),
+            )
+            return redirect("password_reset")
         form = SetPasswordForm(user, request.POST)
         if form.is_valid():
-            request.session.set_expiry(None)
-            form.save(request, delete_session=True)
+            # Validation can take time. Lock and recheck the account state in
+            # the same transaction that writes the new password.
+            with transaction.atomic():
+                locked_user = User.objects.select_for_update().get(pk=user.pk)
+                if not is_current_reset(locked_user):
+                    request.session.flush()
+                    request.session.set_expiry(None)
+                    messages.error(
+                        request, gettext("Password reset has been already completed.")
+                    )
+                    return redirect("login")
+                form.user = locked_user
+                request.session.set_expiry(None)
+                form.save(request, delete_session=True)
             return redirect("login")
     else:
         form = SetPasswordForm(user)
@@ -1797,8 +1972,26 @@ def reset_password(request: AuthenticatedHttpRequest):
 @session_ratelimit_post("reset_api")
 def reset_api_key(request: AuthenticatedHttpRequest):
     """Reset user API key."""
+    check_account_edit_access(request.user)
     if not has_recent_sensitive_verification(request):
-        return sensitive_verification_redirect(request, f"{reverse('profile')}#api")
+        return stage_sensitive_submission(
+            request, "reset-api-key", f"{reverse('profile')}#api"
+        )
+    return submit_reset_api_key(request, Submission(request.POST, request.GET))
+
+
+@sensitive_operation("edit-user")
+def submit_user_edit(
+    request: AuthenticatedHttpRequest, submission: Submission, user_id: int
+):
+    user = get_object_or_404(User, pk=user_id)
+    view = UserPage()
+    view.setup(request, user=user.username)
+    return view.submit(request, submission)
+
+
+@sensitive_operation("reset-api-key")
+def submit_reset_api_key(request: AuthenticatedHttpRequest, _submission: Submission):
     with transaction.atomic():
         reset_api_token(request.user)
 
@@ -1808,7 +2001,11 @@ def reset_api_key(request: AuthenticatedHttpRequest):
 @require_POST
 @login_required
 @session_ratelimit_post("userdata")
+@never_cache
 def userdata(request: AuthenticatedHttpRequest):
+    if not has_recent_sensitive_verification(request):
+        messages.info(request, gettext("Request the export again after verification."))
+        return sensitive_verification_redirect(request, reverse("profile") + "#account")
     response = JsonResponse(request.user.profile.dump_data())
     response["Content-Disposition"] = content_disposition_header(
         as_attachment=True, filename="weblate.json"
@@ -1820,6 +2017,7 @@ def userdata(request: AuthenticatedHttpRequest):
 @login_required
 @session_ratelimit_post("userdata")
 def import_userdata(request: AuthenticatedHttpRequest):
+    check_account_edit_access(request.user)
     form = UserDataImportForm(request.POST, request.FILES)
     if not form.is_valid():
         messages.error(
@@ -1850,7 +2048,8 @@ def import_userdata(request: AuthenticatedHttpRequest):
 @require_POST
 @login_required
 async def watch(request: AuthenticatedHttpRequest, path):
-    user = request.user
+    user = await request.auser()
+    check_account_edit_access(user)
     redirect_obj = obj = await aparse_path(request, path, (Component, Project))
     if isinstance(obj, Component):
         project = obj.project
@@ -1883,9 +2082,11 @@ async def watch(request: AuthenticatedHttpRequest, path):
 @require_POST
 @login_required
 async def unwatch(request: AuthenticatedHttpRequest, path):
+    user = await request.auser()
+    check_account_edit_access(user)
     obj = await aparse_path(request, path, (Project,))
-    await request.user.profile.watched.aremove(obj)
-    await request.user.subscription_set.filter(
+    await user.profile.watched.aremove(obj)
+    await user.subscription_set.filter(
         Q(project=obj) | Q(component__project=obj)
     ).adelete()
     return redirect_next(request.GET.get("next"), obj)
@@ -1922,17 +2123,19 @@ async def amute_real(user: User, **kwargs) -> None:
 @require_POST
 @login_required
 async def mute(request: AuthenticatedHttpRequest, path):
+    user = await request.auser()
+    check_account_edit_access(user)
     obj = await aparse_path(request, path, (Component, Project))
     if isinstance(obj, Component):
         await amute_real(
-            request.user,
+            user,
             scope=NotificationScope.SCOPE_COMPONENT,
             component=obj,
             project=None,
         )
         return redirect(f"{reverse('profile')}?notify_component={obj.pk}#notifications")
     await amute_real(
-        request.user, scope=NotificationScope.SCOPE_PROJECT, component=None, project=obj
+        user, scope=NotificationScope.SCOPE_PROJECT, component=None, project=obj
     )
     return redirect(f"{reverse('profile')}?notify_project={obj.pk}#notifications")
 
@@ -2198,9 +2401,45 @@ def auth_redirect_state(request: AuthenticatedHttpRequest):
     )
 
 
-def log_handled_auth_failure(
+# Custom backends can supply arbitrary strings, including identifying data.
+AUTH_LOG_CLAIMS = {
+    "_claim_names",
+    "acr",
+    "at_hash",
+    "aud",
+    "auth_time",
+    "azp",
+    "email",
+    "email_verified",
+    "exp",
+    "groups",
+    "iat",
+    "iss",
+    "kid",
+    "nonce",
+    "roles",
+    "sub",
+}
+AUTH_LOG_PARAMETERS = {
+    "EMAIL_VERIFIED_KEY",
+    "GROUPS_KEY",
+    "GROUPS_MAP",
+    "GROUPS_MISSING_AS_EMPTY",
+    "ID_KEY",
+    "KEY",
+    "LEGACY_ID_KEYS",
+    "NONCE_LIFETIME",
+    "OIDC_ENDPOINT",
+    "SECRET",
+    "code",
+    "redirect_state",
+    "state",
+}
+
+
+def get_auth_failure_log_details(
     request: AuthenticatedHttpRequest, backend: str, error: Exception
-) -> None:
+) -> list[str]:
     action = "activation"
     if request.session.get("password_reset"):
         action = "reset"
@@ -2213,7 +2452,26 @@ def log_handled_auth_failure(
         details.extend(
             [f"code={error.code}", f"source={error.source}", f"stage={error.stage}"]
         )
-    log_handled_exception("Handled auth failure", extra_log=", ".join(details))
+        if error.claim in AUTH_LOG_CLAIMS:
+            details.append(f"claim={error.claim}")
+        if error.parameter in AUTH_LOG_PARAMETERS:
+            details.append(f"parameter={error.parameter}")
+        if error.context.get("reason") == "userinfo_subject_mismatch":
+            details.append("reason=userinfo_subject_mismatch")
+        if error.status_code is not None:
+            details.append(f"status_code={error.status_code}")
+        if error.__cause__ is not None:
+            details.append(f"cause={type(error.__cause__).__name__}")
+    return details
+
+
+def log_handled_auth_failure(
+    request: AuthenticatedHttpRequest, backend: str, error: Exception
+) -> None:
+    log_handled_exception(
+        "Handled auth failure",
+        extra_log=", ".join(get_auth_failure_log_details(request, backend, error)),
+    )
 
 
 def get_registration_error_policy(
@@ -2371,12 +2629,118 @@ def handle_auth_error(
 ):
     policy = get_auth_error_policy(request, backend, error)
     if policy.reportable:
-        report_error(policy.cause)
+        details = get_auth_failure_log_details(request, backend, error)
+        report_error(policy.cause, extra_log=", ".join(details))
     else:
         log_handled_auth_failure(request, backend, error)
     if policy.handled:
         return policy.response
     raise error
+
+
+INVITATION_PARTIAL_SESSION = "invitation_registration_partial"
+
+
+@transaction.atomic
+def register_invited_superuser(
+    request: AuthenticatedHttpRequest,
+    invitation: Invitation | None = None,
+    *,
+    username: str = "",
+    full_name: str = "",
+) -> HttpResponseBase:
+    """Complete invitation-bound email registration, including a paused pipeline."""
+    if request.user.is_authenticated:
+        raise PermissionDenied
+    strategy = InvitationStrategy(Storage, request)
+    request.social_strategy = strategy
+    if invitation is not None:
+        store_userid(request)
+        request.weblate_email_confirmation = True
+        strategy.invitation_id = str(invitation.pk)
+        strategy.email_data = {
+            "email": invitation.email,
+            "username": username,
+            "fullname": full_name,
+        }
+        request.session.pop(INVITATION_PARTIAL_SESSION, None)
+        request.session.pop(PARTIAL_TOKEN_SESSION_NAME, None)
+    backend = strategy.get_backend(
+        "email", redirect_uri=reverse("social:complete", args=("email",))
+    )
+    request.backend = backend
+    if invitation is not None:
+        result = backend.complete(user=None)
+    else:
+        pending = request.session.pop(INVITATION_PARTIAL_SESSION)
+        partial = partial_pipeline_result(backend).partial
+        if not partial or partial.token != pending["token"]:
+            raise Http404
+        user = partial.kwargs.get("user")
+        if (
+            not user
+            or user.pk != pending["user"]
+            or not constant_time_compare(user.get_session_auth_hash(), pending["hash"])
+        ):
+            raise Http404
+        strategy.accepted_user = user
+        result = backend.continue_pipeline(partial)
+        strategy.clean_partial_pipeline(partial.token)
+
+    accepted = strategy.accepted_user
+    if accepted is None:
+        raise Http404
+    if isinstance(result, HttpResponseBase):
+        token = request.session.get(PARTIAL_TOKEN_SESSION_NAME)
+        if not token:
+            raise Http404
+        request.session[INVITATION_PARTIAL_SESSION] = {
+            "token": token,
+            "user": accepted.pk,
+            "hash": accepted.get_session_auth_hash(),
+        }
+        return result
+
+    if not isinstance(result, User) or result.pk != accepted.pk:
+        raise Http404
+    result.refresh_from_db(from_queryset=User.objects.select_for_update())
+    if not result.is_active or not result.is_superuser or result.has_usable_password():
+        raise Http404
+    result.backend = "weblate.accounts.auth.WeblateUserBackend"
+    auth_login(request, result, backend=result.backend)
+    grant_sensitive_verification(request, user=result, invitation=True)
+    adjust_session_expiry(request=request, user=result, is_login=False, force=True)
+    return redirect("password")
+
+
+def confirm_removal_email(request: AuthenticatedHttpRequest) -> HttpResponseBase:
+    """Run only the removal challenge when email sign-in is disabled."""
+    strategy = RemovalStrategy(Storage, request)
+    request.social_strategy = strategy
+    if getattr(request, "weblate_email_confirmation", False):
+        if not request.session.get("account_remove"):
+            raise Http404
+        # user_remove supplies the account address. Ignore any submitted fields.
+        strategy.email_data = {"email": request.GET["email"]}
+    backend = strategy.get_backend(
+        "email", redirect_uri=reverse("social:complete", args=("email",))
+    )
+    request.backend = backend
+    if strategy.email_data is not None:
+        result = backend.complete(user=request.user)
+    else:
+        resume = partial_pipeline_result(backend, request.user)
+        if resume.response is not None:
+            return resume.response
+        if resume.halt:
+            return redirect("login")
+        if not resume.partial:
+            raise Http404
+        result = backend.continue_pipeline(resume.partial)
+        strategy.clean_partial_pipeline(resume.partial.token)
+    if not isinstance(result, HttpResponseBase):
+        raise Http404
+    return result
 
 
 def send_email_confirmation(request: AuthenticatedHttpRequest) -> HttpResponse:
@@ -2401,15 +2765,33 @@ def social_complete(request: AuthenticatedHttpRequest, backend: str):
     ):
         return response
     try:
+        pending = request.session.get(INVITATION_PARTIAL_SESSION)
+        if (
+            backend == "email"
+            and pending
+            and request.GET.get("partial_token") == pending["token"]
+            and request.session.get(PARTIAL_TOKEN_SESSION_NAME) == pending["token"]
+        ):
+            return register_invited_superuser(request)
         # Keep recovery ownership checks locked through identity association
         # and password reset, including resumed e-mail pipelines.
         with transaction.atomic() if backend == "email" else nullcontext():
+            if (
+                backend == "email"
+                and request.user.is_authenticated
+                and "email" not in get_auth_keys()
+            ):
+                return confirm_removal_email(request)
             response = complete(request, backend)
     except (SocialAuthBaseException, ValidationError) as error:
         strategy = getattr(request, "social_strategy", None)
         if isinstance(strategy, WeblateStrategy) and strategy.invalid_partial_token:
             strategy.clean_partial_pipeline(strategy.invalid_partial_token)
         return handle_auth_error(request, backend, error)
+
+    next_url = getattr(request, "sensitive_provider_proof", "")
+    if pending_destination(request, next_url):
+        return HttpResponseRedirect(complete_sensitive_submission(request, next_url))
 
     # Finish second factor authentication
     if persistent_id := request.session.pop(DEVICE_ID_SESSION_KEY, None):
@@ -2579,30 +2961,19 @@ class UserList(ListView):
 
 
 @method_decorator(login_required, name="dispatch")
-@method_decorator(require_recent_second_factor, name="dispatch")
 class RecoveryCodesView(TemplateView):
     template_name = "accounts/recovery-codes.html"
 
     def post(self, request, *args, **kwargs):
-        user = request.user
-        # Delete all existing tokens
-        StaticToken.objects.filter(device__user=user).delete()
-
-        # Get device
-        device = StaticDevice.objects.filter(user=user).first()
-        if device is None:
-            device = StaticDevice.objects.create(user=user, name="Backup Code")
-
-        # Generate tokens
-        for _i in range(16):
-            token = StaticToken.random_token()
-            device.token_set.create(token=token)
-
-        AuditLog.objects.create(user, request, "recovery-generate")
-
-        return redirect("recovery-codes")
+        if not has_recent_second_factor(request):
+            return stage_sensitive_submission(
+                request, "generate-recovery-codes", request.path
+            )
+        return generate_recovery_codes(request, Submission(request.POST, request.GET))
 
     def get(self, request, *args, **kwargs):
+        if not has_recent_second_factor(request):
+            return second_factor_verification_redirect(request, request.path)
         user = request.user
         AuditLog.objects.create(user, request, "recovery-show")
         return super().get(request, *args, **kwargs)
@@ -2616,6 +2987,29 @@ class RecoveryCodesView(TemplateView):
         result["recovery_codes"] = recovery_codes
         result["recovery_codes_str"] = "\n".join(recovery_codes)
         return result
+
+
+@sensitive_operation("generate-recovery-codes")
+@transaction.atomic
+def generate_recovery_codes(request: AuthenticatedHttpRequest, _submission: Submission):
+    user = request.user
+    User.objects.select_for_update().get(pk=user.pk)
+    # Delete all existing tokens
+    StaticToken.objects.filter(device__user=user).delete()
+
+    # Get device
+    device = StaticDevice.objects.filter(user=user).first()
+    if device is None:
+        device = StaticDevice.objects.create(user=user, name="Backup Code")
+
+    # Generate tokens
+    for _i in range(16):
+        token = StaticToken.random_token()
+        device.token_set.create(token=token)
+
+    AuditLog.objects.create(user, request, "recovery-generate")
+
+    return redirect("recovery-codes")
 
 
 FIRST_FACTOR_TARGETS = {
@@ -2632,6 +3026,7 @@ def first_factor_redirect(request: AuthenticatedHttpRequest, target: str):
 @login_required
 @session_ratelimit_post("confirm", logout_user=False)
 @never_cache
+@sensitive_post_parameters()
 def first_factor_verify(request: AuthenticatedHttpRequest):
     """Verify an existing credential before binding the first authenticator."""
     target = request.POST.get("target", request.GET.get("target", "totp"))
@@ -2646,10 +3041,14 @@ def first_factor_verify(request: AuthenticatedHttpRequest):
     ):
         next_url = reverse("profile")
     if target == "sensitive" and request.user.profile.has_2fa:
-        return second_factor_verification_redirect(request, next_url)
+        return start_pending_verification(request, next_url)
     if target != "sensitive" and request.user.profile.has_2fa:
         return redirect(FIRST_FACTOR_TARGETS[target])
-    if target == "sensitive" and has_recent_sensitive_verification(request):
+    if (
+        target == "sensitive"
+        and has_recent_sensitive_verification(request)
+        and not pending_destination(request, next_url)
+    ):
         return HttpResponseRedirect(next_url)
     if target != "sensitive" and has_first_factor_grant(request):
         return redirect(FIRST_FACTOR_TARGETS[target])
@@ -2680,7 +3079,9 @@ def first_factor_verify(request: AuthenticatedHttpRequest):
                 rotate_token(request)
                 if target == "sensitive":
                     grant_sensitive_verification(request)
-                    return HttpResponseRedirect(next_url)
+                    return HttpResponseRedirect(
+                        complete_sensitive_submission(request, next_url)
+                    )
                 clear_pending_first_factor(request)
                 grant_first_factor(request)
                 return redirect(FIRST_FACTOR_TARGETS[target])
@@ -2823,10 +3224,18 @@ class WebAuthnCredentialView(DetailView):
         return redirect_profile("#security")
 
     def post(self, request, *args, **kwargs):
+        return self.submit(request, Submission(request.POST, request.GET))
+
+    @transaction.atomic
+    def submit(self, request: AuthenticatedHttpRequest, submission: Submission):
+        if self.model is TOTPDevice:
+            User.objects.select_for_update().get(pk=request.user.pk)
         obj = self.get_object()
+        data = submission.data
         naming = request.session.get(SESSION_FIRST_WEBAUTHN_NAME)
         first_name = (
-            isinstance(naming, dict)
+            isinstance(obj, WebAuthnCredential)
+            and isinstance(naming, dict)
             and isinstance(naming.get("time"), int)
             and not isinstance(naming.get("time"), bool)
             and naming["time"] <= int(time.time())
@@ -2834,20 +3243,26 @@ class WebAuthnCredentialView(DetailView):
             and naming.get("user") == request.user.pk
             and naming.get("hash") == request.user.get_session_auth_hash()
             and naming.get("credential") == obj.pk
-            and "name" in request.POST
-            and "delete" not in request.POST
+            and "name" in data
+            and "delete" not in data
         )
         if not has_recent_second_factor(request) and not first_name:
-            return second_factor_verification_redirect(request, request.path)
-        if "delete" in request.POST:
+            return stage_sensitive_submission(
+                request,
+                "edit-authenticator",
+                f"{reverse('profile')}#security",
+                device_id=obj.pk,
+                is_totp=self.model is TOTPDevice,
+            )
+        if "delete" in data:
             key_name = get_key_name(obj)
             obj.delete()
             AuditLog.objects.create(
                 request.user, request, "twofactor-remove", device=key_name
             )
             messages.success(request, self.message_remove)
-        elif "name" in request.POST:
-            obj.name = request.POST["name"]
+        elif "name" in data:
+            obj.name = data["name"]
             obj.save(update_fields=["name"])
             if first_name:
                 request.session.pop(SESSION_FIRST_WEBAUTHN_NAME, None)
@@ -2864,7 +3279,6 @@ class WebAuthnCredentialView(DetailView):
         return redirect_profile("#security")
 
 
-@method_decorator(require_recent_second_factor, name="dispatch")
 class TOTPDetailView(WebAuthnCredentialView):
     model = TOTPDevice
 
@@ -2874,10 +3288,17 @@ class TOTPDetailView(WebAuthnCredentialView):
     def get_queryset(self):
         return super().get_queryset().filter(confirmed=True)
 
-    def post(self, request, *args, **kwargs):
-        with transaction.atomic():
-            User.objects.select_for_update().get(pk=request.user.pk)
-            return super().post(request, *args, **kwargs)
+
+@sensitive_operation("edit-authenticator")
+def submit_authenticator(
+    request: AuthenticatedHttpRequest,
+    submission: Submission,
+    device_id: int,
+    is_totp: bool,
+):
+    view = TOTPDetailView() if is_totp else WebAuthnCredentialView()
+    view.setup(request, pk=device_id)
+    return view.submit(request, submission)
 
 
 @method_decorator(login_required, name="dispatch")
@@ -3044,12 +3465,17 @@ class SecondFactorLockedError(OTPWebAuthnApiError):
 
 class SecondFactorMixin(View):
     request: AuthenticatedHttpRequest
+    locked_user: User | None = None
 
     def second_factor_completed(self, device: Device) -> User:
         # Store audit log entry about used device and update last used device type
         user = self.get_user()
         user.profile.log_2fa(self.request, device)
         clear_second_factor_session(self.request, preserve_social=True)
+        # Signing in cycles the key in auth_login, but confirming an already
+        # signed-in session does not; copies of it must not gain verification
+        self.request.session.cycle_key()
+        rotate_token(self.request)
         self.request.session[SESSION_SECOND_FACTOR_TIMESTAMP] = {
             "user": user.pk,
             "time": int(time.time()),
@@ -3080,14 +3506,22 @@ class SecondFactorMixin(View):
         return True
 
     def get_user(self) -> User:
+        if self.locked_user is not None:
+            return self.locked_user
+        return self.get_pending_user()
+
+    def get_pending_user(self, *, for_update: bool = False) -> User:
         try:
             user_id, backend = self.request.session[SESSION_SECOND_FACTOR_USER]
             session_auth_hash = self.request.session[SESSION_SECOND_FACTOR_HASH]
         except (KeyError, TypeError, ValueError) as error:
             clear_second_factor_session(self.request)
             raise Http404 from error
+        users = User.objects.all()
+        if for_update:
+            users = users.select_for_update()
         try:
-            user = User.objects.get(pk=user_id)
+            user = users.get(pk=user_id)
         except (TypeError, ValueError, User.DoesNotExist) as error:
             clear_second_factor_session(self.request)
             raise Http404 from error
@@ -3113,6 +3547,7 @@ class SecondFactorLoginView(SecondFactorMixin, RedirectURLMixin, FormView):
         "recovery": OTPTokenForm,
     }
     request: AuthenticatedHttpRequest
+    continuation_url: str | None = None
 
     def get_backend(self) -> DeviceType:
         backend = self.kwargs["backend"]
@@ -3142,13 +3577,26 @@ class SecondFactorLoginView(SecondFactorMixin, RedirectURLMixin, FormView):
     @method_decorator(session_ratelimit_post("second_factor"))
     @method_decorator(login_not_required)
     def dispatch(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
-        self.user = self.get_user()
+        if request.method != "POST":
+            self.user = self.get_user()
         return super().dispatch(request, *args, **kwargs)
 
-    def form_valid(self, form):
-        self.second_factor_completed(form.user.otp_device)
+    def post(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
+        with transaction.atomic():
+            self.user = self.locked_user = self.get_pending_user(for_update=True)
+            response = super().post(request, *args, **kwargs)
+        if self.continuation_url is not None:
+            return HttpResponseRedirect(
+                complete_sensitive_submission(request, self.continuation_url)
+            )
+        return response
 
-        return HttpResponseRedirect(self.get_success_url())
+    def form_valid(self, form):
+        next_url = self.get_success_url()
+        if matches_second_factor_continuation(self.request, next_url):
+            self.continuation_url = next_url
+        self.second_factor_completed(form.user.otp_device)
+        return HttpResponseRedirect(next_url)
 
     def form_invalid(self, form):
         if self.second_factor_failed():
@@ -3174,13 +3622,32 @@ class WeblateBeginCredentialAuthenticationView(
 class WeblateCompleteCredentialAuthenticationView(
     WebAuthnMixin, CompleteCredentialAuthenticationView
 ):
+    continuation: tuple[WebAuthnCredential, str] | None = None
+
     def complete_auth(self, device: WebAuthnCredential) -> User:
+        next_url = self.get_success_url()
+        if matches_second_factor_continuation(self.request, next_url):
+            self.continuation = device, next_url
         return self.second_factor_completed(device)
 
     def post(self, *args, **kwargs):
+        result = self.verify_assertion(*args, **kwargs)
+        if isinstance(result, OTPWebAuthnApiError):
+            raise result
+        if self.continuation is not None:
+            device, next_url = self.continuation
+            data = self.get_success_data(device)
+            data["redirect_url"] = complete_sensitive_submission(self.request, next_url)
+            return JsonResponse(data)
+        return result
+
+    @transaction.atomic
+    def verify_assertion(self, *args, **kwargs):
+        self.locked_user = self.get_pending_user(for_update=True)
         try:
             return super().post(*args, **kwargs)
         except OTPWebAuthnApiError as error:
             if self.second_factor_failed():
-                raise SecondFactorLockedError from error
-            raise
+                return SecondFactorLockedError()
+            # The base view converts this error after the failure is committed.
+            return error

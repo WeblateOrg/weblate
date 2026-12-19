@@ -11,13 +11,14 @@
 # Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
 # Ștefan Zaharia <sz475@users.noreply.hosted.weblate.org>, 2026.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
+# Laur <necunoscut12@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-11-19 18:05-0600\n"
-"PO-Revision-Date: 2026-10-30 05:04+0000\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"PO-Revision-Date: 2026-11-27 02:47+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
 "Language-Team: Romanian <https://hosted.weblate.org/projects/weblate/"
@@ -28,7 +29,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < "
 "20)) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2026.12.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -36,6 +37,11 @@ msgstr "Nespecificat"
 
 msgid "User avatar"
 msgstr "Avatar utilizator"
+
+#, fuzzy
+#| msgid "Automatic translation in progress"
+msgid "The saved submission could not be completed. Please submit it again."
+msgstr "Traducere automată în curs"
 
 msgid "No notification"
 msgstr "Fără notificări"
@@ -107,15 +113,17 @@ msgstr ""
 msgid "The user data file is too large."
 msgstr "Jetonul introdus nu este valid."
 
-#, fuzzy, python-format
-#| msgid "The translation is not valid XML"
-msgid "The uploaded file is not valid user data: %s"
-msgstr "Traducerea nu este validă XML"
-
 #, fuzzy
-#| msgid "ZIP file containing translations"
+#| msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
+msgstr "Fișierul încărcat conține prea multe setări."
+
+#, python-format
+msgid "The uploaded file is not valid user data: %s"
+msgstr "Fișierul încărcat nu conține date valide de utilizator: %s"
+
 msgid "The uploaded file contains too many settings."
-msgstr "Fișier ZIP conținând traducerile"
+msgstr "Fișierul încărcat conține prea multe setări."
 
 msgid "Commit e-mail"
 msgstr "E-mail de comitere"
@@ -180,8 +188,6 @@ msgstr ""
 "Utilizat pentru notificări prin email și ca email de comitere, dacă nu este "
 "configurat mai jos."
 
-#, fuzzy
-#| msgid "Personal info"
 msgid "Personal information"
 msgstr "Informații personale"
 
@@ -248,6 +254,16 @@ msgstr ""
 
 msgid "Your password has been changed."
 msgstr "Parola ta a fost schimbată."
+
+msgid "User to add"
+msgstr "Utilizator de adăugat"
+
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
+msgstr ""
+"Te rugăm să introduci un nume de cont Weblate existent sau o adresă de e-"
+"mail."
 
 msgid "Current password"
 msgstr "Parolă curentă"
@@ -452,6 +468,9 @@ msgstr "Coduri lingvistice alipite"
 
 msgid "The target does not exist or you cannot access it."
 msgstr ""
+
+msgid "Expiry cannot be in the past."
+msgstr "Expirarea nu poate fi în trecut."
 
 #, fuzzy
 #| msgid "Notification settings"
@@ -732,6 +751,18 @@ msgstr "Invitat în {project} de către {username}."
 #| msgid "Password changed."
 msgid "Password configured."
 msgstr "Parola a fost schimbată."
+
+#. Translators: Audit log entry
+#, fuzzy
+#| msgid "Component created"
+msgid "Site-wide API token was created."
+msgstr "Componentă creată"
+
+#. Translators: Audit log entry
+#, fuzzy
+#| msgid "String removed"
+msgid "Site-wide API token was removed."
+msgstr "Șir eliminat"
 
 #, fuzzy
 #| msgid ""
@@ -1476,7 +1507,9 @@ msgstr[2] "Parola ta nu poate conține cuvinte sau caractere repetate."
 msgid "Can not reuse previously used password."
 msgstr "Nu se poate reutiliza parola folosită anterior."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Parola ta nu poate corespunde unei parole pe care ai folosit-o în trecut."
 
@@ -1608,6 +1641,9 @@ msgstr "Profilul tău a fost actualizat."
 msgid "User profile"
 msgstr "Profil utilizator"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Contul tău a fost eliminat."
 
@@ -1647,11 +1683,6 @@ msgstr "Probă gratuită"
 #| msgid "Mute notifications for %(object)s"
 msgid "Notification diagnostics for %(user)s"
 msgstr "Dezactivează notificările pentru %(object)s"
-
-#, fuzzy
-#| msgid "The source string cannot be edited."
-msgid "This user can not be edited."
-msgstr "Șirul sursă nu poate fi editat."
 
 #, python-format
 msgid "Reverting edits by %(user)s site-wide was scheduled."
@@ -1711,6 +1742,15 @@ msgstr "Setează parolă"
 
 msgid "Password reset has been already completed."
 msgstr "Resetarea parolei a fost deja finalizată."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr ""
+"Prea multe interogări de căutare, te rugăm să încerci din nou mai târziu."
+
+msgid "Request the export again after verification."
+msgstr ""
 
 #, python-format
 msgid " and %s more"
@@ -1989,6 +2029,9 @@ msgid "Publishes translation files into a content delivery network."
 msgstr ""
 "Publică traducerile în rețeaua de livrare de conținut pentru a fi utilizate "
 "în localizarea JavaScript sau HTML."
+
+msgid "The filename can not contain reference to a parent directory."
+msgstr "Numele fișierului nu poate conține referințe la un director părinte."
 
 #, fuzzy
 #| msgid "The translation base language can not be edited."
@@ -2543,6 +2586,18 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Enable source reviews"
+msgid "Excluded source directories"
+msgstr "Activează revizuiri sursă"
+
+msgid ""
+"Repository-relative directories to skip during extraction, one per line."
+msgstr ""
+
+msgid "Enter a repository-relative directory path."
+msgstr ""
+
+#, fuzzy
 #| msgid "Unrecognized base file for new translations."
 msgid "The component has to define a gettext template for new translations."
 msgstr "Fișier de bază nerecunoscut pentru noile traduceri."
@@ -2678,6 +2733,42 @@ msgstr "Confirm că potrivirile de mai sus par corecte"
 msgid "Please review and confirm the missing language changes."
 msgstr "Te rugăm să verifici și să confirmi componentele potrivite."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Descoperă Weblate"
+
+msgid "Regular expression"
+msgstr "Expresie regulată"
+
+msgid "File format"
+msgstr "Format fișier"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Descărcare date utilizator"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Excluded paths"
+msgstr "Nume utilizator autor"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Expresie regulată pentru a potrivi fișierele de traducere"
 
@@ -2688,13 +2779,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Format fișier"
-
 msgid "Customize the component name"
 msgstr "Personalizează numele componentei"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2793,6 +2884,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Depozitar resetat"
 
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "Nu s-a putut adăuga un nou fișier de traducere."
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -2860,6 +2956,41 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s character edited"
+#| msgid_plural "%(count)s characters edited"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s caracter editat"
+msgstr[1] "%(count)s caractere editate"
+msgstr[2] "%(count)s de caractere editate"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Componentă restricționată"
+msgstr[1] "Componentă restricționată"
+msgstr[2] "Componentă restricționată"
+
+#, fuzzy
+#| msgid "Automatic assignments"
+msgid "Automatically discover new components of this file format."
+msgstr "Atribuiri automate"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3011,6 +3142,12 @@ msgstr "Variabilă nedefinită: „%s”"
 #| msgid "Text direction"
 msgid "Text expansion"
 msgstr "Direcție text"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
 
 msgid "The source and target have to be different languages."
 msgstr "Sursa și ținta trebuie să fie limbi diferite."
@@ -3258,6 +3395,9 @@ msgstr ""
 msgid "ITS rule file is too large."
 msgstr "Jetonul introdus nu este valid."
 
+msgid "ITS rules must be encoded in UTF-8."
+msgstr ""
+
 #, fuzzy
 #| msgid "ZIP file containing translations"
 msgid "ITS rule file contains too many XPath expressions."
@@ -3504,6 +3644,11 @@ msgid ""
 "prefix."
 msgstr ""
 
+msgid ""
+"Site administrators can create site-wide tokens in the management interface. "
+"These tokens have the `wls_` prefix and are unavailable on Hosted Weblate."
+msgstr ""
+
 #, fuzzy
 #| msgid "Success (green)"
 msgid "Successful response."
@@ -3566,6 +3711,17 @@ msgstr "S-a produs o eroare de interpretor"
 msgid ""
 "Filter by change action. Repeat this parameter to filter by multiple actions."
 msgstr ""
+
+msgid "List changes at or after this ISO 8601 timestamp."
+msgstr ""
+
+msgid "List changes at or before this ISO 8601 timestamp."
+msgstr ""
+
+#, fuzzy
+#| msgid "Invited to {project} by {username}."
+msgid "Filter by username."
+msgstr "Invitat în {project} de către {username}."
 
 #, fuzzy
 #| msgid "Rate limiting limit of requests to perform"
@@ -3809,6 +3965,14 @@ msgstr "Nu s-a putut bloca depozitarul, altă operațiune este în curs."
 msgid ""
 "Could not obtain the %(scope)s lock for %(origin)s to perform the operation."
 msgstr "Nu s-a putut bloca depozitarul, altă operațiune este în curs."
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "This user can not be edited."
+msgstr "Șirul sursă nu poate fi editat."
+
+msgid "Site-wide API tokens can only be changed from the management interface."
+msgstr ""
 
 msgid "Expected an object."
 msgstr ""
@@ -4412,6 +4576,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "A fost trimis o invitație prin e-mail utilizatorului."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP address"
 msgid "E-mail addresses"
@@ -4488,6 +4658,12 @@ msgstr ""
 msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
+msgstr ""
+
+msgid ""
+"Remove the language from team member and invitation language limits before "
+"deleting it. Deleting the last language of a limit would expand the member's "
+"access."
 msgstr ""
 
 msgid "Roles"
@@ -4641,9 +4817,6 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
-msgid "User to add"
-msgstr "Utilizator de adăugat"
-
 msgid "Please type in an existing Weblate account name or e-mail address."
 msgstr ""
 "Te rugăm să introduci un nume de cont Weblate existent sau o adresă de e-"
@@ -4653,6 +4826,14 @@ msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
 msgid "Suggest full name for the user. It can be changed later."
+msgstr ""
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
 msgstr ""
 
 #, fuzzy
@@ -4797,6 +4978,11 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr "Adăugarea de șiruri este dezactivată în configurarea componentelor."
 
 #, fuzzy
+#| msgid "Add as approved translation"
+msgid "Only reviewers can change approved strings."
+msgstr "Adaugă ca traducere aprobată"
+
+#, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Adăugarea de șiruri este dezactivată în configurarea componentelor."
@@ -4817,6 +5003,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 "Nu se poate elimina traducerea terminologică, elimină în schimb șirul sursă."
+
+msgid "Propose this source term for review before adding it."
+msgstr ""
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -4906,6 +5095,11 @@ msgstr "Invitația utilizatorului a fost eliminată."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Te rugăm să completezi înregistrarea pentru a accepta invitația."
 
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Creează un cont folosind:"
+
 #, python-format
 msgid "Accepted invitation to the %s team."
 msgstr "Invitație acceptată pentru ecipa %s."
@@ -4952,6 +5146,10 @@ msgstr "Evită anii care îți sunt asociați."
 #| msgid "Automatic translation mode"
 msgid "Automation nesting is too deep."
 msgstr "Mod traducere automată"
+
+#, python-format
+msgid "%(path)s: Lists cannot exceed %(count)d items."
+msgstr ""
 
 msgid "Automation definitions cannot exceed 64 KiB."
 msgstr ""
@@ -5390,7 +5588,7 @@ msgstr "Prezentare generală facturare"
 
 #, fuzzy
 #| msgid "Projects without components"
-msgid "Project has no components."
+msgid "Workspace has no components."
 msgstr "Proiecte fără componente"
 
 #, fuzzy
@@ -5458,12 +5656,15 @@ msgstr ""
 msgid "Cannot merge such a billing."
 msgstr "Aceasta nu poate fi schimbat pe o echipă încorporată."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr ""
 
@@ -6315,6 +6516,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6698,6 +6902,16 @@ msgid "The following reStructuredText markup is extra: {}"
 msgstr "Următoarele șiruri de format sunt în plus: {}"
 
 #, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too long to check."
+msgstr "Șirul sursă necesită revizuire."
+
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Șirul sursă necesită revizuire."
+
+#, fuzzy
 #| msgid "reStructuredText"
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText"
@@ -6742,6 +6956,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Etichetele XML din traducere nu se potrivesc cu sursa"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Substituenți"
 
@@ -6749,9 +6968,6 @@ msgstr "Substituenți"
 #| msgid "Translation is missing some placeholders"
 msgid "Translation is missing some placeholders."
 msgstr "Din traducere lipsesc unii substituenți"
-
-msgid "Regular expression"
-msgstr "Expresie regulată"
 
 #, fuzzy
 #| msgid "Translation does not match regular expression"
@@ -6805,6 +7021,14 @@ msgstr "Traducere neschimbată"
 msgid "Source and translation are identical."
 msgstr "Sursa și traducerea sunt identice"
 
+msgid "Saving string failed"
+msgstr "Salvare șir eșuată"
+
+#, fuzzy
+#| msgid "Approved translation in %(translation)s"
+msgid "The string could not be written to the translation file."
+msgstr "Traducere aprobată în %(translation)s"
+
 msgid "Unpluralised"
 msgstr "Fără plural"
 
@@ -6853,6 +7077,14 @@ msgstr "Mult timp netradus"
 msgid "The string has not been translated for a long time."
 msgstr "Șirul nu a mai fost tradus de mult timp"
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Raportează problemă"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Verificări eșuate"
 
@@ -6871,6 +7103,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Șirul sursă nu poate fi editat."
 
 msgid "Font style"
 msgstr "Stil font"
@@ -7002,6 +7239,11 @@ msgstr "XLIFF 1.1 cu extensii gettext"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
+#, fuzzy
+#| msgid "XLIFF 1.2 translation file"
+msgid "XLIFF 1.1 (plain text)"
+msgstr "Fișier de traducere XLIFF 1.2"
+
 msgid "TBX"
 msgstr "TBX"
 
@@ -7044,6 +7286,11 @@ msgstr "Excel Open XML"
 #| msgid "Could not update the repository."
 msgid "Could not open the workbook archive."
 msgstr "Nu s-a putut actualiza depozitarul."
+
+#, fuzzy
+#| msgid ".NET resource file"
+msgid "The workbook header row is empty."
+msgstr "Fișier de resurse .NET"
 
 #, python-format
 msgid ""
@@ -7199,6 +7446,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "Fișier JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Fișier ZIP conținând traducerile"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Fișier JSON WebExtension"
@@ -7346,6 +7601,16 @@ msgstr ""
 msgid "Stringsdict file"
 msgstr "Fișier Stringsdict"
 
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+"Etichetei HTML {tag} îi lipsește o etichetă de final care să se potrivească: "
+"{end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Fișier Fluent"
@@ -7358,6 +7623,10 @@ msgid "App store metadata files"
 msgstr "Fișiere de metadate magazin de aplicații"
 
 msgid "File validation is required for directory-based formats."
+msgstr ""
+
+#, python-format
+msgid "Workbook header exceeds the maximum width of %d columns."
 msgstr ""
 
 #, python-format
@@ -7393,9 +7662,27 @@ msgid "Git export failed."
 msgstr ""
 
 #, fuzzy
+#| msgid "The entered token is not valid."
+msgid "Git request body is too large."
+msgstr "Jetonul introdus nu este valid."
+
+#, fuzzy
+#| msgid "Invalid merge request!"
+msgid "Invalid compressed Git request."
+msgstr "Cerere de îmbinare nevalidă!"
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Git request is too complex."
+msgstr "Expresie regulată"
+
+#, fuzzy
 #| msgid "Unsupported file!"
 msgid "Unsupported Git service."
 msgstr "Fișier neacceptat!"
+
+msgid "Git export backend timed out."
+msgstr ""
 
 msgid "Glossaries"
 msgstr "Glosare"
@@ -7407,11 +7694,76 @@ msgid "Glossary"
 msgstr "Glosar"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Șiruri sursă"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Context"
+
+msgid "Explanation"
+msgstr "Explicație"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Traduceri sugerate"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Șiruri sursă etichetate"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "Proiectul tău de traducere a fost eliminat"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Permisiunea a fost refuzată"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Nu s-a putut bloca depozitarul, altă operațiune este în curs."
+
+#, fuzzy
+#| msgid "This translation is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Această traducere este momentan blocată."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Acest serviciu este instalat la nivelul întregului site."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Traducerea a ajuns la final."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Termen glosar"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -8176,6 +8528,12 @@ msgstr ""
 msgid "Enter a valid Azure region name."
 msgstr "Coduri lingvistice alipite"
 
+msgid "Google service account credentials must be a JSON object."
+msgstr ""
+
+msgid "Google service account credentials have an invalid token URL."
+msgstr ""
+
 msgctxt "Automatic suggestion service configuration"
 msgid "Google Translate service account info"
 msgstr "Informații cont serviciu Google Translate"
@@ -8648,6 +9006,20 @@ msgstr "Componentă redenumită"
 msgctxt "Source language selection"
 msgid "Secondary language defined in project or component"
 msgstr "Limbă nouă adăugată la %(component)s"
+
+msgid "Rephrasing"
+msgstr ""
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Rephrasing (requires Pro)"
+msgstr "Permisiunea a fost refuzată"
+
+msgid "Rephrasing requires DeepL Pro."
+msgstr ""
+
+msgid "Translation context"
+msgstr "Contextul traducerii"
 
 #, fuzzy
 #| msgid "Update with rebase"
@@ -9343,6 +9715,11 @@ msgstr "Verifică adresa de e-mail nouă"
 msgid "Confirm"
 msgstr "Confirmă"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Contactează administratorii de server"
 
@@ -9513,20 +9890,14 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "The confirmation link will expire after %(count)s hour."
 #| msgid_plural "The confirmation link will expire after %(count)s hours."
-msgid ""
-"If you receive a verification link, it will expire after %(count)s hour."
-msgid_plural ""
-"If you receive a verification link, it will expire after %(count)s hours."
-msgstr[0] "Legătura de confirmare va expira după %(count)s oră."
-msgstr[1] "Legătura de confirmare va expira după %(count)s ore."
-msgstr[2] "Legătura de confirmare va expira după %(count)s de ore."
+msgid "If you receive a verification link, it is valid for up to %(duration)s."
+msgstr "Legătura de confirmare va expira după %(count)s oră."
 
-#, python-format
-msgid "The confirmation link will expire after %(count)s hour."
-msgid_plural "The confirmation link will expire after %(count)s hours."
-msgstr[0] "Legătura de confirmare va expira după %(count)s oră."
-msgstr[1] "Legătura de confirmare va expira după %(count)s ore."
-msgstr[2] "Legătura de confirmare va expira după %(count)s de ore."
+#, fuzzy, python-format
+#| msgid "The confirmation link will expire after %(count)s hour."
+#| msgid_plural "The confirmation link will expire after %(count)s hours."
+msgid "The confirmation link is valid for up to %(duration)s."
+msgstr "Legătura de confirmare va expira după %(count)s oră."
 
 msgid "Request a new confirmation link if it expires."
 msgstr ""
@@ -10132,21 +10503,6 @@ msgstr ""
 "Cheia API este, de asemenea, utilizată pentru autentificarea la depozitarele "
 "Git exportate automat."
 
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting connections"
-msgstr "Găzduir traduceri"
-
-msgid ""
-"Manage code-hosting accounts connected to workspaces you administer. These "
-"connections are separate from sign-in identities."
-msgstr ""
-
-#, fuzzy
-#| msgid "Pending invitations"
-msgid "Manage code-hosting connections"
-msgstr "Invitații în așteptare"
-
 msgid "Pending invitation"
 msgstr "Invitație în așteptare"
 
@@ -10467,6 +10823,16 @@ msgstr "Ultima conectare pe %(date)s"
 
 msgid "Never signed-in"
 msgstr "Nu s-a conectat niciodată"
+
+#, fuzzy, python-format
+#| msgid "Last sign-in on %(date)s"
+msgid "Last activity on %(date)s"
+msgstr "Ultima conectare pe %(date)s"
+
+#, fuzzy, python-format
+#| msgid "Scheduled removal"
+msgid "Scheduled for removal on %(date)s"
+msgstr "Eliminare programată"
 
 #, fuzzy, python-format
 #| msgid "Joined on %(date)s"
@@ -11027,6 +11393,9 @@ msgstr "Generează"
 msgid "Matched files"
 msgstr "Fișiere potrivite"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following occurrences were found:"
 msgid "The following errors were found"
@@ -11043,6 +11412,11 @@ msgstr "Următoarele componente vor fi eliminate"
 
 msgid "The following components would be created"
 msgstr "Următoarele componente vor fi create"
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Exclude path"
+msgstr "Nume utilizator autor"
 
 msgid "The following components matched existing ones"
 msgstr "Următoarele componente s-au potrivit cu cele existente"
@@ -11310,6 +11684,11 @@ msgid "Response content"
 msgstr "Rezolvare comentariu"
 
 #, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "Toate componentele sunt acum blocate pentru actualizări de traducere!"
+
+#, fuzzy
 #| msgid "Requested language"
 msgid "Request payload"
 msgstr "Limbă solicitată"
@@ -11497,9 +11876,6 @@ msgstr "Adaugă o nouă componentă de traducere"
 msgid "Start new translation"
 msgstr "Începe traducere nouă"
 
-msgid "Try Weblate for free"
-msgstr "Încearcă Weblate gratuit"
-
 msgid "Billing overview"
 msgstr "Prezentare generală facturare"
 
@@ -11650,13 +12026,29 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolve the issues below by %(date)s to keep Libre hosting for your project."
+"Resolve the issues below by %(date)s to keep Libre hosting for your "
+"workspace."
 msgstr ""
 
 msgid ""
 "Weblate locks existing components for translation when it issues this "
 "warning. Project maintainers can unlock them."
 msgstr ""
+
+#, fuzzy
+#| msgid "Subscribed projects"
+msgid "Add a component to keep Libre hosting"
+msgstr "Proiecte abonate"
+
+#, fuzzy
+#| msgid "Subscribed projects"
+msgid "Add a project to get started"
+msgstr "Proiecte abonate"
+
+#, fuzzy
+#| msgid "Created component"
+msgid "View affected components"
+msgstr "Componenta creată"
 
 #, fuzzy
 #| msgid "Custom"
@@ -12112,6 +12504,11 @@ msgstr "Creează componentă"
 msgid "Share in projects"
 msgstr "Partajează în proiecte"
 
+#, fuzzy
+#| msgid "Ask for Libre hosting"
+msgid "May affect Libre hosting"
+msgstr "Solicită găzduire Libre"
+
 msgid "dismissed"
 msgstr "respins"
 
@@ -12524,6 +12921,65 @@ msgstr "Stare"
 msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Deveniți un suporter Weblate"
+
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Aprobat"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Șir aprobat"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Proiect"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Termen glosar interzis"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Adaugă termen nou la glosar"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Editează termen glosar"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Traducere nouă"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Adaugă șir nou de traducere"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Adăugare șir nou"
 
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
@@ -13015,6 +13471,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Unelte"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Șiruri sursă etichetate"
 
 msgid "Resolved comment"
 msgstr "Comentariu rezolvat"
@@ -13535,17 +13996,49 @@ msgstr ""
 msgid "E-mail address already associated with an account on %(site_title)s"
 msgstr ""
 
+#, fuzzy, python-format
+#| msgid "Your account has been removed."
+msgid "Your account at %(site_title)s has been removed due to inactivity."
+msgstr "Contul tău a fost eliminat."
+
+#, python-format
+msgid ""
+"Your account at %(site_title)s has been inactive and is scheduled for "
+"removal on %(date)s."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Edit team membership for %(username)s"
+msgid "View profile for %(username)s"
+msgstr "Editează apartenența la echipă pentru %(username)s"
+
+msgid ""
+"To keep your account, sign in or use your Weblate API token before that date."
+msgstr ""
+
+#, python-format
+msgid "Your inactive account %(username)s at %(site_title)s was removed"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Activity on your account at %(site_title)s"
+msgid "Reminder to keep your account %(username)s at %(site_title)s"
+msgstr "Activitate în contul tău la %(site_title)s"
+
+#, fuzzy, python-format
+#| msgid "Your translation project is scheduled for removal"
+msgid ""
+"Your inactive account %(username)s at %(site_title)s is scheduled for removal"
+msgstr "Proiectul tău de traducere este programat pentru eliminare"
+
 msgid "View invitation"
 msgstr "Vezi invitație"
 
 #, fuzzy, python-format
 #| msgid "The confirmation link will expire after %(count)s hour."
 #| msgid_plural "The confirmation link will expire after %(count)s hours."
-msgid "The invitation will expire after %(count)s hour."
-msgid_plural "The invitation will expire after %(count)s hours."
-msgstr[0] "Legătura de confirmare va expira după %(count)s oră."
-msgstr[1] "Legătura de confirmare va expira după %(count)s ore."
-msgstr[2] "Legătura de confirmare va expira după %(count)s de ore."
+msgid "The invitation expires after %(duration)s."
+msgstr "Legătura de confirmare va expira după %(count)s oră."
 
 #, python-format
 msgid "Automatic team assignment: invitation to join %(team_name)s"
@@ -13908,6 +14401,36 @@ msgstr "Proiecte fără componente"
 msgid "Congratulations, your setup seems to work."
 msgstr "Felicitări, configurația ta pare să funcționeze."
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "API key"
+msgid "API tokens"
+msgstr "Cheie API"
+
+#, fuzzy
+#| msgid "Edit team membership for %(username)s"
+msgid "Edit team membership"
+msgstr "Editează apartenența la echipă pentru %(username)s"
+
+#, fuzzy, python-format
+#| msgid "This will delete the group <b>%(name)s</b>."
+msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
+msgstr "Aceasta va șterge grupul <b>%(name)s</b>."
+
+msgid "No site-wide API tokens yet."
+msgstr ""
+
+#, fuzzy
+#| msgid "Installed add-ons"
+msgid "Create site-wide token"
+msgstr "Suplimente instalate"
+
+msgid "Create"
+msgstr "Creează"
+
+msgid "Error while loading form:"
+msgstr ""
+
 msgid "Appearance"
 msgstr "Aspect"
 
@@ -13919,6 +14442,9 @@ msgstr "Resetează personalizare"
 
 msgid "Backups"
 msgstr "Copii de siguranță"
+
+msgid "Backup service credentials"
+msgstr "Date conectare serviciu copie de siguranță"
 
 #, python-format
 msgid "Backup service: %(url)s"
@@ -13951,9 +14477,6 @@ msgstr ""
 #| msgid "Manage your listing"
 msgid "Manage your subscription"
 msgstr "Gestionează-ți listarea"
-
-msgid "Backup service credentials"
-msgstr "Date conectare serviciu copie de siguranță"
 
 msgid "Failed"
 msgstr ""
@@ -14085,8 +14608,10 @@ msgid ""
 "projects."
 msgstr ""
 
-msgid "Your Weblate is listed on weblate.org"
-msgstr "Weblate-ul tău este listat pe weblate.org"
+msgid ""
+"Discovery is enabled. New listings appear after weblate.org verifies this "
+"instance."
+msgstr ""
 
 msgid "Your Weblate is not listed on weblate.org"
 msgstr "Weblate-ul tău nu este listat pe weblate.org"
@@ -14892,7 +15417,7 @@ msgstr "Stare memorie de traducere"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Număr de intrări pentru %(project)s"
 
 #, python-format
@@ -15005,6 +15530,19 @@ msgstr "Import memorie de traducere"
 msgid "Delete announcement"
 msgstr "Șterge anunț"
 
+msgid "Contributors"
+msgstr "Contribuitori"
+
+#, fuzzy
+#| msgid "Contributor agreement was removed."
+msgid "Contributor rankings are being prepared."
+msgstr "Acordul contribuitorului a fost eliminat."
+
+#, fuzzy
+#| msgid "No recent activity found!"
+msgid "No contributors found."
+msgstr "Nu s-a găsit nicio activitate recentă!"
+
 msgid ""
 "The translator instructions has info on how to start translating into other "
 "languages."
@@ -15092,6 +15630,16 @@ msgstr "Nume autor"
 msgid "Deny"
 msgstr ""
 
+#, fuzzy
+#| msgid "First"
+msgid "First page"
+msgstr "Prima"
+
+#, fuzzy
+#| msgid "Previous"
+msgid "Previous page"
+msgstr "Anterior"
+
 msgid "Click to edit position"
 msgstr "Clic pentru a edita poziția"
 
@@ -15109,6 +15657,16 @@ msgstr "Salt la"
 #, python-format
 msgid "/ %(total)s"
 msgstr "/ %(total)s"
+
+#, fuzzy
+#| msgid "Next"
+msgid "Next page"
+msgstr "Următor"
+
+#, fuzzy
+#| msgid "Last updated"
+msgid "Last page"
+msgstr "Ultima actualizare"
 
 msgid "Labels"
 msgstr "Etichete"
@@ -15129,12 +15687,30 @@ msgstr "Descriere"
 msgid "Labeled source strings"
 msgstr "Șiruri sursă etichetate"
 
+#, fuzzy, python-format
+#| msgid "This will delete the group <b>%(name)s</b>."
+msgid "This will permanently delete the label “%(name)s”."
+msgstr "Aceasta va șterge grupul <b>%(name)s</b>."
+
+#, fuzzy, python-format
+#| msgid "The confirmation link will expire after %(count)s hour."
+#| msgid_plural "The confirmation link will expire after %(count)s hours."
+msgid "The label will be removed from %(count)s string."
+msgid_plural "The label will be removed from %(count)s strings."
+msgstr[0] "Legătura de confirmare va expira după %(count)s oră."
+msgstr[1] "Legătura de confirmare va expira după %(count)s ore."
+msgstr[2] "Legătura de confirmare va expira după %(count)s de ore."
+
 msgid "Add label"
 msgstr "Adaugă etichetă"
 
 msgid ""
 "Saved searches of this project are offered in the search filters to "
 "everybody translating it."
+msgstr ""
+
+#, python-format
+msgid "Current automatic name: %(name)s"
 msgstr ""
 
 #, fuzzy, python-format
@@ -15306,12 +15882,6 @@ msgstr "Documentație viteză de import"
 msgid "Sort By"
 msgstr "Sortează după"
 
-msgid "Ascending"
-msgstr "Ascendent"
-
-msgid "Descending"
-msgstr "Descendent"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -15339,6 +15909,11 @@ msgid ""
 "Source-language screenshots are shown for every translation of this string. "
 "Other screenshots are shown only for their language."
 msgstr ""
+
+#, fuzzy
+#| msgid "Image widgets"
+msgid "Image text match"
+msgstr "Piese cu imagine"
 
 #, fuzzy
 #| msgid "CSS selector"
@@ -15495,6 +16070,16 @@ msgstr ""
 "traducere automată pentru a obține cele mai bune traduceri posibile și le "
 "aplică în acest proiect."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Planul tău de facturare și-a depășit limitele."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Contribuie la fondul de traduceri partajate între proiecte."
+
 msgid "This might be caused by missing subscription."
 msgstr "Aceasta ar putea fi cauzat de lipsa abonamentului."
 
@@ -15581,6 +16166,11 @@ msgstr[1] "Traducerea a fost blocată automat din cauza următoarelor alerte:"
 msgstr[2] "Traducerea a fost blocată automat din cauza următoarelor alerte:"
 
 #, fuzzy
+#| msgid "Source string location"
+msgid "More actions"
+msgstr "Locație șir sursă"
+
+#, fuzzy
 #| msgid "Search filter"
 msgid "Clear filters"
 msgstr "Filtru de căutare"
@@ -15657,6 +16247,11 @@ msgstr "Șir țintă"
 
 msgid "Loading results…"
 msgstr "Se încarcă rezultate…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Licență traducere"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -15844,6 +16439,11 @@ msgstr ""
 msgid "Most active translators"
 msgstr "Cei mai activi traducători"
 
+#, fuzzy
+#| msgid "New contributor"
+msgid "Browse contributors"
+msgstr "Un nou contributor"
+
 msgid "Browse all users"
 msgstr "Răsfoiește toți utilizatorii"
 
@@ -15922,9 +16522,6 @@ msgstr "Tendințe din ultimele 30 de zile"
 
 msgid "Quick numbers"
 msgstr "Cifre rapide"
-
-msgid "Contributors"
-msgstr "Contribuitori"
 
 msgid "Translations"
 msgstr "Traduceri"
@@ -16005,19 +16602,32 @@ msgctxt "Change metadata tooltip"
 msgid "IP address recorded for this change."
 msgstr "Cheia API a fost copiată în clipboard."
 
-msgid "Revert"
-msgstr "Revenire"
-
-msgid "Block user"
-msgstr "Blocare utilizator"
-
-msgid "View notification"
-msgstr "Vezi notificare"
+msgid "This translation is locked."
+msgstr "Această traducere este blocată."
 
 #, fuzzy
 #| msgid "All languages"
 msgid "View full change"
 msgstr "Toate limbile"
+
+#, fuzzy
+#| msgid "All languages"
+msgid "View change"
+msgstr "Toate limbile"
+
+#, fuzzy
+#| msgid "Internal Weblate group"
+msgid "Open related item"
+msgstr "Grup intern Weblate"
+
+msgid "Revert"
+msgstr "Revenire"
+
+msgid "View notification"
+msgstr "Vezi notificare"
+
+msgid "Block user"
+msgstr "Blocare utilizator"
 
 msgid "No matching activity found."
 msgstr "Nu s-a găsit nicio activitate corespunzătoare."
@@ -16314,6 +16924,26 @@ msgid "Refresh results"
 msgstr "Depozitare"
 
 #, fuzzy
+#| msgid "Personal info"
+msgid "Original file"
+msgstr "Informații personale"
+
+#, fuzzy
+#| msgid "File in original format as translated in the repository"
+msgid "File in its original format, as stored in the repository."
+msgstr "Fișier în format original, așa cum a fost tradus în depozitar"
+
+#, fuzzy
+#| msgid ""
+#| "All strings, converted files enriched with comments; suitable for offline "
+#| "translation"
+msgid ""
+"Converted files enriched with comments; suitable for offline translation."
+msgstr ""
+"Toate șirurile, fișiere convertite îmbogățite cu comentarii; potrivite "
+"pentru traducere offline"
+
+#, fuzzy
 #| msgid ""
 #| "You don't have permission to view reports for all users, only your "
 #| "contributions will be listed."
@@ -16394,6 +17024,10 @@ msgstr "În prezent, nu există copii de rezervă."
 #| msgid "Repository initialization"
 msgid "Report history pagination"
 msgstr "Inițializare depozitar"
+
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
 
 #, fuzzy
 #| msgid "Browse all changes for this language"
@@ -16480,6 +17114,17 @@ msgstr "Pagină de implicare"
 msgid "Status widgets"
 msgstr "Piese de stare"
 
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Descendent"
+
+msgid "Ascending"
+msgstr "Ascendent"
+
+msgid "Descending"
+msgstr "Descendent"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "Cheie SSH %(key_type)s publică"
@@ -16511,6 +17156,32 @@ msgstr ""
 msgid "IP address copied to clipboard."
 msgstr "Cheia API a fost copiată în clipboard."
 
+msgid "Strings"
+msgstr "Șiruri"
+
+#, fuzzy, python-format
+#| msgid "%(count)s word"
+#| msgid_plural "%(count)s words"
+msgid "%(number)s word"
+msgid_plural "%(number)s words"
+msgstr[0] "%(count)s cuvânt"
+msgstr[1] "%(count)s cuvinte"
+msgstr[2] "%(count)s de cuvinte"
+
+#, fuzzy, python-format
+#| msgid "Insert tab character"
+msgid "%(number)s character"
+msgid_plural "%(number)s characters"
+msgstr[0] "Introdu caracter de tabulare"
+msgstr[1] "Introdu caracter de tabulare"
+msgstr[2] "Introdu caracter de tabulare"
+
+msgid "Vote for"
+msgstr "Votează pentru"
+
+msgid "Vote against"
+msgstr "Votează împotriva"
+
 msgid "Suggestion added"
 msgstr "Sugestie adăugată"
 
@@ -16521,16 +17192,21 @@ msgstr[0] "%(count)s vot"
 msgstr[1] "%(count)s voturi"
 msgstr[2] "%(count)s de voturi"
 
-msgid "Vote for"
-msgstr "Votează pentru"
+msgid "Suggested change:"
+msgstr "Modificare sugerată:"
 
-msgid "Vote against"
-msgstr "Votează împotriva"
+msgctxt "String state"
+msgid "Failing checks:"
+msgstr "Verificări eșuate:"
 
-#, fuzzy, python-format
-#| msgid "Accepted invitation from {username}."
-msgid "Accept all suggestions from %(username)s in %(translation)s"
-msgstr "Invitație de la {username} acceptată."
+#, fuzzy
+#| msgid ""
+#| "String could not be propagated to %(component)s because you have not "
+#| "agreed with a contributor agreement."
+msgid "Some suggestion checks could not be completed."
+msgstr ""
+"Șirul nu a putut fi propagat către %(component)s pentru că nu ai fost de "
+"acord cu un acord de contribuitor."
 
 msgid "Accept"
 msgstr "Acceptă"
@@ -16541,18 +17217,18 @@ msgstr "Acceptă și aprobă"
 msgid "Accept and edit"
 msgstr "Acceptă și editează"
 
-msgid "Rejection reason"
+#, fuzzy, python-format
+#| msgid "Accepted invitation from {username}."
+msgid "Accept all suggestions from %(username)s in %(translation)s"
+msgstr "Invitație de la {username} acceptată."
+
+#, fuzzy
+#| msgid "Rejection reason"
+msgid "Rejection reason (optional)"
 msgstr "Motiv respingere"
 
 msgid "Reject suggestion"
 msgstr "Respinge sugestie"
-
-msgid "Suggested change:"
-msgstr "Modificare sugerată:"
-
-msgctxt "String state"
-msgid "Failing checks:"
-msgstr "Verificări eșuate:"
 
 msgid "Using Weblate in your organization?"
 msgstr ""
@@ -16579,9 +17255,6 @@ msgstr "Șir țintă"
 
 msgid "Translation status"
 msgstr "Stare traducere"
-
-msgid "Strings"
-msgstr "Șiruri"
 
 msgid "Words"
 msgstr "Cuvinte"
@@ -16612,6 +17285,9 @@ msgstr ""
 
 msgid "The source string cannot be edited."
 msgstr "Șirul sursă nu poate fi editat."
+
+msgid "Untranslatable term"
+msgstr "Termen intraductibil"
 
 msgid ""
 "Uploading translations at this level is not supported. Open an individual "
@@ -16742,11 +17418,6 @@ msgstr "Verificarea umană"
 msgid "Accept invitation"
 msgstr "Acceptă invitație"
 
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Creează un cont folosind:"
-
 #, fuzzy, python-format
 #| msgid "Configure add-on"
 msgid "Configure %(addon)s"
@@ -16754,9 +17425,6 @@ msgstr "Configurare supliment"
 
 msgid "Weblate could not execute script add-on."
 msgstr "Weblate nu a putut executa scriptul supliment."
-
-msgid "The following occurrences were found:"
-msgstr "Au fost găsite următoarele apariții:"
 
 msgid "Command"
 msgstr "Comandă"
@@ -16778,6 +17446,9 @@ msgstr ""
 "Aceste coduri de limbă indică o macro limbă și, de obicei, este mai bine să "
 "se utilizeze codul limbii individuale."
 
+msgid "The following occurrences were found:"
+msgstr "Au fost găsite următoarele apariții:"
+
 msgid "Suggested individual language codes"
 msgstr "Coduri lingvistice individuale sugerate"
 
@@ -16795,6 +17466,17 @@ msgid ""
 "The component looks like it contains regular gettext PO files, but it is "
 "configured as monolingual gettext PO."
 msgstr ""
+
+#, python-format
+msgid ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entry has an empty source string and context that looks like source text."
+msgid_plural ""
+"In a sample from the base file <code>%(sampled_template)s</code>, %(count)s "
+"entries have empty source strings and context that looks like source text."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 msgid ""
 "If these are bilingual PO files, change the file format to gettext PO file, "
@@ -16907,6 +17589,9 @@ msgid ""
 msgstr ""
 "Depozitarul din sursa principală nu a fost găsit. Te rugăm să verifici dacă "
 "există și dacă este accesibil pentru Weblate."
+
+msgid "Replace the expired SSH key in Azure DevOps"
+msgstr ""
 
 msgid ""
 "The upstream repository could not be accessed. Please check whether it is "
@@ -17184,10 +17869,27 @@ msgstr "Următoarele fișiere nu mai sunt prezente în depozitar:"
 msgid "Template for new translations"
 msgstr "Șablon pentru traduceri noi"
 
-msgid "Weblate could not merge upstream changes while updating the repository."
+#, fuzzy
+#| msgid ""
+#| "Weblate could not merge upstream changes while updating the repository."
+msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "Weblate nu a putut îmbina modificările din sursa principală în timpul "
 "actualizării depozitarului."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Curăță fișierele de traducere"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Răsfoiește %(count)s proiect"
+msgstr[1] "Răsfoiește %(count)s proiecte"
+msgstr[2] "Răsfoiește %(count)s de proiecte"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -17235,6 +17937,17 @@ msgstr ""
 "Componenta de traducere pare monolingvă, dar nu este configurată pentru a fi "
 "astfel."
 
+#, python-format
+msgid ""
+"In <code>%(example_filename)s</code>, none of the source strings contain "
+"spaces, while some translated strings do."
+msgstr ""
+
+msgid ""
+"In one of the translations, none of the source strings contain spaces, while "
+"some translated strings do."
+msgstr ""
+
 msgid "Please add a monolingual base language file in the component settings."
 msgstr ""
 "Te rugăm să adaugi un fișier de limbă de bază monolingvă în setările "
@@ -17275,13 +17988,17 @@ msgstr ""
 "Verifică dacă masca de fișiere <code>%(filemask)s</code> se potrivește cu "
 "fișierele din depozitarul sistemului de control al versiunilor."
 
-#. Translators: This is shown when an alert contains too many occurrences, the count will be always at least 100
 #, python-format
-msgid "Only some of the %(count)s occurrence is shown."
-msgid_plural "Only some of the %(count)s occurrences are shown."
-msgstr[0] "Este afișată doar o parte dintr-o apariție."
-msgstr[1] "Sunt afișate doar unele dintre cele %(count)s apariții."
-msgstr[2] "Sunt afișate doar unele dintre cele %(count)s de apariții."
+msgid "Showing the first %(shown)s of %(total)s occurrences."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Last occurrence"
+msgid "%(total)s occurrence found."
+msgid_plural "%(total)s occurrences found."
+msgstr[0] "Ultima apariție"
+msgstr[1] "Ultima apariție"
+msgstr[2] "Ultima apariție"
 
 msgid ""
 "Weblate could not parse the translation files while updating the "
@@ -17308,9 +18025,33 @@ msgstr ""
 msgid "Push the repository"
 msgstr "Încarcă depozitarul"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
 msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Proiectul a fost dezvoltat activ timp de cel puțin trei luni."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Modificări depozitar"
+
+#, python-format
+msgid ""
+"The repository has %(count)s outgoing commit compared to the tracked "
+"upstream branch."
+msgid_plural ""
+"The repository has %(count)s outgoing commits compared to the tracked "
+"upstream branch."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository has many changes compared to the upstream. Please "
+#| "merge the changes manually or set up push to automate this."
+msgid "Please merge the changes manually or set up push to automate this."
 msgstr ""
 "Depozitarul SCV are multe modificări în comparație cu cel din sursa "
 "principală. Te rugăm să îmbini modificările manual sau să configurezi "
@@ -17325,6 +18066,27 @@ msgstr "Nu s-a putut actualiza depozitarul."
 #| msgid "Push the repository"
 msgid "Reset the repository"
 msgstr "Încarcă depozitarul"
+
+#, python-format
+msgid ""
+"The local repository is missing %(count)s commit from the tracked upstream "
+"branch."
+msgid_plural ""
+"The local repository is missing %(count)s commits from the tracked upstream "
+"branch."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository is not up to date with the upstream one. Please merge "
+#| "changes manually or set up hooks to automate this."
+msgid "Please merge changes manually or set up hooks to automate this."
+msgstr ""
+"Depozitarul SCV nu este actualizat cu cel din sursa principală. Te rugăm să "
+"îmbini modificările manual sau să configurezi agățătoare pentru a automatiza "
+"acest lucru."
 
 msgid ""
 "The VCS repository is not up to date with the upstream one. Please merge "
@@ -17363,6 +18125,20 @@ msgstr[0] "Componenta nu a primit nicio traducere în decurs de %(count)s zi."
 msgstr[1] "Componenta nu a primit nicio traducere în decurs de %(count)s zile."
 msgstr[2] ""
 "Componenta nu a primit nicio traducere în decurs de %(count)s de zile."
+
+#, fuzzy, python-format
+#| msgid ""
+#| "A request for a new translation has been sent to the project's "
+#| "maintainers."
+msgid "Most recent recorded translation change was on %(date)s."
+msgstr ""
+"O solicitare pentru o nouă traducere a fost trimisă responsabililor de "
+"proiect."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "No translation changes have been recorded."
+msgstr "Traducerea a fost eliminată."
 
 msgid "Please consider removing the component if it is no longer useful."
 msgstr ""
@@ -17571,40 +18347,13 @@ msgstr ""
 "Creează un fișier ZIP care conține toate fișierele de traducere existente pe "
 "care le ai și %(link_start)sîncarcă-l%(link_end)s."
 
-msgid ""
-"Pick a repository from a connected account. The component creation form will "
-"be pre-filled with the clone URL, default branch, and matching VCS driver."
+msgid "Choose a connected repository to pre-fill the component creation form."
 msgstr ""
 
 #, fuzzy
-#| msgid "Bad configuration"
-msgid "Add or configure account"
-msgstr "Configurație incorectă"
-
-#, fuzzy
-#| msgid "Visibility changed"
-msgid "Visibility"
-msgstr "Vizibilitate modificată"
-
-#, fuzzy
-#| msgid "Report"
-msgid "Import"
-msgstr "Raportează"
-
-msgid ""
-"No repositories available yet. Connect a code-hosting account to make "
-"repositories available here."
-msgstr ""
-
-msgid ""
-"No repositories are available from connected accounts for this project "
-"workspace."
-msgstr ""
-
-msgid ""
-"Select a project with a workspace to connect an account or import "
-"repositories from an existing connection."
-msgstr ""
+#| msgid "Show components with linked repositories"
+msgid "Browse connected repositories"
+msgstr "Arată componente cu depozitari legați"
 
 msgid ""
 "You will be able to edit more options in the component settings after "
@@ -17735,50 +18484,21 @@ msgid ""
 "You can configure missing translation files manually."
 msgstr ""
 
-msgid "Typical workflow for fixing merge conflicts"
+msgid ""
+"To keep changes from both repositories, use Lock and Commit in Repository "
+"maintenance. Merge the Weblate commits into an up-to-date upstream checkout "
+"and resolve the conflicting files there. Land the merge directly or through "
+"a pull request that preserves the Weblate commits. Then use Update and "
+"Unlock in Repository maintenance."
+msgstr ""
+
+msgid "How to resolve merge conflicts"
+msgstr ""
+
+#, fuzzy
+#| msgid "Typical workflow for fixing merge conflicts"
+msgid "How to avoid merge conflicts"
 msgstr "Flux de lucru obișnuit pentru remedierea conflictelor de îmbinare"
-
-msgid ""
-"The exported Weblate repository can be shallow by default, so this workflow "
-"works best from an up-to-date upstream checkout. Cloning from the exported "
-"Weblate repository or using an outdated upstream checkout can fail even when "
-"Weblate and upstream are in sync. See the FAQ below for details."
-msgstr ""
-
-msgid ""
-"Open an existing checkout of the upstream repository or perform a fresh one."
-msgstr ""
-
-msgid ""
-"Commit all pending changes in Weblate and lock the translation component."
-msgstr ""
-"Comite toate modificările în așteptare în Weblate și blochează componenta de "
-"traducere."
-
-msgid "Add Weblate exported repository as a remote."
-msgstr "Adaugă depozitarul exportat Weblate ca fiind la distanță."
-
-msgid "Merge Weblate changes and resolve any conflicts."
-msgstr "Îmbină modificările Weblate și rezolvă eventualele conflicte."
-
-msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
-msgstr ""
-"Rebazează modificările Weblate pe lângă cele din sursa principală și rezolvă "
-"orice conflicte."
-
-msgid "Push changes into upstream repository."
-msgstr "Încarcă modificările în depozitarul din sursa principală."
-
-msgid ""
-"Weblate should now be able to see updated repository and you can unlock it."
-msgstr ""
-"Weblate ar trebui să fie acum capabil să vadă depozitarul actualizat și îl "
-"poți debloca."
-
-msgid "Check the FAQ for info on how to resolve this."
-msgstr ""
-"Consultă întrebările frecvente pentru informații despre cum să rezolvi "
-"această problemă."
 
 msgid "You can use Django templates markup in the commit messages."
 msgstr "Poți utiliza marcajul șabloanelor Django în mesajele de comitere."
@@ -17856,17 +18576,11 @@ msgstr[2] ""
 "Această echipă conține %(count)s de membri. Ștergerea echipei ar putea "
 "afecta accesul acestora la proiect."
 
-msgid "Create"
-msgstr "Creează"
-
 msgid "Personal API key"
 msgstr "Cheiă API personală"
 
 msgid "This is your personal API key, do not share it with anybody else."
 msgstr "Aceasta este cheia API personală, nu o partaja cu nimeni altcineva."
-
-msgid "Error while loading form:"
-msgstr ""
 
 msgid "Import translation project"
 msgstr "Importă proiect de traducere"
@@ -17891,9 +18605,23 @@ msgid "Public access on import"
 msgstr ""
 
 msgid ""
+"If the selected workspace's billing plan requires public content, this "
+"project will be publicly accessible after import."
+msgstr ""
+
+msgid ""
 "If the selected workspace's billing plan requires public content, the "
-"project and the following restricted components will be publicly accessible "
-"after import:"
+"following restricted components will be publicly accessible after import:"
+msgstr ""
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting translation files"
+msgstr "Curăță fișierele de traducere"
+
+msgid ""
+"Multiple backup languages resolve to one destination language. Check the "
+"destination languages and SIMPLIFY_LANGUAGES to preserve every translation."
 msgstr ""
 
 msgid "Token copied to clipboard."
@@ -17926,6 +18654,40 @@ msgstr ""
 #| msgid "Edit source"
 msgid "Edit source"
 msgstr "Editează sursă"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Licența a fost schimbată"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr ""
+"Weblate nu a putut să încarce modificările în depozitarul din sursa "
+"principală."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Chei SSH"
 
 #, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
@@ -17962,9 +18724,6 @@ msgstr "Schimbare sursă"
 msgid "Intermediate language"
 msgstr "Limbaj intermediar"
 
-msgid "Explanation"
-msgstr "Explicație"
-
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
 "becomes available."
@@ -17981,6 +18740,16 @@ msgstr "Adaugă variantă a acestui șir"
 
 msgid "Add alternative translation"
 msgstr "Adaugă traducere alternativă"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Delete this string in this language"
+msgstr "Șiruri sursă etichetate"
+
+#, fuzzy
+#| msgid "Translations of this string in the other languages"
+msgid "Delete this string in all languages"
+msgstr "Traduceri ale acestui șir în alte limbi"
 
 msgid "Save and continue"
 msgstr "Salvează și continuă"
@@ -18085,8 +18854,10 @@ msgstr "Memorie de traducere partajată"
 msgid "No matching machine translations found."
 msgstr "Nu s-au găsit șiruri care să se potrivească."
 
-msgid "Delete entry"
-msgstr "Șterge intrare"
+#, fuzzy
+#| msgid "Delete translation memory"
+msgid "Delete translation memory entry"
+msgstr "Ștergere memoria de traducere"
 
 #, fuzzy
 #| msgid "Source"
@@ -18197,8 +18968,28 @@ msgstr "Adăugare captură de ecran"
 msgid "String information"
 msgstr "Informații despre șir"
 
+#, fuzzy
+#| msgid "Target translation"
+msgid "Last translator"
+msgstr "Traducere țintă"
+
+#, fuzzy
+#| msgid "Translation approved"
+msgid "Last approver"
+msgstr "Traducere aprobată"
+
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Explicație"
+
 msgid "No explanation currently provided."
 msgstr "În prezent, nu se oferă nicio explicație."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Editează etichetă"
 
 msgid "No labels currently set."
 msgstr "Nu există etichete stabilite în prezent."
@@ -18342,23 +19133,6 @@ msgid ""
 "permission. Use a generated export below for offline translation."
 msgstr ""
 
-msgid "File in original format as translated in the repository"
-msgstr "Fișier în format original, așa cum a fost tradus în depozitar"
-
-msgid ""
-"All strings, converted files enriched with comments; suitable for offline "
-"translation"
-msgstr ""
-"Toate șirurile, fișiere convertite îmbogățite cu comentarii; potrivite "
-"pentru traducere offline"
-
-msgid ""
-"Unfinished strings, converted files enriched with comments; suitable for "
-"offline translation"
-msgstr ""
-"Șiruri neterminate, fișiere convertite îmbogățite cu comentarii; potrivite "
-"pentru traducere offline"
-
 msgid "The uploaded file will be merged with the current translation."
 msgstr "Fișierul încărcat va fi îmbinat cu traducerea curentă."
 
@@ -18375,78 +19149,6 @@ msgid ""
 msgstr ""
 "Mesajul este afișat pe pagina de traducere, până la expirarea sau ștergerea "
 "acestuia."
-
-msgid ""
-"You do not manage any workspaces. VCS accounts can be connected only to "
-"workspaces you manage."
-msgstr ""
-
-msgid ""
-"No code-hosting connections are available. A site administrator needs to "
-"register a code-hosting app first."
-msgstr ""
-
-#, python-format
-msgid ""
-"Connect code-hosting accounts to %(workspace)s. These accounts can then be "
-"used when creating components from version control."
-msgstr ""
-
-msgid ""
-"Connect code-hosting accounts to workspaces you manage. These accounts can "
-"then be used when creating components from version control."
-msgstr ""
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting app"
-msgstr "Găzduir traduceri"
-
-#, fuzzy
-#| msgid "Not yet measured"
-msgid "Not registered"
-msgstr "Nu a fost încă măsurat"
-
-#, python-format
-msgid ""
-"Code-hosting app credentials are not registered for %(hostname)s. Existing "
-"connected accounts can be removed, but new accounts cannot be connected "
-"until a site administrator registers the app again."
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Connect accounts"
-msgstr "Elimină cont"
-
-msgid "Connect GitHub account"
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Connected accounts"
-msgstr "Elimină cont"
-
-#, fuzzy
-#| msgid "Provider"
-msgid "Provider ID"
-msgstr "Furnizor"
-
-msgid "Repositories"
-msgstr "Depozitare"
-
-msgid "Refresh"
-msgstr ""
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "No connected accounts yet."
-msgstr "Elimină cont"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "Code-hosting integrations"
-msgstr "Găzduir traduceri"
 
 #, python-format
 msgid "Migrate %(workspace_name)s to the Weblate GitHub App"
@@ -18478,11 +19180,6 @@ msgstr "Șterge acest cont"
 msgid "Refresh repositories"
 msgstr "Depozitare"
 
-#, fuzzy
-#| msgid "Created component"
-msgid "Migrate selected components"
-msgstr "Componenta creată"
-
 msgid ""
 "Connect or update the GitHub App to grant access to the remaining "
 "repositories."
@@ -18503,6 +19200,16 @@ msgstr ""
 msgid "Migration status"
 msgstr "Stare traducere"
 
+#, fuzzy, python-format
+#| msgid "New alert on %(component)s"
+msgid "Select %(component)s"
+msgstr "Alertă nouă în %(component)s"
+
+#, fuzzy
+#| msgid "GitHub username"
+msgid "Using GitHub App"
+msgstr "Nume utilizator GitHub"
+
 #, fuzzy
 #| msgid "Read-only"
 msgid "Ready"
@@ -18513,8 +19220,18 @@ msgstr "Doar în citire"
 msgid "Repository access needed"
 msgstr "Depozitar rebazat"
 
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate selected components"
+msgstr "Componenta creată"
+
 msgid "There are no GitHub components in this workspace that can be migrated."
 msgstr ""
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "Code-hosting connections"
+msgstr "Găzduir traduceri"
 
 #, fuzzy
 #| msgid "Register in Weblate"
@@ -18585,11 +19302,128 @@ msgstr "Nume grup"
 msgid "Continue to %(host)s"
 msgstr "Invitație către %(project_name)s"
 
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate eligible components"
+msgstr "Componenta creată"
+
+#, python-format
+msgid ""
+"More than %(batch_size)s candidate components were found. Review migration "
+"in each connected workspace."
+msgstr ""
+
+msgid ""
+"The components below will use the GitHub App. Their repository URLs will be "
+"replaced with canonical HTTPS URLs, and separate push URLs will be removed."
+msgstr ""
+
+#, python-format
+msgid ""
+"This batch contains %(batch_size)s components. Return here after migrating "
+"them to review the next batch."
+msgstr ""
+
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate these components"
+msgstr "Componenta creată"
+
+#, fuzzy
+#| msgid "Component to remove"
+msgid "No components are ready to migrate."
+msgstr "Componentă de eliminat"
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Back to connections"
+msgstr "Editare setări componente"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connected accounts"
+msgstr "Elimină cont"
+
+#, fuzzy
+#| msgid "Provider"
+msgid "Provider ID"
+msgstr "Furnizor"
+
+msgid "Repositories"
+msgstr "Depozitare"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "No connected accounts yet."
+msgstr "Elimină cont"
+
+msgid "Create a workspace before connecting a GitHub account."
+msgstr ""
+
+msgid ""
+"A site administrator needs to register a GitHub App for this host before an "
+"account can be connected."
+msgstr ""
+
+#, python-format
+msgid "Choose a workspace to connect on %(hostname)s"
+msgstr ""
+
+msgid "Connect GitHub account"
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect a GitHub account to %(workspace_name)s"
+msgstr "A fost creat contul de utilizator {}."
+
+msgid ""
+"Choose an existing installation to give this workspace access to its "
+"selected repositories."
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Install on another GitHub account"
+msgstr "Șterge acest cont"
+
+#, fuzzy
+#| msgid "Inherited flags"
+msgid "Accounts from workspaces you own"
+msgstr "Indicatoare moștenite"
+
+#, fuzzy
+#| msgid "Other components"
+msgid "Other accounts"
+msgstr "Alte componente"
+
 msgid ""
 "GitHub only shows accounts where your GitHub user can install or request "
 "this app. If an organization is missing, check your organization role and "
 "GitHub App installation restrictions in GitHub."
 msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid ""
+"GitHub rejected the authorization code. Authorize again to finish connecting "
+"this installation."
+msgstr "Te rugăm să completezi înregistrarea pentru a accepta invitația."
+
+#, fuzzy
+#| msgid "Authentication"
+msgid "Authorize again"
+msgstr "Autentificare"
+
+msgid ""
+"Choose the workspace that should have access to this installation’s "
+"repositories, then authorize Weblate on GitHub."
+msgstr ""
+
+#, fuzzy
+#| msgid "Continue"
+msgid "Authorize on GitHub"
+msgstr "Continuă"
 
 #, fuzzy
 #| msgid "GitHub username"
@@ -18609,6 +19443,11 @@ msgstr "Invitație către %(project_name)s"
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
+
+#, fuzzy
+#| msgid "Bad configuration"
+msgid "Add or configure account"
+msgstr "Configurație incorectă"
 
 #, python-format
 msgid ""
@@ -18632,6 +19471,16 @@ msgstr "Depozitar învechit."
 msgid "Available Repositories"
 msgstr "Depozitare"
 
+#, fuzzy
+#| msgid "Visibility changed"
+msgid "Visibility"
+msgstr "Vizibilitate modificată"
+
+#, fuzzy
+#| msgid "Report"
+msgid "Import"
+msgstr "Raportează"
+
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
 "GitHub."
@@ -18653,6 +19502,11 @@ msgid ""
 "providers. Connect an account to each app to import repositories from that "
 "account."
 msgstr ""
+
+#, fuzzy
+#| msgid "There are currently no backups."
+msgid "No code-hosting app is registered yet."
+msgstr "În prezent, nu există copii de rezervă."
 
 #, fuzzy
 #| msgid "Remove"
@@ -18681,10 +19535,23 @@ msgid ""
 "if you no longer need it."
 msgstr ""
 
-msgid ""
-"No connected accounts yet. Use the button above to connect an organization "
-"or user account."
-msgstr ""
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Elimină cont"
+msgstr[1] "Elimină cont"
+msgstr[2] "Elimină cont"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Găzduir traduceri"
+
+#, fuzzy
+#| msgid "View all alerts"
+msgid "View all connections"
+msgstr "Vezi toate alertele"
 
 #, fuzzy
 #| msgid "Remove account"
@@ -18695,6 +19562,19 @@ msgstr "Elimină cont"
 #| msgid "Remove account"
 msgid "Import from connected account"
 msgstr "Elimină cont"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Repositories from these accounts"
+msgstr "Elimină-mi contul"
 
 msgid ""
 "Select a repository to import. This will pre-fill the component creation "
@@ -18708,9 +19588,7 @@ msgid ""
 "Install the Weblate GitHub app to connect an organization or user account."
 msgstr ""
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Ask a workspace owner to connect a GitHub account."
 msgstr ""
 
 #, fuzzy
@@ -18722,6 +19600,96 @@ msgstr "Număr total de intrări din această instanță Weblate"
 #| msgid "Push the repository"
 msgid "Try refreshing the repository list."
 msgstr "Încarcă depozitarul"
+
+#, fuzzy, python-format
+#| msgid "Weblate status"
+msgid "Migrate to GitHub App on %(host)s"
+msgstr "Stare Weblate"
+
+msgid ""
+"Connect accounts and review components as a site administrator, or leave "
+"these steps to the project administrators. Connecting an account requires "
+"workspace management rights."
+msgstr ""
+
+#, fuzzy
+#| msgid "Subscribed projects"
+msgid "Find projects and workspaces"
+msgstr "Proiecte abonate"
+
+#, fuzzy
+#| msgid "This translation is currently locked."
+msgid "Projects moved to these workspaces:"
+msgstr "Această traducere este momentan blocată."
+
+#, fuzzy
+#| msgid "Subscribed projects"
+msgid "Projects without a workspace"
+msgstr "Proiecte abonate"
+
+msgid "Workspace creation on this site is managed through billing."
+msgstr ""
+
+#, fuzzy
+#| msgid "You currently do not have permission to create projects."
+msgid "You do not have permission to create workspaces."
+msgstr "În prezent, nu ai permisiunea de a crea proiecte."
+
+msgid ""
+"Project administrators become owners of their own project's new workspace. "
+"If you choose a shared workspace, you can delegate ownership after creating "
+"it. Owners can manage all GitHub connections in their workspace."
+msgstr ""
+
+#, fuzzy
+#| msgid "All protected projects"
+msgid "Move selected projects"
+msgstr "Toate proiectele protejate"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No projects without a workspace match your search."
+msgstr "Nici un șir nu a corespuns căutării tale!"
+
+#, fuzzy
+#| msgid "Revoke administration"
+msgid "Workspaces without a connection"
+msgstr "Revocă drept de administrare"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No unconnected workspaces match your search."
+msgstr "Nici un șir nu a corespuns căutării tale!"
+
+#, fuzzy
+#| msgid "Weblate keys"
+msgid "Connected workspaces"
+msgstr "Chei Weblate"
+
+#, fuzzy
+#| msgid "Create component"
+msgid "Review component migration"
+msgstr "Creează componentă"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connect another account"
+msgstr "Elimină cont"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No connected workspaces match your search."
+msgstr "Nici un șir nu a corespuns căutării tale!"
+
+#, fuzzy
+#| msgid "All components in current project"
+msgid "Migrate all eligible components across workspaces"
+msgstr "Toate componentele din proiectul curent"
+
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Choose a workspace for code-hosting connections"
+msgstr "Invitații în așteptare"
 
 #, fuzzy
 #| msgid "Remove my account"
@@ -18756,6 +19724,46 @@ msgstr[0] "Șirul %(count)s care necesită o acțiune în %(component)s"
 msgstr[1] "Șirul %(count)s care necesită o acțiune în %(component)s"
 msgstr[2] "Șirurile %(count)s care necesită niște acțiuni în %(component)s"
 
+#, fuzzy
+#| msgid "Add new user"
+msgid "Find a workspace"
+msgstr "Adaugă utilizator nou"
+
+#, fuzzy
+#| msgid "No string matched your search!"
+msgid "No workspaces match your search."
+msgstr "Nici un șir nu a corespuns căutării tale!"
+
+msgid "A site administrator needs to register a code-hosting app first."
+msgstr ""
+
+msgid ""
+"Use connected accounts to import repositories and migrate existing "
+"components."
+msgstr ""
+
+#, fuzzy
+#| msgid "Created component"
+msgid "Migrate all eligible components"
+msgstr "Componenta creată"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "Code-hosting app"
+msgstr "Găzduir traduceri"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Not registered"
+msgstr "Nu a fost încă măsurat"
+
+#, python-format
+msgid ""
+"Code-hosting app credentials are not registered for %(hostname)s. Existing "
+"connected accounts can be removed, but new accounts cannot be connected "
+"until a site administrator registers the app again."
+msgstr ""
+
 msgid "Invitations"
 msgstr "Invitații"
 
@@ -18778,6 +19786,15 @@ msgstr ""
 #, python-format
 msgid "Invitation to %(project_name)s"
 msgstr "Invitație către %(project_name)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "Piese"
@@ -18869,8 +19886,8 @@ msgstr "Înțeleg consecințele, șterge această traducere"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Această acțiune nu poate fi anulată. Aceasta va șterge definitiv componenta "
 "%(object)s și tot conținutul aferent."
@@ -19428,9 +20445,6 @@ msgstr "Categorie mutată"
 msgid "Weblate could not save a changed string."
 msgstr "Weblate nu a putut executa scriptul supliment."
 
-msgid "Saving string failed"
-msgstr "Salvare șir eșuată"
-
 #, fuzzy
 #| msgid "String updated in the repository"
 msgid "A new string was found while synchronizing from the repository."
@@ -19771,6 +20785,13 @@ msgstr "Actualizează depozitarul SCV"
 msgid "Update quality checks"
 msgstr "Actualizează verificări de calitate"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Nu s-a putut bloca depozitarul, altă operațiune este în curs."
+
 msgid "Administrators"
 msgstr "Administratori"
 
@@ -20086,6 +21107,11 @@ msgstr ""
 "Tradu automat șirurile cu ajutorul traducerii automate sau al altor "
 "componente."
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Fișier ZIP conținând traducerile"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20126,6 +21152,9 @@ msgstr "Traducere duplicată."
 #| msgid "Screenshot file mask"
 msgid "Screenshot image is missing."
 msgstr "Mască de fișier pentru captura de ecran"
+
+msgid "The project backup JSON exceeds the memory limit."
+msgstr ""
 
 msgid "Revision must be a complete hexadecimal object ID."
 msgstr ""
@@ -20209,6 +21238,25 @@ msgstr ""
 msgid "Could not validate screenshot: %(error)s"
 msgstr "Nu s-a reușit interpretarea fișierul %(file)s: %(error)s"
 
+#, fuzzy, python-format
+#| msgid "Add the string to the source language instead."
+msgid "Multiple files resolve to the source language %(language)s."
+msgstr "În schimb, adaugă șirul în limba sursă."
+
+#, python-format
+msgid ""
+"Cannot determine which file the component will scan first for %(language)s."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(component)s: %(kept_code)s (%(kept_filename)s) and %(code)s (%(filename)s) "
+"resolve to %(language)s. Keeping %(kept_filename)s omits %(filename)s from "
+"Weblate (units: %(units)d, comments: %(comments)d, suggestions: "
+"%(suggestions)d, votes: %(votes)d, checks: %(checks)d, pending edits: "
+"%(pending)d, screenshots: %(screenshots)d)."
+msgstr ""
+
 #, fuzzy
 #| msgid "File does not exist."
 msgid "Referenced component does not exist."
@@ -20232,10 +21280,24 @@ msgstr "Categoria nu aparține acestui proiect."
 msgid "Repository-linked components can not contain repository data."
 msgstr ""
 
+msgid ""
+"Multiple backup languages resolve to one destination language. Check "
+"SIMPLIFY_LANGUAGES."
+msgstr ""
+
+msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
+msgstr ""
+
 #, fuzzy
 #| msgid "Important dates"
 msgid "Imported authors"
 msgstr "Date importante"
+
+#, python-format
+msgid ""
+"Project access changed from %(original)s to %(current)s because the target "
+"workspace's billing plan requires public content."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -20263,6 +21325,16 @@ msgstr ""
 
 #, python-format
 msgid ""
+"Authorship for %(username)s was skipped because the local account conflicts "
+"with the internal bot definition."
+msgstr ""
+
+#, python-format
+msgid "Team %(team)s was skipped because none of its components were restored."
+msgstr ""
+
+#, python-format
+msgid ""
 "Parameter %(parameter)s in %(family)s of %(component)s was skipped because "
 "it is unknown."
 msgstr ""
@@ -20283,10 +21355,40 @@ msgstr "Setări control versiune"
 msgid "File format parameters"
 msgstr "Format fișier"
 
+#, python-format
+msgid ""
+"No compatible plural rule for language %(language)s and plural source "
+"%(source)s."
+msgstr ""
+
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Fișier ZIP conținând traducerile"
+
+msgid ""
+"Repository scan order does not match the duplicate translations in the "
+"preview."
+msgstr ""
+
+msgid "You cannot use GitHub App installations in this workspace."
+msgstr ""
+
 #, fuzzy
 #| msgid "This string seems to already exist."
 msgid "The project repository directory already exists."
 msgstr "Acest șir pare să existe deja."
+
+msgid "The repositories in this backup changed after import was authorized."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm deleting all translation memory entries"
+msgid "Review the duplicate translations before importing."
+msgstr "Confirmarea ștergerii tuturor intrărilor din memoria de traducere"
 
 #, fuzzy
 #| msgid "Invalid search query!"
@@ -20309,6 +21411,14 @@ msgstr[2] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -20421,10 +21531,6 @@ msgstr[0] "%(count)s caracter editat"
 msgstr[1] "%(count)s caractere editate"
 msgstr[2] "%(count)s de caractere editate"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Context"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -20454,6 +21560,9 @@ msgstr "Alte componente"
 #| msgid "Organize component"
 msgid "Original component"
 msgstr "Organizează componentă"
+
+msgid "Rejection reason"
+msgstr "Motiv respingere"
 
 msgid "Current translation"
 msgstr "Traducere actuală"
@@ -20517,6 +21626,15 @@ msgstr "Securitate"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Nu s-a reușit încărcarea %(component)s: %(error_text)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -20559,6 +21677,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Expresia regulată nu se poate potrivi cu un șir gol."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Expresia regulată nu se poate potrivi cu un șir gol."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Rescanează toate fișierele de traducere din depozitarul Weblate"
+
+#, fuzzy
+#| msgid "Translation replaced file by upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Înlocuire fișier cu traduceri prin încărcare"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21150,8 +22289,19 @@ msgid "Additional explanation to clarify meaning or usage of the string."
 msgstr ""
 "Explicație suplimentară pentru a clarifica sensul sau utilizarea șirului."
 
+msgid "To propose an explanation change, leave a comment."
+msgstr ""
+
 msgid "Source string explanation"
 msgstr "Explicație șir sursă"
+
+msgid ""
+"Suggestions can only change the translation. To suggest a translation, "
+"restore the original explanation."
+msgstr ""
+
+msgid "To save the explanation directly, use Save and stay."
+msgstr ""
 
 msgid "The source string has changed meanwhile. Please check your changes."
 msgstr ""
@@ -21620,6 +22770,21 @@ msgstr ""
 msgid "No matching workspace found."
 msgstr "Nu s-au găsit șiruri care să se potrivească."
 
+#, fuzzy
+#| msgid "Duplicated translation."
+msgid "Skip duplicate target translations"
+msgstr "Traducere duplicată."
+
+msgid ""
+"The repository files are preserved. Weblate data listed for the skipped "
+"translations will be omitted."
+msgstr ""
+
+msgid ""
+"The conflicting translations changed. Reload this page to review the updated "
+"preview."
+msgstr ""
+
 msgid "ZIP file containing project backup"
 msgstr "Fișier ZIP care conține copia de siguranță a proiectului"
 
@@ -21683,9 +22848,6 @@ msgstr "Șirul va face parte din glosar în toate limbile"
 #| msgid "Project is now open for translation updates."
 msgid "Mark this option for translations that should not be used."
 msgstr "Proiectul este acum deschis pentru actualizări de traducere."
-
-msgid "Untranslatable term"
-msgstr "Termen intraductibil"
 
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
@@ -21894,8 +23056,9 @@ msgstr "Partajează în proiecte"
 msgid "A saved search with this name already exists."
 msgstr "Există deja un utilizator cu acest nume de utilizator."
 
-msgid "Expiry cannot be in the past."
-msgstr "Expirarea nu poate fi în trecut."
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Manage teams"
@@ -22024,6 +23187,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Operația a fost efectuată în depozitar"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -22293,6 +23462,11 @@ msgstr "Categoria părinte trebuie să fie diferită!"
 
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
+msgid "Repository path for this category is not valid."
+msgstr "Componenta cu acest nume există deja în proiect."
+
+#, fuzzy
+#| msgid "Component with this name already exists in the project."
 msgid "Repository path for this category already exists and is not empty."
 msgstr "Componenta cu acest nume există deja în proiect."
 
@@ -22325,11 +23499,6 @@ msgstr "Componentă creată"
 #| msgid "Component created"
 msgid "Component created via document upload"
 msgstr "Componentă creată"
-
-#. Translators: condensed rendering of a change action in history
-#, python-format
-msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
-msgstr "%(action)s la %(time)s pe %(translation)s de %(user)s"
 
 msgctxt "Change origin badge"
 msgid "API"
@@ -22389,8 +23558,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Sursa trebuie revizuită"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Comentariu nou"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Surse"
 
 msgid "Merge"
 msgstr "Îmbină"
@@ -22795,6 +23972,14 @@ msgid ""
 "and share consistent terminology."
 msgstr ""
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Șiruri sursă"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Culoare glosar"
 
@@ -22829,22 +24014,21 @@ msgstr "Limbă nouă adăugată la %(component)s"
 msgid "The linked repository path is ambiguous."
 msgstr "Acest șir pare să existe deja."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "Nu s-a putut verifica cheia gazdă SSH, te rugăm să o adaugi în pagina SSH "
 "din interfața de administrare."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -22976,6 +24160,16 @@ msgstr ""
 "Legătură invalidă către un proiect Weblate, nu se poate face legătura cu el "
 "însuși!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
+#, fuzzy
+#| msgid "Component with this name already exists in the project."
+msgid "Repository path for this component is not valid."
+msgstr "Componenta cu acest nume există deja în proiect."
+
 msgid "The file mask did not match any files."
 msgstr "Masca de fișier nu s-a potrivit cu niciun fișier."
 
@@ -23048,6 +24242,11 @@ msgstr "Utilizarea unui fișier .pot ca fișier de bază nu este acceptată."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Nu s-a putut interpreta fișierul de bază al traducerii: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Nu s-a putut adăuga un nou fișier de traducere."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23542,6 +24741,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Fișier ZIP conținând traducerile"
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Fișierul încărcat nu conține date valide de utilizator: %s"
+
+#, fuzzy, python-format
 #| msgid ""
 #| "String could not be propagated to %(component)s because you have not "
 #| "agreed with a contributor agreement."
@@ -23586,6 +24790,16 @@ msgstr "Nu s-a reușit interpretarea fișierul %(file)s: %(error)s"
 #, python-format
 msgid "Suggestion uploads are limited to %d strings."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not parse translation files."
+msgid "Could not add the translation to %(language)s: %(reason)s"
+msgstr "Nu s-au putut analiza fișierele de traducere."
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to edit string flags."
+msgstr "Nu ai privilegiul de a accepta sugestii!"
 
 #, fuzzy, python-format
 #| msgid "Could not parse translation files."
@@ -23649,6 +24863,11 @@ msgid ""
 "saving."
 msgstr ""
 
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
+
 #, fuzzy
 #| msgid "Unmark as untranslatable"
 msgid "Unmark as untranslatable for all languages"
@@ -23699,11 +24918,25 @@ msgstr "Marchează ca intraductibil"
 msgid "Mark as read-only for all languages"
 msgstr "Marchează ca fiind doar pentru citire"
 
-msgid "Mark as forbidden translation"
-msgstr "Marchează ca traducere interzisă"
+#, fuzzy
+#| msgid "Mark as read-only"
+msgid "Mark as forbidden for all languages"
+msgstr "Marchează ca fiind doar pentru citire"
 
-msgid "Unmark as forbidden translation"
-msgstr "Demarchează ca traducere interzisă"
+#, fuzzy
+#| msgid "This translation is forbidden."
+msgid "Mark this translation as forbidden"
+msgstr "Această traducere este interzisă."
+
+#, fuzzy
+#| msgid "Unmark as read-only"
+msgid "Unmark as forbidden for all languages"
+msgstr "Demarchează ca fiind doar pentru citire"
+
+#, fuzzy
+#| msgid "The translation is read only."
+msgid "Unmark this translation as forbidden"
+msgstr "Această traducere este doar pentru citire."
 
 #, fuzzy
 #| msgid "Mark as terminology"
@@ -23753,6 +24986,9 @@ msgstr "Utilizatorul a fost blocat în acest proiect."
 msgid "Source languages cannot form a cycle."
 msgstr "Text în limba sursă"
 
+msgid "Invalid file path during repository recovery."
+msgstr ""
+
 #, fuzzy
 #| msgid "Force writing all translations to the Weblate repository"
 msgid "Could not reapply translations to the reconstructed repository."
@@ -23776,11 +25012,6 @@ msgstr "Formatul de fișier nu acceptă acest lucru."
 
 msgid "Keep the existing number of nonempty source forms."
 msgstr ""
-
-#, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "Proiectul tău de traducere a fost eliminat"
 
 #, fuzzy
 #| msgid "Could not add new translation file."
@@ -23890,15 +25121,15 @@ msgstr[2] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Editare în masă finalizată, niciun șir nu a fost actualizat."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Licența a fost schimbată"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23962,6 +25193,33 @@ msgstr "Prioritate"
 msgid "Priority: Very low"
 msgstr "Prioritate"
 
+#, fuzzy, python-format
+#| msgid "%(count)s hour ago"
+#| msgid_plural "%(count)s hours ago"
+msgid "%(count)s hour"
+msgid_plural "%(count)s hours"
+msgstr[0] "acum %(count)s oră"
+msgstr[1] "acum %(count)s ore"
+msgstr[2] "acum %(count)s de ore"
+
+#, fuzzy, python-format
+#| msgid "%(count)s minute ago"
+#| msgid_plural "%(count)s minutes ago"
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "acum %(count)s minut"
+msgstr[1] "acum %(count)s minute"
+msgstr[2] "acum %(count)s de minute"
+
+#, fuzzy, python-format
+#| msgid "%(count)s second ago"
+#| msgid_plural "%(count)s seconds ago"
+msgid "%(count)s second"
+msgid_plural "%(count)s seconds"
+msgstr[0] "acum %(count)s secundă"
+msgstr[1] "acum %(count)s secunde"
+msgstr[2] "acum %(count)s de secunde"
+
 msgid "Translated without any problems"
 msgstr "Tradus fără probleme"
 
@@ -23983,9 +25241,6 @@ msgstr "Această componentă este legată de depozitarul %(target)s."
 #| msgid "Fix this component to clear its alerts."
 msgid "Fix this component to clear its diagnostics."
 msgstr "Remediază această componentă pentru a șterge alertele."
-
-msgid "This translation is locked."
-msgstr "Această traducere este blocată."
 
 msgid "Updating translation component…"
 msgstr "Se actualizează componenta de traducere…"
@@ -24183,6 +25438,11 @@ msgid "Join the translation."
 msgstr "Clonează în traducere"
 
 #, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "Nu ai privilegiul de a accepta sugestii!"
+
+#, fuzzy
 #| msgid ""
 #| "You can edit this later, as with any other string in the source language."
 msgid "Source upload is only supported on the source language."
@@ -24202,6 +25462,11 @@ msgstr ""
 #| msgid "Editing template is not supported with this file format."
 msgid "Update source strings upload is not supported with this format."
 msgstr "Editarea șablonului nu este acceptată cu acest format de fișier."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Masca de fișier nu conține * ca substituent de limbă!"
@@ -24558,20 +25823,15 @@ msgstr "Comentariul a fost șters."
 msgid "Comment has been resolved."
 msgstr "Comentariul a fost rezolvat."
 
+msgid "New string has been added."
+msgstr "A fost adăugat un șir nou."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "Nu s-a putut bloca depozitarul, altă operațiune este în curs."
-
-msgid "New string has been added."
-msgstr "A fost adăugat un șir nou."
-
-#, fuzzy
-#| msgid "This translation is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Această traducere este momentan blocată."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -24604,13 +25864,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "Nu s-a putut bloca depozitarul, altă operațiune este în curs."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Nu s-a putut bloca depozitarul, altă operațiune este în curs."
 
 #, fuzzy
@@ -24821,6 +26074,14 @@ msgstr "O limbă din proiect a fost eliminată."
 msgid "A language in the category was removed."
 msgstr "O limbă din categorie a fost eliminată."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Editare setări componente"
+
 #, fuzzy, python-format
 #| msgid "Could not change %s due to outstanding issue in its settings: %s"
 msgid ""
@@ -24976,6 +26237,18 @@ msgstr "Nu ai privilegiul de a accepta sugestii!"
 #| msgid "You do not have permission to change project access control."
 msgid "You do not have permission to add projects to the target workspace."
 msgstr "Nu ai permisiunea de a modifica controlul accesului la proiect."
+
+#, python-format
+msgid ""
+"ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
+"address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
 
 msgid "Borg completed with warnings without any output."
 msgstr ""
@@ -25863,9 +27136,6 @@ msgid ""
 "range 0..{max}."
 msgstr ""
 
-msgid "The filename can not contain reference to a parent directory."
-msgstr "Numele fișierului nu poate conține referințe la un director părinte."
-
 msgid "The filename can not be an absolute path."
 msgstr "Numele fișierului nu poate fi o cale absolută."
 
@@ -26001,6 +27271,11 @@ msgstr "Poziție și prioritate"
 msgid "Customer care is currently unavailable."
 msgstr "Serviciul nu este disponibil momentan."
 
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -26042,6 +27317,11 @@ msgstr "Acest șir pare să existe deja."
 #| msgid "The entered token is not valid."
 msgid "The local repository checkout is invalid."
 msgstr "Jetonul introdus nu este valid."
+
+msgid ""
+"The local repository directory already exists, but its Git history could not "
+"be read. Retry the operation or recover the checkout if the problem persists."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "View details"
@@ -26114,6 +27394,12 @@ msgstr ""
 #, python-format
 msgid "No Weblate GitHub app installation available for %(hostname)s"
 msgstr ""
+
+#, fuzzy
+#| msgid "This will push changes to the upstream Git repository."
+msgid "The Git push destination does not match the GitHub App repository."
+msgstr ""
+"Aceasta va încărca modificările în depozitarul din sursa principală Git."
 
 #, fuzzy, python-format
 #| msgid "Could not parse file %(file)s: %(error)s"
@@ -26203,6 +27489,20 @@ msgstr ""
 
 #, python-format
 msgid "Repository has an interrupted Git %(operation)s operation."
+msgstr ""
+
+msgid ""
+"The Git checkout changed during the update. Check the active branch and "
+"retry."
+msgstr ""
+
+#, python-format
+msgid ""
+"The Git checkout has tracked changes. Commit or restore these paths before "
+"updating: %(paths)s"
+msgstr ""
+
+msgid "Resolve the interrupted Git update before creating a project backup."
 msgstr ""
 
 #, fuzzy, python-format
@@ -26340,6 +27640,40 @@ msgstr "Componentă de eliminat"
 msgid "Select at least one component to migrate."
 msgstr "Selectează o configurație de componentă existentă pentru a o copia."
 
+#, fuzzy
+#| msgid "Project to remove"
+msgid "Projects to move"
+msgstr "Proiect de eliminat"
+
+#, fuzzy
+#| msgid "Weblate keys"
+msgid "Create workspaces"
+msgstr "Chei Weblate"
+
+#, fuzzy
+#| msgid "Add new projects"
+msgid "One workspace per project"
+msgstr "Adăugare proiecte noi"
+
+#, fuzzy
+#| msgid "Manage users"
+msgid "One shared workspace"
+msgstr "Gestionare utilizatori"
+
+#, fuzzy
+#| msgid "Display name"
+msgid "Shared workspace name"
+msgstr "Afișează nume"
+
+msgid "Required when creating a shared workspace."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Google Cloud Translation configuration"
+#| msgid "Enter a JSON key for the service account."
+msgid "Enter a name for the shared workspace."
+msgstr "Introdu o cheie JSON pentru contul de servicii."
+
 msgid ""
 "Use github.com for GitHub.com, or the web hostname for GitHub Enterprise "
 "Server."
@@ -26380,9 +27714,6 @@ msgstr ""
 msgid "This will push changes to the upstream Git repository."
 msgstr ""
 "Aceasta va încărca modificările în depozitarul din sursa principală Git."
-
-msgid "Invalid file path during repository recovery."
-msgstr ""
 
 #, fuzzy
 #| msgid "Repository rebase failed"
@@ -26731,6 +28062,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Nu este disponibil"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not get host key: %s"
 msgid "Could not read stored host keys."
@@ -26755,6 +28089,11 @@ msgid ""
 msgstr ""
 "A fost adăugată cheia gazdă pentru %(host)s cu amprenta digitală "
 "%(fingerprint)s (%(keytype)s), te rugăm să verifici dacă este corectă."
+
+#, fuzzy
+#| msgid "Could not merge the repository."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Nu s-a putut îmbina depozitarul."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -26825,8 +28164,10 @@ msgstr ""
 msgid "Weblate GitHub app is not configured for the selected host."
 msgstr ""
 
-msgid "Connected GitHub account updated."
-msgstr ""
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "GitHub did not return a valid installation ID."
+msgstr "Nu s-a putut finaliza înregistrarea."
 
 msgid ""
 "The Weblate GitHub app installation link is no longer valid. Start the "
@@ -26834,24 +28175,31 @@ msgid ""
 msgstr ""
 
 #, fuzzy
-#| msgid "You do not have privilege to accept suggestions!"
-msgid "You do not have permission to connect GitHub to this workspace."
-msgstr "Nu ai privilegiul de a accepta sugestii!"
-
-#, fuzzy
-#| msgid "Could not complete registration."
-msgid "GitHub did not return a valid installation ID."
-msgstr "Nu s-a putut finaliza înregistrarea."
-
-msgid ""
-"Too many GitHub account connection attempts. The GitHub installation was not "
-"connected and might still be pending. Try connecting the account again later."
+#| msgid ""
+#| "Weblate could not parse the translation files while updating the "
+#| "translations."
+msgid "Weblate could not verify the installation with GitHub. Try again later."
 msgstr ""
+"Weblate nu a putut interpreta fișierele de traducere în timpul actualizării "
+"traducerilor."
 
 msgid ""
 "Weblate could not confirm that you can administer this GitHub installation. "
 "Start the installation again with a GitHub user who owns the account or can "
 "administer the organization."
+msgstr ""
+
+msgid "Connected GitHub account updated."
+msgstr ""
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to connect GitHub to this workspace."
+msgstr "Nu ai privilegiul de a accepta sugestii!"
+
+msgid ""
+"Too many GitHub account connection attempts. The GitHub installation was not "
+"connected and might still be pending. Try connecting the account again later."
 msgstr ""
 
 msgid ""
@@ -26870,6 +28218,24 @@ msgstr ""
 msgid "Connected GitHub account added."
 msgstr "A fost creat contul de utilizator {}."
 
+msgid "The project selection changed. Select the projects again."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not parse file %(file)s: %(error)s"
+msgid "Could not move projects to %(workspace)s: %(error)s"
+msgstr "Nu s-a reușit interpretarea fișierul %(file)s: %(error)s"
+
+#, fuzzy
+#| msgid "Could not complete registration."
+msgid "Could not lock a component for migration."
+msgstr "Nu s-a putut finaliza înregistrarea."
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Could not migrate %(component)s: %(error)s"
+msgstr "Nu s-a reușit încărcarea %(component)s: %(error_text)s"
+
 #, python-format
 msgid "Migrated one component to the Weblate GitHub App."
 msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
@@ -26877,20 +28243,27 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#, python-format
-msgid ""
-"One component was not migrated because its repository is no longer available."
-msgid_plural ""
-"%(count)d components were not migrated because their repositories are no "
-"longer available."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-
 #, fuzzy, python-format
-#| msgid "Could not push %(component)s: %(error_text)s"
-msgid "Could not migrate %(component)s: %(error)s"
-msgstr "Nu s-a reușit încărcarea %(component)s: %(error_text)s"
+#| msgid "All components are now locked for translation updates!"
+msgid "One component was no longer eligible for migration."
+msgid_plural "%(count)d components were no longer eligible for migration."
+msgstr[0] ""
+"Toate componentele sunt acum blocate pentru actualizări de traducere!"
+msgstr[1] ""
+"Toate componentele sunt acum blocate pentru actualizări de traducere!"
+msgstr[2] ""
+"Toate componentele sunt acum blocate pentru actualizări de traducere!"
+
+msgid "The migration preview has expired. Open it again to continue."
+msgstr ""
+
+msgid "Some components in this preview are no longer eligible for migration."
+msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid "Submit the registration again after verification."
+msgstr "Te rugăm să completezi înregistrarea pentru a accepta invitația."
 
 #, fuzzy
 #| msgid "Enter a valid e-mail address."
@@ -26902,6 +28275,11 @@ msgid ""
 "A Weblate GitHub App is already registered for %(hostname)s. Remove it "
 "before registering another one."
 msgstr ""
+
+#, fuzzy
+#| msgid "Please complete the registration to accept the invitation."
+msgid "Start the registration again after verification."
+msgstr "Te rugăm să completezi înregistrarea pentru a accepta invitația."
 
 #, fuzzy
 #| msgid "Could not complete registration."
@@ -26929,6 +28307,14 @@ msgid "Weblate GitHub App registered. You can now connect a GitHub account."
 msgstr ""
 
 msgid "Weblate GitHub App credentials updated."
+msgstr ""
+
+msgid "The built-in Users team can act on public projects."
+msgstr ""
+
+msgid ""
+"The token is removed after the expiry, the same as deleting it from the "
+"management interface."
 msgstr ""
 
 msgid "Activation token"
@@ -27045,6 +28431,12 @@ msgstr "Parolă"
 
 msgid ""
 "Specify both column numbers, or leave both blank for automatic detection."
+msgstr ""
+
+msgid "At least one team is required for a site-wide token."
+msgstr ""
+
+msgid "Submit the form again after verification."
 msgstr ""
 
 #, fuzzy
@@ -27223,18 +28615,13 @@ msgstr "S-a alăturat pe %(date)s"
 msgid "%(filename)s — %(report)s"
 msgstr "%(filename)s, șir %(position)s"
 
-msgid ""
-"Your identity verification has expired. Confirm your identity, then select "
-"and upload the CSV report again."
+msgid "Choose a CSV report of at most 10 MiB."
 msgstr ""
 
 #, fuzzy
 #| msgid "Too many messages sent, please try again later."
 msgid "Could not store the encrypted upload. Try again."
 msgstr "Prea multe mesaje trimise, te rugăm să încerci din nou mai târziu."
-
-msgid "Choose a CSV report of at most 10 MiB."
-msgstr ""
 
 #, fuzzy
 #| msgid "Too many messages sent, please try again later."
@@ -27472,9 +28859,26 @@ msgid "Could not dismiss the configuration error!"
 msgstr "Nu s-a putut respinge eroarea de configurare!"
 
 #, fuzzy
+#| msgid "The string you wanted to translate is no longer available."
+msgid ""
+"The API token was revoked, but the account could not be removed. Please try "
+"again."
+msgstr "Șirul pe care ai vrut să îl traduci nu mai este disponibil."
+
+#, fuzzy
+#| msgid "Source has been removed."
+msgid "Site-wide API token has been removed."
+msgstr "Sursa a fost eliminată."
+
+#, fuzzy
 #| msgid "Component created"
 msgid "Workspace created."
 msgstr "Componentă creată"
+
+#, fuzzy
+#| msgid "Display name"
+msgid "Workspace name"
+msgstr "Afișează nume"
 
 #, fuzzy
 #| msgid "Weblate keys"
@@ -27492,14 +28896,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Descriptorul nu se potrivește cu cel marcat pentru ștergere!"
 
 #, fuzzy
+#| msgid "Display name"
+msgid "Name workspace automatically"
+msgstr "Afișează nume"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Componentă restricționată"
-
-#, fuzzy
-#| msgid "Display name"
-msgid "Workspace name"
-msgstr "Afișează nume"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
@@ -27564,6 +28976,92 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "Sursa a fost eliminată."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Încearcă Weblate gratuit"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "Depozitarul SCV are multe modificări în comparație cu cel din sursa "
+#~ "principală. Te rugăm să îmbini modificările manual sau să configurezi "
+#~ "încărcarea pentru a automatiza acest lucru."
+
+#~ msgid "Source needs review"
+#~ msgstr "Sursa trebuie revizuită"
+
+#~ msgid "Delete entry"
+#~ msgstr "Șterge intrare"
+
+#~ msgid "Mark as forbidden translation"
+#~ msgstr "Marchează ca traducere interzisă"
+
+#~ msgid "Unmark as forbidden translation"
+#~ msgstr "Demarchează ca traducere interzisă"
+
+#~ msgid "Your Weblate is listed on weblate.org"
+#~ msgstr "Weblate-ul tău este listat pe weblate.org"
+
+#, python-format
+#~ msgid "Only some of the %(count)s occurrence is shown."
+#~ msgid_plural "Only some of the %(count)s occurrences are shown."
+#~ msgstr[0] "Este afișată doar o parte dintr-o apariție."
+#~ msgstr[1] "Sunt afișate doar unele dintre cele %(count)s apariții."
+#~ msgstr[2] "Sunt afișate doar unele dintre cele %(count)s de apariții."
+
+#~ msgid ""
+#~ "Commit all pending changes in Weblate and lock the translation component."
+#~ msgstr ""
+#~ "Comite toate modificările în așteptare în Weblate și blochează componenta "
+#~ "de traducere."
+
+#~ msgid "Add Weblate exported repository as a remote."
+#~ msgstr "Adaugă depozitarul exportat Weblate ca fiind la distanță."
+
+#~ msgid "Merge Weblate changes and resolve any conflicts."
+#~ msgstr "Îmbină modificările Weblate și rezolvă eventualele conflicte."
+
+#~ msgid "Rebase Weblate changes on top of upstream and resolve any conflicts."
+#~ msgstr ""
+#~ "Rebazează modificările Weblate pe lângă cele din sursa principală și "
+#~ "rezolvă orice conflicte."
+
+#~ msgid "Push changes into upstream repository."
+#~ msgstr "Încarcă modificările în depozitarul din sursa principală."
+
+#~ msgid ""
+#~ "Weblate should now be able to see updated repository and you can unlock "
+#~ "it."
+#~ msgstr ""
+#~ "Weblate ar trebui să fie acum capabil să vadă depozitarul actualizat și "
+#~ "îl poți debloca."
+
+#~ msgid "Check the FAQ for info on how to resolve this."
+#~ msgstr ""
+#~ "Consultă întrebările frecvente pentru informații despre cum să rezolvi "
+#~ "această problemă."
+
+#~ msgid ""
+#~ "Unfinished strings, converted files enriched with comments; suitable for "
+#~ "offline translation"
+#~ msgstr ""
+#~ "Șiruri neterminate, fișiere convertite îmbogățite cu comentarii; "
+#~ "potrivite pentru traducere offline"
+
+#, fuzzy
+#~| msgid "Remove account"
+#~ msgid "Connect accounts"
+#~ msgstr "Elimină cont"
+
+#, fuzzy
+#~| msgid "Hosting translations"
+#~ msgid "Code-hosting integrations"
+#~ msgstr "Găzduir traduceri"
+
+#, python-format
+#~ msgid "%(action)s at %(time)s on %(translation)s by %(user)s"
+#~ msgstr "%(action)s la %(time)s pe %(translation)s de %(user)s"
 
 #, python-format
 #~ msgid "Browse glossary %(name)s"
@@ -27676,11 +29174,6 @@ msgstr "Sursa a fost eliminată."
 
 #~ msgid "Manage machinery"
 #~ msgstr "Gestionare echipamente"
-
-#, fuzzy
-#~| msgid "Create component"
-#~ msgid "Preview component ID"
-#~ msgstr "Creează componentă"
 
 #, fuzzy
 #~| msgid "Recent changes"
@@ -27889,11 +29382,6 @@ msgstr "Sursa a fost eliminată."
 #~ msgid "Skipped components:"
 #~ msgstr "Alte componente"
 
-#, fuzzy
-#~| msgid "Permission Denied"
-#~ msgid "Permission required on:"
-#~ msgstr "Permisiunea a fost refuzată"
-
 #~ msgid "Suggested change"
 #~ msgstr "Modificare sugerată"
 
@@ -28020,9 +29508,6 @@ msgstr "Sursa a fost eliminată."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Creează componentă"
-
-#~ msgid "Report issue"
-#~ msgstr "Raportează problemă"
 
 #, python-format
 #~ msgid ""
@@ -28171,11 +29656,6 @@ msgstr "Sursa a fost eliminată."
 #~ msgstr "Testează integrarea Sentry"
 
 #, fuzzy
-#~| msgid "GitHub username"
-#~ msgid "GitHub App"
-#~ msgstr "Nume utilizator GitHub"
-
-#, fuzzy
 #~| msgid "Invitations"
 #~ msgid "VCS Installations"
 #~ msgstr "Invitații"
@@ -28275,9 +29755,6 @@ msgstr "Sursa a fost eliminată."
 
 #~ msgid "Return to the component"
 #~ msgstr "Înapoi la componentă"
-
-#~ msgid "View all alerts"
-#~ msgstr "Vezi toate alertele"
 
 #~ msgid "Review guidelines from the community localization checklist."
 #~ msgstr ""
@@ -28450,32 +29927,11 @@ msgstr "Sursa a fost eliminată."
 #~ msgid "a second ago"
 #~ msgstr "acum o secundă"
 
-#, python-format
-#~ msgid "%(count)s second ago"
-#~ msgid_plural "%(count)s seconds ago"
-#~ msgstr[0] "acum %(count)s secundă"
-#~ msgstr[1] "acum %(count)s secunde"
-#~ msgstr[2] "acum %(count)s de secunde"
-
 #~ msgid "a minute ago"
 #~ msgstr "acum un minut"
 
-#, python-format
-#~ msgid "%(count)s minute ago"
-#~ msgid_plural "%(count)s minutes ago"
-#~ msgstr[0] "acum %(count)s minut"
-#~ msgstr[1] "acum %(count)s minute"
-#~ msgstr[2] "acum %(count)s de minute"
-
 #~ msgid "an hour ago"
 #~ msgstr "acum o oră"
-
-#, python-format
-#~ msgid "%(count)s hour ago"
-#~ msgid_plural "%(count)s hours ago"
-#~ msgstr[0] "acum %(count)s oră"
-#~ msgstr[1] "acum %(count)s ore"
-#~ msgstr[2] "acum %(count)s de ore"
 
 #~ msgid "a year from now"
 #~ msgstr "peste un an"
@@ -28987,9 +30443,6 @@ msgstr "Sursa a fost eliminată."
 #~ msgid "I confirm logout"
 #~ msgstr "Confirm deconectarea"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Adaugă termen nou la glosar"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Traducere interzisă: %s"
@@ -29001,13 +30454,6 @@ msgstr "Sursa a fost eliminată."
 #, python-format
 #~ msgid "Glossary translation: %s"
 #~ msgstr "Traducere glosar: %s"
-
-#, python-format
-#~ msgid "%(count)s word"
-#~ msgid_plural "%(count)s words"
-#~ msgstr[0] "%(count)s cuvânt"
-#~ msgstr[1] "%(count)s cuvinte"
-#~ msgstr[2] "%(count)s de cuvinte"
 
 #~ msgid "Choose primary e-mail from verified addresses."
 #~ msgstr "Alege e-mailul principal din adresele verificate."
@@ -29042,9 +30488,6 @@ msgstr "Sursa a fost eliminată."
 #~ msgid "Please request support through other means."
 #~ msgstr "Vă rugăm să solicitați asistență prin alte mijloace."
 
-#~ msgid "New translation"
-#~ msgstr "Traducere nouă"
-
 #~ msgid "Committed changes"
 #~ msgstr "Modificări efectuate"
 
@@ -29072,9 +30515,6 @@ msgstr "Sursa a fost eliminată."
 #~ msgctxt "Name of event in the history"
 #~ msgid "New string to translate"
 #~ msgstr "Șir nou de tradus"
-
-#~ msgid "New contributor"
-#~ msgstr "Un nou contributor"
 
 #~ msgid "New announcement"
 #~ msgstr "Anunț nou"
@@ -29176,9 +30616,6 @@ msgstr "Sursa a fost eliminată."
 #~| msgid "Edit strings"
 #~ msgid "Edited string"
 #~ msgstr "Editarea șirurilor de caractere"
-
-#~ msgid "Approved string"
-#~ msgstr "Șir aprobat"
 
 #~ msgid "New language"
 #~ msgstr "Limba nouă"
@@ -29411,9 +30848,6 @@ msgstr "Sursa a fost eliminată."
 
 #~ msgid "Token value to use in API"
 #~ msgstr "Valoarea token-ului de utilizat în API"
-
-#~ msgid "No string matched your search!"
-#~ msgstr "Nici un șir nu a corespuns căutării tale!"
 
 #, fuzzy, python-format
 #~| msgid ""
@@ -29907,11 +31341,6 @@ msgstr "Sursa a fost eliminată."
 #~| msgid "Additional message"
 #~ msgid "New whiteboard message"
 #~ msgstr "Mesaj adițional"
-
-#, fuzzy
-#~| msgid "Subscribed projects"
-#~ msgid "Add a component message"
-#~ msgstr "Proiecte abonate"
 
 #, fuzzy
 #~| msgid "Additional message"
