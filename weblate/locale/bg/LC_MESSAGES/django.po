@@ -17,9 +17,9 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-14 08:53+0000\n"
-"Last-Translator: Любомир Василев "
-"<lyubomirv@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-19 15:11+0000\n"
+"Last-Translator: Любомир Василев <lyubomirv@users.noreply.hosted.weblate.org>"
+"\n"
 "Language-Team: Bulgarian <https://hosted.weblate.org/projects/weblate/"
 "application/bg/>\n"
 "Language: bg\n"
@@ -1347,11 +1347,9 @@ msgstr[1] "Паролата не може да съдържа повече от 
 msgid "Can not reuse previously used password."
 msgstr "Не може да използвате отново вече използвана парола."
 
-#, fuzzy
-#| msgid "Your password can't match a password you have used in the past."
 msgid "Your password can't match one of your recent passwords."
 msgstr ""
-"Паролата Ви не може да е същата като такава, която вече сте използвали преди."
+"Паролата Ви не може да е същата като някоя от последно използваните пароли."
 
 msgid "The registration link has been invalidated."
 msgstr "Връзката за регистрация загуби давност."
@@ -1477,6 +1475,8 @@ msgstr "Потребителски профил"
 
 msgid "An account e-mail address is required to confirm account removal."
 msgstr ""
+"За потвърждаване на премахването на акаунт е необходим адрес на е-поща за "
+"акаунта."
 
 msgid "Your account has been removed."
 msgstr "Акаунтът е премахнат."
@@ -1562,10 +1562,9 @@ msgstr "Задаване на парола"
 msgid "Password reset has been already completed."
 msgstr "Подновяването на паролата вече е завършено."
 
-#, fuzzy
-#| msgid "Too many branch requests. Please try again later."
 msgid "Too many password reset attempts. Please try again later."
-msgstr "Твърде много заявки към клони. Моля, опитайте отново по-късно."
+msgstr ""
+"Твърде много опити за нулиране на паролата. Моля, опитайте отново по-късно."
 
 msgid "Request the export again after verification."
 msgstr "Заявете изнасянето отново след проверката."
@@ -2440,10 +2439,8 @@ msgstr "Потвърждавам, че горните действия изгл�
 msgid "Please review and confirm the missing language changes."
 msgstr "Моля, прегледайте и потвърдете липсващите езикови промени."
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgid "Discovery method"
-msgstr "Откриване на Weblate"
+msgstr "Метод за откриване"
 
 msgid "Regular expression"
 msgstr "Регулярен израз"
@@ -2455,26 +2452,29 @@ msgid ""
 "Discover components using a regular expression or automatically detect files "
 "of the selected format."
 msgstr ""
+"Откриване на компоненти чрез регулярен израз или автоматично откриване на "
+"файловете със зададения формат."
 
-#, fuzzy
-#| msgid "Included user days"
 msgid "Included paths"
-msgstr "Включени потребителски дни"
+msgstr "Включени пътища"
 
 msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Незадължителен регулярен израз за съответствие с цял базов път относителен "
+"спрямо хранилището., или файлова маска в режим за файлов формат."
 
-#, fuzzy
-#| msgid "Excluded user days"
 msgid "Excluded paths"
-msgstr "Изключено потребителски дни"
+msgstr "Изключени пътища"
 
 msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Въведете по един регулярен израз на ред. Всеки от тях търси съвпадения с "
+"пълен, относителен спрямо хранилището, път. Изключването на даден път "
+"запазва съществуващите компоненти."
 
 msgid "Regular expression to match translation files against"
 msgstr "Регулярен израз, с който да се проверяват файловете за превод"
@@ -2498,6 +2498,9 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
+"В режим на регулярен израз, включете {{ component }}. В режим на файлов "
+"формат, използвайте {{ component }}, {{ filename }}, {{ stem }}, {{ "
+"directory }} или {{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Определяне на едноезичния базов езиков файл"
@@ -2582,10 +2585,8 @@ msgstr "Обща конфигурация: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "форматът не е предварително настроен"
 
-#, fuzzy
-#| msgid "Automatically add language file"
 msgid "Automatically detect file masks and base files."
-msgstr "Автоматично добавяне на файл за езика"
+msgstr "Автоматично разпознаване на файлови маски и базови файлове."
 
 #, python-format
 msgid "monolingual base: %(base)s"
@@ -2644,13 +2645,11 @@ msgstr ""
 "Разпознава вложени макетни свойства на Java и също така попълва и шаблона за "
 "имената на компонентите."
 
-#, fuzzy, python-format
-#| msgid "%(count)s recovery code available."
-#| msgid_plural "%(count)s recovery codes available."
+#, python-format
 msgid "%(count)s detected source file"
 msgid_plural "%(count)s detected source files"
-msgstr[0] "Има %(count)s наличен код за възстановяване."
-msgstr[1] "Има %(count)s налични кода за възстановяване."
+msgstr[0] "%(count)s разпознат изходен файл"
+msgstr[1] "%(count)s разпознати изходни файла"
 
 msgid "Also matches new source files with this layout."
 msgstr ""
