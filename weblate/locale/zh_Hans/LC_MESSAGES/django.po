@@ -38,7 +38,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-19 10:48+0000\n"
+"PO-Revision-Date: 2026-12-19 10:58+0000\n"
 "Last-Translator: Hosted Weblate user 54392 "
 "<hamburger2048@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
@@ -14732,21 +14732,12 @@ msgstr "Weblate 无法将更改推送到上游仓库。"
 msgid "Push the repository"
 msgstr "推送仓库"
 
-#, fuzzy
-#| msgid "The project has had active development for at least three months."
 msgid ""
 "The repository has had commits waiting to be pushed for at least three days."
-msgstr "项目已经活跃地开发了至少三个月。"
+msgstr "仓库有等待被推送的提交已经至少三天了。"
 
-#, fuzzy
-#| msgid ""
-#| "The repository has %(count)s outgoing commit compared to the tracked "
-#| "upstream branch."
-#| msgid_plural ""
-#| "The repository has %(count)s outgoing commits compared to the tracked "
-#| "upstream branch."
 msgid "The VCS repository has many changes compared to the upstream."
-msgstr "与追踪的上游分支相比，该仓库有 %(count)s 个向外的提交。"
+msgstr "与上游相比，该 VCS 仓库有很多改动。"
 
 #, python-format
 msgid ""
@@ -15259,31 +15250,20 @@ msgstr ""
 msgid "Edit source"
 msgstr "编辑原文"
 
-#, fuzzy
-#| msgid "The target or permissions changed."
 msgid "The SSH host key for the repository has changed."
-msgstr "目标或权限已更改。"
+msgstr "仓库的 SSH 主机密钥已变化。"
 
-#, fuzzy
-#| msgid ""
-#| "The SSH host key for the repository has changed. Verify the new "
-#| "fingerprint, remove the stored host key, and add the new one on the SSH "
-#| "page in the admin interface."
 msgid ""
 "Verify the new fingerprint, remove the stored host key, and add the new one."
-msgstr ""
-"仓库的主机密钥已更改。验证新指纹，删除存储的主机密钥，在管理界面的 SSH 页面中"
-"添加新的主机密钥。"
+msgstr "验证新指纹，删除已存储的主机密钥并添加新密钥。"
 
 msgid ""
 "Ask the server administrators to verify the new fingerprint and update the "
 "stored host key."
 msgstr ""
 
-#, fuzzy
-#| msgid "Weblate could not push changes to the upstream repository."
 msgid "Weblate could not verify the SSH host key for the repository."
-msgstr "Weblate 无法将更改推送到上游仓库。"
+msgstr "Weblate 无法验证仓库的 SSH 主机密钥。"
 
 msgid "Verify the fingerprint and add the host key."
 msgstr ""
@@ -15292,10 +15272,8 @@ msgid ""
 "Ask the server administrators to verify the fingerprint and add the host key."
 msgstr ""
 
-#, fuzzy
-#| msgid "SSH keys"
 msgid "Manage SSH keys"
-msgstr "SSH 密钥"
+msgstr "管理 SSH 密钥"
 
 msgid "Learn more about pushing changes from Weblate."
 msgstr "了解更多从 Weblate 推送更改的信息。"
@@ -15530,16 +15508,12 @@ msgstr "最后译者"
 msgid "Last approver"
 msgstr "最后核准者"
 
-#, fuzzy
-#| msgid "Explanation"
 msgid "Edit explanation"
-msgstr "解释"
+msgstr "编辑解释"
 
 msgid "No explanation currently provided."
 msgstr "目前未提供解释。"
 
-#, fuzzy
-#| msgid "Edit label"
 msgid "Edit labels"
 msgstr "编辑标签"
 
@@ -15879,10 +15853,9 @@ msgstr "在 %(hostname)s 上选择要连接的工作区"
 msgid "Connect GitHub account"
 msgstr "连接 GitHub 账户"
 
-#, fuzzy, python-format
-#| msgid "Connect a GitHub account to %(workspace)s"
+#, python-format
 msgid "Connect a GitHub account to %(workspace_name)s"
-msgstr "连接 GitHub 账户到 %(workspace)s"
+msgstr "连接 GitHub 账户到 %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -16286,14 +16259,13 @@ msgstr "无法删除与账单相关联的工作区。"
 msgid "I understand the consequences, delete this workspace"
 msgstr "我明白后果，删除此工作空间"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This action cannot be undone. This will permanently delete the %(object)s "
-#| "workspace and all related workspace data."
+#, python-format
 msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
-msgstr "此操作无法撤销。这将永久删除 %(object)s 工作区及所有相关的工作区数据。"
+msgstr ""
+"此操作无法撤销。这将永久删除 %(workspace_label)s 工作区及所有相关的工作区数据"
+"。"
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -17401,10 +17373,8 @@ msgstr "%(language)s 语言和复数源 %(source)s 没有兼容的复数规则�
 msgid "A glossary proposal references an invalid target language."
 msgstr ""
 
-#, fuzzy
-#| msgid "The backup contains too many saved searches."
 msgid "The backup contains duplicate glossary term proposals."
-msgstr "备份包含太多已保存的搜索。"
+msgstr "备份包含c重复的术语表术语提议。"
 
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
@@ -17590,10 +17560,9 @@ msgstr "我可以操作的项目"
 msgid "Enter at most %d exclusion expressions."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Line %(line)d: %(message)s"
+#, python-format
 msgid "Line %(line)d: %(error)s"
-msgstr "第 %(line)d 行：%(message)s"
+msgstr "第 %(line)d 行：%(error)s"
 
 msgid "Discovery configuration"
 msgstr "发现配置"
@@ -17626,28 +17595,17 @@ msgid ""
 "evaluate."
 msgstr "用于发现的文件掩码太复杂，评估所花时间太久。"
 
-#, fuzzy
-#| msgid ""
-#| "Component discovery stopped because matching translation files would "
-#| "require too many comparisons."
 msgid "Component discovery stopped after too many path filter comparisons."
-msgstr "部件发现停止了，因为匹配翻译文件需要太多比较。"
+msgstr "在过多的路径筛选器比较后部件发现停止。"
 
-#, fuzzy
-#| msgid "The file mask is too complex and took too long to evaluate."
 msgid "The discovery path filter took too long to evaluate."
-msgstr "文件掩码太复杂，求值时间太长。"
+msgstr "发现路径筛选器赋值时间过久。"
 
-#, fuzzy
-#| msgctxt "Change origin tooltip"
-#| msgid "Imported from translation files in the repository."
 msgid "Could not detect translation files in the repository."
-msgstr "从仓库中的翻译文件导入。"
+msgstr "无法在仓库中检测到译文文件。"
 
-#, fuzzy
-#| msgid "Translation updated by source upload"
 msgid "Translation discovery reached a resource limit."
-msgstr "通过上传原文更新了译文"
+msgstr "译文发现达到资源限制。"
 
 msgid "Multiple detected components use the same file mask."
 msgstr ""
