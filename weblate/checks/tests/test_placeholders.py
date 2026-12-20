@@ -106,6 +106,42 @@ class PlaceholdersTest(CheckTestCase):
             """,
         )
 
+    def test_different_placeholders_per_plural(self) -> None:
+        sources = ["%1 apple", "%2 apples"]
+        unit = make_unit(flags="placeholders:%1:%2", code="cs", source=sources)
+        self.assertFalse(
+            self.check.check_target_unit(
+                sources, ["%1 jablko", "%2 jablka", "%2 jablek"], unit
+            )
+        )
+        self.assertEqual(
+            self.check.check_target_unit(
+                sources, ["%1 jablko", "%1 jablka", "%2 jablek"], unit
+            ),
+            {"missing": {"%2"}, "extra": {"%1"}},
+        )
+
+    def test_single_target_plural(self) -> None:
+        sources = ["%1 apple", "%2 apples"]
+        unit = make_unit(flags="placeholders:%1:%2", code="ja", source=sources)
+        self.assertFalse(self.check.check_target_unit(sources, ["りんご%2個"], unit))
+        self.assertEqual(
+            self.check.check_target_unit(sources, ["りんご%1個"], unit),
+            {"missing": {"%2"}, "extra": {"%1"}},
+        )
+
+    def test_plural_without_placeholder(self) -> None:
+        sources = ["%1 apple", "few apples", "%3 apples"]
+        unit = make_unit(flags="placeholders:%1:%3", code="cs", source=sources)
+        unit.source_unit.translation.plural = unit.translation.plural
+        self.assertFalse(self.check.check_target_unit(sources, sources, unit))
+        self.assertEqual(
+            self.check.check_target_unit(
+                sources, ["%1 apple", "%1 apples", "%3 apples"], unit
+            ),
+            {"missing": set(), "extra": {"%1"}},
+        )
+
     def test_case_insensitive(self) -> None:
         self.assertTrue(
             self.check.check_target(

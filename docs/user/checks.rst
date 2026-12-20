@@ -128,6 +128,10 @@ during add-on runs, according to its configured triggers. Regular quality check
 processing does not contact the evaluator or create new AI findings; it only
 retains existing findings or removes them when the source or translation changes.
 
+When source plural forms use different placeholders, the ``placeholders`` check
+matches each translation to a source form using the plural rules of both
+languages and falls back to the last source form if the match is ambiguous.
+
 The :ref:`check-source-issue` check tracks unresolved :ref:`source issue reports <source-reviews>`.
 Dismissing the check keeps the comments open. A new report makes the check
 visible again.
