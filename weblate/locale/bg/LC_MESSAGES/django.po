@@ -17,7 +17,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-19 15:11+0000\n"
+"PO-Revision-Date: 2026-12-20 16:52+0000\n"
 "Last-Translator: Любомир Василев <lyubomirv@users.noreply.hosted.weblate.org>"
 "\n"
 "Language-Team: Bulgarian <https://hosted.weblate.org/projects/weblate/"
@@ -2652,28 +2652,25 @@ msgstr[0] "%(count)s разпознат изходен файл"
 msgstr[1] "%(count)s разпознати изходни файла"
 
 msgid "Also matches new source files with this layout."
-msgstr ""
+msgstr "Разпознава и нови изходни файлове с тази структура."
 
 msgid "Matches the source files found during detection."
-msgstr ""
+msgstr "Разпознава изходните файлове намерени по време на откриването."
 
-#, fuzzy, python-format
-#| msgid "Restricted component"
+#, python-format
 msgid "%d detected component"
 msgid_plural "%d detected components"
-msgstr[0] "Компонент с ограничен достъп"
-msgstr[1] "Компонент с ограничен достъп"
+msgstr[0] "%d открит компонент"
+msgstr[1] "%d открити компонента"
 
-#, fuzzy
-#| msgid "Automattic components formatting"
 msgid "Automatically discover new components of this file format."
-msgstr "Форматиране на автоматичните компоненти"
+msgstr "Автоматично откриване на нови компоненти с този файлов формат."
 
 #, python-format
 msgid "%d excluded path"
 msgid_plural "%d excluded paths"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d изключен път"
+msgstr[1] "%d изключени пътя"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -4031,7 +4028,7 @@ msgstr "Администриране"
 
 msgctxt "Per-project access-control team name"
 msgid "Review"
-msgstr "Одобряване"
+msgstr "Рецензиране"
 
 msgctxt "Per-project access-control team name"
 msgid "Translate"
@@ -4039,7 +4036,7 @@ msgstr "Превод"
 
 msgctxt "Per-project access-control team name"
 msgid "Sources"
-msgstr "Изходни низове"
+msgstr "Източници"
 
 msgctxt "Per-project access-control team name"
 msgid "Languages"
@@ -4077,12 +4074,10 @@ msgid "User invitation e-mail was sent."
 msgstr "Имейлът за покана на потребител е изпратен."
 
 msgid "Local password setup requires superuser status."
-msgstr ""
+msgstr "Настройката на локална парола изисква състояние на суперпотребител."
 
-#, fuzzy
-#| msgid "No repositories available from connected accounts."
 msgid "Local password setup is only available for new accounts."
-msgstr "Няма налични хранилища от свързаните акаунти."
+msgstr "Настройката на локална парола е налична само за нови акаунти."
 
 msgid "E-mail addresses"
 msgstr "Адреси на е-пощи"
@@ -4322,12 +4317,14 @@ msgstr ""
 "Предложете пълното име на потребителя. То може да бъде променено по-късно."
 
 msgid "Allow local password setup"
-msgstr ""
+msgstr "Разрешаване на настройката на локална парола"
 
 msgid ""
 "Let a new superuser set a password for the administration sign-in page using "
 "the invitation link."
 msgstr ""
+"Разрешаване на това нов суперпотребетил да задава парола за страницата за "
+"вписване в администрирането чрез връзка за покана."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Нямате право да редактирате записи в речника."
@@ -4462,7 +4459,7 @@ msgstr ""
 "премахнете изходния низ."
 
 msgid "Propose this source term for review before adding it."
-msgstr ""
+msgstr "Предлагане на този изходен термин за рецензия преди добавянето му."
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Добавянето на нови преводи е изключено в настройките на компонента."
@@ -6027,6 +6024,8 @@ msgstr "Изразите на JDX в превода не съвпадат с т�
 msgid ""
 "Translation flags can contain at most %d unquoted commas and colons in total."
 msgstr ""
+"Флаговете за превода може да съдържат общо не повече от %d запетаи и "
+"двоеточия, които не са в кавички."
 
 msgid "Placeholders"
 msgstr "Заместители"
@@ -6122,13 +6121,11 @@ msgstr "Непревеждан отдавна"
 msgid "The string has not been translated for a long time."
 msgstr "Този низ не е бил превеждан от много дълго време."
 
-#, fuzzy
-#| msgid "Report issue"
 msgid "Reported source issue"
-msgstr "Докладване на проблем"
+msgstr "Докладвани проблеми в изходните низове"
 
 msgid "Review the unresolved source issue in the comments."
-msgstr ""
+msgstr "Прегледайте нерешения проблем с изходния низ в коментарите."
 
 msgid "Failing checks"
 msgstr "Неуспешни проверки"
@@ -6707,10 +6704,8 @@ msgstr "Неправилен списък от цели числа!"
 msgid "Glossary"
 msgstr "Речник"
 
-#, fuzzy
-#| msgid "Source terms"
 msgid "Source term"
-msgstr "Изходни термини"
+msgstr "Изходен термин"
 
 #. Translators: Translation context for Gettext
 msgid "Context"
@@ -6719,20 +6714,18 @@ msgstr "Контекст"
 msgid "Explanation"
 msgstr "Обяснение"
 
-#, fuzzy
-#| msgid "Suggested translations"
 msgid "Suggested translation"
-msgstr "Предложени преводи"
+msgstr "Предложен превод"
 
-#, fuzzy
-#| msgid "Select all strings on this page"
 msgid "Select an existing term in this glossary."
-msgstr "Избиране на всички низове на тази страница"
+msgstr "Изберете съществуващ термин в този речник."
 
 msgid ""
 "This term already exists. Use an existing entry or provide a different "
 "context and an explanation for another meaning."
 msgstr ""
+"Този термин вече съществува. Използвайте съществуващ запис или въведете "
+"различен контекст и обяснение за друго значение."
 
 msgid "A translation key is required."
 msgstr "Необходим е ключ за превода."
@@ -6750,29 +6743,24 @@ msgstr ""
 msgid "The component is busy. Please try again."
 msgstr "Компонентът е зает. Моля, опитайте отново."
 
-#, fuzzy
-#| msgid "This service is already installed here."
 msgid "This term is already awaiting review."
-msgstr "Тази услуга вече е инсталирана тук."
+msgstr "Този термин вече чака одобрение."
 
 msgid "Glossary term submitted for review."
-msgstr ""
+msgstr "Речниковият термин е изпратен за преглед."
 
-#, fuzzy
-#| msgid "Where translations can be tested or when they are released."
 msgid ""
 "The translation can no longer be suggested. You can approve the source term "
 "alone."
 msgstr ""
-"Къде могат да бъдат тествани преводите, или кога стават видими за всички."
+"Преводът вече не може да бъде предлаган. Може да одобрите само изходния "
+"термин."
 
 msgid "Glossary term proposal rejected."
-msgstr ""
+msgstr "Предложението за речников термин е отказано."
 
-#, fuzzy
-#| msgid "Glossary term"
 msgid "Glossary term approved."
-msgstr "Термин от речника"
+msgstr "Речниковият термин е одобрен."
 
 msgid "Maximum build age (days)"
 msgstr "Максимална възраст на компилацията (дни)"
@@ -8523,6 +8511,8 @@ msgid ""
 "You can start another Libre project in a new workspace without requesting a "
 "trial extension."
 msgstr ""
+"Можете да стартирате друг свободен проект в ново работно пространство, без "
+"да е необходимо да подавате заявление за удължаване на пробния период."
 
 msgid "Contact server administrators"
 msgstr "Връзка с администраторите на сървъра"
@@ -10021,7 +10011,7 @@ msgid "Matched files"
 msgstr "Отговарящи файлове"
 
 msgid "Excluded paths and matching expressions"
-msgstr ""
+msgstr "Изключени пътища и изрази за съответствие"
 
 msgid "The following errors were found"
 msgstr "Открити са следните грешки"
@@ -10038,10 +10028,8 @@ msgstr "Следните компоненти ще бъдат изтрити"
 msgid "The following components would be created"
 msgstr "Следните компоненти ще бъдат създадени"
 
-#, fuzzy
-#| msgid "Exclude"
 msgid "Exclude path"
-msgstr "Изключване"
+msgstr "Изключване на пътя"
 
 msgid "The following components matched existing ones"
 msgstr "Следните компоненти съвпадат със съществуващи"
@@ -11464,63 +11452,47 @@ msgid "Become a Weblate supporter"
 msgstr "Станете поддръжник на Weblate"
 
 msgid "Review glossary proposals"
-msgstr ""
+msgstr "Преглед на предложенията за речника"
 
-#, fuzzy
-#| msgid "Approved"
 msgid "Approve"
-msgstr "Одобрени"
+msgstr "Одобряване"
 
-#, fuzzy
-#| msgid "Approved string"
 msgid "Approve source term only"
-msgstr "Одобрен низ"
+msgstr "Одобряване само на изходния термин"
 
-#, fuzzy
-#| msgid "Project"
 msgid "Reject"
-msgstr "Проект"
+msgstr "Отхвърляне"
 
 msgid "There are no glossary terms awaiting review."
-msgstr ""
+msgstr "Няма речникови термини чакащи за одобрение."
 
-#, fuzzy
-#| msgid "Forbidden glossary term"
 msgid "Propose a glossary term"
-msgstr "Забранен термин от речника"
+msgstr "Предлагане на термин за речника"
 
-#, fuzzy
-#| msgid "Add new glossary term"
 msgid "Add a glossary term"
-msgstr "Добавяне на термин в речника"
+msgstr "Добавяне на речников термин"
 
 msgid "Submit proposal"
-msgstr ""
+msgstr "Изпращане на предложението"
 
-#, fuzzy
-#| msgid "Edit glossary term"
 msgid "Existing glossary terms"
-msgstr "Редактиране на термина в речника"
+msgstr "Съществуващи речникови термини"
 
-#, fuzzy
-#| msgid "New translation"
 msgid "Open translation"
-msgstr "Нов превод"
+msgstr "Отваряне на превода"
 
-#, fuzzy
-#| msgid "Add new translation string"
 msgid "Add translation for this term"
-msgstr "Добавяне на преведен низ"
+msgstr "Добавяне на превод за този термин"
 
 msgid ""
 "To add another meaning, enter a different context and explain what the term "
 "means."
 msgstr ""
+"За да добавите друго значение, въведете различен контекст и обяснете какво "
+"означава терминът."
 
-#, fuzzy
-#| msgid "Add new string"
 msgid "Add another meaning"
-msgstr "Добавяне на низ"
+msgstr "Добавяне на друго значение"
 
 msgid "Some repository operations require additional permissions"
 msgstr "Някои операции с хранилището изискват допълнителни права"
@@ -11917,10 +11889,8 @@ msgstr ""
 msgid "Tools"
 msgstr "Инструменти"
 
-#, fuzzy
-#| msgid "Labeled source strings"
 msgid "Resolved source issue"
-msgstr "Изходни низове с етикети"
+msgstr "Отстранен проблем с изходния низ"
 
 msgid "Resolved comment"
 msgstr "Коментар с решен проблем"
@@ -13677,10 +13647,9 @@ msgstr "Показвани езици"
 msgid "Translation memory status"
 msgstr "Състояние на паметта за преводи"
 
-#, fuzzy, python-format
-#| msgid "Number of entries for %(workspace)s"
+#, python-format
 msgid "Number of entries for %(workspace_name)s"
-msgstr "Брой записи за %(workspace)s"
+msgstr "Брой записи за %(workspace_name)s"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -14236,15 +14205,12 @@ msgstr ""
 "Автоматичният превод използва активни услуги за превод, за да осигури най-"
 "добрите възможни преводи и ги прилага в този проект."
 
-#, fuzzy
-#| msgid "Your billing plan has exceeded its limits."
 msgid "Your subscription may be past due or over its limits."
-msgstr "Ограниченията на платежния Ви план са превишени."
+msgstr ""
+"Вашият абонамент може да е изтекъл или ограниченията му да са превишени."
 
-#, fuzzy
-#| msgid "Choose either a project or a workspace."
 msgid "You can start another Libre project in a new workspace."
-msgstr "Изберете проект или работно пространство."
+msgstr "Може да започнете нов свободен проект в ново работно пространство."
 
 msgid "This might be caused by missing subscription."
 msgstr "Това може да се случва заради липсващ абонамент."
@@ -14385,10 +14351,9 @@ msgstr "Целеви низ"
 msgid "Loading results…"
 msgstr "Зареждане на резултатите…"
 
-#, fuzzy, python-format
-#| msgid "Translation services"
+#, python-format
 msgid "Translate “%(source)s”"
-msgstr "Услуги за превод"
+msgstr "Превеждане на „%(source)s“"
 
 msgid "Configure two-factor authentication"
 msgstr "Настройте двустепенно удостоверяване"
@@ -14583,7 +14548,7 @@ msgstr "Процент на думите"
 
 msgctxt "Number of hosted words"
 msgid "Hosted words"
-msgstr "Брой съхранявани думи"
+msgstr "Съхранявани думи"
 
 msgid "Characters percent"
 msgstr "Процент на знаците"
@@ -15090,7 +15055,7 @@ msgstr "Странициране на историята на докладите
 
 #, python-format
 msgid "The “%(label)s” operation cannot be aborted or reverted."
-msgstr ""
+msgstr "Операцията „%(label)s“ не може да бъде прекратена или отменена."
 
 msgid "Reviews are enabled for this language."
 msgstr "Рецензирането е включено за този език."
@@ -15171,10 +15136,8 @@ msgstr "Приветстваща страница"
 msgid "Status widgets"
 msgstr "Приспособления за състоянието"
 
-#, fuzzy
-#| msgid "Descending"
 msgid "Sort descending"
-msgstr "Низходящо"
+msgstr "Подреждане в низходящ ред"
 
 msgid "Ascending"
 msgstr "Възходящо"
@@ -16113,23 +16076,12 @@ msgstr "Weblate не може да изпрати промените към от
 msgid "Push the repository"
 msgstr "Изпращане на хранилището"
 
-#, fuzzy
-#| msgid "The project has had active development for at least three months."
 msgid ""
 "The repository has had commits waiting to be pushed for at least three days."
-msgstr "Проектът се е разработвал активно в продължение на поне три месеца."
+msgstr "В хранилището има подавания чакащи да бъдат изпратени от поне три дни."
 
-#, fuzzy
-#| msgid ""
-#| "The repository has %(count)s outgoing commit compared to the tracked "
-#| "upstream branch."
-#| msgid_plural ""
-#| "The repository has %(count)s outgoing commits compared to the tracked "
-#| "upstream branch."
 msgid "The VCS repository has many changes compared to the upstream."
-msgstr ""
-"В хранилището има %(count)s изходящо подаване, в сравнение със следения клон "
-"в отдалеченото хранилище."
+msgstr "В хранилището има много промени, в сравнение с отдалеченото хранилище."
 
 #, python-format
 msgid ""
@@ -16731,44 +16683,34 @@ msgstr ""
 msgid "Edit source"
 msgstr "Редактиране на оригинала"
 
-#, fuzzy
-#| msgid "The target or permissions changed."
 msgid "The SSH host key for the repository has changed."
-msgstr "Целта или правомощията бяха променени."
+msgstr "SSH-ключът за хранилището е бил променен."
 
-#, fuzzy
-#| msgid ""
-#| "The SSH host key for the repository has changed. Verify the new "
-#| "fingerprint, remove the stored host key, and add the new one on the SSH "
-#| "page in the admin interface."
 msgid ""
 "Verify the new fingerprint, remove the stored host key, and add the new one."
-msgstr ""
-"SSH ключът за хранилището се е променил. Потвърдете новият отпечатък, "
-"премахнете запазения ключ и добавете новия в страницата с настройки за SSH в "
-"администраторския интерфейс."
+msgstr "Потвърдете новия отпечатък, премахнете запазения ключ и добавете новия."
 
 msgid ""
 "Ask the server administrators to verify the new fingerprint and update the "
 "stored host key."
 msgstr ""
+"Помолете администраторите на сървъра да потвърдят новия отпечатък и да "
+"обновят съхранения ключ."
 
-#, fuzzy
-#| msgid "Weblate could not push changes to the upstream repository."
 msgid "Weblate could not verify the SSH host key for the repository."
-msgstr "Weblate не може да изпрати промените към отдалеченото хранилище."
+msgstr "Weblate не може да потвърди SSH-ключа за хранилището."
 
 msgid "Verify the fingerprint and add the host key."
-msgstr ""
+msgstr "Потвърдете отпечатък и добавете новия ключ."
 
 msgid ""
 "Ask the server administrators to verify the fingerprint and add the host key."
 msgstr ""
+"Помолете администраторите на сървъра да потвърдят отпечатъка и да обновят "
+"ключа."
 
-#, fuzzy
-#| msgid "SSH keys"
 msgid "Manage SSH keys"
-msgstr "SSH-ключове"
+msgstr "Управление на SSH-ключове"
 
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Научете повече относно изпращането на промени от Weblate."
@@ -17016,18 +16958,14 @@ msgstr "Последен преводач"
 msgid "Last approver"
 msgstr "Последен одобряващ"
 
-#, fuzzy
-#| msgid "Explanation"
 msgid "Edit explanation"
-msgstr "Обяснение"
+msgstr "Редактиране на обяснението"
 
 msgid "No explanation currently provided."
 msgstr "В момента няма зададено обяснение."
 
-#, fuzzy
-#| msgid "Edit label"
 msgid "Edit labels"
-msgstr "Редактиране на етикета"
+msgstr "Редактиране на етикетите"
 
 msgid "No labels currently set."
 msgstr "В момента няма зададени етикети."
@@ -17401,10 +17339,9 @@ msgstr "Изберете работно пространство за свърз
 msgid "Connect GitHub account"
 msgstr "Свързване на акаунт за GitHub"
 
-#, fuzzy, python-format
-#| msgid "Connect a GitHub account to %(workspace)s"
+#, python-format
 msgid "Connect a GitHub account to %(workspace_name)s"
-msgstr "Свържете акаунт от GitHub към %(workspace)s"
+msgstr "Свържете акаунт от GitHub към %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -17778,10 +17715,12 @@ msgid ""
 "This invitation grants superuser access. Accept it to set a password for the "
 "administration sign-in page."
 msgstr ""
+"Тази покана дава достъп като суперпотребител. Приемете я, за да зададете "
+"парола за страницата за вписване в администрирането."
 
 #, python-format
 msgid "Create a superuser account for %(invited_email)s."
-msgstr ""
+msgstr "Създаване на суперпотребителски акаунт за %(invited_email)s."
 
 msgid "Widgets"
 msgstr "Приспособления"
@@ -17862,16 +17801,13 @@ msgstr ""
 msgid "I understand the consequences, delete this workspace"
 msgstr "Разбирам последствията, нека това работно пространство бъде изтрито"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This action cannot be undone. This will permanently delete the %(object)s "
-#| "workspace and all related workspace data."
+#, python-format
 msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Това действие е необратимо. Работното пространство %(object)s и всички "
-"свързани с него данни ще бъдат изтрити завинаги."
+"Това действие е необратимо. Работното пространство %(workspace_label)s и "
+"всички свързани с него данни ще бъдат изтрити завинаги."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -19038,12 +18974,10 @@ msgstr ""
 "източник на форми за множествено число%(source)s."
 
 msgid "A glossary proposal references an invalid target language."
-msgstr ""
+msgstr "Предложение за речников термин има връзка към несъществуващ език."
 
-#, fuzzy
-#| msgid "The backup contains too many saved searches."
 msgid "The backup contains duplicate glossary term proposals."
-msgstr "Резервното копие съдържа твърде много запазени търсения."
+msgstr "Резервното копие дублирани предложения за речникови термини."
 
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
@@ -19255,12 +19189,11 @@ msgstr "Такива, по които аз мога да предприема д
 
 #, python-format
 msgid "Enter at most %d exclusion expressions."
-msgstr ""
+msgstr "Въведете не повече от %d израза за изключване."
 
-#, fuzzy, python-format
-#| msgid "Line %(line)d: %(message)s"
+#, python-format
 msgid "Line %(line)d: %(error)s"
-msgstr "Ред %(line)d: %(message)s"
+msgstr "Ред %(line)d: %(error)s"
 
 msgid "Discovery configuration"
 msgstr "Настройка за откриването"
@@ -19303,34 +19236,23 @@ msgstr ""
 "Файловата маска използвана за откриване е твърде сложна и отне твърде много "
 "време да се изчисли."
 
-#, fuzzy
-#| msgid ""
-#| "Component discovery stopped because matching translation files would "
-#| "require too many comparisons."
 msgid "Component discovery stopped after too many path filter comparisons."
 msgstr ""
-"Откриването на компоненти беше прекъснато, тъй като откриването на "
-"съвпадения с файлове за превод би изисквал твърде много сравнения."
+"Откриването на компоненти беше прекъснато след твърде много сравнения за "
+"филтриране на пътища."
 
-#, fuzzy
-#| msgid "The file mask is too complex and took too long to evaluate."
 msgid "The discovery path filter took too long to evaluate."
 msgstr ""
-"Файловата маска е твърде сложна и отне твърде много време да се изчисли."
+"Изчисляването на филтъра за пътища в откриването отне твърде много време."
 
-#, fuzzy
-#| msgctxt "Change origin tooltip"
-#| msgid "Imported from translation files in the repository."
 msgid "Could not detect translation files in the repository."
-msgstr "Внесено от файлове за превод в хранилището."
+msgstr "Преводните файлове не могат да бъдат разпознати в хранилището."
 
-#, fuzzy
-#| msgid "Translation updated by source upload"
 msgid "Translation discovery reached a resource limit."
-msgstr "Превод е обновен поради качване на изходен файл"
+msgstr "Откриването на преводи достигна ограничение на ресурсите."
 
 msgid "Multiple detected components use the same file mask."
-msgstr ""
+msgstr "Няколко разпознати компонента използват една и съща файлова маска."
 
 #, python-format
 msgid ""
@@ -20716,11 +20638,8 @@ msgstr ""
 "състоянието за частни и персонализирани проекти. Публичните и защитените "
 "проекти винаги се споделят публично, независимо от тази настройка."
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Operations were performed in the repository"
 msgid "Finish repository recovery before moving the repository."
-msgstr "В хранилището бяха извършени операции"
+msgstr "Завършете възстановяването на хранилището преди да го преместите."
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -21035,16 +20954,11 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Създадено от Weblate без регистрирана заявка за стартиране."
 
-#, fuzzy
-#| msgid "New comment"
 msgid "General comment"
-msgstr "Нов коментар"
+msgstr "Общ коментар"
 
-#, fuzzy
-#| msgctxt "Per-project access-control team name"
-#| msgid "Sources"
 msgid "Source issue"
-msgstr "Изходни низове"
+msgstr "Проблем в изходен низ"
 
 msgid "Merge"
 msgstr "Сливане"
@@ -21429,13 +21343,13 @@ msgstr ""
 "Речниците са по-различни от обикновените преводи, но помагат за споделянето "
 "и поддържането на еднакви преводи на терминологията."
 
-#, fuzzy
-#| msgid "Review source strings in %s"
 msgid "Review new source terms"
-msgstr "Преглед на оригиналните текстове в %s"
+msgstr "Рецензиране на новите изходни термини"
 
 msgid "Require review of new source terms proposed by glossary contributors."
 msgstr ""
+"Новите изходни термини за речника, предложени от участниците, изискват "
+"одобрение."
 
 msgid "Glossary color"
 msgstr "Цвят на речника"
@@ -21459,29 +21373,19 @@ msgstr "Използване на второстепенния език наст
 msgid "The linked repository path is ambiguous."
 msgstr "Пътят на свързаното хранилище не е еднозначен."
 
-#, fuzzy
-#| msgid ""
-#| "The SSH host key for the repository has changed. Verify the new "
-#| "fingerprint, remove the stored host key, and add the new one on the SSH "
-#| "page in the admin interface."
 msgid ""
 "The SSH host key for the repository has changed. A server administrator must "
 "verify the new fingerprint before replacing the stored host key."
 msgstr ""
-"SSH ключът за хранилището се е променил. Потвърдете новият отпечатък, "
-"премахнете запазения ключ и добавете новия в страницата с настройки за SSH в "
-"администраторския интерфейс."
+"SSH-ключът за хранилището се е променил. Администратор на сървъра трябва да "
+"потвърди новия отпечатък, преди съхраненият ключ да бъде заменен."
 
-#, fuzzy
-#| msgid ""
-#| "Could not verify the SSH host key. Please add it on the SSH page in the "
-#| "admin interface."
 msgid ""
 "Could not verify the SSH host key. A server administrator must verify and "
 "add it."
 msgstr ""
-"Неуспешна проверка на SSH-ключа. Моля, добавете го в страницата за SSH в "
-"администраторския интерфейс."
+"Неуспешна проверка на SSH-ключа. Администратор на сървъра трябва да го "
+"потвърди и да го добави."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -22180,10 +22084,9 @@ msgstr "Формата за множествено число %d липсва в
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Каченият файл съдържа низ, който е твърде дълъг: %s"
 
-#, fuzzy, python-format
-#| msgid "The uploaded file is not valid user data: %s"
+#, python-format
 msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
-msgstr "Каченият файл не изглежда да съдържа потребителски данни: %s"
+msgstr "Каченият файл съдържа грешен ключ %(key)s: %(error)s"
 
 #, python-format
 msgid "%d string could not be propagated to all components."
@@ -22738,10 +22641,8 @@ msgstr ""
 msgid "Join the translation."
 msgstr "Присъединете се към превода."
 
-#, fuzzy
-#| msgid "You do not have permission to edit source strings."
 msgid "You do not have permission to introduce source terms."
-msgstr "Нямате право да редактирате изходни низове."
+msgstr "Нямате право да добавяте изходни термини."
 
 msgid "Source upload is only supported on the source language."
 msgstr "Качването на изходни файлове се поддържа само за изходния език."
