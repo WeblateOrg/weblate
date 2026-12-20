@@ -121,6 +121,23 @@ class PlaceholdersTest(CheckTestCase):
             {"missing": {"%2"}, "extra": {"%1"}},
         )
 
+    def test_plural_mapping_across_units(self) -> None:
+        sources = ["%1", "%2"]
+        unit = make_unit(flags="placeholders:%1:%2", code="cs", source=sources)
+        self.assertFalse(
+            self.check.check_target_unit(sources, ["%1", "%2", "%2"], unit)
+        )
+
+        sources = ["%2", "%1"]
+        unit = make_unit(flags="placeholders:%1:%2", code="cs", source=sources)
+        with patch(
+            "weblate.lang.models.iter_plural_formula_validation_numbers",
+            side_effect=AssertionError("Repeated plural rule evaluation"),
+        ):
+            self.assertFalse(
+                self.check.check_target_unit(sources, ["%2", "%1", "%1"], unit)
+            )
+
     def test_single_target_plural(self) -> None:
         sources = ["%1 apple", "%2 apples"]
         unit = make_unit(flags="placeholders:%1:%2", code="ja", source=sources)

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Literal
 
 import regex
@@ -28,6 +29,23 @@ if TYPE_CHECKING:
 
     from weblate.checks.models import Check
     from weblate.trans.models import Unit
+
+
+@lru_cache(maxsize=128)
+def _plural_indices(
+    source_count: int, source_formula: str, target_count: int, target_formula: str
+) -> tuple[int, ...]:
+    """Cache only the source indices, not model instances or unit text."""
+    # ruff: ignore[import-outside-top-level]
+    from weblate.lang.models import Plural, PluralMapper
+
+    mapper = PluralMapper(
+        Plural(number=source_count, formula=source_formula),
+        Plural(number=target_count, formula=target_formula),
+    )
+    if mapper.same_plurals:
+        return tuple(range(source_count))
+    return tuple(-1 if index is None else index for index, _ in mapper.target_map)
 
 
 def report_regex_timeout(message: str, unit: Unit, error: TimeoutError) -> None:
@@ -136,9 +154,6 @@ class PlaceholderCheck(TargetCheckParametrized):
         if not any(group and group != fallback for group in matches.values()):
             return [fallback] * len(targets)
 
-        # ruff: ignore[import-outside-top-level]
-        from weblate.lang.models import PluralMapper
-
         source_plural = unit.effective_source_plural
         target_plural = unit.translation.plural
         if len(sources) != source_plural.number or len(targets) != target_plural.number:
@@ -148,8 +163,13 @@ class PlaceholderCheck(TargetCheckParametrized):
         if len(targets) == 1:
             return [matches[sources[-1]]]
 
-        mapper = PluralMapper(source_plural, target_plural)
-        return [matches[source] for source, _ in mapper.zip(sources, targets, unit)]
+        indices = _plural_indices(
+            source_plural.number,
+            source_plural.formula,
+            target_plural.number,
+            target_plural.formula,
+        )
+        return [matches[sources[index]] for index in indices]
 
     def check_target_unit(  # type: ignore[override]
         self, sources: list[str], targets: list[str], unit: Unit
