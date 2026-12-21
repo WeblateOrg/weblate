@@ -15,7 +15,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "documentation/\n"
 "POT-Creation-Date: 2026-12-18 01:13+0100\n"
-"PO-Revision-Date: 2026-12-20 16:52+0000\n"
+"PO-Revision-Date: 2026-12-21 19:08+0000\n"
 "Last-Translator: Milo Ivir <milotype@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/weblate/"
 "documentation/hr/>\n"
@@ -3635,10 +3635,8 @@ msgid ""
 "current database state. Timestamps are strings, not CEL timestamp objects."
 msgstr ""
 
-#, fuzzy
-#| msgid "Context"
 msgid "Context fields"
-msgstr "Kontekst"
+msgstr "Polja konteksta"
 
 msgid "Field"
 msgstr "Polje"
@@ -3646,18 +3644,14 @@ msgstr "Polje"
 msgid "Type"
 msgstr "Vrsta"
 
-#, fuzzy
-#| msgid "Warning"
 msgid "Meaning"
-msgstr "Upozorenje"
+msgstr "Značenje"
 
 msgid "integer"
-msgstr ""
+msgstr "cijeli broj"
 
-#, fuzzy
-#| msgid "Alert triggered"
 msgid "Target component ID; always present."
-msgstr "Upozorenje aktivirano"
+msgstr "ID ciljne komponente; uvijek prisutan."
 
 msgid "string"
 msgstr "izraz, niz"
@@ -5408,6 +5402,8 @@ msgstr ""
 
 msgid "You should back up all user uploaded files (e.g. :ref:`screenshots`)."
 msgstr ""
+"Izradi sigurnosnu kopiju svih datoteka koje je korisnik prenio (npr. "
+":ref:`screenshots`)."
 
 #, fuzzy
 #| msgid "Added support for reordering committed changes."
@@ -5682,6 +5678,10 @@ msgid ""
 "``.otf`` extension. WOFF, WOFF2, font collections, and legacy font formats "
 "are not supported, even when renamed to use one of these extensions."
 msgstr ""
+"Prijenosi moraju sadržavati jedan TrueType ili OpenType font sa sufiksom "
+"``.ttf`` ili ``.otf``. WOFF, WOFF2, zbirke fontova i stariji formati fontova "
+"nisu podržani, čak ni kada se preimenuju kako bi koristili jedan od tih "
+"sufiksa."
 
 msgid ""
 "The font-groups allow you to define different fonts for different languages, "
@@ -7524,6 +7524,9 @@ msgid ""
 "by :setting:`django:MEDIA_ROOT`. Contains uploaded screenshots, "
 "see :ref:`screenshots`."
 msgstr ""
+"Standardna lokacija za Django medijske datoteke, određena s "
+":setting:`django:MEDIA_ROOT`. Sadrži prenesene snimke ekrana. Pogledaj "
+":ref:`screenshots`."
 
 #, fuzzy
 #| msgid "Version control repositories for translations."
@@ -23598,6 +23601,9 @@ msgid ""
 "<source-context>` and preserve the original search when merging a "
 "translation from the context panel."
 msgstr ""
+"Prikaži zadnje prevoditelja i odobravatelja u :ref:`translation editor "
+"<source-context>` i sačuvaj izvornu pretragu prilikom spajanja prijevoda iz "
+"ploče konteksta."
 
 msgid ""
 "Highlighted :ref:`HTML tags <check-safe-html>` in the translation editor so "
@@ -37667,10 +37673,9 @@ msgstr ":doc:`/security/index` dokumentacija."
 msgid ":ref:`component-hide_glossary_matches` component setting."
 msgstr ":ref:`component-merge_style` za bilo koje nove komponente."
 
-#, fuzzy
-#| msgid "Added support for reordering committed changes."
 msgid "Screenshots now can be uploaded from a URL, see :ref:`screenshots`."
-msgstr "Dodana podrška za preraspoređivanje spremljenih promjena."
+msgstr ""
+"Snimke ekrana se sada mogu prenijeti s URL-a. Pogledaj :ref:`screenshots`."
 
 msgid ":ref:`hooks` improvements."
 msgstr ":ref:`hooks` poboljšanja."
@@ -51077,25 +51082,23 @@ msgid ""
 "Reclassify the incident if the scope or impact changes during investigation."
 msgstr ""
 
-#, fuzzy
-#| msgid "Components and categories"
 msgid "Incident categories"
-msgstr "Komponente i kategorije"
+msgstr "Kategorije incidenata"
 
 msgid "Category 1 – Unauthorized Access"
-msgstr ""
+msgstr "Kategorija 1 – Neovlašten pristup"
 
 msgid "Category 2 – Data Integrity Violation"
-msgstr ""
+msgstr "Kategorija 2 – Kršenje integriteta podataka"
 
 msgid "Category 3 – Service Outage or Degradation"
-msgstr ""
+msgstr "Kategorija 3 – Prekid ili pogoršanje usluge"
 
 msgid "Category 4 – Misconfiguration or Deployment Error"
-msgstr ""
+msgstr "Kategorija 4 – Neispravna konfiguracija ili greška u implementaciji"
 
 msgid "Severity levels and SLAs"
-msgstr ""
+msgstr "Razine ozbiljnosti i ugovori o razini usluge"
 
 msgid ""
 "These are operational response targets, not a statement of continuous "
@@ -51106,10 +51109,8 @@ msgstr ""
 msgid "Severity"
 msgstr "Važnost"
 
-#, fuzzy
-#| msgid "definitions"
 msgid "Definition"
-msgstr "definicije"
+msgstr "Definicija"
 
 #, fuzzy
 #| msgid "Target language"
@@ -51122,7 +51123,7 @@ msgid "Target Initial Action"
 msgstr "Ciljani prijevod"
 
 msgid "Critical"
-msgstr "Kritična"
+msgstr "Kritično"
 
 msgid ""
 "Total outage; Admin compromise; Active data breach; requires immediate "
@@ -51130,10 +51131,10 @@ msgid ""
 msgstr ""
 
 msgid "< 30 Minutes"
-msgstr ""
+msgstr "< 30 minuta"
 
 msgid "< 4 Hours"
-msgstr ""
+msgstr "< 4 sata"
 
 msgid "High"
 msgstr "Visoko"
@@ -51142,10 +51143,10 @@ msgid "Core feature failure; PII leak of single user."
 msgstr ""
 
 msgid "< 2 Hours"
-msgstr ""
+msgstr "< 2 sata"
 
 msgid "12 Hours"
-msgstr ""
+msgstr "12 sati"
 
 msgid "Medium"
 msgstr "Srednje"
@@ -51154,10 +51155,10 @@ msgid "Performance degradation; Minor security issue."
 msgstr ""
 
 msgid "1 Business Day"
-msgstr ""
+msgstr "1 radni dan"
 
 msgid "3 Business Days"
-msgstr ""
+msgstr "3 radna dana"
 
 msgid "Low"
 msgstr "Nisko"
@@ -56405,7 +56406,7 @@ msgid "User removed"
 msgstr "Korisnik uklonjen"
 
 msgid "A user's access was removed."
-msgstr ""
+msgstr "Pristup jednog korisnika je uklonjen."
 
 msgid "Translation approved"
 msgstr "Prijevod odobren"
@@ -56531,10 +56532,10 @@ msgid "A screenshot was associated with a string."
 msgstr "Jedna snimka ekrana je povezana s jednim izrazom."
 
 msgid "Screenshot uploaded"
-msgstr "Snimka ekrana prenesena"
+msgstr "Snimka ekrana je prenesena"
 
 msgid "A screenshot image was uploaded."
-msgstr "Prenesena je jedna snimka ekrana."
+msgstr "Prenesena je jedna slika snimke ekrana."
 
 msgid "String updated in the repository"
 msgstr "Izraz aktualiziran u repozitoriju"
@@ -62601,7 +62602,7 @@ msgid "po_set_last_translator"
 msgstr "po_set_last_translator"
 
 msgid "Update last translator header"
-msgstr "Aktualiziraj podatak zaglavlja zadnjeg prevoditelja"
+msgstr "Aktualiziraj podatak zadnjeg prevoditelja u zaglavlju"
 
 msgid "Lets Weblate update the \"Last-Translator\" file header."
 msgstr ""
@@ -68206,6 +68207,8 @@ msgid ""
 "To link a screenshot that has already been uploaded, open the string in the "
 "translation editor:"
 msgstr ""
+"Za povezivanje snimke ekrana koja je već prenesena, otvori izraz u uređivaču "
+"prijevoda:"
 
 #, fuzzy
 #| msgid ""
