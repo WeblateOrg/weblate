@@ -941,6 +941,14 @@ class HTMLSanitizer:
 
         text = self.remove_special(text, flags)
 
+        if (
+            "md-text" in flags
+            and "auto-safe-html" in flags
+            and "safe-html" not in flags
+            and not AUTO_SAFE_HTML_START.search(text)
+        ):
+            return self.add_back_special(text)
+
         if exceeds_html_formatting_limit(text):
             # Parsing would be too expensive, so treat markup as plain text.
             return self.add_back_special(escape(text, quote=False))
