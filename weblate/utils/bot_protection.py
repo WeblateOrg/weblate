@@ -43,6 +43,7 @@ from django.utils.translation import (
 )
 from django_redis.cache import RedisCache as DjangoRedisCache
 
+from weblate.accounts.sessions import validate_session
 from weblate.auth.models import get_anonymous
 from weblate.trans.views.widgets import WidgetRedirectView
 from weblate.utils.crawl_policy import crawl_allowed, deployment_prefix
@@ -675,7 +676,11 @@ class BotProtectionMiddleware(MiddlewareMixin):
         if settings.SESSION_COOKIE_NAME in request.COOKIES:
             user = auth.get_user(request)
             request.__dict__["pow_authenticated_user"] = user
-            if user.is_authenticated and user.is_active:
+            if (
+                user.is_authenticated
+                and user.is_active
+                and validate_session(request, user)
+            ):
                 return None
             if user.is_authenticated:
                 auth.logout(request)

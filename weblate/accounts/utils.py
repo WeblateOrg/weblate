@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Q
@@ -29,7 +28,14 @@ from django_otp_webauthn.models import WebAuthnCredential, WebAuthnUserHandle
 from rest_framework.authtoken.models import Token
 from social_django.models import Code
 
-from weblate.accounts.models import AccountActivity, AuditLog, Profile, VerifiedEmail
+from weblate.accounts.models import (
+    AccountActivity,
+    AuditLog,
+    LegacySession,
+    Profile,
+    UserSession,
+    VerifiedEmail,
+)
 from weblate.auth.audit import audit_actor, lock_teams_for_audit
 from weblate.auth.models import (
     BOT_NOREPLY_EMAIL_SUFFIX,
@@ -428,6 +434,8 @@ def _anonymize_user(
     TOTPDevice.objects.filter(user=user).delete()
     WebAuthnCredential.objects.filter(user=user).delete()
     WebAuthnUserHandle.objects.filter(user=user).delete()
+    UserSession.objects.filter(user=user).delete()
+    LegacySession.objects.filter(user=user).delete()
     AccountActivity.objects.filter(user=user).delete()
 
 
@@ -503,21 +511,6 @@ def invalidate_reset_codes(user=None, entries=None, emails=None) -> None:
         Code.objects.alias(normalized_email=email_key_expression("email")).filter(
             email_query
         ).delete()
-
-
-def cycle_session_keys(request: AuthenticatedHttpRequest, user: User) -> None:
-    """
-    Cycle session keys.
-
-    Updating the password logs out all other sessions for the user
-    except the current one and change key for current session.
-    """
-    # Change unusable password hash to be able to invalidate other sessions
-    if not user.has_usable_password():
-        user.set_unusable_password()
-        user.save(update_fields=["password"])
-    # Cycle session key
-    update_session_auth_hash(request, user)
 
 
 def get_session_expiry_refresh_seconds(expiry_age: int) -> int:
@@ -625,6 +618,7 @@ def adjust_session_expiry(
         request.session.set_expiry(timezone.now() + timedelta(seconds=expiry_age))
     else:
         request.session.set_expiry(expiry_age)
+    request.__dict__["weblate_expiry_changed"] = True
     request.session[SESSION_EXPIRY_SCOPE] = scope
     request.session[SESSION_EXPIRY_AGE] = expiry_age
     request.session[SESSION_EXPIRY_REFRESHED] = now
