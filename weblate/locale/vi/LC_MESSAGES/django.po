@@ -24,7 +24,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-20 16:51+0000\n"
+"PO-Revision-Date: 2026-12-23 02:34+0000\n"
 "Last-Translator: hoanghuy309 <hoanghuy309@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/weblate/"
 "application/vi/>\n"
@@ -4088,12 +4088,18 @@ msgid ""
 "Remove the component list from its teams before deleting it. Deleting the "
 "last assigned component list could expand a team's access."
 msgstr ""
+"Xóa danh sách thành phần khỏi các nhóm trước khi xóa nhóm đó. Việc xóa danh "
+"sách thành phần được chỉ định cuối cùng có thể mở rộng quyền truy cập của "
+"nhóm."
 
 msgid ""
 "Remove the language from team member and invitation language limits before "
 "deleting it. Deleting the last language of a limit would expand the member's "
 "access."
 msgstr ""
+"Xóa ngôn ngữ khỏi giới hạn ngôn ngữ của thành viên nhóm và lời mời trước khi "
+"xóa nó. Việc xóa ngôn ngữ cuối cùng trong giới hạn sẽ mở rộng quyền truy cập "
+"của thành viên."
 
 msgid "Roles"
 msgstr "Vai trò"
@@ -4243,12 +4249,14 @@ msgid "Suggest full name for the user. It can be changed later."
 msgstr "Đề xuất tên đầy đủ của người dùng. Tên này có thể thay đổi sau."
 
 msgid "Allow local password setup"
-msgstr ""
+msgstr "Cho phép thiết lập mật khẩu cục bộ"
 
 msgid ""
 "Let a new superuser set a password for the administration sign-in page using "
 "the invitation link."
 msgstr ""
+"Để người dùng có quyền quản trị mới đặt mật khẩu cho trang đăng nhập quản "
+"trị bằng liên kết mời."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Bạn không có quyền chỉnh sửa các mục trong bảng thuật ngữ."
@@ -4365,18 +4373,14 @@ msgstr "Tính năng thêm chuỗi bị vô hiệu hóa trong cấu hình thành 
 msgid "Only reviewers can change approved strings."
 msgstr "Chỉ người kiểm duyệt mới có thể thay đổi các chuỗi đã được phê duyệt."
 
-#, fuzzy
-#| msgid "Adding strings is disabled in the component configuration."
 msgid "Editing source strings is disabled in the component configuration."
-msgstr "Tính năng thêm chuỗi bị vô hiệu hóa trong cấu hình thành phần."
+msgstr "Chỉnh sửa chuỗi nguồn đã bị vô hiệu hóa trong cấu hình thành phần."
 
 msgid "The file format does not support this."
 msgstr "Định dạng tập tin không hỗ trợ điều này."
 
-#, fuzzy
-#| msgid "You do not have permission to edit glossary entries."
 msgid "You do not have permission to edit this glossary."
-msgstr "Bạn không có quyền chỉnh sửa các mục trong bảng thuật ngữ."
+msgstr "Bạn không có quyền chỉnh sửa bảng thuật ngữ này."
 
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
@@ -4384,7 +4388,7 @@ msgstr ""
 "Không thể loại bỏ bản dịch thuật ngữ. Thay vào đó, hãy loại bỏ chuỗi nguồn."
 
 msgid "Propose this source term for review before adding it."
-msgstr ""
+msgstr "Hãy đề xuất thuật ngữ nguồn này để xem xét trước khi thêm vào."
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Tính năng thêm bản dịch mới bị tắt trong cấu hình thành phần."
@@ -4399,10 +4403,8 @@ msgstr ""
 "Đề xuất bị tắt cho ngôn ngữ này. Hãy yêu cầu quản trị viên dự án kích hoạt "
 "chúng."
 
-#, fuzzy
-#| msgid "You do not have permission to approve translations."
 msgid "You need to log in to upload translations."
-msgstr "Bạn không có quyền phê duyệt bản dịch."
+msgstr "Bạn cần đăng nhập để tải lên bản dịch."
 
 msgid "The file format does not support updating source strings."
 msgstr "Định dạng tệp không hỗ trợ cập nhật chuỗi nguồn."
@@ -4424,16 +4426,15 @@ msgstr ""
 "Bạn cần có quyền truy cập rõ ràng vào thành phần này trước khi bật chế độ "
 "truy cập hạn chế; nếu không, bạn sẽ tự khóa mình khỏi hệ thống."
 
-#, fuzzy
-#| msgid "Additional labels can be defined by project administrators."
 msgid "Blocked users cannot be granted project administration rights."
-msgstr "Người quản trị dự án có thể định nghĩa thêm các nhãn khác."
+msgstr "Người dùng bị chặn không thể được cấp quyền quản trị dự án."
 
 #, python-format
 msgid ""
 "Team %(name)s was renamed to %(new_name)s because its name was already in "
 "use."
 msgstr ""
+"Nhóm %(name)s đã được đổi tên thành %(new_name)s vì tên này đã được sử dụng."
 
 msgid "The anonymous user can not be assigned to teams."
 msgstr "Người dùng ẩn danh không thể được chỉ định vào các nhóm."
@@ -4460,15 +4461,11 @@ msgstr "Không thể xóa nhóm đã tích hợp sẵn!"
 msgid "User invitation was removed."
 msgstr "Lời mời của người dùng đã bị xóa."
 
-#, fuzzy
-#| msgid "User invitation was removed."
 msgid "This invitation was already accepted or removed."
-msgstr "Lời mời của người dùng đã bị xóa."
+msgstr "Lời mời này đã được chấp nhận hoặc bị loại bỏ."
 
-#, fuzzy
-#| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
-msgstr "Vui lòng hoàn tất quá trình đăng ký để chấp nhận lời mời."
+msgstr "Hãy gỡ bỏ khối dự án trước khi chấp nhận lời mời này."
 
 msgid "Create account"
 msgstr "Tạo tài khoản"
@@ -4477,60 +4474,52 @@ msgstr "Tạo tài khoản"
 msgid "Accepted invitation to the %s team."
 msgstr "Đã chấp nhận lời mời vào nhóm %s."
 
-#, fuzzy
-#| msgid "Automatic detection"
 msgid "Automation"
-msgstr "Tự động nhận diện"
+msgstr "Tự động hóa"
 
 msgid "Runs ordered translation operations with conditions and branches."
 msgstr "Thực hiện các thao tác dịch theo thứ tự với các điều kiện và nhánh."
 
-#, fuzzy
-#| msgid "Select at least one component to migrate."
 msgid "Select a component for this automation."
-msgstr "Chọn ít nhất một thành phần để di chuyển."
+msgstr "Hãy chọn một thành phần cho việc tự động hóa này."
 
-#, fuzzy
-#| msgid "The component is outside this add-on's scope."
 msgid "The component is outside this add-on's scope or is incompatible."
-msgstr "Thành phần này nằm ngoài phạm vi của tiện ích bổ sung này."
+msgstr ""
+"Thành phần này nằm ngoài phạm vi của tiện ích bổ sung này hoặc không tương "
+"thích."
 
 msgid "Select a change for this automation."
 msgstr "Chọn một thay đổi cho tự động hóa này."
 
-#, fuzzy
-#| msgid "Category does not belong to this project."
 msgid "The change does not belong to this component."
-msgstr "Danh mục này không thuộc dự án này."
+msgstr "Sự thay đổi này không thuộc về thành phần này."
 
-#, fuzzy
-#| msgid "Category does not belong to this project."
 msgid "The change event does not match this automation's triggers."
-msgstr "Danh mục này không thuộc dự án này."
+msgstr ""
+"Sự kiện thay đổi không khớp với các điều kiện kích hoạt của quy trình tự "
+"động hóa này."
 
-#, fuzzy
-#| msgid "A screenshot was associated with a string."
 msgid "Trigger scope requires a change with a string."
-msgstr "Ảnh chụp màn hình được liên kết với một chuỗi ký tự."
+msgstr "Phạm vi kích hoạt yêu cầu thay đổi chuỗi ký tự."
 
 msgid "Automation nesting is too deep."
 msgstr "Độ sâu lồng ghép tự động hóa quá lớn."
 
 #, python-format
 msgid "%(path)s: Lists cannot exceed %(count)d items."
-msgstr ""
+msgstr "%(path)s: Danh sách không được vượt quá %(count)d mục."
 
 msgid "Automation definitions cannot exceed 64 KiB."
-msgstr ""
+msgstr "Các định nghĩa tự động hóa không được vượt quá 64 KiB."
 
 #, python-format
 msgid "%(path)s: Unknown change event “%(event)s”. Valid events: %(choices)s"
 msgstr ""
+"%(path)s: Sự kiện thay đổi không xác định “%(event)s”. Các sự kiện hợp lệ: %"
+"(choices)s"
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "YAML aliases and tags are not supported."
-msgstr "Không hỗ trợ cách sắp xếp đã chọn."
+msgstr "Các bí danh và thẻ YAML không được hỗ trợ."
 
 msgid "Automation keys must be strings."
 msgstr "Các khóa tự động hóa phải là chuỗi."
@@ -4543,33 +4532,34 @@ msgid "%(path)s: %(error)s"
 msgstr "%(path)s: %(error)s"
 
 msgid "Automation exceeds 100 nodes or eight nesting levels."
-msgstr ""
+msgstr "Hệ thống tự động hóa vượt quá 100 nút hoặc tám cấp độ lồng nhau."
 
 msgid "Automation action IDs must be unique."
-msgstr ""
+msgstr "IDs hành động tự động hóa phải là duy nhất."
 
 #, python-format
 msgid "%(path)s: trigger scope requires only change triggers."
-msgstr ""
+msgstr "%(path)s: phạm vi kích hoạt chỉ yêu cầu các trình kích hoạt thay đổi."
 
 #, python-format
 msgid "%(path)s: result scope requires an earlier action ID."
-msgstr ""
+msgstr "%(path)s: phạm vi kết quả yêu cầu ID hành động trước đó."
 
 #, python-format
 msgid "%(path)s: not requires exactly one condition."
-msgstr ""
+msgstr "%(path)s: không yêu cầu chính xác một điều kiện."
 
 msgid "Automation context is too large."
 msgstr "Bối cảnh tự động hóa quá lớn."
 
 msgid "CEL validation or evaluation failed or exceeded its resource limit."
 msgstr ""
+"Quá trình xác thực hoặc đánh giá CEL đã thất bại hoặc vượt quá giới hạn tài "
+"nguyên."
 
-#, fuzzy, python-format
-#| msgid "Invalid repository branch: %s"
+#, python-format
 msgid "Invalid CEL condition: %s"
-msgstr "Nhánh kho lưu trữ không hợp lệ: %s"
+msgstr "Điều kiện CEL không hợp lệ: %s"
 
 msgid "Workflow"
 msgstr "Quy trình làm việc"
@@ -4577,31 +4567,25 @@ msgstr "Quy trình làm việc"
 msgid "Enter an automation definition as YAML or JSON."
 msgstr "Nhập định nghĩa tự động hóa dưới dạng YAML hoặc JSON."
 
-#, fuzzy
-#| msgid "Component"
 msgid "Component ID"
-msgstr "Thành phần"
+msgstr "ID Thành phần"
 
 msgid "Required for inherited automations."
-msgstr ""
+msgstr "Cần thiết cho tự động hóa kế thừa."
 
-#, fuzzy
-#| msgid "Recent changes in %s"
 msgid "Change ID"
-msgstr "Các thay đổi gần đây trong %s"
+msgstr "Thay đổi ID"
 
 msgid "Required for workflows using only change triggers."
 msgstr ""
+"Cần thiết cho các quy trình làm việc chỉ sử dụng các trình kích hoạt thay "
+"đổi."
 
-#, fuzzy
-#| msgid "Review changes"
 msgid "Preview without changes"
-msgstr "Xem xét các thay đổi"
+msgstr "Xem trước bản không thay đổi"
 
-#, fuzzy
-#| msgid "All change events"
 msgid "Change events"
-msgstr "Tất cả các sự kiện thay đổi"
+msgstr "Thay đổi sự kiện"
 
 #, fuzzy
 #| msgid "The category does not belong to the selected project."
@@ -4635,13 +4619,12 @@ msgstr "Tất cả các sự kiện thay đổi"
 msgid "String state"
 msgstr "Trạng thái chuỗi"
 
-#, fuzzy
-#| msgid "Action"
 msgid "Action ID"
-msgstr "Hành động"
+msgstr "ID Hành động"
 
 msgid "Optional identifier so that later actions can use its results."
 msgstr ""
+"Định danh tùy chọn để các hành động sau này có thể sử dụng kết quả của nó."
 
 msgid "Whole component"
 msgstr "Toàn bộ thành phần"
@@ -6338,10 +6321,8 @@ msgstr ""
 msgid "This file format does not support editing keys or context."
 msgstr "Định dạng tệp không hỗ trợ cập nhật chuỗi nguồn."
 
-#, fuzzy
-#| msgid "A user with this e-mail already exists."
 msgid "A string with this identity already exists."
-msgstr "Đã có người dùng với địa chỉ email này."
+msgstr "Một chuỗi có định danh như vậy đã tồn tại."
 
 #, fuzzy
 #| msgid "The file format does not support updating source strings."
@@ -7849,7 +7830,7 @@ msgid "Choose only one installation scope."
 msgstr "Chọn tối đa một phạm vi báo cáo."
 
 msgid "A numeric slug is reserved for installation IDs."
-msgstr ""
+msgstr "Một mã số định danh (slug) được dành riêng cho ID cài đặt."
 
 #, fuzzy
 #| msgid "This component is already shared in %s."
@@ -8673,12 +8654,12 @@ msgstr "Liên kết xác nhận có hiệu lực trong tối đa %(duration)s."
 msgid "Request a new confirmation link if it expires."
 msgstr "Hãy yêu cầu liên kết xác nhận mới nếu liên kết hiện tại hết hạn."
 
-#, fuzzy
-#| msgid "Request a new confirmation link if it expires."
 msgid ""
 "Request a new verification e-mail from your account settings if the link "
 "expires."
-msgstr "Hãy yêu cầu liên kết xác nhận mới nếu liên kết hiện tại hết hạn."
+msgstr ""
+"Nếu liên kết hết hạn, hãy yêu cầu gửi lại email xác nhận mới từ cài đặt tài "
+"khoản của bạn."
 
 msgid "Register again if the confirmation link expires."
 msgstr "Đăng ký lại nếu liên kết xác nhận hết hạn."
@@ -8754,7 +8735,7 @@ msgstr ""
 "tiếp tục."
 
 msgid "Sign out and reset password by e-mail"
-msgstr ""
+msgstr "Đăng xuất và đặt lại mật khẩu qua email"
 
 msgid ""
 "No sign-in method is available to confirm your identity. Contact an "
@@ -8837,14 +8818,15 @@ msgid ""
 "accessible components. Choose a component or translation path for detailed "
 "eligibility checks."
 msgstr ""
+"Các thiết lập dự án kế thừa được hiển thị một lần, cùng với sự khác biệt "
+"giữa các thành phần có thể truy cập. Chọn một thành phần hoặc đường dẫn dịch "
+"để kiểm tra điều kiện đủ điều kiện chi tiết."
 
 msgid "Notification"
 msgstr "Thông báo"
 
-#, fuzzy
-#| msgid "Edit project settings"
 msgid "Inherited project settings"
-msgstr "Chỉnh sửa cài đặt dự án"
+msgstr "Cài đặt dự án kế thừa"
 
 msgid "Settings and eligibility"
 msgstr ""
@@ -8872,7 +8854,7 @@ msgstr "Đăng ký dùng thử"
 #, python-format
 msgid "Different settings in %(count)s component."
 msgid_plural "Different settings in %(count)s components."
-msgstr[0] ""
+msgstr[0] "Các thiết lập khác nhau trong %(count)s thành phần."
 
 msgid ""
 "These components have no matching subscription, so this notification will "
@@ -8968,15 +8950,11 @@ msgstr "Đổi mật khẩu của tôi"
 msgid "Set my password"
 msgstr "Đặt mật khẩu của tôi"
 
-#, fuzzy
-#| msgid "Back to account settings"
 msgid "Back to security settings"
-msgstr "Quay lại cài đặt tài khoản"
+msgstr "Quay lại cài đặt bảo mật"
 
-#, fuzzy
-#| msgid "Edit project settings"
 msgid "Profile settings"
-msgstr "Chỉnh sửa cài đặt dự án"
+msgstr "Cài đặt hồ sơ"
 
 msgid "Account"
 msgstr "Tài khoản"
@@ -8998,10 +8976,8 @@ msgstr "Các thông báo"
 msgid "Security"
 msgstr "Bảo mật"
 
-#, fuzzy
-#| msgid "Source strings"
 msgid "Developer settings"
-msgstr "Xâu nguồn"
+msgstr "Cài đặt dành cho nhà phát triển"
 
 msgid "Licenses"
 msgstr "Giấy phép"
@@ -9026,15 +9002,15 @@ msgstr "Tải xuống dữ liệu người dùng"
 msgid "You can download all your private data."
 msgstr "Bạn có thể tải xuống tất cả dữ liệu riêng tư của mình."
 
-#, fuzzy
-#| msgid "Edit project settings"
 msgid "Import settings"
-msgstr "Chỉnh sửa cài đặt dự án"
+msgstr "Nhập cài đặt"
 
 msgid ""
 "Import settings from a user data file downloaded from another Weblate "
 "server. Your contribution history and account identifiers are not imported."
 msgstr ""
+"Nhập cài đặt từ tệp dữ liệu người dùng được tải xuống từ máy chủ Weblate "
+"khác. Lịch sử đóng góp và mã định danh tài khoản của bạn sẽ không được nhập."
 
 msgid "Removal"
 msgstr "Xóa"
@@ -10136,6 +10112,8 @@ msgid ""
 "See the <a href=\"%(url)s\">Kotlin SDK repository</a> for Gradle plugin and "
 "library setup."
 msgstr ""
+"Xem <a href=\"%(url)s\">kho lưu trữ Kotlin SDK</a> để biết cách thiết lập "
+"plugin và thư viện Gradle."
 
 msgid ""
 "Install Translation files CDN to let the SDK download original XML "
@@ -10338,11 +10316,11 @@ msgid ""
 "Reset these built-in roles to the current default permissions? This discards "
 "their customizations."
 msgstr ""
+"Đặt lại các vai trò tích hợp sẵn này về quyền mặc định hiện tại? Thao tác "
+"này sẽ loại bỏ các tùy chỉnh của chúng."
 
-#, fuzzy
-#| msgid "Permissions"
 msgid "Reset permissions"
-msgstr "Quyền hạn"
+msgstr "Đặt lại quyền"
 
 msgid "Cancel"
 msgstr "Hủy bỏ"
@@ -11646,10 +11624,8 @@ msgstr ""
 "(date)s."
 
 #. Translators: Reapply means writing Weblate’s translations onto the repository after resetting it to upstream.
-#, fuzzy
-#| msgid "Reset and reapply"
 msgid "Reset and reapply translations"
-msgstr "Đặt lại và áp dụng lại"
+msgstr "Đặt lại và áp dụng lại bản dịch"
 
 #, fuzzy
 #| msgid ""
@@ -11660,16 +11636,11 @@ msgstr ""
 "Weblate có các thay đổi dịch thuật đang chờ xử lý cho các dự án này kể từ %"
 "(date)s."
 
-#, fuzzy
-#| msgid ""
-#| "Replaces the configured branch with upstream, then reapplies Weblate’s "
-#| "translations."
 msgid ""
 "Reset the configured branch to upstream, then write Weblate translations "
 "again."
 msgstr ""
-"Thay thế nhánh đã cấu hình bằng nhánh gốc, sau đó áp dụng lại các bản dịch "
-"của Weblate."
+"Đặt lại cấu hình nhánh về nhánh gốc, sau đó viết lại các bản dịch Weblate."
 
 msgid ""
 "Supported Git checkouts can be rebuilt if missing; damaged Git metadata "
@@ -12002,10 +11973,8 @@ msgstr "Quản lý cấu hình trang web"
 msgid "Installation slug (optional)"
 msgstr "Tổ chức (tùy chọn)"
 
-#, fuzzy
-#| msgid "This add-on has no settings."
 msgid "This service has no settings."
-msgstr "Tiện ích bổ sung này không có cài đặt."
+msgstr "Dịch vụ này không có cài đặt nào."
 
 #, fuzzy
 #| msgid "Use automatic suggestions"
@@ -12016,6 +11985,8 @@ msgid ""
 "Select this installation in the engines setting of an automatic translation "
 "action using its numeric ID:"
 msgstr ""
+"Chọn cài đặt này trong phần thiết lập công cụ của thao tác dịch tự động bằng "
+"cách sử dụng mã số định danh của nó:"
 
 msgid "You can also select it using its slug:"
 msgstr ""
