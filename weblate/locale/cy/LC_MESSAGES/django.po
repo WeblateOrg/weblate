@@ -13,7 +13,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-11-27 02:48+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -1498,7 +1498,9 @@ msgstr[5] ""
 msgid "Can not reuse previously used password."
 msgstr "Nid oes modd ailddefnyddio cyfrinair a ddefnyddiwyd yn flaenorol."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Does dim modd i'ch cyfrinair gydweddu â chyfrinair rydych wedi ei ddefnyddio "
 "o'r blaen."
@@ -1637,6 +1639,9 @@ msgstr "Mae eich proffil wedi'i ddiweddaru."
 msgid "User profile"
 msgstr "Proffil defnyddiwr"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Mae eich cyfrif wedi'i dynnu."
 
@@ -1732,6 +1737,11 @@ msgstr "Gosod cyfrinair"
 
 msgid "Password reset has been already completed."
 msgstr "Mae ailosod cyfrinair eisoes wedi'i gwblhau."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Gormod o chwilio, ceisiwch eto yn nes ymlaen."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2712,6 +2722,42 @@ msgstr "Rwy'n cadarnhau fod y cydweddiadau uchod yn edrych yn gywir"
 msgid "Please review and confirm the missing language changes."
 msgstr "Adolygwch a chadarnhewch y cydrannau cydweddus."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Darganfod Weblate"
+
+msgid "Regular expression"
+msgstr "Mynegiad rheolaidd"
+
+msgid "File format"
+msgstr "Fformat ffeil"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Llwytho i lawr data defnyddiwr"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Excluded paths"
+msgstr "Enw defnyddiwr yr awdur"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Mynegiant rheolaidd i gydweddu ffeiliau cyfieithu yn ei erbyn"
 
@@ -2722,13 +2768,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Fformat ffeil"
-
 msgid "Customize the component name"
 msgstr "Cyfaddasu enw cydran"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2827,6 +2873,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Ailosod storfa"
 
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "Methu ychwanegu ffeil cyfieithu newydd."
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -2894,6 +2945,50 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code is available."
+#| msgid_plural "%(count)s recovery codes are available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Does dim codau adfer ar gael."
+msgstr[1] "Mae %(count)s cod adfer ar gael."
+msgstr[2] "Mae %(count)s cod adfer ar gael."
+msgstr[3] "Mae %(count)s cod adfer ar gael."
+msgstr[4] "Mae %(count)s cod adfer ar gael."
+msgstr[5] "Mae %(count)s cod adfer ar gael."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Cydran gyfyngedig"
+msgstr[1] "Cydran gyfyngedig"
+msgstr[2] "Cydran gyfyngedig"
+msgstr[3] "Cydran gyfyngedig"
+msgstr[4] "Cydran gyfyngedig"
+msgstr[5] "Cydran gyfyngedig"
+
+#, fuzzy
+#| msgid "Automatic assignments"
+msgid "Automatically discover new components of this file format."
+msgstr "Aseiniadau awtomatig"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3870,11 +3965,6 @@ msgstr "Methu cloi'r storfa, mae gweithrediad arall ar y gweill."
 msgid "Specified unit id is not a translation source unit."
 msgstr "Nid yw'r ID uned penodedig yn uned ffynhonnell cyfieithu."
 
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "Mynegiad rheolaidd"
-
 #, fuzzy, python-format
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4498,6 +4588,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Anfonwyd e-bost gwahoddiad defnyddiwr."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP addresses"
 msgid "E-mail addresses"
@@ -4744,6 +4840,14 @@ msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 "Awgrymu enw llawn ar gyfer y defnyddiwr. Mae modd ei newid yn ddiweddarach."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
 msgid "You do not have permission to edit glossary entries."
@@ -4913,6 +5017,9 @@ msgid ""
 msgstr ""
 "Methu tynnu cyfieithiad terminoleg, tynnu llinyn ffynhonnell yn lle hynny."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
 msgid "Adding new translations is turned off in the component configuration."
@@ -5000,6 +5107,11 @@ msgstr "Cafodd gwahoddiad defnyddiwr ei ddileu."
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Cwblhewch y cofrestriad i dderbyn y gwahoddiad."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Creu cyfrif trwy:"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6867,6 +6979,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Nid yw'r tagiau XML yn y cyfieithiad yn cyfateb i'r ffynhonnell"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Dalfannau"
 
@@ -6874,9 +6991,6 @@ msgstr "Dalfannau"
 #| msgid "Translation is missing some placeholders"
 msgid "Translation is missing some placeholders."
 msgstr "Mae'r cyfieithiad wedi colli rhai dalfannau"
-
-msgid "Regular expression"
-msgstr "Mynegiad rheolaidd"
 
 #, fuzzy
 #| msgid "Translation does not match regular expression"
@@ -6986,6 +7100,14 @@ msgstr "Testunau hir heb eu cyfieithu"
 #| msgid "The string has not been translated for a long time"
 msgid "The string has not been translated for a long time."
 msgstr "Nid yw'r llinyn wedi'i gyfieithu ers amser maith"
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Adrodd ar fater"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Gwiriadau'n methu"
@@ -7594,11 +7716,76 @@ msgid "Glossary"
 msgstr "Geirfa"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Llinynnau ffynhonnell"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Cyd-destun"
+
+msgid "Explanation"
+msgstr "Esboniad"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Cyfieithiadau wedi'u cynnig"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Llinynnau ffynhonnell wedi'u labelu"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "Cafodd eich prosiect cyfieithu ei ddileu"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Dim Hawl"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Methu cloi'r storfa, mae gweithrediad arall ar y gweill."
+
+#, fuzzy
+#| msgid "This translation is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Mae'r cyfieithiad hwn wedi'i gloi ar hyn o bryd."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Mae'r gwasanaeth hwn wedi'i osod ar draws y wefan."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Dyma diwedd y cyfieithiadau."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Term geirfa"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9523,6 +9710,11 @@ msgstr "Gwirio cyfeiriad e-bost newydd"
 msgid "Confirm"
 msgstr "Cadarnhau"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Cysylltu â gweinyddwyr y gweinydd"
 
@@ -11213,6 +11405,9 @@ msgstr "Cynhyrchu"
 msgid "Matched files"
 msgstr "Ffeiliau cyfatebol"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following occurrences were found:"
 msgid "The following errors were found"
@@ -11229,6 +11424,11 @@ msgstr "Byddai'r cydrannau canlynol yn cael eu dileu"
 
 msgid "The following components would be created"
 msgstr "Byddai'r cydrannau canlynol yn cael eu creu"
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Exclude path"
+msgstr "Enw defnyddiwr yr awdur"
 
 msgid "The following components matched existing ones"
 msgstr "Roedd y cydrannau canlynol yn cyfateb i'r rhai cyfredol"
@@ -11697,9 +11897,6 @@ msgstr "Ychwanegu cydran cyfieithu newydd"
 
 msgid "Start new translation"
 msgstr "Dechrau cyfieithiad newydd"
-
-msgid "Try Weblate for free"
-msgstr "Rhowch gynnig ar Weblate am ddim"
 
 msgid "Billing overview"
 msgstr "Trosolwg bilio"
@@ -12783,6 +12980,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Cael cefnogaeth"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Cymeradwy"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Testun wedi'i wirio"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Prosiect"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Term geirfa gwaharddedig"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Ychwanegu cofnod geirfa"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Golygu term geirfa"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Cyfieithiad newydd"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Ychwanegu llinyn cyfieithu newydd"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Ychwanegu llinyn newydd"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -13264,6 +13520,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Offer"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Llinynnau ffynhonnell wedi'u labelu"
 
 msgid "Resolved comment"
 msgstr "Sylw wedi'i ddatrys"
@@ -15214,7 +15475,7 @@ msgstr "Statws cof cyfieithu"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Nifer y cofnodion ar gyfer %(project)s"
 
 #, python-format
@@ -15684,12 +15945,6 @@ msgstr "Mewnforio dogfennaeth cyflymder"
 msgid "Sort By"
 msgstr "Trefnu yn ôl"
 
-msgid "Ascending"
-msgstr "Esgynnol"
-
-msgid "Descending"
-msgstr "Disgynnol"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -15882,6 +16137,16 @@ msgstr ""
 "cyfieithu peirianyddol gweithredol i gael y cyfieithiadau gorau posibl ac yn "
 "eu cymhwyso yn y prosiect hwn."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Mae eich cynllun bilio wedi pasio'r cyfnod talu."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Yn cyfrannu at y gronfa o gyfieithiadau agored rhwng prosiectau."
+
 msgid "This might be caused by missing subscription."
 msgstr "Gallai hyn gael ei achosi gan danysgrifiad coll."
 
@@ -16064,6 +16329,11 @@ msgstr "Llinyn targed"
 
 msgid "Loading results…"
 msgstr "Wrthi’n llwytho canlyniadau…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Trwydded cyfieithu"
 
 msgid "Configure two-factor authentication"
 msgstr "Ffurfweddu dilysu dau ffactor"
@@ -16837,6 +17107,10 @@ msgstr "Nid oes unrhyw godau adfer wedi'u cynhyrchu ar hyn o bryd."
 msgid "Report history pagination"
 msgstr "Cychwyn storfa"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Browse all changes for this language"
 msgid "Reviews are enabled for this language."
@@ -16932,6 +17206,17 @@ msgstr "Tudalen ymgysylltu"
 
 msgid "Status widgets"
 msgstr "Teclynnau statws"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Disgynnol"
+
+msgid "Ascending"
+msgstr "Esgynnol"
+
+msgid "Descending"
+msgstr "Disgynnol"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -17235,11 +17520,6 @@ msgstr "Dilysu dynol"
 
 msgid "Accept invitation"
 msgstr "Derbyn gwahoddiad"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Creu cyfrif trwy:"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -17859,6 +18139,18 @@ msgstr "Nid oedd modd i Weblate wthio newidiadau i'r storfa i fyny'r afon."
 msgid "Push the repository"
 msgstr "Gwthio'r storfa"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+"Mae'r prosiect wedi cael ei ddatblygu'n weithredol ers o leiaf dri mis."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Newidiadau i’r storfa"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17878,13 +18170,6 @@ msgstr[5] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"Mae gan y storfa VCS lawer o newidiadau o gymharu â'r rhai i fyny'r afon. "
-"Cyfunwch y newidiadau â llaw neu gosodwch wthio i awtomeiddio hyn."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "Mae gan y storfa VCS lawer o newidiadau o gymharu â'r rhai i fyny'r afon. "
 "Cyfunwch y newidiadau â llaw neu gosodwch wthio i awtomeiddio hyn."
@@ -18504,6 +18789,38 @@ msgid "Edit source"
 msgstr "Golygu ffynhonnell"
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Newidiwyd y drwydded"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Nid oedd modd i Weblate wthio newidiadau i'r storfa i fyny'r afon."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Allweddi SSH"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr "URL y storfa lle gall defnyddwyr nôl newidiadau o Weblate"
@@ -18537,9 +18854,6 @@ msgstr "Newid i’r ffynhonnell"
 
 msgid "Intermediate language"
 msgstr "Iaith ganol"
-
-msgid "Explanation"
-msgstr "Esboniad"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18811,8 +19125,18 @@ msgstr "Cyfieithiad targed"
 msgid "Last approver"
 msgstr "Gwiriwyd cyfieithiad"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Esboniad"
+
 msgid "No explanation currently provided."
 msgstr "Dim esboniad ar hyn o bryd."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Golygu label"
 
 msgid "No labels currently set."
 msgstr "Dim labeli wedi'u gosod ar hyn o bryd."
@@ -19201,7 +19525,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Created user account {}."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Crëwyd cyfrif defnyddiwr {}."
 
 msgid ""
@@ -19620,6 +19944,15 @@ msgstr "Mae'r gwahoddiad hwn yn perthyn i ddefnyddiwr gwahanol."
 msgid "Invitation to %(project_name)s"
 msgstr "Gwahoddiad i %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Teclynnau"
 
@@ -19709,8 +20042,8 @@ msgstr "Rwy'n deall y canlyniadau, dilëwch y cyfieithiad hwn"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Nid oes modd dadwneud y weithred hon. Bydd hyn yn dileu'r gydran %(object)s "
 "a'r holl gynnwys cysylltiedig yn barhaol."
@@ -20593,6 +20926,13 @@ msgstr "Diweddaru storfa VCS"
 msgid "Update quality checks"
 msgstr "Diweddaru gwiriadau ansawdd"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Methu cloi'r storfa, mae gweithrediad arall ar y gweill."
+
 msgid "Administrators"
 msgstr "Gweinyddion"
 
@@ -21160,6 +21500,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Ffeil ZIP yn cynnwys cyfieithiadau"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -21320,10 +21668,6 @@ msgstr[3] "Golygwyd %(count)s nod"
 msgstr[4] "Golygwyd %(count)s nod"
 msgstr[5] "Golygwyd %(count)s nod"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Cyd-destun"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -21417,6 +21761,15 @@ msgstr "Difrifoldeb"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Wedi methu gwthio %(component)s: %(error_text)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -21452,6 +21805,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Ni all y mynegiant rheolaidd gydweddu â llinyn gwag."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Ni all y mynegiant rheolaidd gydweddu â llinyn gwag."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Ailsganio'r holl ffeiliau cyfieithu yn storfa Weblate"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Cyfieithiad diweddarwyd gan ffynhonnell llwytho i fyny"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22919,6 +23293,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Yn diweddaru'r storfa fewnol"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr "Mae cydran gyda'r bonyn URL hwn eisoes yn bodoli yn y prosiect."
@@ -23270,8 +23650,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Mae angen gwirio’r ffynhonnell"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Sylw newydd"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Ffynonellau"
 
 msgid "Merge"
 msgstr "Cyfuno"
@@ -23668,6 +24056,14 @@ msgid ""
 "and share consistent terminology."
 msgstr ""
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Llinynnau ffynhonnell"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Lliw y geirfa"
 
@@ -23696,22 +24092,21 @@ msgstr "Iaith newydd wedi'i hychwanegu at %(component)s"
 msgid "The linked repository path is ambiguous."
 msgstr "Mae'n ymddangos bod y llinyn hwn yn bodoli eisoes."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "Methu â gwirio allwedd gwesteiwr SSH, ychwanegwch nhw ar dudalen SSH yn y "
 "rhyngwyneb gweinyddol."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -24429,6 +24824,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Ffeil ZIP yn cynnwys cyfieithiadau"
 
 #, fuzzy, python-format
+#| msgid "The context vector is not valid: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Nid yw'r fector cyd-destun yn ddilys: %s"
+
+#, fuzzy, python-format
 #| msgid ""
 #| "String could not be propagated to %(component)s because you have not "
 #| "agreed with a contributor agreement."
@@ -24487,11 +24887,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Methu dosrannu ffeiliau cyfieithu."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Dim Hawl"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -24720,11 +25115,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "Cafodd eich prosiect cyfieithu ei ddileu"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Methu ychwanegu ffeil cyfieithu newydd."
@@ -24838,15 +25228,15 @@ msgstr[5] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Cwblhawyd golygiad swmp, ni ddiweddarwyd unrhyw linynnau."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Newidiwyd y drwydded"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -25167,6 +25557,11 @@ msgstr ""
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "Copïo i gyfieithiad"
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "Nid oes gennych y fraint o dderbyn awgrymiadau!"
 
 #, fuzzy
 #| msgid ""
@@ -25561,20 +25956,15 @@ msgstr "Mae'r sylw wedi ei ddileu."
 msgid "Comment has been resolved."
 msgstr "Mae'r sylw wedi ei datrys."
 
+msgid "New string has been added."
+msgstr "Mae llinyn newydd wedi'i ychwanegu."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "Methu cloi'r storfa, mae gweithrediad arall ar y gweill."
-
-msgid "New string has been added."
-msgstr "Mae llinyn newydd wedi'i ychwanegu."
-
-#, fuzzy
-#| msgid "This translation is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Mae'r cyfieithiad hwn wedi'i gloi ar hyn o bryd."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -25607,13 +25997,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "Methu cloi'r storfa, mae gweithrediad arall ar y gweill."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Methu cloi'r storfa, mae gweithrediad arall ar y gweill."
 
 #, fuzzy
@@ -26692,6 +27075,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "Mynegiad rheolaidd"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -28714,6 +29102,19 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "Mae ffynhonnell wedi'i dileu."
 
+#~ msgid "Try Weblate for free"
+#~ msgstr "Rhowch gynnig ar Weblate am ddim"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "Mae gan y storfa VCS lawer o newidiadau o gymharu â'r rhai i fyny'r afon. "
+#~ "Cyfunwch y newidiadau â llaw neu gosodwch wthio i awtomeiddio hyn."
+
+#~ msgid "Source needs review"
+#~ msgstr "Mae angen gwirio’r ffynhonnell"
+
 #~ msgid "Delete entry"
 #~ msgstr "Dileu cofnod"
 
@@ -29286,9 +29687,6 @@ msgstr "Mae ffynhonnell wedi'i dileu."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Creu cydran"
-
-#~ msgid "Report issue"
-#~ msgstr "Adrodd ar fater"
 
 #, python-format
 #~ msgid ""
@@ -30279,9 +30677,6 @@ msgstr "Mae ffynhonnell wedi'i dileu."
 #~ msgid "I confirm logout"
 #~ msgstr "Dw i am allgofnodi"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Ychwanegu cofnod geirfa"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Cyfieithiad gwaharddedig: %s"
@@ -30325,9 +30720,6 @@ msgstr "Mae ffynhonnell wedi'i dileu."
 
 #~ msgid "Please request support through other means."
 #~ msgstr "Gofynnwch am gefnogaeth trwy ddulliau eraill."
-
-#~ msgid "New translation"
-#~ msgstr "Cyfieithiad newydd"
 
 #~ msgid "Committed changes"
 #~ msgstr "Newidiadau traddodi"
@@ -30420,9 +30812,6 @@ msgstr "Mae ffynhonnell wedi'i dileu."
 #~| msgid "Edit strings"
 #~ msgid "Edited string"
 #~ msgstr "Golygu testunau"
-
-#~ msgid "Approved string"
-#~ msgstr "Testun wedi'i wirio"
 
 #~ msgid "New language"
 #~ msgstr "Iaith newydd"

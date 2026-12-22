@@ -15,7 +15,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-11-13 10:38+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1435,7 +1435,7 @@ msgstr[3] ""
 msgid "Can not reuse previously used password."
 msgstr "Įvedėte klaidingą slaptažodį."
 
-msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 
 msgid "The registration link has been invalidated."
@@ -1561,6 +1561,9 @@ msgstr "Jūsų profilis atnaujintas."
 msgid "User profile"
 msgstr "Naudotojo/Vartotojo profilis"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Jūsų paskyra pašalinta."
 
@@ -1653,6 +1656,11 @@ msgstr "Nustatyti slaptažodį"
 #| msgid "Password reset"
 msgid "Password reset has been already completed."
 msgstr "Iš naujo nustatyti slaptažodį"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Stebimi vertimai"
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2559,6 +2567,42 @@ msgid "Please review and confirm the missing language changes."
 msgstr ""
 
 #, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Atrasti „Weblate“"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "Parsisiųsti"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "Naudotojo vardas"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
 #| msgid "Watched translations"
 msgid "Regular expression to match translation files against"
 msgstr "Stebimi vertimai"
@@ -2570,13 +2614,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2663,6 +2707,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Paskiausi pakeitimai"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Automatically detect file masks and base files."
+msgstr "Stebimi vertimai"
+
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "monolingual base: %(base)s"
@@ -2728,6 +2777,43 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Add new association"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Pridėti naują asociaciją"
+msgstr[1] "Pridėti naują asociaciją"
+msgstr[2] "Pridėti naują asociaciją"
+msgstr[3] "Pridėti naują asociaciją"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Project / Component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Projektas / komponentas"
+msgstr[1] "Projektas / komponentas"
+msgstr[2] "Projektas / komponentas"
+msgstr[3] "Projektas / komponentas"
+
+#, fuzzy
+#| msgid "Automatic suggestions"
+msgid "Automatically discover new components of this file format."
+msgstr "Automatiniai pasiūlymai"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3643,11 +3729,6 @@ msgstr "Saugyklų būsena"
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Watched translations"
-msgid "Regular expression is too complex."
-msgstr "Stebimi vertimai"
-
 #, fuzzy, python-format
 #| msgid "Status of repositories"
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4366,6 +4447,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "El. pašto adreso užregistravimas"
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP address"
 msgid "E-mail addresses"
@@ -4616,6 +4703,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "Watched translations"
 msgid "You do not have permission to edit glossary entries."
@@ -4775,6 +4870,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 #, fuzzy
 #| msgid "Information"
 msgid "Adding new translations is turned off in the component configuration."
@@ -4858,6 +4956,11 @@ msgstr "El. pašto adreso užregistravimas"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Create account"
+msgstr "Panaikinti šią paskyrą"
 
 #, fuzzy, python-format
 #| msgid "Administration"
@@ -6627,6 +6730,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "XML žymės vertime nesutampa su šaltiniu."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6634,9 +6742,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Translation is missing some placeholders."
 msgstr "Vertimų būsena"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
@@ -6755,6 +6860,14 @@ msgstr "išversta"
 #| msgid "Permissions"
 msgid "The string has not been translated for a long time."
 msgstr "Leidimai"
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Pranešti apie nesklandumą"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr ""
@@ -7403,11 +7516,78 @@ msgid "Glossary"
 msgstr "Aiškinamasis žodynas"
 
 #, fuzzy
+#| msgid "Special characters"
+msgid "Source term"
+msgstr "Specialialieji rašmenys"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translations"
+msgid "Explanation"
+msgstr "Vertimai"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Vertimo pasiūlymai"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Select an existing term in this glossary."
+msgstr "Pridėti naują asociaciją"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "A translation key is required."
+msgstr "Jūsų paskyra pašalinta."
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Neturite leidimo"
+
+#, fuzzy
 #| msgid "Status of repositories"
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Saugyklų būsena"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The component is busy. Please try again."
+msgstr "Vertimų būsena"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "This term is already awaiting review."
+msgstr "Vertimų būsena"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Vertimų būsena"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "Aiškinamasis žodynas"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9324,6 +9504,11 @@ msgstr "El. pašto adreso užregistravimas"
 msgid "Confirm"
 msgstr ""
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Register email"
 msgid "Contact server administrators"
@@ -10932,6 +11117,9 @@ msgstr "Sugeneruoti"
 msgid "Matched files"
 msgstr "Stebimi projektai"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following translations will be removed:"
 msgid "The following errors were found"
@@ -10954,6 +11142,11 @@ msgstr "Jūsų paskyra pašalinta."
 #| msgid "Your account has been removed."
 msgid "The following components would be created"
 msgstr "Jūsų paskyra pašalinta."
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "Naudotojo vardas"
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -11440,9 +11633,6 @@ msgid "Add new translation component"
 msgstr "Vertimų būsena"
 
 msgid "Start new translation"
-msgstr ""
-
-msgid "Try Weblate for free"
 msgstr ""
 
 #, fuzzy
@@ -12481,6 +12671,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Tapkite „Weblate“ rėmėju"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Approve"
+msgstr "Pridėti naują asociaciją"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Approve source term only"
+msgstr "Pridėti naują asociaciją"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Projektas"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Propose a glossary term"
+msgstr "Aiškinamasis žodynas"
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Add a glossary term"
+msgstr "Aiškinamasis žodynas"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Existing glossary terms"
+msgstr "Aiškinamasis žodynas"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Open translation"
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Add translation for this term"
+msgstr "Pridėti naują asociaciją"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Add another meaning"
+msgstr "Pridėti naują asociaciją"
+
 #, fuzzy
 #| msgid "Status of repositories"
 msgid "Some repository operations require additional permissions"
@@ -12952,6 +13201,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr ""
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Resolved source issue"
+msgstr "Pridėti naują asociaciją"
 
 #, fuzzy
 #| msgid "Project / Component"
@@ -14919,7 +15173,7 @@ msgstr "Vertimų būsena"
 
 #, fuzzy, python-format
 #| msgid "Component list"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Komponentų sąrašas"
 
 #, fuzzy, python-format
@@ -15387,12 +15641,6 @@ msgstr "Dokumentacija"
 msgid "Sort By"
 msgstr ""
 
-msgid "Ascending"
-msgstr ""
-
-msgid "Descending"
-msgstr ""
-
 #, fuzzy, python-format
 #| msgid "Permissions"
 msgid "%(count)s string"
@@ -15562,6 +15810,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "You can start another Libre project in a new workspace."
+msgstr "Stebimi vertimai"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15722,6 +15978,11 @@ msgstr "Kalbos, į kurias verčiate"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "Translate “%(source)s”"
+msgstr "Vertimų būsena"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16538,6 +16799,10 @@ msgstr "Vertimų būsena"
 msgid "Report history pagination"
 msgstr "Stebimi vertimai"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgctxt "Plural type"
 #| msgid "Arabic languages"
@@ -16625,6 +16890,17 @@ msgid "Engage page"
 msgstr ""
 
 msgid "Status widgets"
+msgstr ""
+
+#, fuzzy
+#| msgid "Projects"
+msgid "Sort descending"
+msgstr "Projektai"
+
+msgid "Ascending"
+msgstr ""
+
+msgid "Descending"
 msgstr ""
 
 #, python-format
@@ -16920,11 +17196,6 @@ msgstr "Pranešimai apie vertimus"
 #| msgid "Administration"
 msgid "Accept invitation"
 msgstr "Administravimas"
-
-#, fuzzy
-#| msgid "Delete this account"
-msgid "Create account"
-msgstr "Panaikinti šią paskyrą"
 
 #, fuzzy, python-format
 #| msgid "Current password"
@@ -17476,6 +17747,15 @@ msgstr "Saugyklų būsena"
 msgid "Push the repository"
 msgstr "Saugyklų būsena"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Recent changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Paskiausi pakeitimai"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17489,11 +17769,6 @@ msgstr[2] ""
 msgstr[3] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -18053,6 +18328,38 @@ msgstr ""
 msgid "Edit source"
 msgstr "Pašalinti paskyrą"
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Licencija buvo pakeista"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Saugyklų būsena"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "„SSH“ raktai"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -18091,11 +18398,6 @@ msgstr ""
 
 msgid "Intermediate language"
 msgstr "Tarpinė kalba"
-
-#, fuzzy
-#| msgid "Translations"
-msgid "Explanation"
-msgstr "Vertimai"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18395,9 +18697,19 @@ msgid "Last approver"
 msgstr "Vertimų būsena"
 
 #, fuzzy
+#| msgid "Translations"
+msgid "Edit explanation"
+msgstr "Vertimai"
+
+#, fuzzy
 #| msgid "Translation status"
 msgid "No explanation currently provided."
 msgstr "Vertimų būsena"
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Edit labels"
+msgstr "Kalbos, į kurias verčiate"
 
 msgid "No labels currently set."
 msgstr ""
@@ -18782,7 +19094,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Delete this account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Panaikinti šią paskyrą"
 
 msgid ""
@@ -19198,6 +19510,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "Paskyros panaikinimas"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr ""
 
@@ -19275,8 +19596,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -20231,6 +20552,13 @@ msgstr ""
 msgid "Update quality checks"
 msgstr ""
 
+#, fuzzy
+#| msgid "Status of repositories"
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Saugyklų būsena"
+
 msgid "Administrators"
 msgstr ""
 
@@ -20813,6 +21141,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Stebimi vertimai"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -20965,10 +21301,6 @@ msgstr[1] "Pridėti naują asociaciją"
 msgstr[2] "Pridėti naują asociaciją"
 msgstr[3] "Pridėti naują asociaciją"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 #, fuzzy
 #| msgid "Backups"
 msgid "Backup file"
@@ -21062,6 +21394,15 @@ msgstr "Saugumas"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "Line %(line)d: %(error)s"
+msgstr "Stebimi vertimai"
+
 #, fuzzy
 #| msgid "New password confirmation"
 msgid "Discovery configuration"
@@ -21097,6 +21438,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Stebimi vertimai"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid "Could not detect translation files in the repository."
+msgstr "Saugyklų būsena"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Translation discovery reached a resource limit."
+msgstr "Jūsų paskyra pašalinta."
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22625,6 +22987,11 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Status of repositories"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Saugyklų būsena"
+
+#, fuzzy
 #| msgid "Translation status"
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -22978,8 +23345,15 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr ""
+#, fuzzy
+#| msgid "Delete this account"
+msgid "General comment"
+msgstr "Panaikinti šią paskyrą"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Source issue"
+msgstr "Pridėti naują asociaciją"
 
 msgid "Merge"
 msgstr ""
@@ -23318,6 +23692,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Special characters"
+msgid "Review new source terms"
+msgstr "Specialialieji rašmenys"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Aiškinamasis žodynas"
@@ -23348,14 +23730,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Vertimų būsena"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -24044,6 +24425,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Stebimi vertimai"
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Įkeltas failas nėra netinkamas naudotojo duomenys: %s."
+
+#, fuzzy, python-format
 #| msgid "Permissions"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -24087,11 +24473,6 @@ msgstr ""
 #| msgid "Watched translations"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Stebimi vertimai"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Neturite leidimo"
 
 #, fuzzy
 #| msgid "Watched translations"
@@ -24302,11 +24683,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "A translation key is required."
-msgstr "Jūsų paskyra pašalinta."
-
-#, fuzzy
 #| msgid "Watched translations"
 msgid "Could not find the string in the translation file."
 msgstr "Stebimi vertimai"
@@ -24415,15 +24791,15 @@ msgstr[3] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Licencija buvo pakeista"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24724,6 +25100,11 @@ msgstr "Pridėti naują asociaciją"
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "Klonuoti į vertimą"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "You do not have permission to introduce source terms."
+msgstr "Stebimi vertimai"
 
 msgid "Source upload is only supported on the source language."
 msgstr ""
@@ -25089,21 +25470,16 @@ msgid "Comment has been resolved."
 msgstr "Jūsų paskyra pašalinta."
 
 #, fuzzy
-#| msgid "Status of repositories"
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "Saugyklų būsena"
-
-#, fuzzy
 #| msgid "Translation status"
 msgid "New string has been added."
 msgstr "Vertimų būsena"
 
 #, fuzzy
-#| msgid "Translation status"
-msgid "The component is busy. Please try again."
-msgstr "Vertimų būsena"
+#| msgid "Status of repositories"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "Saugyklų būsena"
 
 #, fuzzy
 #| msgid "Add new association"
@@ -25137,13 +25513,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Status of repositories"
 msgid "Another repository operation is already in progress."
-msgstr "Saugyklų būsena"
-
-#, fuzzy
-#| msgid "Status of repositories"
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Saugyklų būsena"
 
 #, fuzzy
@@ -26225,6 +26594,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Regular expression is too complex."
+msgstr "Stebimi vertimai"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -28443,9 +28817,6 @@ msgstr "Vertimų būsena"
 #~ msgid "Configure component"
 #~ msgstr "Projektas / komponentas"
 
-#~ msgid "Report issue"
-#~ msgstr "Pranešti apie nesklandumą"
-
 #, fuzzy
 #~| msgid "Recent changes"
 #~ msgid "Repository hook matched inexactly."
@@ -28852,11 +29223,6 @@ msgstr "Vertimų būsena"
 #, fuzzy
 #~| msgid "Add new association"
 #~ msgid "Edited string"
-#~ msgstr "Pridėti naują asociaciją"
-
-#, fuzzy
-#~| msgid "Add new association"
-#~ msgid "Approved string"
 #~ msgstr "Pridėti naują asociaciją"
 
 #, fuzzy
