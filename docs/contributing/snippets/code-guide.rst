@@ -118,7 +118,7 @@ Coding securely
 Any code for Weblate should be written with `Security by Design Principles`_ in
 mind.
 
-.. _Security by Design Principles: https://wiki.owasp.org/index.php/Security_by_Design_Principles
+.. _Security by Design Principles: https://owasp.org/projects/secure-by-design-framework
 
 AI guidelines
 -------------
