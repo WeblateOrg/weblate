@@ -698,6 +698,9 @@ Weblate's shared HTTP client limits response bodies before buffering them.
 The limits count decoded bytes, including decompression, and apply even when
 the server omits or misstates ``Content-Length``. An oversized response fails
 as an HTTP download error; it is not truncated or returned as partial data.
+Responses declaring multiple content encodings are rejected before the body is
+read, because layered decompression can consume substantial CPU before producing
+any output to count against the limit.
 
 The following limits apply to each response:
 

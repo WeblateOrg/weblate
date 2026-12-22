@@ -19,7 +19,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-14 14:08+0000\n"
 "Last-Translator: Watchman89 <watchman89@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/weblate/"
@@ -1358,7 +1358,9 @@ msgstr[1] "Uw wachtwoord moet ten hoogste %(max_length)d tekens hebben."
 msgid "Can not reuse previously used password."
 msgstr "Kan vorig wachtwoord niet opnieuw gebruiken."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Uw wachtwoord mag niet overeenkomen met een eerder gebruikt wachtwoord."
 
@@ -1484,6 +1486,9 @@ msgstr "Uw profiel is bijgewerkt."
 msgid "User profile"
 msgstr "Gebruikersprofiel"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Uw account is verwijderd."
 
@@ -1564,6 +1569,11 @@ msgstr "Wachtwoord instellen"
 
 msgid "Password reset has been already completed."
 msgstr "Het wachtwoord is al hersteld."
+
+#, fuzzy
+#| msgid "Too many branch requests. Please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Te veel verzoeken voor branch. Probeer het later opnieuw."
 
 msgid "Request the export again after verification."
 msgstr "Verzoek de export opnieuw na verificatie."
@@ -2435,6 +2445,42 @@ msgstr "Ik bevestig dat bovenstaande acties juist lijken"
 msgid "Please review and confirm the missing language changes."
 msgstr "Controleer en bevestig de ontbrekende wijzigingen in de taal."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Ontdek Weblate"
+
+msgid "Regular expression"
+msgstr "Reguliere uitdrukking"
+
+msgid "File format"
+msgstr "Bestandsformaat"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Included user days"
+msgid "Included paths"
+msgstr "Opgenomen gebruikersdagen"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Excluded paths"
+msgstr "Uitgesloten gebruikersdagen"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Reguliere uitdrukking om vertaalbestanden mee te vergelijken"
 
@@ -2450,16 +2496,14 @@ msgstr ""
 "laat taal eruit en laat in plaats daarvan de eentalige basis of het nieuwe "
 "bestand overeenkomen."
 
-msgid "File format"
-msgstr "Bestandsformaat"
-
 msgid "Customize the component name"
 msgstr "Onderdeelnaam aanpassen"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Gebruik syntaxis van Django sjabloon. Dit sjabloon moet {{ component }} "
-"bevatten."
 
 msgid "Define the monolingual base filename"
 msgstr "Enkeltalige basisbestandsnaam opgeven"
@@ -2544,6 +2588,11 @@ msgstr "Algemene voorkeuze: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "indeling niet vooraf ingesteld"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "Automatisch taalbestand toevoegen"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "enkeltalige basis:%(base)s"
@@ -2600,6 +2649,38 @@ msgid ""
 msgstr ""
 "Komt overeen met geneste Java propertieslay-outs en vult ook de naam van het "
 "onderdeel in het sjabloon."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s herstelcode beschikbaar."
+msgstr[1] "%(count)s herstelcodes beschikbaar."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Afgeschermd onderdeel"
+msgstr[1] "Afgeschermd onderdeel"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Opmaak van onderdelen van Automattic"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3434,9 +3515,6 @@ msgstr "Kon geen vergrendeling krijgen om de bewerking uit te voeren."
 msgid "Specified unit id is not a translation source unit."
 msgstr "Gespecificeerde ID voor eenheid is geen broneenheid van de vertaling."
 
-msgid "Regular expression is too complex."
-msgstr "Reguliere uitdrukking is te complex."
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr ""
@@ -4001,6 +4079,14 @@ msgstr "%(details)s; en %(count)d meer"
 msgid "User invitation e-mail was sent."
 msgstr "De uitnodigingsmail is verzonden."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+#, fuzzy
+#| msgid "No repositories available from connected accounts."
+msgid "Local password setup is only available for new accounts."
+msgstr "Geen opslagruimten beschikbaar vanuit de verbonden accounts."
+
 msgid "E-mail addresses"
 msgstr "E-mailadressen"
 
@@ -4243,6 +4329,14 @@ msgstr ""
 "Stel een volledige naam voor de gebruiker voor. Die kan later worden "
 "gewijzigd."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "U hebt geen rechten om items voor de woordenlijst te bewerken."
 
@@ -4380,6 +4474,9 @@ msgstr ""
 "De terminologie van de vertaling kan niet worden verwijderd. Verwijder in "
 "plaats daarvan de brontekenreeks."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
 "Het toevoegen van nieuwe vertalingen is uitgeschakeld in de configuratie van "
@@ -4456,6 +4553,9 @@ msgstr "Deze uitnodiging is al geaccepteerd of ingetrokken."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "Verwijder het projectblok voordat u deze uitnodiging aanvaard."
+
+msgid "Create account"
+msgstr "Account aanmaken"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -5960,14 +6060,16 @@ msgstr "Veilige MDX"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "De expressies van JSX in de vertaling komen niet overeen met de bron."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Tijdelijke aanduidingen"
 
 msgid "Translation is missing some placeholders."
 msgstr "Er ontbreekt een aantal plaatsvervangers in de vertaling."
-
-msgid "Regular expression"
-msgstr "Reguliere uitdrukking"
 
 msgid "Translation does not match regular expression."
 msgstr "De vertaling komt niet overeen met de reguliere uitdrukking."
@@ -6062,6 +6164,14 @@ msgstr "Al lange tijd onvertaald"
 
 msgid "The string has not been translated for a long time."
 msgstr "Deze tekenreeks is al lange tijd onvertaald."
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Probleem melden"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Foutmeldingen"
@@ -6633,12 +6743,73 @@ msgstr "Ongeldige lijst met gehele getallen!"
 msgid "Glossary"
 msgstr "Woordenlijst"
 
+#, fuzzy
+#| msgid "Source terms"
+msgid "Source term"
+msgstr "Brontermen"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Context"
+
+msgid "Explanation"
+msgstr "Uitleg"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Aanbevolen vertalingen"
+
+#, fuzzy
+#| msgid "Select all strings on this page"
+msgid "Select an existing term in this glossary."
+msgstr "Alle tekenreeksen op deze pagina selecteren"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+msgid "A translation key is required."
+msgstr "Een vertaalsleutel is vereist."
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Toegang geweigerd"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Kon de tekenreeks voor de woordenlijst niet toevoegen omdat er al een "
 "bewerking op de achtergrond wordt uitgevoerd. Probeer het later nog eens."
+
+msgid "The component is busy. Please try again."
+msgstr "Dit onderdeel is bezig. Probeer het opnieuw."
+
+#, fuzzy
+#| msgid "This service is already installed here."
+msgid "This term is already awaiting review."
+msgstr "Deze service is hier al geïnstalleerd."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Waar vertalingen kunnen worden getest of wanneer ze worden uitgegeven."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Begrip"
 
 msgid "Maximum build age (days)"
 msgstr "Maximale leeftijd van build (dagen)"
@@ -8364,6 +8535,11 @@ msgstr "E-mailadres toevoegen"
 msgid "Confirm"
 msgstr "Bevestigen"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Contact opnemen met serverbeheerders"
 
@@ -9857,6 +10033,9 @@ msgstr "Algemeen"
 msgid "Matched files"
 msgstr "Overeenkomende bestanden"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "De volgende fouten zijn gevonden"
 
@@ -9871,6 +10050,11 @@ msgstr "De volgende onderdelen zouden verwijderd worden"
 
 msgid "The following components would be created"
 msgstr "De volgende onderdelen zouden aangemaakt worden"
+
+#, fuzzy
+#| msgid "Exclude"
+msgid "Exclude path"
+msgstr "Uitsluiten"
 
 msgid "The following components matched existing ones"
 msgstr "De volgende onderdelen komen overeen met bestaande"
@@ -10349,9 +10533,6 @@ msgstr "Vertaalonderdeel toevoegen"
 
 msgid "Start new translation"
 msgstr "Nieuwe vertaling starten"
-
-msgid "Try Weblate for free"
-msgstr "Probeer Weblate gratis uit"
 
 msgid "Billing overview"
 msgstr "Facturatie-overzicht"
@@ -11296,6 +11477,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Wordt supporter van Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Goedgekeurd"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Goedgekeurde tekenreeks"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Project"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Verboden begrip"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Term toevoegen"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Begrip bewerken"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Nieuwe vertaling"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Nieuwe vertaaltekenreeks toevoegen"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Nieuwe tekenreeks toevoegen"
+
 msgid "Some repository operations require additional permissions"
 msgstr "Sommige opslagruimtebewerkingen vereisen extra rechten"
 
@@ -11693,6 +11933,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Gereedschap"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Gelabelde brontekenreeksen"
 
 msgid "Resolved comment"
 msgstr "Opmerking opgelost"
@@ -13457,8 +13702,9 @@ msgstr "Getoonde talen"
 msgid "Translation memory status"
 msgstr "Status van vertaalgeheugen"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Aantal items van %(workspace)s"
 
 #, python-format
@@ -13867,12 +14113,6 @@ msgstr "Documentatie Zoeken schermafdrukken"
 msgid "Sort By"
 msgstr "Sorteren op"
 
-msgid "Ascending"
-msgstr "Oplopend"
-
-msgid "Descending"
-msgstr "Aflopend"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14018,6 +14258,16 @@ msgstr ""
 "Automatische vertaling gebruikt vertaalservices om de best mogelijke "
 "vertalingen te verkrijgen en past deze toe in het project."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Uw facturatiepakket heeft de beperkingen overschreden."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Kies een project of een werkruimte."
+
 msgid "This might be caused by missing subscription."
 msgstr "Dit kan veroorzaakt worden door een ontbrekend abonnement."
 
@@ -14162,6 +14412,11 @@ msgstr "Doeltekenreeks"
 
 msgid "Loading results…"
 msgstr "Bezig met laden van resultaten…"
+
+#, fuzzy, python-format
+#| msgid "Translation services"
+msgid "Translate “%(source)s”"
+msgstr "Vertaalservices"
 
 msgid "Configure two-factor authentication"
 msgstr "Twee-factor authenticatie configureren"
@@ -14852,6 +15107,10 @@ msgstr "Er zijn nog geen rapporten gemaakt."
 msgid "Report history pagination"
 msgstr "Rapport geschiedenis pagineren"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 msgid "Reviews are enabled for this language."
 msgstr "Beoordelingen zijn ingeschakeld bij deze taal."
 
@@ -14930,6 +15189,17 @@ msgstr "Wervingspagina"
 
 msgid "Status widgets"
 msgstr "Statuswidgets"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Aflopend"
+
+msgid "Ascending"
+msgstr "Oplopend"
+
+msgid "Descending"
+msgstr "Aflopend"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -15192,9 +15462,6 @@ msgstr "Doorgaan met e-mailverificatie"
 
 msgid "Accept invitation"
 msgstr "Uitnodiging accepteren"
-
-msgid "Create account"
-msgstr "Account aanmaken"
 
 #, python-format
 msgid "Configure %(addon)s"
@@ -15887,6 +16154,17 @@ msgstr ""
 msgid "Push the repository"
 msgstr "Opslagruimte pushen"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Het project dient minimaal drie maanden aan activiteit te bevatten."
+
+#, fuzzy
+#| msgid "Repository changes were pushed upstream."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Wijzigingen in opslagruimte werden upstream gepusht."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -15902,14 +16180,6 @@ msgstr[1] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"De VCS-opslagruimte bevat vele wijzigingen ten opzichte van de "
-"stroomopwaartse. Voeg de wijzigingen handmatig samen of stel ‘push’ in om "
-"dit te automatiseren."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "De VCS-opslagruimte bevat vele wijzigingen ten opzichte van de "
 "stroomopwaartse. Voeg de wijzigingen handmatig samen of stel ‘push’ in om "
@@ -16515,6 +16785,47 @@ msgstr ""
 msgid "Edit source"
 msgstr "Bron bewerken"
 
+#, fuzzy
+#| msgid "The target or permissions changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "Het doel of rechten zijn veranderd."
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"De SSH host-sleutel voor de opslagruimte is gewijzigd. Verifieer de nieuwe "
+"vingerafdruk, verwijder de opgeslagen host-sleutel en voeg de nieuwe toe op "
+"de pagina SSH in de beheersinterface."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr ""
+"Weblate kon de wijzigingen niet doorvoeren naar de stroomopwaartse "
+"opslagruimte."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH-sleutels"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Leer meer over het pushen van wijzigingen vanuit Weblate."
 
@@ -16549,9 +16860,6 @@ msgstr "Bronwijziging"
 
 msgid "Intermediate language"
 msgstr "Volgtaal"
-
-msgid "Explanation"
-msgstr "Uitleg"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -16777,8 +17085,18 @@ msgstr "Doelvertaling"
 msgid "Last approver"
 msgstr "Vertaling goedgekeurd"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Uitleg"
+
 msgid "No explanation currently provided."
 msgstr "Er is geen uitleg gegeven."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Label aanpassen"
 
 msgid "No labels currently set."
 msgstr "Geen labels ingesteld."
@@ -17166,7 +17484,7 @@ msgstr "Met GitHub-account verbinden"
 
 #, fuzzy, python-format
 #| msgid "Connected GitHub account: %(login)s"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Verbonden GitHub-account: %(login)s"
 
 msgid ""
@@ -17590,6 +17908,15 @@ msgstr "Deze uitnodiging is van een andere gebruiker."
 msgid "Invitation to %(project_name)s"
 msgstr "Uitnodiging voor %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Widgets"
 
@@ -17667,10 +17994,13 @@ msgstr ""
 msgid "I understand the consequences, delete this workspace"
 msgstr "Ik begrijp de gevolgen - verwijder deze werkruimte"
 
-#, python-format
+#, fuzzy, python-format
+#| msgid ""
+#| "This action cannot be undone. This will permanently delete the %(object)s "
+#| "workspace and all related workspace data."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Deze actie kan niet ongedaan worden gemaakt. Dit zal de werkruimte "
 "%(object)s en alle gerelateerde gegevens van de werkruimte permanent "
@@ -18345,6 +18675,13 @@ msgstr "Versiebeheer-systeemdatabank bijwerken"
 msgid "Update quality checks"
 msgstr "Kwaliteitscontrole bijwerken"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Er lijkt al een bewerking op de achtergrond in de opslagruimte te worden "
+"uitgevoerd. Probeer het later nog eens."
+
 msgid "Administrators"
 msgstr "Beheerders"
 
@@ -18863,6 +19200,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Het ZIP-bestand bevat te veel items."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19009,10 +19354,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d teken aangepast"
 msgstr[1] "%(count)d tekens aangepast"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Context"
-
 msgid "Backup file"
 msgstr "Back-upbestand"
 
@@ -19079,6 +19420,15 @@ msgstr "Ernst"
 msgid "Actionable by me"
 msgstr "Actie door mij"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Line %(line)d: %(message)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Regel %(line)d: %(message)s"
+
 msgid "Discovery configuration"
 msgstr "Configuratie voor verkennen"
 
@@ -19118,6 +19468,36 @@ msgid ""
 msgstr ""
 "Het bestandsmasker dat is gebruikt voor verkennen is te complex en het "
 "duurde te lang om te worden geëvalueerd."
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because matching translation files would "
+#| "require too many comparisons."
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+"Onderdelenverkenning is gestopt omdat vergelijken van vertalingsbestanden te "
+"veel vergelijkingen nodig zou hebben."
+
+#, fuzzy
+#| msgid "The file mask is too complex and took too long to evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr ""
+"Het bestandsmasker dat is te complex en het duurde te lang om te worden "
+"geëvalueerd."
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid "Could not detect translation files in the repository."
+msgstr "Geïmporteerd uit vertaalbestanden in de opslagruimte."
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Vertaling bijgewerkt door geüploade bron"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -20491,6 +20871,12 @@ msgstr ""
 "Privé- en Aangepaste projecten. Publieke en Beveiligde projecten worden "
 "altijd publiekelijk gedeeld, ongeacht deze instelling."
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Bewerkingen werden uitgevoerd in de opslagruimte"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr "Er is al een onderdeel of categorie met deze url op dit niveau."
@@ -20803,8 +21189,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Gemaakt door Weblate zonder een vastgelegd verzoek voor initiëren."
 
-msgid "Source needs review"
-msgstr "Beoordeling nodig"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Nieuwe opmerking"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Bronnen"
 
 msgid "Merge"
 msgstr "Samenvoegen"
@@ -21194,6 +21588,14 @@ msgstr ""
 "Woordenlijsten zijn anders dan normale vertalingen, maar helpen bij het "
 "bijhouden en delen van een consistente terminologie."
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Beoordeel brontekenreeksen in %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Kleur woordenlijst"
 
@@ -21218,21 +21620,29 @@ msgstr ""
 msgid "The linked repository path is ambiguous."
 msgstr "De gekoppelde opslagruimte is niet duidelijk."
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"Kon de SSH-hostsleutel niet verifiëren. Voeg die toe op de SSH-pagina van de "
-"beheersinterface."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "De SSH host-sleutel voor de opslagruimte is gewijzigd. Verifieer de nieuwe "
 "vingerafdruk, verwijder de opgeslagen host-sleutel en voeg de nieuwe toe op "
 "de pagina SSH in de beheersinterface."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"Kon de SSH-hostsleutel niet verifiëren. Voeg die toe op de SSH-pagina van de "
+"beheersinterface."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21938,6 +22348,11 @@ msgstr "Meervoudsvorm %d in het geüploade bestand ontbreekt."
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Het geüploade bestand bevat een tekenreeks die te lang is: %s"
 
+#, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Het geüploade bestand heeft geen geldige gebruikersgegevens: %s"
+
 #, python-format
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -21977,11 +22392,6 @@ msgstr "Suggestie-uploads zijn beperkt tot %d tekenreeksen."
 #| msgid "Could not parse translation file: %s"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Kon vertaalbestanden niet verwerken: %s"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Toegang geweigerd"
 
 #, fuzzy
 #| msgid "You do not have permission to edit these flags."
@@ -22154,9 +22564,6 @@ msgstr "De bestandsindeling ondersteunt deze bewerking niet."
 msgid "Keep the existing number of nonempty source forms."
 msgstr "Behoud het bestaande aantal niet-lege bronformulieren."
 
-msgid "A translation key is required."
-msgstr "Een vertaalsleutel is vereist."
-
 msgid "Could not find the string in the translation file."
 msgstr "De tekenreeks in het vertaalbestand kon niet worden gevonden."
 
@@ -22253,13 +22660,13 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Bulkbewerkingparameters zijn niet meer geldig."
 
+msgid "The target or permissions changed."
+msgstr "Het doel of rechten zijn veranderd."
+
 #, python-format
 msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
 msgstr ""
 "Bulkbewerking mislukt na verwerken van %(count)d tekenreeksen: %(error)s"
-
-msgid "The target or permissions changed."
-msgstr "Het doel of rechten zijn veranderd."
 
 #, python-format
 msgid ""
@@ -22515,6 +22922,11 @@ msgstr "Doe mee met vertalen of begin met het vertalen van uw eigen project."
 
 msgid "Join the translation."
 msgstr "Doe mee met vertalen."
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "U heeft geen rechten om brontekenreeksen te bewerken."
 
 msgid "Source upload is only supported on the source language."
 msgstr "Uploaden van bron wordt alleen ondersteund voor de brontaal."
@@ -22848,18 +23260,15 @@ msgstr "De opmerking is verwijderd."
 msgid "Comment has been resolved."
 msgstr "De opmerking is opgelost."
 
+msgid "New string has been added."
+msgstr "Er is een nieuwe tekenreeks toegevoegd."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Kon de tekenreeks niet toevoegen, omdat een andere bewerking op de "
 "achtergrond wordt uitgevoerd. Probeer het later nog eens."
-
-msgid "New string has been added."
-msgstr "Er is een nieuwe tekenreeks toegevoegd."
-
-msgid "The component is busy. Please try again."
-msgstr "Dit onderdeel is bezig. Probeer het opnieuw."
 
 msgid "Source string updated."
 msgstr "Brontekenreeks bijgewerkt."
@@ -22887,13 +23296,6 @@ msgstr ""
 
 msgid "Another repository operation is already in progress."
 msgstr "Een andere opslagruimtebewerking is al in uitvoer."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Er lijkt al een bewerking op de achtergrond in de opslagruimte te worden "
-"uitgevoerd. Probeer het later nog eens."
 
 msgid "This repository operation is already queued."
 msgstr "Deze opslagruimtebewerking staat al in de wachtrij."
@@ -23838,6 +24240,9 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 "Kan item niet downloaden vanaf de opgegeven URL (HTTP statuscode: %(code)s)."
+
+msgid "Regular expression is too complex."
+msgstr "Reguliere uitdrukking is te complex."
 
 msgid "Search query is too complex."
 msgstr "Zoekquery is te complex."
@@ -25688,6 +26093,26 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "De werkruimte is verwijderd."
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Gebruik syntaxis van Django sjabloon. Dit sjabloon moet {{ component }} "
+#~ "bevatten."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Probeer Weblate gratis uit"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "De VCS-opslagruimte bevat vele wijzigingen ten opzichte van de "
+#~ "stroomopwaartse. Voeg de wijzigingen handmatig samen of stel ‘push’ in om "
+#~ "dit te automatiseren."
+
+#~ msgid "Source needs review"
+#~ msgstr "Beoordeling nodig"
+
 #~ msgid "Delete entry"
 #~ msgstr "Item wissen"
 
@@ -26482,9 +26907,6 @@ msgstr "De werkruimte is verwijderd."
 
 #~ msgid "Configure component"
 #~ msgstr "Onderdeel configureren"
-
-#~ msgid "Report issue"
-#~ msgstr "Probleem melden"
 
 #, python-format
 #~ msgid ""
@@ -27416,9 +27838,6 @@ msgstr "De werkruimte is verwijderd."
 #~ msgid "I confirm logout"
 #~ msgstr "Ik bevestig dat ik wil uitloggen"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Term toevoegen"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Verboden vertaling: %s"
@@ -27455,9 +27874,6 @@ msgstr "De werkruimte is verwijderd."
 
 #~ msgid "Please request support through other means."
 #~ msgstr "Vraag ondersteuning aan op een andere manier."
-
-#~ msgid "New translation"
-#~ msgstr "Nieuwe vertaling"
 
 #~ msgid "Committed changes"
 #~ msgstr "Wijzigingen ingediend"
@@ -27587,9 +28003,6 @@ msgstr "De werkruimte is verwijderd."
 
 #~ msgid "Edited string"
 #~ msgstr "Bewerkte brontekenreeks"
-
-#~ msgid "Approved string"
-#~ msgstr "Goedgekeurde tekenreeks"
 
 #~ msgid "New language"
 #~ msgstr "Nieuwe taal"
@@ -28958,9 +29371,6 @@ msgstr "De werkruimte is verwijderd."
 #~ msgid "Dictionaries"
 #~ msgstr "Woordenboeken"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Beoordeel brontekenreeksen in %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "Bericht te beoordelen"
 
@@ -29101,9 +29511,6 @@ msgstr "De werkruimte is verwijderd."
 
 #~ msgid "Host:"
 #~ msgstr "Host:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Automatisch taalbestand toevoegen"
 
 #~ msgid "No language additions"
 #~ msgstr "Geen taaltoevoegingen"

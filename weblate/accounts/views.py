@@ -372,8 +372,8 @@ def mail_admins_contact(
     email: str,
     to: list[str],
     raise_invalid_email: bool = False,
-) -> None:
-    """Send a message to the admins, as defined by the ADMINS setting."""
+) -> bool:
+    """Return whether the mail backend or Zammad accepted the message."""
     LOGGER.info("contact form from %s", email)
     subject = f"{settings.EMAIL_SUBJECT_PREFIX}{subject}"
     body = MESSAGE_TEMPLATE.format(
@@ -388,7 +388,7 @@ def mail_admins_contact(
     elif not settings.ADMINS:
         messages.error(request, gettext("Could not send message to administrator."))
         LOGGER.error("ADMINS not configured, cannot send message")
-        return
+        return False
 
     if settings.ZAMMAD_URL and len(to) == 1 and to[0].endswith("@weblate.org"):
         try:
@@ -402,12 +402,7 @@ def mail_admins_contact(
             if raise_invalid_email and isinstance(error, ZammadInvalidEmailError):
                 raise
             messages.error(request, str(error))
-        else:
-            messages.success(
-                request,
-                gettext("Your request has been sent, you will shortly hear from us."),
-            )
-
+            return False
     else:
         headers = get_email_headers("contact")
         sender = format_address(name, email)
@@ -422,12 +417,15 @@ def mail_admins_contact(
             subject=subject, body=body, to=to, from_email=from_email, headers=headers
         )
 
-        mail.send(fail_silently=False)
+        if not mail.send(fail_silently=False):
+            messages.error(request, gettext("Could not send message to administrator."))
+            return False
 
-        messages.success(
-            request,
-            gettext("Your request has been sent, you will shortly hear from us."),
-        )
+    messages.success(
+        request,
+        gettext("Your request has been sent, you will shortly hear from us."),
+    )
+    return True
 
 
 def redirect_profile(page: str | None = None):

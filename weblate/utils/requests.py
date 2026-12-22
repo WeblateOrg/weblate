@@ -85,7 +85,20 @@ def check_response_size(response: httpx2.Response, size: int, maximum: int) -> N
         raise ResponseTooLarge(msg, request=response.request)
 
 
+def check_response_encoding(response: httpx2.Response) -> None:
+    """Reject stacked codings before HTTPX decodes a network chunk."""
+    codings = [
+        coding
+        for value in response.headers.get_list("Content-Encoding", split_commas=True)
+        if (coding := value.strip().lower()) not in {"", "identity"}
+    ]
+    if len(codings) > 1:
+        msg = "HTTP response uses multiple content codings."
+        raise httpx2.DecodingError(msg, request=response.request)
+
+
 async def async_read_response_content(response: httpx2.Response, maximum: int) -> bytes:
+    check_response_encoding(response)
     content = bytearray()
     async for chunk in response.aiter_bytes():
         check_response_size(response, len(content) + len(chunk), maximum)

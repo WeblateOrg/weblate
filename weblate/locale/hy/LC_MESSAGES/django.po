@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-10-30 05:04+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1493,7 +1493,7 @@ msgstr[1] ""
 msgid "Can not reuse previously used password."
 msgstr "Նոր գաղտնաբառ"
 
-msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 
 #, fuzzy
@@ -1618,6 +1618,9 @@ msgstr ""
 msgid "User profile"
 msgstr ""
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
@@ -1708,6 +1711,11 @@ msgstr ""
 #| msgid "Your account has been removed."
 msgid "Password reset has been already completed."
 msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Կառավարվող նախագծեր"
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2612,6 +2620,42 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Managed projects"
+msgid "Discovery method"
+msgstr "Կառավարվող նախագծեր"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "Ներբեռնել"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "Օգտանուն"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
 msgid "Regular expression to match translation files against"
 msgstr "Կառավարվող նախագծեր"
 
@@ -2622,13 +2666,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2715,6 +2759,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "VCS պահեստարաններ"
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Automatically detect file masks and base files."
+msgstr "Կառավարվող նախագծեր"
+
 #, fuzzy, python-format
 #| msgid "Managed projects"
 msgid "monolingual base: %(base)s"
@@ -2780,6 +2829,37 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Managed projects"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Կառավարվող նախագծեր"
+msgstr[1] "Կառավարվող նախագծեր"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Project name"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Նախագծի անվանում"
+msgstr[1] "Նախագծի անվանում"
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Automatically discover new components of this file format."
+msgstr "Տարբերակներ"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3693,11 +3773,6 @@ msgstr "Սկզբնակոդի պահեստարան"
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Managed projects"
-msgid "Regular expression is too complex."
-msgstr "Կառավարվող նախագծեր"
-
 #, fuzzy, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "Սկզբնակոդի պահեստարան"
@@ -4448,6 +4523,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr ""
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP address"
 msgid "E-mail addresses"
@@ -4702,6 +4783,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "Managed projects"
 msgid "You do not have permission to edit glossary entries."
@@ -4861,6 +4950,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 #, fuzzy
 #| msgid "Information"
 msgid "Adding new translations is turned off in the component configuration."
@@ -4944,6 +5036,11 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project name"
+msgid "Create account"
+msgstr "Նախագծի անվանում"
 
 #, fuzzy, python-format
 #| msgid "Administration"
@@ -6691,6 +6788,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6698,9 +6800,6 @@ msgstr ""
 #| msgid "Your account has been removed."
 msgid "Translation is missing some placeholders."
 msgstr "Ձեր հաշիվը ջնջվել է։"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -6815,6 +6914,14 @@ msgstr "Կառավարվող նախագծեր"
 #| msgid "Versions"
 msgid "The string has not been translated for a long time."
 msgstr "Տարբերակներ"
+
+#, fuzzy
+#| msgid "Import"
+msgid "Reported source issue"
+msgstr "Ներմուծում"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr ""
@@ -7458,10 +7565,77 @@ msgid "Glossary"
 msgstr "Բառարան"
 
 #, fuzzy
+#| msgid "Search"
+msgid "Source term"
+msgstr "Որոնում"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Explanation"
+msgstr "Նոր գաղտնաբառ (նորից)"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Suggested translation"
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Select an existing term in this glossary."
+msgstr "Որոնում"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "A translation key is required."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Permission denied."
+msgstr "Տարբերակներ"
+
+#, fuzzy
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Սկզբնակոդի պահեստարան"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "The component is busy. Please try again."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "This term is already awaiting review."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "Բառարան"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9363,6 +9537,11 @@ msgstr "Օգտանուն կամ էլ-փոստ"
 msgid "Confirm"
 msgstr ""
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Username or email"
 msgid "Contact server administrators"
@@ -10921,6 +11100,9 @@ msgstr "Ստեղծել"
 msgid "Matched files"
 msgstr "Կառավարվող նախագծեր"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your account has been removed."
 msgid "The following errors were found"
@@ -10943,6 +11125,11 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #| msgid "Your account has been removed."
 msgid "The following components would be created"
 msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "Օգտանուն"
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -11426,9 +11613,6 @@ msgid "Add new translation component"
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid "Start new translation"
-msgstr ""
-
-msgid "Try Weblate for free"
 msgstr ""
 
 #, fuzzy
@@ -12471,6 +12655,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Կարգավիճակ"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Search"
+msgid "Approve"
+msgstr "Որոնում"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Approve source term only"
+msgstr "Որոնում"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Նախագծի"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Propose a glossary term"
+msgstr "Բառարան"
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Add a glossary term"
+msgstr "Բառարան"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Existing glossary terms"
+msgstr "Բառարան"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Open translation"
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Add translation for this term"
+msgstr "Նոր գաղտնաբառ (նորից)"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Add another meaning"
+msgstr "Նոր գաղտնաբառ (նորից)"
+
 #, fuzzy
 msgid "Some repository operations require additional permissions"
 msgstr "Սկզբնակոդի պահեստարան"
@@ -12922,6 +13165,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr ""
+
+#, fuzzy
+#| msgid "Search"
+msgid "Resolved source issue"
+msgstr "Որոնում"
 
 #, fuzzy
 #| msgid "Project name"
@@ -14875,7 +15123,7 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy, python-format
 #| msgid "Interface Language"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Միջերեսի լեզու"
 
 #, fuzzy, python-format
@@ -15334,16 +15582,6 @@ msgstr "Ուղեցույցներ"
 msgid "Sort By"
 msgstr ""
 
-#, fuzzy
-#| msgid "Browse"
-msgid "Ascending"
-msgstr "Դիտարկում"
-
-#, fuzzy
-#| msgid "Browse"
-msgid "Descending"
-msgstr "Դիտարկում"
-
 #, fuzzy, python-format
 #| msgid "Versions"
 msgid "%(count)s string"
@@ -15505,6 +15743,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "You can start another Libre project in a new workspace."
+msgstr "Կառավարվող նախագծեր"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15662,6 +15908,11 @@ msgstr "Որոնում"
 #| msgid "Loading…"
 msgid "Loading results…"
 msgstr "Բեռնում …"
+
+#, fuzzy, python-format
+#| msgid "Your account has been removed."
+msgid "Translate “%(source)s”"
+msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16495,6 +16746,10 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 msgid "Report history pagination"
 msgstr "Կառավարվող նախագծեր"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Weblate languages"
 msgid "Reviews are enabled for this language."
@@ -16580,6 +16835,21 @@ msgstr ""
 
 msgid "Status widgets"
 msgstr ""
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Sort descending"
+msgstr "Դիտարկում"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Ascending"
+msgstr "Դիտարկում"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Descending"
+msgstr "Դիտարկում"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -16871,11 +17141,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #| msgid "Administration"
 msgid "Accept invitation"
 msgstr "Կառավարում"
-
-#, fuzzy
-#| msgid "Project name"
-msgid "Create account"
-msgstr "Նախագծի անվանում"
 
 #, fuzzy, python-format
 #| msgid "Change password"
@@ -17422,6 +17687,15 @@ msgstr "Արդիացնել VCS պահեստարանը"
 msgid "Push the repository"
 msgstr "Վերակայել պահեստարանը"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "VCS repositories"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "VCS պահեստարաններ"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17433,11 +17707,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -17982,6 +18251,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "Որոնում"
 
+#, fuzzy
+#| msgid "License"
+msgid "The SSH host key for the repository has changed."
+msgstr "Արտոնագիր"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Update VCS repository"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Արդիացնել VCS պահեստարանը"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Manage SSH keys"
+msgstr "Կառավարվող նախագծեր"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -18022,11 +18322,6 @@ msgstr ""
 #| msgid "Interface Language"
 msgid "Intermediate language"
 msgstr "Միջերեսի լեզու"
-
-#, fuzzy
-#| msgid "New password (again)"
-msgid "Explanation"
-msgstr "Նոր գաղտնաբառ (նորից)"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18317,9 +18612,19 @@ msgid "Last approver"
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
+#| msgid "New password (again)"
+msgid "Edit explanation"
+msgstr "Նոր գաղտնաբառ (նորից)"
+
+#, fuzzy
 #| msgid "Your account has been removed."
 msgid "No explanation currently provided."
 msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Interface Language"
+msgid "Edit labels"
+msgstr "Միջերեսի լեզու"
 
 msgid "No labels currently set."
 msgstr ""
@@ -18706,7 +19011,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "New password"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Նոր գաղտնաբառ"
 
 msgid ""
@@ -19116,6 +19421,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "Միջերեսի լեզու"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr ""
 
@@ -19194,8 +19508,8 @@ msgstr "Rwy’n deall y goblygiadau, dileu’r cyfieithiad hwn"
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -20141,6 +20455,12 @@ msgid "Update quality checks"
 msgstr ""
 
 #, fuzzy
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Սկզբնակոդի պահեստարան"
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Administrators"
 msgstr "Կառավարում"
@@ -20716,6 +21036,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Կառավարվող նախագծեր"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -20860,10 +21188,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "Կառավարվող նախագծեր"
 msgstr[1] "Կառավարվող նախագծեր"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 #, fuzzy
 #| msgid "Generate"
 msgid "Backup file"
@@ -20955,6 +21279,15 @@ msgstr ""
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Managed projects"
+msgid "Line %(line)d: %(error)s"
+msgstr "Կառավարվող նախագծեր"
+
 #, fuzzy
 #| msgid "Administration"
 msgid "Discovery configuration"
@@ -20990,6 +21323,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Կառավարվող նախագծեր"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "Update VCS repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Արդիացնել VCS պահեստարանը"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Translation discovery reached a resource limit."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22522,6 +22876,11 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Update VCS repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Արդիացնել VCS պահեստարանը"
+
+#, fuzzy
 #| msgid "Your account has been removed."
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -22875,9 +23234,14 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "Source needs review"
-msgstr "Ձեր հաշիվը ջնջվել է։"
+#| msgid "Delete"
+msgid "General comment"
+msgstr "Հեռացնել"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Source issue"
+msgstr "Որոնում"
 
 msgid "Merge"
 msgstr ""
@@ -23217,6 +23581,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Search"
+msgid "Review new source terms"
+msgstr "Որոնում"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Բառարան"
@@ -23247,14 +23619,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -23937,6 +24308,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Կառավարվող նախագծեր"
 
 #, fuzzy, python-format
+#| msgid "Managed projects"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy, python-format
 #| msgid "Versions"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -23978,11 +24354,6 @@ msgstr ""
 #| msgid "Managed projects"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Կառավարվող նախագծեր"
-
-#, fuzzy
-#| msgid "Versions"
-msgid "Permission denied."
-msgstr "Տարբերակներ"
 
 #, fuzzy
 #| msgid "Managed projects"
@@ -24186,11 +24557,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "A translation key is required."
-msgstr "Ձեր հաշիվը ջնջվել է։"
-
-#, fuzzy
 #| msgid "Managed projects"
 msgid "Could not find the string in the translation file."
 msgstr "Կառավարվող նախագծեր"
@@ -24293,14 +24659,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "License"
 msgid "The target or permissions changed."
 msgstr "Արտոնագիր"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24587,6 +24953,11 @@ msgstr "Կառավարվող նախագծեր"
 #, fuzzy
 #| msgid "Managed projects"
 msgid "Join the translation."
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "You do not have permission to introduce source terms."
 msgstr "Կառավարվող նախագծեր"
 
 msgid "Source upload is only supported on the source language."
@@ -24945,20 +25316,15 @@ msgid "Comment has been resolved."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "Սկզբնակոդի պահեստարան"
-
-#, fuzzy
 #| msgid "Your account has been removed."
 msgid "New string has been added."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "The component is busy. Please try again."
-msgstr "Ձեր հաշիվը ջնջվել է։"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "Սկզբնակոդի պահեստարան"
 
 #, fuzzy
 #| msgid "Search"
@@ -24991,12 +25357,6 @@ msgstr ""
 
 #, fuzzy
 msgid "Another repository operation is already in progress."
-msgstr "Սկզբնակոդի պահեստարան"
-
-#, fuzzy
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Սկզբնակոդի պահեստարան"
 
 #, fuzzy
@@ -26079,6 +26439,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Regular expression is too complex."
+msgstr "Կառավարվող նախագծեր"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -28016,6 +28381,11 @@ msgid "The workspace has been removed."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
+#~| msgid "Your account has been removed."
+#~ msgid "Source needs review"
+#~ msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
 #~| msgid "Delete"
 #~ msgid "Delete entry"
 #~ msgstr "Հեռացնել"
@@ -28271,11 +28641,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #~| msgid "Project name"
 #~ msgid "Configure component"
 #~ msgstr "Նախագծի անվանում"
-
-#, fuzzy
-#~| msgid "Import"
-#~ msgid "Report issue"
-#~ msgstr "Ներմուծում"
 
 #, fuzzy
 #~| msgid "VCS repositories"
@@ -28602,11 +28967,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #, fuzzy
 #~| msgid "Search"
 #~ msgid "Edited string"
-#~ msgstr "Որոնում"
-
-#, fuzzy
-#~| msgid "Search"
-#~ msgid "Approved string"
 #~ msgstr "Որոնում"
 
 #, fuzzy
