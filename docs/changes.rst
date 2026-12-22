@@ -28,6 +28,7 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Rejected HTTP responses with multiple content encodings before decoding.
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
 * Scoped user edit reverts to the project that currently owns the string.
 * Shared one diff-rendering time budget across all forms of a translation.
