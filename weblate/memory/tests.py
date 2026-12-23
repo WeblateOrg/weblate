@@ -2901,6 +2901,125 @@ msgstr "Nazdar svete!\n"
         self.assertFalse(legacy_shared_entry.scopes.exists())
         mocked_import.assert_not_called()
 
+    def test_component_rename_preserves_other_component_origin_on_reused_path(
+        self,
+    ) -> None:
+        workspace = Workspace.objects.create(name="Reused origin workspace")
+        source_language = Language.objects.get(code="en")
+        target_language = Language.objects.get(code="cs")
+        other_component = self.create_link_existing(
+            name="Other memory component",
+            slug="other-memory-component",
+            project=self.project,
+        )
+        origin = self.component.full_slug
+        new_origin = f"{self.project.slug}/renamed-owner"
+
+        def make_entry(source: str) -> Memory:
+            return Memory.objects.create(
+                source_language=source_language,
+                target_language=target_language,
+                source=source,
+                target=f"Translated: {source}",
+                origin=origin,
+                status=Memory.STATUS_ACTIVE,
+            )
+
+        own_project = make_entry("Own project")
+        other_project = make_entry("Other project")
+        legacy_project = make_entry("Legacy project")
+        own_shared = make_entry("Own shared")
+        other_shared = make_entry("Other shared")
+        own_workspace = make_entry("Own workspace")
+        other_workspace = make_entry("Other workspace")
+        own_user = make_entry("Own personal")
+        other_user = make_entry("Other personal")
+
+        MemoryScope.objects.create(
+            memory=own_project,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=other_project,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+            source_component=other_component,
+        )
+        MemoryScope.objects.create(
+            memory=legacy_project,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+            source_component=None,
+        )
+        MemoryScope.objects.create(
+            memory=own_shared,
+            scope=MemoryScope.SCOPE_SHARED,
+            source_project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=other_shared,
+            scope=MemoryScope.SCOPE_SHARED,
+            source_project=self.project,
+            source_component=other_component,
+        )
+        MemoryScope.objects.create(
+            memory=own_workspace,
+            scope=MemoryScope.SCOPE_WORKSPACE,
+            workspace=workspace,
+            source_project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=other_workspace,
+            scope=MemoryScope.SCOPE_WORKSPACE,
+            workspace=workspace,
+            source_project=self.project,
+            source_component=other_component,
+        )
+        MemoryScope.objects.create(
+            memory=own_user,
+            scope=MemoryScope.SCOPE_USER,
+            user=self.user,
+            source_project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=other_user,
+            scope=MemoryScope.SCOPE_USER,
+            user=self.user,
+            source_project=self.project,
+            source_component=other_component,
+        )
+
+        self.component.rename_automatic_memory_origin(
+            origin,
+            new_origin,
+            self.project.id,
+            workspace.id,
+        )
+
+        for entry in (
+            own_project,
+            legacy_project,
+            own_shared,
+            own_workspace,
+            own_user,
+        ):
+            entry.refresh_from_db()
+            self.assertEqual(entry.origin, new_origin)
+
+        for entry in (
+            other_project,
+            other_shared,
+            other_workspace,
+            other_user,
+        ):
+            entry.refresh_from_db()
+            self.assertEqual(entry.origin, origin)
+
     def test_component_project_move_clears_legacy_project_owner(self) -> None:
         source_language = Language.objects.get(code="en")
         target_language = Language.objects.get(code="cs")

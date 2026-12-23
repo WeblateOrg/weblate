@@ -1858,14 +1858,21 @@ class Component(  # ruff: ignore[too-many-public-methods]
         )
 
         new_workspace_id = self.project.workspace_id
+        # Match on MemoryScope directly so source_project/project and
+        # source_component predicates apply to the same scope row. Origins can
+        # be reused by another component, so attributed scopes must match self;
+        # keep the origin/project fallback only for legacy rows with
+        # source_component=None.
+        owner_scope = Q(source_component=self) | Q(source_component__isnull=True)
         memory_ids = list(
-            Memory.objects.filter(origin=origin)
-            .filter(
-                Q(scopes__source_project_id=source_project_id)
-                | Q(scopes__project_id=source_project_id)
+            MemoryScope.objects.filter(
+                Q(source_project_id=source_project_id)
+                | Q(project_id=source_project_id),
+                owner_scope,
+                memory__origin=origin,
             )
+            .values_list("memory_id", flat=True)
             .distinct()
-            .values_list("id", flat=True)
         )
         if not memory_ids:
             return needs_import
@@ -1873,11 +1880,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
         memories = Memory.objects.filter(id__in=memory_ids)
         memories.update(origin=new_origin)
         MemoryScope.objects.filter(
+            owner_scope,
             memory_id__in=memory_ids,
             scope=MemoryScope.SCOPE_PROJECT,
             project_id=source_project_id,
         ).update(project_id=self.project_id)
         MemoryScope.objects.filter(
+            owner_scope,
             memory_id__in=memory_ids,
             source_project_id=source_project_id,
         ).update(source_project_id=self.project_id)
@@ -1890,6 +1899,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
             )
         if workspace_id is not None and new_workspace_id is not None:
             MemoryScope.objects.filter(
+                owner_scope,
                 memory_id__in=memory_ids,
                 scope=MemoryScope.SCOPE_WORKSPACE,
                 workspace_id=workspace_id,
@@ -1911,7 +1921,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
             )
         if scope_query:
             Memory.objects.filter(id__in=memory_ids).delete_scope(
-                scope_query, delete_legacy=False
+                scope_query & owner_scope, delete_legacy=False
             )
         return needs_import
 
