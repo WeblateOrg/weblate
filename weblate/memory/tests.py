@@ -2958,6 +2958,7 @@ msgstr "Nazdar svete!\n"
         other_user = make_entry("Other personal")
         unattributed_user = make_entry("Unattributed personal")
         mixed_entry = make_entry("Mixed owner", legacy_project=self.project)
+        MemoryScope.objects.filter(memory=mixed_entry).delete()
 
         MemoryScope.objects.create(
             memory=own_project,
@@ -3189,6 +3190,67 @@ msgstr "Nazdar svete!\n"
         old_project.delete()
 
         self.assertTrue(Memory.objects.filter(pk=memory.pk).exists())
+
+    def test_component_project_move_updates_workspace_scope(self) -> None:
+        old_workspace = Workspace.objects.create(
+            name="Old moved workspace",
+            contribute_workspace_tm=True,
+        )
+        new_workspace = Workspace.objects.create(
+            name="New moved workspace",
+            contribute_workspace_tm=True,
+        )
+        old_project = self.project
+        old_project.workspace = old_workspace
+        old_project.contribute_workspace_tm = True
+        old_project.save(update_fields=["workspace", "contribute_workspace_tm"])
+        new_project = Project.objects.create(
+            name="Moved workspace project",
+            slug="moved-workspace-project",
+            workspace=new_workspace,
+            contribute_workspace_tm=True,
+        )
+        origin = self.component.full_slug
+        new_origin = f"{new_project.slug}/{self.component.slug}"
+        memory = Memory.objects.create(
+            source_language=Language.objects.get(code="en"),
+            target_language=Language.objects.get(code="cs"),
+            source="Moved workspace memory",
+            target="Presunuta pracovni pamet",
+            origin=origin,
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=old_project,
+            source_project=old_project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_WORKSPACE,
+            workspace=old_workspace,
+            source_project=old_project,
+            source_component=self.component,
+        )
+
+        self.component.project = new_project
+        self.component.rename_automatic_memory_origin(
+            origin,
+            new_origin,
+            old_project.id,
+            old_workspace.id,
+        )
+
+        memory.refresh_from_db()
+        self.assertEqual(memory.origin, new_origin)
+        project_scope = memory.scopes.get(scope=MemoryScope.SCOPE_PROJECT)
+        self.assertEqual(project_scope.project_id, new_project.id)
+        self.assertEqual(project_scope.source_project_id, new_project.id)
+        workspace_scope = memory.scopes.get(scope=MemoryScope.SCOPE_WORKSPACE)
+        self.assertEqual(workspace_scope.workspace_id, new_workspace.id)
+        self.assertEqual(workspace_scope.source_project_id, new_project.id)
 
     def test_component_delete_removes_orphaned_scoped_automatic_memory(self) -> None:
         workspace = Workspace.objects.create(name="Orphaned memory workspace")

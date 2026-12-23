@@ -1859,6 +1859,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
             or self.project.effective_contribute_workspace_tm
         )
 
+        db_alias = router.db_for_write(Memory) or "default"
         new_workspace_id = self.project.workspace_id
         # Match on MemoryScope directly using the canonical component scope
         # predicate so source_project/project and source_component apply to the
@@ -1866,7 +1867,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
         # legacy unattributed fallback stays limited to project/shared/workspace.
         owner_scope = get_component_scope_query(source_project_id, self.id)
         candidate_ids = list(
-            MemoryScope.objects.filter(owner_scope, memory__origin=origin)
+            MemoryScope.objects.using(db_alias)
+            .filter(owner_scope, memory__origin=origin)
             .values_list("memory_id", flat=True)
             .distinct()
         )
@@ -1875,14 +1877,17 @@ class Component(  # ruff: ignore[too-many-public-methods]
 
         memory_ids: list[int] = []
         separated_ids: list[int] = []
-        with transaction.atomic():
+        with transaction.atomic(using=db_alias):
             for locked in (
-                Memory.objects.filter(pk__in=candidate_ids, origin=origin)
+                Memory.objects.using(db_alias)
+                .filter(pk__in=candidate_ids, origin=origin)
                 .order_by("pk")
                 .select_for_update()
             ):
                 scopes = list(
-                    MemoryScope.objects.select_for_update().filter(memory_id=locked.pk)
+                    MemoryScope.objects.using(db_alias)
+                    .select_for_update()
+                    .filter(memory_id=locked.pk)
                 )
                 matching_ids = [
                     scope.pk
@@ -1897,7 +1902,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
 
                 # Mixed-owner memory: move only this component's scopes onto a
                 # separate Memory row so unrelated scopes keep the old origin.
-                separated = Memory.objects.create(
+                separated = Memory.objects.using(db_alias).create(
                     source_language_id=locked.source_language_id,
                     target_language_id=locked.target_language_id,
                     source=locked.source,
@@ -1906,7 +1911,9 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     context=locked.context,
                     status=locked.status,
                 )
-                MemoryScope.objects.filter(pk__in=matching_ids).update(memory=separated)
+                MemoryScope.objects.using(db_alias).filter(pk__in=matching_ids).update(
+                    memory=separated
+                )
                 locked.normalize_legacy_owner()
                 separated_ids.append(separated.pk)
 
@@ -1915,7 +1922,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 return needs_import
 
             if memory_ids:
-                memories = Memory.objects.filter(id__in=memory_ids)
+                memories = Memory.objects.using(db_alias).filter(id__in=memory_ids)
                 memories.update(origin=new_origin)
                 if source_project_id != self.project_id:
                     # Scope rows own visibility after the TM scope migration.
@@ -1925,24 +1932,32 @@ class Component(  # ruff: ignore[too-many-public-methods]
                     memories.filter(legacy_project_id=source_project_id).update(
                         legacy_project=None
                     )
-            MemoryScope.objects.filter(
-                owner_scope,
-                memory_id__in=all_memory_ids,
-                scope=MemoryScope.SCOPE_PROJECT,
-                project_id=source_project_id,
-            ).update(project_id=self.project_id)
-            MemoryScope.objects.filter(
-                owner_scope,
-                memory_id__in=all_memory_ids,
-                source_project_id=source_project_id,
-            ).update(source_project_id=self.project_id)
-            if workspace_id is not None and new_workspace_id is not None:
-                MemoryScope.objects.filter(
+            if (
+                workspace_id is not None
+                and new_workspace_id is not None
+                and workspace_id != new_workspace_id
+            ):
+                # Update workspace before source_project_id so owner_scope
+                # still matches cross-project moved workspace scopes.
+                MemoryScope.objects.using(db_alias).filter(
                     owner_scope,
                     memory_id__in=all_memory_ids,
                     scope=MemoryScope.SCOPE_WORKSPACE,
                     workspace_id=workspace_id,
                 ).update(workspace_id=new_workspace_id)
+            # Update source_project_id before project_id so owner_scope still
+            # matches SCOPE_PROJECT rows carrying source_project_id too.
+            MemoryScope.objects.using(db_alias).filter(
+                owner_scope,
+                memory_id__in=all_memory_ids,
+                source_project_id=source_project_id,
+            ).update(source_project_id=self.project_id)
+            MemoryScope.objects.using(db_alias).filter(
+                owner_scope,
+                memory_id__in=all_memory_ids,
+                scope=MemoryScope.SCOPE_PROJECT,
+                project_id=source_project_id,
+            ).update(project_id=self.project_id)
 
         scope_query = Q()
         if not self.contribute_project_tm:
@@ -1960,7 +1975,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
             )
         if scope_query:
             updated_owner_scope = get_component_scope_query(self.project_id, self.id)
-            Memory.objects.filter(id__in=all_memory_ids).delete_scope(
+            Memory.objects.using(db_alias).filter(id__in=all_memory_ids).delete_scope(
                 scope_query & updated_owner_scope, delete_legacy=False
             )
         return needs_import
