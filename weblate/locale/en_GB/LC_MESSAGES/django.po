@@ -21,7 +21,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-21 19:07+0000\n"
+"PO-Revision-Date: 2026-12-24 03:41+0000\n"
 "Last-Translator: Stuart Swales <skswales@users.noreply.hosted.weblate.org>\n"
 "Language-Team: English (United Kingdom) <https://hosted.weblate.org/projects/"
 "weblate/application/en_GB/>\n"
@@ -1328,10 +1328,8 @@ msgstr[1] "Your password must contain at most %(max_length)d characters."
 msgid "Can not reuse previously used password."
 msgstr "Can not reuse previously used password."
 
-#, fuzzy
-#| msgid "Your password can't match a password you have used in the past."
 msgid "Your password can't match one of your recent passwords."
-msgstr "Your password cannot match a password you have used in the past."
+msgstr "Your password can't match one of your recent passwords."
 
 msgid "The registration link has been invalidated."
 msgstr "The registration link has been invalidated."
@@ -1536,10 +1534,8 @@ msgstr "Set password"
 msgid "Password reset has been already completed."
 msgstr "Password reset has been already completed."
 
-#, fuzzy
-#| msgid "Too many search queries, please try again later."
 msgid "Too many password reset attempts. Please try again later."
-msgstr "Too many search queries, please try again later."
+msgstr "Too many password reset attempts. Please try again later."
 
 msgid "Request the export again after verification."
 msgstr "Request the export again after verification."
@@ -2099,6 +2095,9 @@ msgid ""
 "subdirectory, for example po for po/its. Earlier directories override later "
 "directories and bundled rules."
 msgstr ""
+"Newline-separated repository-relative directories containing an its "
+"subdirectory, for example po for po/its. Earlier directories override later "
+"directories and bundled rules."
 
 msgid "Do not extract comments"
 msgstr "Do not extract comments"
@@ -2107,7 +2106,7 @@ msgid "Extract all comments"
 msgstr "Extract all comments"
 
 msgid "Extract comments with tag"
-msgstr ""
+msgstr "Extract comments with tag"
 
 msgid "Code comments"
 msgstr "Code comments"
@@ -2125,12 +2124,13 @@ msgstr "Comment tag"
 msgid ""
 "Tag passed to xgettext for comment extraction when using tagged comment mode."
 msgstr ""
+"Tag passed to xgettext for comment extraction when using tagged comment mode."
 
 msgid "xgettext checks"
 msgstr "xgettext checks"
 
 msgid "Additional xgettext validation checks to enable for extracted messages."
-msgstr ""
+msgstr "Additional xgettext validation checks to enable for extracted messages."
 
 msgid "Additional keywords"
 msgstr "Additional keywords"
@@ -2139,13 +2139,16 @@ msgid "Newline-separated extra keywords passed to xgettext using --keyword."
 msgstr "Newline-separated extra keywords passed to xgettext using --keyword."
 
 msgid "Use keywords exclusively"
-msgstr ""
+msgstr "Use keywords exclusively"
 
 msgid ""
 "When enabled, passes --keyword without a value to xgettext before the "
 "additional keyword, disabling all default keywords so that only the keyword "
 "specified above is recognized."
 msgstr ""
+"When enabled, passes --keyword without a value to xgettext before the "
+"additional keyword, disabling all default keywords so that only the keyword "
+"specified above is recognised."
 
 msgid "Comment extraction"
 msgstr "Comment extraction"
@@ -2154,7 +2157,7 @@ msgid "Keywords"
 msgstr "Keywords"
 
 msgid "Checks and ITS data"
-msgstr ""
+msgstr "Checks and ITS data"
 
 msgid "Update behavior"
 msgstr "Update behavior"
@@ -2172,12 +2175,14 @@ msgid "Source file patterns"
 msgstr "Source file patterns"
 
 msgid "POTFILES manifest"
-msgstr ""
+msgstr "POTFILES manifest"
 
 msgid ""
 "Choose whether xgettext should read source files from glob patterns or from "
 "a POTFILES/POTFILES.in manifest."
 msgstr ""
+"Choose whether xgettext should read source files from glob patterns or from "
+"a POTFILES/POTFILES.in manifest."
 
 msgid "xgettext language"
 msgstr "xgettext language"
@@ -2197,34 +2202,40 @@ msgstr ""
 "with xgettext."
 
 msgid "POTFILES path"
-msgstr ""
+msgstr "POTFILES path"
 
 msgid ""
 "Repository-relative path to POTFILES or POTFILES.in. Entries are resolved "
 "relative to the repository root. If present next to the manifest, "
 "POTFILES.skip excludes listed files from extraction."
 msgstr ""
+"Repository-relative path to POTFILES or POTFILES.in. Entries are resolved "
+"relative to the repository root. If present next to the manifest, "
+"POTFILES.skip excludes listed files from extraction."
 
 msgid "Input files"
 msgstr "Input files"
 
 msgid "Invalid symbolic link in a repository."
-msgstr ""
+msgstr "Invalid symbolic link in a repository."
 
 msgid "POTFILES path has to point to a file."
-msgstr ""
+msgstr "POTFILES path has to point to a file."
 
 msgid "Meson preset"
 msgstr "Meson preset"
 
 msgid "GLib"
-msgstr ""
+msgstr "GLib"
 
 msgid ""
 "Built-in xgettext argument preset matching Meson gettext integration. The "
 "GLib preset adds the keyword and format-flag options used by Meson's gettext "
 "helper."
 msgstr ""
+"Built-in xgettext argument preset matching Meson gettext integration. The "
+"GLib preset adds the keyword and format-flag options used by Meson's gettext "
+"helper."
 
 msgid ""
 "The Meson add-on expects a Meson gettext directory with meson.build and "
@@ -2239,9 +2250,10 @@ msgstr "Excluded source directories"
 msgid ""
 "Repository-relative directories to skip during extraction, one per line."
 msgstr ""
+"Repository-relative directories to skip during extraction, one per line."
 
 msgid "Enter a repository-relative directory path."
-msgstr ""
+msgstr "Enter a repository-relative directory path."
 
 msgid "The component has to define a gettext template for new translations."
 msgstr "The component has to define a gettext template for new translations."
@@ -2288,7 +2300,7 @@ msgid "Could not determine Sphinx source directory."
 msgstr "Could not determine Sphinx source directory."
 
 msgid "Output scope"
-msgstr ""
+msgstr "Output scope"
 
 msgid "One file per translation"
 msgstr "One file per translation"
@@ -2361,10 +2373,8 @@ msgstr "I confirm the above actions look correct"
 msgid "Please review and confirm the missing language changes."
 msgstr "Please review and confirm the missing language changes."
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgid "Discovery method"
-msgstr "Discover Weblate"
+msgstr "Discovery method"
 
 msgid "Regular expression"
 msgstr "Regular expression"
@@ -2376,26 +2386,28 @@ msgid ""
 "Discover components using a regular expression or automatically detect files "
 "of the selected format."
 msgstr ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
 
-#, fuzzy
-#| msgid "Download user data"
 msgid "Included paths"
-msgstr "Download user data"
+msgstr "Included paths"
 
 msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
 
-#, fuzzy
-#| msgid "Author name"
 msgid "Excluded paths"
-msgstr "Author name"
+msgstr "Excluded paths"
 
 msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
 
 msgid "Regular expression to match translation files against"
 msgstr "Regular expression to match translation files against"
@@ -2419,6 +2431,9 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or {{ "
+"path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Define the monolingual base filename"
@@ -2496,7 +2511,7 @@ msgstr "Component lifecycle"
 
 #, python-format
 msgid "Generic preset: %(name)s [%(details)s]"
-msgstr ""
+msgstr "Generic preset: %(name)s [%(details)s]"
 
 msgid "format not preset"
 msgstr "format not preset"
@@ -2513,16 +2528,16 @@ msgstr "no monolingual base"
 
 #, python-format
 msgid "%(format)s; %(base)s"
-msgstr ""
+msgstr "%(format)s; %(base)s"
 
 msgid "One folder per language"
 msgstr "One folder per language"
 
 msgid "Matches files like cs/application.po."
-msgstr ""
+msgstr "Matches files like cs/application.po."
 
 msgid "Gettext locales layout"
-msgstr ""
+msgstr "Gettext locales layout"
 
 msgid "Matches files like locale/cs/LC_MESSAGES/application.po."
 msgstr ""
