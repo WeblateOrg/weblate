@@ -12,7 +12,7 @@
         <h4 class="card-title">
           <a class="float-end doc-link" href="https://weblate.org/hosting/">{% icon "info.svg" %}</a>
           {% translate "Billing plan" %}
-          {% if billing.is_active and billing.payment.recurring %}
+          {% if not protected_billing and billing.is_active and billing.payment.recurring %}
             <span class="badge text-bg-secondary">{% translate "Recurring payment" %}</span>
           {% endif %}
           {% if not billing.is_active %}
@@ -25,7 +25,7 @@
         </h4>
       </div>
       {% include "billing/status.html" %}
-      {% if billing.is_active %}
+      {% if not protected_billing and billing.is_active %}
         {% with can_terminate=billing.can_terminate %}
           <div class="card-footer">
             {% if not can_terminate %}
@@ -59,7 +59,7 @@
       {% endif %}
     </div>
 
-    {% if user_can_manage_billing %}
+    {% if not protected_billing and user_can_manage_billing %}
       <form method="get" action="{% url "billing-merge" pk=billing.pk %}">
         <div class="card">
           <div class="card-header text-bg-warning">
@@ -145,7 +145,7 @@
 
     {% endif %}
 
-    {% if offer_hosting and billing.plan.price == 0 %}
+    {% if not protected_billing and offer_hosting and billing.plan.price == 0 %}
       <form method="post" action="{{ billing.get_absolute_url }}">
         <div class="card">
           <div class="card-header">

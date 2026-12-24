@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-10-30 05:05+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1455,7 +1455,7 @@ msgstr[1] ""
 msgid "Can not reuse previously used password."
 msgstr ""
 
-msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 
 msgid "The registration link has been invalidated."
@@ -1575,6 +1575,9 @@ msgstr ""
 msgid "User profile"
 msgstr ""
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr ""
 
@@ -1664,6 +1667,11 @@ msgstr ""
 #| msgid "Password reset requested."
 msgid "Password reset has been already completed."
 msgstr "پارولنى ئەسلىگە كەلتۈرۈش تەلەپ قىلىندى."
+
+#, fuzzy
+#| msgid "That was not correct, please try again."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "بۇ توغرا ئەمەس ، قايتا سىناڭ."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2534,6 +2542,39 @@ msgid "Please review and confirm the missing language changes."
 msgstr ""
 
 #, fuzzy
+#| msgid "Donate to Weblate"
+msgid "Discovery method"
+msgstr "Weblate غا ئىئانە قىلىڭ"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+msgid "Included paths"
+msgstr ""
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+msgid "Excluded paths"
+msgstr "ئىشلەتكۈچى ئىسمى"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
 #| msgid "Translation status"
 msgid "Regular expression to match translation files against"
 msgstr "تەرجىمە ئەھۋالى"
@@ -2545,13 +2586,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2636,6 +2677,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "تەرجىمە ئەھۋالى"
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "Automatically detect file masks and base files."
+msgstr "تەرجىمە ئەھۋالى"
+
 #, fuzzy, python-format
 #| msgid "Translation status"
 msgid "monolingual base: %(base)s"
@@ -2701,6 +2747,37 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "تەرجىمە ئەھۋالى"
+msgstr[1] "تەرجىمە ئەھۋالى"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "تەرجىمە ئەھۋالى"
+msgstr[1] "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Automatically discover new components of this file format."
+msgstr "تەرجىمە ئەھۋالى"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3594,11 +3671,6 @@ msgstr "تەرجىمە ئەھۋالى"
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Translation status"
-msgid "Regular expression is too complex."
-msgstr "تەرجىمە ئەھۋالى"
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr ""
@@ -4260,6 +4332,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "ئاكتىپلاش ئېلخېتى بۇ يەرگە ئەۋەتىلىدۇ."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP address"
 msgid "E-mail addresses"
@@ -4496,6 +4574,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "You do not have permission to edit glossary entries."
@@ -4649,6 +4735,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
 
@@ -4728,6 +4817,11 @@ msgstr "ئاكتىپلاش ئېلخېتى بۇ يەرگە ئەۋەتىلىدۇ."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Create account"
+msgstr "تەرجىمە ئەھۋالى"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6411,6 +6505,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "تەرجىمە ئەھۋالى"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6418,9 +6517,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Translation is missing some placeholders."
 msgstr "تەرجىمە ئەھۋالى"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
@@ -6531,6 +6627,14 @@ msgstr "تەرجىمە قىلىش"
 #| msgid "Translation status"
 msgid "The string has not been translated for a long time."
 msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "مەسىلە دوكلات"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr ""
@@ -7141,10 +7245,75 @@ msgstr ""
 msgid "Glossary"
 msgstr ""
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "ئەسلى ھەرپلەر"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "كونتېكست"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Explanation"
+msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Suggested translation"
+msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Select an existing term in this glossary."
+msgstr "تەرجىمە ئەھۋالى"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "A translation key is required."
+msgstr "تەرجىمە ئەھۋالى"
+
+msgid "Permission denied."
+msgstr ""
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
+
+#, fuzzy
+#| msgid "That was not correct, please try again."
+msgid "The component is busy. Please try again."
+msgstr "بۇ توغرا ئەمەس ، قايتا سىناڭ."
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "This term is already awaiting review."
+msgstr "تەرجىمە ئەھۋالى"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "تەرجىمە ئەھۋالى"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossaries"
+msgid "Glossary term approved."
+msgstr "سۆزلۈك جەدۋىلى"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -8935,6 +9104,11 @@ msgstr "ئىشلەتكۈچى ئىسمى ياكى ئېلېكترونلۇق خەت
 msgid "Confirm"
 msgstr ""
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "Contact server administrators"
@@ -10412,6 +10586,9 @@ msgstr ""
 msgid "Matched files"
 msgstr ""
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "The following errors were found"
@@ -10432,6 +10609,10 @@ msgstr "تەرجىمە ئەھۋالى"
 #| msgid "Translation status"
 msgid "The following components would be created"
 msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+msgid "Exclude path"
+msgstr "ئىشلەتكۈچى ئىسمى"
 
 #, fuzzy
 #| msgid "Translation status"
@@ -10875,9 +11056,6 @@ msgid "Add new translation component"
 msgstr ""
 
 msgid "Start new translation"
-msgstr ""
-
-msgid "Try Weblate for free"
 msgstr ""
 
 msgid "Billing overview"
@@ -11849,6 +12027,63 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "قوللاشقا ئېرىشىش"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Approve"
+msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Approve source term only"
+msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Subject"
+msgid "Reject"
+msgstr "ماۋزۇ"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossaries"
+msgid "Propose a glossary term"
+msgstr "سۆزلۈك جەدۋىلى"
+
+#, fuzzy
+#| msgid "Glossaries"
+msgid "Add a glossary term"
+msgstr "سۆزلۈك جەدۋىلى"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossaries"
+msgid "Existing glossary terms"
+msgstr "سۆزلۈك جەدۋىلى"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Open translation"
+msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Add translation for this term"
+msgstr "تەرجىمە ئەھۋالى"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+msgid "Add another meaning"
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "Some repository operations require additional permissions"
@@ -12284,6 +12519,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "قوراللار"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Resolved source issue"
+msgstr "تەرجىمە ئەھۋالى"
 
 #, fuzzy
 #| msgid "Translation status"
@@ -14135,9 +14375,10 @@ msgstr ""
 msgid "Translation memory status"
 msgstr "تەرجىمە ئەھۋالى"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
-msgstr ""
+#, fuzzy, python-format
+#| msgid "Managed projects"
+msgid "Number of entries for %(workspace_name)s"
+msgstr "باشقۇرۇلىدىغان تۈرلەر"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -14568,16 +14809,6 @@ msgstr "ھۆججەت"
 msgid "Sort By"
 msgstr ""
 
-#, fuzzy
-#| msgid "pending"
-msgid "Ascending"
-msgstr "كۈتۈك"
-
-#, fuzzy
-#| msgid "pending"
-msgid "Descending"
-msgstr "كۈتۈك"
-
 #, fuzzy, python-format
 #| msgid "Translation status"
 msgid "%(count)s string"
@@ -14733,6 +14964,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "You can start another Libre project in a new workspace."
+msgstr "تەرجىمە ئەھۋالى"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -14886,6 +15125,11 @@ msgstr "باشقۇرۇلىدىغان تۈرلەر"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "Translate “%(source)s”"
+msgstr "تەرجىمە ئەھۋالى"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -15659,6 +15903,10 @@ msgstr "تەرجىمە ئەھۋالى"
 msgid "Report history pagination"
 msgstr "تەرجىمە ئەھۋالى"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Translation status"
 msgid "Reviews are enabled for this language."
@@ -15740,6 +15988,21 @@ msgstr ""
 
 msgid "Status widgets"
 msgstr ""
+
+#, fuzzy
+#| msgid "pending"
+msgid "Sort descending"
+msgstr "كۈتۈك"
+
+#, fuzzy
+#| msgid "pending"
+msgid "Ascending"
+msgstr "كۈتۈك"
+
+#, fuzzy
+#| msgid "pending"
+msgid "Descending"
+msgstr "كۈتۈك"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -16023,11 +16286,6 @@ msgstr "ئادەم دەلىللەش"
 #| msgid "Documentation"
 msgid "Accept invitation"
 msgstr "ھۆججەت"
-
-#, fuzzy
-#| msgid "Translation status"
-msgid "Create account"
-msgstr "تەرجىمە ئەھۋالى"
 
 #, fuzzy, python-format
 #| msgid "Translation status"
@@ -16563,6 +16821,15 @@ msgstr ""
 msgid "Push the repository"
 msgstr "تەرجىمە ئەھۋالى"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "تەرجىمە ئەھۋالى"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16574,11 +16841,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -17098,6 +17360,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "ئەسلى ھەرپلەر"
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "The SSH host key for the repository has changed."
+msgstr "تەرجىمە ئەھۋالى"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Reset all changes in the local repository"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "يەرلىك ئامباردىكى بارلىق ئۆزگەرتىشلەرنى ئەسلىگە كەلتۈرۈڭ"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Manage SSH keys"
+msgstr "باشقۇرۇلىدىغان تۈرلەر"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -17133,11 +17426,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Translation status"
 msgid "Intermediate language"
-msgstr "تەرجىمە ئەھۋالى"
-
-#, fuzzy
-#| msgid "Translation status"
-msgid "Explanation"
 msgstr "تەرجىمە ئەھۋالى"
 
 msgid ""
@@ -17409,8 +17697,18 @@ msgstr "تەرجىمە ئەھۋالى"
 msgid "Last approver"
 msgstr "تەرجىمە ئەھۋالى"
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "Edit explanation"
+msgstr "تەرجىمە ئەھۋالى"
+
 msgid "No explanation currently provided."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Edit labels"
+msgstr "تەرجىمە ئەھۋالى"
 
 msgid "No labels currently set."
 msgstr ""
@@ -17779,7 +18077,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Current password"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "نۆۋەتتىكى پارول"
 
 msgid ""
@@ -18181,6 +18479,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr ""
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr ""
 
@@ -18253,8 +18560,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -19170,6 +19477,11 @@ msgstr ""
 msgid "Update quality checks"
 msgstr ""
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+
 msgid "Administrators"
 msgstr ""
 
@@ -19716,6 +20028,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "تەرجىمە ئەھۋالى"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19853,10 +20173,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "تەرجىمە ئەھۋالى"
 msgstr[1] "تەرجىمە ئەھۋالى"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "كونتېكست"
-
 msgid "Backup file"
 msgstr ""
 
@@ -19944,6 +20260,15 @@ msgstr "بىخەتەرلىك"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "Line %(line)d: %(error)s"
+msgstr "تەرجىمە ئەھۋالى"
+
 #, fuzzy
 #| msgid "New password confirmation"
 msgid "Discovery configuration"
@@ -19979,6 +20304,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "تەرجىمە ئەھۋالى"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Reset all changes in the local repository"
+msgid "Could not detect translation files in the repository."
+msgstr "يەرلىك ئامباردىكى بارلىق ئۆزگەرتىشلەرنى ئەسلىگە كەلتۈرۈڭ"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Translation discovery reached a resource limit."
+msgstr "تەرجىمە ئەھۋالى"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21427,6 +21773,11 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Reset all changes in the local repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "يەرلىك ئامباردىكى بارلىق ئۆزگەرتىشلەرنى ئەسلىگە كەلتۈرۈڭ"
+
+#, fuzzy
 #| msgid "Translation status"
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -21754,8 +22105,15 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr ""
+#, fuzzy
+#| msgid "Translation status"
+msgid "General comment"
+msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source issue"
+msgstr "ئەسلى ھەرپلەر"
 
 msgid "Merge"
 msgstr ""
@@ -22081,6 +22439,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "ئەسلى ھەرپلەر"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossaries"
 msgid "Glossary color"
 msgstr "سۆزلۈك جەدۋىلى"
@@ -22107,14 +22473,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "تەرجىمە ئەھۋالى"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -22763,6 +23128,11 @@ msgstr "تەرجىمە ئەھۋالى"
 
 #, fuzzy, python-format
 #| msgid "Translation status"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "تەرجىمە ئەھۋالى"
+
+#, fuzzy, python-format
+#| msgid "Translation status"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
 msgstr[0] "تەرجىمە ئەھۋالى"
@@ -22803,9 +23173,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "تەرجىمە ئەھۋالى"
-
-msgid "Permission denied."
-msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
@@ -23006,11 +23373,6 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
-msgid "A translation key is required."
-msgstr "تەرجىمە ئەھۋالى"
-
-#, fuzzy
-#| msgid "Translation status"
 msgid "Could not find the string in the translation file."
 msgstr "تەرجىمە ئەھۋالى"
 
@@ -23112,14 +23474,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "Translation status"
 msgid "The target or permissions changed."
 msgstr "تەرجىمە ئەھۋالى"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23394,6 +23756,11 @@ msgstr "تەرجىمە ئەھۋالى"
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "تەرجىمىگە كۆپەيتىدۇ"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "You do not have permission to introduce source terms."
+msgstr "تەرجىمە ئەھۋالى"
 
 msgid "Source upload is only supported on the source language."
 msgstr ""
@@ -23733,18 +24100,13 @@ msgstr "تەرجىمە ئەھۋالى"
 msgid "Comment has been resolved."
 msgstr "تەرجىمە ئەھۋالى"
 
+msgid "New string has been added."
+msgstr ""
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
-
-msgid "New string has been added."
-msgstr ""
-
-#, fuzzy
-#| msgid "That was not correct, please try again."
-msgid "The component is busy. Please try again."
-msgstr "بۇ توغرا ئەمەس ، قايتا سىناڭ."
 
 #, fuzzy
 #| msgid "Source strings"
@@ -23779,11 +24141,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Another repository operation is already in progress."
 msgstr "تەرجىمە ئەھۋالى"
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
@@ -24846,6 +25203,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Regular expression is too complex."
+msgstr "تەرجىمە ئەھۋالى"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -26975,9 +27337,6 @@ msgstr "تەرجىمە ئەھۋالى"
 #~ msgid "Configure component"
 #~ msgstr "تەرجىمە ئەھۋالى"
 
-#~ msgid "Report issue"
-#~ msgstr "مەسىلە دوكلات"
-
 #~ msgid "category"
 #~ msgstr "سەھىپە"
 
@@ -27171,11 +27530,6 @@ msgstr "تەرجىمە ئەھۋالى"
 #, fuzzy
 #~| msgid "Translation status"
 #~ msgid "Comment on own translation"
-#~ msgstr "تەرجىمە ئەھۋالى"
-
-#, fuzzy
-#~| msgid "Translation status"
-#~ msgid "Approved string"
 #~ msgstr "تەرجىمە ئەھۋالى"
 
 #, fuzzy

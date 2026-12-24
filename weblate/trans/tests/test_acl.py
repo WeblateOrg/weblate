@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
@@ -14,7 +15,8 @@ from unittest.mock import patch
 from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ValidationError
-from django.test.utils import modify_settings, override_settings
+from django.db import connection
+from django.test.utils import CaptureQueriesContext, modify_settings, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from lxml.html import fromstring
@@ -59,7 +61,12 @@ from weblate.utils.state import STATE_APPROVED, STATE_EMPTY, STATE_TRANSLATED
 from weblate.utils.stats import TranslationStats
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
+    from django.db.models import QuerySet
+
     from weblate.accounts.models import AuditLog
+    from weblate.trans.models import Component, Translation, Unit
 
 
 class ACLTest(FixtureTestCase, RegistrationTestMixin):
@@ -1735,6 +1742,192 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         self.assertEqual(
             change.get_details_display(viewer=self.user), self.second_user.username
         )
+
+    def test_revert_user_edits_uses_current_project_with_stale_history(self) -> None:
+        unit = self.get_unit()
+        self.change_unit("Original\n", user=self.user)
+        self.change_unit("Edited\n", user=self.second_user)
+        destination = Project.objects.create(
+            name="Destination", slug="destination", web="https://weblate.org/"
+        )
+        self.component.project = destination
+        self.component.save(update_fields=["project"])
+
+        # A previous move, import, or repair can leave a stale history project.
+        Change.objects.filter(unit=unit, user=self.second_user).update(
+            project=self.project
+        )
+        self.assertFalse(
+            Change.objects.latest_revertable_changes(
+                self.second_user, project=self.project
+            ).exists()
+        )
+        self.assertTrue(
+            Change.objects.latest_revertable_changes(
+                self.second_user, project=destination
+            ).exists()
+        )
+
+        old_result = revert_user_edits_task(
+            target_user_id=self.second_user.pk,
+            acting_user_id=self.user.pk,
+            project_id=self.project.pk,
+        )
+        self.assertEqual(old_result["reverted"], 0)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Edited\n")
+
+        new_result = revert_user_edits_task(
+            target_user_id=self.second_user.pk,
+            acting_user_id=self.user.pk,
+            project_id=destination.pk,
+        )
+        self.assertEqual(new_result["reverted"], 1)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Original\n")
+
+    def test_revert_user_edits_rechecks_project_after_selection(self) -> None:
+        unit = self.get_unit()
+        self.change_unit("Original\n", user=self.user)
+        self.change_unit("Edited\n", user=self.second_user)
+        destination = Project.objects.create(
+            name="Destination", slug="destination", web="https://weblate.org/"
+        )
+        revert_change = Change.revert_user_edits
+
+        def move_then_revert(
+            change: Change,
+            acting_user: User,
+            *,
+            project: Project | None,
+            change_action: ActionEvents,
+            request: object,
+            change_details: dict[str, str],
+            translations: dict[int, Translation],
+        ) -> bool:
+            # The manager has already selected this change from the old scope.
+            self.component.project = destination
+            self.component.save(update_fields=["project"])
+            return revert_change(
+                change,
+                acting_user,
+                project=project,
+                change_action=change_action,
+                request=request,
+                change_details=change_details,
+                translations=translations,
+            )
+
+        with patch.object(Change, "revert_user_edits", move_then_revert):
+            result = revert_user_edits_task(
+                target_user_id=self.second_user.pk,
+                acting_user_id=self.user.pk,
+                project_id=self.project.pk,
+            )
+
+        self.assertEqual(result["reverted"], 0)
+        self.assertEqual(result["skipped_failed"], 1)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Edited\n")
+        self.assertFalse(
+            Change.objects.filter(unit=unit, action=ActionEvents.USER_REVERT).exists()
+        )
+
+    def test_revert_user_edits_acquires_source_gate_before_check_boundary(self) -> None:
+        from weblate.checks.locks import check_project_read_lock  # ruff: ignore[import-outside-top-level]
+        from weblate.trans.models.source import current_source_workflows  # ruff: ignore[import-outside-top-level]
+
+        unit = self.get_unit()
+        source = Project.objects.create(
+            name="Higher-ID source", slug="higher-id-source", web="https://weblate.org/"
+        )
+        self.component.project = source
+        self.component.save(update_fields=["project"])
+        self.change_unit("Original\n", user=self.user)
+        self.change_unit("Edited\n", user=self.second_user)
+        change = (
+            Change.objects.filter(unit=unit, user=self.second_user)
+            .order_by("-pk")
+            .first()
+        )
+        self.assertIsNotNone(change)
+        change = cast("Change", change)
+        stale_component = cast("Unit", change.unit).translation.component
+        self.assertEqual(stale_component.project_id, source.pk)
+
+        destination = self.project
+        self.assertGreater(source.pk, destination.pk)
+        moved_component = stale_component.__class__.objects.get(pk=stale_component.pk)
+        moved_component.project = destination
+        moved_component.save(update_fields=["project"])
+
+        gate_projects: list[int] = []
+
+        @contextmanager
+        def verify_gate(component: Component) -> Generator[bool]:
+            if component.pk == stale_component.pk:
+                gate_projects.append(component.project_id)
+                self.assertIsNotNone(current_source_workflows(component.project_id))
+            with check_project_read_lock(component) as changed:
+                yield changed
+
+        with (
+            CaptureQueriesContext(connection) as queries,
+            patch("weblate.checks.locks.check_project_read_lock", verify_gate),
+        ):
+            self.assertTrue(change.revert_user_edits(self.user, project=destination))
+
+        self.assertEqual(gate_projects[:2], [source.pk, destination.pk])
+        statements = [query["sql"] for query in queries]
+        gate_calls = [
+            index
+            for index, statement in enumerate(statements)
+            if "weblate_source_workflow_gate" in statement
+        ]
+        self.assertGreaterEqual(len(gate_calls), 2)
+        savepoints = [
+            statement
+            for statement in statements[: gate_calls[0]]
+            if statement.startswith("SAVEPOINT ")
+        ]
+        self.assertGreaterEqual(len(savepoints), 2)
+        attempt_savepoint = savepoints[-2]
+        self.assertIn(
+            attempt_savepoint.replace("SAVEPOINT ", "ROLLBACK TO SAVEPOINT "),
+            statements[gate_calls[0] : gate_calls[1]],
+        )
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Original\n")
+
+    def test_revert_user_edits_counters_when_component_enters_scope(self) -> None:
+        unit = self.get_unit()
+        self.change_unit("Original\n", user=self.user)
+        self.change_unit("Edited\n", user=self.second_user)
+        destination = Project.objects.create(
+            name="Destination", slug="destination", web="https://weblate.org/"
+        )
+        select_changes = Change.objects.latest_revertable_changes
+
+        def move_then_select(
+            target_user: User, *, project: Project | None
+        ) -> QuerySet[Change]:
+            # The count ran before this component entered the project.
+            self.component.project = destination
+            self.component.save(update_fields=["project"])
+            return select_changes(target_user, project=project)
+
+        with patch.object(
+            Change.objects, "latest_revertable_changes", side_effect=move_then_select
+        ):
+            result = Change.objects.revert_user_edits(
+                self.second_user, self.user, project=destination
+            )
+
+        self.assertEqual(result["reverted"], 1)
+        self.assertEqual(result["skipped_newer"], 0)
+        self.assertEqual(result["skipped"], 0)
+        unit.refresh_from_db()
+        self.assertEqual(unit.target, "Original\n")
 
     def test_revert_user_edits_task_requires_review_for_approved_state(self) -> None:
         self.project.translation_review = True

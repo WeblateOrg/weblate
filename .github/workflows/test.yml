@@ -62,7 +62,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       cache:
-        image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+        image: valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
         ports:
         - 6379:6379
         options: >-
@@ -88,7 +88,7 @@ jobs:
       with:
         enable-cache: false
         cache-local-path: ${{ runner.temp }}/weblate-uv-cache
-        version: 0.13.15
+        version: 0.14.0
     - name: Install apt dependencies
       uses: $/.github/actions/apt-install
       with:

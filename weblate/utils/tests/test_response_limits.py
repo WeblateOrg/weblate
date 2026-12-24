@@ -186,6 +186,40 @@ class ResponseLimitsTest(SimpleTestCase):
                     self.assertEqual(stream.consumed, 1)
                     self.assertTrue(stream.closed)
 
+    def test_stacked_content_encoding_is_rejected_before_body_read(self) -> None:
+        for mode in ("sync", "async", "validated", "async_validated"):
+            stream = ChunkStream([b"body"])
+            with (
+                self.subTest(mode=mode),
+                patch(
+                    "weblate.utils.requests._TEST_TRANSPORT.transport",
+                    self.make_transport(
+                        stream, headers={"Content-Encoding": "gzip, deflate"}
+                    ),
+                ),
+                self.assertRaises(httpx2.DecodingError),
+            ):
+                self.fetch(mode, 1024)
+            self.assertEqual(stream.consumed, 0)
+            self.assertTrue(stream.closed)
+
+    def test_identity_does_not_count_as_stacked_encoding(self) -> None:
+        body = b"valid content"
+        for mode in ("sync", "async", "validated", "async_validated"):
+            stream = ChunkStream([gzip.compress(body)])
+            with (
+                self.subTest(mode=mode),
+                patch(
+                    "weblate.utils.requests._TEST_TRANSPORT.transport",
+                    self.make_transport(
+                        stream, headers={"Content-Encoding": "identity, gzip"}
+                    ),
+                ),
+            ):
+                self.assertEqual(self.fetch(mode, 1024).content, body)
+            self.assertEqual(stream.consumed, 1)
+            self.assertTrue(stream.closed)
+
     def test_default_budget(self) -> None:
         stream = ChunkStream([b"x" * DEFAULT_RESPONSE_SIZE, b"x"])
         with (

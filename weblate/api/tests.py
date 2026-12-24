@@ -23596,7 +23596,7 @@ class ChangeAPITest(APIBaseTest):
         self.assertTrue(contains_change(new_url))
         self.assertTrue(contains_change(global_url))
 
-    def test_invitation_email_masked_in_history(self) -> None:
+    def test_invitation_hidden_from_public_history(self) -> None:
         email = "victim.person@corp.example"
         change = self.project.change_set.create(
             action=ActionEvents.INVITE_USER,
@@ -23604,10 +23604,15 @@ class ChangeAPITest(APIBaseTest):
             author=self.user,
             details={"email": email},
         )
+        account_change = self.project.change_set.create(
+            action=ActionEvents.INVITE_USER,
+            user=self.user,
+            author=self.user,
+            details={"username": "invited-user"},
+        )
         endpoints = (
             reverse("api:change-list"),
             reverse("api:project-changes", kwargs=self.project_kwargs),
-            reverse("api:change-detail", kwargs={"pk": change.pk}),
         )
         for viewer in ("anonymous", "member", "superuser"):
             if viewer == "anonymous":
@@ -23618,10 +23623,25 @@ class ChangeAPITest(APIBaseTest):
                 with self.subTest(viewer=viewer, url=url):
                     response = self.client.get(url)
                     self.assertEqual(response.status_code, 200, response.data)
-                    entries = response.data.get("results", [response.data])
-                    entry = next(item for item in entries if item["id"] == change.pk)
-                    self.assertNotIn(email, str(entry))
-                    self.assertEqual(entry["details"]["email"], mask_email(email))
+                    entries = {item["id"]: item for item in response.data["results"]}
+                    if viewer == "superuser":
+                        self.assertEqual(
+                            entries[change.pk]["details"]["email"], mask_email(email)
+                        )
+                        self.assertEqual(
+                            entries[account_change.pk]["details"]["username"],
+                            "invited-user",
+                        )
+                    else:
+                        self.assertNotIn(change.pk, entries)
+                        self.assertNotIn(account_change.pk, entries)
+            for entry in (change, account_change):
+                response = self.client.get(
+                    reverse("api:change-detail", kwargs={"pk": entry.pk})
+                )
+                self.assertEqual(
+                    response.status_code, 200 if viewer == "superuser" else 404
+                )
 
     def test_removed_component_history_respects_former_visibility(self) -> None:
         changes = {

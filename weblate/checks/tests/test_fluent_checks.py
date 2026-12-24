@@ -2998,6 +2998,19 @@ class FluentResourceLimitsTest(SimpleTestCase):
         FluentTargetInnerHTMLCheck(),
     ]
 
+    def test_repeated_html_parent_keys_report_missing_elements(self) -> None:
+        attributes = " ".join(f'a{number}=""' for number in range(1_200))
+        paragraph = f"<p {attributes}>"
+        source = (paragraph + "<br>" * 2_000 + "</p>") * 2
+        target = paragraph + "<br>" * 2_000 + "</p>"
+        target += paragraph + "<br>" * 1_999 + "</p>"
+        unit = make_fluent_unit(source, target)
+        check = FluentTargetInnerHTMLCheck()
+        self.assertTrue(check.check_single(source, target, unit))
+        self.assertIn(
+            "missing", str(check.get_description(make_check(unit, check))).lower()
+        )
+
     def test_empty_patterns_are_syntax_errors_without_crashing_checks(self) -> None:
         for target in ("\r", "x { $x ->\n   *[o] \r\r\n} y"):
             with self.subTest(target=target):

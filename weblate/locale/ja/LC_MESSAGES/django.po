@@ -28,7 +28,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-09 14:43+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1376,7 +1376,9 @@ msgstr[0] "パスワードは %(max_length)d 文字以下でなければなり�
 msgid "Can not reuse previously used password."
 msgstr "今までに使用したパスワードは再利用できません。"
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "過去に使用したパスワードと一致してはいけません。"
 
 msgid "The registration link has been invalidated."
@@ -1505,6 +1507,9 @@ msgstr "ユーザー情報を更新しました。"
 msgid "User profile"
 msgstr "ユーザー情報"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "アカウントを削除しました。"
 
@@ -1592,6 +1597,11 @@ msgstr "パスワードを設定"
 
 msgid "Password reset has been already completed."
 msgstr "パスワードのリセットはすでに完了しています。"
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "問い合わせ回数が多すぎます。時間をおいて実行してください。"
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2467,6 +2477,42 @@ msgstr "上記の操作が正しいことを確認します"
 msgid "Please review and confirm the missing language changes."
 msgstr "不足している言語の変更について、確認と査読をお願いします。"
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Weblate プロジェクトの探索"
+
+msgid "Regular expression"
+msgstr "正規表現"
+
+msgid "File format"
+msgstr "ファイル形式"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "ユーザー データのダウンロード"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Excluded paths"
+msgstr "作成者（ユーザー名）を除外"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "翻訳ファイルを照合する正規表現"
 
@@ -2477,16 +2523,14 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "ファイル形式"
-
 msgid "Customize the component name"
 msgstr "コンポーネント名のカスタマイズ"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Django テンプレート構文を使用してください。このテンプレートには "
-"{{ component }} を必ず含める必要があります。"
 
 msgid "Define the monolingual base filename"
 msgstr "モノリンガル用の、基礎となる翻訳ファイル名の設定"
@@ -2576,6 +2620,11 @@ msgstr "一般的なプリセット: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "プリセットではなく形式"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "言語ファイルを自動的に追加"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "モノリンガル ベース: %(base)s"
@@ -2632,6 +2681,35 @@ msgid ""
 msgstr ""
 "入れ子になった Java Properties のレイアウトに一致し、さらにコンポーネント名テ"
 "ンプレートも自動的に補完します。"
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s 個の回復コードが使用できます。"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "制限付きコンポーネント"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Automattic コンポーネント フォーマット"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3491,11 +3569,6 @@ msgstr "ロックを取得できなかったため、操作を実行できませ
 msgid "Specified unit id is not a translation source unit."
 msgstr "指定されたユニット ID は、翻訳元のユニットではありません。"
 
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "正規表現"
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "%sのリポジトリロックを取得できなかったため、操作を実行できません。"
@@ -4073,6 +4146,12 @@ msgstr "%(details)s、さらに %(count)d 件"
 msgid "User invitation e-mail was sent."
 msgstr "ユーザー招待メールを送信しました。"
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 msgid "E-mail addresses"
 msgstr "メールアドレス"
 
@@ -4294,6 +4373,14 @@ msgstr "ユーザー名を入力してください。後で変更できます。
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "ユーザーのフルネームを入力してください。後で変更できます。"
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "用語集の項目の編集権限がありません。"
 
@@ -4419,6 +4506,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr "用語の翻訳は削除できません。代わりに原文を削除してください。"
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "新しい翻訳の追加はコンポーネントの設定で無効になっています。"
 
@@ -4498,6 +4588,9 @@ msgstr "ユーザーの招待は取り消されました。"
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "招待を承諾するために登録を完了してください。"
+
+msgid "Create account"
+msgstr "アカウントの登録"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6060,14 +6153,16 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "翻訳文のJSX 表現が原文と不一致。"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "プレースホルダー"
 
 msgid "Translation is missing some placeholders."
 msgstr "翻訳文にプレースホルダーが不足している。"
-
-msgid "Regular expression"
-msgstr "正規表現"
 
 msgid "Translation does not match regular expression."
 msgstr "翻訳文が正規表現に一致しない。"
@@ -6162,6 +6257,14 @@ msgstr "長期間未翻訳"
 
 msgid "The string has not been translated for a long time."
 msgstr "翻訳が放置された文字列。"
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "問題の報告"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "検査に不合格"
@@ -6745,12 +6848,77 @@ msgstr "整数リストが正しくありません！"
 msgid "Glossary"
 msgstr "用語集"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "原文"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "コンテキスト"
+
+msgid "Explanation"
+msgstr "解説"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "おすすめの翻訳"
+
+#, fuzzy
+#| msgid "Select all source strings"
+msgid "Select an existing term in this glossary."
+msgstr "すべての原文を選択"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "翻訳プロジェクトを削除しました"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "アクセスが拒否されました"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "別のバックグラウンド処理が進行中のため、この用語を追加できませんでした。しば"
 "らくしてから再試行してください。"
+
+#, fuzzy
+#| msgid "This component is already shared in %s."
+msgid "The component is busy. Please try again."
+msgstr "このコンポーネントは既に %s で共有されています。"
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "このサービスはサイト全体にインストールされています。"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "翻訳が最後まで到達しました。"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "用語集の用語"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -8538,6 +8706,11 @@ msgstr "新しいメールアドレスの確認"
 msgid "Confirm"
 msgstr "承認"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "サイト管理者に連絡"
 
@@ -10068,6 +10241,9 @@ msgstr "一般的"
 msgid "Matched files"
 msgstr "一致したファイル"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "検出されたエラー"
 
@@ -10082,6 +10258,11 @@ msgstr "以下のコンポーネントが削除されます"
 
 msgid "The following components would be created"
 msgstr "以下のコンポーネントが作成されます"
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Exclude path"
+msgstr "作成者（ユーザー名）を除外"
 
 msgid "The following components matched existing ones"
 msgstr "以下のコンポーネントが既存のものと一致しています"
@@ -10526,9 +10707,6 @@ msgstr "新しい翻訳コンポーネントの追加"
 
 msgid "Start new translation"
 msgstr "新しい翻訳を開始する"
-
-msgid "Try Weblate for free"
-msgstr "Weblate を無料で試す"
 
 msgid "Billing overview"
 msgstr "請求の概要"
@@ -11471,6 +11649,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Weblate の支援者になろう"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "承認済み"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "文字列の承認"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "プロジェクト"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "禁止された用語集の用語"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "新しい用語の追加"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "用語集の用語の編集"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "新しい翻訳"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "新しい原文の追加"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "新しい文字列の追加"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -11903,6 +12140,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "ツール"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "ラベル付き原文"
 
 msgid "Resolved comment"
 msgstr "解決したコメント"
@@ -13779,7 +14021,7 @@ msgstr "翻訳メモリの状態"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "%(project)s に対する項目数"
 
 #, python-format
@@ -14215,12 +14457,6 @@ msgstr "インポート速度に関するドキュメンテーション"
 msgid "Sort By"
 msgstr "並び替える基準"
 
-msgid "Ascending"
-msgstr "昇順"
-
-msgid "Descending"
-msgstr "降順"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14391,6 +14627,16 @@ msgstr ""
 "機械翻訳による自動翻訳は、有望な機械翻訳エンジンを使用して最適な翻訳を取得し"
 "て、プロジェクトに適用します。"
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "ご利用の料金プランは期限が切れた状態です。"
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "プロジェクトまたはワークスペースを選択してください。"
+
 msgid "This might be caused by missing subscription."
 msgstr "サブスクリプションの契約がないと思われます。"
 
@@ -14535,6 +14781,11 @@ msgstr "翻訳文"
 
 msgid "Loading results…"
 msgstr "結果を読み込んでいます…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "翻訳のライセンス"
 
 msgid "Configure two-factor authentication"
 msgstr "二要素認証を設定してください"
@@ -15256,6 +15507,10 @@ msgstr "過去にレポートは生成されていません。"
 msgid "Report history pagination"
 msgstr "リポジトリの初期化"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -15344,6 +15599,17 @@ msgstr "翻訳に参加する"
 
 msgid "Status widgets"
 msgstr "進捗状況ウィジェット"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "降順"
+
+msgid "Ascending"
+msgstr "昇順"
+
+msgid "Descending"
+msgstr "降順"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -15613,9 +15879,6 @@ msgstr "人間かどうか確認"
 
 msgid "Accept invitation"
 msgstr "招待の承諾"
-
-msgid "Create account"
-msgstr "アカウントの登録"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -16208,6 +16471,17 @@ msgstr "Weblate は変更を上流のリポジトリにプッシュできませ�
 msgid "Push the repository"
 msgstr "リポジトリをプッシュする"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "プロジェクトが、少なくとも 3 か月間は活発に開発を行ってきたこと。"
+
+#, fuzzy
+#| msgid "Repository changes alert"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "リポジトリ変更の警告"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16222,13 +16496,6 @@ msgstr[0] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"VCS のリポジトリには、上流に比べて多くの変更があります。変更を手動でマージす"
-"るか、マージを自動化するためのプッシュを設定してください。"
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "VCS のリポジトリには、上流に比べて多くの変更があります。変更を手動でマージす"
 "るか、マージを自動化するためのプッシュを設定してください。"
@@ -16793,6 +17060,45 @@ msgid "Edit source"
 msgstr "原文の編集"
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "ライセンスが変更されました"
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint and replace the stored host key on the SSH page in the admin "
+#| "interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"このリポジトリの SSH ホスト鍵が変更されています。新しい諮問を確認し、管理画面"
+"の SSH ページで保存されているホスト鍵を変更してください。"
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate は変更を上流のリポジトリにプッシュできませんでした。"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH 鍵"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr "ユーザーが Weblate から変更点にアクセスできるリポジトリの URL"
@@ -16826,9 +17132,6 @@ msgstr "原文の変更"
 
 msgid "Intermediate language"
 msgstr "中間言語"
-
-msgid "Explanation"
-msgstr "解説"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17056,8 +17359,18 @@ msgstr "翻訳先"
 msgid "Last approver"
 msgstr "翻訳の承認"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "解説"
+
 msgid "No explanation currently provided."
 msgstr "現在、説明はありません。"
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "ラベルの編集"
 
 msgid "No labels currently set."
 msgstr "現在、設定されているラベルはありません。"
@@ -17427,7 +17740,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Connected GitHub account added."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "GitHub アカウントへの接続を追加しました。"
 
 msgid ""
@@ -17806,6 +18119,15 @@ msgstr "この招待状は別のユーザー用です。"
 msgid "Invitation to %(project_name)s"
 msgstr "%(project_name)s への招待"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "ウイジェット"
 
@@ -17887,8 +18209,8 @@ msgstr "結果を理解して、翻訳を削除します"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "操作は元に戻せません。%(object)s コンポーネントと関連するすべての内容を完全に"
 "削除します。"
@@ -18726,6 +19048,17 @@ msgstr "VCS のリポジトリを更新"
 msgid "Update quality checks"
 msgstr "検査結果の更新"
 
+#, fuzzy
+#| msgid ""
+#| "Could not remove the string because another background operation is in "
+#| "progress. Please try again later."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"別のバックグラウンド処理が進行中のため、この文字列を削除できませんでした。し"
+"ばらくしてから再試行してください。"
+
 msgid "Administrators"
 msgstr "管理者"
 
@@ -19275,6 +19608,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "翻訳を含む ZIP ファイル"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19409,10 +19750,6 @@ msgid "%(count)d character edited"
 msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d 文字編集"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "コンテキスト"
-
 msgid "Backup file"
 msgstr "バックアップ ファイル"
 
@@ -19495,6 +19832,15 @@ msgstr "重大度"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s：%(error)s"
+
 msgid "Discovery configuration"
 msgstr "ディスカバリー設定"
 
@@ -19531,6 +19877,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "正規表現が複雑すぎるため、評価に時間がかかりすぎました。"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression is too complex and took too long to evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "正規表現が複雑すぎるため、評価に時間がかかりすぎました。"
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Weblate リポジトリ内のすべての翻訳ファイルを再スキャンします"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "原文アップロードによる翻訳更新"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -20951,6 +21318,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "リポジトリで操作が行われました"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr ""
@@ -21295,8 +21668,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "査読が必要な原文"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "新しいコメント"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "原文"
 
 msgid "Merge"
 msgstr "マージ"
@@ -21677,6 +22058,14 @@ msgstr ""
 "用語集は通常の翻訳とは異なりますが、一貫した用語を管理・共有するのに役立ちま"
 "す。"
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "%s 内の原文の査読"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "用語集の色"
 
@@ -21704,25 +22093,28 @@ msgstr "プロジェクトまたはコンポーネントで設定された第二
 msgid "The linked repository path is ambiguous."
 msgstr "ローカルリポジトリは最新の状態です。"
 
-msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"SSH ホスト鍵の検証に失敗しました。管理画面の SSH ページで鍵を追加してくださ"
-"い。"
-
 #, fuzzy
 #| msgid ""
 #| "The SSH host key for the repository has changed. Verify the new "
 #| "fingerprint and replace the stored host key on the SSH page in the admin "
 #| "interface."
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "このリポジトリの SSH ホスト鍵が変更されています。新しい諮問を確認し、管理画面"
 "の SSH ページで保存されているホスト鍵を変更してください。"
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"SSH ホスト鍵の検証に失敗しました。管理画面の SSH ページで鍵を追加してくださ"
+"い。"
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -22437,6 +22829,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "翻訳を含む ZIP ファイル"
 
 #, fuzzy, python-format
+#| msgid "The uploaded image was invalid."
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "アップロードした画像は不正です。"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -22476,11 +22873,6 @@ msgstr ""
 #| msgid "Could not parse translation file: %s"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "翻訳ファイルを解析できません：%s"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "アクセスが拒否されました"
 
 #, fuzzy
 #| msgid "You do not have permission to edit source strings."
@@ -22683,11 +23075,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "翻訳プロジェクトを削除しました"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "新しい翻訳ファイルを追加できません。"
@@ -22790,15 +23177,15 @@ msgstr[0] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "一括編集が完了しましたが、1 文字も更新されていません。"
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "ライセンスが変更されました"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23083,6 +23470,11 @@ msgstr ""
 #| msgid "Clone to translation"
 msgid "Join the translation."
 msgstr "翻訳にコピー"
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "原文を編集する権限がありません。"
 
 msgid "Source upload is only supported on the source language."
 msgstr "原文のアップロードは、原文の言語に対してのみ対応しています。"
@@ -23427,6 +23819,9 @@ msgstr "コメントは削除されました。"
 msgid "Comment has been resolved."
 msgstr "コメントは解決されました。"
 
+msgid "New string has been added."
+msgstr "新しい文字列を追加しました。"
+
 #, fuzzy
 #| msgid ""
 #| "Could not remove the string because another background operation is in "
@@ -23437,14 +23832,6 @@ msgid ""
 msgstr ""
 "別のバックグラウンド処理が進行中のため、この文字列を削除できませんでした。し"
 "ばらくしてから再試行してください。"
-
-msgid "New string has been added."
-msgstr "新しい文字列を追加しました。"
-
-#, fuzzy
-#| msgid "This component is already shared in %s."
-msgid "The component is busy. Please try again."
-msgstr "このコンポーネントは既に %s で共有されています。"
 
 #, fuzzy
 #| msgid "Source string added"
@@ -23476,17 +23863,6 @@ msgstr ""
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
 msgstr "リポジトリのロックに失敗しました。他の処理が実行中です。"
-
-#, fuzzy
-#| msgid ""
-#| "Could not remove the string because another background operation is in "
-#| "progress. Please try again later."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"別のバックグラウンド処理が進行中のため、この文字列を削除できませんでした。し"
-"ばらくしてから再試行してください。"
 
 #, fuzzy
 #| msgctxt "Notification name"
@@ -24548,6 +24924,11 @@ msgid ""
 msgstr ""
 "指定された URL からアセットをダウンロードできませんでした（HTTP ステータス"
 "コード：%(code)s）。"
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "正規表現"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -26492,6 +26873,25 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "ワークスペースを削除しました。"
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Django テンプレート構文を使用してください。このテンプレートには "
+#~ "{{ component }} を必ず含める必要があります。"
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Weblate を無料で試す"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "VCS のリポジトリには、上流に比べて多くの変更があります。変更を手動でマージ"
+#~ "するか、マージを自動化するためのプッシュを設定してください。"
+
+#~ msgid "Source needs review"
+#~ msgstr "査読が必要な原文"
+
 #~ msgid "Delete entry"
 #~ msgstr "項目の削除"
 
@@ -27080,9 +27480,6 @@ msgstr "ワークスペースを削除しました。"
 
 #~ msgid "Configure component"
 #~ msgstr "コンポーネントの設定"
-
-#~ msgid "Report issue"
-#~ msgstr "問題の報告"
 
 #, python-format
 #~ msgid ""
@@ -28000,9 +28397,6 @@ msgstr "ワークスペースを削除しました。"
 #~ msgid "I confirm logout"
 #~ msgstr "ログアウトする"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "新しい用語の追加"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "禁止された訳語: %s"
@@ -28049,9 +28443,6 @@ msgstr "ワークスペースを削除しました。"
 
 #~ msgid "Please request support through other means."
 #~ msgstr "他の方法でサポートをご依頼ください。"
-
-#~ msgid "New translation"
-#~ msgstr "新しい翻訳"
 
 #~ msgid "Committed changes"
 #~ msgstr "変更点のコミット"
@@ -28163,9 +28554,6 @@ msgstr "ワークスペースを削除しました。"
 
 #~ msgid "Edited string"
 #~ msgstr "編集済みの文字列"
-
-#~ msgid "Approved string"
-#~ msgstr "文字列の承認"
 
 #~ msgid "New language"
 #~ msgstr "新しい言語"
@@ -29481,9 +29869,6 @@ msgstr "ワークスペースを削除しました。"
 #~ msgid "Dictionaries"
 #~ msgstr "辞書"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "%s 内の原文の査読"
-
 #~ msgid "Message needs edit"
 #~ msgstr "編集が必要なメッセージ"
 
@@ -29612,9 +29997,6 @@ msgstr "ワークスペースを削除しました。"
 
 #~ msgid "Host:"
 #~ msgstr "ホスト:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "言語ファイルを自動的に追加"
 
 #~ msgid "No language additions"
 #~ msgstr "言語を追加しない"
