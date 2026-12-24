@@ -8416,7 +8416,8 @@ class DiscoveryTest(ReusableViewTestCase):
                 response, "Automatically discover new components of this file format."
             )
             self.assertContains(response, 'id="id_confirm"')
-            self.client.post(url, {**data, "confirm": "on"}, follow=True)
+            with self.captureOnCommitCallbacks(execute=True):
+                self.client.post(url, {**data, "confirm": "on"}, follow=True)
         addon = self.component.addon_set.get(name=data["name"])
         self.assertEqual(addon.configuration["exclude"], data["exclude"])
         self.assertEqual(addon.configuration["discovery_method"], "format")
