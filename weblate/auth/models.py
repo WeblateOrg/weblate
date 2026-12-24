@@ -1050,7 +1050,11 @@ class UserQuerySet(models.QuerySet["User", "User"]):
         """Hide bot accounts from unprivileged user listings and searches."""
         if user.has_perm("user.view") or user.has_perm("user.edit"):
             return self
-        return self.filter(Q(kind=REGULAR_USER) | Q(pk=user.pk))
+        # Deleted bots keep is_bot=True after kind is reset to regular.
+        return self.filter(
+            (Q(kind=REGULAR_USER) & (Q(is_bot=False) | Q(is_active=True)))
+            | Q(pk=user.pk)
+        )
 
     def search(
         self,

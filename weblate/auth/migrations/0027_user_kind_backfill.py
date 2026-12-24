@@ -68,9 +68,12 @@ def set_user_kind(apps: StateApps, schema_editor: BaseDatabaseSchemaEditor) -> N
             continue
         user.kind = kind
         pending.append(user)
+        if len(pending) >= 1000:
+            User.objects.using(database).bulk_update(pending, ["kind"])
+            pending.clear()
 
     if pending:
-        User.objects.using(database).bulk_update(pending, ["kind"], batch_size=1000)
+        User.objects.using(database).bulk_update(pending, ["kind"])
 
 
 class Migration(migrations.Migration):

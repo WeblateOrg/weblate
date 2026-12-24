@@ -18,7 +18,7 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
 
-from weblate.accounts.utils import reset_api_token
+from weblate.accounts.utils import remove_user, reset_api_token
 from weblate.auth import permissions as auth_permissions
 from weblate.auth.bots import InternalBot
 from weblate.auth.data import (
@@ -315,6 +315,38 @@ class InternalBotEmailTest(TestCase):
         self.assertIn(custom_bot.pk, visible_ids)
         for hidden in (internal, project_token, site_token, anonymous):
             self.assertNotIn(hidden.pk, visible_ids)
+
+    def test_filter_search_access_hides_deleted_bots(self) -> None:
+        viewer = User.objects.create_user(
+            "deleted-bot-viewer", "deleted-bot-viewer@example.com"
+        )
+        deleted_bot = User.objects.create(
+            username="bot-deleted-listing",
+            full_name="Deleted listing token",
+            email="bot-deleted-listing@bots.noreply.weblate.org",
+            is_bot=True,
+            kind=PROJECT_BOT,
+        )
+        remove_user(deleted_bot, None)
+        deleted_bot.refresh_from_db()
+        self.assertTrue(deleted_bot.is_bot)
+        self.assertEqual(deleted_bot.kind, REGULAR_USER)
+        self.assertFalse(deleted_bot.is_active)
+
+        visible_ids = set(
+            User.objects.filter_search_access(viewer).values_list("pk", flat=True)
+        )
+        self.assertNotIn(deleted_bot.pk, visible_ids)
+
+        privileged = User.objects.create_user(
+            "deleted-bot-admin", "deleted-bot-admin@example.com"
+        )
+        privileged.is_superuser = True
+        privileged.save(update_fields=["is_superuser"])
+        privileged_ids = set(
+            User.objects.filter_search_access(privileged).values_list("pk", flat=True)
+        )
+        self.assertIn(deleted_bot.pk, privileged_ids)
 
     def test_create_api_token_prefix_by_kind(self) -> None:
         regular = User.objects.create_user(

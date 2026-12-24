@@ -533,7 +533,7 @@ intended for instance-level automation such as scraping
 Every token must belong to at least one site-wide team, chosen when the token is
 created and adjustable later from the pencil dialog. Weblate generates the bot
 account username, e-mail address, and ``is_bot`` flag; these fields are
-read-only.
+read-only. For metrics-only access,
 create a site-wide team with no roles (for example `Monitoring`) and assign the
 token to it. :http:get:`/api/metrics/` returns whole-server counts and is not
 limited by team membership.
