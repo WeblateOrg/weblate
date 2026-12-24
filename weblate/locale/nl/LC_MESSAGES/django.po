@@ -21,7 +21,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-24 03:41+0000\n"
+"PO-Revision-Date: 2026-12-25 06:42+0000\n"
 "Last-Translator: Watchman89 <watchman89@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/weblate/"
 "application/nl/>\n"
@@ -2462,6 +2462,8 @@ msgid ""
 "Discover components using a regular expression or automatically detect files "
 "of the selected format."
 msgstr ""
+"Ontdek onderdelen door gebruik te maken van een reguliere uitdrukking of "
+"detecteer automatisch bestanden van de geselecteerde indeling."
 
 #, fuzzy
 #| msgid "Included user days"
@@ -2472,6 +2474,9 @@ msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Optioneel matchen met reguliere uitdrukking die overeenkomt met het hele "
+"basispad relatief aan de opslagruimte of een bestandsmasker in "
+"bestandsindeling modus."
 
 #, fuzzy
 #| msgid "Excluded user days"
@@ -2482,6 +2487,9 @@ msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Voer één reguliere uitdrukking per regel in. Elke regel komt overeen met een "
+"volledig pad relatief aan de opslagruimte. Een pad uitsluiten behoudt "
+"bestaande onderdelen."
 
 msgid "Regular expression to match translation files against"
 msgstr "Reguliere uitdrukking om vertaalbestanden mee te vergelijken"
@@ -2506,6 +2514,9 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
+"In reguliere uitdrukking-modus voegt u {{ onderdeel }} toe. In "
+"bestandsindeling-modus gebruikt u {{ onderdeel }}, {{ bestandsnaam }}, {{ "
+"stam }}, {{ map }} of {{ pad }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Enkeltalige basisbestandsnaam opgeven"
@@ -2590,10 +2601,8 @@ msgstr "Algemene voorkeuze: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "indeling niet vooraf ingesteld"
 
-#, fuzzy
-#| msgid "Automatically add language file"
 msgid "Automatically detect file masks and base files."
-msgstr "Automatisch taalbestand toevoegen"
+msgstr "Automatisch bestandsmaskers en basisbestanden detecteren."
 
 #, python-format
 msgid "monolingual base: %(base)s"
@@ -2652,37 +2661,32 @@ msgstr ""
 "Komt overeen met geneste Java propertieslay-outs en vult ook de naam van het "
 "onderdeel in het sjabloon."
 
-#, fuzzy, python-format
-#| msgid "%(count)s recovery code available."
-#| msgid_plural "%(count)s recovery codes available."
+#, python-format
 msgid "%(count)s detected source file"
 msgid_plural "%(count)s detected source files"
-msgstr[0] "%(count)s herstelcode beschikbaar."
-msgstr[1] "%(count)s herstelcodes beschikbaar."
+msgstr[0] "%(count)s gedetecteerd bronbestand"
+msgstr[1] "%(count)s gedetecteerde bronbestanden"
 
 msgid "Also matches new source files with this layout."
-msgstr ""
+msgstr "Matcht nieuwe bronbestanden ook met deze indeling."
 
 msgid "Matches the source files found during detection."
-msgstr ""
+msgstr "Matcht de bronbestanden die zijn gevonden tijdens detectie."
 
-#, fuzzy, python-format
-#| msgid "Restricted component"
+#, python-format
 msgid "%d detected component"
 msgid_plural "%d detected components"
-msgstr[0] "Afgeschermd onderdeel"
-msgstr[1] "Afgeschermd onderdeel"
+msgstr[0] "%d gedetecteerd onderdeel"
+msgstr[1] "%d gedetecteerde onderdelen"
 
-#, fuzzy
-#| msgid "Automattic components formatting"
 msgid "Automatically discover new components of this file format."
-msgstr "Opmaak van onderdelen van Automattic"
+msgstr "Automatisch nieuwe onderdelen met deze bestandsindeling ontdekken."
 
 #, python-format
 msgid "%d excluded path"
 msgid_plural "%d excluded paths"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d uitgesloten pad"
+msgstr[1] "%d uitgesloten paden"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2820,10 +2824,8 @@ msgstr "Tekstverbreding"
 msgid "Ensure this value has at most 100 characters."
 msgstr "Formaat moet een tekenreeks zijn van maximaal 128 tekens."
 
-#, fuzzy
-#| msgid "The weight value must be between 0 and 1: %s"
 msgid "Ensure this value is between 0 and 10."
-msgstr "De waarde van weight moet liggen tussen 0 en 1: %s"
+msgstr "Zorg ervoor dat deze waarde tussen 0 en 10 is."
 
 msgid "The source and target have to be different languages."
 msgstr "De bron- en doeltaal dienen van elkaar te verschillen."
@@ -4097,7 +4099,7 @@ msgid "User invitation e-mail was sent."
 msgstr "De uitnodigingsmail is verzonden."
 
 msgid "Local password setup requires superuser status."
-msgstr ""
+msgstr "Instellen van lokale wachtwoorden vereist superuser-status."
 
 #, fuzzy
 #| msgid "No repositories available from connected accounts."
@@ -4138,7 +4140,7 @@ msgid "No invitations were created."
 msgstr "Er werden geen uitnodigingen gemaakt."
 
 msgid "Superuser status"
-msgstr "Supergebruikerstatus"
+msgstr "Superuser-status"
 
 msgid "User has all possible permissions."
 msgstr "Deze gebruiker heeft alle mogelijke bevoegdheden."
@@ -4347,12 +4349,14 @@ msgstr ""
 "gewijzigd."
 
 msgid "Allow local password setup"
-msgstr ""
+msgstr "Sta instellen lokale wachtwoorden toe"
 
 msgid ""
 "Let a new superuser set a password for the administration sign-in page using "
 "the invitation link."
 msgstr ""
+"Laat een nieuwe superuser een wachtwoord instellen voor de beheerders "
+"aanmeldpagina via de uitnodigingslink."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "U hebt geen rechten om items voor de woordenlijst te bewerken."
@@ -13734,10 +13738,9 @@ msgstr "Getoonde talen"
 msgid "Translation memory status"
 msgstr "Status van vertaalgeheugen"
 
-#, fuzzy, python-format
-#| msgid "Number of entries for %(workspace)s"
+#, python-format
 msgid "Number of entries for %(workspace_name)s"
-msgstr "Aantal items van %(workspace)s"
+msgstr "Aantal items van %(workspace_name)s"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -14445,10 +14448,9 @@ msgstr "Doeltekenreeks"
 msgid "Loading results…"
 msgstr "Bezig met laden van resultaten…"
 
-#, fuzzy, python-format
-#| msgid "Translation services"
+#, python-format
 msgid "Translate “%(source)s”"
-msgstr "Vertaalservices"
+msgstr "Vertaal “%(source)s”"
 
 msgid "Configure two-factor authentication"
 msgstr "Twee-factor authenticatie configureren"
@@ -16753,18 +16755,12 @@ msgstr "Gemaakt op %(server)s (%(domain)s) door Weblate %(version)s"
 msgid "Public access on import"
 msgstr "Openbare toegang bij import"
 
-#, fuzzy
-#| msgid ""
-#| "If the selected workspace's billing plan requires public content, the "
-#| "project and the following restricted components will be publicly "
-#| "accessible after import:"
 msgid ""
 "If the selected workspace's billing plan requires public content, this "
 "project will be publicly accessible after import."
 msgstr ""
 "Als het factureringsplan van de geselecteerd werkruimte openbare inhoud "
-"vereist zullen het project en de volgende beperkte onderdelen openbaar "
-"worden na import:"
+"vereist zal dit project openbaar toegankelijk worden na import."
 
 #, fuzzy
 #| msgid ""
@@ -17514,10 +17510,9 @@ msgstr ""
 msgid "Connect GitHub account"
 msgstr "Met GitHub-account verbinden"
 
-#, fuzzy, python-format
-#| msgid "Connected GitHub account: %(login)s"
+#, python-format
 msgid "Connect a GitHub account to %(workspace_name)s"
-msgstr "Verbonden GitHub-account: %(login)s"
+msgstr "Verbind een GitHub-account aan %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -17679,12 +17674,11 @@ msgstr ""
 "De app zelf blijft geïnstalleerd op GitHub. Verwijder het afzonderlijk van "
 "GitHub als u het niet meer nodig hebt."
 
-#, fuzzy, python-format
-#| msgid "From connected account"
+#, python-format
 msgid "One connected account"
 msgid_plural "%(count)s connected accounts"
-msgstr[0] "Van verbonden account"
-msgstr[1] "Van verbonden account"
+msgstr[0] "Één verbonden account"
+msgstr[1] "%(count)s verbonden accounts"
 
 #, fuzzy
 #| msgid "Broker connection"
@@ -17745,10 +17739,9 @@ msgstr "De Weblate-GitHub-app is niet geregistreerd op deze …."
 msgid "Try refreshing the repository list."
 msgstr "Probeer de lijst met repository's te vernieuwen."
 
-#, fuzzy, python-format
-#| msgid "Migrate to GitHub App"
+#, python-format
 msgid "Migrate to GitHub App on %(host)s"
-msgstr "Migreer naar GitHub-apps"
+msgstr "Migreer naar GitHub-App op %(host)s"
 
 msgid ""
 "Connect accounts and review components as a site administrator, or leave "
@@ -17761,10 +17754,8 @@ msgstr ""
 msgid "Find projects and workspaces"
 msgstr "Projecten aan werkruimte toevoegen"
 
-#, fuzzy
-#| msgid "A project was moved into or out of a workspace."
 msgid "Projects moved to these workspaces:"
-msgstr "Het project werd in of uit een werkruimte verplaatst."
+msgstr "Projecten zijn naar deze werkruimtes verplaatst:"
 
 #, fuzzy
 #| msgid "Add projects to workspace"
@@ -17802,10 +17793,8 @@ msgstr "Maken van een project zonder een werkruimte is niet toegestaan."
 msgid "Workspaces without a connection"
 msgstr "Beheren werkruimte"
 
-#, fuzzy
-#| msgid "No string matched your search!"
 msgid "No unconnected workspaces match your search."
-msgstr "Geen enkele tekenreeks komt overeen met uw zoekterm!"
+msgstr "Geen enkele onverbonden werkruimte komt overeen met uw zoekterm."
 
 #, fuzzy
 #| msgid "Weblate workspaces"
@@ -17822,10 +17811,8 @@ msgstr "Geef voorbeeld onderdeel-ID weer"
 msgid "Connect another account"
 msgstr "Verbonden accounts"
 
-#, fuzzy
-#| msgid "No string matched your search!"
 msgid "No connected workspaces match your search."
-msgstr "Geen enkele tekenreeks komt overeen met uw zoekterm!"
+msgstr "Geen enkele verbonden werkruimte komt overeen met uw zoekterm."
 
 #, fuzzy
 #| msgid "All eligible components in current workspace"
@@ -17874,10 +17861,8 @@ msgstr[1] "en nog %(counter)s onderdelen"
 msgid "Find a workspace"
 msgstr "Werkruimte toevoegen"
 
-#, fuzzy
-#| msgid "No string matched your search!"
 msgid "No workspaces match your search."
-msgstr "Geen enkele tekenreeks komt overeen met uw zoekterm!"
+msgstr "Geen enkele werkruimte komt overeen met uw zoekterm."
 
 #, fuzzy
 #| msgid ""
@@ -17944,10 +17929,12 @@ msgid ""
 "This invitation grants superuser access. Accept it to set a password for the "
 "administration sign-in page."
 msgstr ""
+"Deze uitnodiging geeft superuser toegang. Accepteer het om een wachtwoord in "
+"te stellen voor de beheerders aanmeldpagina."
 
 #, python-format
 msgid "Create a superuser account for %(invited_email)s."
-msgstr ""
+msgstr "Maak een superuser account aan voor %(invited_email)s."
 
 msgid "Widgets"
 msgstr "Widgets"
@@ -18026,16 +18013,13 @@ msgstr ""
 msgid "I understand the consequences, delete this workspace"
 msgstr "Ik begrijp de gevolgen - verwijder deze werkruimte"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This action cannot be undone. This will permanently delete the %(object)s "
-#| "workspace and all related workspace data."
+#, python-format
 msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Deze actie kan niet ongedaan worden gemaakt. Dit zal de werkruimte "
-"%(object)s en alle gerelateerde gegevens van de werkruimte permanent "
+"Deze actie kan niet ongedaan worden gemaakt. Dit zal de werkruimte %"
+"(workspace_label)s en alle gerelateerde gegevens van de werkruimte permanent "
 "verwijderen."
 
 msgid ""
@@ -19091,10 +19075,9 @@ msgstr "Het geüploade bestand is te groot."
 msgid "Could not validate screenshot: %(error)s"
 msgstr "Kon schermafdruk niet valideren: %(error)s"
 
-#, fuzzy, python-format
-#| msgid "Add the string to the source language instead."
+#, python-format
 msgid "Multiple files resolve to the source language %(language)s."
-msgstr "Voeg de tekenreeks toe aan de brontaal."
+msgstr "Meerdere bestanden verwijzen naar de brontaal %(language)s."
 
 #, python-format
 msgid ""
@@ -19141,15 +19124,12 @@ msgstr ""
 msgid "Imported authors"
 msgstr "Geïmporteerde auteurs"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "Restricted component %(component)s was restored as public because the "
-#| "target workspace's billing plan requires public content."
+#, python-format
 msgid ""
 "Project access changed from %(original)s to %(current)s because the target "
 "workspace's billing plan requires public content."
 msgstr ""
-"Beperkt onderdeel %(component)s is hersteld als openbaar omdat het "
+"Projecttoegang gewijzigd van %(original)s naar %(current)s omdat het "
 "factureringsplan van de doelwerkruimte openbare inhoud vereist."
 
 #, python-format
@@ -19195,14 +19175,11 @@ msgstr ""
 "Gebruiker %(username)s is overgeslagen omdat geen geschikte lokale accounts "
 "overeenkomen met de back-up."
 
-#, fuzzy, python-format
-#| msgid ""
-#| "A repository was skipped because one or more of its components are not "
-#| "accessible."
+#, python-format
 msgid "Team %(team)s was skipped because none of its components were restored."
 msgstr ""
-"Een opslagruimte is overgeslagen omdat een of meerdere onderdelen niet "
-"toegankelijk zijn."
+"Team %(team)s is overgeslagen omdat geen van de bijbehorende onderdelen zijn "
+"hersteld."
 
 #, python-format
 msgid ""
@@ -19456,10 +19433,9 @@ msgstr "Actie door mij"
 msgid "Enter at most %d exclusion expressions."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Line %(line)d: %(message)s"
+#, python-format
 msgid "Line %(line)d: %(error)s"
-msgstr "Regel %(line)d: %(message)s"
+msgstr "Regel %(line)d: %(error)s"
 
 msgid "Discovery configuration"
 msgstr "Configuratie voor verkennen"
@@ -22389,10 +22365,9 @@ msgstr "Meervoudsvorm %d in het geüploade bestand ontbreekt."
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Het geüploade bestand bevat een tekenreeks die te lang is: %s"
 
-#, fuzzy, python-format
-#| msgid "The uploaded file is not valid user data: %s"
+#, python-format
 msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
-msgstr "Het geüploade bestand heeft geen geldige gebruikersgegevens: %s"
+msgstr "Het geüploade bestand bevat een ongeldige sleutel %(key)s: %(error)s"
 
 #, python-format
 msgid "%d string could not be propagated to all components."
@@ -22429,10 +22404,9 @@ msgstr "Kon geüploade bestand niet parsen als {file_format}: {error}"
 msgid "Suggestion uploads are limited to %d strings."
 msgstr "Suggestie-uploads zijn beperkt tot %d tekenreeksen."
 
-#, fuzzy, python-format
-#| msgid "Could not parse translation file: %s"
+#, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
-msgstr "Kon vertaalbestanden niet verwerken: %s"
+msgstr "Kon de vertaling niet aan %(language)s toevoegen: %(reason)s"
 
 #, fuzzy
 #| msgid "You do not have permission to edit these flags."
@@ -22758,13 +22732,11 @@ msgstr "Prioriteit: Laag"
 msgid "Priority: Very low"
 msgstr "Prioriteit: Zeer laag"
 
-#, fuzzy, python-format
-#| msgid "%(count)s hour ago"
-#| msgid_plural "%(count)s hours ago"
+#, python-format
 msgid "%(count)s hour"
 msgid_plural "%(count)s hours"
-msgstr[0] "%(count)s uur geleden"
-msgstr[1] "%(count)s uur geleden"
+msgstr[0] "%(count)s uur"
+msgstr[1] "%(count)s uren"
 
 #, fuzzy, python-format
 #| msgid "%(count)s minute ago"
@@ -25507,10 +25479,9 @@ msgstr "Verbonden GitHub-account toegevoegd."
 msgid "The project selection changed. Select the projects again."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Could not get GitLab project (%(status)s): %(error)s"
+#, python-format
 msgid "Could not move projects to %(workspace)s: %(error)s"
-msgstr "Kon niet ophalen het project van GitLab (%(status)s): %(error)s"
+msgstr "Kon projecten niet naar %(workspace)s verplaatsen: %(error)s"
 
 #, fuzzy
 #| msgid "Could not complete registration."
@@ -25527,12 +25498,11 @@ msgid_plural "Migrated %(count)d components to the Weblate GitHub App."
 msgstr[0] "Één onderdeel gemigreerd naar de Weblate GitHub App."
 msgstr[1] "%(count)d onderdelen gemigreerd naar de Weblate GitHub App."
 
-#, fuzzy, python-format
-#| msgid "A component was unlocked for translation."
+#, python-format
 msgid "One component was no longer eligible for migration."
 msgid_plural "%(count)d components were no longer eligible for migration."
-msgstr[0] "Een onderdeel is nu ontgrendeld voor vertalen."
-msgstr[1] "Een onderdeel is nu ontgrendeld voor vertalen."
+msgstr[0] "Één onderdeel is niet meer geschikt voor migratie."
+msgstr[1] "%(count)d onderdelen zijn niet meer geschikt voor migratie."
 
 #, fuzzy
 #| msgid ""
