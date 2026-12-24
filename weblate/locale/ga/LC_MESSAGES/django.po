@@ -14,7 +14,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-11 11:29+0000\n"
 "Last-Translator: Aindriú Mac Giolla Eoin "
 "<aindriu80@users.noreply.hosted.weblate.org>\n"
@@ -24,8 +24,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=5; plural=n==1 ? 0 : n==2 ? 1 : (n>2 && n<7) ? 2 :(n>"
-"6 && n<11) ? 3 : 4;\n"
+"Plural-Forms: nplurals=5; plural=n==1 ? 0 : n==2 ? 1 : (n>2 && n<7) ? 2 :"
+"(n>6 && n<11) ? 3 : 4;\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgctxt "No known user"
@@ -1382,7 +1382,9 @@ msgstr[4] ""
 msgid "Can not reuse previously used password."
 msgstr "Ní féidir pasfhocal a úsáideadh roimhe seo a athúsáid."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Ní féidir le do phasfhocal teacht le pasfhocal a d'úsáid tú san am a chuaigh "
 "thart."
@@ -1512,6 +1514,9 @@ msgstr "Nuashonraíodh do phróifíl."
 msgid "User profile"
 msgstr "Próifíl an úsáideora"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Scriosadh do chuntas."
 
@@ -1595,6 +1600,13 @@ msgstr "Socraigh pasfhocal"
 
 msgid "Password reset has been already completed."
 msgstr "Rinneadh ⁊ críochnaíodh an athshocrú pasfhocail."
+
+#, fuzzy
+#| msgid "Too many branch requests. Please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr ""
+"An iomarca iarratas ar bhrainsí. Bain triail as arís níos déanaí, le do "
+"thoil."
 
 msgid "Request the export again after verification."
 msgstr "Iarr an t-onnmhairiú arís tar éis fíoraithe."
@@ -2476,6 +2488,42 @@ msgstr "Deimhním go bhfuil cuma cheart ar na gníomhartha thuas"
 msgid "Please review and confirm the missing language changes."
 msgstr "Athbhreithnigh agus deimhnigh na hathruithe teanga atá ar iarraidh."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Faigh amach faoi Weblate"
+
+msgid "Regular expression"
+msgstr "Léiriú rialta"
+
+msgid "File format"
+msgstr "Formáid comhaid"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Included user days"
+msgid "Included paths"
+msgstr "Laethanta úsáideora san áireamh"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Excluded paths"
+msgstr "Laethanta úsáideora eisiata"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "slonn rialta chun comhaid aistriúcháin a mheaitseáil le"
 
@@ -2491,16 +2539,14 @@ msgstr ""
 "meaitseáil leis an mbunchomhad aonteangach nó leis an mbunchomhad nua ina "
 "ionad sin."
 
-msgid "File format"
-msgstr "Formáid comhaid"
-
 msgid "Customize the component name"
 msgstr "Saincheap ainm an chomhpháirt"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Bain úsáid as comhréir teimpléid Django. Ní mór {{ component }} a bheith san "
-"áireamh sa teimpléad seo."
 
 msgid "Define the monolingual base filename"
 msgstr "Sainmhínigh an bonnainm aonteangach"
@@ -2586,6 +2632,12 @@ msgstr "Réamhshocrú ginearálta: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "formáid gan réamhshocrú"
 
+#, fuzzy
+#| msgid "Could not validate the file mask against the base file."
+msgid "Automatically detect file masks and base files."
+msgstr ""
+"Níorbh fhéidir an masc comhaid a bhailíochtú i gcoinne an bhunchomhaid."
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "bonn aonteangach: %(base)s"
@@ -2643,6 +2695,47 @@ msgid ""
 msgstr ""
 "Meaitseálann sé leagan amach airíonna Java neadaithe agus líonann sé "
 "teimpléad ainm an chomhpháirte freisin."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s cód athshlánaithe ar fáil."
+msgstr[1] "%(count)s cóid athshlánaithe ar fáil."
+msgstr[2] "%(count)s cóid athshlánaithe ar fáil."
+msgstr[3] "%(count)s cóid athshlánaithe ar fáil."
+msgstr[4] "%(count)s cóid athshlánaithe ar fáil."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Comhpháirt srianta"
+msgstr[1] "Comhpháirt srianta"
+msgstr[2] "Comhpháirt srianta"
+msgstr[3] "Comhpháirt srianta"
+msgstr[4] "Comhpháirt srianta"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Formáidiú comhpháirteanna uathoibríocha"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3475,9 +3568,6 @@ msgstr "Níorbh fhéidir an glas a fháil chun an oibríocht a dhéanamh."
 msgid "Specified unit id is not a translation source unit."
 msgstr "Ní aonad foinse aistriúcháin é an t-aitheantas aonaid sonraithe."
 
-msgid "Regular expression is too complex."
-msgstr "Tá an slonn rialta róchasta."
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr ""
@@ -4043,6 +4133,14 @@ msgstr "%(details)s; agus %(count)d eile"
 msgid "User invitation e-mail was sent."
 msgstr "Seoladh ríomhphost le cuireadh úsáideora."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+#, fuzzy
+#| msgid "No repositories available from connected accounts."
+msgid "Local password setup is only available for new accounts."
+msgstr "Níl aon stórtha ar fáil ó chuntais nasctha."
+
 msgid "E-mail addresses"
 msgstr "Seoltaí ríomhphoist"
 
@@ -4291,6 +4389,14 @@ msgstr "Mol ainm úsáideora don úsáideoir. Is féidir é a athrú níos déan
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Mol ainm iomlán don úsáideoir. Is féidir é a athrú níos déanaí."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "Níl cead agat iontrálacha glosaire a chur in eagar."
 
@@ -4424,6 +4530,9 @@ msgstr ""
 "Ní féidir aistriúchán téarmaíochta a bhaint. Bain an teaghrán foinse ina "
 "ionad sin."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Múchadh aistriúcháin nua a chur leis i gcumraíocht an chomhpháirte."
 
@@ -4498,6 +4607,9 @@ msgstr "Glacadh leis an gcuireadh seo cheana féin, nó baineadh é."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "Bain an bloc tionscadail sula nglacann tú leis an gcuireadh seo."
+
+msgid "Create account"
+msgstr "Cruthaigh cuntas"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6004,14 +6116,16 @@ msgstr "MDX Sábháilte"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Ní hionann nathanna JSX san aistriúchán agus an fhoinse."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Áitsealbhóirí"
 
 msgid "Translation is missing some placeholders."
 msgstr "Tá roinnt áitchoinneoirí in easnamh san aistriúchán."
-
-msgid "Regular expression"
-msgstr "Léiriú rialta"
 
 msgid "Translation does not match regular expression."
 msgstr "Ní hionann an t-aistriúchán agus an gnáthléiriú."
@@ -6101,6 +6215,14 @@ msgstr "Fada gan aistriúchán"
 
 msgid "The string has not been translated for a long time."
 msgstr "Níor aistríodh an teaghrán le fada an lá."
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Eisiúint tuairisce"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Seiceálacha ag teip"
@@ -6672,12 +6794,71 @@ msgstr "Liosta slánuimhir neamhbhailí!"
 msgid "Glossary"
 msgstr "Gluais"
 
+#, fuzzy
+#| msgid "Source terms"
+msgid "Source term"
+msgstr "Téarmaí foinse"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Comhthéacs"
+
+msgid "Explanation"
+msgstr "Míniú"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Aistriúcháin molta"
+
+#, fuzzy
+#| msgid "Select all strings on this page"
+msgid "Select an existing term in this glossary."
+msgstr "Roghnaigh gach teaghrán ar an leathanach seo"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+msgid "A translation key is required."
+msgstr "Tá eochair aistriúcháin ag teastáil."
+
+msgid "Permission denied."
+msgstr "Diúltaíodh don chead."
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Níorbh fhéidir an téarma gluaise a chur leis mar go bhfuil oibríocht chúlra "
 "eile ar siúl. Déan iarracht arís ar ball."
+
+msgid "The component is busy. Please try again."
+msgstr "Tá an comhpháirt gnóthach. Déan iarracht arís, le do thoil."
+
+#, fuzzy
+#| msgid "This service is already installed here."
+msgid "This term is already awaiting review."
+msgstr "Tá an tseirbhís seo suiteáilte anseo cheana féin."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Cá háit ar féidir aistriúcháin a thástáil nó cathain a scaoiltear iad."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Téarma gluais"
 
 msgid "Maximum build age (days)"
 msgstr "Uasaois an tiomsaithe (laethanta)"
@@ -8438,6 +8619,11 @@ msgstr "Cuir seoladh ríomhphoist leis"
 msgid "Confirm"
 msgstr "Deimhnigh"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Déan teagmháil le riarthóirí freastalaí"
 
@@ -9983,6 +10169,9 @@ msgstr "Cineálach"
 msgid "Matched files"
 msgstr "Comhaid mheaitseála"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "Fuarthas na hearráidí seo a leanas"
 
@@ -9997,6 +10186,11 @@ msgstr "Scriosfaí na comhpháirteanna seo a leanas"
 
 msgid "The following components would be created"
 msgstr "Chruthófaí na comhpháirteanna seo a leanas"
+
+#, fuzzy
+#| msgid "Exclude"
+msgid "Exclude path"
+msgstr "Eisiamh"
 
 msgid "The following components matched existing ones"
 msgstr ""
@@ -10544,9 +10738,6 @@ msgstr "Cuir comhpháirt aistriúcháin nua leis"
 
 msgid "Start new translation"
 msgstr "Cuir tús le haistriúchán nua"
-
-msgid "Try Weblate for free"
-msgstr "Bain triail as Weblate saor in aisce"
 
 msgid "Billing overview"
 msgstr "Forbhreathnú billeála"
@@ -11536,6 +11727,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Bí i do thacadóir Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Ceadaithe"
+
+#, fuzzy
+#| msgid "Approved strings"
+msgid "Approve source term only"
+msgstr "Teaghráin cheadaithe"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Tionscadal"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Téarma gluais toirmiscthe"
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Add a glossary term"
+msgstr "Cuir gluais in eagar"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Cuir gluais in eagar"
+
+#, fuzzy
+#| msgid "Current translation"
+msgid "Open translation"
+msgstr "Aistriúchán reatha"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Cuir teaghrán aistriúcháin nua leis"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Cuir teaghrán nua leis"
+
 msgid "Some repository operations require additional permissions"
 msgstr "Teastaíonn ceadanna breise ó roinnt oibríochtaí stórlainne"
 
@@ -11966,6 +12216,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Uirlisí"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Teaghráin foinse lipéadaithe"
 
 msgid "Resolved comment"
 msgstr "Nóta tráchta réitithe"
@@ -12515,7 +12770,8 @@ msgstr "Baineadh do chuntas neamhghníomhach %(username)s ar %(site_title)s"
 
 #, python-format
 msgid "Reminder to keep your account %(username)s at %(site_title)s"
-msgstr "Meabhrúchán chun do chuntas %(username)s a choinneáil ag %(site_title)s"
+msgstr ""
+"Meabhrúchán chun do chuntas %(username)s a choinneáil ag %(site_title)s"
 
 #, python-format
 msgid ""
@@ -12876,8 +13132,8 @@ msgstr "Cuir ballraíocht foirne in eagar"
 #, python-format
 msgid "This will permanently revoke the site-wide API token <b>%(user)s</b>."
 msgstr ""
-"Cuirfidh sé seo deireadh go buan leis an gcomhartha API ar fud an tsuímh <b>%"
-"(user)s</b>."
+"Cuirfidh sé seo deireadh go buan leis an gcomhartha API ar fud an tsuímh "
+"<b>%(user)s</b>."
 
 msgid "No site-wide API tokens yet."
 msgstr "Níl aon chomharthaí API ar fud an tsuímh ann go fóill."
@@ -13754,8 +14010,9 @@ msgstr "Teangacha léirithe"
 msgid "Translation memory status"
 msgstr "Stádas cuimhne aistriúcháin"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Líon na n-iontrálacha do %(workspace)s"
 
 #, python-format
@@ -14202,12 +14459,6 @@ msgstr "Doiciméadacht chuardaigh scáileáin"
 msgid "Sort By"
 msgstr "Sórtáil de réir"
 
-msgid "Ascending"
-msgstr "Ag dul suas"
-
-msgid "Descending"
-msgstr "Íslitheach"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14361,6 +14612,16 @@ msgstr ""
 "Baineann aistriúchán uathoibríoch úsáid as seirbhísí aistriúcháin "
 "ghníomhacha chun na haistriúcháin is fearr is féidir a fháil, agus cuireann "
 "sé i bhfeidhm iad sa tionscadal seo."
+
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Tá do phlean billeála sáraithe a theorainneacha."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Roghnaigh tionscadal nó spás oibre."
 
 msgid "This might be caused by missing subscription."
 msgstr "Seans go bhfuil an síntiús in easnamh mar chúis leis seo."
@@ -14521,6 +14782,11 @@ msgstr "Teaghrán sprice"
 
 msgid "Loading results…"
 msgstr "Torthaí á lódáil…"
+
+#, fuzzy, python-format
+#| msgid "Translation services"
+msgid "Translate “%(source)s”"
+msgstr "Seirbhísí aistriúcháin"
 
 msgid "Configure two-factor authentication"
 msgstr "Cumraigh fíordheimhniú dhá-fhachtóir"
@@ -15230,6 +15496,10 @@ msgstr "Níl aon tuarascálacha ginte go fóill."
 msgid "Report history pagination"
 msgstr "Leathanachú staire tuairiscithe"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 msgid "Reviews are enabled for this language."
 msgstr "Tá léirmheasanna cumasaithe don teanga seo."
 
@@ -15308,6 +15578,17 @@ msgstr "Teagmháil leathanach"
 
 msgid "Status widgets"
 msgstr "Giuirléidí stádais"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Íslitheach"
+
+msgid "Ascending"
+msgstr "Ag dul suas"
+
+msgid "Descending"
+msgstr "Íslitheach"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -15576,9 +15857,6 @@ msgstr "Lean ar aghaidh le fíorú ríomhphoist"
 
 msgid "Accept invitation"
 msgstr "Glac le cuireadh"
-
-msgid "Create account"
-msgstr "Cruthaigh cuntas"
 
 #, python-format
 msgid "Configure %(addon)s"
@@ -16283,6 +16561,24 @@ msgstr ""
 msgid "Push the repository"
 msgstr "Brúigh an stór"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Tá forbairt ghníomhach ar an tionscadal le trí mhí ar a laghad."
+
+#, fuzzy
+#| msgid ""
+#| "The repository has %(count)s outgoing commit compared to the tracked "
+#| "upstream branch."
+#| msgid_plural ""
+#| "The repository has %(count)s outgoing commits compared to the tracked "
+#| "upstream branch."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr ""
+"Tá %(count)s tiomantas amach ag an stór i gcomparáid leis an mbrainse uas-"
+"srutha atá á rianú."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16310,13 +16606,6 @@ msgid "Please merge the changes manually or set up push to automate this."
 msgstr ""
 "Cuir na hathruithe le chéile de láimh nó socraigh brú chun é seo a "
 "uathoibriú."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
-msgstr ""
-"Tá go leor athruithe ar stór VCS i gcomparáid leis an in aghaidh an tsrutha. "
-"Cumasc na hathruithe de láimh nó socraigh brú chun é seo a uathoibriú."
 
 msgid "Weblate could not recover an interrupted repository operation."
 msgstr ""
@@ -16942,6 +17231,46 @@ msgstr ""
 msgid "Edit source"
 msgstr "Cuir an fhoinse in eagar"
 
+#, fuzzy
+#| msgid "The target or permissions changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "Athraíodh an sprioc nó na ceadanna."
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"Tá athrú tagtha ar eochair óstach SSH an stórais. Fíoraigh an méarloirg nua, "
+"bain an eochair óstach stóráilte, agus cuir an ceann nua leis ar an "
+"leathanach SSH sa chomhéadan riaracháin."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr ""
+"Níorbh fhéidir le Weblate athruithe a bhrú ar an stór in aghaidh an tsrutha."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Eochracha SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Foghlaim tuilleadh faoi athruithe a bhrú ó Weblate."
 
@@ -16976,9 +17305,6 @@ msgstr "Athrú foinse"
 
 msgid "Intermediate language"
 msgstr "Teanga idirmheánach"
-
-msgid "Explanation"
-msgstr "Míniú"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17220,8 +17546,18 @@ msgstr "An t-aistritheoir deireanach"
 msgid "Last approver"
 msgstr "An t-údaróir deireanach"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Míniú"
+
 msgid "No explanation currently provided."
 msgstr "Níl aon mhíniú tugtha faoi láthair."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Cuir lipéad in eagar"
 
 msgid "No labels currently set."
 msgstr "Níl aon lipéid socraithe faoi láthair."
@@ -17591,8 +17927,9 @@ msgstr "Roghnaigh spás oibre chun nascadh ar %(hostname)s"
 msgid "Connect GitHub account"
 msgstr "Ceangail cuntas GitHub"
 
-#, python-format
-msgid "Connect a GitHub account to %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Ceangail cuntas GitHub le %(workspace)s"
 
 msgid ""
@@ -17973,6 +18310,15 @@ msgstr "Is le húsáideoir eile an cuireadh seo."
 msgid "Invitation to %(project_name)s"
 msgstr "Cuireadh chuig %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Giuirléidí"
 
@@ -18051,10 +18397,13 @@ msgstr "Ní féidir spás oibre a bhaineann le billeáil a bhaint."
 msgid "I understand the consequences, delete this workspace"
 msgstr "Tuigim na hiarmhairtí, scrios an spás oibre seo"
 
-#, python-format
+#, fuzzy, python-format
+#| msgid ""
+#| "This action cannot be undone. This will permanently delete the %(object)s "
+#| "workspace and all related workspace data."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Ní féidir an gníomh seo a chealú. Scriosfaidh sé seo go buan an spás oibre "
 "%(object)s agus na sonraí uile a bhaineann leis an spás oibre."
@@ -18714,6 +19063,13 @@ msgstr "Nuashonraigh stór VCS"
 msgid "Update quality checks"
 msgstr "Nuashonraigh seiceálacha cáilíochta"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Is cosúil go bhfuil oibríocht ar siúl ar an stórlann. Déan iarracht arís ar "
+"ball."
+
 msgid "Administrators"
 msgstr "Riarthóirí"
 
@@ -19244,6 +19600,14 @@ msgstr ""
 "Níl aon riail iolra chomhoiriúnach ann don teanga %(language)s agus don "
 "fhoinse iolra %(source)s."
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The backup contains too many saved searches."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Tá an iomarca cuardach sábháilte sa chúltaca."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19400,10 +19764,6 @@ msgstr[2] "%(count)d carachtair curtha in eagar"
 msgstr[3] "%(count)d carachtair curtha in eagar"
 msgstr[4] "%(count)d carachtair curtha in eagar"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Comhthéacs"
-
 msgid "Backup file"
 msgstr "Comhad cúltaca"
 
@@ -19469,6 +19829,15 @@ msgstr "Déine"
 msgid "Actionable by me"
 msgstr "Inghníomhaithe agamsa"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Line %(line)d: %(message)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Líne %(line)d: %(message)s"
+
 msgid "Discovery configuration"
 msgstr "Cumraíocht fionnachtana"
 
@@ -19508,6 +19877,34 @@ msgid ""
 msgstr ""
 "Tá an masc comhaid a úsáidtear le haghaidh fionnachtana ró-chasta, agus thóg "
 "sé an iomarca ama é a mheasúnú."
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because matching translation files would "
+#| "require too many comparisons."
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+"Stopadh aimsiú comhpháirteanna mar go mbeadh an iomarca comparáidí ag "
+"teastáil le haghaidh comhaid aistriúcháin mheaitseála."
+
+#, fuzzy
+#| msgid "The file mask is too complex and took too long to evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Tá an masc comhaid róchasta agus thóg sé an iomarca ama é a mheas."
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid "Could not detect translation files in the repository."
+msgstr "Iompórtáilte ó chomhaid aistriúcháin sa stór."
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Aistriúchán nuashonraithe ag foinse uaslódáil"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -20796,7 +21193,8 @@ msgstr "Tá cuardach sábháilte leis an ainm seo ann cheana."
 
 #, python-format
 msgid "You can save at most %d searches in each scope."
-msgstr "Is féidir leat uasmhéid de %d cuardach a shábháil i ngach raon feidhme."
+msgstr ""
+"Is féidir leat uasmhéid de %d cuardach a shábháil i ngach raon feidhme."
 
 #, python-format
 msgid "Limit languages for %(team)s"
@@ -20920,6 +21318,12 @@ msgstr ""
 "giuirléidí stádais do thionscadail phríobháideacha agus shaincheaptha. Bíonn "
 "tionscadail phoiblí agus chosanta á roinnt go poiblí i gcónaí, beag beann ar "
 "an socrú seo."
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Rinneadh oibríochtaí sa stórlann"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -21241,8 +21645,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Cruthaithe ag Weblate gan iarratas tionscnaimh taifeadta."
 
-msgid "Source needs review"
-msgstr "Ní mór athbhreithniú a dhéanamh ar fhoinse"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Trácht nua"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Foinsí"
 
 msgid "Merge"
 msgstr "Cumaisc"
@@ -21634,6 +22046,14 @@ msgstr ""
 "Tá gluaiseanna difriúil ó aistriúcháin rialta ach cabhraíonn siad le "
 "téarmaíocht chomhsheasmhach a rianú agus a roinnt."
 
+#, fuzzy
+#| msgid "Source terms"
+msgid "Review new source terms"
+msgstr "Téarmaí foinse"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Dath gluais"
 
@@ -21658,21 +22078,29 @@ msgstr ""
 msgid "The linked repository path is ambiguous."
 msgstr "Tá cosán an stórais nasctha débhríoch."
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"Níorbh fhéidir eochair óstach SSH a fhíorú. Cuir leis ar leathanach SSH sa "
-"chomhéadan riaracháin é, le do thoil."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "Tá athrú tagtha ar eochair óstach SSH an stórais. Fíoraigh an méarloirg nua, "
 "bain an eochair óstach stóráilte, agus cuir an ceann nua leis ar an "
 "leathanach SSH sa chomhéadan riaracháin."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"Níorbh fhéidir eochair óstach SSH a fhíorú. Cuir leis ar leathanach SSH sa "
+"chomhéadan riaracháin é, le do thoil."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21980,7 +22408,8 @@ msgid "Could not parse translation base file: %s"
 msgstr "Níorbh fhéidir bunchomhad an aistriúcháin a pharsáil: %s"
 
 msgid "Could not validate the file mask against the base file."
-msgstr "Níorbh fhéidir an masc comhaid a bhailíochtú i gcoinne an bhunchomhaid."
+msgstr ""
+"Níorbh fhéidir an masc comhaid a bhailíochtú i gcoinne an bhunchomhaid."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -22440,6 +22869,11 @@ msgstr "Tá an fhoirm iolra %d ar iarraidh sa chomhad uaslódáilte."
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Tá teaghrán sa chomhad uaslódáilte atá rófhada: %s"
 
+#, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Ní sonraí úsáideora bailí é an comhad uaslódáilte: %s"
+
 #, python-format
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -22488,9 +22922,6 @@ msgstr ""
 #, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Níorbh fhéidir an t-aistriúchán a chur le %(language)s: %(reason)s"
-
-msgid "Permission denied."
-msgstr "Diúltaíodh don chead."
 
 msgid "You do not have permission to edit string flags."
 msgstr "Níl cead agat bratacha teaghráin a chur in eagar."
@@ -22656,9 +23087,6 @@ msgstr "Ní thacaíonn formáid an chomhaid leis an eagarthóireacht seo."
 msgid "Keep the existing number of nonempty source forms."
 msgstr "Coinnigh an líon reatha de fhoirmeacha foinse neamh-fholmha."
 
-msgid "A translation key is required."
-msgstr "Tá eochair aistriúcháin ag teastáil."
-
 msgid "Could not find the string in the translation file."
 msgstr "Níorbh fhéidir an teaghrán a aimsiú sa chomhad aistriúcháin."
 
@@ -22768,14 +23196,14 @@ msgstr[4] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Níl paraiméadair eagarthóireachta mórchóir bailí a thuilleadh."
 
+msgid "The target or permissions changed."
+msgstr "Athraíodh an sprioc nó na ceadanna."
+
 #, python-format
 msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
 msgstr ""
 "Theip ar an mór-eagar tar éis próiseáil a dhéanamh ar %(count)d teaghrán: "
 "%(error)s"
-
-msgid "The target or permissions changed."
-msgstr "Athraíodh an sprioc nó na ceadanna."
 
 #, python-format
 msgid ""
@@ -23058,6 +23486,11 @@ msgstr ""
 
 msgid "Join the translation."
 msgstr "Bígí páirteach san aistriúchán."
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "Níl cead agat teaghráin foinse a chur in eagar."
 
 msgid "Source upload is only supported on the source language."
 msgstr "Ní thacaítear le huaslódáil foinse ach amháin sa teanga foinse."
@@ -23435,18 +23868,15 @@ msgstr "Scriosadh an nóta tráchta."
 msgid "Comment has been resolved."
 msgstr "Réitíodh an tráchtaireacht."
 
+msgid "New string has been added."
+msgstr "Tá sreang nua curtha leis."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Níorbh fhéidir an teaghrán a chur leis mar go bhfuil oibríocht chúlra eile "
 "ar siúl. Déan iarracht arís ar ball."
-
-msgid "New string has been added."
-msgstr "Tá sreang nua curtha leis."
-
-msgid "The component is busy. Please try again."
-msgstr "Tá an comhpháirt gnóthach. Déan iarracht arís, le do thoil."
 
 msgid "Source string updated."
 msgstr "Nuashonraíodh an teaghrán foinse."
@@ -23473,13 +23903,6 @@ msgstr ""
 
 msgid "Another repository operation is already in progress."
 msgstr "Tá oibríocht stórlainne eile ar siúl cheana féin."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Is cosúil go bhfuil oibríocht ar siúl ar an stórlann. Déan iarracht arís ar "
-"ball."
 
 msgid "This repository operation is already queued."
 msgstr "Tá an oibríocht stórtha seo curtha sa scuab naoi cheana féin."
@@ -24463,6 +24886,9 @@ msgid ""
 msgstr ""
 "Ní féidir an tsócmhainn a íoslódáil ón URL a cuireadh ar fáil (cód stádais "
 "HTTP: %(code)s)."
+
+msgid "Regular expression is too complex."
+msgstr "Tá an slonn rialta róchasta."
 
 msgid "Search query is too complex."
 msgstr "Tá an cuardach róchasta."
@@ -26291,6 +26717,26 @@ msgstr "Ní féidir an spás oibre a bhaint mar go bhfuil sé fós in úsáid."
 msgid "The workspace has been removed."
 msgstr "Baineadh an spás oibre."
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Bain úsáid as comhréir teimpléid Django. Ní mór {{ component }} a bheith "
+#~ "san áireamh sa teimpléad seo."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Bain triail as Weblate saor in aisce"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "Tá go leor athruithe ar stór VCS i gcomparáid leis an in aghaidh an "
+#~ "tsrutha. Cumasc na hathruithe de láimh nó socraigh brú chun é seo a "
+#~ "uathoibriú."
+
+#~ msgid "Source needs review"
+#~ msgstr "Ní mór athbhreithniú a dhéanamh ar fhoinse"
+
 #~ msgid "Delete entry"
 #~ msgstr "Scrios iontráil"
 
@@ -27104,9 +27550,6 @@ msgstr "Baineadh an spás oibre."
 
 #~ msgid "Configure component"
 #~ msgstr "Cumraigh an chomhpháirt"
-
-#~ msgid "Report issue"
-#~ msgstr "Eisiúint tuairisce"
 
 #, python-format
 #~ msgid ""

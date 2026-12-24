@@ -243,12 +243,15 @@ class CommandTests(unittest.TestCase):
                     patch("environment.initialize"),
                     patch.object(Environment, "up", return_value=0),
                     patch.object(
-                        Environment, "execute", autospec=True, side_effect=[0, 7]
+                        Environment, "execute", autospec=True, side_effect=[0, 0, 7]
                     ) as execute,
                 ):
                     self.assertEqual(main(), 7)
                 self.assertEqual(execute.call_args.args[0].profile, "tests")
                 self.assertEqual(execute.call_args_list[0].args[1][-1], "--browser")
+                install = execute.call_args_list[1].args[1]
+                self.assertEqual(install[:4], ["yarn", "--cwd", "client", "install"])
+                self.assertIn("--frozen-lockfile", install)
                 self.assertEqual(
                     execute.call_args.args[1],
                     [

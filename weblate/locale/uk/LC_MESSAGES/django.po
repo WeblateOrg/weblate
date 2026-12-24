@@ -29,7 +29,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-09 14:42+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -1399,7 +1399,9 @@ msgstr[3] "Ваш пароль має містити щонайбільше %(ma
 msgid "Can not reuse previously used password."
 msgstr "Не можна повторно використовувати попередній пароль."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "Ваш пароль не може збігатися з тим, який ви раніше використовували."
 
 msgid "The registration link has been invalidated."
@@ -1531,6 +1533,9 @@ msgstr "Ваш профіль оновлено."
 msgid "User profile"
 msgstr "Профіль користувача"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Ваш обліковий запис було видалено."
 
@@ -1619,6 +1624,11 @@ msgstr "Установка паролю"
 
 msgid "Password reset has been already completed."
 msgstr "Скидання пароля вже завершено."
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Надіслано забагато запитів. Будь ласка, спробуйте знову пізніше."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2525,6 +2535,42 @@ msgstr "Я підтверджую, що зазначені вище дії ви�
 msgid "Please review and confirm the missing language changes."
 msgstr "Будь ласка, перегляньте та підтвердьте зміни, що були пропущені."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Виявлення Weblate"
+
+msgid "Regular expression"
+msgstr "Регулярний вираз"
+
+msgid "File format"
+msgstr "Формат файлу"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Included user days"
+msgid "Included paths"
+msgstr "Включені дні користувача"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Excluded paths"
+msgstr "Виключені дні користувача"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Регулярний вираз для зіставлення файлів перекладу"
 
@@ -2535,16 +2581,14 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Формат файлу"
-
 msgid "Customize the component name"
 msgstr "Налаштувати назву складника"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Використовуйте синтаксис шаблонів Django. Цей шаблон повинен містити "
-"{{ component }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Визначити назву основного файлу для одномовного перекладу"
@@ -2632,6 +2676,11 @@ msgstr "Загальний шаблон: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "формат не задано"
 
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "Не вдалося розібрати файли перекладу."
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "одномовна база: %(base)s"
@@ -2688,6 +2737,44 @@ msgid ""
 msgstr ""
 "Відповідає вкладеним макетам властивостей Java, а також заповнює шаблон "
 "імені компонента."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s доступний код відновлення."
+msgstr[1] "%(count)s доступних коди відновлення."
+msgstr[2] "%(count)s доступних кодів відновлення."
+msgstr[3] "%(count)s доступних кодів відновлення."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Складник із обмеженим доступом"
+msgstr[1] "Складник із обмеженим доступом"
+msgstr[2] "Складник із обмеженим доступом"
+msgstr[3] "Складник із обмеженим доступом"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Автоматичне форматування компонентів"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3560,11 +3647,6 @@ msgstr "Не вдалося отримати блокування для вик�
 msgid "Specified unit id is not a translation source unit."
 msgstr "Зазначений ідентифікатор блоку не є вихідним блоком перекладу."
 
-#, fuzzy
-#| msgid "Search query is too complex."
-msgid "Regular expression is too complex."
-msgstr "Запит щодо пошуку є надто складним."
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "Не вдалося отримати блокування сховища для %s виконання операції."
@@ -4143,6 +4225,14 @@ msgstr "%(details)s; та ще %(count)d"
 msgid "User invitation e-mail was sent."
 msgstr "Електронний лист із запрошенням користувача надіслано."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+#, fuzzy
+#| msgid "No repositories available from connected accounts."
+msgid "Local password setup is only available for new accounts."
+msgstr "Зі з'єднаних облікових записів немає доступу до жодного репозиторію."
+
 msgid "E-mail addresses"
 msgstr "Адреси електронної пошти"
 
@@ -4376,6 +4466,14 @@ msgstr "Запропонувати ім'я користувача. Його мо
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Запропонувати повне ім'я користувача. Його може бути змінено пізніше."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "У вас немає прав доступу до редагування записів глосарія."
 
@@ -4515,6 +4613,9 @@ msgid ""
 msgstr ""
 "Неможливо видалити переклад термінології. Натомість видаліть вихідний рядок."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Додавання нових перекладів вимкнено в конфігурації компонента."
 
@@ -4597,6 +4698,9 @@ msgstr "Запрошення користувача вилучено."
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Будь ласка, завершіть реєстрацію, щоб прийняти запрошення."
+
+msgid "Create account"
+msgstr "Створити обліковий запис"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6191,14 +6295,16 @@ msgstr "Безпечний MDX"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Вирази JSX у перекладі не відповідають джерелу."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Заповнювачі"
 
 msgid "Translation is missing some placeholders."
 msgstr "У перекладі не вистачає деяких замінників."
-
-msgid "Regular expression"
-msgstr "Регулярний вираз"
 
 msgid "Translation does not match regular expression."
 msgstr "Переклад не відповідає регулярному виразу."
@@ -6293,6 +6399,14 @@ msgstr "Тривалий час не перекладено"
 
 msgid "The string has not been translated for a long time."
 msgstr "Цей рядок вже тривалий час не перекладено."
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Звіт про ваду"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Непройдені перевірки"
@@ -6879,12 +6993,77 @@ msgstr "Неправильний цілий список!"
 msgid "Glossary"
 msgstr "Глосарій"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Початкові рядки"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Контекст"
+
+msgid "Explanation"
+msgstr "Пояснення"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Запропоновані переклади"
+
+#, fuzzy
+#| msgid "Select all source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Вибрати всі вихідні рядки"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "A translation project was removed."
+msgid "A translation key is required."
+msgstr "Проєкт перекладу було вилучено."
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Доступ заборонено"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Не вдалося додати термін до глосарію, оскільки виконується інша фонова "
 "операція. Спробуйте ще раз пізніше."
+
+#, fuzzy
+#| msgid "This component is already shared in %s."
+msgid "The component is busy. Please try again."
+msgstr "Цей компонент уже використовується у %s."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Цю службу встановлено на рівні сайта."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Де можна перевірити переклади або коли ці переклади буде оприлюднено."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Термін глосарія"
 
 #, fuzzy
 #| msgid "Maximum changes per day"
@@ -8713,6 +8892,11 @@ msgstr "Підтвердити нову адресу е-пошти"
 msgid "Confirm"
 msgstr "Підтвердити"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Звʼязатися з адміністраторами сервера"
 
@@ -10298,6 +10482,9 @@ msgstr "Загальний"
 msgid "Matched files"
 msgstr "Порівняні файли"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "Було знайдено такі помилки"
 
@@ -10312,6 +10499,11 @@ msgstr "Буде видалено такі складники"
 
 msgid "The following components would be created"
 msgstr "Буде створено такі складники"
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Exclude path"
+msgstr "Виключені дні користувача"
 
 msgid "The following components matched existing ones"
 msgstr "Такі складники збігаються з наявними"
@@ -10823,9 +11015,6 @@ msgstr "Додати новий складник для перекладу"
 
 msgid "Start new translation"
 msgstr "Започаткувати новий переклад"
-
-msgid "Try Weblate for free"
-msgstr "Спробуйте Weblate безкоштовно"
 
 msgid "Billing overview"
 msgstr "Рахунки"
@@ -11809,6 +11998,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Станьте прихильником Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Схвалено"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Схвалено рядок"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Проєкт"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Заборонений термін глосарія"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Додати новий термін глосарія"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Змінити термін глосарія"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Новий переклад"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Додати новий рядок перекладу"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Додати новий рядок"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -12268,6 +12516,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Засоби"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Початкові рядки з мітками"
 
 msgid "Resolved comment"
 msgstr "Вирішений коментар"
@@ -14129,8 +14382,9 @@ msgstr "Показані мови"
 msgid "Translation memory status"
 msgstr "Стан памʼяті перекладу"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Число записів для %(workspace)s"
 
 #, python-format
@@ -14583,12 +14837,6 @@ msgstr "Документація з пошуку знімків вікон"
 msgid "Sort By"
 msgstr "Критерій упорядкування"
 
-msgid "Ascending"
-msgstr "За зростанням"
-
-msgid "Descending"
-msgstr "За спаданням"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -14763,6 +15011,16 @@ msgstr ""
 "компʼютерного перекладу, щоби отримати найкращі можливі переклади та "
 "застосовує їх у цьому проєкті."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Ваш тарифний план вичерпав свої обмеження."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Виберіть проєкт або робочу область."
+
 msgid "This might be caused by missing subscription."
 msgstr "Це може бути викликано тим, що не оформлено передплату."
 
@@ -14920,6 +15178,11 @@ msgstr "Цільовий рядок"
 
 msgid "Loading results…"
 msgstr "Завантаження результатів…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Ліцензія перекладу"
 
 msgid "Configure two-factor authentication"
 msgstr "Налаштувати двофакторне розпізнавання"
@@ -15654,6 +15917,10 @@ msgstr "Поки звітів створено не було."
 msgid "Report history pagination"
 msgstr "Поділ на сторінки журналу звітів"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -15742,6 +16009,17 @@ msgstr "Сторінка залучення"
 
 msgid "Status widgets"
 msgstr "Віджети-стани"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "За спаданням"
+
+msgid "Ascending"
+msgstr "За зростанням"
+
+msgid "Descending"
+msgstr "За спаданням"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -16028,9 +16306,6 @@ msgstr "Людська перевірка"
 
 msgid "Accept invitation"
 msgstr "Прийняти запрошення"
-
-msgid "Create account"
-msgstr "Створити обліковий запис"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -16635,6 +16910,17 @@ msgstr "Weblate не зміг записати поточні зміни у ос
 msgid "Push the repository"
 msgstr "Записати до репозиторія"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Проєкт перебуває у активній розробці принаймні три місяці."
+
+#, fuzzy
+#| msgid "Repository changes were pushed upstream."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Зміни у репозиторії було записано до основного репозиторія."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16652,13 +16938,6 @@ msgstr[3] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"Репозиторій VCS має багато змін у порівнянні з поточною версією. Будь ласка, "
-"обʼєднайте зміни вручну або налаштуйте push, щоб автоматизувати це."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "Репозиторій VCS має багато змін у порівнянні з поточною версією. Будь ласка, "
 "обʼєднайте зміни вручну або налаштуйте push, щоб автоматизувати це."
@@ -17266,6 +17545,45 @@ msgstr ""
 msgid "Edit source"
 msgstr "Редагувати початковий рядок"
 
+#, fuzzy
+#| msgid "A user's access permissions were changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "Змінено права доступу користувача."
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"Ключ хоста SSH для репозиторію змінився. Перевірте новий відбиток, видаліть "
+"збережений ключ хоста та додайте новий на сторінці SSH в адміністративному "
+"інтерфейсі."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate не зміг записати поточні зміни у основний репозиторій."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Ключі SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Дізнатися більше про надсилання змін з Weblate."
 
@@ -17298,9 +17616,6 @@ msgstr "Зміна джерела"
 
 msgid "Intermediate language"
 msgstr "Проміжна мова"
-
-msgid "Explanation"
-msgstr "Пояснення"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17546,8 +17861,18 @@ msgstr "Цільовий переклад"
 msgid "Last approver"
 msgstr "Переклад затверджено"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Пояснення"
+
 msgid "No explanation currently provided."
 msgstr "Поки пояснення не надано."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Редагувати мітку"
 
 msgid "No labels currently set."
 msgstr "Немає жодної заданої мітки."
@@ -17926,7 +18251,7 @@ msgstr "З'єднати обліковий запис GitHub"
 
 #, fuzzy, python-format
 #| msgid "Connected GitHub account: %(login)s"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "З'єднаний обліковий запис GitHub: %(login)s"
 
 msgid ""
@@ -18357,6 +18682,15 @@ msgstr "Це запрошення надіслано іншому користу
 msgid "Invitation to %(project_name)s"
 msgstr "Запрошення до %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Віджети"
 
@@ -18431,10 +18765,13 @@ msgstr "Робочий простір, який пов'язано із тари�
 msgid "I understand the consequences, delete this workspace"
 msgstr "Я розумію наслідки. Вилучити цей робочий простір"
 
-#, python-format
+#, fuzzy, python-format
+#| msgid ""
+#| "This action cannot be undone. This will permanently delete the %(object)s "
+#| "workspace and all related workspace data."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Цю дію не можна скасувати. Робочий простір %(object)s і повʼязані з ним дані "
 "буде остаточно вилучено."
@@ -19089,6 +19426,12 @@ msgstr "Оновити репозиторій VCS"
 msgid "Update quality checks"
 msgstr "Оновити перевірку якості"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Здається, це одна з наступних дій з репозиторієм. Спробуйте ще раз пізніше."
+
 msgid "Administrators"
 msgstr "Адміністратори"
 
@@ -19610,6 +19953,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "У ZIP-файлі занадто багато записів."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19750,10 +20101,6 @@ msgstr[1] "Змінено %(count)d символи"
 msgstr[2] "Змінено %(count)d символів"
 msgstr[3] "Змінено %(count)d символ"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Контекст"
-
 msgid "Backup file"
 msgstr "Резервна копія файлу"
 
@@ -19828,6 +20175,15 @@ msgstr "Серйозність"
 msgid "Actionable by me"
 msgstr "Доступна для ваших дій"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 msgid "Discovery configuration"
 msgstr "Конфігурація виявлення"
 
@@ -19873,6 +20229,35 @@ msgid ""
 msgstr ""
 "Регулярний вираз занадто складний, і його обчислення зайняло занадто багато "
 "часу."
+
+#, fuzzy
+#| msgid ""
+#| "Component %(component)s was skipped because its linked repository is "
+#| "unavailable."
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+"Складник %(component)s, було пропущено, оскільки пов'язаний з ним "
+"репозиторій недоступний."
+
+#, fuzzy
+#| msgid "The regular expression is too complex and took too long to evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr ""
+"Регулярний вираз занадто складний, і його обчислення зайняло занадто багато "
+"часу."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Виконати повторне сканування усіх файлів перекладу у сховищі Weblate"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Переклад оновлено після завантаження джерела"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21283,6 +21668,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Операції були виконані в репозиторії"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr ""
@@ -21611,8 +22002,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Початкові рядки потребують рецензування"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Новий коментар"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Джерела"
 
 msgid "Merge"
 msgstr "Злити"
@@ -22000,6 +22399,14 @@ msgstr ""
 "Глосарії відрізняються від звичайних перекладів, але допомагають "
 "відстежувати та поширювати узгоджену термінологію."
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Початкові рядки"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Колір глосарія"
 
@@ -22024,21 +22431,29 @@ msgstr "Використати вторинну мову, яку визначе�
 msgid "The linked repository path is ambiguous."
 msgstr "Каталогу репозиторія проєкту не існує."
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"Не вдалося перевірити ключ хоста SSH. Будь ласка, додайте його на сторінці "
-"SSH в інтерфейсі адміністратора."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "Ключ хоста SSH для репозиторію змінився. Перевірте новий відбиток, видаліть "
 "збережений ключ хоста та додайте новий на сторінці SSH в адміністративному "
 "інтерфейсі."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"Не вдалося перевірити ключ хоста SSH. Будь ласка, додайте його на сторінці "
+"SSH в інтерфейсі адміністратора."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -22794,6 +23209,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "У ZIP-файлі занадто багато записів."
 
 #, fuzzy, python-format
+#| msgid "The uploaded image was invalid."
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Завантажене зображення було недійсним."
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -22835,11 +23255,6 @@ msgstr ""
 #| msgid "Could not parse translation file: %s"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Не вдалося проаналізувати файл перекладу: %s"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Доступ заборонено"
 
 #, fuzzy
 #| msgid "You do not have permission to edit source strings."
@@ -23047,11 +23462,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "A translation project was removed."
-msgid "A translation key is required."
-msgstr "Проєкт перекладу було вилучено."
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Не вдалося розібрати файли перекладу."
@@ -23169,14 +23579,14 @@ msgstr[3] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Масове редагування завершено, жоден рядок не оновлено."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "A user's access permissions were changed."
 msgid "The target or permissions changed."
 msgstr "Змінено права доступу користувача."
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23460,6 +23870,11 @@ msgstr "Приєднуйтеся до перекладу або розпочин
 
 msgid "Join the translation."
 msgstr "Долучайтеся до перекладу."
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "У вас немає прав доступу для редагування початкових рядків."
 
 msgid "Source upload is only supported on the source language."
 msgstr "Завантаження вихідного коду підтримується лише мовою оригіналу."
@@ -23821,20 +24236,15 @@ msgstr "Коментар було вилучено."
 msgid "Comment has been resolved."
 msgstr "Описану в коментарі проблему усунуто."
 
+msgid "New string has been added."
+msgstr "Новий рядок додано."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Не вдалося додати рядок, оскільки виконується інша фонова операція. "
 "Спробуйте ще раз пізніше."
-
-msgid "New string has been added."
-msgstr "Новий рядок додано."
-
-#, fuzzy
-#| msgid "This component is already shared in %s."
-msgid "The component is busy. Please try again."
-msgstr "Цей компонент уже використовується у %s."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -23867,12 +24277,6 @@ msgstr ""
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
 msgstr "Не вдалося заблокувати репозиторій, триває інша операція."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Здається, це одна з наступних дій з репозиторієм. Спробуйте ще раз пізніше."
 
 #, fuzzy
 #| msgctxt "Notification name"
@@ -24895,6 +25299,11 @@ msgid ""
 msgstr ""
 "Не вдалося завантажити ресурс за вказаним URL-адресою (код статусу HTTP: "
 "%(code)s)."
+
+#, fuzzy
+#| msgid "Search query is too complex."
+msgid "Regular expression is too complex."
+msgstr "Запит щодо пошуку є надто складним."
 
 msgid "Search query is too complex."
 msgstr "Запит щодо пошуку є надто складним."
@@ -26866,6 +27275,25 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "Робочий простір було вилучено."
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Використовуйте синтаксис шаблонів Django. Цей шаблон повинен містити "
+#~ "{{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Спробуйте Weblate безкоштовно"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "Репозиторій VCS має багато змін у порівнянні з поточною версією. Будь "
+#~ "ласка, обʼєднайте зміни вручну або налаштуйте push, щоб автоматизувати це."
+
+#~ msgid "Source needs review"
+#~ msgstr "Початкові рядки потребують рецензування"
+
 #~ msgid "Delete entry"
 #~ msgstr "Вилучити запис"
 
@@ -27625,9 +28053,6 @@ msgstr "Робочий простір було вилучено."
 
 #~ msgid "Configure component"
 #~ msgstr "Налаштувати складник"
-
-#~ msgid "Report issue"
-#~ msgstr "Звіт про ваду"
 
 #, python-format
 #~ msgid ""
@@ -28613,9 +29038,6 @@ msgstr "Робочий простір було вилучено."
 #~ msgid "I confirm logout"
 #~ msgstr "Я підтверджую вихід"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Додати новий термін глосарія"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Заборонений переклад: %s"
@@ -28658,9 +29080,6 @@ msgstr "Робочий простір було вилучено."
 
 #~ msgid "Please request support through other means."
 #~ msgstr "Будь ласка, попросіть підтримку іншим способом."
-
-#~ msgid "New translation"
-#~ msgstr "Новий переклад"
 
 #~ msgid "Committed changes"
 #~ msgstr "Подані зміни"
@@ -28783,9 +29202,6 @@ msgstr "Робочий простір було вилучено."
 
 #~ msgid "Edited string"
 #~ msgstr "Редагований рядок"
-
-#~ msgid "Approved string"
-#~ msgstr "Схвалено рядок"
 
 #~ msgid "New language"
 #~ msgstr "Нова мова"

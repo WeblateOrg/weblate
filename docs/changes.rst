@@ -6,6 +6,7 @@ Weblate 2027.1.0
 .. rubric:: New features
 
 * :ref:`addon-weblate.discovery.discovery` supports a ``category`` named group in the match expression to create categories for newly discovered components.
+* Added an optional :ref:`commercial billing policy <billing-policy>` for integrations that manage payments externally.
 * Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
 * Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
 
@@ -16,6 +17,7 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
 * Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.
 * Added claim names, parameter names, and recognized failure reasons to :doc:`authentication provider <admin/auth>` logs.
 * Track :ref:`source issue reports <source-reviews>` with a persistent :ref:`check-source-issue` check across file formats.
@@ -26,6 +28,19 @@ Weblate 2027.1.0
 * Added confirmation before running destructive :ref:`repository maintenance <repository-maintenance>` actions.
 
 .. rubric:: Security fixes
+
+* Bounded Fluent HTML check work on repeated nested elements.
+* Rejected HTTP responses with multiple content encodings before decoding.
+* Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
+* Scoped user edit reverts to the project that currently owns the string.
+* Shared one diff-rendering time budget across all forms of a translation.
+* Bounded replacement expansion in maximum length and line quality checks.
+* Hide contributor names from shared background task logs while retaining actor attribution in history.
+* Bounded ITS rule namespace and attribute processing during add-on validation.
+* Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
+* Prevent moving restricted components into projects with public-only billing plans.
+* Hide inaccessible project and component names from personal data exports.
+* Require recent identity verification to view or generate recovery codes.
 
 .. rubric:: Bug fixes
 

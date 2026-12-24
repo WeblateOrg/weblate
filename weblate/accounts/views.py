@@ -372,8 +372,8 @@ def mail_admins_contact(
     email: str,
     to: list[str],
     raise_invalid_email: bool = False,
-) -> None:
-    """Send a message to the admins, as defined by the ADMINS setting."""
+) -> bool:
+    """Return whether the mail backend or Zammad accepted the message."""
     LOGGER.info("contact form from %s", email)
     subject = f"{settings.EMAIL_SUBJECT_PREFIX}{subject}"
     body = MESSAGE_TEMPLATE.format(
@@ -388,7 +388,7 @@ def mail_admins_contact(
     elif not settings.ADMINS:
         messages.error(request, gettext("Could not send message to administrator."))
         LOGGER.error("ADMINS not configured, cannot send message")
-        return
+        return False
 
     if settings.ZAMMAD_URL and len(to) == 1 and to[0].endswith("@weblate.org"):
         try:
@@ -402,12 +402,7 @@ def mail_admins_contact(
             if raise_invalid_email and isinstance(error, ZammadInvalidEmailError):
                 raise
             messages.error(request, str(error))
-        else:
-            messages.success(
-                request,
-                gettext("Your request has been sent, you will shortly hear from us."),
-            )
-
+            return False
     else:
         headers = get_email_headers("contact")
         sender = format_address(name, email)
@@ -422,12 +417,15 @@ def mail_admins_contact(
             subject=subject, body=body, to=to, from_email=from_email, headers=headers
         )
 
-        mail.send(fail_silently=False)
+        if not mail.send(fail_silently=False):
+            messages.error(request, gettext("Could not send message to administrator."))
+            return False
 
-        messages.success(
-            request,
-            gettext("Your request has been sent, you will shortly hear from us."),
-        )
+    messages.success(
+        request,
+        gettext("Your request has been sent, you will shortly hear from us."),
+    )
+    return True
 
 
 def redirect_profile(page: str | None = None):
@@ -2967,15 +2965,15 @@ class RecoveryCodesView(TemplateView):
     template_name = "accounts/recovery-codes.html"
 
     def post(self, request, *args, **kwargs):
-        if not has_recent_second_factor(request):
+        if not has_recent_sensitive_verification(request):
             return stage_sensitive_submission(
                 request, "generate-recovery-codes", request.path
             )
         return generate_recovery_codes(request, Submission(request.POST, request.GET))
 
     def get(self, request, *args, **kwargs):
-        if not has_recent_second_factor(request):
-            return second_factor_verification_redirect(request, request.path)
+        if not has_recent_sensitive_verification(request):
+            return sensitive_verification_redirect(request, request.path)
         user = request.user
         AuditLog.objects.create(user, request, "recovery-show")
         return super().get(request, *args, **kwargs)
@@ -3182,12 +3180,19 @@ def check_webauthn_registration(request):
 
 
 class WeblateBeginCredentialRegistrationView(BeginCredentialRegistrationView):
+    def user_is_mfa_enrolled(self, user):
+        # Recovery codes alone are not a configured second factor in Weblate.
+        return user.profile.has_2fa
+
     def initial(self, request, *args, **kwargs):
         check_webauthn_registration(request)
         return super().initial(request, *args, **kwargs)
 
 
 class WeblateCompleteCredentialRegistrationView(CompleteCredentialRegistrationView):
+    def user_is_mfa_enrolled(self, user):
+        return user.profile.has_2fa
+
     def initial(self, request, *args, **kwargs):
         check_webauthn_registration(request)
         return super().initial(request, *args, **kwargs)

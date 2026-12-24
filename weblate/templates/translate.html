@@ -25,10 +25,12 @@
     <a href="{{ object.get_translate_url }}">{% translate "Translate" %}</a>
   </li>
   {% if object.get_widgets_url %}
-    <a class="ms-auto float-end" href="{{ object.get_widgets_url }}">
-      <img src="{% url 'widget-image' path=object.get_url_path widget='svg' color='badge' extension='svg' %}?native=1"
-           alt="{% translate "Translation status widgets"|force_escape %}" />
-    </a>
+    <li class="ms-auto float-end">
+      <a href="{{ object.get_widgets_url }}">
+        <img src="{% url 'widget-image' path=object.get_url_path widget='svg' color='badge' extension='svg' %}?native=1"
+             alt="{% translate "Translation status widgets"|force_escape %}" />
+      </a>
+    </li>
   {% endif %}
 {% endblock breadcrumbs %}
 
@@ -849,9 +851,12 @@
                         <th>{{ unit.effective_source_language }}</th>
                         <th>{{ unit.translation.language }}</th>
                       {% endif %}
-                      <th class="glossary-badge-cell"
-                          aria-label="{% translate 'Glossary'|force_escape %}"></th>
-                      <th aria-label="{% translate 'Actions'|force_escape %}"></th>
+                      <th class="glossary-badge-cell">
+                        <span class="visually-hidden">{% translate "Glossary" %}</span>
+                      </th>
+                      <th>
+                        <span class="visually-hidden">{% translate "Actions" %}</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody id="glossary-terms">
@@ -960,6 +965,7 @@
                   {% if user_can_edit_source %}
                     <a class="btn btn-link btn-xs float-end"
                        id="edit-context"
+                       aria-label="{% translate 'Edit explanation'|force_escape %}"
                        href="#"
                        data-bs-toggle="modal"
                        data-focus="#id_explanation"
@@ -993,6 +999,7 @@
                     <a class="btn btn-link btn-xs float-end"
                        href="#"
                        data-bs-toggle="modal"
+                       aria-label="{% translate 'Edit labels'|force_escape %}"
                        data-focus="#id_labels"
                        data-bs-target="#context-edit-form">{% icon "pencil.svg" %}</a>
                   {% endif %}

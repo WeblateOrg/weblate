@@ -21,6 +21,7 @@ from pathlib import Path
 from threading import RLock
 from typing import TYPE_CHECKING, Any, Literal
 
+from django.utils.translation import gettext
 from unicode_segmentation_rs import graphemes, line_break_units
 
 from weblate.fonts.limits import FontRenderError, RenderLimitError
@@ -29,7 +30,7 @@ from weblate.fonts.utils import UnsupportedFontError, check_font_hinting
 from weblate.utils.icons import find_static_file
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable
+    from collections.abc import Callable, Generator, Iterable
 
     from matplotlib.backend_bases import RendererBase
     from matplotlib.figure import Figure
@@ -92,6 +93,7 @@ KURINTO_ALIASES = (
 
 _SYNTHETIC_BOLD_ATTRIBUTE = "_weblate_synthetic_bold"
 _SOFT_HYPHEN = "\u00ad"
+_NEGATIVE_SPACING_MEASUREMENT_LIMIT = 512
 _VISIBLE_HYPHEN = "\u2010"
 _UPLOADED_FONT_CACHE_SIZE = 32
 
@@ -548,6 +550,28 @@ def wrap_text(
 ) -> list[str]:
     """Wrap text at Unicode line-break opportunities, retaining explicit breaks."""
     renderer = get_renderer()
+    negative_spacing_measurements = 0
+
+    def fits(line: str) -> bool:
+        nonlocal negative_spacing_measurements
+        if spacing < 0:
+            if negative_spacing_measurements >= _NEGATIVE_SPACING_MEASUREMENT_LIMIT:
+                raise RenderLimitError(
+                    gettext(
+                        "Font rendering with negative spacing exceeded its work limit."
+                    )
+                )
+            negative_spacing_measurements += 1
+        return (
+            _measure_wrapped_line(
+                line,
+                font_properties,
+                spacing=spacing,
+                renderer=renderer,
+            )
+            <= width
+        )
+
     result: list[str] = []
     for paragraph in split_explicit_lines(text):
         if max_lines is not None and len(result) >= max_lines:
@@ -556,75 +580,55 @@ def wrap_text(
             result.append("")
             continue
         unbroken = _prepare_wrapped_line(paragraph, break_selected=False)
-        if (
-            _measure_wrapped_line(
-                unbroken,
-                font_properties,
-                spacing=spacing,
-                renderer=renderer,
-            )
-            <= width
-        ):
+        if fits(unbroken):
             result.append(unbroken)
             continue
 
         units = _wrapping_units(paragraph)
+        last_index = len(units) - 1
         start_index = 0
         while start_index < len(units):
             if max_lines is not None and len(result) >= max_lines:
                 raise RenderLimitError
-            candidate_units: list[str] = []
-            fitting_index = start_index
-            fitting_line = ""
-            paragraph_finished = False
-            for index in range(start_index, len(units)):
-                candidate_units.append(units[index])
-                candidate = "".join(candidate_units)
+            # A line can grow until it overflows even with its trailing spaces
+            # stripped and its soft hyphen not rendered.
+            stop_index = _last_fitting_break(
+                units,
+                start_index,
+                start_index,
+                last_index,
+                fits,
+                hyphenate=False,
+                spacing=spacing,
+            )
+            if stop_index == last_index:
                 unbroken = _prepare_wrapped_line(
-                    candidate,
+                    "".join(units[start_index:]),
                     break_selected=False,
                 )
-                unbroken_width = _measure_wrapped_line(
-                    unbroken,
-                    font_properties,
-                    spacing=spacing,
-                    renderer=renderer,
-                )
-                if index == len(units) - 1:
-                    if unbroken_width <= width or index == start_index:
-                        result.append(unbroken)
-                        paragraph_finished = True
+                if start_index == last_index or fits(unbroken):
+                    result.append(unbroken)
                     break
 
-                prepared = _prepare_wrapped_line(
-                    candidate,
-                    break_selected=True,
-                )
-                prepared_width = (
-                    unbroken_width
-                    if prepared == unbroken
-                    else _measure_wrapped_line(
-                        prepared,
-                        font_properties,
-                        spacing=spacing,
-                        renderer=renderer,
-                    )
-                )
-                if prepared_width <= width:
-                    fitting_index = index + 1
-                    fitting_line = prepared
-                elif unbroken_width > width:
-                    break
-
-            if paragraph_finished:
-                break
+            # A soft hyphen is rendered once its break is selected, so step back
+            # to a break where it fits or which does not need one.
+            fitting_index = stop_index
+            while fitting_index > start_index and units[fitting_index - 1].endswith(
+                _SOFT_HYPHEN
+            ):
+                fitting_index -= 1
+            fitting_index = _last_fitting_break(
+                units,
+                start_index,
+                fitting_index,
+                stop_index,
+                fits,
+                hyphenate=True,
+                spacing=spacing,
+            )
             if fitting_index == start_index:
                 fitting_index += 1
-                fitting_line = _prepare_wrapped_line(
-                    units[start_index],
-                    break_selected=True,
-                )
-            result.append(fitting_line)
+            result.append(_wrapped_line(units, start_index, fitting_index))
             start_index = fitting_index
     return result
 
@@ -652,6 +656,57 @@ def _wrapping_units(text: str) -> list[str]:
         units[1] = f"{units[0]}{units[1]}"
         del units[0]
     return units
+
+
+def _wrapped_line(
+    units: list[str], start: int, end: int, *, hyphenate: bool = True
+) -> str:
+    """
+    Prepare a line broken before the unit at end.
+
+    Without hyphenate, a soft hyphen ending the line is not rendered.
+    """
+    text = "".join(units[start:end])
+    return _prepare_wrapped_line(
+        text,
+        break_selected=hyphenate or not text.endswith(_SOFT_HYPHEN),
+    )
+
+
+def _last_fitting_break(
+    units: list[str],
+    start: int,
+    low: int,
+    high: int,
+    fits: Callable[[str], bool],
+    *,
+    hyphenate: bool,
+    spacing: float,
+) -> int:
+    """
+    Return the last fitting break up to high, or start if none fits.
+
+    For nonnegative spacing, low is a known fit, so gallop and bisect. Negative
+    spacing can make a longer line narrower, so inspect every break from start
+    under the caller's measurement budget.
+    """
+    if spacing < 0:
+        last_fitting = start
+        for index in range(start + 1, high + 1):
+            if fits(_wrapped_line(units, start, index, hyphenate=hyphenate)):
+                last_fitting = index
+        return last_fitting
+
+    step = 1
+    while low < high:
+        middle = min(low + step, high) if step else (low + high + 1) // 2
+        if fits(_wrapped_line(units, start, middle, hyphenate=hyphenate)):
+            low = middle
+            step *= 2
+        else:
+            high = middle - 1
+            step = 0
+    return low
 
 
 def _measure_wrapped_line(

@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-12-09 14:43+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -1343,7 +1343,9 @@ msgstr[1] "Fjalëkalimi juaj duhet të përmbajë e shumta %(max_length)d shenja
 msgid "Can not reuse previously used password."
 msgstr "S’mund të ripërdoret fjalëkalim i përdorur më herët."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Fjalëkalimi juaj s’mund të përputhet me një fjalëkalim që keni përdorur në "
 "të kaluarën."
@@ -1468,6 +1470,9 @@ msgstr "Profili juaj u përditësua."
 msgid "User profile"
 msgstr "Profil përdoruesi"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Llogaria juaj u hoq."
 
@@ -1549,6 +1554,11 @@ msgstr "Caktoni fjalëkalim"
 
 msgid "Password reset has been already completed."
 msgstr "Ricaktimi i fjalëkalimit është kryer një herë."
+
+#, fuzzy
+#| msgid "Too many branch requests. Please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Shumë kërkesa degësh. Ju lutemi, riprovoni më vonë."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2385,6 +2395,42 @@ msgstr "Ripohoj se veprimet më sipër duken të sakta"
 msgid "Please review and confirm the missing language changes."
 msgstr "Ju lutemi, shqyrtoni dhe ripohoni ndryshimet që mungojnë për gjuhën."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Zbuloni Weblate-in"
+
+msgid "Regular expression"
+msgstr "Shprehje e rregullt"
+
+msgid "File format"
+msgstr "Format kartelash"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Included user days"
+msgid "Included paths"
+msgstr "Fjalëkalim për përdoruesin (s’përfshihet kurrë)."
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Excluded user days"
+msgid "Excluded paths"
+msgstr "Agjentë Përdoruesish të Përjashtuar"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr ""
 "Shprehje e rregullt kundrejt të cilës duhen kërkuar përputhje te kartela "
@@ -2397,16 +2443,14 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Format kartelash"
-
 msgid "Customize the component name"
 msgstr "Përshtatni emrin e përbërësit"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Përdor sintaksë gjedhesh Django. Kjo gjedhe duhet të përfshijë "
-"{{ component }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Përcaktoni emër kartele bazë njëgjuhëshe"
@@ -2486,6 +2530,11 @@ msgstr "Paracaktim elementar: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "I paracaktuar"
 
+#, fuzzy
+#| msgid "Could not find the string in the translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "S’u gjet dot vargu te kartela e përkthimeve."
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "bazë njëgjuhëshe: %(base)s"
@@ -2543,6 +2592,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Ka %(count)s kod rimarrjeje."
+msgstr[1] "Ka %(count)s kode rimarrjeje."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Përbërës i kufizuar"
+msgstr[1] "Përbërës i kufizuar"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Formatim përbërësish Automattic"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3354,9 +3435,6 @@ msgstr "S’u mor dot kyçje, për të kryer veprimin."
 msgid "Specified unit id is not a translation source unit."
 msgstr "ID-ja e dhënë e njësisë s’është njësi burimi përkthimesh."
 
-msgid "Regular expression is too complex."
-msgstr "Shprehja e rregullt është shumë e ndërlikuar."
-
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
 msgstr "S’u mor dot kyçje depoje për %s, për të kryer veprimin."
@@ -3910,6 +3988,12 @@ msgstr "%(details)s; dhe %(count)d të tjera"
 msgid "User invitation e-mail was sent."
 msgstr "Ftesa me email e përdoruesit u dërgua."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 msgid "E-mail addresses"
 msgstr "Adresa email"
 
@@ -4137,6 +4221,14 @@ msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 "Sugjero emër të plotë përdoruesi për përdoruesin. Mund të ndryshohet më vonë."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 msgid "You do not have permission to edit glossary entries."
 msgstr "S’keni leje të administroni zëra regjistri."
 
@@ -4260,6 +4352,9 @@ msgid ""
 msgstr ""
 "S’mund të hiqet përkthim terminologjie. Në vend të kësaj hiqni varg burim."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
 "Shtimi i përkthimeve të reja është i çaktivizuar te formësimi i përbërësit."
@@ -4332,6 +4427,9 @@ msgstr "Ftesa u pranua"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "Ju lutemi, plotësoni regjistrimin, që të pranoni ftesën."
+
+msgid "Create account"
+msgstr "Krijo llogari"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -5805,14 +5903,16 @@ msgstr "Kartelë MDX"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Shprehje JSX te përkthimi s’përputhen me burimin."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Vendmbajtëse"
 
 msgid "Translation is missing some placeholders."
 msgstr "Përkthimit i mungojnë disa vendmbajtëse."
-
-msgid "Regular expression"
-msgstr "Shprehje e rregullt"
 
 msgid "Translation does not match regular expression."
 msgstr "Përkthimi s’përkon me shprehjen e rregullt."
@@ -5900,6 +6000,14 @@ msgstr "I papërkthyer prej kohësh"
 
 msgid "The string has not been translated for a long time."
 msgstr "Ky varg s’është përkthyer prej kohësh."
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Raportoni çështje"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Kontrolle të dështuar"
@@ -6476,12 +6584,73 @@ msgstr "Listë e pavlefshme numrash!"
 msgid "Glossary"
 msgstr "Fjalorth"
 
+#, fuzzy
+#| msgid "Source terms"
+msgid "Source term"
+msgstr "Terma burimi"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Kontekst"
+
+msgid "Explanation"
+msgstr "Shpjegim"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Përkthime të sugjeruar"
+
+#, fuzzy
+#| msgid "Select all strings on this page"
+msgid "Select an existing term in this glossary."
+msgstr "Përzgjidh krejt vargjet në këtë faqe"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+msgid "A translation key is required."
+msgstr "Lypset kyç përkthimesh."
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Leje e Mohuar"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "S’u shtua dot termi i fjalorthit, ngaqë është duke u kryer në prapaskenë një "
 "tjetër veprim. Ju lutemi, riprovoni më vonë."
+
+msgid "The component is busy. Please try again."
+msgstr "Kartela tani është e zënë, ju lutemi, riprovoni më vonë"
+
+#, fuzzy
+#| msgid "This service is already installed here."
+msgid "This term is already awaiting review."
+msgstr "Tashmë i Instaluar"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Kur mund të testohen përkthimet, ose kur hidhen në qarkullim."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Zë fjalorthi"
 
 msgid "Maximum build age (days)"
 msgstr "Moshë Maksimum Fjalëkalimi"
@@ -8169,6 +8338,11 @@ msgstr "Shtoni adresë email"
 msgid "Confirm"
 msgstr "Ripohojeni"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "Lidhuni me përgjegjësit e shërbyesit"
 
@@ -9618,6 +9792,9 @@ msgstr "Elementare"
 msgid "Matched files"
 msgstr "Kartela me përputhje"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "U gjetën gabimet vijuese"
 
@@ -9632,6 +9809,11 @@ msgstr "Përbërësit vijues do të fshihen"
 
 msgid "The following components would be created"
 msgstr "Përbërësit vijues do të krijohen"
+
+#, fuzzy
+#| msgid "Exclude"
+msgid "Exclude path"
+msgstr "Përjashto"
 
 msgid "The following components matched existing ones"
 msgstr "Përbërësit vijues kanë përputhje me përbërës ekzistues"
@@ -10081,9 +10263,6 @@ msgstr "Shtoni përbërës të ri përkthimi"
 
 msgid "Start new translation"
 msgstr "Filloni përkthim të ri"
-
-msgid "Try Weblate for free"
-msgstr "Provojeni falas Weblate-in"
 
 msgid "Billing overview"
 msgstr "Përmbledhje faturimi"
@@ -11014,6 +11193,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Bëhuni një përkrahës i Weblate-it"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Të miratuar"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "U miratua varg"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Projekt"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Zë fjalorthi i ndaluar"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Shtoni term të ri fjalorthi"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Të përpunojë zë fjalorthi"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Përkthim i ri"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Shtoni varg të ri përkthimi"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Të shtojë varg të ri"
+
 msgid "Some repository operations require additional permissions"
 msgstr "S’u arrit të kyçej depoja, ka në ecuri e sipër një tjetër veprim."
 
@@ -11397,6 +11635,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Mjete"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Vargje burim të etiketuar"
 
 msgid "Resolved comment"
 msgstr "Koment i zgjidhur"
@@ -13082,8 +13325,9 @@ msgstr "Gjuhë të shfaqura"
 msgid "Translation memory status"
 msgstr "Gjendje kujtese përkthimesh"
 
-#, python-format
-msgid "Number of entries for %(workspace)s"
+#, fuzzy, python-format
+#| msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Numër zërash për %(workspace)s"
 
 #, python-format
@@ -13489,12 +13733,6 @@ msgstr "Dokumentim kërkimesh në foto ekrani"
 msgid "Sort By"
 msgstr "Renditi Sipas"
 
-msgid "Ascending"
-msgstr "Rritës"
-
-msgid "Descending"
-msgstr "Zbritës"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -13640,6 +13878,16 @@ msgstr ""
 "Përkthimi i automatizuar përdor shërbime aktive përkthimi për të pasur "
 "përkthimet më të mira të mundshme dhe i aplikon te ky projekt."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Keni mbërritur në kufijtë e planit që keni blerë."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Zgjidhni ose një projekt, ose një hapësirë pune."
+
 msgid "This might be caused by missing subscription."
 msgstr "Kjo mund të shkaktohet nga mungesë pajtimi."
 
@@ -13774,6 +14022,11 @@ msgstr "Varg i synuar"
 
 msgid "Loading results…"
 msgstr "Po ngarkohen përfundime…"
+
+#, fuzzy, python-format
+#| msgid "Translation services"
+msgid "Translate “%(source)s”"
+msgstr "Shërbime përkthimi"
 
 msgid "Configure two-factor authentication"
 msgstr "Formësoni mirëfilltësim dyfaktorësh"
@@ -14475,6 +14728,10 @@ msgstr "Ende s’janë prodhuar raporte."
 msgid "Report history pagination"
 msgstr "Faqosje historiku raportesh"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 msgid "Reviews are enabled for this language."
 msgstr "Për këtë gjuhë shqyrtimet janë të aktivizuara."
 
@@ -14552,6 +14809,17 @@ msgstr "Faqe angazhimi"
 
 msgid "Status widgets"
 msgstr "Widget-e gjendjeje"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Zbritës"
+
+msgid "Ascending"
+msgstr "Rritës"
+
+msgid "Descending"
+msgstr "Zbritës"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -14815,9 +15083,6 @@ msgstr "Vazhdo verifikim me email"
 
 msgid "Accept invitation"
 msgstr "Pranoje ftesën"
-
-msgid "Create account"
-msgstr "Krijo llogari"
 
 #, python-format
 msgid "Configure %(addon)s"
@@ -15399,6 +15664,21 @@ msgstr "Weblate-i s’kreu dot “push” te depoja “upstream”."
 msgid "Push the repository"
 msgstr "S’u krye dot push te depoja."
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Projekti ka qenë në zhvillim aktiv për të paktën tre muajt e fundit."
+
+#, fuzzy
+#| msgid ""
+#| "The VCS repository has many changes compared to the upstream. Please "
+#| "merge the changes manually or set up push to automate this."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr ""
+"Krahasuar me upstream-in, depoja VCS ka plot ndryshime. Ju lutemi, "
+"përziejini ndryshimet dorazi ose ujdisni push-in që kjo të automatizohet."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -15414,13 +15694,6 @@ msgstr[1] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"Krahasuar me upstream-in, depoja VCS ka plot ndryshime. Ju lutemi, "
-"përziejini ndryshimet dorazi ose ujdisni push-in që kjo të automatizohet."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "Krahasuar me upstream-in, depoja VCS ka plot ndryshime. Ju lutemi, "
 "përziejini ndryshimet dorazi ose ujdisni push-in që kjo të automatizohet."
@@ -15986,6 +16259,45 @@ msgstr ""
 msgid "Edit source"
 msgstr "Të përpunojë burim"
 
+#, fuzzy
+#| msgid "The target or permissions changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "%{name} ndryshoi rolin e %{target}"
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"U ndryshua kyçi SSH i strehës për depon. Verifikoni shenjat e reja të "
+"gishtave, hiqni kyçe të depozituar strehe dhe shtoni të riun te faqja për "
+"SSH te ndërfaqja e përgjegjësit."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate-i s’kreu dot “push” te depoja “upstream”."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Kyçe SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Mësoni më tepër mbi depozitim ndryshimesh prej Weblate-i."
 
@@ -16018,9 +16330,6 @@ msgstr "Ndryshim burimi"
 
 msgid "Intermediate language"
 msgstr "Gjuhë ndërmjetëse"
-
-msgid "Explanation"
-msgstr "Shpjegim"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -16241,8 +16550,18 @@ msgstr "Përkthimi i synuar"
 msgid "Last approver"
 msgstr "U miratua përkthim"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Shpjegim"
+
 msgid "No explanation currently provided."
 msgstr "Hëpërhë s’është dhënë shpjegim."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Përpunoni etiketë"
 
 msgid "No labels currently set."
 msgstr "Hëpërhë s’ka etiketa të ujdisura."
@@ -16589,7 +16908,7 @@ msgstr "Lidhni Llogari GitHub"
 
 #, fuzzy, python-format
 #| msgid "Connected GitHub account: %(login)s"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Llogari GitHub e lidhur: %(login)s"
 
 msgid ""
@@ -16960,6 +17279,15 @@ msgstr "Kjo ftesë i takon një tjetër përdoruesi."
 msgid "Invitation to %(project_name)s"
 msgstr "Ftesë për te %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Widget-e"
 
@@ -17034,10 +17362,13 @@ msgstr ""
 msgid "I understand the consequences, delete this workspace"
 msgstr "I kuptoj pasojat, fshijeni këtë përkthim"
 
-#, python-format
+#, fuzzy, python-format
+#| msgid ""
+#| "This action cannot be undone. This will permanently delete the %(object)s "
+#| "workspace and all related workspace data."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Ky veprim s’mund të zhbëhet. Kjo do të fshijë përgjithmonë përbërësin "
 "%(object)s dhe krejt lëndën e lidhur me të."
@@ -17673,6 +18004,13 @@ msgstr "Përditësoni depo VCS"
 msgid "Update quality checks"
 msgstr "Përditësoni kontrolle cilësie"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Duket se ka një veprim në kryerje e sipër te depoja. Ju lutemi, riprovoni më "
+"vonë."
+
 msgid "Administrators"
 msgstr "Përgjegjës"
 
@@ -18148,6 +18486,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Kartela ZIP përmban shumë zëra."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -18271,10 +18617,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d shenjë e përpunuar"
 msgstr[1] "%(count)d shenja të përpunuara"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Kontekst"
-
 msgid "Backup file"
 msgstr "Kopjeruani kartelë"
 
@@ -18342,6 +18684,15 @@ msgstr "Rëndësi"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 msgid "Discovery configuration"
 msgstr "Formësim Zbulimi"
 
@@ -18379,6 +18730,30 @@ msgid ""
 msgstr ""
 "Maska e kartelës e përdorur për pikasje është shumë e ndërlikuar dhe peshimi "
 "zgjati shumë."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The file mask is too complex and took too long to evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr ""
+"Maska e kartelës e përdorur për pikasje është shumë e ndërlikuar dhe peshimi "
+"zgjati shumë."
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid "Could not detect translation files in the repository."
+msgstr "Krijoni një depo me kartelat tuaja të përkthimit."
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "U përditësua përkthim nga ngarkim burimi"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -19684,6 +20059,12 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Te depoja u kryen veprime"
+
 msgid ""
 "Component or category with the same URL slug already exists at this level."
 msgstr ""
@@ -19990,8 +20371,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Krijuar nga Weblate pa ndonjë kërkesë fillestare të regjistruar."
 
-msgid "Source needs review"
-msgstr "Burimi lyp shqyrtim"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Koment i ri"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Burime"
 
 msgid "Merge"
 msgstr "Përzieji"
@@ -20360,6 +20749,14 @@ msgstr ""
 "Fjalorthit janë të ndryshëm nga përkthimet normale, por ndihmojnë të ndiqet "
 "dhe të jepet terminologji e njëtrajtshme."
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Shqyrtoni vargje burim te %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Ngjyrë fjalorthi"
 
@@ -20384,21 +20781,29 @@ msgstr "Përdor gjuhë dytësore të formësuar te kategoria apo projekti."
 msgid "The linked repository path is ambiguous."
 msgstr "Administrim i depos vendore VCS"
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"S’u verifikua dot kyç SSH strehe. Ju lutemi, shtojeni te faqja SSH në "
-"ndërfaqen e përgjegjësit."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "U ndryshua kyçi SSH i strehës për depon. Verifikoni shenjat e reja të "
 "gishtave, hiqni kyçe të depozituar strehe dhe shtoni të riun te faqja për "
 "SSH te ndërfaqja e përgjegjësit."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"S’u verifikua dot kyç SSH strehe. Ju lutemi, shtojeni te faqja SSH në "
+"ndërfaqen e përgjegjësit."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21087,6 +21492,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Kartela e ngarkuar përmban shumë rregullime."
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Kartela e ngarkuar s’përmban të dhëna të vlefshme përdoruesi: %s"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -21124,11 +21534,6 @@ msgstr ""
 #| msgid "Could not parse translation file: %s"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "S’u përtyp dot kartelë përkthimi: %s"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Leje e Mohuar"
 
 #, fuzzy
 #| msgid "You do not have permission to edit these flags."
@@ -21289,9 +21694,6 @@ msgstr "Formati i kartelave nuk e mbulon këtë përpunim."
 msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
-msgid "A translation key is required."
-msgstr "Lypset kyç përkthimesh."
-
 msgid "Could not find the string in the translation file."
 msgstr "S’u gjet dot vargu te kartela e përkthimeve."
 
@@ -21386,12 +21788,12 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Përpunimi në masë u plotësua, s’u përditësua ndonjë varg."
 
+msgid "The target or permissions changed."
+msgstr "%{name} ndryshoi rolin e %{target}"
+
 #, python-format
 msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
 msgstr ""
-
-msgid "The target or permissions changed."
-msgstr "%{name} ndryshoi rolin e %{target}"
 
 #, python-format
 msgid ""
@@ -21647,6 +22049,11 @@ msgstr "Merrni pjesë në përkthim, ose nisni përkthimin e projektit tuaj."
 
 msgid "Join the translation."
 msgstr "Bëhuni pjesë e përkthimit."
+
+#, fuzzy
+#| msgid "You do not have permission to edit source strings."
+msgid "You do not have permission to introduce source terms."
+msgstr "S’keni leje të përpunoni hapësirën e synuar të punës."
 
 msgid "Source upload is only supported on the source language."
 msgstr "Ngarkimi i burimit mbulohet vetëm te gjuha burim."
@@ -21973,18 +22380,15 @@ msgstr "Komenti u fshi."
 msgid "Comment has been resolved."
 msgstr "Çështja e komentit u zgjidh."
 
+msgid "New string has been added."
+msgstr "U shtua varg i ri."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "S’u shtua dot vargu, ngaqë është duke u kryer në prapaskenë një tjetër "
 "veprim. Ju lutemi, riprovoni më vonë."
-
-msgid "New string has been added."
-msgstr "U shtua varg i ri."
-
-msgid "The component is busy. Please try again."
-msgstr "Kartela tani është e zënë, ju lutemi, riprovoni më vonë"
 
 msgid "Source string updated."
 msgstr ""
@@ -22014,13 +22418,6 @@ msgstr ""
 
 msgid "Another repository operation is already in progress."
 msgstr "S’u arrit të kyçej depoja, ka në ecuri e sipër një tjetër veprim."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Duket se ka një veprim në kryerje e sipër te depoja. Ju lutemi, riprovoni më "
-"vonë."
 
 msgid "This repository operation is already queued."
 msgstr "S’u plotësua dot veprim depoje."
@@ -22978,6 +23375,9 @@ msgid ""
 msgstr ""
 "S’arrihet të shkarkohet objekt nga URL-ja e dhënë (Kod gjendjeje HTTP: "
 "%(code)s)."
+
+msgid "Regular expression is too complex."
+msgstr "Shprehja e rregullt është shumë e ndërlikuar."
 
 msgid "Search query is too complex."
 msgstr "Termat për kërkim janë shumë të ndërlikuar."
@@ -24688,6 +25088,18 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "Hapësira e punës u hoq."
 
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Përdor sintaksë gjedhesh Django. Kjo gjedhe duhet të përfshijë "
+#~ "{{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Provojeni falas Weblate-in"
+
+#~ msgid "Source needs review"
+#~ msgstr "Burimi lyp shqyrtim"
+
 #~ msgid "Delete entry"
 #~ msgstr "Fshije zërin"
 
@@ -25293,9 +25705,6 @@ msgstr "Hapësira e punës u hoq."
 
 #~ msgid "Configure component"
 #~ msgstr "Formësoni përbërës"
-
-#~ msgid "Report issue"
-#~ msgstr "Raportoni çështje"
 
 #, python-format
 #~ msgid ""
@@ -26211,9 +26620,6 @@ msgstr "Hapësira e punës u hoq."
 #~ msgid "I confirm logout"
 #~ msgstr "E ripohoj daljen"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Shtoni term të ri fjalorthi"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Përkthim i ndaluar: %s"
@@ -26258,9 +26664,6 @@ msgstr "Hapësira e punës u hoq."
 
 #~ msgid "Please request support through other means."
 #~ msgstr "Ju lutemi, kërkoni asistencë përmes rrugësh të tjera."
-
-#~ msgid "New translation"
-#~ msgstr "Përkthim i ri"
 
 #~ msgid "Committed changes"
 #~ msgstr "U depozituan ndryshimet"
@@ -26388,9 +26791,6 @@ msgstr "Hapësira e punës u hoq."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "Përpunoni vargun"
-
-#~ msgid "Approved string"
-#~ msgstr "U miratua varg"
 
 #~ msgid "New language"
 #~ msgstr "Gjuhë e re"
@@ -27577,9 +27977,6 @@ msgstr "Hapësira e punës u hoq."
 
 #~ msgid "Dictionaries"
 #~ msgstr "Fjalorë"
-
-#~ msgid "Review source strings in %s"
-#~ msgstr "Shqyrtoni vargje burim te %s"
 
 #~ msgid "Perform payment"
 #~ msgstr "Kryeni pagesë"

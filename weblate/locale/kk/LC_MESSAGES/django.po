@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-17 18:11-0600\n"
 "PO-Revision-Date: 2026-10-30 05:05+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -1593,7 +1593,9 @@ msgstr[1] "Parólińiz bir tańbadan nemese bosorynnan ǵana bolmaýy kerek."
 msgid "Can not reuse previously used password."
 msgstr "Buryn paıdalanylǵan paróldi qaıta paıdalaný múmkin emes!"
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "Parólińiz buryn paıdalanylǵan parólge sáıkes kelmeýi kerek."
 
 msgid "The registration link has been invalidated."
@@ -1735,6 +1737,9 @@ msgstr "Profaılyńyz jańartylǵan."
 msgid "User profile"
 msgstr "Paıdalanýshy profaıly"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Tirkelgińiz joıylǵan."
 
@@ -1831,6 +1836,11 @@ msgstr "Paról ornatý"
 #| msgid "Password reset has been already completed!"
 msgid "Password reset has been already completed."
 msgstr "Paról ysyrýy áldeqashan aıaqtaldy!"
+
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Tym kóp izdeý saýaldary, keıinirek qaıtalap kórińiz."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2837,6 +2847,42 @@ msgid "Please review and confirm the missing language changes."
 msgstr "Sáıkes kelgen quramdastardy saraptap rastaý."
 
 #, fuzzy
+#| msgid "Donate to Weblate"
+msgid "Discovery method"
+msgstr "Weblate úshin demeý"
+
+msgid "Regular expression"
+msgstr "Qalypty órnek"
+
+msgid "File format"
+msgstr "Faıl pishimi"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Paıdalanushy derekterin júktep alý"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Author name"
+msgid "Excluded paths"
+msgstr "Avtor aty"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
 #| msgid "Regular expression to match translation files"
 msgid "Regular expression to match translation files against"
 msgstr "Tárjimelik faıldaryna sáıkestendirý úshin qalypty órnek"
@@ -2848,13 +2894,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Faıl pishimi"
-
 msgid "Customize the component name"
 msgstr "Quramdas atyn teńsheý"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2952,6 +2998,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Repozıtorı sholǵyshy"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "Ttildik faılydy avtomatty ústeý"
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -3019,6 +3070,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s vote"
+#| msgid_plural "%(count)s votes"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s daýys"
+msgstr[1] "sany %(count)s daýys"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Created component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Quramdas jasaldy"
+msgstr[1] "Quramdas jasaldy"
+
+#, fuzzy
+#| msgid "Automatic group assignments"
+msgid "Automatically discover new components of this file format."
+msgstr "Avtomatty top taǵaıyndaýlar"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -4009,11 +4092,6 @@ msgstr ""
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
 
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "Qalypty órnek"
-
 #, fuzzy, python-format
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4702,6 +4780,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Растау хаты осы мекенжайға келеді."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP address"
 msgid "E-mail addresses"
@@ -4959,6 +5043,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
 msgid "You do not have permission to edit glossary entries."
@@ -5130,6 +5222,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 #, fuzzy
 #| msgid "Unsupported file format."
 msgid "Adding new translations is turned off in the component configuration."
@@ -5215,6 +5310,11 @@ msgstr "Растау хаты осы мекенжайға келеді."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Create account"
+msgstr "Bul tirkelgini joıý"
 
 #, fuzzy, python-format
 #| msgid "Administration"
@@ -7035,6 +7135,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Tárjimedegi XML-tegter qaınarǵa sáıkes kelmeıdi"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -7042,9 +7147,6 @@ msgstr ""
 #| msgid "Translations of this string in the other languages"
 msgid "Translation is missing some placeholders."
 msgstr "Bul joldyń tárjimeleri basqa tilderde"
-
-msgid "Regular expression"
-msgstr "Qalypty órnek"
 
 #, fuzzy
 #| msgid "The translation name does not match the one to delete!"
@@ -7171,6 +7273,14 @@ msgstr "Tárjimelenbegen"
 #| msgid "This string has been translated in the past"
 msgid "The string has not been translated for a long time."
 msgstr "Bul jol buryn tárjimelengen"
+
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Másele týraly baıandaý"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
 
 msgid "Failing checks"
 msgstr "Aqaý tekserýler"
@@ -7863,12 +7973,79 @@ msgid "Glossary"
 msgstr "Glosarı"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Qaınar joldary"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Mátinmán"
+
+#, fuzzy
+#| msgid "Translation"
+msgid "Explanation"
+msgstr "Tárjime"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Ұсынылған аудармалар"
+
+#, fuzzy
+#| msgid "Edit source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Qaınar joldaryn óńdeý"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "Tárjimelik jobańyz alastaldy"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Ruqsat berýden bas tartyldy"
+
+#, fuzzy
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Repozıtorıdy qulyptaý sátsiz aıaqtaldy, basqa áreket oryndalý barysynda."
+
+#, fuzzy
+#| msgid "This translation is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Bul tárjime aǵymda qulyptalǵan."
+
+#, fuzzy
+#| msgid "There are some alerts on this component"
+msgid "This term is already awaiting review."
+msgstr "Bul quramdas týraly eskertýler bar"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Tárjime sońyna keldi."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary added"
+msgid "Glossary term approved."
+msgstr "Glosarı ústeldi"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9895,6 +10072,11 @@ msgstr "E-poshtany tirkeý"
 msgid "Confirm"
 msgstr "Retteý"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Message could not be sent to administrator!"
 msgid "Contact server administrators"
@@ -11575,6 +11757,9 @@ msgstr "Jasaý"
 msgid "Matched files"
 msgstr "Sáıkes keletin faıldar"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following occurrences were found:"
 msgid "The following errors were found"
@@ -11595,6 +11780,11 @@ msgstr "Kelesi quramdastar joıylady"
 #| msgid "Following components would be created"
 msgid "The following components would be created"
 msgstr "Kelesi quramdastar jasalady"
+
+#, fuzzy
+#| msgid "Author name"
+msgid "Exclude path"
+msgstr "Avtor aty"
 
 #, fuzzy
 #| msgid "Following components matched existing ones"
@@ -12074,9 +12264,6 @@ msgstr "Jańa tárjimelik quramdasty ústeý"
 
 msgid "Start new translation"
 msgstr "Jańa tárjime bastaý"
-
-msgid "Try Weblate for free"
-msgstr ""
 
 msgid "Billing overview"
 msgstr "Bılıńdi sholý"
@@ -13205,6 +13392,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Weblate qoldaý"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Bekitilgen"
+
+#, fuzzy
+#| msgid "Approved strings"
+msgid "Approve source term only"
+msgstr "Bekitilgen joldar"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Joba"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add glossary entry"
+msgid "Propose a glossary term"
+msgstr "Glosarı jazbasyn ústeý"
+
+#, fuzzy
+#| msgid "Add glossary entry"
+msgid "Add a glossary term"
+msgstr "Glosarı jazbasyn ústeý"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary entry"
+msgid "Existing glossary terms"
+msgstr "Glosarı jazbasyn óńdeý"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Jańa tárjime"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Jańa tárjimlenetin joldy ústeý"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Jańa joldy ústeý"
+
 #, fuzzy
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -13695,6 +13941,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Quraldar"
+
+#, fuzzy
+#| msgid "Edit source strings"
+msgid "Resolved source issue"
+msgstr "Qaınar joldaryn óńdeý"
 
 #, fuzzy
 #| msgid "Removed component"
@@ -15770,7 +16021,7 @@ msgstr "Tárjimelik jad mártebesi"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "%(project)s úshin jazba sany"
 
 #, python-format
@@ -16245,16 +16496,6 @@ msgstr "Import jyldamdyǵynyń qujattamasy"
 msgid "Sort By"
 msgstr ""
 
-#, fuzzy
-#| msgid "Browse pending"
-msgid "Ascending"
-msgstr "Bógelisterdi sharlaý"
-
-#, fuzzy
-#| msgid "Browse pending"
-msgid "Descending"
-msgstr "Bógelisterdi sharlaý"
-
 #, fuzzy, python-format
 #| msgid "Pending suggestions"
 msgid "%(count)s string"
@@ -16460,6 +16701,19 @@ msgstr ""
 "osy jobada qoldanady."
 
 #, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Tarıftik josparyńyz oziniń sheginen asyp ketti."
+
+#, fuzzy
+#| msgid ""
+#| "Uses and contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr ""
+"Jobalar arasynda bólisken tárjimeler jınaqtaýyshyna qoldanady jáne jarna "
+"qosady."
+
+#, fuzzy
 #| msgid ""
 #| "This might be caused by missing subscription or some of your billings are "
 #| "past due date or over limits."
@@ -16632,6 +16886,11 @@ msgstr "Maqsat joldar"
 
 msgid "Loading results…"
 msgstr "Nátijeler júktelýde…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Tárjime lisenzıasy"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -17468,6 +17727,10 @@ msgstr "Aǵymda ornatylǵan qondyrmalar joq."
 msgid "Report history pagination"
 msgstr "Repozıtorıǵa qyzmet kórsetý"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -17557,6 +17820,21 @@ msgstr "Kirispe beti"
 
 msgid "Status widgets"
 msgstr "Mártebe ýıjetteri"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Sort descending"
+msgstr "Bógelisterdi sharlaý"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Ascending"
+msgstr "Bógelisterdi sharlaý"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Descending"
+msgstr "Bógelisterdi sharlaý"
 
 #, fuzzy, python-format
 #| msgid "Public SSH key"
@@ -17867,11 +18145,6 @@ msgstr "Жедел хабарландыру"
 #| msgid "Administration"
 msgid "Accept invitation"
 msgstr "Ákimshilik"
-
-#, fuzzy
-#| msgid "Delete this account"
-msgid "Create account"
-msgstr "Bul tirkelgini joıý"
 
 #, fuzzy, python-format
 #| msgid "Configure addon"
@@ -18469,6 +18742,15 @@ msgstr "Weblate joǵarǵy repozıtorıǵa ózgeristerdi ıtere almady."
 msgid "Push the repository"
 msgstr "Repozıtorıdy ysyrý"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Repozıtorı ózgeristeri"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -18484,14 +18766,6 @@ msgstr[1] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"VCS repozıtorıi joǵarǵysymen salystyrǵanda kóptegen ózgeristerge ıe. "
-"Ózgeristerdi qolmen biriktirińiz nemese ony avtomattandyrý úshin ıterýdi "
-"ornatyńyz."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "VCS repozıtorıi joǵarǵysymen salystyrǵanda kóptegen ózgeristerge ıe. "
 "Ózgeristerdi qolmen biriktirińiz nemese ony avtomattandyrý úshin ıterýdi "
@@ -19099,6 +19373,37 @@ msgid "Edit source"
 msgstr "Qaınardy óńdeý"
 
 #, fuzzy
+#| msgid "Last change"
+msgid "The SSH host key for the repository has changed."
+msgstr "Sońǵy ózgeris"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate joǵarǵy repozıtorıǵa ózgeristerdi ıtere almady."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH-kiltter"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
@@ -19144,11 +19449,6 @@ msgstr "Qaınar joly"
 #| msgid "Interface Language"
 msgid "Intermediate language"
 msgstr "Interfeıs tili"
-
-#, fuzzy
-#| msgid "Translation"
-msgid "Explanation"
-msgstr "Tárjime"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -19446,9 +19746,19 @@ msgid "Last approver"
 msgstr "Tárjime bekitildi"
 
 #, fuzzy
+#| msgid "Translation"
+msgid "Edit explanation"
+msgstr "Tárjime"
+
+#, fuzzy
 #| msgid "This translation is currently locked."
 msgid "No explanation currently provided."
 msgstr "Bul tárjime aǵymda qulyptalǵan."
+
+#, fuzzy
+#| msgid "Edit base file"
+msgid "Edit labels"
+msgstr "Negizgi faıldy óńdeý"
 
 #, fuzzy
 #| msgid "No flags currently set!"
@@ -19852,7 +20162,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Delete this account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Bul tirkelgini joıý"
 
 msgid ""
@@ -20263,6 +20573,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "%(site_title)s saıtyndaǵy tirkelgińiz"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Ýıjetter"
 
@@ -20355,8 +20674,8 @@ msgstr "Men saldaryn túsinemin, osy tárjime joıylsyn"
 #| "This action cannot be undone. This will permanently delete the {} "
 #| "translation and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Bul áreketti qaıtarý múmkin emes. Bul {} tárjimesin jáne barlyq qatysty "
 "mazmunyn birjolata joıady."
@@ -21331,6 +21650,14 @@ msgstr "VCS-repozıtorıdy jańartý"
 msgid "Update quality checks"
 msgstr "Sapa tekserýlerin jańartý"
 
+#, fuzzy
+#| msgid "Failed to lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Repozıtorıdy qulyptaý sátsiz aıaqtaldy, basqa áreket oryndalý barysynda."
+
 msgid "Administrators"
 msgstr "Ákimshiler"
 
@@ -21908,6 +22235,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Jańa tárjime"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -22060,10 +22395,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)s daýys"
 msgstr[1] "sany %(count)s daýys"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Mátinmán"
-
 #, fuzzy
 #| msgid "RC file"
 msgid "Backup file"
@@ -22165,6 +22496,15 @@ msgstr "Qaýipsizdik"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Failed to parse file %(file)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(file)s faılyn taldaý sátsiz aıaqtaldy: %(error)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -22207,6 +22547,28 @@ msgid ""
 "evaluate."
 msgstr ""
 "Paıdalanýshy e-poshtasyna sáıkestendirý úshin paıdalanylatyn qalypty órnek."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Regular expression used to match user e-mail."
+msgid "The discovery path filter took too long to evaluate."
+msgstr ""
+"Paıdalanýshy e-poshtasyna sáıkestendirý úshin paıdalanylatyn qalypty órnek."
+
+#, fuzzy
+#| msgid "Cleanup all untracked files in the local repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Jergilikti repozıtorıdaǵy barlyq qadaǵalanbaıtyn faıldardy tazalaý"
+
+#, fuzzy
+#| msgid "Translation uploaded"
+msgid "Translation discovery reached a resource limit."
+msgstr "Tárjime júktep salyndy"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23836,6 +24198,11 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Could not update the repository."
+msgid "Finish repository recovery before moving the repository."
+msgstr "Repozıtorıdy jańartý múmkin emes."
+
+#, fuzzy
 #| msgid "Similar translation already exists in the project ({0})!"
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -24206,9 +24573,14 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
-#| msgid "Source strings review"
-msgid "Source needs review"
-msgstr "Qaınar joldardy saraptaý"
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Жаңа пікір"
+
+#, fuzzy
+#| msgid "Source"
+msgid "Source issue"
+msgstr "Qaınar"
 
 msgid "Merge"
 msgstr "Biriktirý"
@@ -24620,6 +24992,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Qaınar joldary"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Glosarı"
@@ -24654,22 +25034,21 @@ msgstr "%(component)s úshin jańa til ústeldi"
 msgid "The linked repository path is ambiguous."
 msgstr "Jergilikti repozıtorı jańartylǵan kúıde."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "SSH host-kiltin rastaý múmkin emes, olardy ákimshi ınterfeısindegi SSH "
 "betine ústeńiz."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -25418,6 +25797,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Jańa tárjime"
 
 #, fuzzy, python-format
+#| msgid "The translation is not valid XML"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Tárjime jaramdy XML emes"
+
+#, fuzzy, python-format
 #| msgid ""
 #| "Contribution to this translation requires you to agree with a contributor "
 #| "agreement."
@@ -25465,11 +25849,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Tárjimelik faıldaryn taldaý múmkin emes."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Ruqsat berýden bas tartyldy"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -25688,11 +26067,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "Tárjimelik jobańyz alastaldy"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Jańa tárjimelik faılyn ústeý múmkin emes."
@@ -25803,14 +26177,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Jappaı mártebe ózgertý aıaqtaldy, eshbir jol jańartylmady."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "Last change"
 msgid "The target or permissions changed."
 msgstr "Sońǵy ózgeris"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -26117,6 +26491,11 @@ msgstr ""
 #| msgid "Weblate translations"
 msgid "Join the translation."
 msgstr "Weblate tárjimeleri"
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "Usynystardy qabyldaý úshin ókilettilikterińiz jetkiliksiz!"
 
 #, fuzzy
 #| msgid ""
@@ -26506,6 +26885,9 @@ msgstr "Tárjimelik quramdas alastaldy."
 msgid "Comment has been resolved."
 msgstr "Tárjimelik quramdas alastaldy."
 
+msgid "New string has been added."
+msgstr "Jańa jol ústelgen."
+
 #, fuzzy
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid ""
@@ -26513,14 +26895,6 @@ msgid ""
 "progress. Please try again later."
 msgstr ""
 "Repozıtorıdy qulyptaý sátsiz aıaqtaldy, basqa áreket oryndalý barysynda."
-
-msgid "New string has been added."
-msgstr "Jańa jol ústelgen."
-
-#, fuzzy
-#| msgid "This translation is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Bul tárjime aǵymda qulyptalǵan."
 
 #, fuzzy
 #| msgid "Source string age"
@@ -26554,14 +26928,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr ""
-"Repozıtorıdy qulyptaý sátsiz aıaqtaldy, basqa áreket oryndalý barysynda."
-
-#, fuzzy
-#| msgid "Failed to lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr ""
 "Repozıtorıdy qulyptaý sátsiz aıaqtaldy, basqa áreket oryndalý barysynda."
 
@@ -27678,6 +28044,11 @@ msgstr ""
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "Qalypty órnek"
 
 msgid "Search query is too complex."
 msgstr ""
@@ -29755,6 +30126,19 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "Qaınar joılǵan."
 
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "VCS repozıtorıi joǵarǵysymen salystyrǵanda kóptegen ózgeristerge ıe. "
+#~ "Ózgeristerdi qolmen biriktirińiz nemese ony avtomattandyrý úshin ıterýdi "
+#~ "ornatyńyz."
+
+#, fuzzy
+#~| msgid "Source strings review"
+#~ msgid "Source needs review"
+#~ msgstr "Qaınar joldardy saraptaý"
+
 #, fuzzy
 #~| msgid "Delete comment"
 #~ msgid "Delete entry"
@@ -30175,9 +30559,6 @@ msgstr "Qaınar joılǵan."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Quramdas jasaý"
-
-#~ msgid "Report issue"
-#~ msgstr "Másele týraly baıandaý"
 
 #, fuzzy, python-format
 #~| msgid ""
@@ -31138,11 +31519,6 @@ msgstr "Qaınar joılǵan."
 #~ msgid "I confirm logout"
 #~ msgstr "Shyǵýdy rastaımyn"
 
-#, fuzzy
-#~| msgid "Add glossary entry"
-#~ msgid "Add new glossary term"
-#~ msgstr "Glosarı jazbasyn ústeý"
-
 #, fuzzy, python-format
 #~| msgid "Hosting translations"
 #~ msgid "Forbidden translation: %s"
@@ -31176,9 +31552,6 @@ msgstr "Qaınar joılǵan."
 #, python-brace-format
 #~ msgid "For example: {0}"
 #~ msgstr "Mysal úshin: {0}"
-
-#~ msgid "New translation"
-#~ msgstr "Jańa tárjime"
 
 #~ msgid "Committed changes"
 #~ msgstr "Ózgeristerdi komıt qylý"
@@ -31329,11 +31702,6 @@ msgstr "Qaınar joılǵan."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "Joldy óńdeý"
-
-#, fuzzy
-#~| msgid "Approved strings"
-#~ msgid "Approved string"
-#~ msgstr "Bekitilgen joldar"
 
 #~ msgid "New language"
 #~ msgstr "Жаңа тіл"
@@ -32762,9 +33130,6 @@ msgstr "Qaınar joılǵan."
 
 #~ msgid "Host:"
 #~ msgstr "Túın:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Ttildik faılydy avtomatty ústeý"
 
 #~ msgid "No language additions"
 #~ msgstr "Til qosymshalary joq"
