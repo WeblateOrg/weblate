@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Literal
 
 import regex
@@ -28,6 +29,23 @@ if TYPE_CHECKING:
 
     from weblate.checks.models import Check
     from weblate.trans.models import Unit
+
+
+@lru_cache(maxsize=128)
+def _plural_indices(
+    source_count: int, source_formula: str, target_count: int, target_formula: str
+) -> tuple[int, ...]:
+    """Cache only the source indices, not model instances or unit text."""
+    # ruff: ignore[import-outside-top-level]
+    from weblate.lang.models import Plural, PluralMapper
+
+    mapper = PluralMapper(
+        Plural(number=source_count, formula=source_formula),
+        Plural(number=target_count, formula=target_formula),
+    )
+    if mapper.same_plurals:
+        return tuple(range(source_count))
+    return tuple(-1 if index is None else index for index, _ in mapper.target_map)
 
 
 def report_regex_timeout(message: str, unit: Unit, error: TimeoutError) -> None:
@@ -120,6 +138,39 @@ class PlaceholderCheck(TargetCheckParametrized):
             {found_fold[v] for v in found_set - expected_set},
         )
 
+    def _expected_placeholders(
+        self, sources: list[str], targets: list[str], unit: Unit, value: regex.Pattern
+    ) -> list[set[str]] | None:
+        """Match each translation to its source plural when placeholders differ."""
+        matches = {}
+        for source in sources:
+            found = self.get_match_set(value, source, unit)
+            if found is None:
+                return None
+            matches[source] = found
+
+        # A singular like "one apple" can still be translated with a count.
+        fallback = matches[sources[0]] or matches[sources[-1]]
+        if not any(group and group != fallback for group in matches.values()):
+            return [fallback] * len(targets)
+
+        source_plural = unit.effective_source_plural
+        target_plural = unit.translation.plural
+        if len(sources) != source_plural.number or len(targets) != target_plural.number:
+            return [fallback] * len(targets)
+
+        # PluralMapper uses the last source for a single target form.
+        if len(targets) == 1:
+            return [matches[sources[-1]]]
+
+        indices = _plural_indices(
+            source_plural.number,
+            source_plural.formula,
+            target_plural.number,
+            target_plural.formula,
+        )
+        return [matches[sources[index]] for index in indices]
+
     def check_target_unit(  # type: ignore[override]
         self, sources: list[str], targets: list[str], unit: Unit
     ) -> Literal[False] | dict[str, Any]:
@@ -145,13 +196,9 @@ class PlaceholderCheck(TargetCheckParametrized):
                         extra.update(failure["extra"])
             return {"missing": missing, "extra": extra} if missing or extra else False
 
-        expected = self.get_match_set(value, sources[0], unit)
+        expected = self._expected_placeholders(sources, targets, unit, value)
         if expected is None:
             return False
-        if not expected and len(sources) > 1:
-            expected = self.get_match_set(value, sources[-1], unit)
-            if expected is None:
-                return False
         plural_examples = SimpleLazyObject(lambda: unit.translation.plural.examples)
 
         if "case-insensitive" in unit.all_flags:
@@ -166,7 +213,7 @@ class PlaceholderCheck(TargetCheckParametrized):
             found = self.get_match_set(value, target, unit)
             if found is None:
                 return False
-            diff = diff_func(expected, found)
+            diff = diff_func(expected[pluralno], found)
             plural_example = plural_examples[pluralno]
             # Allow to skip format string in case there is single plural or in special
             # case of 0, 1 plural. It is technically wrong, but in many cases there
