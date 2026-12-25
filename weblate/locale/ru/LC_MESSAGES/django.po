@@ -42,7 +42,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: 2026-12-19 09:51+0000\n"
 "Last-Translator: Andrei Stepanov <adem@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/weblate/"
@@ -2523,8 +2523,8 @@ msgid ""
 "{{ path }}."
 msgstr ""
 "В режиме регулярного выражения включите {{ component }}. В режиме формата "
-"файлов используйте {{ component }}, {{ filename }}, {{ stem }}, {{ "
-"directory }} или {{ path }}."
+"файлов используйте {{ component }}, {{ filename }}, {{ stem }}, "
+"{{ directory }} или {{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Задать имя базового одноязычного файла"
@@ -3061,6 +3061,21 @@ msgstr "Файл правил ITS содержит слишком много в�
 
 msgid "ITS XPath expression is too long."
 msgstr "Выражение XPath слишком длинное."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many language declarations."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Загруженный файл содержит слишком много объявлений языков."
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "Файл правил ITS слишком велик."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "Файл правил ITS содержит слишком много элементов."
 
 msgid "Too many ITS rule files."
 msgstr "Слишком много файлов правил ITS."
@@ -6194,6 +6209,11 @@ msgstr "Шрифт"
 
 msgid "Font has to be in the same project as the font group."
 msgstr "Шрифт должен находиться в том же проекте, что и группа шрифтов."
+
+#, fuzzy
+#| msgid "Template rendering failed or exceeded its resource limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "Отрисовка шаблона завершилась ошибкой или превысила лимиты ресурсов."
 
 msgid "Unsupported file format."
 msgstr "Неподдерживаемый формат файла."
@@ -10705,6 +10725,16 @@ msgstr "Ожидается платеж"
 
 msgid "Current plan"
 msgstr "Текущий тариф"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Отсутствующие коммиты в репозитории Weblate"
+
+#, fuzzy
+#| msgid "Customer care is currently unavailable."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Служба поддержки в настоящее время недоступна."
 
 msgid "Extend trial"
 msgstr "Продлить пробный период"
@@ -17823,8 +17853,8 @@ msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Это действие нельзя отменить. Оно безвозвратно удалит рабочее пространство %"
-"(workspace_label)s и все связанные с ним данные."
+"Это действие нельзя отменить. Оно безвозвратно удалит рабочее пространство "
+"%(workspace_label)s и все связанные с ним данные."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -20168,6 +20198,15 @@ msgstr "Не удалось загрузить ветки репозитория
 
 msgid "You do not have permission to edit this project."
 msgstr "У вас нет разрешения на редактирование этого проекта."
+
+#, fuzzy
+#| msgid ""
+#| "The target workspace's billing plan only allows public projects without "
+#| "restricted components."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+"Тарифный план целевого рабочего пространства допускает только публичные "
+"проекты без ограниченных компонентов."
 
 msgid "ZIP file containing translations"
 msgstr "ZIP-файл с переводами"
@@ -25984,10 +26023,6 @@ msgstr "Рабочее пространство удалено."
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "Просмотреть словарь %(name)s"
 
-#~ msgid "Template rendering failed or exceeded its resource limits."
-#~ msgstr ""
-#~ "Отрисовка шаблона завершилась ошибкой или превысила лимиты ресурсов."
-
 #~ msgid "Oversized template response."
 #~ msgstr "Слишком большой ответ шаблона."
 
@@ -27834,9 +27869,6 @@ msgstr "Рабочее пространство удалено."
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Отправить изменения в дистанционный репозиторий"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Отсутствующие коммиты в репозитории Weblate"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Получить изменения из дистанционного репозитория"

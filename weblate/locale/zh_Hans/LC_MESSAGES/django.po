@@ -37,7 +37,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: 2026-12-19 15:46+0000\n"
 "Last-Translator: Hosted Weblate user 54392 "
 "<hamburger2048@users.noreply.hosted.weblate.org>\n"
@@ -2285,8 +2285,8 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
-"正则表达式模式下，包含 {{ component }}。在文件格式模式中，使用 {{ "
-"component }}, {{ filename }}, {{ stem }}, {{ directory }} 或 {{ path }}。"
+"正则表达式模式下，包含 {{ component }}。在文件格式模式中，使用 "
+"{{ component }}, {{ filename }}, {{ stem }}, {{ directory }} 或 {{ path }}。"
 
 msgid "Define the monolingual base filename"
 msgstr "指定单语种译文模版文件名"
@@ -2784,6 +2784,21 @@ msgstr "ITS 规则文件包含太多 XPath 表达式。"
 
 msgid "ITS XPath expression is too long."
 msgstr "ITS XPath 表达式太长。"
+
+#, fuzzy
+#| msgid "The uploaded file contains too many language declarations."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "上传的文件包含太多语言说明。"
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "ITS 规则文件太大。"
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS 规则文件包含太多成分。"
 
 msgid "Too many ITS rule files."
 msgstr "ITS 规则文件太多。"
@@ -5741,6 +5756,11 @@ msgstr "字体"
 
 msgid "Font has to be in the same project as the font group."
 msgstr "字体必须和字体组在同一个项目中。"
+
+#, fuzzy
+#| msgid "Template rendering failed or exceeded its resource limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "模板渲染失败或超出了其资源限制。"
 
 msgid "Unsupported file format."
 msgstr "不支持的文件格式。"
@@ -9861,6 +9881,16 @@ msgstr "待付款"
 
 msgid "Current plan"
 msgstr "当前套餐"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Weblate仓库中丢失的提交"
+
+#, fuzzy
+#| msgid "Customer care is currently unavailable."
+msgid "Subscription management is temporarily unavailable."
+msgstr "客户服务当前不可用。"
 
 msgid "Extend trial"
 msgstr "延长试用期"
@@ -16268,8 +16298,8 @@ msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"此操作无法撤销。这将永久删除 %(workspace_label)s 工作区及所有相关的工作区数据"
-"。"
+"此操作无法撤销。这将永久删除 %(workspace_label)s 工作区及所有相关的工作区数"
+"据。"
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -18451,6 +18481,13 @@ msgstr "无法加载仓库分支。请重试。"
 msgid "You do not have permission to edit this project."
 msgstr "你无权编辑这个项目。"
 
+#, fuzzy
+#| msgid ""
+#| "The target workspace's billing plan only allows public projects without "
+#| "restricted components."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "目标工作区的付费套餐只允许没有受限部件的公开项目。"
+
 msgid "ZIP file containing translations"
 msgstr "包含翻译的 ZIP 文件"
 
@@ -19500,7 +19537,8 @@ msgstr "关联的仓库路径不明确。"
 msgid ""
 "The SSH host key for the repository has changed. A server administrator must "
 "verify the new fingerprint before replacing the stored host key."
-msgstr "仓库的主机密钥已更改。替换已存储的主机密钥前，服务器管理员必须验证新指纹。"
+msgstr ""
+"仓库的主机密钥已更改。替换已存储的主机密钥前，服务器管理员必须验证新指纹。"
 
 msgid ""
 "Could not verify the SSH host key. A server administrator must verify and "
@@ -23577,9 +23615,6 @@ msgstr "删除了工作区。"
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "浏览 %(name)s 术语表"
 
-#~ msgid "Template rendering failed or exceeded its resource limits."
-#~ msgstr "模板渲染失败或超出了其资源限制。"
-
 #~ msgid "Oversized template response."
 #~ msgstr "过大的模板响应。"
 
@@ -25225,9 +25260,6 @@ msgstr "删除了工作区。"
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "推送更改到远程仓库"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Weblate仓库中丢失的提交"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "使用远程仓库中的更改进行更新"
