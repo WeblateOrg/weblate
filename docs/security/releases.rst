@@ -13,10 +13,10 @@ Release cycle
 -------------
 
 Weblate uses calendar versioning with monthly releases. The version format is
-``<YEAR>.<MONTH>.<PATCH>`` with a numeric, non-zero-padded month. The
-``<PATCH>`` part is omitted for the first release in a month when it would be
-``0``, for example ``2026.5``. Patch releases use the full version number, for
-example ``2026.5.1``.
+``<YEAR>.<MONTH>.<PATCH>`` with a numeric, non-zero-padded month. Starting with
+2027, the first release in a month includes the ``0`` patch, for example
+``2027.1.0``. Later releases in the same month increment ``<PATCH>``, for
+example ``2027.1.1``.
 
 Monthly releases are usually published at the beginning of the month. Patch
 releases include bug fixes, security fixes, and dependency updates which should
@@ -24,9 +24,10 @@ not wait for the next monthly release.
 
 The Docker container includes an additional version component to track changes
 in the container itself, such as dependencies. Fixed Docker image tags include
-the patch component together with this build component, even when the Weblate
-version omits a ``0`` patch component. These updates may include security
-updates.
+the patch component together with this build component. For 2026 releases that
+omitted a ``0`` patch component, the Docker tag still included that patch, for
+example ``2026.5.0.0`` for Weblate ``2026.5``. These updates may include
+security updates.
 
 .. _security-updates:
 
