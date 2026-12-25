@@ -22,7 +22,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-14 14:08+0000\n"
+"PO-Revision-Date: 2026-12-25 06:41+0000\n"
 "Last-Translator: Arif Budiman <arifpedia@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Indonesian <https://hosted.weblate.org/projects/weblate/"
 "application/id/>\n"
@@ -1348,12 +1348,10 @@ msgid "Can not reuse previously used password."
 msgstr ""
 "Tidak dapat menggunakan ulang kata sandi yang telah digunakan sebelumnya."
 
-#, fuzzy
-#| msgid "Your password can't match a password you have used in the past."
 msgid "Your password can't match one of your recent passwords."
 msgstr ""
-"Kata sandi Anda tidak boleh cocok dengan kata sandi yang telah Anda gunakan "
-"di masa lalu."
+"Kata sandi Anda tidak boleh sama dengan salah satu kata sandi Anda "
+"sebelumnya."
 
 msgid "The registration link has been invalidated."
 msgstr "Tautan pendaftaran sudah tidak berlaku lagi."
@@ -1479,7 +1477,7 @@ msgid "User profile"
 msgstr "Profil pengguna"
 
 msgid "An account e-mail address is required to confirm account removal."
-msgstr ""
+msgstr "Alamat e-mail akun diperlukan untuk mengonfirmasi penghapusan akun."
 
 msgid "Your account has been removed."
 msgstr "Akun Anda telah dihapus."
@@ -1564,10 +1562,10 @@ msgstr "Atur kata sandi"
 msgid "Password reset has been already completed."
 msgstr "Atur ulang kata sandi sudah selesai."
 
-#, fuzzy
-#| msgid "Too many branch requests. Please try again later."
 msgid "Too many password reset attempts. Please try again later."
-msgstr "Terlalu banyak permintaan cabang. Silakan coba lagi nanti."
+msgstr ""
+"Terlalu banyak percobaan pengaturan ulang kata sandi. Silakan coba lagi "
+"nanti."
 
 msgid "Request the export again after verification."
 msgstr "Minta ekspor lagi setelah verifikasi."
@@ -2417,10 +2415,8 @@ msgstr "Saya mengonfirmasi bahwa tindakan di atas terlihat benar"
 msgid "Please review and confirm the missing language changes."
 msgstr "Harap tinjau dan konfirmasi perubahan bahasa yang hilang."
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgid "Discovery method"
-msgstr "Jelajahi Weblate"
+msgstr "Metode penemuan"
 
 msgid "Regular expression"
 msgstr "Ekspresi reguler"
@@ -2432,26 +2428,29 @@ msgid ""
 "Discover components using a regular expression or automatically detect files "
 "of the selected format."
 msgstr ""
+"Temukan komponen menggunakan regular expression atau deteksi otomatis berkas "
+"dengan format yang dipilih."
 
-#, fuzzy
-#| msgid "Included user days"
 msgid "Included paths"
-msgstr "Hari pengguna yang disertakan"
+msgstr "Path yang disertakan"
 
 msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Regular expression opsional yang cocok dengan seluruh base path relatif "
+"terhadap repositori atau file mask dalam mode format berkas."
 
-#, fuzzy
-#| msgid "Excluded user days"
 msgid "Excluded paths"
-msgstr "Hari pengguna yang dikecualikan"
+msgstr "Path yang dikecualikan"
 
 msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Masukkan satu regular expression per baris. Masing-masing cocok dengan path "
+"lengkap relatif terhadap repositori. Mengecualikan suatu path tidak "
+"menghapus komponen yang sudah ada."
 
 msgid "Regular expression to match translation files against"
 msgstr "Ekspresi reguler untuk mencocokkan berkas terjemahan dengan"
@@ -2475,6 +2474,9 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
+"Dalam mode regular expression, sertakan {{ component }}. Dalam mode format "
+"berkas, gunakan {{ component }}, {{ filename }}, {{ stem }}, {{ directory }}"
+", atau {{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Definisikan nama berkas basis ekabahasa"
@@ -2558,10 +2560,8 @@ msgstr "Prasetel generik: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "format bukan prasetel"
 
-#, fuzzy
-#| msgid "Automatically add language file"
 msgid "Automatically detect file masks and base files."
-msgstr "Menambahkan berkas bahasa secara otomatis"
+msgstr "Deteksi otomatis file mask dan berkas dasar."
 
 #, python-format
 msgid "monolingual base: %(base)s"
@@ -2620,34 +2620,29 @@ msgstr ""
 "Cocok dengan tata letak properti Java bertingkat dan juga mengisi templat "
 "nama komponen."
 
-#, fuzzy, python-format
-#| msgid "%(count)s recovery code available."
-#| msgid_plural "%(count)s recovery codes available."
+#, python-format
 msgid "%(count)s detected source file"
 msgid_plural "%(count)s detected source files"
-msgstr[0] "%(count)s kode pemulihan yang tersedia."
+msgstr[0] "%(count)s berkas sumber terdeteksi"
 
 msgid "Also matches new source files with this layout."
-msgstr ""
+msgstr "Juga cocok dengan berkas sumber baru yang memiliki tata letak ini."
 
 msgid "Matches the source files found during detection."
-msgstr ""
+msgstr "Cocok dengan berkas sumber yang ditemukan saat deteksi."
 
-#, fuzzy, python-format
-#| msgid "Restricted component"
+#, python-format
 msgid "%d detected component"
 msgid_plural "%d detected components"
-msgstr[0] "Komponen yang dibatasi"
+msgstr[0] "%d komponen terdeteksi"
 
-#, fuzzy
-#| msgid "Automattic components formatting"
 msgid "Automatically discover new components of this file format."
-msgstr "Pemformatan komponen Automattic"
+msgstr "Temukan komponen baru dengan format berkas ini secara otomatis."
 
 #, python-format
 msgid "%d excluded path"
 msgid_plural "%d excluded paths"
-msgstr[0] ""
+msgstr[0] "%d path dikecualikan"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -4042,12 +4037,10 @@ msgid "User invitation e-mail was sent."
 msgstr "Surel undangan pengguna dikirim."
 
 msgid "Local password setup requires superuser status."
-msgstr ""
+msgstr "Pengaturan kata sandi lokal memerlukan status superuser."
 
-#, fuzzy
-#| msgid "No repositories available from connected accounts."
 msgid "Local password setup is only available for new accounts."
-msgstr "Tidak ada repositori yang tersedia dari akun yang terhubung."
+msgstr "Pengaturan kata sandi lokal hanya tersedia untuk akun baru."
 
 msgid "E-mail addresses"
 msgstr "Alamat surel"
@@ -4279,12 +4272,14 @@ msgid "Suggest full name for the user. It can be changed later."
 msgstr "Sarankan nama lengkap untuk pengguna. Nama lengkap dapat diubah nanti."
 
 msgid "Allow local password setup"
-msgstr ""
+msgstr "Izinkan pengaturan kata sandi lokal"
 
 msgid ""
 "Let a new superuser set a password for the administration sign-in page using "
 "the invitation link."
 msgstr ""
+"Izinkan superuser baru menetapkan kata sandi untuk halaman masuk "
+"administrasi menggunakan tautan undangan."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Anda tidak memiliki izin untuk mengedit entri glosarium."
@@ -4420,7 +4415,7 @@ msgstr ""
 "Tidak dapat menghapus terjemahan terminologi. Hapus string sumber saja."
 
 msgid "Propose this source term for review before adding it."
-msgstr ""
+msgstr "Ajukan istilah sumber ini untuk ditinjau sebelum ditambahkan."
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "Menambahkan string dimatikan dalam konfigurasi komponen."
@@ -5960,6 +5955,8 @@ msgstr "Ekspresi JSX dalam terjemahan tidak cocok dengan sumber."
 msgid ""
 "Translation flags can contain at most %d unquoted commas and colons in total."
 msgstr ""
+"Flag terjemahan dapat berisi paling banyak %d koma dan titik dua tanpa tanda "
+"kutip secara total."
 
 msgid "Placeholders"
 msgstr "Pengganti"
@@ -6056,13 +6053,11 @@ msgstr "Lama belum diterjemahkan"
 msgid "The string has not been translated for a long time."
 msgstr "String tidak diterjemahkan untuk waktu yang lama."
 
-#, fuzzy
-#| msgid "Report issue"
 msgid "Reported source issue"
-msgstr "Laporkan isu"
+msgstr "Masalah sumber yang dilaporkan"
 
 msgid "Review the unresolved source issue in the comments."
-msgstr ""
+msgstr "Tinjau masalah sumber yang belum terselesaikan di komentar."
 
 msgid "Failing checks"
 msgstr "Pemeriksaan gagal"
@@ -6625,8 +6620,6 @@ msgstr "Daftar integer tidak valid!"
 msgid "Glossary"
 msgstr "Glosarium"
 
-#, fuzzy
-#| msgid "Source terms"
 msgid "Source term"
 msgstr "Istilah sumber"
 
@@ -6637,20 +6630,18 @@ msgstr "Konteks"
 msgid "Explanation"
 msgstr "Penjelasan"
 
-#, fuzzy
-#| msgid "Suggested translations"
 msgid "Suggested translation"
-msgstr "Terjemahan yang disarankan"
+msgstr "Saran terjemahan"
 
-#, fuzzy
-#| msgid "Select all strings on this page"
 msgid "Select an existing term in this glossary."
-msgstr "Pilih semua string pada halaman ini"
+msgstr "Pilih istilah yang sudah ada di glosarium ini."
 
 msgid ""
 "This term already exists. Use an existing entry or provide a different "
 "context and an explanation for another meaning."
 msgstr ""
+"Istilah ini sudah ada. Gunakan entri yang sudah ada atau berikan konteks "
+"yang berbeda beserta penjelasan untuk makna lain."
 
 msgid "A translation key is required."
 msgstr "Kunci terjemahan diperlukan."
@@ -6668,28 +6659,24 @@ msgstr ""
 msgid "The component is busy. Please try again."
 msgstr "Komponen sedang sibuk. Silakan coba lagi."
 
-#, fuzzy
-#| msgid "This service is already installed here."
 msgid "This term is already awaiting review."
-msgstr "Layanan ini sudah terinstal di sini."
+msgstr "Istilah ini sudah menunggu peninjauan."
 
 msgid "Glossary term submitted for review."
-msgstr ""
+msgstr "Istilah glosarium telah diajukan untuk ditinjau."
 
-#, fuzzy
-#| msgid "Where translations can be tested or when they are released."
 msgid ""
 "The translation can no longer be suggested. You can approve the source term "
 "alone."
-msgstr "Tempat terjemahan dapat diuji atau waktu terjemahan dirilis."
+msgstr ""
+"Terjemahan tidak dapat lagi disarankan. Anda dapat menyetujui istilah sumber "
+"saja."
 
 msgid "Glossary term proposal rejected."
-msgstr ""
+msgstr "Usulan istilah glosarium ditolak."
 
-#, fuzzy
-#| msgid "Glossary term"
 msgid "Glossary term approved."
-msgstr "Istilah glosarium"
+msgstr "Istilah glosarium disetujui."
 
 msgid "Maximum build age (days)"
 msgstr "Usia build maksimum (hari)"
@@ -8395,6 +8382,8 @@ msgid ""
 "You can start another Libre project in a new workspace without requesting a "
 "trial extension."
 msgstr ""
+"Anda dapat memulai proyek Libre lainnya di workspace baru tanpa meminta "
+"perpanjangan masa percobaan."
 
 msgid "Contact server administrators"
 msgstr "Hubungi administrator server"
@@ -9866,7 +9855,7 @@ msgid "Matched files"
 msgstr "Berkas yang cocok"
 
 msgid "Excluded paths and matching expressions"
-msgstr ""
+msgstr "Path yang dikecualikan dan ekspresi yang cocok"
 
 msgid "The following errors were found"
 msgstr "Galat berikut ditemukan"
@@ -9883,10 +9872,8 @@ msgstr "Komponen berikut akan dihapus"
 msgid "The following components would be created"
 msgstr "Komponen berikut akan dibuat"
 
-#, fuzzy
-#| msgid "Exclude"
 msgid "Exclude path"
-msgstr "Kecualikan"
+msgstr "Kecualikan path"
 
 msgid "The following components matched existing ones"
 msgstr "Komponen berikut cocok dengan yang sudah ada"
@@ -11271,63 +11258,47 @@ msgid "Become a Weblate supporter"
 msgstr "Jadilah pendukung Weblate"
 
 msgid "Review glossary proposals"
-msgstr ""
+msgstr "Tinjau usulan glosarium"
 
-#, fuzzy
-#| msgid "Approved"
 msgid "Approve"
-msgstr "Disetujui"
+msgstr "Setujui"
 
-#, fuzzy
-#| msgid "Approved string"
 msgid "Approve source term only"
-msgstr "String yang disetujui"
+msgstr "Setujui istilah sumber saja"
 
-#, fuzzy
-#| msgid "Project"
 msgid "Reject"
-msgstr "Proyek"
+msgstr "Tolak"
 
 msgid "There are no glossary terms awaiting review."
-msgstr ""
+msgstr "Tidak ada istilah glosarium yang menunggu peninjauan."
 
-#, fuzzy
-#| msgid "Forbidden glossary term"
 msgid "Propose a glossary term"
-msgstr "Istilah glosarium terlarang"
+msgstr "Ajukan istilah glosarium"
 
-#, fuzzy
-#| msgid "Add new glossary term"
 msgid "Add a glossary term"
-msgstr "Tambahkan entri glosarium baru"
+msgstr "Tambahkan istilah glosarium"
 
 msgid "Submit proposal"
-msgstr ""
+msgstr "Kirim usulan"
 
-#, fuzzy
-#| msgid "Edit glossary term"
 msgid "Existing glossary terms"
-msgstr "Sunting istilah glosarium"
+msgstr "Istilah glosarium yang sudah ada"
 
-#, fuzzy
-#| msgid "New translation"
 msgid "Open translation"
-msgstr "Penerjemahan baru"
+msgstr "Buka terjemahan"
 
-#, fuzzy
-#| msgid "Add new translation string"
 msgid "Add translation for this term"
-msgstr "Tambahkan string terjemahan baru"
+msgstr "Tambahkan terjemahan untuk istilah ini"
 
 msgid ""
 "To add another meaning, enter a different context and explain what the term "
 "means."
 msgstr ""
+"Untuk menambahkan makna lain, masukkan konteks yang berbeda dan jelaskan "
+"arti istilah tersebut."
 
-#, fuzzy
-#| msgid "Add new string"
 msgid "Add another meaning"
-msgstr "Tambahkan string baru"
+msgstr "Tambahkan makna lain"
 
 msgid "Some repository operations require additional permissions"
 msgstr "Beberapa operasi repositori memerlukan izin tambahan"
@@ -11708,10 +11679,8 @@ msgstr ""
 msgid "Tools"
 msgstr "Alat"
 
-#, fuzzy
-#| msgid "Labeled source strings"
 msgid "Resolved source issue"
-msgstr "String sumber yang dilabeli"
+msgstr "Masalah sumber yang telah terselesaikan"
 
 msgid "Resolved comment"
 msgstr "Komentar yang diselesaikan"
@@ -13452,10 +13421,9 @@ msgstr "Bahasa yang ditampilkan"
 msgid "Translation memory status"
 msgstr "Status memori terjemahan"
 
-#, fuzzy, python-format
-#| msgid "Number of entries for %(workspace)s"
+#, python-format
 msgid "Number of entries for %(workspace_name)s"
-msgstr "Jumlah entri untuk %(workspace)s"
+msgstr "Jumlah entri untuk %(workspace_name)s"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -13998,15 +13966,11 @@ msgstr ""
 "Penerjemahan otomatis menggunakan layanan penerjemahan aktif untuk "
 "mendapatkan terjemahan terbaik dan menerapkannya di proyek ini."
 
-#, fuzzy
-#| msgid "Your billing plan has exceeded its limits."
 msgid "Your subscription may be past due or over its limits."
-msgstr "Paket langganan Anda telah melebihi batasnya."
+msgstr "Langganan Anda mungkin telah jatuh tempo atau melebihi batasnya."
 
-#, fuzzy
-#| msgid "Choose either a project or a workspace."
 msgid "You can start another Libre project in a new workspace."
-msgstr "Pilih salah satu: proyek atau workspace."
+msgstr "Anda dapat memulai proyek Libre lainnya di workspace baru."
 
 msgid "This might be caused by missing subscription."
 msgstr "Ini mungkin disebabkan oleh langganan yang hilang."
@@ -14142,10 +14106,9 @@ msgstr "String target"
 msgid "Loading results…"
 msgstr "Memuat hasil…"
 
-#, fuzzy, python-format
-#| msgid "Translation services"
+#, python-format
 msgid "Translate “%(source)s”"
-msgstr "Layanan penerjemahan"
+msgstr "Terjemahkan “%(source)s”"
 
 msgid "Configure two-factor authentication"
 msgstr "Konfigurasikan autentikasi dua faktor"
@@ -14837,7 +14800,7 @@ msgstr "Paginasi riwayat laporan"
 
 #, python-format
 msgid "The “%(label)s” operation cannot be aborted or reverted."
-msgstr ""
+msgstr "Operasi “%(label)s” tidak dapat dibatalkan atau dikembalikan."
 
 msgid "Reviews are enabled for this language."
 msgstr "Peninjauan diaktifkan untuk bahasa ini."
@@ -14918,10 +14881,8 @@ msgstr "Halaman pengikutan"
 msgid "Status widgets"
 msgstr "Widget status"
 
-#, fuzzy
-#| msgid "Descending"
 msgid "Sort descending"
-msgstr "Turun"
+msgstr "Urutkan menurun"
 
 msgid "Ascending"
 msgstr "Naik"
@@ -15840,23 +15801,14 @@ msgstr "Weblate tidak bisa mendorong perubahan ke repositori hulu."
 msgid "Push the repository"
 msgstr "Dorong repositori"
 
-#, fuzzy
-#| msgid "The project has had active development for at least three months."
 msgid ""
 "The repository has had commits waiting to be pushed for at least three days."
-msgstr "Proyek memiliki pengembangan aktif setidaknya selama tiga bulan."
-
-#, fuzzy
-#| msgid ""
-#| "The repository has %(count)s outgoing commit compared to the tracked "
-#| "upstream branch."
-#| msgid_plural ""
-#| "The repository has %(count)s outgoing commits compared to the tracked "
-#| "upstream branch."
-msgid "The VCS repository has many changes compared to the upstream."
 msgstr ""
-"Repositori memiliki %(count)s commit keluar dibandingkan dengan branch "
-"upstream yang dilacak."
+"Repositori memiliki commit yang menunggu untuk di-push selama setidaknya "
+"tiga hari."
+
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Repositori VCS memiliki banyak perubahan dibandingkan dengan upstream."
 
 #, python-format
 msgid ""
@@ -16439,44 +16391,36 @@ msgstr ""
 msgid "Edit source"
 msgstr "Edit sumber"
 
-#, fuzzy
-#| msgid "The target or permissions changed."
 msgid "The SSH host key for the repository has changed."
-msgstr "Target atau izin telah berubah."
+msgstr "SSH host key untuk repositori telah berubah."
 
-#, fuzzy
-#| msgid ""
-#| "The SSH host key for the repository has changed. Verify the new "
-#| "fingerprint, remove the stored host key, and add the new one on the SSH "
-#| "page in the admin interface."
 msgid ""
 "Verify the new fingerprint, remove the stored host key, and add the new one."
 msgstr ""
-"Kunci host SSH untuk repositori telah berubah. Verifikasi sidik jari baru, "
-"hapus kunci host yang tersimpan, dan tambahkan yang baru di halaman SSH pada "
-"antarmuka admin."
+"Verifikasi fingerprint baru, hapus host key yang tersimpan, lalu tambahkan "
+"yang baru."
 
 msgid ""
 "Ask the server administrators to verify the new fingerprint and update the "
 "stored host key."
 msgstr ""
+"Minta administrator server untuk memverifikasi fingerprint baru dan "
+"memperbarui host key yang tersimpan."
 
-#, fuzzy
-#| msgid "Weblate could not push changes to the upstream repository."
 msgid "Weblate could not verify the SSH host key for the repository."
-msgstr "Weblate tidak bisa mendorong perubahan ke repositori hulu."
+msgstr "Weblate tidak dapat memverifikasi SSH host key untuk repositori."
 
 msgid "Verify the fingerprint and add the host key."
-msgstr ""
+msgstr "Verifikasi fingerprint dan tambahkan host key."
 
 msgid ""
 "Ask the server administrators to verify the fingerprint and add the host key."
 msgstr ""
+"Minta administrator server untuk memverifikasi fingerprint dan menambahkan "
+"host key."
 
-#, fuzzy
-#| msgid "SSH keys"
 msgid "Manage SSH keys"
-msgstr "Kunci SSH"
+msgstr "Kelola kunci SSH"
 
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Pelajari lebih lanjut tentang mendorong perubahan dari Weblate."
@@ -16717,18 +16661,14 @@ msgstr "Penerjemah terakhir"
 msgid "Last approver"
 msgstr "Penyetuju terakhir"
 
-#, fuzzy
-#| msgid "Explanation"
 msgid "Edit explanation"
-msgstr "Penjelasan"
+msgstr "Ubah penjelasan"
 
 msgid "No explanation currently provided."
 msgstr "Saat ini tidak ada penjelasan yang disediakan."
 
-#, fuzzy
-#| msgid "Edit label"
 msgid "Edit labels"
-msgstr "Sunting label"
+msgstr "Ubah label"
 
 msgid "No labels currently set."
 msgstr "Tidak ada label yang saat ini diatur."
@@ -17093,10 +17033,9 @@ msgstr "Pilih workspace untuk dihubungkan di %(hostname)s"
 msgid "Connect GitHub account"
 msgstr "Hubungkan akun GitHub"
 
-#, fuzzy, python-format
-#| msgid "Connect a GitHub account to %(workspace)s"
+#, python-format
 msgid "Connect a GitHub account to %(workspace_name)s"
-msgstr "Hubungkan akun GitHub ke %(workspace)s"
+msgstr "Hubungkan akun GitHub ke %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -17458,10 +17397,12 @@ msgid ""
 "This invitation grants superuser access. Accept it to set a password for the "
 "administration sign-in page."
 msgstr ""
+"Undangan ini memberikan akses superuser. Terima undangan untuk menetapkan "
+"kata sandi bagi halaman masuk administrasi."
 
 #, python-format
 msgid "Create a superuser account for %(invited_email)s."
-msgstr ""
+msgstr "Buat akun superuser untuk %(invited_email)s."
 
 msgid "Widgets"
 msgstr "Widget"
@@ -17540,16 +17481,14 @@ msgstr "Ruang kerja yang terkait dengan penagihan tidak dapat dihapus."
 msgid "I understand the consequences, delete this workspace"
 msgstr "Saya memahami konsekuensinya, hapus ruang kerja ini"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This action cannot be undone. This will permanently delete the %(object)s "
-#| "workspace and all related workspace data."
+#, python-format
 msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Tindakan ini tidak dapat dibatalkan. Ini akan menghapus ruang kerja "
-"%(object)s dan semua data ruang kerja terkait secara permanen."
+"Tindakan ini tidak dapat dibatalkan. Tindakan ini akan menghapus secara "
+"permanen workspace %(workspace_label)s beserta seluruh data workspace "
+"terkait."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -18704,12 +18643,10 @@ msgstr ""
 "jamak %(source)s."
 
 msgid "A glossary proposal references an invalid target language."
-msgstr ""
+msgstr "Usulan glosarium merujuk ke bahasa target yang tidak valid."
 
-#, fuzzy
-#| msgid "The backup contains too many saved searches."
 msgid "The backup contains duplicate glossary term proposals."
-msgstr "Cadangan berisi terlalu banyak pencarian tersimpan."
+msgstr "Cadangan berisi usulan istilah glosarium yang duplikat."
 
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
@@ -18904,12 +18841,11 @@ msgstr "Dapat ditindaklanjuti oleh saya"
 
 #, python-format
 msgid "Enter at most %d exclusion expressions."
-msgstr ""
+msgstr "Masukkan paling banyak %d ekspresi pengecualian."
 
-#, fuzzy, python-format
-#| msgid "Line %(line)d: %(message)s"
+#, python-format
 msgid "Line %(line)d: %(error)s"
-msgstr "Baris %(line)d: %(message)s"
+msgstr "Baris %(line)d: %(error)s"
 
 msgid "Discovery configuration"
 msgstr "Konfigurasi penemuan"
@@ -18951,35 +18887,21 @@ msgstr ""
 "Pola berkas yang digunakan untuk penemuan terlalu kompleks dan membutuhkan "
 "waktu terlalu lama untuk dievaluasi."
 
-#, fuzzy
-#| msgid ""
-#| "Component discovery stopped because matching translation files would "
-#| "require too many comparisons."
 msgid "Component discovery stopped after too many path filter comparisons."
 msgstr ""
-"Penemuan komponen dihentikan karena pencocokan berkas terjemahan memerlukan "
-"terlalu banyak perbandingan."
+"Penemuan komponen dihentikan karena terlalu banyak perbandingan filter path."
 
-#, fuzzy
-#| msgid "The file mask is too complex and took too long to evaluate."
 msgid "The discovery path filter took too long to evaluate."
-msgstr ""
-"Pola pencocokan berkas terlalu kompleks dan membutuhkan waktu terlalu lama "
-"untuk dievaluasi."
+msgstr "Filter path penemuan terlalu lama untuk dievaluasi."
 
-#, fuzzy
-#| msgctxt "Change origin tooltip"
-#| msgid "Imported from translation files in the repository."
 msgid "Could not detect translation files in the repository."
-msgstr "Diimpor dari berkas terjemahan di repositori."
+msgstr "Tidak dapat mendeteksi berkas terjemahan di repositori."
 
-#, fuzzy
-#| msgid "Translation updated by source upload"
 msgid "Translation discovery reached a resource limit."
-msgstr "Terjemahan diperbarui oleh sumber unggahan"
+msgstr "Penemuan terjemahan mencapai batas sumber daya."
 
 msgid "Multiple detected components use the same file mask."
-msgstr ""
+msgstr "Beberapa komponen yang terdeteksi menggunakan file mask yang sama."
 
 #, python-format
 msgid ""
@@ -20354,11 +20276,8 @@ msgstr ""
 "proyek Privat dan Khusus. Proyek Publik dan Terlindungi selalu dibagikan "
 "secara publik, terlepas dari pengaturan ini."
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Operations were performed in the repository"
 msgid "Finish repository recovery before moving the repository."
-msgstr "Operasi dilakukan di repositori"
+msgstr "Selesaikan pemulihan repositori sebelum memindahkan repositori."
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -20665,16 +20584,11 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Dibuat oleh Weblate tanpa permintaan inisiasi yang tercatat."
 
-#, fuzzy
-#| msgid "New comment"
 msgid "General comment"
-msgstr "Komentar baru"
+msgstr "Komentar umum"
 
-#, fuzzy
-#| msgctxt "Per-project access-control team name"
-#| msgid "Sources"
 msgid "Source issue"
-msgstr "Sumber"
+msgstr "Masalah sumber"
 
 msgid "Merge"
 msgstr "Gabungkan"
@@ -21050,13 +20964,13 @@ msgstr ""
 "Glosarium berbeda dari terjemahan biasa tetapi membantu melacak dan berbagi "
 "terminologi yang konsisten."
 
-#, fuzzy
-#| msgid "Review source strings in %s"
 msgid "Review new source terms"
-msgstr "Tinjau string sumber dalam %s"
+msgstr "Tinjau istilah sumber baru"
 
 msgid "Require review of new source terms proposed by glossary contributors."
 msgstr ""
+"Wajibkan peninjauan terhadap istilah sumber baru yang diusulkan oleh "
+"kontributor glosarium."
 
 msgid "Glossary color"
 msgstr "Warna glosarium"
@@ -21080,29 +20994,19 @@ msgstr "Gunakan bahasa sekunder yang dikonfigurasi di kategori atau proyek."
 msgid "The linked repository path is ambiguous."
 msgstr "Jalur repositori yang ditautkan ambigu."
 
-#, fuzzy
-#| msgid ""
-#| "The SSH host key for the repository has changed. Verify the new "
-#| "fingerprint, remove the stored host key, and add the new one on the SSH "
-#| "page in the admin interface."
 msgid ""
 "The SSH host key for the repository has changed. A server administrator must "
 "verify the new fingerprint before replacing the stored host key."
 msgstr ""
-"Kunci host SSH untuk repositori telah berubah. Verifikasi sidik jari baru, "
-"hapus kunci host yang tersimpan, dan tambahkan yang baru di halaman SSH pada "
-"antarmuka admin."
+"SSH host key untuk repositori telah berubah. Administrator server harus "
+"memverifikasi fingerprint baru sebelum mengganti host key yang tersimpan."
 
-#, fuzzy
-#| msgid ""
-#| "Could not verify the SSH host key. Please add it on the SSH page in the "
-#| "admin interface."
 msgid ""
 "Could not verify the SSH host key. A server administrator must verify and "
 "add it."
 msgstr ""
-"Tidak dapat memverifikasi kunci host SSH. Harap tambahkan di halaman SSH "
-"pada antarmuka admin."
+"Tidak dapat memverifikasi SSH host key. Administrator server harus "
+"memverifikasi dan menambahkannya."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21772,10 +21676,9 @@ msgstr "Bentuk jamak %d dalam berkas yang diunggah hilang."
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Berkas yang diunggah memuat string yang terlalu panjang: %s"
 
-#, fuzzy, python-format
-#| msgid "The uploaded file is not valid user data: %s"
+#, python-format
 msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
-msgstr "Berkas yang diunggah bukan data pengguna yang valid: %s"
+msgstr "Berkas yang diunggah berisi kunci tidak valid %(key)s: %(error)s"
 
 #, python-format
 msgid "%d string could not be propagated to all components."
@@ -22310,10 +22213,8 @@ msgstr ""
 msgid "Join the translation."
 msgstr "Gabunglah terjemahan."
 
-#, fuzzy
-#| msgid "You do not have permission to edit source strings."
 msgid "You do not have permission to introduce source terms."
-msgstr "Anda tidak memiliki izin untuk mengedit string sumber."
+msgstr "Anda tidak memiliki izin untuk memperkenalkan istilah sumber."
 
 msgid "Source upload is only supported on the source language."
 msgstr "Pengunggahan sumber hanya didukung pada bahasa sumber."
