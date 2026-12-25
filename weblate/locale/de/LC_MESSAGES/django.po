@@ -25,7 +25,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: 2026-12-24 03:42+0000\n"
 "Last-Translator: VfBFan <vfbfan@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/weblate/"
@@ -2561,8 +2561,8 @@ msgid ""
 "{{ path }}."
 msgstr ""
 "Verwenden Sie im Modus für reguläre Ausdrücke {{ component }}. Im "
-"Dateiformatmodus verwenden Sie {{ component }}, {{ filename }}, {{ stem }}, {"
-"{ directory }} oder {{ path }}."
+"Dateiformatmodus verwenden Sie {{ component }}, {{ filename }}, {{ stem }}, "
+"{{ directory }} oder {{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Definition des einsprachigen Basisdateinamens"
@@ -3112,6 +3112,21 @@ msgstr "ITS-Regeldatei enthält zu viele XPath-Ausdrücke."
 
 msgid "ITS XPath expression is too long."
 msgstr "XPath-Ausdruck ist zu lang."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many language declarations."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Die hochgeladene Datei enthält zu viele Sprachdeklarationen."
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "ITS-Regeldatei ist zu groß."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS-Regeldatei enthält zu viele Elemente."
 
 msgid "Too many ITS rule files."
 msgstr "Zu viele ITS-Regeldateien."
@@ -6264,7 +6279,8 @@ msgid "Reported source issue"
 msgstr "Gemeldetes Problem mit der Quelle"
 
 msgid "Review the unresolved source issue in the comments."
-msgstr "Überprüfen Sie das ungelöste Problem mit der Quelle in den Kommentaren."
+msgstr ""
+"Überprüfen Sie das ungelöste Problem mit der Quelle in den Kommentaren."
 
 msgid "Failing checks"
 msgstr "Fehlgeschlagene Qualitätsprüfungen"
@@ -6321,6 +6337,13 @@ msgstr "Schriftart"
 msgid "Font has to be in the same project as the font group."
 msgstr ""
 "Die Schriftart muss sich im selben Projekt wie die Schriftartgruppe befinden."
+
+#, fuzzy
+#| msgid "Template rendering failed or exceeded its resource limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr ""
+"Vorlagen-Rendering ist fehlgeschlagen oder hat das Ressourcenlimit "
+"überschritten."
 
 msgid "Unsupported file format."
 msgstr "Nicht unterstütztes Dateiformat."
@@ -10910,6 +10933,16 @@ msgstr "Auf Zahlung wartend"
 
 msgid "Current plan"
 msgstr "Aktuelles Paket"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Fehlende Commits im Weblate-Repository"
+
+#, fuzzy
+#| msgid "Customer care is currently unavailable."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Kundenbetreuung ist derzeit nicht verfügbar."
 
 msgid "Extend trial"
 msgstr "Testphase verlängern"
@@ -17021,7 +17054,8 @@ msgstr ""
 "Weblate konnte den SSH-Hostschlüssel für das Repository nicht überprüfen."
 
 msgid "Verify the fingerprint and add the host key."
-msgstr "Überprüfen Sie den Fingerabdruck und fügen Sie den Hostschlüssel hinzu."
+msgstr ""
+"Überprüfen Sie den Fingerabdruck und fügen Sie den Hostschlüssel hinzu."
 
 msgid ""
 "Ask the server administrators to verify the fingerprint and add the host key."
@@ -19622,7 +19656,8 @@ msgstr ""
 "abgebrochen."
 
 msgid "The discovery path filter took too long to evaluate."
-msgstr "Die Auswertung des Pfadfilters für die Erkennung hat zu lange gedauert."
+msgstr ""
+"Die Auswertung des Pfadfilters für die Erkennung hat zu lange gedauert."
 
 msgid "Could not detect translation files in the repository."
 msgstr "Es konnten keine Übersetzungsdateien im Repository gefunden werden."
@@ -20551,6 +20586,15 @@ msgstr ""
 
 msgid "You do not have permission to edit this project."
 msgstr "Sie haben keine Berechtigung, dieses Projekt zu bearbeiten."
+
+#, fuzzy
+#| msgid ""
+#| "The target workspace's billing plan only allows public projects without "
+#| "restricted components."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+"Das Abrechnungsmodell des Ziel-Arbeitsbereichs erlaubt nur öffentliche "
+"Projekte ohne eingeschränkte Komponenten."
 
 msgid "ZIP file containing translations"
 msgstr "ZIP-Datei mit Übersetzungen"
@@ -26552,11 +26596,6 @@ msgstr "Der Arbeitsbereich wurde entfernt."
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "Glossar von %(name)s durchsuchen"
 
-#~ msgid "Template rendering failed or exceeded its resource limits."
-#~ msgstr ""
-#~ "Vorlagen-Rendering ist fehlgeschlagen oder hat das Ressourcenlimit "
-#~ "überschritten."
-
 #~ msgid "Oversized template response."
 #~ msgstr "Vorlagenantwort zu groß."
 
@@ -28466,9 +28505,6 @@ msgstr "Der Arbeitsbereich wurde entfernt."
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Änderungen in das entfernte Repository pushen"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Fehlende Commits im Weblate-Repository"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Aktualisieren mit Änderungen aus dem Remote-Repository"

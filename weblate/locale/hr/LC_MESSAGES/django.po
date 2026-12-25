@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: 2026-12-21 19:07+0000\n"
 "Last-Translator: Milo Ivir <milotype@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/weblate/"
@@ -2971,6 +2971,21 @@ msgstr "Datoteka s pravilima ITS-a sadrži previše XPath izraza."
 
 msgid "ITS XPath expression is too long."
 msgstr "XPath izraz ITS-a je predugačak."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many language declarations."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Prenesena datoteka sadrži previše jezičnih deklaracija."
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "Datoteka s pravilima ITS-a je prevelika."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "Datoteka s pravilima ITS-a sadrži previše elemenata."
 
 msgid "Too many ITS rule files."
 msgstr "Previše datoteka s pravilima ITS-a."
@@ -6095,6 +6110,9 @@ msgstr "Font"
 msgid "Font has to be in the same project as the font group."
 msgstr "Font se mora nalaziti u istom projektu kao i grupa fontova."
 
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr ""
+
 msgid "Unsupported file format."
 msgstr "Nepodržani datotečni format."
 
@@ -6658,7 +6676,8 @@ msgstr "Pojam glosara je podnesen za pregled."
 msgid ""
 "The translation can no longer be suggested. You can approve the source term "
 "alone."
-msgstr "Prijevod se više ne može predložiti. Možeš odobriti samo izvorni pojam."
+msgstr ""
+"Prijevod se više ne može predložiti. Možeš odobriti samo izvorni pojam."
 
 msgid "Glossary term proposal rejected."
 msgstr "Prijedlog pojma glosara je odbijen."
@@ -10628,6 +10647,16 @@ msgstr "Nepodmireno"
 
 msgid "Current plan"
 msgstr "Trenutačna tarifa"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Nedostajuće promjene u Weblate repozitoriju"
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Usluga trenutačno nije dostupna."
 
 msgid "Extend trial"
 msgstr "Produlji probu"
@@ -17735,8 +17764,8 @@ msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Ova se radnja ne može poništiti. Time će se trajno izbrisati radni prostor %"
-"(workspace_label)s i sav povezani sadržaj radnog prostora."
+"Ova se radnja ne može poništiti. Time će se trajno izbrisati radni prostor "
+"%(workspace_label)s i sav povezani sadržaj radnog prostora."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -20093,6 +20122,11 @@ msgstr "Nije bilo moguće učitati grane repozitorija. Pokušaj ponovo."
 msgid "You do not have permission to edit this project."
 msgstr "Nemaš dozvolu za uređivanje ovog projekta."
 
+#, fuzzy
+#| msgid "The billing plan does not allow private access control."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "Plan naplate ne dopušta privatnu kontrolu pristupa."
+
 msgid "ZIP file containing translations"
 msgstr "ZIP datoteka s prijevodima"
 
@@ -20967,10 +21001,10 @@ msgid ""
 "the Repository browser above will be used. You might want to strip leading "
 "directory by using {{filename|parentdir}}."
 msgstr ""
-"Poveži na preglednik repozitorija za prevodilačke datoteke, koristi {"
-"{branch}} za granu, {{filename}} i {{line}} kao ime datoteke i redak "
-"rezerviranih mjesta. Možda ćeš htjeti ukloniti nadređenu mapu pomoću {"
-"{filename|parentdir}}."
+"Poveži na preglednik repozitorija za prevodilačke datoteke, koristi "
+"{{branch}} za granu, {{filename}} i {{line}} kao ime datoteke i redak "
+"rezerviranih mjesta. Možda ćeš htjeti ukloniti nadređenu mapu pomoću "
+"{{filename|parentdir}}."
 
 msgid "Exported repository URL"
 msgstr "URL izvezenog repozitorija"
@@ -27621,9 +27655,6 @@ msgstr "Izvor je uklonjen."
 #~ msgstr ""
 #~ "Konfiguriraj URL prijenosa u postavkama komponente za aktiviranje slanja "
 #~ "s Webplatea."
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Nedostajuće promjene u Weblate repozitoriju"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Aktualiziraj s promjenama iz udaljenog repozitorija"

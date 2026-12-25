@@ -36,7 +36,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: 2026-12-20 16:51+0000\n"
 "Last-Translator: Lee Vincent <leevincent@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/"
@@ -2270,8 +2270,8 @@ msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
-"每行輸入一個正規表達式。每個表達式都會比對相對於儲存庫的完整路徑。排除路徑時"
-"，會保留現有的組件。"
+"每行輸入一個正規表達式。每個表達式都會比對相對於儲存庫的完整路徑。排除路徑"
+"時，會保留現有的組件。"
 
 msgid "Regular expression to match translation files against"
 msgstr "用來比對翻譯檔案的正規表達式"
@@ -2293,8 +2293,8 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
-"在正規表達式模式中，請加入 {{ component }}。在檔案格式模式中，可使用 {{ "
-"component }}、{{ filename }}、{{ stem }}、{{ directory }} 或 {{ path }}。"
+"在正規表達式模式中，請加入 {{ component }}。在檔案格式模式中，可使用 "
+"{{ component }}、{{ filename }}、{{ stem }}、{{ directory }} 或 {{ path }}。"
 
 msgid "Define the monolingual base filename"
 msgstr "定義單語言的基礎檔案名稱"
@@ -2793,6 +2793,21 @@ msgstr "ITS 規則檔案包含太多 XPath 運算式。"
 
 msgid "ITS XPath expression is too long."
 msgstr "ITS XPath 運算式過長。"
+
+#, fuzzy
+#| msgid "The uploaded file contains too many language declarations."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "上傳的檔案包含太多語言宣告。"
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "ITS 規則檔案過大。"
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS 規則檔案包含太多元素。"
 
 msgid "Too many ITS rule files."
 msgstr "ITS 規則檔案過多。"
@@ -5756,6 +5771,11 @@ msgstr "字型"
 msgid "Font has to be in the same project as the font group."
 msgstr "字型必須與字型群組位於同一個專案中。"
 
+#, fuzzy
+#| msgid "Template rendering failed or exceeded its resource limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "範本處理失敗或超過資源用量上限。"
+
 msgid "Unsupported file format."
 msgstr "不支援的檔案格式。"
 
@@ -6265,8 +6285,8 @@ msgid ""
 "This term already exists. Use an existing entry or provide a different "
 "context and an explanation for another meaning."
 msgstr ""
-"這個術語已存在。請選用現有條目。若要新增其他含義，請提供不同的使用情境及說明"
-"。"
+"這個術語已存在。請選用現有條目。若要新增其他含義，請提供不同的使用情境及說"
+"明。"
 
 msgid "A translation key is required."
 msgstr "必須提供翻譯索引鍵。"
@@ -9897,6 +9917,16 @@ msgstr "等候支付"
 
 msgid "Current plan"
 msgstr "目前方案"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "在 Weblate 儲存庫中有一些遺失的提交"
+
+#, fuzzy
+#| msgid "Customer care is currently unavailable."
+msgid "Subscription management is temporarily unavailable."
+msgstr "客戶服務目前無法使用。"
 
 msgid "Extend trial"
 msgstr "延長試用期"
@@ -18518,6 +18548,13 @@ msgstr "無法載入儲存庫分支。請再試一次。"
 msgid "You do not have permission to edit this project."
 msgstr "您沒有編輯這個專案的權限。"
 
+#, fuzzy
+#| msgid ""
+#| "The target workspace's billing plan only allows public projects without "
+#| "restricted components."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "目標工作空間的計費方案只允許沒有受限組件的公開專案。"
+
 msgid "ZIP file containing translations"
 msgstr "包含翻譯的 ZIP 檔案"
 
@@ -20680,8 +20717,8 @@ msgid ""
 "Variant regular expressions support only literal text, non-overlapping "
 "parenthesized alternatives, and optional start or end anchors."
 msgstr ""
-"變體正規表達式僅支援字面文字、括號內互不重疊的選項，以及選用的開頭或結尾錨點"
-"。"
+"變體正規表達式僅支援字面文字、括號內互不重疊的選項，以及選用的開頭或結尾錨"
+"點。"
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "檔案遮罩未包含用來代表語言的 *！"
@@ -23661,9 +23698,6 @@ msgstr "工作空間已移除。"
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "瀏覽 %(name)s 詞彙表"
 
-#~ msgid "Template rendering failed or exceeded its resource limits."
-#~ msgstr "範本處理失敗或超過資源用量上限。"
-
 #~ msgid "Oversized template response."
 #~ msgstr "範本處理的回應太大。"
 
@@ -25319,9 +25353,6 @@ msgstr "工作空間已移除。"
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "將更動推送到遠端儲存庫"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "在 Weblate 儲存庫中有一些遺失的提交"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "從遠端儲存庫更新變更"
