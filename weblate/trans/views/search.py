@@ -144,11 +144,13 @@ def search(request: AuthenticatedHttpRequest, path=None):
 
         # Make sure source translation is available
         fill_in_source_translation(units)
+        editor_view = request.user.profile.translation_editor_view
         # Rebuild context from scratch here to get new form
         context.update(
             {
                 "search_form": search_form,
                 "show_results": True,
+                "editor_view": editor_view,
                 "page_obj": units,
                 "path_object": obj,
                 "title": gettext("Search for %s") % search_form.cleaned_data["q"]
@@ -165,7 +167,7 @@ def search(request: AuthenticatedHttpRequest, path=None):
             obj, (Translation, ProjectLanguage, CategoryLanguage, WorkspaceLanguage)
         ):
             context["translate_url"] = (
-                f"{reverse('translate', kwargs={'path': obj.get_url_path()})}"
+                f"{reverse(editor_view, kwargs={'path': obj.get_url_path()})}"
                 f"?{search_form.urlencode()}"
             )
         if isinstance(obj, BULK_EDIT_TYPES):
