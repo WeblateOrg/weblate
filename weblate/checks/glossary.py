@@ -45,7 +45,7 @@ class GlossaryCheck(TargetCheck):
         boundary = r"\b" if unit.translation.language.uses_whitespace() else ""
         for term in iter_glossary_alternatives(
             get_glossary_terms(unit, include_variants=False),
-            allow_readonly_aliases=True,
+            for_glossary_check=True,
             effective_source=True,
         ):
             term_source = term.source
