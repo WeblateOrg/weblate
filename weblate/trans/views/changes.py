@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from django.db.models import Model
 
     from weblate.auth.models import AuthenticatedHttpRequest
+    from weblate.trans.models.change import ChangeQuerySet
     from weblate.utils.forms import UserField
 
 
@@ -142,7 +143,9 @@ class ChangesView(PathViewMixin, ListView):
 
     def setup(self, *args, **kwargs) -> None:
         super().setup(*args, **kwargs)
-        self.changes_form = ChangesForm(data=self.request.GET)
+        self.changes_form = ChangesForm(
+            self.request.user, self.get_author_changes, data=self.request.GET
+        )
         if self.request.user.has_perm("user.view") or self.request.user.has_perm(
             "user.edit"
         ):
@@ -198,10 +201,8 @@ class ChangesView(PathViewMixin, ListView):
             return redirect(url)
         return super().get(request, *args, **kwargs)
 
-    def get_queryset(self):
-        """Return list of changes to browse."""
-        filters = {}
-        excludes = {}
+    def get_scope_changes(self, *, by_author: bool) -> ChangeQuerySet:
+        """Return accessible changes, only with visible authors if by_author is set."""
         params: dict[str, Model]
         if self.path_object is None:
             params = {}
@@ -226,6 +227,20 @@ class ChangesView(PathViewMixin, ListView):
             msg = f"Unsupported {self.path_object}"
             raise TypeError(msg)
 
+        return filter_contributor_changes(
+            Change.objects.last_changes(self.request.user, **params),
+            self.request.user,
+            enabled=self.require_contributor_access_for_author_filters and by_author,
+        )
+
+    def get_author_changes(self) -> ChangeQuerySet:
+        """Return changes whose authors are visible to the user."""
+        return self.get_scope_changes(by_author=True)
+
+    def get_queryset(self):
+        """Return list of changes to browse."""
+        filters = {}
+        excludes = {}
         form = self.changes_form
         if form.is_valid():
             if action := form.cleaned_data.get("action"):
@@ -242,13 +257,8 @@ class ChangesView(PathViewMixin, ListView):
             elif exclude_user := form.cleaned_data.get("exclude_user"):
                 excludes["user"] = exclude_user
 
-        result = Change.objects.last_changes(self.request.user, **params)
-
-        result = filter_contributor_changes(
-            result,
-            self.request.user,
-            enabled=self.require_contributor_access_for_author_filters
-            and ("user" in filters or "user" in excludes),
+        result = self.get_scope_changes(
+            by_author="user" in filters or "user" in excludes
         )
         if filters:
             result = result.filter(**filters)

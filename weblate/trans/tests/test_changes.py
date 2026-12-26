@@ -24,8 +24,9 @@ from django.utils import timezone
 from django.utils.http import urlencode
 from lxml import html
 
+from weblate.accounts.tests.visibility import VisibilityPermissions
 from weblate.accounts.visibility import public_profile_render
-from weblate.auth.models import User, get_anonymous
+from weblate.auth.models import Group, Permission, Role, User, get_anonymous
 from weblate.lang.models import Language
 from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ActionEvents
@@ -44,6 +45,7 @@ from weblate.trans.tests.test_views import (
 from weblate.trans.tests.utils import clear_users_cache, get_test_actor
 from weblate.trans.views.changes import ChangesView
 from weblate.utils.change_origin import acting_user_context, change_origin_context
+from weblate.utils.site import get_site_url
 from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.utils.xml import parse_xml
@@ -1073,6 +1075,145 @@ class ChangesTest(ReusableViewTestCase):
         self.client.force_login(self.user)
         response = self.client.get(url, {"user": author.email})
         self.assertNotContains(response, "Could not find any such user.")
+
+    def assert_author_filter(self, url: str, author: str, *, known: bool) -> None:
+        missing = "Could not find any such user."
+        for field in ("user", "exclude_user"):
+            with self.subTest(url=url, field=field, author=author):
+                response = self.client.get(url, {field: author})
+                self.assertFormError(
+                    response.context["form"], field, [] if known else [missing]
+                )
+                if known:
+                    self.assertNotContains(response, missing)
+                else:
+                    self.assertContains(response, missing)
+                    self.assertEqual(list(response.context["object_list"]), [])
+
+    def hide_authors(self) -> None:
+        permission = Permission.objects.get(codename="contribution.view_author")
+        for role in Role.objects.filter(permissions=permission):
+            role.permissions.remove(permission)
+        clear_users_cache()
+
+    @VisibilityPermissions(directory="disabled", profile="admins")
+    def test_author_filter_requires_profile_access(self) -> None:
+        email = "hidden@example.org"
+        hidden = User.objects.create_user("hidden-author", email, "x")
+        url = reverse("changes")
+
+        # Existing user has to look the same as a missing one
+        self.assert_author_filter(url, hidden.username, known=False)
+        self.assert_author_filter(url, "missing-author", known=False)
+        self.client.logout()
+        self.assert_author_filter(url, hidden.username, known=False)
+        self.assert_author_filter(url, "missing-author", known=False)
+
+        # Own name is always available
+        self.client.force_login(hidden)
+        self.assert_author_filter(url, hidden.username, known=True)
+
+        role = Role.objects.create(name="Custom visibility")
+        team = Group.objects.create(name="Custom visibility")
+        team.roles.add(role)
+        self.user.groups.add(team)
+        self.client.force_login(self.user)
+        for permission, by_name, by_email in (
+            ("user.browse", False, False),
+            ("user.profile", True, False),
+            ("user.view", True, True),
+            ("user.edit", True, True),
+        ):
+            with self.subTest(permission=permission):
+                role.permissions.set(Permission.objects.filter(codename=permission))
+                self.assert_author_filter(url, hidden.username, known=by_name)
+                self.assert_author_filter(url, email, known=by_email)
+
+    @VisibilityPermissions(directory="disabled", profile="admins")
+    def test_author_filter_allows_authors_in_history(self) -> None:
+        author = self.anotheruser
+        change = Change.objects.create(
+            translation=self.translation, user=author, action=ActionEvents.LOCK
+        )
+        private_author = User.objects.create_user(
+            "private-author", "private@example.org", "x"
+        )
+        private_project = self.create_project(
+            name="Private history",
+            slug="private-history",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        Change.objects.create(
+            project=private_project, user=private_author, action=ActionEvents.LOCK
+        )
+        site_url = reverse("changes")
+        translation_url = reverse("changes", kwargs=self.kw_translation)
+        other_url = reverse(
+            "changes",
+            kwargs={
+                "path": self.component.translation_set.get(
+                    language_code="de"
+                ).get_url_path()
+            },
+        )
+
+        for anonymous in (False, True):
+            with self.subTest(anonymous=anonymous):
+                if anonymous:
+                    self.client.logout()
+                # The history shows the author even without profile access
+                for url in (site_url, translation_url):
+                    self.assert_author_filter(url, author.username, known=True)
+                    response = self.client.get(url, {"user": author.username})
+                    self.assertEqual(list(response.context["object_list"]), [change])
+                # There is nothing by the author in this history
+                self.assert_author_filter(other_url, author.username, known=False)
+                # The only change is not accessible
+                self.assert_author_filter(
+                    site_url, private_author.username, known=False
+                )
+
+        self.hide_authors()
+        self.assert_author_filter(site_url, author.username, known=False)
+        self.client.force_login(self.user)
+        self.assert_author_filter(site_url, author.username, known=False)
+
+    @VisibilityPermissions(directory="disabled", profile="admins")
+    def test_author_filter_exports_require_profile_access(self) -> None:
+        User.objects.create_user("hidden-author", "hidden@example.org", "x")
+        self.project.add_user(self.user, "Administration")
+        self.hide_authors()
+        Change.objects.all().delete()
+        for user in (self.user, self.anotheruser):
+            Change.objects.create(
+                translation=self.translation, user=user, action=ActionEvents.LOCK
+            )
+        csv_url = reverse("changes-csv", kwargs={"path": self.project.get_url_path()})
+        unfiltered = self.client.get(csv_url)
+        self.assertEqual(unfiltered.status_code, 200)
+
+        # Existing user has to look the same as a missing one
+        for username in ("hidden-author", "missing-author"):
+            for field in ("user", "exclude_user"):
+                with self.subTest(username=username, field=field):
+                    response = self.client.get(
+                        reverse("changes-rss"), {field: username}
+                    )
+                    self.assert_rss_response(response)
+                    document = parse_xml(response.content)
+                    self.assertEqual(
+                        document.findtext("channel/link"),
+                        get_site_url(reverse("changes")),
+                    )
+                    self.assertEqual(document.findall("channel/item"), [])
+
+                    response = self.client.get(csv_url, {field: username})
+                    self.assertEqual(response.content, unfiltered.content)
+
+        # The download includes all authors regardless of their visibility
+        response = self.client.get(csv_url, {"user": self.anotheruser.username})
+        rows = list(csv.DictReader(StringIO(response.content.decode())))
+        self.assertEqual([row["user"] for row in rows], [self.anotheruser.username])
 
     def test_anonymous_history_skips_large_diffs(self) -> None:
         Change.objects.all().delete()
