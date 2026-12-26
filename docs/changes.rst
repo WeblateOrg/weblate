@@ -5,6 +5,7 @@ Weblate 2027.1.0
 
 .. rubric:: New features
 
+* :ref:`addon-weblate.discovery.discovery` supports a ``category`` named group in the match expression to create categories for newly discovered components.
 * Added an optional :ref:`commercial billing policy <billing-policy>` for integrations that manage payments externally.
 * Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
 * Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
@@ -52,6 +53,7 @@ Weblate 2027.1.0
 
 * Removed the undocumented ``AUTH_RESTRICT_ADMINS`` setting for the :ref:`Django admin interface <admin-interface>`.
 * Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading. The limit applies to each saved list separately, so combined inherited flags can exceed it.
+* The ``category`` named group in the :ref:`component discovery <addon-weblate.discovery.discovery>` match expression is now reserved for assigning categories. Existing configurations that used it only for templates will create categories for newly discovered components. Rename the group to keep the previous behavior.
 
 .. rubric:: Upgrading
 

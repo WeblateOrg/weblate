@@ -645,6 +645,23 @@ In regular expression mode, the configuration has to meet these requirements:
   ``base_file_template`` and at least one translation file matching ``match``,
   unless you set the file mask (see below).
 
+Assigning discovered components to categories
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Add a ``category`` named group to the match expression to place newly
+discovered components in a nested category path. Weblate splits the captured
+value on ``/`` and creates missing categories under the main component's
+category. The filename stays the component, not another category segment.
+Leave the group empty or omit it to keep the main component's category.
+Existing components are not moved.
+
+``category`` is reserved for this. Rename the group (for example to
+``path``) if you only need the capture in templates. Category nesting is
+limited to three levels; for example ``players/path/to`` is allowed,
+``players/path/to/extra`` is not. A match whose nested folders exceed
+that depth is invalid and skipped. Distinct directory names that slugify
+to the same value share one category.
+
 Discovering components without translation files
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -794,6 +811,23 @@ Matching files:
    - :file:`parent/module1/submodule/src/main/resources/ApplicationResource_es.properties`
    - :file:`parent/module2/src/main/resources/ApplicationResource_de.properties`
    - :file:`parent/module2/src/main/resources/ApplicationResource_ro.properties`
+
+Nested documentation folders
+############################
+
+Markdown documentation with a language folder and a nested path that should
+become categories.
+
+Regular expression:
+   ``translated/(?P<language>[^/]+)/(?P<category>.+/)(?P<component>[^/]+)\.md``
+Monolingual base filename:
+   ``{{ category }}{{ component }}.md``
+Matching files:
+   - :file:`translated/en/players/path/to/file.md`
+   - :file:`translated/de/players/path/to/file.md`
+
+This creates categories ``players``, ``path``, and ``to``, and a component
+``file``. The URL is ``/players/path/to/file``.
 
 
 .. hint::
