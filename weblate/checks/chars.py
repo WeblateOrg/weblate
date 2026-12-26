@@ -625,7 +625,7 @@ class EndSemicolonCheck(TargetCheck):
             # Complement to question mark check
             return False
         return self.check_chars(
-            strip_entities(source), strip_entities(target), -1, {";"}
+            strip_entities(source), strip_entities(target), -1, {";", "؛"}
         )
 
 
