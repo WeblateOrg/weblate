@@ -23,7 +23,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-12 21:44+0000\n"
+"PO-Revision-Date: 2026-12-26 08:29+0000\n"
 "Last-Translator: Daniel Nylander "
 "<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/weblate/"
@@ -1335,10 +1335,8 @@ msgstr[1] "Ditt lösenord får innehålla högst %(max_length)d tecken."
 msgid "Can not reuse previously used password."
 msgstr "Tidigare använda lösenord kan inte återanvändas."
 
-#, fuzzy
-#| msgid "Your password can't match a password you have used in the past."
 msgid "Your password can't match one of your recent passwords."
-msgstr "Ditt lösenord kan inte vara samma som ett du har använt tidigare."
+msgstr "Ditt lösenord får inte vara ett av dina senast använda lösenord."
 
 msgid "The registration link has been invalidated."
 msgstr "Registreringslänken är ogiltig."
@@ -1462,7 +1460,7 @@ msgid "User profile"
 msgstr "Användarprofil"
 
 msgid "An account e-mail address is required to confirm account removal."
-msgstr ""
+msgstr "En e-postadress för kontot krävs för att bekräfta borttagningen."
 
 msgid "Your account has been removed."
 msgstr "Ditt konto har tagits bort."
@@ -1545,10 +1543,8 @@ msgstr "Ställ in lösenord"
 msgid "Password reset has been already completed."
 msgstr "Nollställning av lösenordet har redan slutförts."
 
-#, fuzzy
-#| msgid "Too many branch requests. Please try again later."
 msgid "Too many password reset attempts. Please try again later."
-msgstr "För många grenförfrågningar. Försök igen senare."
+msgstr "För många försök att återställa lösenordet. Försök igen senare."
 
 msgid "Request the export again after verification."
 msgstr "Begär exporten igen efter verifieringen."
@@ -2400,10 +2396,8 @@ msgstr "Jag bekräftar att ovanstående åtgärder ser korrekta ut"
 msgid "Please review and confirm the missing language changes."
 msgstr "Vänligen granska och bekräfta de saknade språkändringarna."
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgid "Discovery method"
-msgstr "Upptäck Weblate"
+msgstr "Upptäcktsmetod"
 
 msgid "Regular expression"
 msgstr "Reguljärt uttryck"
@@ -2415,26 +2409,28 @@ msgid ""
 "Discover components using a regular expression or automatically detect files "
 "of the selected format."
 msgstr ""
+"Upptäck komponenter med ett reguljärt uttryck eller identifiera automatiskt "
+"filer i det valda formatet."
 
-#, fuzzy
-#| msgid "Included user days"
 msgid "Included paths"
-msgstr "Inkluderade användardagar"
+msgstr "Inkluderade sökvägar"
 
 msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Valfritt reguljärt uttryck som matchar hela den arkivrelativa bassökvägen "
+"eller filmasken i filläget."
 
-#, fuzzy
-#| msgid "Excluded user days"
 msgid "Excluded paths"
-msgstr "Undantagna användardagar"
+msgstr "Undantagna sökvägar"
 
 msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Ange ett reguljärt uttryck per rad. Varje uttryck matchar en fullständig "
+"arkivrelativ sökväg. Befintliga komponenter behålls när en sökväg undantas."
 
 msgid "Regular expression to match translation files against"
 msgstr "Reguljärt uttryck för att matcha översättningsfiler mot"
@@ -2458,6 +2454,8 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
+"I läget för reguljära uttryck ska {{ component }} ingå. I filläget används {"
+"{ component }}, {{ filename }}, {{ stem }}, {{ directory }} eller {{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Definiera den enspråkiga basspråkfilen"
@@ -2542,10 +2540,8 @@ msgstr "Allmän förinställning: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "formatet är inte förinställt"
 
-#, fuzzy
-#| msgid "Automatically add language file"
 msgid "Automatically detect file masks and base files."
-msgstr "Lägg till språkfil automatiskt"
+msgstr "Identifiera filmasker och basfiler automatiskt."
 
 #, python-format
 msgid "monolingual base: %(base)s"
@@ -2604,37 +2600,32 @@ msgstr ""
 "Matchar nästade Java-egenskapsstrukturer och fyller även i mallen för "
 "komponentnamn."
 
-#, fuzzy, python-format
-#| msgid "%(count)s recovery code available."
-#| msgid_plural "%(count)s recovery codes available."
+#, python-format
 msgid "%(count)s detected source file"
 msgid_plural "%(count)s detected source files"
-msgstr[0] "%(count)s återställningskod tillgänglig."
-msgstr[1] "%(count)s återställningskoder tillgängliga."
+msgstr[0] "%(count)s identifierad källfil"
+msgstr[1] "%(count)s identifierade källfiler"
 
 msgid "Also matches new source files with this layout."
-msgstr ""
+msgstr "Matchar även nya källfiler med den här layouten."
 
 msgid "Matches the source files found during detection."
-msgstr ""
+msgstr "Matchar källfilerna som hittades vid identifieringen."
 
-#, fuzzy, python-format
-#| msgid "Restricted component"
+#, python-format
 msgid "%d detected component"
 msgid_plural "%d detected components"
-msgstr[0] "Begränsad komponent"
-msgstr[1] "Begränsad komponent"
+msgstr[0] "%d identifierad komponent"
+msgstr[1] "%d identifierade komponenter"
 
-#, fuzzy
-#| msgid "Automattic components formatting"
 msgid "Automatically discover new components of this file format."
-msgstr "Formatering av Automattic-komponenter"
+msgstr "Upptäck automatiskt nya komponenter i det här filformatet."
 
 #, python-format
 msgid "%d excluded path"
 msgid_plural "%d excluded paths"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d undantagen sökväg"
+msgstr[1] "%d undantagna sökvägar"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3002,20 +2993,14 @@ msgstr "ITS-regelfilen innehåller för många XPath-uttryck."
 msgid "ITS XPath expression is too long."
 msgstr "XPath-uttrycket för ITS är för långt."
 
-#, fuzzy
-#| msgid "The uploaded file contains too many language declarations."
 msgid "ITS rule file contains too many namespace declarations."
-msgstr "Den uppladdade filen innehåller för många språkspecifikationer."
+msgstr "ITS-regelfilen innehåller för många namnrymdsdeklarationer."
 
-#, fuzzy
-#| msgid "ITS rule file is too large."
 msgid "ITS rule namespace URI is too long."
-msgstr "ITS-regelfilen är för stor."
+msgstr "ITS-regelns namnrymds-URI är för lång."
 
-#, fuzzy
-#| msgid "ITS rule file contains too many elements."
 msgid "ITS rule file contains too many attributes."
-msgstr "ITS-regelfilen innehåller för många element."
+msgstr "ITS-regelfilen innehåller för många attribut."
 
 msgid "Too many ITS rule files."
 msgstr "För många ITS-regelfiler."
@@ -4028,12 +4013,10 @@ msgid "User invitation e-mail was sent."
 msgstr "Användarinbjudan har skickats via mejl."
 
 msgid "Local password setup requires superuser status."
-msgstr ""
+msgstr "Endast superanvändare får konfigurera lokala lösenord."
 
-#, fuzzy
-#| msgid "No repositories available from connected accounts."
 msgid "Local password setup is only available for new accounts."
-msgstr "Inga arkiv tillgängliga från anslutna konton."
+msgstr "Lokala lösenord kan bara konfigureras för nya konton."
 
 msgid "E-mail addresses"
 msgstr "E-postadresser"
@@ -4271,12 +4254,14 @@ msgid "Suggest full name for the user. It can be changed later."
 msgstr "Föreslå ett fullständigt namn för användaren. Det kan ändras senare."
 
 msgid "Allow local password setup"
-msgstr ""
+msgstr "Tillåt konfigurering av lokala lösenord"
 
 msgid ""
 "Let a new superuser set a password for the administration sign-in page using "
 "the invitation link."
 msgstr ""
+"Låt en ny superanvändare ange ett lösenord för administratörsinloggningen "
+"via inbjudningslänken."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Du har inte behörighet att redigera poster i ordlistan."
@@ -4410,7 +4395,7 @@ msgstr ""
 "Terminologiöversättning kan inte tas bort. Ta bort källsträngen istället."
 
 msgid "Propose this source term for review before adding it."
-msgstr ""
+msgstr "Föreslå denna källterm för granskning innan den läggs till."
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
@@ -5947,6 +5932,8 @@ msgstr "JSX-uttryck i översättningen matchar inte källan."
 msgid ""
 "Translation flags can contain at most %d unquoted commas and colons in total."
 msgstr ""
+"Översättningsflaggor får innehålla högst %d ociterade kommatecken och kolon "
+"sammanlagt."
 
 msgid "Placeholders"
 msgstr "Platshållare"
@@ -6042,13 +6029,11 @@ msgstr "Sedan länge oöversatt"
 msgid "The string has not been translated for a long time."
 msgstr "Strängen har inte översatts på länge."
 
-#, fuzzy
-#| msgid "Report issue"
 msgid "Reported source issue"
-msgstr "Rapportera fel"
+msgstr "Rapporterat källproblem"
 
 msgid "Review the unresolved source issue in the comments."
-msgstr ""
+msgstr "Granska det olösta källproblemet i kommentarerna."
 
 msgid "Failing checks"
 msgstr "Fallerande kontroller"
@@ -6104,10 +6089,8 @@ msgstr "Teckensnitt"
 msgid "Font has to be in the same project as the font group."
 msgstr "Teckensnittet måste finnas i samma projekt som teckensnittsgruppen."
 
-#, fuzzy
-#| msgid "Template rendering failed or exceeded its resource limits."
 msgid "Font rendering with negative spacing exceeded its work limit."
-msgstr "Mallrenderingen misslyckades eller överskred resursgränserna."
+msgstr "Teckensnittsrendering med negativt avstånd överskred sin arbetsgräns."
 
 msgid "Unsupported file format."
 msgstr "Filformatet stöds inte."
@@ -6616,10 +6599,8 @@ msgstr "Ogiltig heltalslista!"
 msgid "Glossary"
 msgstr "Ordlista"
 
-#, fuzzy
-#| msgid "Source terms"
 msgid "Source term"
-msgstr "Källtermer"
+msgstr "Källterm"
 
 #. Translators: Translation context for Gettext
 msgid "Context"
@@ -6628,20 +6609,18 @@ msgstr "Sammanhang"
 msgid "Explanation"
 msgstr "Förklaring"
 
-#, fuzzy
-#| msgid "Suggested translations"
 msgid "Suggested translation"
-msgstr "Föreslagna översättningar"
+msgstr "Föreslagen översättning"
 
-#, fuzzy
-#| msgid "Select all strings on this page"
 msgid "Select an existing term in this glossary."
-msgstr "Markera alla strängar på sidan"
+msgstr "Välj en befintlig term i ordlistan."
 
 msgid ""
 "This term already exists. Use an existing entry or provide a different "
 "context and an explanation for another meaning."
 msgstr ""
+"Termen finns redan. Använd en befintlig post eller ange en annan kontext och "
+"förklara den nya betydelsen."
 
 msgid "A translation key is required."
 msgstr "En översättningsnyckel krävs."
@@ -6659,28 +6638,23 @@ msgstr ""
 msgid "The component is busy. Please try again."
 msgstr "Komponenten är upptagen. Försök igen."
 
-#, fuzzy
-#| msgid "This service is already installed here."
 msgid "This term is already awaiting review."
-msgstr "Den här tjänsten är redan installerad här."
+msgstr "Termen väntar redan på granskning."
 
 msgid "Glossary term submitted for review."
-msgstr ""
+msgstr "Ordlistetermen har skickats för granskning."
 
-#, fuzzy
-#| msgid "Where translations can be tested or when they are released."
 msgid ""
 "The translation can no longer be suggested. You can approve the source term "
 "alone."
-msgstr "Var översättningar kan testas eller när de släpps."
+msgstr ""
+"Översättningen kan inte längre föreslås. Du kan godkänna enbart källtermen."
 
 msgid "Glossary term proposal rejected."
-msgstr ""
+msgstr "Förslaget till ordlisteterm avvisades."
 
-#, fuzzy
-#| msgid "Glossary term"
 msgid "Glossary term approved."
-msgstr "Ordlistepost"
+msgstr "Ordlistetermen godkändes."
 
 msgid "Maximum build age (days)"
 msgstr "Högsta ålder för byggen (dagar)"
@@ -8395,6 +8369,8 @@ msgid ""
 "You can start another Libre project in a new workspace without requesting a "
 "trial extension."
 msgstr ""
+"Du kan starta ett nytt Libre-projekt i en ny arbetsyta utan att begära "
+"förlängd provperiod."
 
 msgid "Contact server administrators"
 msgstr "Kontakta serveradministratörer"
@@ -9871,7 +9847,7 @@ msgid "Matched files"
 msgstr "Matchade filer"
 
 msgid "Excluded paths and matching expressions"
-msgstr ""
+msgstr "Undantagna sökvägar och matchande uttryck"
 
 msgid "The following errors were found"
 msgstr "Följande fel har upptäckts"
@@ -9888,10 +9864,8 @@ msgstr "Följande komponenter kommer tas bort"
 msgid "The following components would be created"
 msgstr "Följande komponenter skulle läggas till"
 
-#, fuzzy
-#| msgid "Exclude"
 msgid "Exclude path"
-msgstr "Exkludera"
+msgstr "Undanta sökväg"
 
 msgid "The following components matched existing ones"
 msgstr "Följande komponenter matchade befintliga komponenter"
@@ -10562,15 +10536,11 @@ msgstr "Väntar på betalning"
 msgid "Current plan"
 msgstr "Aktuell plan"
 
-#, fuzzy
-#| msgid "Missing commits in the Weblate repository"
 msgid "Manage subscription on the Weblate website"
-msgstr "Saknade arkiveringar i Weblate-arkivet"
+msgstr "Hantera prenumerationen på Weblates webbplats"
 
-#, fuzzy
-#| msgid "Customer care is currently unavailable."
 msgid "Subscription management is temporarily unavailable."
-msgstr "Kundtjänsten är för närvarande inte tillgänglig."
+msgstr "Prenumerationshanteringen är tillfälligt otillgänglig."
 
 msgid "Extend trial"
 msgstr "Förläng provperioden"
@@ -11304,63 +11274,47 @@ msgid "Become a Weblate supporter"
 msgstr "Bli Weblate-supporter"
 
 msgid "Review glossary proposals"
-msgstr ""
+msgstr "Granska ordlisteförslag"
 
-#, fuzzy
-#| msgid "Approved"
 msgid "Approve"
-msgstr "Godkänd"
+msgstr "Godkänn"
 
-#, fuzzy
-#| msgid "Approved string"
 msgid "Approve source term only"
-msgstr "Godkänd sträng"
+msgstr "Godkänn enbart källtermen"
 
-#, fuzzy
-#| msgid "Project"
 msgid "Reject"
-msgstr "Projekt"
+msgstr "Avvisa"
 
 msgid "There are no glossary terms awaiting review."
-msgstr ""
+msgstr "Inga ordlistetermer väntar på granskning."
 
-#, fuzzy
-#| msgid "Forbidden glossary term"
 msgid "Propose a glossary term"
-msgstr "Förbjuden ordlistepost"
+msgstr "Föreslå en ordlisteterm"
 
-#, fuzzy
-#| msgid "Add new glossary term"
 msgid "Add a glossary term"
-msgstr "Lägg till en ny post i ordlistan"
+msgstr "Lägg till en ordlisteterm"
 
 msgid "Submit proposal"
-msgstr ""
+msgstr "Skicka förslag"
 
-#, fuzzy
-#| msgid "Edit glossary term"
 msgid "Existing glossary terms"
-msgstr "Ändra post i ordlista"
+msgstr "Befintliga ordlistetermer"
 
-#, fuzzy
-#| msgid "New translation"
 msgid "Open translation"
-msgstr "Ny översättning"
+msgstr "Öppna översättning"
 
-#, fuzzy
-#| msgid "Add new translation string"
 msgid "Add translation for this term"
-msgstr "Lägg till ny översättningssträng"
+msgstr "Lägg till en översättning för termen"
 
 msgid ""
 "To add another meaning, enter a different context and explain what the term "
 "means."
 msgstr ""
+"Ange en annan kontext och förklara termens betydelse för att lägga till en "
+"ny betydelse."
 
-#, fuzzy
-#| msgid "Add new string"
 msgid "Add another meaning"
-msgstr "Lägg till ny sträng"
+msgstr "Lägg till en annan betydelse"
 
 msgid "Some repository operations require additional permissions"
 msgstr "Vissa arkivåtgärder kräver ytterligare behörigheter"
@@ -11751,10 +11705,8 @@ msgstr ""
 msgid "Tools"
 msgstr "Verktyg"
 
-#, fuzzy
-#| msgid "Labeled source strings"
 msgid "Resolved source issue"
-msgstr "Märkta källsträngar"
+msgstr "Löst källproblem"
 
 msgid "Resolved comment"
 msgstr "Löst kommentar"
@@ -13502,10 +13454,9 @@ msgstr "Visade språk"
 msgid "Translation memory status"
 msgstr "Status för översättningsminnet"
 
-#, fuzzy, python-format
-#| msgid "Number of entries for %(workspace)s"
+#, python-format
 msgid "Number of entries for %(workspace_name)s"
-msgstr "Antal poster för %(workspace)s"
+msgstr "Antal poster för %(workspace_name)s"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -14056,15 +14007,11 @@ msgstr ""
 "Automatisk översättning använder aktiva översättningstjänster för att få "
 "bästa möjliga översättningar och tillämpar dem i projektet."
 
-#, fuzzy
-#| msgid "Your billing plan has exceeded its limits."
 msgid "Your subscription may be past due or over its limits."
-msgstr "Din faktureringsplan har överskridit sina gränser."
+msgstr "Din prenumeration kan ha förfallit eller överskridit sina gränser."
 
-#, fuzzy
-#| msgid "Choose either a project or a workspace."
 msgid "You can start another Libre project in a new workspace."
-msgstr "Välj antingen ett projekt eller et arbetsområde."
+msgstr "Du kan starta ett nytt Libre-projekt i en ny arbetsyta."
 
 msgid "This might be caused by missing subscription."
 msgstr "Detta kan bero på att abonnemang saknas."
@@ -14203,10 +14150,9 @@ msgstr "Målsträng"
 msgid "Loading results…"
 msgstr "Läser in resultat…"
 
-#, fuzzy, python-format
-#| msgid "Translation services"
+#, python-format
 msgid "Translate “%(source)s”"
-msgstr "Översättningstjänster"
+msgstr "Översätt ”%(source)s”"
 
 msgid "Configure two-factor authentication"
 msgstr "Konfigurera tvåfaktorsautentisering"
@@ -14899,7 +14845,7 @@ msgstr "Paginering av rapporthistorik"
 
 #, python-format
 msgid "The “%(label)s” operation cannot be aborted or reverted."
-msgstr ""
+msgstr "Åtgärden ”%(label)s” kan inte avbrytas eller ångras."
 
 msgid "Reviews are enabled for this language."
 msgstr "Granskning är aktiverad för det här språket."
@@ -14980,10 +14926,8 @@ msgstr "Rekryteringssida"
 msgid "Status widgets"
 msgstr "Statuswidgetar"
 
-#, fuzzy
-#| msgid "Descending"
 msgid "Sort descending"
-msgstr "Fallande"
+msgstr "Sortera fallande"
 
 msgid "Ascending"
 msgstr "Stigande"
@@ -15909,23 +15853,14 @@ msgstr "Weblate kunde inte skicka ändringar till uppströmsarkivet."
 msgid "Push the repository"
 msgstr "Skicka (push) arkivet"
 
-#, fuzzy
-#| msgid "The project has had active development for at least three months."
 msgid ""
 "The repository has had commits waiting to be pushed for at least three days."
-msgstr "Projektet har haft en aktiv utveckling i minst tre månader."
+msgstr ""
+"Arkivet har haft incheckningar som väntar på att skickas i minst tre dagar."
 
-#, fuzzy
-#| msgid ""
-#| "The repository has %(count)s outgoing commit compared to the tracked "
-#| "upstream branch."
-#| msgid_plural ""
-#| "The repository has %(count)s outgoing commits compared to the tracked "
-#| "upstream branch."
 msgid "The VCS repository has many changes compared to the upstream."
 msgstr ""
-"Arkivet har %(count)s utgående commit jämfört med den spårade "
-"uppströmsgrenen."
+"Versionshanteringsarkivet har många ändringar jämfört med uppströmsarkivet."
 
 #, python-format
 msgid ""
@@ -16516,44 +16451,36 @@ msgstr ""
 msgid "Edit source"
 msgstr "Redigera källa"
 
-#, fuzzy
-#| msgid "The target or permissions changed."
 msgid "The SSH host key for the repository has changed."
-msgstr "Målet eller behörigheterna har ändrats."
+msgstr "SSH-värdnyckeln för arkivet har ändrats."
 
-#, fuzzy
-#| msgid ""
-#| "The SSH host key for the repository has changed. Verify the new "
-#| "fingerprint, remove the stored host key, and add the new one on the SSH "
-#| "page in the admin interface."
 msgid ""
 "Verify the new fingerprint, remove the stored host key, and add the new one."
 msgstr ""
-"SSH-värdnyckeln för arkivet har ändrats. Verifiera det nya fingeravtrycket, "
-"ta bort den lagrade värdnyckeln och lägg till den nya på SSH-sidan i "
-"administratörsgränssnittet."
+"Verifiera det nya fingeravtrycket, ta bort den lagrade värdnyckeln och lägg "
+"till den nya."
 
 msgid ""
 "Ask the server administrators to verify the new fingerprint and update the "
 "stored host key."
 msgstr ""
+"Be serveradministratörerna verifiera det nya fingeravtrycket och uppdatera "
+"den lagrade värdnyckeln."
 
-#, fuzzy
-#| msgid "Weblate could not push changes to the upstream repository."
 msgid "Weblate could not verify the SSH host key for the repository."
-msgstr "Weblate kunde inte skicka ändringar till uppströmsarkivet."
+msgstr "Weblate kunde inte verifiera arkivets SSH-värdnyckel."
 
 msgid "Verify the fingerprint and add the host key."
-msgstr ""
+msgstr "Verifiera fingeravtrycket och lägg till värdnyckeln."
 
 msgid ""
 "Ask the server administrators to verify the fingerprint and add the host key."
 msgstr ""
+"Be serveradministratörerna verifiera fingeravtrycket och lägga till "
+"värdnyckeln."
 
-#, fuzzy
-#| msgid "SSH keys"
 msgid "Manage SSH keys"
-msgstr "SSH-nycklar"
+msgstr "Hantera SSH-nycklar"
 
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Läs mer om att skicka ändringar från Weblate."
@@ -16802,18 +16729,14 @@ msgstr "Senaste översättare"
 msgid "Last approver"
 msgstr "Senaste godkännare"
 
-#, fuzzy
-#| msgid "Explanation"
 msgid "Edit explanation"
-msgstr "Förklaring"
+msgstr "Redigera förklaring"
 
 msgid "No explanation currently provided."
 msgstr "Ingen förklaring är för närvarande tillhandahållen."
 
-#, fuzzy
-#| msgid "Edit label"
 msgid "Edit labels"
-msgstr "Redigera etikett"
+msgstr "Redigera etiketter"
 
 msgid "No labels currently set."
 msgstr "Inga etiketter är satta för tillfället."
@@ -17180,10 +17103,9 @@ msgstr "Välj en arbetsyta att ansluta till på %(hostname)s"
 msgid "Connect GitHub account"
 msgstr "Anslut GitHub-konto"
 
-#, fuzzy, python-format
-#| msgid "Connect a GitHub account to %(workspace)s"
+#, python-format
 msgid "Connect a GitHub account to %(workspace_name)s"
-msgstr "Anslut ett GitHub-konto till %(workspace)s"
+msgstr "Anslut ett GitHub-konto till %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -17552,10 +17474,12 @@ msgid ""
 "This invitation grants superuser access. Accept it to set a password for the "
 "administration sign-in page."
 msgstr ""
+"Inbjudan ger superanvändaråtkomst. Acceptera den för att ange ett lösenord "
+"för administratörsinloggningen."
 
 #, python-format
 msgid "Create a superuser account for %(invited_email)s."
-msgstr ""
+msgstr "Skapa ett superanvändarkonto för %(invited_email)s."
 
 msgid "Widgets"
 msgstr "Widgetar"
@@ -17632,16 +17556,13 @@ msgstr "En arbetsyta som är kopplad till fakturering kan inte tas bort."
 msgid "I understand the consequences, delete this workspace"
 msgstr "Jag är medveten om konsekvenserna, a bort det här arbetsområdet"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This action cannot be undone. This will permanently delete the %(object)s "
-#| "workspace and all related workspace data."
+#, python-format
 msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Denna åtgärd kan inte göras ogjord. Detta kommer att permanent ta bort "
-"arbetsområdet %(object)s och all data relaterad till arbetsområdet."
+"Åtgärden kan inte ångras. Detta raderar permanent arbetsytan %"
+"(workspace_label)s och alla tillhörande data."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -18803,12 +18724,10 @@ msgstr ""
 "%(source)s."
 
 msgid "A glossary proposal references an invalid target language."
-msgstr ""
+msgstr "Ett ordlisteförslag hänvisar till ett ogiltigt målspråk."
 
-#, fuzzy
-#| msgid "The backup contains too many saved searches."
 msgid "The backup contains duplicate glossary term proposals."
-msgstr "Säkerhetskopian innehåller för många sparade sökningar."
+msgstr "Säkerhetskopian innehåller dubblerade förslag till ordlistetermer."
 
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
@@ -19017,12 +18936,11 @@ msgstr "Åtgärdbar av mig"
 
 #, python-format
 msgid "Enter at most %d exclusion expressions."
-msgstr ""
+msgstr "Ange högst %d undantagsuttryck."
 
-#, fuzzy, python-format
-#| msgid "Line %(line)d: %(message)s"
+#, python-format
 msgid "Line %(line)d: %(error)s"
-msgstr "Rad %(line)d: %(message)s"
+msgstr "Rad %(line)d: %(error)s"
 
 msgid "Discovery configuration"
 msgstr "Konfiguration för upptäckt"
@@ -19064,33 +18982,22 @@ msgstr ""
 "Filmasken som används för upptäckt är för komplex och tog för lång tid att "
 "utvärdera."
 
-#, fuzzy
-#| msgid ""
-#| "Component discovery stopped because matching translation files would "
-#| "require too many comparisons."
 msgid "Component discovery stopped after too many path filter comparisons."
 msgstr ""
-"Komponentupptäckten stoppades eftersom matchning av översättningsfiler "
-"skulle kräva för många jämförelser."
+"Komponentidentifieringen stoppades efter för många jämförelser av "
+"sökvägsfilter."
 
-#, fuzzy
-#| msgid "The file mask is too complex and took too long to evaluate."
 msgid "The discovery path filter took too long to evaluate."
-msgstr "Filmasken är för komplex och tog för lång tid att utvärdera."
+msgstr "Det tog för lång tid att utvärdera sökvägsfiltret för identifieringen."
 
-#, fuzzy
-#| msgctxt "Change origin tooltip"
-#| msgid "Imported from translation files in the repository."
 msgid "Could not detect translation files in the repository."
-msgstr "Importerad från översättningsfiler i arkivet."
+msgstr "Kunde inte identifiera översättningsfiler i arkivet."
 
-#, fuzzy
-#| msgid "Translation updated by source upload"
 msgid "Translation discovery reached a resource limit."
-msgstr "Översättning uppdaterad genom källuppladdning"
+msgstr "Identifieringen av översättningar nådde en resursgräns."
 
 msgid "Multiple detected components use the same file mask."
-msgstr ""
+msgstr "Flera identifierade komponenter använder samma filmask."
 
 #, python-format
 msgid ""
@@ -19986,14 +19893,8 @@ msgstr "Kunde inte läsa in arkivgrenar. Försök igen."
 msgid "You do not have permission to edit this project."
 msgstr "Du har inte behörighet att redigera det här projektet."
 
-#, fuzzy
-#| msgid ""
-#| "The target workspace's billing plan only allows public projects without "
-#| "restricted components."
 msgid "The target project's billing plan does not allow restricted components."
-msgstr ""
-"Målarbetsytans abonnemang tillåter endast offentliga projekt utan begränsade "
-"komponenter."
+msgstr "Målprojektets faktureringsplan tillåter inte begränsade komponenter."
 
 msgid "ZIP file containing translations"
 msgstr "ZIP-fil som innehåller översättningar"
@@ -20462,11 +20363,8 @@ msgstr ""
 "privata och anpassade projekt. Offentliga och skyddade projekt delas alltid "
 "offentligt oavsett denna inställning."
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Operations were performed in the repository"
 msgid "Finish repository recovery before moving the repository."
-msgstr "Åtgärder utfördes i arkivet"
+msgstr "Slutför återställningen av arkivet innan du flyttar det."
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -20775,16 +20673,11 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Skapad av Weblate utan en registrerad initierande begäran."
 
-#, fuzzy
-#| msgid "New comment"
 msgid "General comment"
-msgstr "Ny kommentar"
+msgstr "Allmän kommentar"
 
-#, fuzzy
-#| msgctxt "Per-project access-control team name"
-#| msgid "Sources"
 msgid "Source issue"
-msgstr "Källor"
+msgstr "Källproblem"
 
 msgid "Merge"
 msgstr "Sammanfoga"
@@ -21159,13 +21052,12 @@ msgstr ""
 "Ordlistor skiljer sig från vanliga översättningar, men hjälper till att "
 "hålla reda på och dela konsekvent terminologi."
 
-#, fuzzy
-#| msgid "Review source strings in %s"
 msgid "Review new source terms"
-msgstr "Granska källsträngar i %s"
+msgstr "Granska nya källtermer"
 
 msgid "Require review of new source terms proposed by glossary contributors."
 msgstr ""
+"Kräv granskning av nya källtermer som föreslås av ordlistebidragsgivare."
 
 msgid "Glossary color"
 msgstr "Ordlistefärg"
@@ -21190,29 +21082,19 @@ msgstr ""
 msgid "The linked repository path is ambiguous."
 msgstr "Sökvägen till det länkade arkivet är tvetydig."
 
-#, fuzzy
-#| msgid ""
-#| "The SSH host key for the repository has changed. Verify the new "
-#| "fingerprint, remove the stored host key, and add the new one on the SSH "
-#| "page in the admin interface."
 msgid ""
 "The SSH host key for the repository has changed. A server administrator must "
 "verify the new fingerprint before replacing the stored host key."
 msgstr ""
-"SSH-värdnyckeln för arkivet har ändrats. Verifiera det nya fingeravtrycket, "
-"ta bort den lagrade värdnyckeln och lägg till den nya på SSH-sidan i "
-"administratörsgränssnittet."
+"Arkivets SSH-värdnyckel har ändrats. En serveradministratör måste verifiera "
+"det nya fingeravtrycket innan den lagrade värdnyckeln ersätts."
 
-#, fuzzy
-#| msgid ""
-#| "Could not verify the SSH host key. Please add it on the SSH page in the "
-#| "admin interface."
 msgid ""
 "Could not verify the SSH host key. A server administrator must verify and "
 "add it."
 msgstr ""
-"Kunde inte verifiera SSH värdnyckeln. Lägg till den på SSH-sidan i "
-"administratrörsgränssnittet."
+"Kunde inte verifiera SSH-värdnyckeln. En serveradministratör måste verifiera "
+"och lägga till den."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21891,10 +21773,9 @@ msgstr "Pluralform %d saknas i den uppladdade filen."
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Den uppladdade filen innehåller en sträng som är för lång: %s"
 
-#, fuzzy, python-format
-#| msgid "The uploaded file is not valid user data: %s"
+#, python-format
 msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
-msgstr "Den uppladdade filen innehåller inte giltiga användardata: %s"
+msgstr "Den uppladdade filen innehåller en ogiltig nyckel %(key)s: %(error)s"
 
 #, python-format
 msgid "%d string could not be propagated to all components."
@@ -22443,10 +22324,8 @@ msgstr "Delta i översättningen eller börja översätta ditt eget projekt."
 msgid "Join the translation."
 msgstr "Delta i översättningen."
 
-#, fuzzy
-#| msgid "You do not have permission to edit source strings."
 msgid "You do not have permission to introduce source terms."
-msgstr "Du har inte behörighet att redigera källsträngar."
+msgstr "Du har inte behörighet att införa källtermer."
 
 msgid "Source upload is only supported on the source language."
 msgstr "Källuppladdning stöds endast på källspråket."
