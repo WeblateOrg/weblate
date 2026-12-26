@@ -45,7 +45,8 @@ configuration fields until the browser session has been verified.
     :query format: Response format (overrides :http:header:`Accept`).
                    The default formats are ``json`` and ``csv``. Individual
                    endpoints may provide additional formats.
-    :query page: Page number for endpoints that use numbered pages. See :ref:`api-pagination`.
+    :query cursor: Pagination cursor taken from a ``next`` or ``previous`` URL.
+                   See :ref:`api-pagination`.
     :query page_size: Return the given number of items per request.
                       The default is 50 and the maximum is 1000.
                       For the `units` endpoints the default is 100 with
@@ -59,7 +60,6 @@ configuration fields until the browser session has been verified.
                              header of request
     :resheader Allow: list of allowed HTTP methods on object
     :>json string detail: verbose description of the result (for HTTP status codes other than :http:statuscode:`200`)
-    :>json int count: total item count, when provided
     :>json string next: next page URL for object lists
     :>json string previous: previous page URL for object lists
     :>json array results: results for object lists
@@ -78,13 +78,15 @@ configuration fields until the browser session has been verified.
 Navigating paginated results
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+Paginated lists use cursor pagination. Responses include ``results``, ``next``,
+and ``previous``. They omit ``count``.
+
 Read the items from ``results`` and request the URL in ``next`` until its value
 is ``null``. Use ``previous`` the same way to go back. Follow these URLs as
 returned, including their query parameters.
 
-Weblate plans to switch paginated lists to cursor pagination in 2027.1.
-Clients must handle responses that omit ``count``. Avoid calculating the last
-page or constructing URLs to jump to an arbitrary page number.
+Avoid constructing URLs to jump to an arbitrary page. Cursor values are opaque
+and can change.
 
 .. _api-background-operations:
 

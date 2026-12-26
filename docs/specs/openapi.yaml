@@ -300,12 +300,12 @@ paths:
       operationId: api_addons_list
       summary: Return a list of add-ons.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -1403,12 +1403,12 @@ paths:
       operationId: api_categories_list
       summary: List available categories.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -2367,18 +2367,18 @@ paths:
       operationId: api_categories_announcements_list
       summary: Return announcements.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: id
         schema:
           type: integer
         description: A unique integer value identifying this Category.
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -2830,18 +2830,18 @@ paths:
       operationId: api_categories_reports_list
       summary: List accessible reports generated directly for this scope.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: id
         schema:
           type: integer
         description: A unique integer value identifying this Category.
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -3283,12 +3283,12 @@ paths:
           actions.
         explode: true
         style: form
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -3604,12 +3604,12 @@ paths:
       operationId: api_component_lists_list
       summary: Return a list of component lists.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -4534,12 +4534,12 @@ paths:
       operationId: api_component_lists_components_list
       summary: List accessible components in a component list.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -5008,12 +5008,12 @@ paths:
       operationId: api_components_list
       summary: Return a list of translation components.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -6360,12 +6360,12 @@ paths:
       operationId: api_components_announcements_list
       summary: Return announcements.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -6847,12 +6847,12 @@ paths:
       operationId: api_components_changes_list
       summary: Return a list of component changes.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -7208,12 +7208,12 @@ paths:
       operationId: api_components_links_list
       summary: Return projects linked with a component.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -8343,12 +8343,12 @@ paths:
       operationId: api_components_reports_list
       summary: List accessible reports generated directly for this scope.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -8994,12 +8994,12 @@ paths:
       operationId: api_components_screenshots_list
       summary: Return a list of component screenshots.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -9163,12 +9163,12 @@ paths:
       operationId: api_components_statistics_list
       summary: Return paginated statistics for all translations within component.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -9333,12 +9333,12 @@ paths:
       operationId: api_components_translations_list
       summary: Return a list of translation objects in the given component.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -9677,12 +9677,12 @@ paths:
       description: Users with group.view or group.edit permission can see all teams.
       summary: List teams the user can access.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -12487,12 +12487,12 @@ paths:
       operationId: api_languages_list
       summary: Return a list of all languages the user has access to.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -13564,12 +13564,12 @@ paths:
       operationId: api_memory_list
       summary: Return a list of memory results.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -14290,12 +14290,12 @@ paths:
       operationId: api_projects_list
       summary: Return a list of all projects.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -15393,12 +15393,12 @@ paths:
       operationId: api_projects_announcements_list
       summary: Return announcements.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -15859,12 +15859,12 @@ paths:
       operationId: api_projects_backups_list
       summary: Return a list of project backups.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -16338,12 +16338,12 @@ paths:
       operationId: api_projects_categories_list
       summary: Return categories for a project.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -16500,12 +16500,12 @@ paths:
       operationId: api_projects_changes_list
       summary: Return a list of project changes.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -16689,12 +16689,12 @@ paths:
       operationId: api_projects_components_list
       summary: Return a list of translation components in the given project.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -17189,12 +17189,12 @@ paths:
       operationId: api_projects_labels_list
       summary: Return labels for a project.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -17808,17 +17808,17 @@ paths:
       operationId: api_projects_languages_announcements_list
       summary: Return project language announcements.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: language_code
         schema:
           type: string
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -19498,12 +19498,12 @@ paths:
       operationId: api_projects_reports_list
       summary: List or create reports scoped to a project.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -20122,12 +20122,12 @@ paths:
       operationId: api_projects_saved_searches_list
       summary: Return saved searches for a project.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -21066,6 +21066,12 @@ paths:
         schema:
           type: string
         description: Limit results to a project/component path.
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: query
         name: kind
         schema:
@@ -21076,12 +21082,6 @@ paths:
           - credits
           - translator_work
         description: Limit results to one report kind.
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -21907,12 +21907,12 @@ paths:
       operationId: api_roles_list
       summary: Return a list of all roles associated with the user.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -23422,12 +23422,12 @@ paths:
       operationId: api_screenshots_list
       summary: Return a list of screenshot string information.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -25270,12 +25270,12 @@ paths:
       operationId: api_suggestions_list
       summary: Return a list of suggestions.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -26356,12 +26356,12 @@ paths:
       description: Lists exclusions in scopes the caller can edit.
       summary: List translation service exclusions
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -27296,12 +27296,12 @@ paths:
         An expired or missing verification returns HTTP 403.
       summary: List translation service installations
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -28237,12 +28237,12 @@ paths:
       operationId: api_translations_list
       summary: Return a list of translations.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -28732,18 +28732,18 @@ paths:
           title: URL slug
           description: Name used in URLs and filenames.
         required: true
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: language__code
         schema:
           type: string
           title: Language code
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -29425,18 +29425,18 @@ paths:
           title: URL slug
           description: Name used in URLs and filenames.
         required: true
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: language__code
         schema:
           type: string
           title: Language code
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -30737,18 +30737,18 @@ paths:
           title: URL slug
           description: Name used in URLs and filenames.
         required: true
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: language__code
         schema:
           type: string
           title: Language code
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -31083,12 +31083,12 @@ paths:
       operationId: api_units_list
       summary: Return a list of translation units.
       parameters:
-      - name: page
+      - name: cursor
         required: false
         in: query
-        description: A page number within the paginated result set.
+        description: The pagination cursor value.
         schema:
-          type: integer
+          type: string
       - name: page_size
         required: false
         in: query
@@ -31861,18 +31861,18 @@ paths:
       operationId: api_units_comments_list
       summary: Return a list of comments on the unit.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: id
         schema:
           type: integer
         description: A unique integer value identifying this string.
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -32184,18 +32184,18 @@ paths:
       operationId: api_units_screenshots_list
       summary: List screenshots associated with a unit.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: id
         schema:
           type: integer
         description: A unique integer value identifying this string.
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -32822,18 +32822,18 @@ paths:
       operationId: api_units_suggestions_list
       summary: Return a list of suggestions on the unit.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: path
         name: id
         schema:
           type: integer
         description: A unique integer value identifying this string.
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -33314,6 +33314,12 @@ paths:
         of directory privileges.
       summary: List users.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: query
         name: email
         schema:
@@ -33328,12 +33334,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -34289,6 +34289,12 @@ paths:
       operationId: api_users_contributions_list
       summary: List translation contributions of a user.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: query
         name: id
         schema:
@@ -34297,12 +34303,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -34806,6 +34806,12 @@ paths:
       operationId: api_users_notifications_list
       summary: List a user's accessible subscriptions.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       - in: query
         name: id
         schema:
@@ -34814,12 +34820,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
       - name: page_size
         required: false
         in: query
@@ -40296,20 +40296,16 @@ components:
     PaginatedAddonList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40317,20 +40313,16 @@ components:
     PaginatedAnnouncementList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40338,20 +40330,16 @@ components:
     PaginatedBackupList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40359,20 +40347,16 @@ components:
     PaginatedCategoryList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40380,20 +40364,16 @@ components:
     PaginatedChangeList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40401,20 +40381,16 @@ components:
     PaginatedCommentList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40422,20 +40398,16 @@ components:
     PaginatedComponentList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40443,20 +40415,16 @@ components:
     PaginatedComponentListList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40464,20 +40432,16 @@ components:
     PaginatedComponentTranslationList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40485,20 +40449,16 @@ components:
     PaginatedExclusionList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40506,20 +40466,16 @@ components:
     PaginatedGroupList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40527,20 +40483,16 @@ components:
     PaginatedInstallationList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40548,20 +40500,16 @@ components:
     PaginatedLabelList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40569,20 +40517,16 @@ components:
     PaginatedLanguageList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40590,20 +40534,16 @@ components:
     PaginatedMemoryList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40611,20 +40551,16 @@ components:
     PaginatedNotificationList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40632,20 +40568,16 @@ components:
     PaginatedProjectComponentList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40653,20 +40585,16 @@ components:
     PaginatedProjectList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40674,20 +40602,16 @@ components:
     PaginatedReportListList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40695,20 +40619,16 @@ components:
     PaginatedRoleList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40716,20 +40636,16 @@ components:
     PaginatedSavedSearchList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40737,20 +40653,16 @@ components:
     PaginatedScreenshotList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40758,20 +40670,16 @@ components:
     PaginatedStatisticsList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40779,20 +40687,16 @@ components:
     PaginatedSuggestionList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40800,20 +40704,16 @@ components:
     PaginatedTranslationList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40821,20 +40721,16 @@ components:
     PaginatedUnitList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -40842,20 +40738,16 @@ components:
     PaginatedUserResponseList:
       type: object
       required:
-      - count
       - results
       properties:
-        count:
-          type: integer
-          example: 123
         next:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=4
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D
         previous:
           type: string
           format: uri
-          example: http://api.example.org/accounts/?page=2
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
