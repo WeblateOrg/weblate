@@ -82,6 +82,7 @@ class UnitMemoryResultDict(TypedDict, total=False):
     quality: list[int]
     translation: list[str]
     origin: list[BatchMachineTranslation | None]
+    incomplete: bool
 
 
 type DownloadTranslations = Iterable[TranslationResultDict]
