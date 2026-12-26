@@ -3226,11 +3226,25 @@ class I18NextFormat(JSONFormat):
     has_hierarchical_contexts = True
 
 
+class I18NextV4Unit(JSONUnit):
+    def untranslate(self, language: Language) -> None:
+        if self.unit.plural_forms is None:
+            super().untranslate(language)
+            return
+
+        # The toolkit's integer plural tags can omit the i18next fallback.
+        tags = self.parent.store.get_plural_tags()
+        self._invalidate_target()
+        self.unit.plural_forms = dict.fromkeys([*tags, "other"], "")
+        self.set_state(STATE_EMPTY)
+
+
 class I18NextV4Format(I18NextFormat):
     # Translators: File format name
     name = gettext_lazy("i18next JSON file v4")
     format_id = "i18nextv4"
     loader = I18NextV4File  # type: ignore[assignment]
+    unit_class = I18NextV4Unit
 
 
 class GoI18JSONFormat(JSONFormat):

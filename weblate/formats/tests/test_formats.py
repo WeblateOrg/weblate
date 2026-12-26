@@ -2272,6 +2272,34 @@ class JSONNestedFormatTest(JSONFormatTest):
     SUPPORTS_NOTES = False
 
 
+class I18NextV4NewFileTest(SimpleTestCase):
+    def test_untranslated_plurals(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory) / "en.json"
+            base.write_text(
+                '{"time": {"days_ago_one": "day", "days_ago_other": "days"}, '
+                '"title": "Title"}',
+                encoding="utf-8",
+            )
+            for code, categories in (
+                ("uk", ("one", "few", "many", "other")),
+                ("fr", ("one", "many", "other")),
+                ("ja", ("other",)),
+            ):
+                with self.subTest(code=code):
+                    filename = Path(directory) / f"{code}.json"
+                    I18NextV4Format.create_new_file(
+                        str(filename), Language(code=code), str(base)
+                    )
+                    self.assertEqual(
+                        json.loads(filename.read_bytes()),
+                        {
+                            "time": {f"days_ago_{tag}": "" for tag in categories},
+                            "title": "",
+                        },
+                    )
+
+
 class WebExtensionJSONFormatTest(JSONFormatTest):
     format_class = WebExtensionJSONFormat
     FILE = TEST_WEBEXT_JSON
