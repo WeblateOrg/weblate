@@ -1130,6 +1130,64 @@ class UserAPITest(APIBaseTest):
         self.assertLess(usernames.index("contributor"), usernames.index("collaborator"))
         self.assertLess(usernames.index("collaborator"), usernames.index("curious"))
 
+    def test_list_contributors_first_paginates_in_rank_order(self) -> None:
+        translation = self.component.translation_set.get(language__code="cs")
+        units = list(translation.unit_set.order_by("id")[:2])
+        unit = units[0]
+        contributor = User.objects.create_user(
+            "contributor", "contributor@example.org", "x"
+        )
+        translation_contributor = User.objects.create_user(
+            "collaborator", "collaborator@example.org", "x"
+        )
+        User.objects.create_user("curious", "curious@example.org", "x")
+        Change.objects.create(
+            action=ActionEvents.CHANGE,
+            project=self.project,
+            component=self.component,
+            translation=translation,
+            language=translation.language,
+            unit=unit,
+            user=contributor,
+        )
+        Change.objects.create(
+            action=ActionEvents.CHANGE,
+            project=self.project,
+            component=self.component,
+            translation=translation,
+            language=translation.language,
+            unit=units[1],
+            user=translation_contributor,
+        )
+        self.authenticate(False)
+        self.grant_perm_to_user("user.view")
+        url = reverse("api:user-list")
+        params = {"username": "c", "unit": unit.pk, "page_size": 1}
+        usernames: list[str] = []
+        response = self.client.get(url, params)
+        for _ in range(20):
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.data["results"]), 1)
+            usernames.append(response.data["results"][0]["username"])
+            next_url = response.data["next"]
+            if next_url is None:
+                break
+            response = self.client.get(next_url)
+        else:
+            self.fail("ranked user listing did not finish paging")
+        self.assertGreater(len(usernames), 1)
+        self.assertLess(usernames.index("contributor"), usernames.index("collaborator"))
+        self.assertLess(usernames.index("collaborator"), usernames.index("curious"))
+
+        first = self.client.get(url, params)
+        second = self.client.get(first.data["next"])
+        previous = self.client.get(second.data["previous"])
+        self.assertEqual(previous.status_code, 200)
+        self.assertEqual(
+            previous.data["results"][0]["username"],
+            first.data["results"][0]["username"],
+        )
+
     def test_get(self) -> None:
         language = Language.objects.get(code="cs")
         profile = self.user.profile
@@ -24097,6 +24155,34 @@ class ChangeAPITest(APIBaseTest):
         response = self.client.get(url)
         self.assert_paginated_count(response, initial_count + 1)
         self.assertIn(change.pk, [entry["id"] for entry in response.data["results"]])
+
+    def test_list_changes_rejects_arbitrary_page_index(self) -> None:
+        url = reverse("api:change-list")
+        first = self.client.get(url, {"page_size": 1})
+        self.assertEqual(first.status_code, 200)
+        self.assertNotIn("count", first.data)
+        self.assertIsNotNone(first.data["next"])
+
+        first_ids = [item["id"] for item in first.data["results"]]
+        self.assertEqual(len(first_ids), 1)
+
+        for page in ("2", "999", "last"):
+            with self.subTest(page=page):
+                indexed = self.client.get(url, {"page_size": 1, "page": page})
+                self.assertEqual(indexed.status_code, 200)
+                self.assertEqual(
+                    [item["id"] for item in indexed.data["results"]],
+                    first_ids,
+                )
+
+        second = self.client.get(first.data["next"])
+        self.assertEqual(second.status_code, 200)
+        second_ids = [item["id"] for item in second.data["results"]]
+        self.assertEqual(len(second_ids), 1)
+        self.assertNotEqual(second_ids, first_ids)
+
+        invalid = self.client.get(url, {"cursor": "not-a-cursor"})
+        self.assertEqual(invalid.status_code, 404)
 
     def test_filter_changes_after(self) -> None:
         """Filter changes since timestamp."""

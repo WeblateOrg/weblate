@@ -10,29 +10,28 @@ from rest_framework.pagination import CursorPagination
 from rest_framework.settings import api_settings
 
 if TYPE_CHECKING:
+    from django.db.models import QuerySet
     from rest_framework.request import Request
-
-TIMESTAMP_ID_ORDERING = ("-timestamp", "-id")
-
-
-class TimestampIdOrderingMixin:
-    def get_ordering(self) -> tuple[str, str]:
-        return TIMESTAMP_ID_ORDERING
+    from rest_framework.views import APIView
 
 
 class StandardPagination(CursorPagination):
     page_size = cast("int", api_settings.PAGE_SIZE)
     page_size_query_param = "page_size"
     max_page_size = 1000
-    ordering = "-id"
+    ordering = "id"
 
-    def get_ordering(self, request: Request, queryset, view) -> tuple[str, ...]:
-        if view is not None and hasattr(view, "get_ordering"):
-            ordering = view.get_ordering()
-            if ordering is not None:
-                if isinstance(ordering, str):
-                    return (ordering,)
-                return tuple(ordering)
+    def get_ordering(
+        self, request: Request, queryset: QuerySet, view: APIView | None
+    ) -> tuple[str, ...]:
+        if view is not None:
+            view_ordering = getattr(view, "get_ordering", None)
+            if callable(view_ordering):
+                ordering = view_ordering()
+                if ordering is not None:
+                    if isinstance(ordering, str):
+                        return (ordering,)
+                    return tuple(ordering)
         return super().get_ordering(request, queryset, view)
 
     def get_paginated_response_schema(self, schema):
