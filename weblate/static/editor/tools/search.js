@@ -70,7 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
               if (!results || results.length === 0) {
                 searchPreview.textContent = gettext("No results found");
               } else {
-                showResults(results, response.count, searchQuery);
+                showResults(results, Boolean(response.next), searchQuery);
               }
             });
         }
@@ -115,30 +115,29 @@ document.addEventListener("DOMContentLoaded", () => {
     /**
      * Handles the search results and displays them in the preview element.
      * @param {any} results fetched search results
-     * @param {number} count The number of search results
+     * @param {boolean} hasMore Whether the API returned another page of matches
      * @param {string} searchQuery The user typed search
      * @returns void
      */
-    function showResults(results, count, searchQuery) {
-      // Show the number of results
-      if (count > 0) {
-        const t = interpolate(
+    function showResults(results, hasMore, searchQuery) {
+      const searchUrl = `/search/?${new URLSearchParams({
+        q: searchQuery,
+      }).toString()}`;
+      const resultsNumber = document.createElement("a");
+      resultsNumber.setAttribute("href", searchUrl);
+      resultsNumber.target = "_blank";
+      resultsNumber.rel = "noopener noreferrer";
+      resultsNumber.id = "results-num";
+      if (hasMore) {
+        resultsNumber.textContent = gettext("More matching strings");
+      } else {
+        const count = results.length;
+        resultsNumber.textContent = interpolate(
           ngettext("%s matching string", "%s matching strings", count),
           [count],
         );
-        const searchUrl = `/search/?${new URLSearchParams({
-          q: searchQuery,
-        }).toString()}`;
-        const resultsNumber = document.createElement("a");
-        resultsNumber.setAttribute("href", searchUrl);
-        resultsNumber.target = "_blank";
-        resultsNumber.rel = "noopener noreferrer";
-        resultsNumber.id = "results-num";
-        resultsNumber.textContent = t;
-        searchPreview.append(resultsNumber);
-      } else {
-        searchPreview.querySelector("#results-num")?.remove();
       }
+      searchPreview.append(resultsNumber);
 
       for (const result of results) {
         const key = result.context;

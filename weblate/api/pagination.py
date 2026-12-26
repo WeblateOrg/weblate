@@ -47,6 +47,11 @@ class StandardPagination(CursorPagination):
         schema = super().get_paginated_response_schema(schema)
         schema["properties"]["next"].pop("nullable")
         schema["properties"]["previous"].pop("nullable")
+
+        # DRF CursorPagination includes a stray quote in the next-page example.
+        schema["properties"]["next"]["example"] = (
+            f"http://api.example.org/accounts/?{self.cursor_query_param}=cD00OBY%3D"
+        )
         return schema
 
 
