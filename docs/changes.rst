@@ -25,6 +25,7 @@ Weblate 2027.1.0
 * Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
 * Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` to group nested source files, suggest exclusions and include components without translations.
 * Added confirmation before running destructive :ref:`repository maintenance <repository-maintenance>` actions.
+* Limited :ref:`Weblate suggestions <mt-weblate>` to exact matches for strings longer than 4,096 characters to avoid slow searches.
 
 .. rubric:: Security fixes
 
