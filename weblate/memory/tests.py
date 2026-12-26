@@ -2901,6 +2901,249 @@ msgstr "Nazdar svete!\n"
         self.assertFalse(legacy_shared_entry.scopes.exists())
         mocked_import.assert_not_called()
 
+    def test_component_rename_preserves_other_component_origin_on_reused_path(
+        self,
+    ) -> None:
+        old_workspace = Workspace.objects.create(
+            name="Old reused origin workspace",
+            contribute_workspace_tm=True,
+        )
+        new_workspace = Workspace.objects.create(
+            name="New reused origin workspace",
+            contribute_workspace_tm=True,
+        )
+        self.project.workspace = new_workspace
+        self.project.contribute_workspace_tm = True
+        self.project.save(update_fields=["workspace", "contribute_workspace_tm"])
+        self.component.project = self.project
+        other_project = Project.objects.create(
+            name="Other reused origin project",
+            slug="other-reused-origin-project",
+            workspace=old_workspace,
+        )
+        source_language = Language.objects.get(code="en")
+        target_language = Language.objects.get(code="cs")
+        other_component = self.create_link_existing(
+            name="Other memory component",
+            slug="other-memory-component",
+            project=self.project,
+        )
+        other_project_component = self.create_link_existing(
+            name="Other project memory component",
+            slug="other-project-memory-component",
+            project=other_project,
+        )
+        origin = self.component.full_slug
+        new_origin = f"{self.project.slug}/renamed-owner"
+
+        def make_entry(source: str, **extra) -> Memory:
+            return Memory.objects.create(
+                source_language=source_language,
+                target_language=target_language,
+                source=source,
+                target=f"Translated: {source}",
+                origin=origin,
+                status=Memory.STATUS_ACTIVE,
+                **extra,
+            )
+
+        own_project = make_entry("Own project")
+        other_project_entry = make_entry("Other project")
+        legacy_project = make_entry("Legacy project")
+        own_shared = make_entry("Own shared")
+        other_shared = make_entry("Other shared")
+        own_workspace = make_entry("Own workspace")
+        other_workspace = make_entry("Other workspace")
+        own_user = make_entry("Own personal")
+        other_user = make_entry("Other personal")
+        unattributed_user = make_entry("Unattributed personal")
+        mixed_entry = make_entry("Mixed owner", legacy_project=self.project)
+        MemoryScope.objects.filter(memory=mixed_entry).delete()
+
+        MemoryScope.objects.create(
+            memory=own_project,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=other_project_entry,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+            source_component=other_component,
+        )
+        MemoryScope.objects.create(
+            memory=legacy_project,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+            source_component=None,
+        )
+        MemoryScope.objects.create(
+            memory=own_shared,
+            scope=MemoryScope.SCOPE_SHARED,
+            source_project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=other_shared,
+            scope=MemoryScope.SCOPE_SHARED,
+            source_project=self.project,
+            source_component=other_component,
+        )
+        MemoryScope.objects.create(
+            memory=own_workspace,
+            scope=MemoryScope.SCOPE_WORKSPACE,
+            workspace=old_workspace,
+            source_project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=other_workspace,
+            scope=MemoryScope.SCOPE_WORKSPACE,
+            workspace=old_workspace,
+            source_project=self.project,
+            source_component=other_component,
+        )
+        # Personal scopes are created with source_component only (no source_project).
+        MemoryScope.objects.create(
+            memory=own_user,
+            scope=MemoryScope.SCOPE_USER,
+            user=self.user,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=other_user,
+            scope=MemoryScope.SCOPE_USER,
+            user=self.user,
+            source_component=other_component,
+        )
+        MemoryScope.objects.create(
+            memory=unattributed_user,
+            scope=MemoryScope.SCOPE_USER,
+            user=self.user,
+            source_component=None,
+        )
+        # Mixed-owner memory combines self scopes with unrelated scopes.
+        MemoryScope.objects.create(
+            memory=mixed_entry,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=mixed_entry,
+            scope=MemoryScope.SCOPE_WORKSPACE,
+            workspace=old_workspace,
+            source_project=self.project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=mixed_entry,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=other_project,
+            source_component=other_project_component,
+        )
+        MemoryScope.objects.create(
+            memory=mixed_entry,
+            scope=MemoryScope.SCOPE_USER,
+            user=self.user,
+            source_component=None,
+        )
+
+        self.component.rename_automatic_memory_origin(
+            origin,
+            new_origin,
+            self.project.id,
+            old_workspace.id,
+        )
+
+        for entry in (
+            own_project,
+            legacy_project,
+            own_shared,
+            own_workspace,
+            own_user,
+        ):
+            entry.refresh_from_db()
+            self.assertEqual(entry.origin, new_origin)
+
+        for entry in (
+            other_project_entry,
+            other_shared,
+            other_workspace,
+            other_user,
+            unattributed_user,
+        ):
+            entry.refresh_from_db()
+            self.assertEqual(entry.origin, origin)
+
+        self.assertEqual(own_workspace.scopes.get().workspace_id, new_workspace.id)
+        self.assertEqual(other_workspace.scopes.get().workspace_id, old_workspace.id)
+
+        mixed_entry.refresh_from_db()
+        self.assertEqual(mixed_entry.origin, origin)
+        self.assertIsNone(mixed_entry.legacy_project_id)
+        self.assertCountEqual(
+            mixed_entry.scopes.values_list(
+                "scope",
+                "project_id",
+                "workspace_id",
+                "source_project_id",
+                "source_component_id",
+                "user_id",
+            ),
+            [
+                (
+                    MemoryScope.SCOPE_PROJECT,
+                    other_project.id,
+                    None,
+                    None,
+                    other_project_component.id,
+                    None,
+                ),
+                (
+                    MemoryScope.SCOPE_USER,
+                    None,
+                    None,
+                    None,
+                    None,
+                    self.user.id,
+                ),
+            ],
+        )
+        split_entry = Memory.objects.exclude(pk=mixed_entry.pk).get(
+            source="Mixed owner",
+            origin=new_origin,
+        )
+        self.assertCountEqual(
+            split_entry.scopes.values_list(
+                "scope",
+                "project_id",
+                "workspace_id",
+                "source_project_id",
+                "source_component_id",
+                "user_id",
+            ),
+            [
+                (
+                    MemoryScope.SCOPE_PROJECT,
+                    self.project.id,
+                    None,
+                    None,
+                    self.component.id,
+                    None,
+                ),
+                (
+                    MemoryScope.SCOPE_WORKSPACE,
+                    None,
+                    new_workspace.id,
+                    self.project.id,
+                    self.component.id,
+                    None,
+                ),
+            ],
+        )
+
     def test_component_project_move_clears_legacy_project_owner(self) -> None:
         source_language = Language.objects.get(code="en")
         target_language = Language.objects.get(code="cs")
@@ -2947,6 +3190,67 @@ msgstr "Nazdar svete!\n"
         old_project.delete()
 
         self.assertTrue(Memory.objects.filter(pk=memory.pk).exists())
+
+    def test_component_project_move_updates_workspace_scope(self) -> None:
+        old_workspace = Workspace.objects.create(
+            name="Old moved workspace",
+            contribute_workspace_tm=True,
+        )
+        new_workspace = Workspace.objects.create(
+            name="New moved workspace",
+            contribute_workspace_tm=True,
+        )
+        old_project = self.project
+        old_project.workspace = old_workspace
+        old_project.contribute_workspace_tm = True
+        old_project.save(update_fields=["workspace", "contribute_workspace_tm"])
+        new_project = Project.objects.create(
+            name="Moved workspace project",
+            slug="moved-workspace-project",
+            workspace=new_workspace,
+            contribute_workspace_tm=True,
+        )
+        origin = self.component.full_slug
+        new_origin = f"{new_project.slug}/{self.component.slug}"
+        memory = Memory.objects.create(
+            source_language=Language.objects.get(code="en"),
+            target_language=Language.objects.get(code="cs"),
+            source="Moved workspace memory",
+            target="Presunuta pracovni pamet",
+            origin=origin,
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_PROJECT,
+            project=old_project,
+            source_project=old_project,
+            source_component=self.component,
+        )
+        MemoryScope.objects.create(
+            memory=memory,
+            scope=MemoryScope.SCOPE_WORKSPACE,
+            workspace=old_workspace,
+            source_project=old_project,
+            source_component=self.component,
+        )
+
+        self.component.project = new_project
+        self.component.rename_automatic_memory_origin(
+            origin,
+            new_origin,
+            old_project.id,
+            old_workspace.id,
+        )
+
+        memory.refresh_from_db()
+        self.assertEqual(memory.origin, new_origin)
+        project_scope = memory.scopes.get(scope=MemoryScope.SCOPE_PROJECT)
+        self.assertEqual(project_scope.project_id, new_project.id)
+        self.assertEqual(project_scope.source_project_id, new_project.id)
+        workspace_scope = memory.scopes.get(scope=MemoryScope.SCOPE_WORKSPACE)
+        self.assertEqual(workspace_scope.workspace_id, new_workspace.id)
+        self.assertEqual(workspace_scope.source_project_id, new_project.id)
 
     def test_component_delete_removes_orphaned_scoped_automatic_memory(self) -> None:
         workspace = Workspace.objects.create(name="Orphaned memory workspace")
