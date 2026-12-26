@@ -29,7 +29,19 @@ from django.db import (
     router,
     transaction,
 )
-from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.db.models import (
+    BigIntegerField,
+    Case,
+    Exists,
+    ExpressionWrapper,
+    F,
+    IntegerField,
+    OuterRef,
+    Prefetch,
+    Q,
+    Value,
+    When,
+)
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
@@ -92,7 +104,7 @@ from weblate.accounts.visibility import (
 from weblate.addons.models import Addon
 from weblate.api.metrics import get_server_metrics_data, get_server_openmetrics_data
 from weblate.api.mixins import SensitiveSessionVerificationMixin
-from weblate.api.pagination import LargePagination, TimestampIdOrderingMixin
+from weblate.api.pagination import LargePagination
 from weblate.api.parsers import TranslationFileMultiPartParser
 from weblate.api.serializers import (
     ActivitySerializer,
@@ -1614,11 +1626,26 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
+    def get_ordering(self) -> str | None:
+        if self.action == "list" and self.discovery_unit is not None:
+            return "contributor_order"
+        return None
+
     def order_by_contributions(self, queryset):
         """Rank contributors to the given unit first in user listings."""
         unit = self.discovery_unit
         if unit is None:
             return queryset
+        # Cursor pagination stores only the first ordering field, so pack the
+        # contributor rank and user id into one unique integer. Rank 0 is a
+        # unit contributor, 1 a translation contributor, and 2 everyone else.
+        # The stride is larger than AutoField ids, so rank groups never overlap.
+        contributor_rank = Case(
+            When(contributed_unit=True, then=Value(0)),
+            When(contributed_translation=True, then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
+        )
         return queryset.annotate(
             contributed_unit=Exists(
                 Change.objects.filter(user=OuterRef("pk"), unit=unit)
@@ -1626,7 +1653,11 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
             contributed_translation=Exists(
                 Change.objects.filter(user=OuterRef("pk"), translation=unit.translation)
             ),
-        ).order_by("-contributed_unit", "-contributed_translation", "id")
+            contributor_order=ExpressionWrapper(
+                contributor_rank * 10_000_000_000 + F("id"),
+                output_field=BigIntegerField(),
+            ),
+        ).order_by("contributor_order")
 
     def perm_check(
         self,
@@ -2716,9 +2747,9 @@ class ProjectViewSet(
 ):
     """Translation projects API."""
 
-    def get_ordering(self) -> tuple[str, ...] | None:
+    def get_ordering(self) -> str | None:
         if self.action == "changes":
-            return TimestampIdOrderingMixin.get_ordering(self)
+            return "-timestamp"
         return None
 
     sensitive_fields = frozenset({"access_control", "public_sharing", "enforced_2fa"})
@@ -3776,9 +3807,9 @@ class ComponentViewSet(
 ):
     """Translation components API."""
 
-    def get_ordering(self) -> tuple[str, ...] | None:
-        if self.action in {"changes", "screenshots"}:
-            return TimestampIdOrderingMixin.get_ordering(self)
+    def get_ordering(self) -> str | None:
+        if self.action == "changes":
+            return "-timestamp"
         return None
 
     raw_urls: tuple[str, ...] = ("component-file",)
@@ -4534,9 +4565,9 @@ class MemoryViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
 class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsMixin):
     """Translation components API."""
 
-    def get_ordering(self) -> tuple[str, ...] | None:
-        if self.action in {"changes", "units"}:
-            return TimestampIdOrderingMixin.get_ordering(self)
+    def get_ordering(self) -> str | None:
+        if self.action == "changes":
+            return "-timestamp"
         return None
 
     request: AuthenticatedRequest  # type: ignore[assignment]
@@ -5245,16 +5276,16 @@ def suggestion_vote_response(request: Request, suggestion_pk: int) -> Response:
         description="Perform partial update on translation unit."
     ),
 )
-class UnitViewSet(
-    TimestampIdOrderingMixin,
-    viewsets.ReadOnlyModelViewSet,
-    UpdateModelMixin,
-    DestroyModelMixin,
-):
+class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelMixin):
     """Units API."""
 
     request: AuthenticatedRequest  # type: ignore[assignment]
     pagination_class = LargePagination
+
+    def get_ordering(self) -> str | None:
+        if self.action == "suggestions":
+            return "-timestamp"
+        return None
 
     queryset = Unit.objects.none()
     serializer_class = UnitWriteSerializer
@@ -5699,10 +5730,11 @@ class UnitViewSet(
     list=extend_schema(description="Return a list of suggestions."),
     retrieve=extend_schema(description="Return information about a suggestion."),
 )
-class SuggestionViewSet(
-    TimestampIdOrderingMixin, viewsets.ReadOnlyModelViewSet, DestroyModelMixin
-):
+class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
     """Suggestions API."""
+
+    def get_ordering(self) -> str:
+        return "-timestamp"
 
     queryset = Suggestion.objects.none()
     serializer_class = SuggestionSerializer
@@ -5830,9 +5862,7 @@ class SuggestionViewSet(
         description="Edit partial information about screenshot."
     ),
 )
-class ScreenshotViewSet(
-    TimestampIdOrderingMixin, DownloadViewSet, viewsets.ModelViewSet
-):
+class ScreenshotViewSet(DownloadViewSet, viewsets.ModelViewSet):
     """Screenshots API."""
 
     queryset = Screenshot.objects.none()
@@ -6056,8 +6086,11 @@ class ChangesFilterBackend(filters.DjangoFilterBackend):
         description="Return information about a translation change."
     ),
 )
-class ChangeViewSet(TimestampIdOrderingMixin, viewsets.ReadOnlyModelViewSet):
+class ChangeViewSet(viewsets.ReadOnlyModelViewSet):
     """Changes API."""
+
+    def get_ordering(self) -> str:
+        return "-timestamp"
 
     request: AuthenticatedRequest  # type: ignore[assignment]
     queryset = Change.objects.none()
