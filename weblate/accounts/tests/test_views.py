@@ -72,7 +72,7 @@ from weblate.accounts.views import (
     log_handled_auth_failure,
     team_search,
 )
-from weblate.auth.data import SELECTION_ALL
+from weblate.auth.data import INTERNAL_BOT, PROJECT_BOT, SELECTION_ALL
 from weblate.auth.models import Group, Permission, Role, User, UserBlock
 from weblate.billing.defines import TRIAL_PLAN_SLUG
 from weblate.billing.models import Billing, Plan
@@ -589,7 +589,9 @@ class ViewTest(RepoTestCase):
         bot = User.objects.create(
             username="bot-confidential-project-ui-token",
             full_name="Confidential UI token",
+            email="bot-confidential-project-ui-token@bots.noreply.weblate.org",
             is_bot=True,
+            kind=PROJECT_BOT,
         )
         self.client.login(username=user.username, password="testpassword")
 
@@ -658,6 +660,7 @@ class ViewTest(RepoTestCase):
             email="addon-test@example.org",
             is_bot=True,
             is_active=False,
+            kind=INTERNAL_BOT,
         )
 
         self.client.login(username=admin.username, password="testpassword")

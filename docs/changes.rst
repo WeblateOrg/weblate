@@ -16,6 +16,13 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Classify accounts as regular users, internal service bots, project or site :ref:`API tokens <api-tokens>`, or the anonymous user by kind via the ``kind`` attribute instead of inferring the type from usernames and e-mail addresses.
+* Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
+* Reduced database work when browsing :ref:`translation history <translation-history>`.
+* Reduced database queries when listing :http:get:`translation changes via the API </api/translations/(string:project)/(string:component)/(string:language)/changes/>`.
+* Reduced database queries when displaying categorized components in :ref:`change history <translation-history>` and the :http:get:`project changes API </api/projects/(string:project)/changes/>`.
+* Recorded changes to :ref:`string flags <additional-flags>` in history when adding a :ref:`glossary <glossary>` term extends the flags of an existing source string.
+* Reduced :ref:`quality check <checks>` lock contention during statistics refreshes.
 * Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
 * Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.
 * Added claim names, parameter names, and recognized failure reasons to :doc:`authentication provider <admin/auth>` logs.
