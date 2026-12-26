@@ -259,9 +259,18 @@ class StoredReportsTest(BaseReportsTest):
         response = self.client.get(reverse("api:report-list"), {"page_size": 10})
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["count"], 51)
-        self.assertEqual(len(response.json()["results"]), 10)
-        self.assertIsNotNone(response.json()["next"])
+        data = response.json()
+        self.assertEqual(len(data["results"]), 10)
+        self.assertIsNotNone(data["next"])
+        collected = list(data["results"])
+        next_url = data["next"]
+        while next_url:
+            page = self.client.get(next_url)
+            self.assertEqual(page.status_code, 200)
+            page_data = page.json()
+            collected.extend(page_data["results"])
+            next_url = page_data["next"]
+        self.assertEqual(len(collected), 51)
 
     def test_web_report_list_pagination(self) -> None:
         Report.objects.bulk_create(

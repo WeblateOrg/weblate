@@ -93,7 +93,8 @@ class ReusableFixtureTest(TransactionTestCase):
                 self.assertFalse(Path(self.git_repo_path, "fixture-probe.txt").exists())
                 self.assertIsNone(cache.get("api-fixture-probe"))
                 response = self.do_request("api:user-list", authenticated=False)
-                self.assertEqual(response.data["count"], 0)
+                self.assertEqual(response.data["results"], [])
+                self.assertIsNone(response.data["next"])
 
         result = unittest.TestResult()
         unittest.TestSuite(
