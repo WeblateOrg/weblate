@@ -92,7 +92,7 @@ from weblate.accounts.visibility import (
 from weblate.addons.models import Addon
 from weblate.api.metrics import get_server_metrics_data, get_server_openmetrics_data
 from weblate.api.mixins import SensitiveSessionVerificationMixin
-from weblate.api.pagination import LargePagination
+from weblate.api.pagination import LargePagination, TimestampIdOrderingMixin
 from weblate.api.parsers import TranslationFileMultiPartParser
 from weblate.api.serializers import (
     ActivitySerializer,
@@ -2716,6 +2716,11 @@ class ProjectViewSet(
 ):
     """Translation projects API."""
 
+    def get_ordering(self) -> tuple[str, ...] | None:
+        if self.action == "changes":
+            return TimestampIdOrderingMixin.get_ordering(self)
+        return None
+
     sensitive_fields = frozenset({"access_control", "public_sharing", "enforced_2fa"})
 
     def requires_sensitive_verification(self, request: Request) -> bool:
@@ -3771,6 +3776,11 @@ class ComponentViewSet(
 ):
     """Translation components API."""
 
+    def get_ordering(self) -> tuple[str, ...] | None:
+        if self.action in {"changes", "screenshots"}:
+            return TimestampIdOrderingMixin.get_ordering(self)
+        return None
+
     raw_urls: tuple[str, ...] = ("component-file",)
     raw_formats = ("zip", *(f"zip:{exporter}" for exporter in EXPORTERS))
 
@@ -4524,6 +4534,11 @@ class MemoryViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
 class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsMixin):
     """Translation components API."""
 
+    def get_ordering(self) -> tuple[str, ...] | None:
+        if self.action in {"changes", "units"}:
+            return TimestampIdOrderingMixin.get_ordering(self)
+        return None
+
     request: AuthenticatedRequest  # type: ignore[assignment]
     queryset = Translation.objects.none()
     serializer_class = TranslationSerializer
@@ -5230,7 +5245,12 @@ def suggestion_vote_response(request: Request, suggestion_pk: int) -> Response:
         description="Perform partial update on translation unit."
     ),
 )
-class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelMixin):
+class UnitViewSet(
+    TimestampIdOrderingMixin,
+    viewsets.ReadOnlyModelViewSet,
+    UpdateModelMixin,
+    DestroyModelMixin,
+):
     """Units API."""
 
     request: AuthenticatedRequest  # type: ignore[assignment]
@@ -5679,7 +5699,9 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
     list=extend_schema(description="Return a list of suggestions."),
     retrieve=extend_schema(description="Return information about a suggestion."),
 )
-class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
+class SuggestionViewSet(
+    TimestampIdOrderingMixin, viewsets.ReadOnlyModelViewSet, DestroyModelMixin
+):
     """Suggestions API."""
 
     queryset = Suggestion.objects.none()
@@ -5808,7 +5830,9 @@ class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
         description="Edit partial information about screenshot."
     ),
 )
-class ScreenshotViewSet(DownloadViewSet, viewsets.ModelViewSet):
+class ScreenshotViewSet(
+    TimestampIdOrderingMixin, DownloadViewSet, viewsets.ModelViewSet
+):
     """Screenshots API."""
 
     queryset = Screenshot.objects.none()
@@ -6032,7 +6056,7 @@ class ChangesFilterBackend(filters.DjangoFilterBackend):
         description="Return information about a translation change."
     ),
 )
-class ChangeViewSet(viewsets.ReadOnlyModelViewSet):
+class ChangeViewSet(TimestampIdOrderingMixin, viewsets.ReadOnlyModelViewSet):
     """Changes API."""
 
     request: AuthenticatedRequest  # type: ignore[assignment]
