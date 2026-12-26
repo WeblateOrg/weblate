@@ -2525,6 +2525,10 @@ class SeleniumTests(
         self.driver.find_element(By.ID, "id_bulk_q").send_keys(
             'source:"Hello, world!" AND language:cs'
         )
+        preview_summary = WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located((By.ID, "results-num"))
+        )
+        self.assertIn("matching string", preview_summary.text)
         self.click(self.driver.find_element(By.ID, "id_bulk_search_type_1"))
         self.driver.find_element(By.ID, "id_bulk_search").send_keys("(Hello), (world)")
         self.driver.find_element(By.ID, "id_bulk_replacement").send_keys(
