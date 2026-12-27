@@ -22,7 +22,7 @@ class StandardPagination(CursorPagination):
     ordering = "id"
 
     def get_ordering(
-        self, request: Request, queryset: QuerySet, view: APIView | None
+        self, request: Request, queryset: QuerySet, view: APIView
     ) -> tuple[str, ...]:
         if view is not None:
             view_ordering = getattr(view, "get_ordering", None)
