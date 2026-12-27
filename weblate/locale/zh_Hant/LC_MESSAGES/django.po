@@ -36,8 +36,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-20 16:51+0000\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"PO-Revision-Date: 2026-12-26 15:27+0000\n"
 "Last-Translator: Lee Vincent <leevincent@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/"
 "projects/weblate/application/zh_Hant/>\n"
@@ -80,7 +80,7 @@ msgid "Watched"
 msgstr "已關注"
 
 msgid "Administered"
-msgstr "所管理"
+msgstr "已管理"
 
 msgid "Project"
 msgstr "專案"
@@ -1814,7 +1814,7 @@ msgid "Fedora Messaging"
 msgstr "Fedora Messaging"
 
 msgid "Sends notifications to a Fedora Messaging compatible AMQP exchange."
-msgstr "傳送通知到相容 Fedora Messaging 的 AMQP exchange。"
+msgstr "傳送通知到相容 Fedora Messaging 的 AMQP 交換器。"
 
 #, python-format
 msgid "Message ID: %(message_id)s"
@@ -2140,7 +2140,7 @@ msgstr ""
 "「django.po」或「djangojs.po」。"
 
 msgid "Filtering"
-msgstr "篩選取"
+msgstr "篩選"
 
 msgctxt "None filtering"
 msgid "None"
@@ -2270,8 +2270,8 @@ msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
-"每行輸入一個正規表達式。每個表達式都會比對相對於儲存庫的完整路徑。排除路徑時"
-"，會保留現有的組件。"
+"每行輸入一個正規表達式。每個表達式都會比對相對於儲存庫的完整路徑。排除路徑"
+"時，會保留現有的組件。"
 
 msgid "Regular expression to match translation files against"
 msgstr "用來比對翻譯檔案的正規表達式"
@@ -2293,8 +2293,8 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
-"在正規表達式模式中，請加入 {{ component }}。在檔案格式模式中，可使用 {{ "
-"component }}、{{ filename }}、{{ stem }}、{{ directory }} 或 {{ path }}。"
+"在正規表達式模式中，請加入 {{ component }}。在檔案格式模式中，可使用 "
+"{{ component }}、{{ filename }}、{{ stem }}、{{ directory }} 或 {{ path }}。"
 
 msgid "Define the monolingual base filename"
 msgstr "定義單語言的基礎檔案名稱"
@@ -2794,6 +2794,15 @@ msgstr "ITS 規則檔案包含太多 XPath 運算式。"
 msgid "ITS XPath expression is too long."
 msgstr "ITS XPath 運算式過長。"
 
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "ITS 規則檔案包含太多命名空間的宣告。"
+
+msgid "ITS rule namespace URI is too long."
+msgstr "ITS 規則的命名空間URI過長。"
+
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS 規則檔案包含太多屬性。"
+
 msgid "Too many ITS rule files."
 msgstr "ITS 規則檔案過多。"
 
@@ -2807,7 +2816,7 @@ msgid "Invalid ITS directory path."
 msgstr "ITS 目錄路徑無效。"
 
 msgid "ITS rules must not contain a document type."
-msgstr "ITS 規則不得包含文件類型宣告。"
+msgstr "ITS 規則不得包含文件類型。"
 
 msgid "Invalid ITS rule document root."
 msgstr "ITS 規則文件的根元素無效。"
@@ -2850,7 +2859,7 @@ msgid "ITS directory does not exist: %(path)s"
 msgstr "ITS 目錄不存在：%(path)s"
 
 msgid "ITS rules must be regular files, not symbolic links."
-msgstr "ITS 規則必須是一般檔案，不能是符號連結。"
+msgstr "ITS 規則必須是一般的檔案，不能是符號連結。"
 
 #, python-format
 msgid "Invalid ITS rule %(path)s: %(error)s"
@@ -5756,6 +5765,9 @@ msgstr "字型"
 msgid "Font has to be in the same project as the font group."
 msgstr "字型必須與字型群組位於同一個專案中。"
 
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "字型渲染時因負間距而超出其工作限制。"
+
 msgid "Unsupported file format."
 msgstr "不支援的檔案格式。"
 
@@ -6265,8 +6277,8 @@ msgid ""
 "This term already exists. Use an existing entry or provide a different "
 "context and an explanation for another meaning."
 msgstr ""
-"這個術語已存在。請選用現有條目。若要新增其他含義，請提供不同的使用情境及說明"
-"。"
+"這個術語已存在。請選用現有條目。若要新增其他含義，請提供不同的使用情境及說"
+"明。"
 
 msgid "A translation key is required."
 msgstr "必須提供翻譯索引鍵。"
@@ -9897,6 +9909,12 @@ msgstr "等候支付"
 
 msgid "Current plan"
 msgstr "目前方案"
+
+msgid "Manage subscription on the Weblate website"
+msgstr "在 Weblate 網站上管理訂閱"
+
+msgid "Subscription management is temporarily unavailable."
+msgstr "訂閱管理功能暫時無法使用。"
 
 msgid "Extend trial"
 msgstr "延長試用期"
@@ -18518,6 +18536,9 @@ msgstr "無法載入儲存庫分支。請再試一次。"
 msgid "You do not have permission to edit this project."
 msgstr "您沒有編輯這個專案的權限。"
 
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "目標專案的計費方案不允許包含受限制的組件。"
+
 msgid "ZIP file containing translations"
 msgstr "包含翻譯的 ZIP 檔案"
 
@@ -20680,8 +20701,8 @@ msgid ""
 "Variant regular expressions support only literal text, non-overlapping "
 "parenthesized alternatives, and optional start or end anchors."
 msgstr ""
-"變體正規表達式僅支援字面文字、括號內互不重疊的選項，以及選用的開頭或結尾錨點"
-"。"
+"變體正規表達式僅支援字面文字、括號內互不重疊的選項，以及選用的開頭或結尾錨"
+"點。"
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "檔案遮罩未包含用來代表語言的 *！"
@@ -23661,9 +23682,6 @@ msgstr "工作空間已移除。"
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "瀏覽 %(name)s 詞彙表"
 
-#~ msgid "Template rendering failed or exceeded its resource limits."
-#~ msgstr "範本處理失敗或超過資源用量上限。"
-
 #~ msgid "Oversized template response."
 #~ msgstr "範本處理的回應太大。"
 
@@ -25319,9 +25337,6 @@ msgstr "工作空間已移除。"
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "將更動推送到遠端儲存庫"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "在 Weblate 儲存庫中有一些遺失的提交"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "從遠端儲存庫更新變更"
