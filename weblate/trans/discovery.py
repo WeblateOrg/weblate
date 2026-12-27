@@ -2065,6 +2065,22 @@ class ComponentDiscovery:
         self._category_chain_cache[cache_key] = parent
         return parent
 
+    def _get_existing_category_chain(
+        self,
+        main: Component,
+        segments: tuple[str, ...],
+    ) -> Category | None:
+        parent = main.category
+        project = main.project
+        for segment in segments:
+            existing = Category.objects.filter(
+                project=project, category=parent, slug=slugify(segment)
+            ).first()
+            if existing is None:
+                break
+            parent = existing
+        return parent
+
     def get_category_skip_reason(
         self, main: Component, match: DiscoveryMatch
     ) -> str | None:
@@ -2229,10 +2245,15 @@ class ComponentDiscovery:
     ) -> tuple[dict[str, object], tuple[set[str], set[str]]]:
         target_category_id = main.category_id
         create_kwargs: dict[str, object] = {}
-        if match["category_path"] and not preview:
-            category = self._get_or_create_category_chain(
-                main, match["category_path"], identifier_cache, created_paths
-            )
+        if match["category_path"]:
+            if preview:
+                category = self._get_existing_category_chain(
+                    main, match["category_path"]
+                )
+            else:
+                category = self._get_or_create_category_chain(
+                    main, match["category_path"], identifier_cache, created_paths
+                )
             if category is not None:
                 target_category_id = category.pk
                 create_kwargs["category_id"] = category.pk

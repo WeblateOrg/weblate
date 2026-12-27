@@ -1659,6 +1659,42 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
             {slug for _category_id, slug in queued}, {"shared", "shared-1"}
         )
 
+    def test_preview_uses_existing_target_category_settings(self) -> None:
+        project = self.component.project
+        project.instructions = ""
+        project.new_lang = "contact"
+        project.inherit_new_lang = False
+        project.save(update_fields=["instructions", "new_lang", "inherit_new_lang"])
+        Component.objects.filter(pk=self.component.pk).update(inherit_new_lang=True)
+        self.component.refresh_from_db()
+
+        parent = None
+        for name in ("players", "path", "to"):
+            parent = Category.objects.create(
+                name=name,
+                slug=name,
+                project=project,
+                category=parent,
+                new_lang="url" if name == "players" else "add",
+                inherit_new_lang=name != "players",
+            )
+
+        discovery = self._discovery()
+        category_count = Category.objects.count()
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            preview_created, _matched, _deleted, preview_skipped = discovery.perform(
+                preview=True
+            )
+            created, _matched, _deleted, skipped = discovery.perform()
+
+        self.assertEqual(preview_created, [])
+        self.assertEqual(len(preview_skipped), 1)
+        self.assertIn("instruction URL", preview_skipped[0][1])
+        self.assertEqual(created, [])
+        self.assertEqual(len(skipped), 1)
+        self.assertIn("instruction URL", skipped[0][1])
+        self.assertEqual(Category.objects.count(), category_count)
+
 
 class DetectedDiscoveryPresetTest(SimpleTestCase):
     @staticmethod
