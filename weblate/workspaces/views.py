@@ -228,6 +228,13 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
         "meta:billing.view", billing
     )
     can_edit_workspace = request.user.has_perm("workspace.edit", workspace)
+    can_offer_removal = (
+        can_edit_workspace and not workspace_has_projects and billing is None
+    )
+    gitlab_blocks_removal = (
+        can_offer_removal
+        and GitLabInstallation.objects.filter(workspace=workspace).exists()
+    )
     can_edit_units = (
         Unit.objects.filter(translation__component__project__workspace=workspace)
         .filter_access(request.user)
@@ -295,8 +302,9 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
             else None,
             "create_project_url": get_create_project_url(request, workspace, billing),
             "delete_form": WorkspaceDeleteForm(workspace)
-            if can_edit_workspace and not workspace_has_projects and billing is None
+            if can_offer_removal and not gitlab_blocks_removal
             else None,
+            "gitlab_blocks_removal": gitlab_blocks_removal,
             "last_changes": Change.objects.last_changes(
                 request.user, workspace=workspace
             ).recent(),
@@ -355,17 +363,17 @@ def submit_remove_workspace(
         )
         return redirect(f"{workspace.get_absolute_url()}#organize")
 
-    form = WorkspaceDeleteForm(workspace, submission.data)
-    if not form.is_valid():
-        show_form_errors(request, form)
-        return redirect(f"{workspace.get_absolute_url()}#organize")
-
     if GitLabInstallation.objects.filter(workspace=workspace).exists():
         messages.error(
             request,
             gettext("Remove connected GitLab accounts before removing this workspace."),
         )
         return redirect("workspace-integrations", workspace.pk)
+
+    form = WorkspaceDeleteForm(workspace, submission.data)
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return redirect(f"{workspace.get_absolute_url()}#organize")
 
     installations = list(GitHubInstallation.objects.filter(workspace=workspace))
     if installations and not has_recent_sensitive_verification(request):

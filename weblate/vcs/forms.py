@@ -224,7 +224,7 @@ class GitLabRegistrationForm(forms.Form):
         try:
             WeblateServiceURLValidator()(url)
             hostname = urlparse(url).hostname
-        except ValueError as error:
+        except (ValidationError, ValueError) as error:
             raise ValidationError(gettext("Enter a valid GitLab host.")) from error
         if hostname != host:
             raise ValidationError(gettext("Enter a valid GitLab host."))

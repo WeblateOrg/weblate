@@ -16,6 +16,7 @@ from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
 import httpx2
+from bs4 import BeautifulSoup
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TransactionTestCase, override_settings
@@ -29,6 +30,7 @@ from weblate.trans.models import Category, Component, Project
 from weblate.trans.tests.test_views import ReusableViewTestCase
 from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
+from weblate.vcs.forms import GitLabRegistrationForm
 from weblate.vcs.git import GitRepository
 from weblate.vcs.gitlab import (
     GitLabAppCredentials,
@@ -67,9 +69,9 @@ class GitLabTest(ReusableViewTestCase):
             hostname="gitlab.com", client_id="client", client_secret="secret"
         )
 
-    def installation(self) -> GitLabInstallation:
+    def installation(self, workspace: Workspace | None = None) -> GitLabInstallation:
         item = GitLabInstallation.objects.create(
-            workspace=self.workspace,
+            workspace=workspace or self.workspace,
             hostname=self.app.hostname,
             installation_id="7",
             target_type="Group",
@@ -82,6 +84,23 @@ class GitLabTest(ReusableViewTestCase):
         credential.set_oauth(GRANT)
         credential.save()
         return item
+
+    def assert_list_markup(self, content: bytes, selector: str) -> None:
+        """Check the rendered lists, including inherited breadcrumb markup."""
+        document = BeautifulSoup(content, "html.parser")
+        listing = document.select_one(selector)
+        if listing is None:
+            self.fail(f"Missing list: {selector}")
+        allowed = {"dt", "dd"} if listing.name == "dl" else {"li"}
+        self.assertEqual(
+            {child.name for child in listing.find_all(recursive=False)}, allowed
+        )
+        self.assertFalse(
+            any(text.strip() for text in listing.find_all(string=True, recursive=False))
+        )
+        if listing.name == "ol":
+            for item in document.select(".breadcrumb-item"):
+                self.assertIs(item.parent, listing)
 
     def begin(self, version: str = "19.1.0", *, next_url: str = "") -> str:
         response = self.client.post(
@@ -188,6 +207,7 @@ class GitLabTest(ReusableViewTestCase):
             "manage-gitlab-connections", query={"host": self.app.hostname}
         )
         response = self.client.get(overview)
+        self.assert_list_markup(response.content, ".main-content dl")
         self.assertContains(response, connections)
         self.assertNotContains(response, remove)
         update = reverse("gitlab-register", query={"host": self.app.hostname})
@@ -304,6 +324,7 @@ class GitLabTest(ReusableViewTestCase):
             1,
         )
         self.assertContains(response, "will lose access to its repository")
+        self.assert_list_markup(response.content, ".modal-body .alert ul")
         self.assertContains(response, str(self.component))
         item.gitlab_credential.status = "needs_reauthorization"
         item.gitlab_credential.save()
@@ -338,23 +359,33 @@ class GitLabTest(ReusableViewTestCase):
                     self.assertEqual(response.status_code, 200)
                     self.assertIn("hostname", response.context["form"].errors)
 
+    def test_malformed_registration_host(self) -> None:
+        form = GitLabRegistrationForm({"hostname": "invalid host"})
+        self.assertFormError(form, "hostname", "Enter a valid GitLab host.")
+
     @http_mock.activate
     def test_head_preserves_callback(self) -> None:
         url = self.begin()
         self.assertEqual(self.client.head(url).status_code, 405)
-        self.assertContains(self.client.get(url), "Choose a namespace")
+        response = self.client.get(url)
+        self.assertContains(response, "Choose a namespace")
+        self.assert_list_markup(response.content, "ol.breadcrumb")
 
     def test_workspace_removal_requires_disconnect(self) -> None:
-        item = self.installation()
         empty = Workspace.objects.create(name="Empty")
-        item.workspace = empty
-        item.save()
-        response = self.client.post(
-            reverse("workspace-remove", args=[empty.pk]), {"confirm": empty.name}
+        item = self.installation(empty)
+        remove_url = reverse("workspace-remove", args=[empty.pk])
+        response = self.client.get(empty.get_absolute_url())
+        self.assertNotContains(response, remove_url)
+        self.assertContains(
+            response, "Remove connected GitLab accounts before removing this workspace."
         )
-        self.assertRedirects(
-            response, reverse("workspace-integrations", args=[empty.pk])
-        )
+        for data in ({}, {"confirm": empty.name}):
+            with self.subTest(data=data):
+                response = self.client.post(remove_url, data)
+                self.assertRedirects(
+                    response, reverse("workspace-integrations", args=[empty.pk])
+                )
         item.refresh_from_db()
 
     def test_connection_alert_access(self) -> None:
@@ -444,7 +475,9 @@ class GitLabTest(ReusableViewTestCase):
     @http_mock.activate
     def test_registration(self) -> None:
         url = reverse("gitlab-register")
-        self.assertContains(self.client.get(url), reverse("gitlab-callback"))
+        response = self.client.get(url)
+        self.assertContains(response, reverse("gitlab-callback"))
+        self.assert_list_markup(response.content, "ol.breadcrumb")
         response = self.client.post(
             url,
             {
@@ -651,6 +684,62 @@ class GitLabTest(ReusableViewTestCase):
         new.repositories = [replacement]
         new.save()
         GitLabIntegrationRepository.validate_component(self.component)
+
+    def test_workspace_move_preserves_project_id(self) -> None:
+        source = self.installation()
+        self.set_component_repository()
+        source.update_projects(iter([PROJECT]))
+        destination = self.installation(Workspace.objects.create(name="Destination"))
+        replacement = {**PROJECT, "id": 43}
+        destination.update_projects(iter([replacement]))
+
+        self.project.workspace = destination.workspace
+        self.project.save(update_fields=["workspace"])
+        self.component.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            GitLabIntegrationRepository.validate_component(self.component)
+
+        # Disconnecting the previous workspace before the next refresh must
+        # not release the destination's pin.
+        source.delete()
+        destination.update_projects(iter([replacement]))
+        self.assertTrue(
+            self.component.alert_set.filter(name="GitLabAuthorization").exists()
+        )
+        with self.assertRaises(ValidationError):
+            GitLabIntegrationRepository.validate_component(self.component)
+
+    def test_workspace_move_follows_project_rename(self) -> None:
+        source = self.installation()
+        self.set_component_repository()
+        source.update_projects(iter([PROJECT]))
+        self.project.workspace = Workspace.objects.create(name="Destination")
+        self.project.save(update_fields=["workspace"])
+        self.component.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            GitLabIntegrationRepository.validate_component(self.component)
+
+        destination = self.installation(self.project.workspace)
+        # A cached replacement must not match even before the first refresh.
+        destination.repositories = [{**PROJECT, "id": 43}]
+        destination.save(update_fields=["repositories"])
+        with self.assertRaises(ValidationError):
+            GitLabIntegrationRepository.validate_component(self.component)
+        renamed = {
+            **PROJECT,
+            "path_with_namespace": "org/renamed",
+            "http_url_to_repo": f"{HOST}/org/renamed.git",
+        }
+        with (
+            patch("weblate.trans.tasks.perform_update.delay"),
+            patch.object(GitRepository, "configure_remote"),
+        ):
+            destination.update_projects(iter([renamed]))
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.repo, renamed["http_url_to_repo"])
+        self.assertEqual(
+            GitLabIntegrationRepository.resolve(self.component), destination
+        )
 
     @http_mock.activate
     def test_namespace_rename(self) -> None:

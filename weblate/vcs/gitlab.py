@@ -17,6 +17,7 @@ import httpx2
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.db.models.functions import Coalesce
 from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
     from typing import Any
 
     from weblate.auth.models import User
-    from weblate.trans.models import Component
+    from weblate.trans.models import Component, Project
     from weblate.vcs.git import GitCredentials
 
 GITLAB_ERRORS = (
@@ -289,6 +290,16 @@ class GitLabInstallation(Installation):
 
     def bind_components(self, current: dict[int, str]) -> None:
         """Pin the old ID before a refresh can replace or drop a clone URL."""
+        # A project may have moved before this namespace was connected here.
+        # Keep the original project ID even if its old URL now belongs to a
+        # different project, or the project has already been renamed.
+        GitLabProjectBinding.objects.filter(
+            component__project__workspace_id=self.workspace_id,
+            component__vcs=BACKEND,
+            installation__hostname=self.hostname,
+            installation__target_type=self.target_type,
+            installation__installation_id=self.installation_id,
+        ).exclude(installation=self).update(installation=self)
         identities = {url: pk for pk, url in current.items()}
         identities.update(
             {item["http_url_to_repo"]: item["id"] for item in self.repositories}
@@ -394,6 +405,28 @@ class GitLabProjectBinding(models.Model):
 
     def __str__(self) -> str:
         return str(self.project_id)
+
+    @classmethod
+    def move_to_workspace(cls, project: Project) -> None:
+        """Transfer pins before disconnecting the old workspace can delete them."""
+        if project.workspace_id is None:
+            return
+        destination = GitLabInstallation.objects.filter(
+            workspace_id=project.workspace_id,
+            hostname=models.OuterRef("hostname"),
+            target_type=models.OuterRef("target_type"),
+            installation_id=models.OuterRef("installation_id"),
+        )
+        # Match the source namespace, retaining the pin on the original
+        # installation until the destination connects that namespace.
+        source = GitLabInstallation.objects.filter(
+            pk=models.OuterRef("installation_id")
+        ).annotate(destination_id=models.Subquery(destination.values("pk")))
+        cls.objects.filter(component__project=project, component__vcs=BACKEND).update(
+            installation_id=Coalesce(
+                models.Subquery(source.values("destination_id")), "installation_id"
+            )
+        )
 
 
 class GitLabInstallationCredential(models.Model):
@@ -583,10 +616,10 @@ class GitLabIntegrationRepository(GitLabRepository):
                 and not component.push
                 and not component.push_branch
             ):
-                # Read the binding and repository cache in one database snapshot.
+                # The project ID survives workspace moves. Only credentials
+                # and the repository cache must come from the current workspace.
                 binding = GitLabProjectBinding.objects.filter(
                     component_id=component.pk,
-                    installation__workspace_id=component.project.workspace_id,
                     installation__hostname=parsed.hostname,
                 )
                 installation = (
