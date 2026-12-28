@@ -1374,9 +1374,10 @@ class GlossaryTest(ReusableViewTestCase):
                 "read_only": "1",
                 "forbidden": "1",
             },
-            follow=True,
         )
-        self.assertContains(response, "cannot be both untranslatable and forbidden")
+        self.assertContains(
+            response, "cannot be both untranslatable and forbidden", status_code=400
+        )
         self.assertFalse(Unit.objects.filter(source="source").exists())
 
     def test_add_existing_untranslatable_forbidden(self) -> None:
@@ -1391,7 +1392,12 @@ class GlossaryTest(ReusableViewTestCase):
             (400, {"forbidden": 1}),
             (403, {"read_only": 1, "forbidden": 1}),
         ):
-            content = self.do_add_unit(language="it", expected_status=status, **flags)
+            content = self.do_add_unit(
+                language="it",
+                expected_status=status,
+                existing_glossary_source=source.pk,
+                **flags,
+            )
             self.assertIn(
                 "cannot be both untranslatable and forbidden",
                 content["responseDetails"],
@@ -1412,7 +1418,12 @@ class GlossaryTest(ReusableViewTestCase):
         )
         self.make_manager()
 
-        content = self.do_add_unit(language="it", expected_status=400, read_only=1)
+        content = self.do_add_unit(
+            language="it",
+            expected_status=400,
+            read_only=1,
+            existing_glossary_source=source.pk,
+        )
         self.assertIn(
             "cannot be both untranslatable and forbidden", content["responseDetails"]
         )
@@ -1420,7 +1431,7 @@ class GlossaryTest(ReusableViewTestCase):
         self.assertEqual(source.extra_flags, "")
 
         # Flags that do not conflict can still be added
-        self.do_add_unit(language="it", forbidden=1)
+        self.do_add_unit(language="it", forbidden=1, existing_glossary_source=source.pk)
         source.refresh_from_db()
         self.assertEqual(source.extra_flags, "forbidden")
 

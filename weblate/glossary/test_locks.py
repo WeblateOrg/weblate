@@ -123,7 +123,7 @@ class GlossaryFlagsLockTest(RepoTestMixin, TransactionTestCase):
                         "source_0": "source",
                         "target_0": "fonte",
                         "translation": self.italian.pk,
-                        "auto_context": 1,
+                        "existing_glossary_source": self.source.pk,
                         "read_only": 1,
                     },
                 ).json()
