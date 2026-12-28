@@ -13,7 +13,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: 2026-10-30 05:05+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -109,6 +109,11 @@ msgstr ""
 #| msgid "Project is now open for translation updates."
 msgid "The user data file is too large."
 msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەرگێڕان."
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
 
 #, fuzzy, python-format
 #| msgid "Suggested translations"
@@ -259,7 +264,7 @@ msgstr "تێپەڕەوشەکەت گۆڕدرا."
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -1495,7 +1500,9 @@ msgstr[1] ""
 msgid "Can not reuse previously used password."
 msgstr "ناتوانێت دووبارە تێپەڕەوشە بەکاربێنیتەوە."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "تێپەڕوشەکەت ناتوانێت لەگەڵ تێپەڕوشەیەک کە لە ڕابردوودا بەکارت هێناون یەکبێت."
 
@@ -1620,6 +1627,9 @@ msgstr "پرۆفایلەکەت نوێکرایەوە."
 msgid "User profile"
 msgstr "پرۆفایلی بەکارهێنەر"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "هەژمارەکەت سڕدرایەوە."
 
@@ -1714,6 +1724,11 @@ msgstr "دانانی تێپەڕەوشە"
 
 msgid "Password reset has been already completed."
 msgstr "ڕیسێتکردنەوەی تێپەڕەوشە تەواو بووە."
+
+#, fuzzy
+#| msgid "Too many messages sent, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "نامەی زۆر نێردراو، تکایە دواتر دووبارە هەوڵدەوە."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2679,6 +2694,42 @@ msgstr "دووپاتی دەکەم کە هاوشێوەکانی سەرەوە بە 
 msgid "Please review and confirm the missing language changes."
 msgstr "تکایە پێداچوونەوە و پشتڕاستکردنەوەی پێکهاتەکانی هاوشێوە."
 
+#, fuzzy
+#| msgid "Donate to Weblate"
+msgid "Discovery method"
+msgstr "بەخشین بۆ وێبلەیت"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr "فۆڕماتی پەڕگە"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "داگرتن"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "ناوی بەکارهێنەر"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "دەربڕینی ڕێک بۆ هاوتاکردنی فایلەکانی وەرگێڕان لە دژی"
 
@@ -2689,13 +2740,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "فۆڕماتی پەڕگە"
-
 msgid "Customize the component name"
 msgstr "دیاریکردنی ناوی پێکهاتە"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2793,6 +2844,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "سەرپەرشتیکردنی وەشان"
 
+#, fuzzy
+#| msgid "Failed to change a priority!"
+msgid "Automatically detect file masks and base files."
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
 #, fuzzy, python-format
 #| msgid "Define the monolingual base filename"
 msgid "monolingual base: %(base)s"
@@ -2858,6 +2914,37 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "وەرگێڕان"
+msgstr[1] "وەرگێڕان"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "سڕینەوەی ئەم هەژمارە"
+msgstr[1] "سڕینەوەی ئەم هەژمارە"
+
+#, fuzzy
+#| msgid "Automatic group assignments"
+msgid "Automatically discover new components of this file format."
+msgstr "ئەرکە خۆکارەکانی دەستە"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2998,6 +3085,12 @@ msgstr ""
 #| msgid "Source strings"
 msgid "Text expansion"
 msgstr "زنجیرەکانی سەرچاوە"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
 
 msgid "The source and target have to be different languages."
 msgstr "سەرچاوە و ئامانج دەبێت زمانی جیاواز بن ."
@@ -3254,6 +3347,21 @@ msgstr "وەرگێڕانە پێشنیارکراوەکان"
 
 msgid "ITS XPath expression is too long."
 msgstr ""
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
+#, fuzzy
+#| msgid "Project is now open for translation updates."
+msgid "ITS rule namespace URI is too long."
+msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەرگێڕان."
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "ITS rule file contains too many attributes."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3785,11 +3893,6 @@ msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
-
-#, fuzzy
-#| msgid "Regular expression for e-mail address"
-msgid "Regular expression is too complex."
-msgstr "دەربڕینی ڕێک بۆ ناونیشانی ئیمەیڵ"
 
 #, fuzzy, python-format
 #| msgid "Failed to change a priority!"
@@ -4437,6 +4540,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "نامەی چالاکردن لێرەوە دەنێردرێت."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Register e-mail"
 msgid "E-mail addresses"
@@ -4678,10 +4787,21 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
 msgid "Suggest full name for the user. It can be changed later."
+msgstr ""
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
 msgstr ""
 
 #, fuzzy
@@ -4820,6 +4940,11 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr "زانیاری"
 
 #, fuzzy
+#| msgid "Add new word"
+msgid "Only reviewers can change approved strings."
+msgstr "وشەیەکی نوێ زیادبکە"
+
+#, fuzzy
 #| msgid "Information"
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "زانیاری"
@@ -4836,6 +4961,9 @@ msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەر�
 
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
+msgstr ""
+
+msgid "Propose this source term for review before adding it."
 msgstr ""
 
 #, fuzzy
@@ -4923,6 +5051,11 @@ msgstr "نامەی چالاکردن لێرەوە دەنێردرێت."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Create account"
+msgstr "سڕینەوەی ئەم هەژمارە"
 
 #, fuzzy, python-format
 #| msgid "Administration"
@@ -6249,6 +6382,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6641,6 +6777,11 @@ msgstr "هەژمارەکەت سڕدرایەوە."
 msgid "The reStructuredText is too long to check."
 msgstr "وشەکانی سەرچاوە"
 
+#, fuzzy
+#| msgid "Source words"
+msgid "The reStructuredText is too complex to check."
+msgstr "وشەکانی سەرچاوە"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6684,6 +6825,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6691,9 +6837,6 @@ msgstr ""
 #| msgid "Translation is now locked for you."
 msgid "Translation is missing some placeholders."
 msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Translation is now locked for you."
@@ -6811,6 +6954,14 @@ msgstr "وەرگێڕدراو"
 msgid "The string has not been translated for a long time."
 msgstr "وەرگێڕانە پێشنیارکراوەکان"
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "ئاگادارکردنەوە لە کێشەیەک"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr ""
 
@@ -6831,6 +6982,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Source words"
+msgid "The selected font cannot be rendered."
+msgstr "وشەکانی سەرچاوە"
 
 msgid "Font style"
 msgstr ""
@@ -6861,6 +7017,9 @@ msgid "Font"
 msgstr ""
 
 msgid "Font has to be in the same project as the font group."
+msgstr ""
+
+msgid "Font rendering with negative spacing exceeded its work limit."
 msgstr ""
 
 msgid "Unsupported file format."
@@ -7190,6 +7349,14 @@ msgstr ""
 msgid "JSON file"
 msgstr ""
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr ""
@@ -7355,6 +7522,14 @@ msgstr ""
 msgid "Stringsdict file"
 msgstr "چالاکردنی پێشنیار"
 
+#, fuzzy
+#| msgid "Automatic group assignments"
+msgid "The value is too complex or nested too deeply"
+msgstr "ئەرکە خۆکارەکانی دەستە"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 #, fuzzy
 #| msgid "Profile"
@@ -7441,11 +7616,78 @@ msgid "Glossary"
 msgstr "فەرهەنگۆگ"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "زنجیرەکانی سەرچاوە"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation"
+msgid "Explanation"
+msgstr "وەرگێڕان"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
+#, fuzzy
+#| msgid "Source words"
+msgid "Select an existing term in this glossary."
+msgstr "وشەکانی سەرچاوە"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "A translation key is required."
+msgstr "هەژمارەکەت سڕدرایەوە."
+
+#, fuzzy
+#| msgid "Permissions"
+msgid "Permission denied."
+msgstr "مۆڵەتەکان"
+
+#, fuzzy
 #| msgid "Failed to change a priority!"
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
+#, fuzzy
+#| msgid "Translation is now locked for you."
+msgid "The component is busy. Please try again."
+msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
+
+#, fuzzy
+#| msgid "Translation is now locked for you."
+msgid "This term is already awaiting review."
+msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation is now locked for you."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "فەرهەنگۆگ"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9325,6 +9567,11 @@ msgstr "پۆستی ئەلیکترۆنی خۆتۆمارکردن"
 msgid "Confirm"
 msgstr ""
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not send message to administrator."
 msgid "Contact server administrators"
@@ -10925,6 +11172,9 @@ msgstr "بەدیهێنان"
 msgid "Matched files"
 msgstr "پڕۆژە بەڕێبراوەکان"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your account has been removed."
 msgid "The following errors were found"
@@ -10947,6 +11197,11 @@ msgstr "هەژمارەکەت سڕدرایەوە."
 #| msgid "Your account has been removed."
 msgid "The following components would be created"
 msgstr "هەژمارەکەت سڕدرایەوە."
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "ناوی بەکارهێنەر"
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -11215,6 +11470,11 @@ msgid "Response content"
 msgstr "سڕینەوەی ئەم هەژمارە"
 
 #, fuzzy
+#| msgid "Project is now open for translation updates."
+msgid "Response content was truncated for display."
+msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەرگێڕان."
+
+#, fuzzy
 #| msgid "Translated languages"
 msgid "Request payload"
 msgstr "زمانە وەرگێڕدراوەکان"
@@ -11425,9 +11685,6 @@ msgid "Add new translation component"
 msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
 
 msgid "Start new translation"
-msgstr ""
-
-msgid "Try Weblate for free"
 msgstr ""
 
 #, fuzzy
@@ -11676,6 +11933,14 @@ msgstr "چاوەڕوانی پارە"
 
 msgid "Current plan"
 msgstr "پلانی ئێستا"
+
+msgid "Manage subscription on the Weblate website"
+msgstr ""
+
+#, fuzzy
+#| msgid "Not available"
+msgid "Subscription management is temporarily unavailable."
+msgstr "بەردەست نییە"
 
 msgid "Extend trial"
 msgstr ""
@@ -12467,6 +12732,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "دەربارەی وێبلەیت"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Source words"
+msgid "Approve"
+msgstr "وشەکانی سەرچاوە"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "زنجیرەی پەسەندکراو"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "پڕۆژە"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Export glossary"
+msgid "Propose a glossary term"
+msgstr "هەناردەکردنی فەرهەنگۆک"
+
+#, fuzzy
+#| msgid "Export glossary"
+msgid "Add a glossary term"
+msgstr "هەناردەکردنی فەرهەنگۆک"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Export glossary"
+msgid "Existing glossary terms"
+msgstr "هەناردەکردنی فەرهەنگۆک"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Open translation"
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
+#, fuzzy
+#| msgid "Add new word"
+msgid "Add translation for this term"
+msgstr "وشەیەکی نوێ زیادبکە"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "زیادکردن زنجیرەیەکی نوێ"
+
 #, fuzzy
 #| msgid "Failed to change a priority!"
 msgid "Some repository operations require additional permissions"
@@ -12922,6 +13246,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr ""
+
+#, fuzzy
+#| msgid "Source words"
+msgid "Resolved source issue"
+msgstr "وشەکانی سەرچاوە"
 
 #, fuzzy
 #| msgid "Delete this account"
@@ -14888,7 +15217,7 @@ msgstr "ڕەوشی وەرگێڕان"
 
 #, fuzzy, python-format
 #| msgid "Your languages"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "زمانی تۆ"
 
 #, fuzzy, python-format
@@ -15191,6 +15520,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Suggested translations"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15355,16 +15688,6 @@ msgstr "بەڵگەنامەکردن"
 
 msgid "Sort By"
 msgstr ""
-
-#, fuzzy
-#| msgid "Browse"
-msgid "Ascending"
-msgstr "گەڕان"
-
-#, fuzzy
-#| msgid "Browse"
-msgid "Descending"
-msgstr "گەڕان"
 
 #, fuzzy, python-format
 #| msgid "Translation"
@@ -15533,6 +15856,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Project is now open for translation updates."
+msgid "You can start another Libre project in a new workspace."
+msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەرگێڕان."
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15690,6 +16021,11 @@ msgstr "وشەکانی سەرچاوە"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "Translate “%(source)s”"
+msgstr "ڕەوشی وەرگێڕان"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16523,6 +16859,10 @@ msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کر�
 msgid "Report history pagination"
 msgstr "وەرگێڕان"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Your languages"
 msgid "Reviews are enabled for this language."
@@ -16609,6 +16949,21 @@ msgstr ""
 msgid "Status widgets"
 msgstr ""
 
+#, fuzzy
+#| msgid "Browse"
+msgid "Sort descending"
+msgstr "گەڕان"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Ascending"
+msgstr "گەڕان"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Descending"
+msgstr "گەڕان"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr ""
@@ -16675,6 +17030,11 @@ msgstr ""
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "پڕۆژە بەڕێبراوەکان"
+
+#, fuzzy
+#| msgid "Enable suggestions"
+msgid "Some suggestion checks could not be completed."
+msgstr "چالاکردنی پێشنیار"
 
 msgid "Accept"
 msgstr ""
@@ -16898,11 +17258,6 @@ msgstr "ئاگانامەی خێرا"
 #| msgid "Administration"
 msgid "Accept invitation"
 msgstr "کارگێڕی"
-
-#, fuzzy
-#| msgid "Delete this account"
-msgid "Create account"
-msgstr "سڕینەوەی ئەم هەژمارە"
 
 #, fuzzy, python-format
 #| msgid "Current password"
@@ -17321,6 +17676,18 @@ msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەر�
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "فایلەکانی وەرگێڕان پاک بکەرەوە."
+
+#, fuzzy, python-format
+#| msgid "Failed to change a priority!"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+msgstr[1] "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
 msgid ""
 "Any publicly available project should have defined license to indicate what "
 "terms apply to contributions."
@@ -17440,6 +17807,15 @@ msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 msgid "Push the repository"
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your password has been changed."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "تێپەڕەوشەکەت گۆڕدرا."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17451,11 +17827,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -18013,6 +18384,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "دەستکاریکردنی سەرچاوە"
 
+#, fuzzy
+#| msgid "License"
+msgid "The SSH host key for the repository has changed."
+msgstr "مۆڵەت"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Failed to change a priority!"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Manage users"
+msgid "Manage SSH keys"
+msgstr "بەکارهێنەران بەڕێوە ببە"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -18055,11 +18457,6 @@ msgstr ""
 #| msgid "Interface Language"
 msgid "Intermediate language"
 msgstr "زمانی ڕووکار"
-
-#, fuzzy
-#| msgid "Translation"
-msgid "Explanation"
-msgstr "وەرگێڕان"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18348,9 +18745,19 @@ msgid "Last approver"
 msgstr "ڕەوشی وەرگێڕان"
 
 #, fuzzy
+#| msgid "Translation"
+msgid "Edit explanation"
+msgstr "وەرگێڕان"
+
+#, fuzzy
 #| msgid "Translation is now locked for you."
 msgid "No explanation currently provided."
 msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Edit labels"
+msgstr "زمانە وەرگێڕدراوەکان"
 
 msgid "No labels currently set."
 msgstr ""
@@ -18738,7 +19145,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Delete this account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "سڕینەوەی ئەم هەژمارە"
 
 msgid ""
@@ -19146,6 +19553,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "سڕینەوەی هەژمار"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr ""
 
@@ -19222,8 +19638,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -20174,6 +20590,13 @@ msgid "Update quality checks"
 msgstr ""
 
 #, fuzzy
+#| msgid "Failed to change a priority!"
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Administrators"
 msgstr "کارگێڕی"
@@ -20498,6 +20921,11 @@ msgstr ""
 "بە ئۆتۆماتیکی زنجیرەکان وەردەگێڕێت بە بەکارهێنانی وەرگێڕانی ئامێر یان "
 "پێکهاتەکانی تر."
 
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "The backup contains too many saved searches."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -20746,6 +21174,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -20787,6 +21223,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -20884,10 +21327,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "وەرگێڕان"
 msgstr[1] "وەرگێڕان"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 #, fuzzy
 #| msgid "Profile"
 msgid "Backup file"
@@ -20977,6 +21416,15 @@ msgstr ""
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Failed to change a priority!"
+msgid "Line %(line)d: %(error)s"
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
 #, fuzzy
 #| msgid "Administration"
 msgid "Discovery configuration"
@@ -21012,6 +21460,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "پاشەکەوتکردنی مێژووی وەرگێڕان"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Save translation history"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "پاشەکەوتکردنی مێژووی وەرگێڕان"
+
+#, fuzzy
+#| msgid "Failed to change a priority!"
+msgid "Could not detect translation files in the repository."
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Translation discovery reached a resource limit."
+msgstr "هەژمارەکەت سڕدرایەوە."
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22058,6 +22527,11 @@ msgid "You do not have permission to edit this project."
 msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەرگێڕان."
 
 #, fuzzy
+#| msgid "This billing plan covers following projects:"
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "ئەم پلانی پڕۆژە یاسایانە ئەم پرۆژانە دادەگرێت:"
+
+#, fuzzy
 #| msgid "Suggested translations"
 msgid "ZIP file containing translations"
 msgstr "وەرگێڕانە پێشنیارکراوەکان"
@@ -22446,6 +22920,10 @@ msgstr "پڕۆژە بەڕێبراوەکان"
 msgid "A saved search with this name already exists."
 msgstr "بەکارهێنەرێک بەو ناوی بەکارهێنەرەوە پێشتر هەیە."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage users"
 msgid "Limit languages for %(team)s"
@@ -22564,6 +23042,11 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgid "Failed to change a priority!"
+msgid "Finish repository recovery before moving the repository."
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 #, fuzzy
 #| msgid "A user with that username already exists."
@@ -22922,9 +23405,15 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "Source needs review"
-msgstr "هەژمارەکەت سڕدرایەوە."
+#| msgid "New comment"
+msgid "General comment"
+msgstr "لێدوانی نوێ"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "سەرچاوەکان"
 
 msgid "Merge"
 msgstr ""
@@ -23286,6 +23775,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "زنجیرەکانی سەرچاوە"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "فەرهەنگۆگ"
@@ -23316,14 +23813,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -23451,6 +23947,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Enable suggestions"
 msgid "Repository path for this component is not valid."
@@ -23519,6 +24020,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Failed to change a priority!"
 msgid "Could not parse translation base file: %s"
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
+
+#, fuzzy
+#| msgid "Failed to change a priority!"
+msgid "Could not validate the file mask against the base file."
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 #, python-brace-format
@@ -24000,6 +24506,11 @@ msgstr "وەرگێڕانە پێشنیارکراوەکان"
 
 #, fuzzy, python-format
 #| msgid "Suggested translations"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "وەرگێڕانە پێشنیارکراوەکان"
+
+#, fuzzy, python-format
+#| msgid "Suggested translations"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
 msgstr[0] "وەرگێڕانە پێشنیارکراوەکان"
@@ -24040,11 +24551,6 @@ msgstr ""
 #| msgid "Failed to change a priority!"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
-
-#, fuzzy
-#| msgid "Permissions"
-msgid "Permission denied."
-msgstr "مۆڵەتەکان"
 
 #, fuzzy
 #| msgid "Project is now open for translation updates."
@@ -24248,11 +24754,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "A translation key is required."
-msgstr "هەژمارەکەت سڕدرایەوە."
-
-#, fuzzy
 #| msgid "Failed to change a priority!"
 msgid "Could not find the string in the translation file."
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
@@ -24357,14 +24858,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "License"
 msgid "The target or permissions changed."
 msgstr "مۆڵەت"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24651,6 +25152,11 @@ msgstr "پاشەکەوتکردنی مێژووی وەرگێڕان"
 msgid "Join the translation."
 msgstr "وەرگێڕانە پێشنیارکراوەکان"
 
+#, fuzzy
+#| msgid "Project is now open for translation updates."
+msgid "You do not have permission to introduce source terms."
+msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەرگێڕان."
+
 msgid "Source upload is only supported on the source language."
 msgstr ""
 
@@ -24660,6 +25166,11 @@ msgid ""
 msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
+msgstr ""
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
 msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
@@ -25001,21 +25512,16 @@ msgid "Comment has been resolved."
 msgstr "هەژمارەکەت سڕدرایەوە."
 
 #, fuzzy
-#| msgid "Failed to change a priority!"
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
-
-#, fuzzy
 #| msgid "Translation is now locked for you."
 msgid "New string has been added."
 msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
 
 #, fuzzy
-#| msgid "Translation is now locked for you."
-msgid "The component is busy. Please try again."
-msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
+#| msgid "Failed to change a priority!"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 #, fuzzy
 #| msgid "Source words"
@@ -25049,13 +25555,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Failed to change a priority!"
 msgid "Another repository operation is already in progress."
-msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
-
-#, fuzzy
-#| msgid "Failed to change a priority!"
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 #, fuzzy
@@ -25272,6 +25771,14 @@ msgstr "زمان"
 msgid "A language in the category was removed."
 msgstr "زمان"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "دەستکاریکردنی ڕێکخستنەکانی پێکهاتە"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -25439,6 +25946,12 @@ msgstr "پڕۆژە ئێستا کراوەیە بۆ نوێکردنەوەی وەر�
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -26141,6 +26654,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "Regular expression for e-mail address"
+msgid "Regular expression is too complex."
+msgstr "دەربڕینی ڕێک بۆ ناونیشانی ئیمەیڵ"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -26471,6 +26989,11 @@ msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 #| msgid "Not available"
 msgid "Customer care is currently unavailable."
 msgstr "بەردەست نییە"
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
 
 #, fuzzy, python-brace-format
 #| msgid "Suggested translations"
@@ -27247,6 +27770,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "بەردەست نییە"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Failed to change a priority!"
 msgid "Could not read stored host keys."
@@ -27266,6 +27792,11 @@ msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Failed to change a priority!"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "سەرکەوتوو نەبوو لە گۆڕینی پێشەنگی!"
 
 #, fuzzy, python-format
 #| msgid "Autoaccept suggestions"
@@ -28010,6 +28541,11 @@ msgid "Workspace created."
 msgstr "دەستە بۆ تەرخانکردنی"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Workspace name"
+msgstr "زمانە وەرگێڕدراوەکان"
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Weblate workspaces"
 msgstr "کارگێڕی"
@@ -28025,14 +28561,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "وەرگێڕان ئێستا داخراوە و تەنیا بۆ تۆ کراوەیە."
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Name workspace automatically"
+msgstr "زمانە وەرگێڕدراوەکان"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Delete this account"
 msgid "Inherited component defaults"
 msgstr "سڕینەوەی ئەم هەژمارە"
-
-#, fuzzy
-#| msgid "Translated languages"
-msgid "Workspace name"
-msgstr "زمانە وەرگێڕدراوەکان"
 
 #, fuzzy
 #| msgid "Translation notifications"
@@ -28080,6 +28624,11 @@ msgstr ""
 #| msgid "Your account has been removed."
 msgid "The workspace has been removed."
 msgstr "هەژمارەکەت سڕدرایەوە."
+
+#, fuzzy
+#~| msgid "Your account has been removed."
+#~ msgid "Source needs review"
+#~ msgstr "هەژمارەکەت سڕدرایەوە."
 
 #, fuzzy
 #~| msgid "Delete comment"
@@ -28379,9 +28928,6 @@ msgstr "هەژمارەکەت سڕدرایەوە."
 #~| msgid "Delete this account"
 #~ msgid "Configure component"
 #~ msgstr "سڕینەوەی ئەم هەژمارە"
-
-#~ msgid "Report issue"
-#~ msgstr "ئاگادارکردنەوە لە کێشەیەک"
 
 #, fuzzy
 #~| msgid "Your password has been changed."
@@ -28771,11 +29317,6 @@ msgstr "هەژمارەکەت سڕدرایەوە."
 #~ msgid "Please provide valid component slug!"
 #~ msgstr "تکایە پێداچوونەوە و پشتڕاستکردنەوەی پێکهاتەکانی هاوشێوە."
 
-#, fuzzy
-#~| msgid "Export glossary"
-#~ msgid "Add new glossary term"
-#~ msgstr "هەناردەکردنی فەرهەنگۆک"
-
 #, fuzzy, python-format
 #~| msgid "Suggested translations"
 #~ msgid "Forbidden translation: %s"
@@ -28881,9 +29422,6 @@ msgstr "هەژمارەکەت سڕدرایەوە."
 #~| msgid "Edit strings"
 #~ msgid "Edited string"
 #~ msgstr "دەسکاریکردنی زنجیرەکان"
-
-#~ msgid "Approved string"
-#~ msgstr "زنجیرەی پەسەندکراو"
 
 #~ msgid "New language"
 #~ msgstr "زمانی نوێ"

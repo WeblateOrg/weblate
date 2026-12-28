@@ -24,6 +24,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.messages import get_messages
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
+from django.core.management import call_command
 from django.http import HttpResponse
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.test.utils import modify_settings, override_settings
@@ -82,6 +83,7 @@ from weblate.trans.tests.test_views import RegistrationTestMixin
 from weblate.trans.tests.utils import (
     enable_login_required_settings,
     get_test_file,
+    social_core_modify_settings,
     social_core_override_settings,
 )
 from weblate.utils.ratelimit import reset_rate_limit
@@ -698,6 +700,30 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
         self.assertRedirects(response, reverse("email-sent"))
         return self.assert_registration_mailbox(
             "[Weblate] Verify your e-mail address on Weblate"
+        )
+
+    def test_disabled_email_auth_rejects_address_addition(self) -> None:
+        url = self.start_addition()
+        with social_core_modify_settings(
+            AUTHENTICATION_BACKENDS={"remove": "social_core.backends.email.EmailAuth"}
+        ):
+            # Keep the session authenticated after disabling the original backend.
+            self.client.force_login(self.user)
+            self.client.post(
+                reverse("first-factor-verify"),
+                {"target": "sensitive", "password": "secret"},
+            )
+            self.assertRedirects(
+                self.client.get(url), reverse("login"), fetch_redirect_response=False
+            )
+            response = self.client.post(
+                reverse("email_login"), {"email": "another@example.net"}
+            )
+            self.assertEqual(response.status_code, 404)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotIn("remove_confirm", self.client.session)
+        self.assertFalse(
+            VerifiedEmail.objects.filter(email="unused@example.net").exists()
         )
 
     def assert_addition_rejected(self, url: str) -> None:
@@ -3819,20 +3845,23 @@ class RegistrationLegalTestCase(RegistrationLoginRequiredTestCase):
         SOCIAL_AUTH_PIPELINE=tuple(LEGAL_PIPELINE),
     )
     def test_invitation_grants_applied_before_tos(self) -> None:
-        author = User.objects.create_user("author", "author@example.com", "x")
         invited_group = Group.objects.create(name="Invited")
-        invitation = Invitation.objects.create(
-            author=author,
-            email=REGISTRATION_DATA["email"],
+        call_command(
+            "inviteuser",
+            REGISTRATION_DATA["email"],
+            team=invited_group.name,
             username=REGISTRATION_DATA["username"],
-            full_name=REGISTRATION_DATA["fullname"],
-            group=invited_group,
-            is_superuser=True,
+            name=REGISTRATION_DATA["fullname"],
+            superuser=True,
         )
-
-        session = self.client.session
-        session["invitation_link"] = str(invitation.pk)
-        session.save()
+        invitation = Invitation.objects.get(
+            group=invited_group, email=REGISTRATION_DATA["email"]
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(invitation.get_absolute_url(), mail.outbox[0].body)
+        mail.outbox.clear()
+        response = self.client.get(invitation.get_absolute_url())
+        self.assertRedirects(response, reverse("register"))
 
         response = self.do_register()
         self.assertContains(response, REGISTRATION_SUCCESS)
@@ -3849,7 +3878,7 @@ class RegistrationLegalTestCase(RegistrationLoginRequiredTestCase):
         self.assertTrue(user.groups.filter(pk=invited_group.pk).exists())
         self.assertFalse(Invitation.objects.filter(pk=invitation.pk).exists())
         audit = user.auditlog_set.get(activity="superuser-granted")
-        self.assertEqual(audit.params["username"], author.username)
+        self.assertEqual(audit.params["username"], invitation.author.username)
 
 
 class InvitationRaceTest(TestCase):

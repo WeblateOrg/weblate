@@ -10,6 +10,7 @@ from heapq import nsmallest
 from io import StringIO
 from typing import TYPE_CHECKING, Any
 
+from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
@@ -233,13 +234,16 @@ class RepositoryErrorAlert(ErrorAlert):
     def get_context(self, user: User) -> dict[str, Any]:
         result = super().get_context(user)
         result["error"] = format_stored_repository_error(self.stored_error, gettext)
-        if result["analysis"]["checkout_unavailable"]:
+        analysis = result["analysis"]
+        if analysis["ssh_host_key_mismatch"] or analysis["ssh_host_key_unverified"]:
+            result["contact_form"] = settings.CONTACT_FORM
+        if analysis["checkout_unavailable"]:
             owner = self.instance.component.effective_repo_component
             if user.can_access_component(owner):
                 result["repository_maintenance_url"] = (
                     f"{owner.get_absolute_url()}#repository"
                 )
-                result["can_recover_checkout"] = result["analysis"][
+                result["can_recover_checkout"] = analysis[
                     "checkout_missing"
                 ] and user.has_perm("vcs.reset", owner)
         return result
@@ -304,6 +308,8 @@ class RepositoryErrorAlert(ErrorAlert):
             "checkout_unavailable": checkout_unavailable,
             "checkout_missing": checkout_missing,
             "checkout_invalid": checkout_invalid,
+            "ssh_host_key_mismatch": self.has_diagnosis("ssh_host_key_mismatch"),
+            "ssh_host_key_unverified": self.has_diagnosis("ssh_host_key_unverified"),
             "redirect": self.has_diagnosis("repository_redirect"),
             "azure_devops_ssh_key_expired": (
                 self.has_diagnosis("azure_devops_ssh_key_expired")
@@ -496,13 +502,6 @@ class BaseGitFailure(RepositoryErrorAlert):
             self.has_diagnosis("github_forking_disabled")
             or GITHUB_FORKING_DISABLED_MESSAGE in self.error
         )
-        host_key_mismatch = self.has_diagnosis("ssh_host_key_mismatch")
-        host_key = self.has_diagnosis("ssh_host_key_unverified")
-        host_key_message = None
-        if host_key_mismatch:
-            host_key_message = component.get_ssh_host_key_mismatch_error_message()
-        elif host_key:
-            host_key_message = component.get_ssh_host_key_error_message()
 
         if terminal_disabled:
             if component.push:
@@ -526,7 +525,6 @@ class BaseGitFailure(RepositoryErrorAlert):
             "behind": behind,
             "repo_suggestion": repo_suggestion,
             "force_push_suggestion": force_push_suggestion,
-            "host_key_message": host_key_message,
             "not_found": self.has_diagnosis("repository_not_found"),
             "permission": self.has_diagnosis("repository_permission"),
             "gerrit": self.has_diagnosis("gerrit_permission"),

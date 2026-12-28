@@ -1883,7 +1883,7 @@ def get_auto_translate_target(
 
 @app.task(trail=False, max_retries=None)
 @translation_task
-# ruff: ignore[too-many-arguments]
+# ruff: ignore[too-many-parameters]
 def auto_translate(
     *,
     user_id: int | None,
@@ -2137,7 +2137,7 @@ def update_checks(pk: int, update_token: str, update_state: bool = False) -> Non
         source_translation,
     )
     for translation in translations:
-        units = translation.unit_set.prefetch_related(
+        units = translation.unit_set.with_source_issues().prefetch_related(
             Prefetch("check_set", queryset=Check.objects.order(), to_attr="all_checks")
         )
         if update_state:

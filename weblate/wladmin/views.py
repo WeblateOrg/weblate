@@ -80,7 +80,6 @@ from weblate.utils import messages
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.cache import measure_cache_latency
 from weblate.utils.celery import get_queue_stats
-from weblate.utils.const import SUPPORT_STATUS_CACHE_KEY
 from weblate.utils.db import (
     get_database_disk_usage,
     get_database_size,
@@ -215,13 +214,6 @@ def get_discovery_unavailable_reason() -> str:
             "to recognize in Discover Weblate."
         )
     return ""
-
-
-def unlink_support_status() -> None:
-    SupportStatus.objects.select_for_update().filter(enabled=True).update(
-        discoverable=False, enabled=False
-    )
-    cache.delete(SUPPORT_STATUS_CACHE_KEY)
 
 
 @management_access
@@ -530,7 +522,7 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
             support.discoverable = False
         else:
             support = None
-            unlink_support_status()
+            SupportStatus.objects.unlink()
             messages.success(request, success_message)
     else:
         success_message, retry_error, token_error, unexpected_error = (
@@ -560,7 +552,7 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
             activation_error = unexpected_error % error
         if activation_error:
             if unlink:
-                unlink_support_status()
+                SupportStatus.objects.unlink()
                 messages.error(
                     request,
                     gettext(
@@ -574,12 +566,9 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
         else:
             if unlink:
                 support.save()
-                unlink_support_status()
-            elif not support.pk:
-                unlink_support_status()
-                support.save()
+                SupportStatus.objects.unlink()
             else:
-                support.save()
+                support.save_registration()
             messages.success(request, success_message)
     return redirect("manage")
 

@@ -8,22 +8,37 @@ from typing import TYPE_CHECKING
 
 from django.db import transaction
 
-from weblate.accounts.models import AuditLog
-from weblate.auth.models import Invitation
+from weblate.accounts.models import AuditLog, VerifiedEmail
+from weblate.auth.models import Invitation, User
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Change
+from weblate.utils.email import email_key, email_key_expression
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from weblate.auth.models import AuthenticatedHttpRequest, Group, User
+    from weblate.auth.models import AuthenticatedHttpRequest, Group
     from weblate.lang.models import Language
     from weblate.trans.models import Project
     from weblate.trans.models.backup import BackupAuthorClaim
 
 
+def address_has_account(email: str, *, exclude_user: User | None = None) -> bool:
+    key = email_key(email)
+    accounts = User.objects.alias(
+        normalized_email=email_key_expression("email")
+    ).filter(normalized_email=key)
+    verified = VerifiedEmail.objects.alias(
+        normalized_email=email_key_expression("email")
+    ).filter(normalized_email=key)
+    if exclude_user is not None:
+        accounts = accounts.exclude(pk=exclude_user.pk)
+        verified = verified.exclude(social__user=exclude_user)
+    return accounts.exists() or verified.exists()
+
+
 @transaction.atomic
-def create_team_invitation(  # ruff: ignore[too-many-arguments]
+def create_team_invitation(  # ruff: ignore[too-many-parameters]
     *,
     author: User,
     group: Group,
@@ -34,6 +49,7 @@ def create_team_invitation(  # ruff: ignore[too-many-arguments]
     username: str = "",
     full_name: str = "",
     is_superuser: bool = False,
+    allow_local_password: bool = False,
     limit_languages: Iterable[Language | int] | None = None,
     automatic: bool = False,
     team_admin: bool = False,
@@ -50,6 +66,7 @@ def create_team_invitation(  # ruff: ignore[too-many-arguments]
         group=group,
         email=email,
         is_superuser=is_superuser,
+        allow_local_password=allow_local_password,
         team_admin=team_admin,
         backup_authorship=backup_author_claim is not None,
     )

@@ -370,6 +370,31 @@ Confirmation links can expire sooner if the
 In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`.
 
 
+.. setting:: SOCIAL_AUTH_SYNC_USERNAME
+
+SOCIAL_AUTH_SYNC_USERNAME
+-------------------------
+
+.. versionadded:: 2027.1
+
+Controls whether Weblate updates an existing username on sign-in from an
+:doc:`authentication provider <auth>`.
+
+* ``None`` (default) enables synchronization when exactly one social authentication
+  provider is configured. Each SAML identity provider counts separately.
+  E-mail, local passwords, and LDAP do not count.
+* ``True`` enables synchronization for all social authentication providers.
+* ``False`` disables synchronization.
+
+A backend-specific setting takes precedence. For example, to synchronize
+usernames only from SUSEID even if other providers are enabled::
+
+    SOCIAL_AUTH_SYNC_USERNAME = False
+    SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME = True
+
+In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_SYNC_USERNAME`.
+
+
 .. setting:: AUTH_PASSWORD_DAYS
 
 AUTH_PASSWORD_DAYS
@@ -2553,9 +2578,13 @@ RATELIMIT_MACHINERY_ATTEMPTS
 ----------------------------
 
 Maximum interactive machine-translation requests per user during
-:setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 30. The usual superuser
-rate-limit exemption applies. Translation memory searches in the editor count
-towards this limit.
+:setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 120. The usual superuser
+rate-limit exemption applies.
+
+The editor sends one request per service when loading automatic suggestions.
+For example, loading suggestions from three services for 30 strings uses 90
+requests. Translation memory searches in the editor also count towards this
+limit.
 
 Interactive requests also allow at most two concurrent calls per user per
 configured service installation. Other installations remain available. Excess
@@ -2579,6 +2608,34 @@ RATELIMIT_MACHINERY_LOCKOUT
 
 Lockout after exceeding the interactive machine-translation rate limit, in
 seconds. Defaults to 60.
+
+.. setting:: RATELIMIT_TRANSLATE_ATTEMPTS
+
+RATELIMIT_TRANSLATE_ATTEMPTS
+----------------------------
+
+Maximum number of translation or suggestion submissions per user during
+:setting:`RATELIMIT_TRANSLATE_WINDOW`. Defaults to 60. The classic and Zen
+editors share this limit.
+
+.. setting:: RATELIMIT_TRANSLATE_WINDOW
+
+RATELIMIT_TRANSLATE_WINDOW
+--------------------------
+
+Window for translation and suggestion submissions, in seconds. Defaults to 60.
+
+.. setting:: RATELIMIT_TRANSLATE_LOCKOUT
+
+RATELIMIT_TRANSLATE_LOCKOUT
+---------------------------
+
+Lockout after exceeding the translation submission limit, in seconds.
+Defaults to 60. Each rejected submission restarts the lockout.
+
+.. versionchanged:: 2027.1.0
+
+   The default no longer inherits :setting:`RATELIMIT_LOCKOUT`.
 
 .. setting:: RATELIMIT_OCR_ATTEMPTS
 

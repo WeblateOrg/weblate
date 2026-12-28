@@ -12,7 +12,7 @@ import tempfile
 from base64 import b64encode
 from shutil import which
 from threading import get_ident
-from time import monotonic, sleep
+from time import sleep
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, patch
@@ -649,7 +649,8 @@ class GitExportTest(ReusableViewTestCase):
                     "#!/bin/sh\n"
                     "sleep 10 &\n"
                     'echo "$!" > "$(dirname "$0")/child.pid"\n'
-                    f"{header_output}wait\n",
+                    f"{header_output}wait\n"
+                    'touch "$(dirname "$0")/completed"\n',
                     encoding="ascii",
                 )
                 script.chmod(0o755)
@@ -665,7 +666,6 @@ class GitExportTest(ReusableViewTestCase):
                     wrapper = GitHTTPBackendWrapper(
                         self.component, request, "info/refs"
                     )
-                    started = monotonic()
                     response = wrapper.get_response()
                     if headers:
                         self.assertEqual(response.status_code, 200)
@@ -674,8 +674,8 @@ class GitExportTest(ReusableViewTestCase):
                         self.assertEqual(b"".join(response), b"")
                     else:
                         self.assertEqual(response.status_code, 504)
-                    self.assertLess(monotonic() - started, 3)
                     self.assertIsNotNone(wrapper.process.poll())
+                    self.assertFalse((pathlib.Path(testdir) / "completed").exists())
                 child_pid = int((pathlib.Path(testdir) / "child.pid").read_text())
                 ps_executable = which("ps")
                 if ps_executable is None:

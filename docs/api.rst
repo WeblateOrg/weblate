@@ -2099,6 +2099,7 @@ Components
     :>json string language_regex: :ref:`component-language_regex`
     :>json string variant_regex: :ref:`component-variant_regex`
     :>json bool is_glossary: :ref:`component-is_glossary`
+    :>json bool glossary_term_review: :ref:`component-glossary_term_review`
     :>json string glossary_color: :ref:`component-glossary_color`
     :>json string repository_url: URL to repository status; see :http:get:`/api/components/(string:project)/(string:component)/repository/`
     :>json string translations_url: URL to translations list; see :http:get:`/api/components/(string:project)/(string:component)/translations/`
@@ -3366,11 +3367,12 @@ and XLIFF.
 
     :param id: Unit ID
     :type id: int
-    :<json string scope: comment scope - global, translation (available on all non-source units), report (need review workflow enabled, see :ref:`reviews`)
+    :<json string scope: comment scope - global, translation (available on all non-source units), report (requires :ref:`project-source_review`)
     :<json string comment: content of the new comment, you can use Markdown and mention users by @username.
     :<json string user_email: commenter's email, can be set only by project admins and defaults to the authenticated user.
     :<json string timestamp: creation timestamp of the comment, can be set only by project admins and defaults to now.
     :>json int id: comment identifier
+    :>json string classification: ``general`` for ordinary comments or ``source_issue`` for :ref:`source issue reports <source-reviews>` (read-only)
     :>json string comment: content of the new comment
     :>json string user: URL of the commenter's object
     :>json string timestamp: creation timestamp of the comment
@@ -3384,6 +3386,7 @@ and XLIFF.
     :param id: Unit ID
     :type id: int
     :>json int id: comment identifier
+    :>json string classification: ``general`` for ordinary comments or ``source_issue`` for :ref:`source issue reports <source-reviews>` (read-only)
     :>json string comment: content of the comment
     :>json string timestamp: creation timestamp of the comment
     :>json string user: URL of the commenter's object

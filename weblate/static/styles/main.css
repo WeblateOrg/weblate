@@ -15,6 +15,7 @@ a {
   text-decoration: none;
 }
 
+.link-prose a,
 a:hover {
   text-decoration: underline;
 }
@@ -22,6 +23,11 @@ a:hover {
 .navbar a:hover,
 .nav a:hover {
   text-decoration: none;
+}
+
+#shortcuts-table-container:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 label {
@@ -1138,7 +1144,8 @@ legend {
   padding-right: 1rem;
 }
 
-.query-sort-toggle span:not(.active) {
+.query-sort-toggle[aria-pressed="true"] .asc,
+.query-sort-toggle[aria-pressed="false"] .desc {
   display: none;
 }
 
@@ -2520,6 +2527,11 @@ a[rel~="ugc"]:not(.btn):focus {
   margin-left: 6px;
 }
 
+.table-embed-units .btn-xs {
+  min-width: 24px;
+  min-height: 24px;
+}
+
 .table-embed-units .list-group-item {
   border: none;
   background-color: inherit;
@@ -2539,6 +2551,10 @@ h5.list-group-item-heading {
   font-weight: bolder;
   margin-bottom: 5px;
   font-size: 1rem;
+}
+
+.table-supportstatus a {
+  overflow-wrap: anywhere;
 }
 
 .table-supportstatus .progress {

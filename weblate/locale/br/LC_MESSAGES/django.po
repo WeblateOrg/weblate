@@ -17,10 +17,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-11-13 08:10+0000\n"
-"Last-Translator: GitHub webhook <noreply-webhook-github-"
-"integration@weblate.org>\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"PO-Revision-Date: 2026-12-11 17:38+0000\n"
+"Last-Translator: Alexis Launay "
+"<yorunohikage@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Breton <https://hosted.weblate.org/projects/weblate/"
 "application/br/>\n"
 "Language: br\n"
@@ -32,7 +32,7 @@ msgstr ""
 "&& n % 100 != 92) ? 1 : ((((n % 10 == 3 || n % 10 == 4) || n % 10 == 9) && "
 "(n % 100 < 10 || n % 100 > 19) && (n % 100 < 70 || n % 100 > 79) && (n % 100 "
 "< 90 || n % 100 > 99)) ? 2 : ((n != 0 && n % 1000000 == 0) ? 3 : 4)));\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -111,6 +111,11 @@ msgstr ""
 #| msgid "The entered token is not valid."
 msgid "The user data file is too large."
 msgstr "Direizh eo ar jedouer merket."
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Troidigezh nevez"
 
 #, fuzzy, python-format
 #| msgid "New translation"
@@ -251,7 +256,7 @@ msgstr "Cheñchet eo bet ho ker-tremen ervat."
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -1410,7 +1415,9 @@ msgstr[4] ""
 msgid "Can not reuse previously used password."
 msgstr "Ne c'haller ket adimplijout ar ger-tremen bet implijet kent."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Ne c'hall ket ar ger-tremen bezañ bet implijet c'hoazh ganeoc'h a-raok."
 
@@ -1544,6 +1551,9 @@ msgstr "Hizivaet eo bet ho profil ervat."
 msgid "User profile"
 msgstr "Profil implijer"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Dilamet eo bet ho kont ervat."
 
@@ -1635,6 +1645,11 @@ msgstr "Termeniñ ar ger-termen"
 
 msgid "Password reset has been already completed."
 msgstr "Cheñchet eo bet ho ker-tremen ervat c'hoazh."
+
+#, fuzzy
+#| msgid "Too many messages sent, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Re a gemennadennoù zo bet kaset, klaskit c'hoazh diwezhatoc'h."
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2552,6 +2567,44 @@ msgstr "Kadarnaat a ran e hañval bezañ reizh an obererezhioù a-us"
 msgid "Please review and confirm the missing language changes."
 msgstr "Gwiriit ha kadarnait ar c'hemmoù er yezhoù a vank."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Dizoleiñ Weblate"
+
+#, fuzzy
+#| msgid "Comments"
+msgid "Regular expression"
+msgstr "Evezhiadennoù"
+
+msgid "File format"
+msgstr "Furmad restr"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "Pellgargañ"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "Anv implijer"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Eztaoladenn reoliek da lakaat ar restroù treiñ da glokaat ganti"
 
@@ -2562,15 +2615,14 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Furmad restr"
-
 msgid "Customize the component name"
 msgstr "Personelaat anv ar parzh"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Implijout ereadurezh patromoù Django. Er patrom e rank bezañ {{ component }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Termeniñ anv ar restr diazez unyezhek"
@@ -2657,6 +2709,11 @@ msgstr "Rakdiuzad boutin : %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "Furmad n'eo ket bet rakdiuzet"
 
+#, fuzzy
+#| msgid "Start new translation"
+msgid "Automatically detect file masks and base files."
+msgstr "Kregiñ gant un droidigezh nevez"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "diazez unyezhek : %(base)s"
@@ -2713,6 +2770,44 @@ msgid ""
 msgstr ""
 "Klotañ a ra gant pajennaozañ perzhioù .Java enframmet ha leuniañ a ra ivez "
 "patrom anv ar parzh."
+
+#, fuzzy, python-format
+#| msgid ", %(count)s vote"
+#| msgid_plural ", %(count)s votes"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] ", %(count)s vot"
+msgstr[1] ", %(count)s vot"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Comments"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Evezhiadennoù"
+msgstr[1] "Evezhiadennoù"
+msgstr[2] "Evezhiadennoù"
+msgstr[3] "Evezhiadennoù"
+msgstr[4] "Evezhiadennoù"
+
+#, fuzzy
+#| msgid "Automatic translation"
+msgid "Automatically discover new components of this file format."
+msgstr "Treiñ emgefre"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2855,6 +2950,12 @@ msgstr "Testenn statek ouzhpennet"
 #| msgid "Toggle text direction"
 msgid "Text expansion"
 msgstr "Cheñch tu an destenn"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
 
 msgid "The source and target have to be different languages."
 msgstr "Ar vammenn hag ar pal zo skrivet e div yezh disheñvel."
@@ -3110,6 +3211,21 @@ msgstr "Troidigezh nevez"
 
 msgid "ITS XPath expression is too long."
 msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Troidigezh nevez"
+
+#, fuzzy
+#| msgid "The entered token is not valid."
+msgid "ITS rule namespace URI is too long."
+msgstr "Direizh eo ar jedouer merket."
+
+#, fuzzy
+#| msgid "New translation"
+msgid "ITS rule file contains too many attributes."
+msgstr "Troidigezh nevez"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3655,11 +3771,6 @@ msgstr "Kavlec'h Git :"
 
 msgid "Specified unit id is not a translation source unit."
 msgstr "N'eo ket an unanenn spisaet un unanenn dreiñ tarzh."
-
-#, fuzzy
-#| msgid "Comments"
-msgid "Regular expression is too complex."
-msgstr "Evezhiadennoù"
 
 #, fuzzy, python-format
 #| msgid "Git repository:"
@@ -4420,6 +4531,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Di e vo kaset ar postel kadarnaat."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 msgid "E-mail addresses"
 msgstr "Chomlec'hioù postel"
 
@@ -4678,10 +4795,21 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
 msgid "Suggest full name for the user. It can be changed later."
+msgstr ""
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
 msgstr ""
 
 #, fuzzy
@@ -4820,6 +4948,11 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr "Titouroù diwar-benn ar raktres"
 
 #, fuzzy
+#| msgid "Your translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Ho troidigezhioù"
+
+#, fuzzy
 #| msgid "Project Information"
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Titouroù diwar-benn ar raktres"
@@ -4836,6 +4969,9 @@ msgstr "N'oc'h ket aotreet da ziskwel ar bajenn-mañ."
 
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
+msgstr ""
+
+msgid "Propose this source term for review before adding it."
 msgstr ""
 
 #, fuzzy
@@ -4923,6 +5059,11 @@ msgstr "Di e vo kaset ar postel kadarnaat."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Krouiñ ur gont en ur implijout :"
 
 #, fuzzy, python-format
 #| msgid "Registration"
@@ -6333,6 +6474,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6735,6 +6879,11 @@ msgstr "Troidigezh enrollet !"
 msgid "The reStructuredText is too long to check."
 msgstr "Selladenn ouzh mammennoù an neudennadoù"
 
+#, fuzzy
+#| msgid "Source strings review"
+msgid "The reStructuredText is too complex to check."
+msgstr "Selladenn ouzh mammennoù an neudennadoù"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6778,6 +6927,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Troidigezh enrollet !"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6785,11 +6939,6 @@ msgstr ""
 #| msgid "Strings with any failing checks"
 msgid "Translation is missing some placeholders."
 msgstr "Neudennadoù enno gwiriadennoù c'hwitet"
-
-#, fuzzy
-#| msgid "Comments"
-msgid "Regular expression"
-msgstr "Evezhiadennoù"
 
 #, fuzzy
 #| msgid "Translation has been saved!"
@@ -6911,6 +7060,14 @@ msgstr "treiñ"
 msgid "The string has not been translated for a long time."
 msgstr "Selladenn ouzh mammennoù an neudennadoù"
 
+#, fuzzy
+#| msgid "Reports"
+msgid "Reported source issue"
+msgstr "Danevelloù"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Gwiriadennoù c'hwitet"
 
@@ -6931,6 +7088,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Source strings review"
+msgid "The selected font cannot be rendered."
+msgstr "Selladenn ouzh mammennoù an neudennadoù"
 
 msgid "Font style"
 msgstr ""
@@ -6963,6 +7125,9 @@ msgid "Font"
 msgstr ""
 
 msgid "Font has to be in the same project as the font group."
+msgstr ""
+
+msgid "Font rendering with negative spacing exceeded its work limit."
 msgstr ""
 
 msgid "Unsupported file format."
@@ -7119,10 +7284,8 @@ msgid "Android String Resource"
 msgstr "Mammenn neudennad Android"
 
 #. Translators: File format name
-#, fuzzy
-#| msgid "Source strings review"
 msgid "iOS strings"
-msgstr "Selladenn ouzh mammennoù an neudennadoù"
+msgstr "Neudennadoù iOS"
 
 msgid "Excel Open XML"
 msgstr "Excel Open XML"
@@ -7268,13 +7431,11 @@ msgstr ""
 
 #. Translators: File format name
 msgid "PHP strings"
-msgstr ""
+msgstr "Neudennadoù PHP"
 
 #. Translators: File format name
-#, fuzzy
-#| msgid "Source strings review"
 msgid "Laravel PHP strings"
-msgstr "Selladenn ouzh mammennoù an neudennadoù"
+msgstr "Neudennadoù PHP Laravel"
 
 #. Translators: File format name
 msgid ".NET resource file"
@@ -7301,6 +7462,14 @@ msgstr ""
 #. Translators: File format name
 msgid "JSON file"
 msgstr "Restr JSON"
+
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Troidigezh nevez"
 
 #. Translators: File format name
 msgid "WebExtension JSON file"
@@ -7462,10 +7631,16 @@ msgid "Haiku catkeys"
 msgstr "Haiku catkeys"
 
 #. Translators: File format name
-#, fuzzy
-#| msgid "Strings to check"
 msgid "Stringsdict file"
-msgstr "Neudennadoù da wiriañ"
+msgstr "Restr Stringsdict"
+
+#, fuzzy
+#| msgid "Automatic translation"
+msgid "The value is too complex or nested too deeply"
+msgstr "Treiñ emgefre"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
 
 #. Translators: File format name
 #, fuzzy
@@ -7554,11 +7729,78 @@ msgid "Glossary"
 msgstr "Geriaoueg"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Neudennadoù orin"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Kendestenn"
+
+#, fuzzy
+#| msgid "Translation"
+msgid "Explanation"
+msgstr "Troidigezh"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Troidigezhioù bet kinniget"
+
+#, fuzzy
+#| msgid "Source strings review"
+msgid "Select an existing term in this glossary."
+msgstr "Selladenn ouzh mammennoù an neudennadoù"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation has been saved!"
+msgid "A translation key is required."
+msgstr "Troidigezh enrollet !"
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Permission denied."
+msgstr "Stummoù"
+
+#, fuzzy
 #| msgid "Git repository:"
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Kavlec'h Git :"
+
+#, fuzzy
+#| msgid "Translation is currently not locked."
+msgid "The component is busy. Please try again."
+msgstr "N'eo ket prennet an treiñ."
+
+#, fuzzy
+#| msgid "Translation context"
+msgid "This term is already awaiting review."
+msgstr "Kendestenn ar meneg da dreiñ"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation has been saved!"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Troidigezh enrollet !"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "Geriaoueg"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -9529,6 +9771,11 @@ msgstr "Enrolladur chomlec'h postel"
 msgid "Confirm"
 msgstr "Kadarnaat"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "Message could not be sent to administrator!"
 msgid "Contact server administrators"
@@ -11199,6 +11446,9 @@ msgstr "Genel"
 msgid "Matched files"
 msgstr "Lec'hienn herberc'hiañ"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "Failing checks found"
 msgid "The following errors were found"
@@ -11219,6 +11469,11 @@ msgstr "Dilamet e vo ar parzhioù-mañ"
 #| msgid "Translation has been saved!"
 msgid "The following components would be created"
 msgstr "Troidigezh enrollet !"
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "Anv implijer"
 
 #, fuzzy
 #| msgid "Translation has been saved!"
@@ -11511,6 +11766,11 @@ msgid "Response content"
 msgstr "Evezhiadennoù"
 
 #, fuzzy
+#| msgid "Project is now open for translation updates."
+msgid "Response content was truncated for display."
+msgstr "Digor eo ar raktres d'an hizivadennoù treiñ bremañ."
+
+#, fuzzy
 #| msgid "Share your translation"
 msgid "Request payload"
 msgstr "Rannañ ho troidigezh gant unan bennak"
@@ -11725,9 +11985,6 @@ msgstr "Kendestenn ar meneg da dreiñ"
 
 msgid "Start new translation"
 msgstr "Kregiñ gant un droidigezh nevez"
-
-msgid "Try Weblate for free"
-msgstr ""
 
 #, fuzzy
 #| msgid "Source strings review"
@@ -11980,6 +12237,15 @@ msgstr "Paeamant war c'hortoz"
 
 msgid "Current plan"
 msgstr "Kinnig a-vremañ"
+
+msgid "Manage subscription on the Weblate website"
+msgstr ""
+
+#, fuzzy
+#| msgid "There is %(count)s not translated string."
+#| msgid_plural "There are %(count)s not translated strings."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Chom a ra %(count)s neudennad didro."
 
 msgid "Extend trial"
 msgstr ""
@@ -12879,6 +13145,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Diwar-benn Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Source strings review"
+msgid "Approve"
+msgstr "Selladenn ouzh mammennoù an neudennadoù"
+
+#, fuzzy
+#| msgid "Source strings review"
+msgid "Approve source term only"
+msgstr "Selladenn ouzh mammennoù an neudennadoù"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Raktres"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Import glossary"
+msgid "Propose a glossary term"
+msgstr "Enporzhiañ ar c'heriaoueg"
+
+#, fuzzy
+#| msgid "Import glossary"
+msgid "Add a glossary term"
+msgstr "Enporzhiañ ar c'heriaoueg"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Export glossary"
+msgid "Existing glossary terms"
+msgstr "Ezporzhiañ ar c'heriaoueg"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Troidigezh nevez"
+
+#, fuzzy
+#| msgid "Automatic translation"
+msgid "Add translation for this term"
+msgstr "Treiñ emgefre"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new word"
+msgid "Add another meaning"
+msgstr "Ouzhpennañ ur ger nevez"
+
 #, fuzzy
 #| msgid "Git repository:"
 msgid "Some repository operations require additional permissions"
@@ -13366,6 +13691,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Ostilhoù"
+
+#, fuzzy
+#| msgid "Source strings review"
+msgid "Resolved source issue"
+msgstr "Selladenn ouzh mammennoù an neudennadoù"
 
 #, fuzzy
 #| msgid "Comments"
@@ -15398,7 +15728,7 @@ msgstr "Stad an treiñ"
 
 #, fuzzy, python-format
 #| msgid "Documentation"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Teuliadur"
 
 #, fuzzy, python-format
@@ -15720,6 +16050,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Machine translation"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15892,16 +16226,6 @@ msgstr "Teuliadur"
 
 msgid "Sort By"
 msgstr ""
-
-#, fuzzy
-#| msgid "Browse"
-msgid "Ascending"
-msgstr "Furchal"
-
-#, fuzzy
-#| msgid "Browse"
-msgid "Descending"
-msgstr "Furchal"
 
 #, fuzzy, python-format
 #| msgid "Suggestions"
@@ -16103,6 +16427,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "You don't have privileges to display this page."
+msgid "You can start another Libre project in a new workspace."
+msgstr "N'oc'h ket aotreet da ziskwel ar bajenn-mañ."
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -16269,6 +16601,11 @@ msgstr "Selladenn ouzh mammennoù an neudennadoù"
 #| msgid "Loading…"
 msgid "Loading results…"
 msgstr "O kargañ…"
+
+#, fuzzy, python-format
+#| msgid "Translations"
+msgid "Translate “%(source)s”"
+msgstr "Troidigezhioù"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -17144,6 +17481,10 @@ msgstr "N'eo ket prennet an treiñ."
 msgid "Report history pagination"
 msgstr "Trezalc'h GIT"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Browse changes"
 msgid "Reviews are enabled for this language."
@@ -17238,6 +17579,21 @@ msgstr ""
 msgid "Status widgets"
 msgstr "Skeudennoù Widget"
 
+#, fuzzy
+#| msgid "Browse"
+msgid "Sort descending"
+msgstr "Furchal"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Ascending"
+msgstr "Furchal"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Descending"
+msgstr "Furchal"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr ""
@@ -17315,6 +17671,11 @@ msgstr "Furchal er c'hemmoù"
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Gwiriadennoù c'hwitet"
+
+#, fuzzy
+#| msgid "Suggestions"
+msgid "Some suggestion checks could not be completed."
+msgstr "Kinnigoù"
 
 msgid "Accept"
 msgstr "Asantiñ"
@@ -17542,11 +17903,6 @@ msgstr "Gwiriet gant tud"
 #| msgid "Registration"
 msgid "Accept invitation"
 msgstr "Enrollañ"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Krouiñ ur gont en ur implijout :"
 
 #, fuzzy, python-format
 #| msgid "Current password"
@@ -17976,6 +18332,19 @@ msgstr "Ho troidigezhioù"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Kavlec'h Git :"
 
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Naetaat ar restroù treiñ"
+
+#, fuzzy, python-format
+#| msgid ", %(count)s vote"
+#| msgid_plural ", %(count)s votes"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] ", %(count)s vot"
+msgstr[1] ", %(count)s vot"
+
 msgid ""
 "Any publicly available project should have defined license to indicate what "
 "terms apply to contributions."
@@ -18108,6 +18477,15 @@ msgstr "Kavlec'h Git :"
 msgid "Push the repository"
 msgstr "Kavlec'h Git"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Git maintenance"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Trezalc'h GIT"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -18122,11 +18500,6 @@ msgstr[3] ""
 msgstr[4] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -18632,10 +19005,9 @@ msgid ""
 "off."
 msgstr ""
 
-#, fuzzy, python-format
+#, python-format
 msgid "This will delete the team <b>%(name)s</b> from this project."
-msgstr ""
-"Setu hag a zilamo ar skipailh <b>%(name)s<b> eus ar raktres-mañ.</b></b>"
+msgstr "Setu hag a zilamo ar skipailh <b>%(name)s</b> eus ar raktres-mañ."
 
 #, python-format
 msgid ""
@@ -18737,6 +19109,38 @@ msgstr ""
 msgid "Edit source"
 msgstr "Selladenn ouzh mammennoù an neudennadoù"
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Kemmet eo bet an aotre-implijout"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Git repository:"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Kavlec'h Git :"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Alc'hwezioù SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -18779,11 +19183,6 @@ msgstr "Kemm er vammenn"
 #| msgid "Interface Language"
 msgid "Intermediate language"
 msgstr "Yezh an etrefas"
-
-#, fuzzy
-#| msgid "Translation"
-msgid "Explanation"
-msgstr "Troidigezh"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -19093,9 +19492,19 @@ msgid "Last approver"
 msgstr "Troidigezhioù"
 
 #, fuzzy
+#| msgid "Translation"
+msgid "Edit explanation"
+msgstr "Troidigezh"
+
+#, fuzzy
 #| msgid "Translation is currently not locked."
 msgid "No explanation currently provided."
 msgstr "N'eo ket prennet an treiñ."
+
+#, fuzzy
+#| msgid "Used languages"
+msgid "Edit labels"
+msgstr "Yezhoù implijet"
 
 #, fuzzy
 #| msgid "Currently associated:"
@@ -19506,7 +19915,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Delete this account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Diverkañ ar bann-mañ"
 
 msgid ""
@@ -19921,6 +20330,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "Ger-tremen adderaouekaet"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr "Bitrakoù"
 
@@ -20024,8 +20442,8 @@ msgstr "Kompren a ran ervat peseurt heuliadoù a vo. Diverkañ an droidigezh-ma�
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Ne c'haller ket dizober an ober-mañ. Dilamet e vo ervat parzh %(object)s ha "
 "kement tra stag outañ."
@@ -21010,6 +21428,13 @@ msgid "Update quality checks"
 msgstr ""
 
 #, fuzzy
+#| msgid "Git repository:"
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Kavlec'h Git :"
+
+#, fuzzy
 #| msgid "Registration"
 msgid "Administrators"
 msgstr "Enrollañ"
@@ -21370,6 +21795,11 @@ msgstr ""
 "Treiñ a ra an neudennadoù en un doare emgefre en ur ober pe gant un ardivink "
 "treiñ pe gant parzhioù bet troet c'hoazh."
 
+#, fuzzy
+#| msgid "New translation"
+msgid "The backup contains too many saved searches."
+msgstr "Troidigezh nevez"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -21619,6 +22049,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Troidigezh nevez"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -21663,6 +22101,16 @@ msgstr[4] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -21763,10 +22211,6 @@ msgstr[1] "%(count)d arouezenn embannet"
 msgstr[2] "%(count)d arouezenn embannet"
 msgstr[3] "%(count)d a arouezennoù embannet"
 msgstr[4] "%(count)d arouezenn embannet"
-
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Kendestenn"
 
 #, fuzzy
 #| msgid "ARB file"
@@ -21881,6 +22325,15 @@ msgstr "Adlakaat"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Start new translation"
+msgid "Line %(line)d: %(error)s"
+msgstr "Kregiñ gant un droidigezh nevez"
+
 #, fuzzy
 #| msgid "Your translations"
 msgid "Discovery configuration"
@@ -21916,6 +22369,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Adlakaat an droidigezh-mañ"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Revert to this translation"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Adlakaat an droidigezh-mañ"
+
+#, fuzzy
+#| msgid "Git repository:"
+msgid "Could not detect translation files in the repository."
+msgstr "Kavlec'h Git :"
+
+#, fuzzy
+#| msgid "Translation has been saved!"
+msgid "Translation discovery reached a resource limit."
+msgstr "Troidigezh enrollet !"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22327,7 +22801,7 @@ msgid ""
 msgstr ""
 
 msgid "All strings"
-msgstr ""
+msgstr "An holl neudennadoù"
 
 #, fuzzy
 #| msgid "Source strings review"
@@ -22824,7 +23298,7 @@ msgstr "Danevelloù"
 #, fuzzy
 #| msgid "Strings to translate"
 msgid "Strings translated"
-msgstr "Neudennadoù da dreiñ"
+msgstr "Neudennadoù troet"
 
 msgid "Sort order"
 msgstr ""
@@ -22984,6 +23458,11 @@ msgstr "Dibosupl digeriñ un dikedenn, klaskit diwezhatoc'hik."
 #| msgid "You don't have privileges to display this page."
 msgid "You do not have permission to edit this project."
 msgstr "N'oc'h ket aotreet da ziskwel ar bajenn-mañ."
+
+#, fuzzy
+#| msgid "This site is built using following projects:"
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "Implijout a ra al lec'hienn-mañ ar raktresoù da-heul :"
 
 #, fuzzy
 #| msgid "New translation"
@@ -23383,6 +23862,10 @@ msgstr "Lec'hienn herberc'hiañ"
 msgid "A saved search with this name already exists."
 msgstr "Troidigezh"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage all glossaries"
 msgid "Limit languages for %(team)s"
@@ -23501,6 +23984,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Kaset eo bet oberiadennoù da benn er c'havlec'h"
 
 #, fuzzy
 #| msgid "Translation"
@@ -23861,9 +24350,14 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
-#| msgid "Source strings review"
-msgid "Source needs review"
-msgstr "Selladenn ouzh mammennoù an neudennadoù"
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Evezhiadenn nevez"
+
+#, fuzzy
+#| msgid "Source"
+msgid "Source issue"
+msgstr "Mammenn"
 
 msgid "Merge"
 msgstr ""
@@ -24235,6 +24729,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Neudennadoù orin"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Geriaoueg"
@@ -24265,14 +24767,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Troidigezh"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -24412,6 +24913,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Suggestions"
 msgid "Repository path for this component is not valid."
@@ -24483,6 +24989,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Start new translation"
 msgid "Could not parse translation base file: %s"
+msgstr "Kregiñ gant un droidigezh nevez"
+
+#, fuzzy
+#| msgid "Start new translation"
+msgid "Could not validate the file mask against the base file."
 msgstr "Kregiñ gant un droidigezh nevez"
 
 #, python-brace-format
@@ -24981,6 +25492,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Troidigezh nevez"
 
 #, fuzzy, python-format
+#| msgid "New translation"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Troidigezh nevez"
+
+#, fuzzy, python-format
 #| msgid "Source strings review"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -25025,11 +25541,6 @@ msgstr ""
 #| msgid "Start new translation"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Kregiñ gant un droidigezh nevez"
-
-#, fuzzy
-#| msgid "Versions"
-msgid "Permission denied."
-msgstr "Stummoù"
 
 #, fuzzy
 #| msgid "You don't have privileges to display this page."
@@ -25239,11 +25750,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Translation has been saved!"
-msgid "A translation key is required."
-msgstr "Troidigezh enrollet !"
-
-#, fuzzy
 #| msgid "Start new translation"
 msgid "Could not find the string in the translation file."
 msgstr "Kregiñ gant un droidigezh nevez"
@@ -25360,15 +25866,15 @@ msgstr[4] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Kemmet eo bet an aotre-implijout"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -25683,6 +26189,11 @@ msgstr "Brudañ raktresoù treiñ"
 msgid "Join the translation."
 msgstr "Eilañ er vaezienn dreiñ"
 
+#, fuzzy
+#| msgid "You don't have privileges to display this page."
+msgid "You do not have permission to introduce source terms."
+msgstr "N'oc'h ket aotreet da ziskwel ar bajenn-mañ."
+
 msgid "Source upload is only supported on the source language."
 msgstr ""
 
@@ -25692,6 +26203,11 @@ msgid ""
 msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
+msgstr ""
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
 msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
@@ -26066,21 +26582,16 @@ msgid "Comment has been resolved."
 msgstr "Troidigezh enrollet !"
 
 #, fuzzy
-#| msgid "Git repository:"
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "Kavlec'h Git :"
-
-#, fuzzy
 #| msgid "Translation has been saved!"
 msgid "New string has been added."
 msgstr "Troidigezh enrollet !"
 
 #, fuzzy
-#| msgid "Translation is currently not locked."
-msgid "The component is busy. Please try again."
-msgstr "N'eo ket prennet an treiñ."
+#| msgid "Git repository:"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "Kavlec'h Git :"
 
 #, fuzzy
 #| msgid "Source strings review"
@@ -26114,13 +26625,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Git repository:"
 msgid "Another repository operation is already in progress."
-msgstr "Kavlec'h Git :"
-
-#, fuzzy
-#| msgid "Git repository:"
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Kavlec'h Git :"
 
 #, fuzzy
@@ -26339,6 +26843,14 @@ msgstr "Yezh"
 msgid "A language in the category was removed."
 msgstr "Yezh"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Source strings review"
+msgid "Open component settings"
+msgstr "Selladenn ouzh mammennoù an neudennadoù"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -26511,6 +27023,12 @@ msgstr "N'oc'h ket aotreet da ziskwel ar bajenn-mañ."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -27222,6 +27740,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "Comments"
+msgid "Regular expression is too complex."
+msgstr "Evezhiadennoù"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -27565,6 +28088,11 @@ msgstr "Kemennadennoù da adwelet"
 #| msgid_plural "There are %(count)s not translated strings."
 msgid "Customer care is currently unavailable."
 msgstr "Chom a ra %(count)s neudennad didro."
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
 
 #, fuzzy, python-brace-format
 #| msgid "New translation"
@@ -28341,6 +28869,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr ""
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Git repository:"
 msgid "Could not read stored host keys."
@@ -28360,6 +28891,11 @@ msgstr "Kavlec'h Git :"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Could not determine Sphinx source directory."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "N'eus ket bet gallet didermeniñ kavlec'h tarzh Sphinx."
 
 #, fuzzy, python-format
 #| msgid "Git repository:"
@@ -29133,6 +29669,11 @@ msgstr "Anv ar raktres"
 
 #, fuzzy
 #| msgid "Used languages"
+msgid "Workspace name"
+msgstr "Yezhoù implijet"
+
+#, fuzzy
+#| msgid "Used languages"
 msgid "Weblate workspaces"
 msgstr "Yezhoù implijet"
 
@@ -29147,14 +29688,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Troidigezh enrollet !"
 
 #, fuzzy
+#| msgid "Used languages"
+msgid "Name workspace automatically"
+msgstr "Yezhoù implijet"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Comments"
 msgid "Inherited component defaults"
 msgstr "Evezhiadennoù"
-
-#, fuzzy
-#| msgid "Used languages"
-msgid "Workspace name"
-msgstr "Yezhoù implijet"
 
 #, fuzzy
 #| msgid "Translation notifications"
@@ -29202,6 +29751,17 @@ msgstr ""
 #| msgid "Your account has been removed."
 msgid "The workspace has been removed."
 msgstr "Dilamet eo bet ho kont."
+
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Implijout ereadurezh patromoù Django. Er patrom e rank bezañ "
+#~ "{{ component }}."
+
+#, fuzzy
+#~| msgid "Source strings review"
+#~ msgid "Source needs review"
+#~ msgstr "Selladenn ouzh mammennoù an neudennadoù"
 
 #~ msgid "Delete entry"
 #~ msgstr "Dilemel an enmont"
@@ -29536,11 +30096,6 @@ msgstr "Dilamet eo bet ho kont."
 #~| msgid "Comments"
 #~ msgid "Configure component"
 #~ msgstr "Evezhiadennoù"
-
-#, fuzzy
-#~| msgid "Reports"
-#~ msgid "Report issue"
-#~ msgstr "Danevelloù"
 
 #, python-format
 #~ msgid ""
@@ -30098,11 +30653,6 @@ msgstr "Dilamet eo bet ho kont."
 #~ msgid "Please provide valid component slug!"
 #~ msgstr "Kemerit perzh e %(project)s !"
 
-#, fuzzy
-#~| msgid "Import glossary"
-#~ msgid "Add new glossary term"
-#~ msgstr "Enporzhiañ ar c'heriaoueg"
-
 #, fuzzy, python-format
 #~| msgid "Your translations"
 #~ msgid "Forbidden translation: %s"
@@ -30140,9 +30690,6 @@ msgstr "Dilamet eo bet ho kont."
 
 #~ msgid "Tweet this translation!"
 #~ msgstr "Rannit an droidigezh-mañ dre X !"
-
-#~ msgid "New translation"
-#~ msgstr "Troidigezh nevez"
 
 #, fuzzy
 #~| msgid "Browse changes"
@@ -30249,11 +30796,6 @@ msgstr "Dilamet eo bet ho kont."
 #, fuzzy
 #~| msgid "Source strings review"
 #~ msgid "Edited string"
-#~ msgstr "Selladenn ouzh mammennoù an neudennadoù"
-
-#, fuzzy
-#~| msgid "Source strings review"
-#~ msgid "Approved string"
 #~ msgstr "Selladenn ouzh mammennoù an neudennadoù"
 
 #, fuzzy

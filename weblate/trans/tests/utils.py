@@ -689,19 +689,19 @@ class SocialCacheMixin:
 
 
 # Lowercase name to be consistent with Django
-# ruff: ignore[invalid-class-name]
+# ruff: ignore[non-camel-case-class-name]
 class social_core_override_settings(SocialCacheMixin, override_settings):
     pass
 
 
 # Lowercase name to be consistent with Django
-# ruff: ignore[invalid-class-name]
+# ruff: ignore[non-camel-case-class-name]
 class social_core_modify_settings(SocialCacheMixin, modify_settings):
     pass
 
 
 # Lowercase name to be consistent with Django
-# ruff: ignore[invalid-class-name]
+# ruff: ignore[non-camel-case-class-name]
 class enable_login_required_settings(override_settings):
     def __init__(self) -> None:
         middleware = settings.MIDDLEWARE.copy()

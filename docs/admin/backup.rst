@@ -38,6 +38,11 @@ Choose a workspace whose plan permits private content to preserve restrictions.
 Restoring without destination billing retains the backup's access settings.
 See :ref:`workspace-project-creation` for the rules when moving existing projects.
 
+Project backups include inherited workspace :ref:`flags <custom-checks>`
+when the combined list fits the flag limit. Otherwise, the backup contains
+only the project's own flags. To preserve inherited flags in that case,
+restore into a workspace with the same flag settings.
+
 The backups include project-scoped teams and their memberships, and project
 :ref:`saved-searches`, but do not include history. Restored
 :ref:`automatic team assignment rules <autoteam>` invite matching new users
@@ -215,7 +220,8 @@ This is how you get it running:
 
 .. hint::
 
-   The manual step of turning everything on is there for your safety.
+   To automate steps 2–4, use :wladmin:`register_support` with ``--enable-backup``.
+   This option only enables newly created backup services.
    Without your consent no data is sent to the backup repository obtained
    through the registration process.
 

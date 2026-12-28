@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+from django.contrib.messages import get_messages
 from django.db import transaction
 from django.urls import reverse
 from lxml import html
@@ -14,6 +15,7 @@ from weblate.auth.data import SELECTION_ALL, SELECTION_MANUAL
 from weblate.auth.models import Group, Role, User
 from weblate.checks.flags import Flags
 from weblate.checks.models import Check
+from weblate.checks.parser import MAX_FLAG_SEPARATORS
 from weblate.trans.actions import ActionEvents
 from weblate.trans.bulk import bulk_perform
 from weblate.trans.forms import UnitFlagsForm
@@ -57,6 +59,36 @@ class UnitFlagsTest(ViewTestCase):
         self.component.is_glossary = True
         self.component.manage_units = True
         self.component.save(update_fields=["is_glossary", "manage_units"])
+
+    def test_add_flag_at_limit(self) -> None:
+        flags = "placeholders" + ":word" * MAX_FLAG_SEPARATORS
+        self.set_flags(self.unit, flags)
+        response = self.client.post(
+            self.url, {"addflag": "read-only", "scope": "translation"}
+        )
+        self.assertRedirects(
+            response, self.unit.get_absolute_url(), fetch_redirect_response=False
+        )
+        self.assertIn(
+            "unquoted commas and colons",
+            " ".join(str(message) for message in get_messages(response.wsgi_request)),
+        )
+        self.unit.refresh_from_db()
+        self.assertEqual(self.unit.extra_flags, flags)
+
+    def test_ignore_check_at_limit(self) -> None:
+        flags = "placeholders" + ":word" * MAX_FLAG_SEPARATORS
+        self.set_flags(self.source, flags)
+        check, _created = Check.objects.get_or_create(
+            unit=self.unit, name="python_format"
+        )
+        response = self.client.post(
+            reverse("js-ignore-check-source", kwargs={"check_id": check.pk})
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("unquoted commas and colons", response.json()["error"])
+        self.source.refresh_from_db()
+        self.assertEqual(self.source.extra_flags, flags)
 
     def test_readonly_action_matrix_and_promotion(self) -> None:
         self.assertEqual(

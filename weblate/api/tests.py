@@ -198,6 +198,7 @@ from weblate.trans.validators import (
     MAX_NEW_TEXT_LENGTH,
     SUGGESTION_REJECTION_REASON_LENGTH,
     get_translation_text_max_length,
+    validate_check_flags,
 )
 from weblate.utils.celery import (
     TASK_METADATA_TTL,
@@ -457,6 +458,24 @@ class AuthenticationAPITest(APITestCase):
                         self.assertFalse(user.is_authenticated)
 
 
+class EffectiveFlagsTest(SimpleTestCase):
+    def test_component_inherited_flags_exceed_single_list_limit(self) -> None:
+        project_flags = "placeholders" + ":word" * 600
+        component_flags = "replacements" + ":old:new" * 300
+        validate_check_flags(project_flags)
+        validate_check_flags(component_flags)
+        component = Component(
+            project=Project(check_flags=project_flags),
+            source_language=Language(code="en"),
+            file_format="po",
+            check_flags=component_flags,
+        )
+        self.assertEqual(
+            ComponentSerializer().get_effective_check_flags(component),
+            f"{project_flags}, {component_flags}",
+        )
+
+
 class FlagAuthorizationOrderTest(SimpleTestCase):
     def test_non_mapping_unit_body_uses_serializer_validation(self) -> None:
         view = UnitViewSet()
@@ -612,7 +631,7 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
         headers=None,
         skip: set[str] | None = None,
         # pylint: disable-next=redefined-builtin
-        format: str = "multipart",  # ruff: ignore[builtin-argument-shadowing]
+        format: str = "multipart",  # ruff: ignore[builtin-parameter-shadowing]
     ):
         if authenticated:
             self.authenticate(superuser)
@@ -1868,7 +1887,10 @@ class UserAPITest(APIBaseTest):
         )
         self.do_request(
             "api:user-notifications-details",
-            kwargs={"username": user.username, "subscription_id": 1000},
+            kwargs={
+                "username": user.username,
+                "subscription_id": anonymous_subscription.id,
+            },
             method="get",
             code=404,
         )
@@ -7251,7 +7273,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
 
     # pylint: disable-next=redefined-builtin
-    def test_create_with_source_language_string(self, format="json") -> None:  # ruff: ignore[builtin-argument-shadowing]
+    def test_create_with_source_language_string(self, format="json") -> None:  # ruff: ignore[builtin-parameter-shadowing]
         payload = {
             "name": "API project",
             "slug": "api-project",
@@ -13611,6 +13633,31 @@ class ComponentAPITest(APIBaseTest):
         self.assertEqual(duplicate.license, "MIT")
         self.assertEqual(duplicate.effective_license, "MIT")
 
+    def test_copy_curated_glossary(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            is_glossary=True, manage_units=True, glossary_term_review=True
+        )
+        for slug, overrides, expected in (
+            ("curated", {}, True),
+            ("unmoderated", {"glossary_term_review": False}, False),
+        ):
+            with self.subTest(slug=slug):
+                response = self.do_request(
+                    "api:project-components",
+                    self.project_kwargs,
+                    method="post",
+                    code=201,
+                    superuser=True,
+                    format="json",
+                    request={
+                        "name": slug,
+                        "slug": slug,
+                        "from_component": self.component.pk,
+                        **overrides,
+                    },
+                )
+                self.assertIs(response.data["glossary_term_review"], expected)
+
     def test_create_component_from_component_form_keeps_source_booleans(
         self,
     ) -> None:
@@ -19704,7 +19751,7 @@ class TranslationAPITest(APIBaseTest):
         self.assertEqual(request.data["count"], 4)
 
     # pylint: disable-next=redefined-builtin
-    def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-argument-shadowing]
+    def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-parameter-shadowing]
         self.configure_mt()
         self.do_request(
             "api:translation-autotranslate",
@@ -20714,7 +20761,8 @@ class UnitAPITest(APIBaseTest):
             code=201,
         )
         parent.refresh_from_db()
-        self.assertEqual(parent.state, STATE_NEEDS_REWRITING)
+        self.assertEqual(parent.state, STATE_TRANSLATED)
+        self.assertTrue(parent.check_set.filter(name="source_issue").exists())
         self.assertTrue(parent.comment_set.filter(comment="Parent issue").exists())
 
     def test_custom_source_language(self) -> None:
@@ -21967,6 +22015,7 @@ class UnitAPITest(APIBaseTest):
             code=201,
         )
         self.assertIn("id", response.data)
+        self.assertEqual(response.data["classification"], "source_issue")
         comment = response.data
         self.assertIn("id", comment)
         self.assertEqual(comment["comment"], "Hello World!")
@@ -21978,12 +22027,17 @@ class UnitAPITest(APIBaseTest):
         )
         response = self.do_request(
             reverse("api:unit-comments", kwargs={"pk": unit_cs.pk}),
-            request={"scope": "global", "comment": "Hello World Global!"},
+            request={
+                "scope": "global",
+                "comment": "Hello World Global!",
+                "classification": "source_issue",
+            },
             method="post",
             code=201,
         )
         self.assertIn("id", response.data)
 
+        self.assertEqual(response.data["classification"], "general")
         # Reload the object from database
         unit = Unit.objects.get(
             translation__language_code="en", source="Thank you for using Weblate."
@@ -22030,6 +22084,25 @@ class UnitAPITest(APIBaseTest):
             response.data["errors"][0]["detail"],
             "You do not have permission to perform this action.",
         )
+
+    def test_comment_mentions(self) -> None:
+        unit = Unit.objects.get(
+            translation__language_code="en", source="Thank you for using Weblate."
+        )
+        response = self.do_request(
+            reverse("api:unit-comments", kwargs={"pk": unit.pk}),
+            request={
+                "scope": "global",
+                "comment": "@ApiTest",
+                "mentions": {"apitest": -1},
+            },
+            format="json",
+            method="post",
+            code=201,
+        )
+        self.assertNotIn("mentions", response.data)
+        comment = Comment.objects.get(pk=response.data["id"])
+        self.assertEqual(comment.mentions, {"apitest": self.user.pk})
 
     def test_import_comment(self) -> None:
         unit = Unit.objects.get(
@@ -23458,7 +23531,7 @@ class ChangeAPITest(APIBaseTest):
         self.assertTrue(contains_change(new_url))
         self.assertTrue(contains_change(global_url))
 
-    def test_invitation_email_masked_in_history(self) -> None:
+    def test_invitation_hidden_from_public_history(self) -> None:
         email = "victim.person@corp.example"
         change = self.project.change_set.create(
             action=ActionEvents.INVITE_USER,
@@ -23466,10 +23539,15 @@ class ChangeAPITest(APIBaseTest):
             author=self.user,
             details={"email": email},
         )
+        account_change = self.project.change_set.create(
+            action=ActionEvents.INVITE_USER,
+            user=self.user,
+            author=self.user,
+            details={"username": "invited-user"},
+        )
         endpoints = (
             reverse("api:change-list"),
             reverse("api:project-changes", kwargs=self.project_kwargs),
-            reverse("api:change-detail", kwargs={"pk": change.pk}),
         )
         for viewer in ("anonymous", "member", "superuser"):
             if viewer == "anonymous":
@@ -23480,10 +23558,25 @@ class ChangeAPITest(APIBaseTest):
                 with self.subTest(viewer=viewer, url=url):
                     response = self.client.get(url)
                     self.assertEqual(response.status_code, 200, response.data)
-                    entries = response.data.get("results", [response.data])
-                    entry = next(item for item in entries if item["id"] == change.pk)
-                    self.assertNotIn(email, str(entry))
-                    self.assertEqual(entry["details"]["email"], mask_email(email))
+                    entries = {item["id"]: item for item in response.data["results"]}
+                    if viewer == "superuser":
+                        self.assertEqual(
+                            entries[change.pk]["details"]["email"], mask_email(email)
+                        )
+                        self.assertEqual(
+                            entries[account_change.pk]["details"]["username"],
+                            "invited-user",
+                        )
+                    else:
+                        self.assertNotIn(change.pk, entries)
+                        self.assertNotIn(account_change.pk, entries)
+            for entry in (change, account_change):
+                response = self.client.get(
+                    reverse("api:change-detail", kwargs={"pk": entry.pk})
+                )
+                self.assertEqual(
+                    response.status_code, 200 if viewer == "superuser" else 404
+                )
 
     def test_removed_component_history_respects_former_visibility(self) -> None:
         changes = {

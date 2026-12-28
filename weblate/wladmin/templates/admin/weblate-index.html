@@ -38,7 +38,8 @@
           <th scope="row">
             <a href="{% url 'manage-performance' %}">
               {% if configuration_errors.exists %}
-                <img src="{% static 'admin/img/icon-alert.svg' %}" />
+                <img alt="{% translate 'Configuration errors'|force_escape %}"
+                     src="{% static 'admin/img/icon-alert.svg' %}" />
               {% endif %}
               {% translate "Performance report" %}
             </a>

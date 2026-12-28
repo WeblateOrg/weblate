@@ -76,9 +76,11 @@ Right to erasure and correction
 - Users can request account removal from the :guilabel:`Account` tab. The
   removal flow requires confirmation and then deactivates and anonymizes the
   account.
-- Account removal clears private profile fields, API tokens, social-auth
-  associations, group memberships, notification subscriptions, watched
-  projects, and user translation memory.
+- Account removal resets profile preferences and clears private profile fields,
+  personal :ref:`saved searches <saved-searches>`, API tokens, two-factor devices
+  and recovery codes, social-auth associations, group memberships, invitations
+  addressed to the account, notification subscriptions, watched projects, and
+  user translation memory.
 - Historical project records can remain associated with an anonymized deleted
   account where needed to preserve translation history and auditability.
 

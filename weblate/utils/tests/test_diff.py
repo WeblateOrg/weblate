@@ -3,10 +3,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
+from weblate.trans.formatting import Formatter, format_translation
 from weblate.utils.diff import Differ
 
 
@@ -39,7 +41,34 @@ class DifferTestCase(SimpleTestCase):
             self.assertIsNone(self.differ.compare("B" * 1001, "A" * 1001))
             self.assertIsNone(self.differ.compare("B" * 10_001, ""))
         self.assertIsNotNone(self.differ.compare("B" * 1000, "A" * 1000))
-        self.assertIsNotNone(self.differ.compare("B" * 10_000, ""))
+        self.assertIsNotNone(Differ().compare("B" * 10_000, ""))
+
+    def test_deadline_is_shared_by_comparisons(self) -> None:
+        with (
+            patch("weblate.utils.diff.time", side_effect=[1000, 1001]),
+            patch.object(
+                self.differ.dmp, "diff_main", return_value=[(0, "same")]
+            ) as diff_main,
+        ):
+            self.assertIsNotNone(self.differ.compare("new", "old"))
+            self.assertIsNone(self.differ.compare("next", "prior"))
+        diff_main.assert_called_once()
+
+    def test_plural_rendering_shares_differ(self) -> None:
+        instances: list[Differ] = []
+
+        def capture(formatter: Formatter) -> None:
+            instances.append(formatter.differ)
+
+        language = SimpleNamespace(plural=SimpleNamespace(get_plural_name=str))
+        with patch(
+            "weblate.trans.formatting.Formatter.parse_diff",
+            autospec=True,
+            side_effect=capture,
+        ):
+            result = format_translation(["one", "two"], language, diff="old")
+        self.assertEqual(len(result["items"]), 2)
+        self.assertIs(instances[0], instances[1])
 
     def test_small_edit_in_long_text(self) -> None:
         prefix = "p" * 10_000

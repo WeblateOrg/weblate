@@ -192,6 +192,11 @@ repository state, background tasks, outbound requests, and rendered UI.
    * - Client browser/API client to Weblate
      - Untrusted or authenticated requests become permission-checked
        application actions. *(documented)* (source: :doc:`/api`, :doc:`/admin/access`)
+   * - External identity providers to Weblate
+     - Providers trusted to synchronize usernames can change the local
+       username of an already linked user at sign-in. The provider account
+       identifier remains independent of the local username. *(documented)*
+       (source: :doc:`/admin/auth`)
    * - Weblate identity provider to relying applications
      - Administrators register trusted OIDC clients and callback URLs. Users
        authenticate through Weblate and share consented identity claims, or
@@ -902,6 +907,12 @@ Security properties Weblate provides
        token team membership, changes to authentication credentials, access permissions, project
        and component visibility, account status, and bulk user-contribution
        cleanup require recent credential verification for browser sessions.
+       The Django administration password sign-in is limited to superusers.
+       An explicitly opted-in invitation to a new superuser treats the
+       single-use e-mail link as proof of address ownership for registration
+       and initial sign-in. The resulting session can set the initial password
+       while verification is fresh. Existing accounts require their own sign-in
+       credentials. *(documented)* (source: :ref:`invite-user`)
        Protected Django administration pages and actions, including third-party
        admin views, require recent verification; admin login and logout remain
        available without it. The listed sensitive actions

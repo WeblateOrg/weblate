@@ -54,9 +54,9 @@ if TYPE_CHECKING:
 
 
 # Type annotation compatibility
-# ruff: ignore[unused-lambda-argument]
+# ruff: ignore[unused-lambda-parameter]
 Celery.__class_getitem__ = classmethod(lambda cls, *args, **kwargs: cls)
-# ruff: ignore[unused-lambda-argument]
+# ruff: ignore[unused-lambda-parameter]
 DjangoTask.__class_getitem__ = classmethod(lambda cls, *args, **kwargs: cls)
 
 # set the default Django settings module for the 'celery' program.

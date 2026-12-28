@@ -147,7 +147,12 @@ class RenderComment(BaseDetailsRenderStrategy):
 
     def render_details(self, change: Change) -> StrOrPromise:
         if "comment" in change.details:
-            return render_markdown(change.details["comment"], viewer=self.viewer)
+            return render_markdown(
+                change.details["comment"],
+                viewer=self.viewer,
+                mentions=change.mentions or {},
+                mention_users=change.mention_users,
+            )
         return ""
 
 

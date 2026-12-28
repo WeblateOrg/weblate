@@ -33,6 +33,7 @@ if (
 }
 
 // Loading indicator handler
+// biome-ignore lint/correctness/noUnusedVariables: global used by editor and screenshot scripts
 function increaseLoading(sel) {
   if (!(sel in loading)) {
     loading[sel] = 0;
@@ -43,6 +44,7 @@ function increaseLoading(sel) {
   loading[sel] += 1;
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: global used by editor and screenshot scripts
 function decreaseLoading(sel) {
   if (!(sel in loading)) {
     return;
@@ -197,423 +199,6 @@ hotkeys("ctrl+enter,command+enter", (e) => {
   return submitForm(e);
 });
 
-function screenshotActivePanel() {
-  return document.querySelector("#search-results .tab-pane.active");
-}
-
-function screenshotStart(panel = screenshotActivePanel()) {
-  panel?.querySelector("tbody.unit-listing-body")?.replaceChildren();
-  const summary = panel?.querySelector(".screenshots-search-summary");
-  if (summary) {
-    summary.textContent = "";
-  }
-  screenshotUpdateBulkControls();
-  if (panel) {
-    panel.setAttribute("aria-busy", "true");
-    increaseLoading(`screenshots-${panel.dataset.screenshotResults}`);
-  }
-}
-
-function screenshotFailure(panel = screenshotActivePanel()) {
-  screenshotLoaded({ responseCode: 500 }, panel);
-}
-
-function screenshotSelectedSources(panel = screenshotActivePanel()) {
-  return Array.from(
-    panel?.querySelectorAll(".screenshot-source-select:checked") ?? [],
-    (element) => element.value,
-  );
-}
-
-function screenshotAllSources(panel = screenshotActivePanel()) {
-  return Array.from(
-    panel?.querySelectorAll(".screenshot-source-select") ?? [],
-    (element) => element.value,
-  );
-}
-
-function screenshotUpdateBulkControls() {
-  for (const panel of document.querySelectorAll("[data-screenshot-results]")) {
-    const sourceCount = screenshotAllSources(panel).length;
-    const selectedCount = screenshotSelectedSources(panel).length;
-    const addSelected = panel.querySelector(".screenshots-add-selected");
-    const selectionToggle = panel.querySelector(
-      ".screenshots-toggle-selection",
-    );
-    if (addSelected !== null) {
-      addSelected.disabled = selectedCount === 0;
-    }
-    if (selectionToggle instanceof HTMLInputElement) {
-      selectionToggle.disabled = sourceCount === 0;
-      selectionToggle.checked =
-        sourceCount > 0 && selectedCount === sourceCount;
-      selectionToggle.indeterminate =
-        selectedCount > 0 && selectedCount < sourceCount;
-    }
-  }
-}
-
-function screenshotToggleSelection(checked, panel) {
-  for (const checkbox of panel.querySelectorAll(".screenshot-source-select")) {
-    checkbox.checked = checked;
-  }
-  screenshotUpdateBulkControls();
-}
-
-function screenshotRemoveSources(pks) {
-  const rows = new Set();
-  for (const pk of pks) {
-    for (const element of document.querySelectorAll(
-      "#search-results .add-string, #search-results .screenshot-source-select",
-    )) {
-      if (
-        element.getAttribute("data-pk") === String(pk) ||
-        element.getAttribute("value") === String(pk)
-      ) {
-        rows.add(element.closest("tr"));
-      }
-    }
-  }
-  for (const row of rows) {
-    row?.remove();
-  }
-  screenshotUpdateBulkControls();
-}
-
-async function screenshotRefreshAssignedSources(addedPks = []) {
-  const list = document.getElementById("sources-listing");
-  if (list?.dataset.href === undefined) {
-    return;
-  }
-  const response = await fetch(list.dataset.href, {
-    headers: { "X-Requested-With": "XMLHttpRequest" },
-  });
-  if (!response.ok) {
-    throw new Error(response.statusText);
-  }
-  const html = await response.text();
-  const table = list.querySelector("table");
-  if (table === null) {
-    return;
-  }
-  const template = document.createElement("template");
-  template.innerHTML = html;
-  const freshTable = template.content.querySelector("table");
-  const freshHead = freshTable?.querySelector("thead");
-  const freshBody = freshTable?.querySelector("tbody.unit-listing-body");
-  const currentHead = table.querySelector("thead");
-  const currentBody = table.querySelector("tbody.unit-listing-body");
-  const freshRows = new Map();
-  for (const row of freshBody?.querySelectorAll("tr[data-unit-id]") ?? []) {
-    freshRows.set(row.dataset.unitId, row);
-  }
-  if (
-    freshHead === null ||
-    freshHead === undefined ||
-    currentHead === null ||
-    currentBody === null ||
-    freshRows.size === 0
-  ) {
-    // Nothing to preserve (for example the empty listing placeholder).
-    table.outerHTML = html;
-    return;
-  }
-
-  const rows = [];
-  const takeRow = (unitId) => {
-    const row = freshRows.get(unitId);
-    if (row !== undefined) {
-      freshRows.delete(unitId);
-      rows.push(row);
-    }
-  };
-  // Keep the rows currently shown in their existing order
-  for (const row of currentBody.querySelectorAll("tr[data-unit-id]")) {
-    takeRow(row.dataset.unitId);
-  }
-  // Append newly added strings in the order they were added.
-  for (const pk of addedPks) {
-    takeRow(String(pk));
-  }
-  // Anything else (for example added concurrently) goes to the end.
-  for (const unitId of Array.from(freshRows.keys())) {
-    takeRow(unitId);
-  }
-  currentHead.replaceWith(freshHead);
-  currentBody.replaceChildren(...rows);
-}
-
-async function screenshotRemoveAssignedSource(form) {
-  const unitId = form.closest("tr")?.dataset.unitId;
-  const button = form.querySelector("button[type=submit]");
-  if (button !== null) {
-    button.disabled = true;
-  }
-  try {
-    const response = await fetch(form.action, {
-      method: "POST",
-      body: new FormData(form),
-      headers: { "X-Requested-With": "XMLHttpRequest" },
-    });
-    let data = {};
-    try {
-      data = await response.json();
-    } catch (_error) {}
-    if (response.redirected || !response.ok || data.status !== true) {
-      throw new Error(
-        data.error || gettext("Could not remove the source string."),
-      );
-    }
-    const body = document.querySelector(
-      "#sources-listing tbody.unit-listing-body",
-    );
-    if (body !== null && unitId !== undefined) {
-      body.querySelector(`tr[data-unit-id="${unitId}"]`)?.remove();
-    }
-    if (body !== null && body.querySelector("tr[data-unit-id]") === null) {
-      // Let the server render the empty listing placeholder.
-      await screenshotRefreshAssignedSources();
-    }
-  } catch (error) {
-    addAlert(error instanceof Error ? error.message : error);
-    if (button !== null) {
-      button.disabled = false;
-    }
-  }
-}
-
-function screenshotBindAddButtons() {
-  for (const button of document.querySelectorAll(
-    "#search-results .add-string",
-  )) {
-    if (!button.dataset.screenshotBound) {
-      button.addEventListener("click", screenshotAddString);
-      button.dataset.screenshotBound = "1";
-    }
-  }
-}
-
-async function screenshotAddSources(pks) {
-  if (pks.length === 0) {
-    return;
-  }
-  const form = document.getElementById("screenshot-add-form");
-  if (form === null) {
-    return;
-  }
-  const formData = new FormData(form);
-  formData.delete("source");
-  for (const pk of pks) {
-    formData.append("source", pk);
-  }
-
-  try {
-    const response = await fetch(form.action, {
-      method: "POST",
-      body: formData,
-      headers: { "X-Requested-With": "XMLHttpRequest" },
-    });
-    if (!response.ok) {
-      throw new Error(response.statusText);
-    }
-    const data = await response.json();
-    await screenshotRefreshAssignedSources(pks);
-    if (data.added > 0) {
-      screenshotRemoveSources(pks);
-    }
-    if (data.invalid > 0) {
-      addAlert(gettext("Some source strings could not be assigned."));
-    }
-  } catch (error) {
-    addAlert(error instanceof Error ? error.message : error);
-  }
-}
-
-function screenshotAddString(event) {
-  event.preventDefault();
-  const pk = this.getAttribute("data-pk");
-  if (pk !== null) {
-    screenshotAddSources([pk]);
-  }
-}
-
-function screenshotResultError(severity, message, panel) {
-  const columnCount = panel?.querySelectorAll("thead th").length || 6;
-  const body = panel?.querySelector("tbody.unit-listing-body");
-  if (!body) {
-    return;
-  }
-  const row = document.createElement("tr");
-  row.classList.add(severity);
-  const cell = document.createElement("td");
-  cell.colSpan = columnCount;
-  cell.textContent = message;
-  row.append(cell);
-  body.replaceChildren(row);
-}
-
-function screenshotLoaded(data, panel = screenshotActivePanel()) {
-  panel?.setAttribute("aria-busy", "false");
-  if (panel) decreaseLoading(`screenshots-${panel.dataset.screenshotResults}`);
-  const summary = panel?.querySelector(".screenshots-search-summary");
-  if (summary) {
-    summary.textContent =
-      data.responseCode === 200
-        ? [data.summary, data.incomplete].filter(Boolean).join(" ")
-        : data.error || gettext("Error loading search results!");
-  }
-  if (data.responseCode !== 200) {
-    screenshotResultError(
-      "danger",
-      data.error || gettext("Error loading search results!"),
-      panel,
-    );
-  } else if (data.count === 0) {
-    screenshotResultError(
-      "warning",
-      data.empty || gettext("No new matching source strings found."),
-      panel,
-    );
-  } else {
-    const table = panel?.querySelector("table");
-    if (table) {
-      table.outerHTML = data.results;
-    }
-    screenshotBindAddButtons();
-  }
-  screenshotUpdateBulkControls();
-}
-
-function getNumber(n) {
-  const parsed = Number.parseFloat(n.replace(",", "."));
-  if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
-    return parsed;
-  }
-  return null;
-}
-
-function extractText(cell) {
-  const value = cell.getAttribute("data-value");
-  if (value !== null) {
-    return value;
-  }
-  return cell.textContent;
-}
-
-function _compareValues(a, b) {
-  if (a === b) {
-    return 0;
-  }
-  if (a > b) {
-    return 1;
-  }
-  return -1;
-}
-
-function compareCells(a, b) {
-  if (typeof a === "number" && typeof b === "number") {
-    return _compareValues(a, b);
-  }
-  if (a.indexOf("%") !== -1 && b.indexOf("%") !== -1) {
-    return _compareValues(
-      Number.parseFloat(a.replace(",", ".")),
-      Number.parseFloat(b.replace(",", ".")),
-    );
-  }
-  const parsedA = getNumber(a);
-  const parsedB = getNumber(b);
-  if (parsedA !== null && parsedB !== null) {
-    return _compareValues(parsedA, parsedB);
-  }
-  if (typeof a === "string" && typeof b === "string") {
-    return _compareValues(a.toLowerCase(), b.toLowerCase());
-  }
-  return _compareValues(a, b);
-}
-
-function loadTableSorting() {
-  document.querySelectorAll("table.sort").forEach((table) => {
-    const tbody = table.querySelector("tbody");
-    const thead = table.querySelector("thead");
-    let thIndex = 0;
-
-    table.querySelectorAll("thead th").forEach((th) => {
-      let inverse = 1;
-
-      // handle colspan
-      if (th.getAttribute("colspan")) {
-        thIndex += Number.parseInt(th.getAttribute("colspan"), 10) - 1;
-      }
-      // skip empty cells and cells with icon (probably already processed)
-      if (
-        th.textContent !== "" &&
-        !th.classList.contains("sort-init") &&
-        !th.classList.contains("sort-skip")
-      ) {
-        // Store index copy
-        const myIndex = thIndex;
-        // Add icon, title and class
-        th.classList.add("sort-init");
-        if (!th.classList.contains("sort-cell")) {
-          // Skip statically initialized parts (when server side ordering is supported)
-          th.setAttribute("title", gettext("Sort this column"));
-          th.classList.add("sort-cell");
-          if (th.classList.contains("number")) {
-            const icon = document.createElement("span");
-            icon.classList.add("sort-icon");
-            icon.textContent = " ";
-            th.prepend(icon);
-          } else {
-            th.insertAdjacentHTML(
-              "beforeend",
-              '<span class="sort-icon"></span>',
-            );
-          }
-        }
-
-        // Click handler
-        th.addEventListener("click", function () {
-          const sorted = Array.from(tbody.querySelectorAll("tr")).sort(
-            (a, b) => {
-              let rowA = a;
-              let rowB = b;
-              const parentA = a.dataset.parent;
-              const parentB = b.dataset.parent;
-              if (parentA) {
-                rowA = tbody.querySelector(`#${CSS.escape(parentA)}`) || rowA;
-              }
-              if (parentB) {
-                rowB = tbody.querySelector(`#${CSS.escape(parentB)}`) || rowB;
-              }
-              return (
-                inverse *
-                compareCells(
-                  extractText(rowA.querySelectorAll("td,th")[myIndex]),
-                  extractText(rowB.querySelectorAll("td,th")[myIndex]),
-                )
-              );
-            },
-          );
-          for (const row of sorted) {
-            tbody.appendChild(row);
-          }
-          thead.querySelectorAll(".sort-icon").forEach((icon) => {
-            icon.classList.remove("sort-down", "sort-up");
-          });
-          const icon = this.querySelector(".sort-icon");
-          if (icon) {
-            icon.classList.add(inverse === 1 ? "sort-down" : "sort-up");
-          }
-
-          inverse *= -1;
-        });
-      }
-      // Increase index
-      thIndex += 1;
-    });
-  });
-}
-
 /* Thin wrappers for django to avoid problems when i18n js can not be loaded */
 function gettext(msgid) {
   if (typeof django !== "undefined") {
@@ -632,48 +217,6 @@ function interpolate(fmt, obj, named) {
     return django.interpolate(fmt, obj, named);
   }
   return fmt.replace(/%s/g, () => String(obj.shift()));
-}
-
-function loadMatrix() {
-  const loadingNext = document.getElementById("loading-next");
-  const loader = document.getElementById("matrix-load");
-  const offset = Number.parseInt(loader.dataset.offset, 10);
-
-  if (
-    document.getElementById("last-section") !== null ||
-    loadingNext === null ||
-    getComputedStyle(loadingNext).display !== "none"
-  ) {
-    return;
-  }
-  show(loadingNext);
-
-  loader.dataset.offset = 20 + offset;
-
-  fetch(`${loader.getAttribute("href")}&offset=${offset}`, {
-    headers: { "X-Requested-With": "XMLHttpRequest" },
-  })
-    .then((response) => response.text())
-    .then((data) => {
-      hide(loadingNext);
-      document
-        .querySelector(".matrix tbody")
-        ?.insertAdjacentHTML("beforeend", data);
-    });
-}
-
-function adjustColspan() {
-  document.querySelectorAll("table.autocolspan").forEach((table) => {
-    let numOfVisibleCols = Array.from(
-      table.querySelectorAll("thead th"),
-    ).filter((th) => th.getClientRects().length > 0).length;
-    if (numOfVisibleCols === 0) {
-      numOfVisibleCols = 3;
-    }
-    table.querySelectorAll("td.autocolspan").forEach((td) => {
-      td.setAttribute("colspan", numOfVisibleCols - 1);
-    });
-  });
 }
 
 function quoteSearch(value) {
@@ -1088,10 +631,6 @@ onReady(() => {
     });
   });
 
-  adjustColspan();
-  window.addEventListener("resize", adjustColspan);
-  document.addEventListener("shown.bs.tab", adjustColspan);
-
   /* AJAX loading of tabs/pills */
   const loadTabContent = async (target, content) => {
     try {
@@ -1291,22 +830,6 @@ onReady(() => {
     });
   });
 
-  /* Table sorting */
-  loadTableSorting();
-
-  /* Matrix mode handling */
-  if (document.querySelector(".matrix") !== null) {
-    loadMatrix();
-    window.addEventListener("scroll", () => {
-      if (
-        window.scrollY >=
-        document.documentElement.scrollHeight - 2 * window.innerHeight
-      ) {
-        loadMatrix();
-      }
-    });
-  }
-
   /* Social auth disconnect */
   document.querySelectorAll("a.disconnect").forEach((link) => {
     link.addEventListener("click", function (e) {
@@ -1400,6 +923,7 @@ onReady(() => {
     e.preventDefault();
     const preview = document.getElementById("imagepreview");
     if (preview !== null) {
+      preview.alt = thumbnail.querySelector("img")?.alt ?? thumbnail.title;
       preview.setAttribute("src", thumbnail.getAttribute("href"));
     }
     const modalTitle = document.getElementById("screenshotModal");
@@ -1427,175 +951,6 @@ onReady(() => {
       bootstrap.Modal.getOrCreateInstance(modal).show();
     }
   });
-  /* Screenshot management */
-  async function screenshotLoadResults(url, form) {
-    const panel = form.closest("[data-screenshot-results]");
-    screenshotStart(panel);
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        body: new FormData(form),
-        headers: { "X-Requested-With": "XMLHttpRequest" },
-      });
-      if (!response.ok) {
-        screenshotFailure(panel);
-        return;
-      }
-      screenshotLoaded(await response.json(), panel);
-    } catch (_error) {
-      screenshotFailure(panel);
-    }
-  }
-
-  const recognitionForm = document.getElementById("screenshots-ocr-form");
-  if (recognitionForm) {
-    const panel = recognitionForm.closest("[data-screenshot-results]");
-    const retryButton = document.getElementById(
-      "screenshots-recognition-retry",
-    );
-    let running = false;
-    async function loadImageText(retry = false) {
-      if (running) return;
-      running = true;
-      retryButton.hidden = true;
-      screenshotStart(panel);
-      const deadline = Date.now() + 300000;
-      let retryRequested = retry;
-      let taskUrl = null;
-      try {
-        while (Date.now() < deadline) {
-          if (taskUrl) {
-            let taskResponse;
-            try {
-              taskResponse = await fetch(taskUrl, {
-                credentials: "same-origin",
-                headers: { "X-Requested-With": "XMLHttpRequest" },
-              });
-            } catch (_error) {
-              await new Promise((resolve) => setTimeout(resolve, 1000));
-              continue;
-            }
-            if (taskResponse.status === 404) {
-              // Recheck persisted results if task metadata expired.
-              taskUrl = null;
-            } else if (taskResponse.status >= 500) {
-              await new Promise((resolve) => setTimeout(resolve, 1000));
-              continue;
-            } else if (!taskResponse.ok) {
-              throw new Error(
-                gettext(
-                  "Could not load text recognition progress. Please try again.",
-                ),
-              );
-            } else {
-              const task = await taskResponse.json();
-              if (!task.completed) {
-                await new Promise((resolve) => setTimeout(resolve, 1000));
-                continue;
-              }
-            }
-          }
-          const body = new FormData(recognitionForm);
-          if (retryRequested) body.set("retry", "1");
-          retryRequested = false;
-          const response = await fetch(recognitionForm.dataset.href, {
-            method: "POST",
-            body,
-            headers: { "X-Requested-With": "XMLHttpRequest" },
-          });
-          if (!response.ok && response.status !== 429)
-            throw new Error(
-              gettext(
-                "Could not load strings from the image. Please try again.",
-              ),
-            );
-          const data = await response.json();
-          if (data.responseCode !== 200) {
-            screenshotLoaded(data, panel);
-            retryButton.hidden = false;
-            return;
-          }
-          if (!data.pending) {
-            screenshotLoaded(data, panel);
-            return;
-          }
-          taskUrl = data.task_url;
-          screenshotResultError(
-            "info",
-            gettext("Finding strings in image…"),
-            panel,
-          );
-          panel.querySelector(".screenshots-search-summary").textContent =
-            gettext("Finding strings in image…");
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
-        throw new Error(
-          gettext(
-            "Finding strings is taking longer than expected. Please try again later.",
-          ),
-        );
-      } catch (error) {
-        screenshotLoaded({ responseCode: 500, error: error.message }, panel);
-        retryButton.hidden = false;
-      } finally {
-        panel.setAttribute("aria-busy", "false");
-        running = false;
-      }
-    }
-    recognitionForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      void loadImageText(true);
-    });
-    void loadImageText();
-  }
-  document
-    .getElementById("screenshots-search-form")
-    ?.addEventListener("submit", function (event) {
-      event.preventDefault();
-      const url = this.getAttribute("data-href");
-      if (url === null) {
-        screenshotFailure(this.closest("[data-screenshot-results]"));
-        return;
-      }
-      void screenshotLoadResults(url, this);
-    });
-  document.addEventListener("change", (event) => {
-    if (
-      event.target instanceof Element &&
-      event.target.matches("#search-results .screenshot-source-select")
-    ) {
-      screenshotUpdateBulkControls();
-    }
-    if (
-      event.target instanceof HTMLInputElement &&
-      event.target.matches(".screenshots-toggle-selection")
-    ) {
-      screenshotToggleSelection(
-        event.target.checked,
-        event.target.closest("[data-screenshot-results]"),
-      );
-    }
-  });
-  for (const button of document.querySelectorAll(".screenshots-add-selected")) {
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      screenshotAddSources(
-        screenshotSelectedSources(button.closest("[data-screenshot-results]")),
-      );
-    });
-  }
-  document
-    .getElementById("sources-listing")
-    ?.addEventListener("submit", (event) => {
-      const form = event.target;
-      if (
-        form instanceof HTMLFormElement &&
-        form.closest("tbody.unit-listing-body") !== null
-      ) {
-        event.preventDefault();
-        void screenshotRemoveAssignedSource(form);
-      }
-    });
   /* Avoid double submission of non AJAX forms */
   let submittedForms = new WeakSet();
   document.querySelectorAll("form:not(.double-submission)").forEach((form) => {
@@ -1723,6 +1078,19 @@ onReady(() => {
     return elements;
   };
 
+  const initializeTomSelect = (el, options) => {
+    // Tom Select retargets the label to its input. Keep the original select named too.
+    const label = el.labels[0];
+    new TomSelect(el, options);
+    if (
+      label?.id &&
+      !el.hasAttribute("aria-labelledby") &&
+      !el.hasAttribute("aria-label")
+    ) {
+      el.setAttribute("aria-labelledby", label.id);
+    }
+  };
+
   const initializeMultipleSelects = (root = document) => {
     findElements(root, "select[multiple]").forEach((el) => {
       if (el.tomselect) {
@@ -1739,7 +1107,7 @@ onReady(() => {
       if (el.dataset.maxOptions === "none") {
         options.maxOptions = null;
       }
-      new TomSelect(el, options);
+      initializeTomSelect(el, options);
     });
   };
 
@@ -1877,7 +1245,7 @@ onReady(() => {
           },
         });
       }
-      new TomSelect(el, options);
+      initializeTomSelect(el, options);
     });
   };
 
@@ -2275,52 +1643,6 @@ onReady(() => {
     });
   });
 
-  // Show the correct toggle button
-  if (document.querySelector(".sort-field") !== null) {
-    const sortLabel = document.querySelector(
-      "#query-sort-dropdown span.search-label",
-    );
-    const sortName = sortLabel !== null ? sortLabel.textContent : "";
-    const sortLink = Array.from(
-      document.querySelectorAll(".sort-field li a"),
-    ).find((link) => link.textContent === sortName);
-    const sortDropdownValue = sortLink?.dataset.sort;
-    const sortByElement = document.getElementById("id_sort_by");
-    const sortValue = sortByElement !== null ? sortByElement.value : "";
-    if (sortDropdownValue) {
-      if (
-        sortValue.replace("-", "") === sortDropdownValue.replace("-", "") &&
-        sortValue !== sortDropdownValue
-      ) {
-        document.querySelectorAll("span.search-icon").forEach((icon) => {
-          icon.classList.toggle("active");
-        });
-      }
-    }
-  }
-
-  function updateSearchSortBy() {
-    const sortByElement = document.getElementById("id_sort_by");
-    const sortValue = sortByElement !== null ? sortByElement.value : "";
-    const link = Array.from(document.querySelectorAll(".sort-field li a")).find(
-      (element) => element.dataset.sort === sortValue,
-    );
-    const label = link ? link.textContent : "";
-    if (label !== "") {
-      const sortLabel = document.querySelector(
-        "#query-sort-dropdown span.search-label",
-      );
-      if (sortLabel !== null) {
-        sortLabel.textContent = gettext(label);
-      }
-    }
-  }
-  const sortByLabelObserver = new MutationObserver(updateSearchSortBy);
-  const sortByElement = document.getElementById("id_sort_by");
-  if (sortByElement !== null) {
-    sortByLabelObserver.observe(sortByElement, { attributes: true });
-  }
-
   /* Branch loading */
   document.querySelectorAll(".branch-loader").forEach((form) => {
     const componentSelect = form.querySelector("select[name=component]");
@@ -2552,6 +1874,13 @@ onReady(() => {
     });
 
   /* Advanced search */
+  function setSort(group, value) {
+    group.querySelector("input[name=sort_by]").value = value;
+    group
+      .querySelector(".query-sort-toggle")
+      .setAttribute("aria-pressed", String(value.startsWith("-")));
+  }
+
   document
     .querySelectorAll(".search-group li a:not([data-save-search])")
     .forEach((link) => {
@@ -2572,10 +1901,8 @@ onReady(() => {
         }
 
         if (group.classList.contains("sort-field")) {
-          const sortByInput = group.querySelector("input[name=sort_by]");
-          if (sortByInput !== null) {
-            sortByInput.value = link.dataset.sort ?? "";
-          }
+          setSort(group, link.dataset.sort);
+          group.querySelector(".search-label").textContent = text;
           if (link.closest(".result-page-form") !== null) {
             link.closest("form").submit();
           }
@@ -2613,31 +1940,12 @@ onReady(() => {
     });
   document.querySelectorAll(".query-sort-toggle").forEach((toggle) => {
     toggle.addEventListener("click", () => {
-      const input = toggle
-        .closest(".search-group")
-        .querySelector("input[name=sort_by]");
-      const sortParams = input.value.split(",");
-      sortParams.forEach((param, index) => {
-        if (param.indexOf("-") !== -1) {
-          sortParams[index] = param.replace("-", "");
-        } else {
-          sortParams[index] = `-${param}`;
-        }
-      });
-      input.value = sortParams.join(",");
-      // Toggle active class on icons
-      toggle.querySelectorAll(".search-icon").forEach((icon) => {
-        icon.classList.toggle("active");
-      });
-      // Ensure only one icon is active at a time
-      const asc = toggle.querySelector(".search-icon.asc");
-      const desc = toggle.querySelector(".search-icon.desc");
-      if (asc !== null) {
-        asc.classList.toggle("active", !desc?.classList.contains("active"));
-      }
-      if (desc !== null) {
-        desc.classList.toggle("active", !asc?.classList.contains("active"));
-      }
+      const group = toggle.closest(".sort-field");
+      const input = group.querySelector("input[name=sort_by]");
+      const reversed = input.value
+        .split(",")
+        .map((key) => (key.startsWith("-") ? key.slice(1) : `-${key}`));
+      setSort(group, reversed.join(","));
       if (toggle.closest(".result-page-form") !== null) {
         toggle.closest("form").submit();
       }
@@ -3164,6 +2472,11 @@ onReady(() => {
       },
     },
   });
+
+  siteSearch.wrapper.setAttribute(
+    "aria-label",
+    siteSearch.input.getAttribute("aria-label"),
+  );
 
   /* Workflow customization form */
   document.querySelectorAll("#id_workflow-enable").forEach((enableInput) => {

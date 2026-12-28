@@ -36,15 +36,16 @@
 # Lito Parra <lito.15@proton.me>, 2026.
 # Adolfo Jayme Barrientos <fito@libreoffice.org>, 2026.
 # fserrador <fserrador@users.noreply.hosted.weblate.org>, 2026.
+# "Fco. Javier F. Serrador" <fserrador@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-09 14:42+0000\n"
-"Last-Translator: Automatic translation add-on <noreply-addon-"
-"autotranslate@weblate.org>\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"PO-Revision-Date: 2026-12-18 08:58+0000\n"
+"Last-Translator: \"Fco. Javier F. Serrador\" "
+"<fserrador@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/weblate/"
 "application/es/>\n"
 "Language: es\n"
@@ -52,7 +53,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -124,6 +125,9 @@ msgstr "Importar elecciones de identidad para consignaciones"
 
 msgid "The user data file is too large."
 msgstr "El archivo de datos de usuario es demasiado grande."
+
+msgid "The uploaded file contains too many saved searches."
+msgstr "El archivo subido contiene demasiadas búsquedas guardadas."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -255,9 +259,8 @@ msgstr "Se ha cambiado su contraseña."
 msgid "User to add"
 msgstr "Usuario por añadir"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
-msgstr ""
-"Proporcione un nombre de cuenta o dirección de correo existente en Weblate."
+msgid "Please type in an existing Weblate account name."
+msgstr "Por favor, introduzca el nombre de una cuenta de Weblate existente."
 
 msgid "Current password"
 msgstr "Contraseña actual"
@@ -1248,7 +1251,7 @@ msgstr ""
 
 msgctxt "Notification name"
 msgid "String you contributed to received a comment"
-msgstr "Una cadena a la que ha colaborado recibió un comentario"
+msgstr "Cadena a la que ha colaborado recibió un comentario"
 
 msgctxt "Notification name"
 msgid "Strings you contributed to received comments"
@@ -1380,9 +1383,8 @@ msgstr[1] "Su contraseña debe contener como mucho %(max_length)d caracteres."
 msgid "Can not reuse previously used password."
 msgstr "No puede reutilizarse una contraseña anterior."
 
-msgid "Your password can't match a password you have used in the past."
-msgstr ""
-"Su contraseña no debe coincidir con una contraseña ya utilizada en el pasado."
+msgid "Your password can't match one of your recent passwords."
+msgstr "Su contraseña no puede coincidir con una de las contraseñas recientes."
 
 msgid "The registration link has been invalidated."
 msgstr "Se invalidó el enlace de registro."
@@ -1508,6 +1510,11 @@ msgstr "Se ha actualizado su perfil."
 msgid "User profile"
 msgstr "Perfil de usuario"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+"Se requiere una dirección de correo-e de la cuenta para confirmar la "
+"eliminación de la cuenta."
+
 msgid "Your account has been removed."
 msgstr "Se ha eliminado su cuenta."
 
@@ -1592,6 +1599,11 @@ msgstr "Establecer contraseña"
 
 msgid "Password reset has been already completed."
 msgstr "El restablecimiento de contraseña ya se ha completado."
+
+msgid "Too many password reset attempts. Please try again later."
+msgstr ""
+"Demasiados intentos de restablecimiento de contraseña. Inténtelo de nuevo "
+"más tarde."
 
 msgid "Request the export again after verification."
 msgstr "Solicitar la exportación de nuevo tras verificación."
@@ -2470,6 +2482,43 @@ msgstr "Confirmo que las acciones anteriores parecen correctas"
 msgid "Please review and confirm the missing language changes."
 msgstr "Revise y confirme los cambios faltantes del idioma."
 
+msgid "Discovery method"
+msgstr "Método de descubrimiento"
+
+msgid "Regular expression"
+msgstr "Expresión regular"
+
+msgid "File format"
+msgstr "Formato de archivo"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+"Descubra componentes utilizando una expresión usual o detectar archivos "
+"automáticamente del formato seleccionado."
+
+msgid "Included paths"
+msgstr "Rutas incluidas"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+"Expresión usual opcional coincidiendo con el ruta base del repositorio "
+"relativo entero o máscara de archivo en el modo de formato de archivo."
+
+msgid "Excluded paths"
+msgstr "Rutas excluidas"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+"Introduzca una expresión regular por línea. Cada coincidencia de una ruta "
+"completa relativa al repositorio. Se excluye una ruta manteniendo "
+"componentes existentes."
+
 msgid "Regular expression to match translation files against"
 msgstr ""
 "Expresión regular utilizada para relacionar con los archivos de traducción"
@@ -2485,16 +2534,17 @@ msgstr ""
 "Cuando el archivo se marque, omite idioma y coincide la base monolingüe o en "
 "su lugar el archivo de base nueva."
 
-msgid "File format"
-msgstr "Formato de archivo"
-
 msgid "Customize the component name"
 msgstr "Personalizar el nombre del componente"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Utilice sintaxis de plantilla Django. Esta plantilla debe incluir "
-"{{ component }}."
+"En el modo de expresión usual, incluya {{ componentes }}. En modo de formato "
+"de archivo, utilice el {{ componente }}, {{ nombre archivo }}, "
+"{{ directorio }} o {{ ruta }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Definir el nombre del archivo de base monolingüe"
@@ -2580,6 +2630,9 @@ msgstr "Preselección genérica: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "formato no presente"
 
+msgid "Automatically detect file masks and base files."
+msgstr "Detecta automáticamente máscaras del archivo y archivos base."
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "base monolingüe: %(base)s"
@@ -2636,6 +2689,34 @@ msgid ""
 msgstr ""
 "Coincide con distribuciones de propiedades anidadas de Java y además rellena "
 "la plantilla del nombre del componente."
+
+#, python-format
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s archivo origen detectado"
+msgstr[1] "%(count)s archivos origen detectados"
+
+msgid "Also matches new source files with this layout."
+msgstr "Además coinciden con archivos originales nuevos con esta disposición."
+
+msgid "Matches the source files found during detection."
+msgstr "Coincide con los archivos origen encontrados durante la detección."
+
+#, python-format
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "%d componente detectado"
+msgstr[1] "%d componentes detectados"
+
+msgid "Automatically discover new components of this file format."
+msgstr ""
+"Descubre componentes nuevos automáticamente en este formato de archivo."
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] "%d ruta excluida"
+msgstr[1] "%d rutas excluidas"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2767,6 +2848,12 @@ msgstr "Texto anexo"
 
 msgid "Text expansion"
 msgstr "Expansión de texto"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr "Asegúrese que este valor tenga como máximo 100 caracteres."
+
+msgid "Ensure this value is between 0 and 10."
+msgstr "Asegúrese de que este valor esté entre 0 y 10."
 
 msgid "The source and target have to be different languages."
 msgstr "El origen y el destino deben ser de idiomas diferentes."
@@ -3001,6 +3088,21 @@ msgstr "El archivo de reglas ITS contiene demasiadas expresiones XPath."
 
 msgid "ITS XPath expression is too long."
 msgstr "La expresión XPath ITS es demasiado extensa."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many language declarations."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "El archivo cargado contiene demasiadas declaraciones de idioma."
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "El archivo de reglas ITS es demasiado grande."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "El archivo de reglas ITS contiene demasiados elementos."
 
 msgid "Too many ITS rule files."
 msgstr "Hay demasiados archivos de reglas de ITS."
@@ -3465,9 +3567,6 @@ msgstr "No se ha podido obtener el bloqueo para realizar la operación."
 
 msgid "Specified unit id is not a translation source unit."
 msgstr "Unidad con id especificada no es una unidad de origen de traducción."
-
-msgid "Regular expression is too complex."
-msgstr "La expresión regular es demasiado compleja."
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4032,6 +4131,14 @@ msgstr "%(details)s; y %(count)d más"
 msgid "User invitation e-mail was sent."
 msgstr "Se envió un mensaje de invitación por correo."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+"La instalación del la contraseña local requiere estado de superusuario."
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+"La instalación de contraseña local solo está disponibles para cuentas nuevas."
+
 msgid "E-mail addresses"
 msgstr "Direcciones de correo-e"
 
@@ -4265,12 +4372,26 @@ msgid ""
 msgstr ""
 "Notas internas relativas a bloquear el usuario que no es visible al usuario."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+"Proporcione un nombre de cuenta o dirección de correo existente en Weblate."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 "Sugerir un nombre de usuario para el usuario. Se puede cambiar más tarde."
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Sugerir nombre completo para el usuario. Se puede cambiar más tarde."
+
+msgid "Allow local password setup"
+msgstr "Conceder instalación de contraseña local"
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+"Deje que un superusuario nuevo establezca una contraseña para la página de "
+"inicio de sesión del administrador utilizando el enlace de invitación."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "No tiene permiso para editar entradas de glosario."
@@ -4387,6 +4508,9 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr ""
 "La adición de cadenas está desactivada en la configuración del componente."
 
+msgid "Only reviewers can change approved strings."
+msgstr "Solo los revisores pueden cambiar las cadenas aprobadas."
+
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
 "La edición de cadenas originales está inhabilitada en la configuración del "
@@ -4403,6 +4527,9 @@ msgid ""
 msgstr ""
 "No se puede eliminar la traducción terminológica. En su lugar, quite la "
 "cadena de origen."
+
+msgid "Propose this source term for review before adding it."
+msgstr "Propone este término de origen para revisar antes de agregarlo."
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
@@ -4481,6 +4608,9 @@ msgstr "Esta invitación ya ha sido aceptada o retirada."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "Retire el bloqueo del proyecto antes de aceptar esta invitación."
+
+msgid "Create account"
+msgstr "Crear cuenta"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -4927,14 +5057,10 @@ msgstr "Las factura gestionadas externamente no pueden ser fusionadas."
 msgid "Cannot merge such a billing."
 msgstr "No se puede fusionar una factura de este tipo."
 
-#, fuzzy
-#| msgid "Minor"
 msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr "Menor"
 
-#, fuzzy
-#| msgid "Major"
 msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr "Mayor"
@@ -5646,6 +5772,9 @@ msgstr "El valor de Fluent no pudo ser marcado porque también es complejo."
 msgid "the value is too complex or nested too deeply"
 msgstr "el valor es demasiado complejo o anidad muy profundamente"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr "el valor contiene un patrón Fluent vacío"
+
 msgid "Format matching exceeded its time limit."
 msgstr "Coincidencia de formato excedió su límite de tiempo."
 
@@ -5930,6 +6059,9 @@ msgstr "El siguiente marcaje de reStructuredText es adicional: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "El reStructuredText es demasiado extenso para comprobar."
 
+msgid "The reStructuredText is too complex to check."
+msgstr "El reStructuredText es demasiado complejo para comprobar."
+
 msgid "reStructuredText syntax error"
 msgstr "Error de sintaxis reStructuredText"
 
@@ -5962,14 +6094,18 @@ msgstr "Guardar MDX"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "La expresión JSX en la traducción no coinciden con el origen."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+"Los indicadores de traducción pueden contener como mucho %d comas no "
+"entrecomilladas y dos puntos en total."
+
 msgid "Placeholders"
 msgstr "Sustitutivos"
 
 msgid "Translation is missing some placeholders."
 msgstr "A la traducción le faltan algunos sustitutivos."
-
-msgid "Regular expression"
-msgstr "Expresión regular"
 
 msgid "Translation does not match regular expression."
 msgstr "La traducción no coincide con la expresión regular."
@@ -6061,6 +6197,12 @@ msgstr "Largamente no traducida"
 msgid "The string has not been translated for a long time."
 msgstr "Esta cadena no se ha traducido por mucho tiempo."
 
+msgid "Reported source issue"
+msgstr "Parte de incidencia del origen"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr "Revisa la incidencia de origen no resuelta en los comentarios."
+
 msgid "Failing checks"
 msgstr "Comprobaciones no superadas"
 
@@ -6080,6 +6222,9 @@ msgstr ""
 "Límites de representación tipográfica superada: utilice como mucho 16 000 "
 "caracteres, 64 líneas, 256 px fuentes tipográficas, y 2 040 px dimensiones "
 "de vista previa."
+
+msgid "The selected font cannot be rendered."
+msgstr "La fuente tipográfica seleccionada no puede ser representada."
 
 msgid "Font style"
 msgstr "Estilo de letra"
@@ -6114,6 +6259,12 @@ msgstr "Tipo de letra"
 msgid "Font has to be in the same project as the font group."
 msgstr ""
 "El tipo de letra debe estar en el mismo proyecto que el grupo tipográfico."
+
+#, fuzzy
+#| msgid "Template rendering failed or exceeded its resource limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr ""
+"Representación de plantilla incorrecta o ha superado su límite de recurso."
 
 msgid "Unsupported file format."
 msgstr "Formato de archivo incompatible."
@@ -6390,6 +6541,12 @@ msgstr "Esta clave entra en conflicto con una clave jerárquica existente."
 msgid "JSON file"
 msgstr "Archivo JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr "La clave JSON está demasiado anidada."
+
+msgid "The JSON key leaves too many empty list entries."
+msgstr "La clave JSON deja demasiados apuntes vacíos de lista."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "Archivo JSON de WebExtension"
@@ -6528,6 +6685,12 @@ msgstr "Teclas capturadas de Haiku"
 msgid "Stringsdict file"
 msgstr "Archivo Stringsdict"
 
+msgid "The value is too complex or nested too deeply"
+msgstr "El valor es demasiado complejo o anidad muy profundamente"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr "El valor contiene un patrón Fluent vacío"
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Archivo Fluent"
@@ -6613,12 +6776,63 @@ msgstr "Lista de enteros no válida."
 msgid "Glossary"
 msgstr "Glosario"
 
+msgid "Source term"
+msgstr "Término de origen"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Contexto"
+
+msgid "Explanation"
+msgstr "Explicación"
+
+msgid "Suggested translation"
+msgstr "Traducción sugerida"
+
+msgid "Select an existing term in this glossary."
+msgstr "Seleccione un término existente en este glosario."
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+"Este término ya existe. Utilice un apunte existente o proporcione un "
+"contexto diferente y una explicación para otro significado."
+
+msgid "A translation key is required."
+msgstr "Se requiere una clave de traducción."
+
+msgid "Permission denied."
+msgstr "Permiso denegado."
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "No se pudo añadir el término del glosario porque hay otra operación en "
 "segundo plano en curso. Inténtelo de nuevo más tarde."
+
+msgid "The component is busy. Please try again."
+msgstr "El componente está ocupado. Inténtelo de nuevo."
+
+msgid "This term is already awaiting review."
+msgstr "Este término ya está esperando revisión."
+
+msgid "Glossary term submitted for review."
+msgstr "Término de glosario enviado para revisión."
+
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr ""
+"La traducción no puede sugerirse más. Puede aprobar el término fuente "
+"únicamente."
+
+msgid "Glossary term proposal rejected."
+msgstr "Propuesta rechazada del término del glosario."
+
+msgid "Glossary term approved."
+msgstr "Término del glosario aprobado."
 
 msgid "Maximum build age (days)"
 msgstr "Edad de creación máxima (en días)"
@@ -8374,6 +8588,13 @@ msgstr "Agregue la dirección del correo-e"
 msgid "Confirm"
 msgstr "Confirmar"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+"Puede iniciar otro proyecto Libre en un espacio de trabajo nuevo sin "
+"solicitar una extensión del periodo de prueba."
+
 msgid "Contact server administrators"
 msgstr "Contactar a los administradores del servidor"
 
@@ -9881,6 +10102,9 @@ msgstr "Genérico"
 msgid "Matched files"
 msgstr "Archivos coincidentes"
 
+msgid "Excluded paths and matching expressions"
+msgstr "Rutas excluidas y expresiones coincidentes"
+
 msgid "The following errors were found"
 msgstr "Se han encontrado los siguientes errores"
 
@@ -9895,6 +10119,9 @@ msgstr "Se eliminarían los componentes siguientes"
 
 msgid "The following components would be created"
 msgstr "Se crearían los componentes siguientes"
+
+msgid "Exclude path"
+msgstr "Excluir ruta"
 
 msgid "The following components matched existing ones"
 msgstr "Los componentes siguientes coinciden con los ya existentes"
@@ -10209,6 +10436,9 @@ msgstr "Cabecera HTTP"
 msgid "Response content"
 msgstr "Contenido de la respuesta"
 
+msgid "Response content was truncated for display."
+msgstr "El contenido de la respuesta se ha truncado para su visualización."
+
 msgid "Request payload"
 msgstr "Solicitar carga útil"
 
@@ -10373,9 +10603,6 @@ msgstr "Añadir componente de traducción nuevo"
 
 msgid "Start new translation"
 msgstr "Comenzar una traducción nueva"
-
-msgid "Try Weblate for free"
-msgstr "Pruebe Weblate gratis"
 
 msgid "Billing overview"
 msgstr "Resumen de facturación"
@@ -10577,6 +10804,16 @@ msgstr "Pago pendiente"
 
 msgid "Current plan"
 msgstr "Plan actual"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Faltan consignas en el repositorio de Weblate"
+
+#, fuzzy
+#| msgid "Customer care is currently unavailable."
+msgid "Subscription management is temporarily unavailable."
+msgstr "La asistencia del cliente actualmente no está disponible."
 
 msgid "Extend trial"
 msgstr "Ampliar período de prueba"
@@ -11328,6 +11565,49 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Patrocine Weblate"
 
+msgid "Review glossary proposals"
+msgstr "Revisar propuestas del glosario"
+
+msgid "Approve"
+msgstr "Aprobar"
+
+msgid "Approve source term only"
+msgstr "Aprobar únicamente los términos de origen"
+
+msgid "Reject"
+msgstr "Rechazar"
+
+msgid "There are no glossary terms awaiting review."
+msgstr "No hay términos del glosario esperando revisión."
+
+msgid "Propose a glossary term"
+msgstr "Proponga un término del glosario"
+
+msgid "Add a glossary term"
+msgstr "Añada un término de glosario"
+
+msgid "Submit proposal"
+msgstr "Enviar propuesta"
+
+msgid "Existing glossary terms"
+msgstr "Términos existentes del glosario"
+
+msgid "Open translation"
+msgstr "Abrir traducción"
+
+msgid "Add translation for this term"
+msgstr "Añadir traducción para esta terminología"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+"Para agregar otro significado, introduzca un contexto diferente y "
+"explicación de qué significa el término."
+
+msgid "Add another meaning"
+msgstr "Añadir otro significado"
+
 msgid "Some repository operations require additional permissions"
 msgstr "Algunas operaciones sobre repositorios requieren de más permisos"
 
@@ -11727,6 +12007,9 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Herramientas"
+
+msgid "Resolved source issue"
+msgstr "Incidencia de origen resuelta"
 
 msgid "Resolved comment"
 msgstr "Comentario de la resolución"
@@ -13497,8 +13780,8 @@ msgid "Translation memory status"
 msgstr "Estado de la memoria de traducción"
 
 #, python-format
-msgid "Number of entries for %(workspace)s"
-msgstr "Número de entradas para %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
+msgstr "Número de apuntes para %(workspace_name)s"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -13772,6 +14055,10 @@ msgstr ""
 "para que todo el mundo lo traduzca."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr "Nombre automático actual: %(name)s"
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Descargar traducciones como %(format_name)s en un archivo ZIP"
 
@@ -13907,12 +14194,6 @@ msgstr "Búsqueda de documentación en capturas de pantalla"
 
 msgid "Sort By"
 msgstr "Ordenar por"
-
-msgid "Ascending"
-msgstr "Ascendente"
-
-msgid "Descending"
-msgstr "Descendente"
 
 #, python-format
 msgid "%(count)s string"
@@ -14060,6 +14341,12 @@ msgstr ""
 "La traducción automática emplea servicios de traducción activa para obtener "
 "las mejores traducciones posibles y se aplican en este proyecto."
 
+msgid "Your subscription may be past due or over its limits."
+msgstr "Su suscripción puede estar vencida o excede sus límites."
+
+msgid "You can start another Libre project in a new workspace."
+msgstr "Puede iniciar otro proyecto Libre en un espacio de trabajo nuevo."
+
 msgid "This might be caused by missing subscription."
 msgstr "Ello puede deberse a que no cuenta con alguna suscripción."
 
@@ -14201,6 +14488,10 @@ msgstr "Cadena de destino"
 
 msgid "Loading results…"
 msgstr "Cargando resultados…"
+
+#, python-format
+msgid "Translate “%(source)s”"
+msgstr "Traducir “%(source)s”"
 
 msgid "Configure two-factor authentication"
 msgstr "Configura la autenticación en dos fases"
@@ -14899,6 +15190,10 @@ msgstr "No se ha generado aún ningún parte."
 msgid "Report history pagination"
 msgstr "Parte de paginación del historial"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr "La operación “%(label)s” no puede ser interrumpida o revertida."
+
 msgid "Reviews are enabled for this language."
 msgstr "Las revisiones están activadas en este idioma."
 
@@ -14978,6 +15273,15 @@ msgstr "Página de participación"
 msgid "Status widgets"
 msgstr "Medidores de avance"
 
+msgid "Sort descending"
+msgstr "Ordenar descendiente"
+
+msgid "Ascending"
+msgstr "Ascendente"
+
+msgid "Descending"
+msgstr "Descendente"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "Llave pública SSH %(key_type)s"
@@ -15043,6 +15347,9 @@ msgstr "Cambio sugerido:"
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Comprobaciones no superadas:"
+
+msgid "Some suggestion checks could not be completed."
+msgstr "No se pudieron completar algunas comprobaciones de sugerencias."
 
 msgid "Accept"
 msgstr "Aceptar"
@@ -15232,9 +15539,6 @@ msgstr "Continúe con la verificación del correo-e"
 
 msgid "Accept invitation"
 msgstr "Aceptar invitación"
-
-msgid "Create account"
-msgstr "Crear cuenta"
 
 #, python-format
 msgid "Configure %(addon)s"
@@ -15778,6 +16082,15 @@ msgstr "Plantilla para traducciones nuevas"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Weblate no pudo integrar cambios en desarrollo a su repositorio local."
 
+msgid "Conflicting files"
+msgstr "Archivos en conflicto"
+
+#, python-format
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s archivo más en conflicto"
+msgstr[1] "%(count)s archivos más en conflicto"
+
 msgid ""
 "Any publicly available project should have defined license to indicate what "
 "terms apply to contributions."
@@ -15912,6 +16225,15 @@ msgstr "Weblate no pudo insertar los cambios en el repositorio originario."
 msgid "Push the repository"
 msgstr "Inserte el repositorio"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+"El repositorio ha tenido inserciones esperando que sean subidas en al menos "
+"tres días."
+
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "El repositorio VCS tiene muchos cambios comparados al desarrollo."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -15928,13 +16250,6 @@ msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
 msgstr ""
-"Fusione los cambios manualmente o configure la inserción para automatizarlos."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
-msgstr ""
-"El repositorio VCS tiene muchos cambios en comparación con el originario. "
 "Fusione los cambios manualmente o configure la inserción para automatizarlos."
 
 msgid "Weblate could not recover an interrupted repository operation."
@@ -16523,6 +16838,36 @@ msgstr ""
 msgid "Edit source"
 msgstr "Editar origen"
 
+msgid "The SSH host key for the repository has changed."
+msgstr "La clave del host SSH para el repositorio ha cambiado."
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"Verifica la huella nueva, retire la clave host almacenada, y añada uno nuevo."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+"Solicite a los administradores del servidor para verificar la huella nueva y "
+"actualice la clave del host almacenado."
+
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate no pudo verificar la clave host de SSH para el repositorio."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr "Verifique la huella digital y añada la clave del hospedaje."
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+"Solicite a los administradores del servido que verifiquen la huella digital "
+"y añada la clave de hospedaje."
+
+msgid "Manage SSH keys"
+msgstr "Gestionar claves SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Conozca más sobre la inserción de cambios desde Weblate."
 
@@ -16557,9 +16902,6 @@ msgstr "Cambios en origen"
 
 msgid "Intermediate language"
 msgstr "Idioma intermediario"
-
-msgid "Explanation"
-msgstr "Explicación"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -16776,8 +17118,14 @@ msgstr "Último traductor"
 msgid "Last approver"
 msgstr "Última aprobada"
 
+msgid "Edit explanation"
+msgstr "Editar explicación"
+
 msgid "No explanation currently provided."
 msgstr "No se ha proporcionado ninguna explicación actualmente."
+
+msgid "Edit labels"
+msgstr "Editar etiquetas"
 
 msgid "No labels currently set."
 msgstr "No se ha establecido ninguna etiqueta actualmente."
@@ -17148,8 +17496,8 @@ msgid "Connect GitHub account"
 msgstr "Conectar cuenta de GitHub"
 
 #, python-format
-msgid "Connect a GitHub account to %(workspace)s"
-msgstr "Conecte una cuenta de GitHub a %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
+msgstr "Conecte una cuenta de GitHub a %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -17524,6 +17872,17 @@ msgstr "Esta invitación pertenece a otro usuario."
 msgid "Invitation to %(project_name)s"
 msgstr "Invitación a %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+"Esta invitación concede acceso de superusuario. Acéptelo para poner una "
+"contraseña para la página de inicio de sesión del administrador."
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr "Crea una cuenta de superusuario para %(invited_email)s."
+
 msgid "Widgets"
 msgstr "Medidores"
 
@@ -17603,11 +17962,12 @@ msgstr "Entiendo las consecuencias; elimine este espacio de trabajo"
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Esta acción no puede deshacerse. Esto borrará permanentemente el espacio de "
-"trabajo %(object)s y todos los datos del espacio de trabajo relacionado."
+"trabajo %(workspace_label)s y todos los datos relacionados del espacio de "
+"trabajo."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -18268,6 +18628,13 @@ msgstr "Actualizar repositorio VCS"
 msgid "Update quality checks"
 msgstr "Actualizar controles de calidad"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Ahí parece haber una operación en proceso en el repositorio. Intente de "
+"nuevo más tarde."
+
 msgid "Administrators"
 msgstr "Administradores"
 
@@ -18551,6 +18918,9 @@ msgstr ""
 "Traduce automáticamente algunas traducciones omitidas porque ningún otro de "
 "los componentes fuentes estaban disponibles."
 
+msgid "The backup contains too many saved searches."
+msgstr "El respaldo contiene demasiadas búsquedas guardadas."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 "La suma de verificación debe tener exactamente 16 caracteres hexadecimales."
@@ -18780,6 +19150,13 @@ msgstr ""
 "Regla plural incompatible para idioma %(language)s y origen de plural "
 "%(source)s."
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+"Una propuesta de glosario se referencia a un idioma de destino no válido."
+
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "El respaldo contiene propuestas de término del glosario duplicadas."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -18828,6 +19205,15 @@ msgstr[0] ""
 msgstr[1] ""
 "%d cadenas fueron dejadas sin cambiar porque el texto editado sería "
 "demasiado largo."
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
+msgstr[0] ""
+"%d cadena fue dejada sin cambiar porque cambió tras la vista previa."
+msgstr[1] ""
+"%d cadenas fue dejadas sin cambiar porque cambió tras la vista previa."
 
 msgid "Invalid target state."
 msgstr "Estado de destino no válida."
@@ -18909,10 +19295,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d carácter editado"
 msgstr[1] "%(count)d caracteres editados"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Contexto"
-
 msgid "Backup file"
 msgstr "Archivo de respaldo"
 
@@ -18978,6 +19360,14 @@ msgstr "Seriedad"
 msgid "Actionable by me"
 msgstr "Me puedo encargar"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr "Introduzca como mucho %d expresiones de exclusión."
+
+#, python-format
+msgid "Line %(line)d: %(error)s"
+msgstr "Línea %(line)d: %(error)s"
+
 msgid "Discovery configuration"
 msgstr "Configuración de detección"
 
@@ -19018,6 +19408,23 @@ msgid ""
 msgstr ""
 "La máscara de archivos usada para la detección es demasiado compleja y tardó "
 "demasiado en procesarse."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+"La detección de componentes se detuvo tras demasiadas comparaciones de "
+"filtros de ruta."
+
+msgid "The discovery path filter took too long to evaluate."
+msgstr "El filtro de la ruta de descubrimiento tardó demasiado en evaluarse."
+
+msgid "Could not detect translation files in the repository."
+msgstr "No se pudieron detectar archivos de traducción en el repositorio."
+
+msgid "Translation discovery reached a resource limit."
+msgstr "La detección de traducciones ha alcanzado un límite de recursos."
+
+msgid "Multiple detected components use the same file mask."
+msgstr "Varios componentes detectados utilizan la misma máscara de archivo."
 
 #, python-format
 msgid ""
@@ -19928,6 +20335,15 @@ msgstr ""
 msgid "You do not have permission to edit this project."
 msgstr "No tiene permiso para editar este proyecto."
 
+#, fuzzy
+#| msgid ""
+#| "The target workspace's billing plan only allows public projects without "
+#| "restricted components."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+"El plan de facturación del espacio de trabajo de destino solo permite "
+"proyectos públicos sin componentes restringidos."
+
 msgid "ZIP file containing translations"
 msgstr "Archivo ZIP con traducciones"
 
@@ -20286,6 +20702,10 @@ msgid "A saved search with this name already exists."
 msgstr "Ya existe una búsqueda guardada con este nombre."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr "Puede guardar como mucho %d búsquedas en cada ámbito."
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Limita los idiomas para %(team)s"
 
@@ -20406,6 +20826,9 @@ msgstr ""
 "Concede acceso anónimo a las páginas del motor y los widget de estado para "
 "proyectos Privados y Adaptados. Los proyectos Públicos y Protegidos siempre "
 "son compartidos públicamente a pesar de este ajuste."
+
+msgid "Finish repository recovery before moving the repository."
+msgstr "Completa la recuperación del repositorio antes de moverlo."
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -20721,8 +21144,11 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Creada por Weblate sin una solicitud de iniciación registrada."
 
-msgid "Source needs review"
-msgstr "El origen necesita revisión"
+msgid "General comment"
+msgstr "Comentario general"
+
+msgid "Source issue"
+msgstr "Incidencia de origen"
 
 msgid "Merge"
 msgstr "Fusionar"
@@ -21112,6 +21538,12 @@ msgstr ""
 "Los glosarios no son lo mismo que las traducciones habituales, pero ayudan a "
 "llevar un control de la terminología coherente y a compartirla."
 
+msgid "Review new source terms"
+msgstr "Revisar términos de origen nuevos"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Color de glosario"
 
@@ -21136,20 +21568,19 @@ msgid "The linked repository path is ambiguous."
 msgstr "La ruta del repositorio enlazado es ambigua."
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
-"No se pudo verificar la clave SSH del anfitrión. Añádala en la página SSH de "
-"la interfaz administrativa."
+"La clave de host SSH del repositorio ha cambiado. Un administrador del "
+"servidor debe verificar la nueva huella digital antes de reemplazar la clave "
+"de host almacenada."
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
-"La clave del hospedaje SSH para el repositorio ha cambiado. Verifique la "
-"huella digital nueva, retira la clave de host almacenada, y agrega una nueva "
-"en la página SSH en el interfaz administrativo."
+"No se pudo verificar la clave SSH del host. Un administrador del servidor "
+"debe verificarlo y añadirlo."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21311,6 +21742,13 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Enlace no válido a un proyecto de Weblate; no se puede enlazar consigo mismo."
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+"Otros componentes ya enlazan a este repositorio. Actualice tales enlaces "
+"antes de enlazar este componente."
+
 msgid "Repository path for this component is not valid."
 msgstr "La ruta del repositorio para este componente no es válida."
 
@@ -21380,6 +21818,9 @@ msgstr "No se admite utilizar un archivo .pot como base."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "No se pudo procesar el archivo de base de la traducción: %s"
+
+msgid "Could not validate the file mask against the base file."
+msgstr "No se pudo validar la máscara del archivo frente a el archivo base."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -21850,6 +22291,10 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "El archivo subido contiene una cadena que es demasiado larga: %s"
 
 #, python-format
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "El archivo subido contiene una clave %(key)s no válida: %(error)s"
+
+#, python-format
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
 msgstr[0] "%d cadena no pudo propagarse a todos los componentes."
@@ -21887,9 +22332,6 @@ msgstr "Las sugerencias de subidas están limitadas a %d cadenas."
 #, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "No se pudo agregar la traducción a %(language)s: %(reason)s"
-
-msgid "Permission denied."
-msgstr "Permiso denegado."
 
 msgid "You do not have permission to edit string flags."
 msgstr "No tiene permiso para editar indicadores de cadena."
@@ -22051,9 +22493,6 @@ msgstr "El formato del archivo no admite esta modificación."
 msgid "Keep the existing number of nonempty source forms."
 msgstr "Conserve el número existente de formularios de fuente no vacía."
 
-msgid "A translation key is required."
-msgstr "Se requiere una clave de traducción."
-
 msgid "Could not find the string in the translation file."
 msgstr "No se pudo encontrar la cadena en el fichero de traducción."
 
@@ -22151,12 +22590,12 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Editar parámetros en masa no es válido por más tiempo."
 
+msgid "The target or permissions changed."
+msgstr "Se cambiaron el destino o los permisos."
+
 #, python-format
 msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
 msgstr "Ha fallado edición masiva tras procesar %(count)d cadenas: %(error)s"
-
-msgid "The target or permissions changed."
-msgstr "Se cambiaron el destino o los permisos."
 
 #, python-format
 msgid ""
@@ -22404,6 +22843,9 @@ msgstr "Únase a la traducción o inicie la traducción de su propio proyecto."
 msgid "Join the translation."
 msgstr "Unirse a la traducción."
 
+msgid "You do not have permission to introduce source terms."
+msgstr "No tiene permiso para introducir términos del origen."
+
 msgid "Source upload is only supported on the source language."
 msgstr "La carga de archivos de origen solo se admite con el idioma de origen."
 
@@ -22416,6 +22858,13 @@ msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
 msgstr "Las cadenas de origen actuales no están admitidas con este formato."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+"Solo admite expresión regular variante en texto literal, no superponiendo "
+"alternativas entre paréntesis, y anclas de inicio y fin opcional."
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
@@ -22746,18 +23195,15 @@ msgstr "Se eliminó el comentario."
 msgid "Comment has been resolved."
 msgstr "Se resolvió el comentario."
 
+msgid "New string has been added."
+msgstr "Se añadió una cadena nueva."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "No se pudo añadir la cadena porque hay otra operación en segundo plano en "
 "curso. Inténtelo de nuevo más tarde."
-
-msgid "New string has been added."
-msgstr "Se añadió una cadena nueva."
-
-msgid "The component is busy. Please try again."
-msgstr "El componente está ocupado. Inténtelo de nuevo."
 
 msgid "Source string updated."
 msgstr "Se actualizó la cadena de origen."
@@ -22785,13 +23231,6 @@ msgstr ""
 
 msgid "Another repository operation is already in progress."
 msgstr "Otra operación del repositorio ya está en progreso."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Ahí parece haber una operación en proceso en el repositorio. Intente de "
-"nuevo más tarde."
 
 msgid "This repository operation is already queued."
 msgstr "Esta operación del repositorio ya está encolada."
@@ -22948,6 +23387,12 @@ msgstr "Se eliminó un idioma del proyecto."
 msgid "A language in the category was removed."
 msgstr "Se eliminó un idioma en la categoría."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr "No pudo organizar este componente porque sus ajustes no son válidos."
+
+msgid "Open component settings"
+msgstr "Abre ajustes del componente"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -23078,6 +23523,15 @@ msgid ""
 msgstr ""
 "El apunte de ADMINS %(index)d no es un destinatario SMTP válido. Utilice una "
 "dirección de correo-e simple o incluya el nombre para mostrar."
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
+"uWSGI está configurado para ejecutar los componentes auxiliares en Python de "
+"Weblate mediante el ejecutable de uWSGI. Establece py-executable en la ruta "
+"absoluta al archivo bin/python de tu entorno virtual y reinicia uWSGI."
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg finalizó con advertencias sin ninguna salida."
@@ -23737,6 +24191,9 @@ msgstr ""
 "No es capaz de descargar activos desde la URL proporcionada (Código de "
 "estado HTTP: %(code)s)."
 
+msgid "Regular expression is too complex."
+msgstr "La expresión regular es demasiado compleja."
+
 msgid "Search query is too complex."
 msgstr "La consulta de búsqueda es demasiado compleja."
 
@@ -24024,6 +24481,13 @@ msgstr "Componente y prioridad"
 
 msgid "Customer care is currently unavailable."
 msgstr "La asistencia del cliente actualmente no está disponible."
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+"El servicio de atención al cliente rechazó esta dirección de correo-e. Por "
+"favor, verifíquela o introduzca otra dirección."
 
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
@@ -24777,6 +25241,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Direcciones SSH disponibles no validadas."
 
+msgid "SSH host key scan timed out."
+msgstr "Ha vencido el escaneo de clave host de SSH."
+
 msgid "Could not read stored host keys."
 msgstr "No se han podido leer las claves de host almacenadas."
 
@@ -24792,6 +25259,9 @@ msgid ""
 msgstr ""
 "Clave host retirada para %(host)s con huella digital %(fingerprint)s "
 "(%(keytype)s)."
+
+msgid "Could not determine the effective SSH destination in time."
+msgstr "No se pudo determinar el destino SSH efectivo en su momento."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -25485,6 +25955,9 @@ msgstr "El vale de API del sitio completo ha sido retirado."
 msgid "Workspace created."
 msgstr "Espacio de trabajo creado."
 
+msgid "Workspace name"
+msgstr "Nombre del espacio de trabajo"
+
 msgid "Weblate workspaces"
 msgstr "Espacios de trabajo Weblate"
 
@@ -25496,11 +25969,23 @@ msgstr ""
 "¡El nombre del espacio de trabajo no coincide con el que se ha marcado para "
 "su retirada!"
 
+msgid "Name workspace automatically"
+msgstr "Nombrar automáticamente el espacio de trabajo"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+"Utilice el nombre del cliente de facturación o el nombre del único proyecto "
+"del espacio de trabajo si es público."
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+"En modo manual, deje este campo en blanco para mostrar el UUID del espacio "
+"de trabajo."
+
 msgid "Inherited component defaults"
 msgstr "Valores predeterminados heredados del componente"
-
-msgid "Workspace name"
-msgstr "Nombre del espacio de trabajo"
 
 msgid "Translation propagation scope"
 msgstr "Ámbito de propagación de traducción"
@@ -25543,6 +26028,26 @@ msgstr ""
 
 msgid "The workspace has been removed."
 msgstr "Se quitó el espacio de trabajo."
+
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Utilice sintaxis de plantilla Django. Esta plantilla debe incluir "
+#~ "{{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Pruebe Weblate gratis"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "El repositorio VCS tiene muchos cambios en comparación con el originario. "
+#~ "Fusione los cambios manualmente o configure la inserción para "
+#~ "automatizarlos."
+
+#~ msgid "Source needs review"
+#~ msgstr "El origen necesita revisión"
 
 #~ msgid "Delete entry"
 #~ msgstr "Eliminar entrada"
@@ -25719,10 +26224,6 @@ msgstr "Se quitó el espacio de trabajo."
 #, python-format
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "Explorar glosario «%(name)s»"
-
-#~ msgid "Template rendering failed or exceeded its resource limits."
-#~ msgstr ""
-#~ "Representación de plantilla incorrecta o ha superado su límite de recurso."
 
 #~ msgid "Oversized template response."
 #~ msgstr "Plantilla de respuesta demasiado grande."
@@ -26331,9 +26832,6 @@ msgstr "Se quitó el espacio de trabajo."
 
 #~ msgid "Configure component"
 #~ msgstr "Configurar componente"
-
-#~ msgid "Report issue"
-#~ msgstr "Parte de incidencia"
 
 #, python-format
 #~ msgid ""
@@ -27307,9 +27805,6 @@ msgstr "Se quitó el espacio de trabajo."
 #~ msgid "I confirm logout"
 #~ msgstr "Confirmo mi salida"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Añadir término nuevo al glosario"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Traducción prohibida: %s"
@@ -27356,9 +27851,6 @@ msgstr "Se quitó el espacio de trabajo."
 
 #~ msgid "Please request support through other means."
 #~ msgstr "Solicite asistencia a través de otros canales."
-
-#~ msgid "New translation"
-#~ msgstr "Traducción nueva"
 
 #~ msgid "Committed changes"
 #~ msgstr "Cambios consignados"
@@ -27489,9 +27981,6 @@ msgstr "Se quitó el espacio de trabajo."
 #~ msgid "Edited string"
 #~ msgstr "Cadena editada"
 
-#~ msgid "Approved string"
-#~ msgstr "Cadena aprobada"
-
 #~ msgid "New language"
 #~ msgstr "Idioma nuevo"
 
@@ -27610,9 +28099,6 @@ msgstr "Se quitó el espacio de trabajo."
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Enviar cambios al repositorio remoto"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Faltan consignas en el repositorio de Weblate"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Actualizar con cambios del repositorio remoto"
@@ -28836,9 +29322,6 @@ msgstr "Se quitó el espacio de trabajo."
 #~ msgid "Dictionaries"
 #~ msgstr "Diccionarios"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Revisar cadenas originales en %s"
-
 #~ msgid "Similar translation already exists in the project ({0})!"
 #~ msgstr "¡Ya existe una traducción similar en el proyecto ({0})!"
 
@@ -28977,9 +29460,6 @@ msgstr "Se quitó el espacio de trabajo."
 
 #~ msgid "Host:"
 #~ msgstr "Equipo:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Añadir archivo de idioma automáticamente"
 
 #, fuzzy
 #~| msgid "Add language definitions (global)"

@@ -89,6 +89,7 @@ class Formatter:
         *,
         whitespace: bool = True,
         search_field: SearchHighlightField | None = None,
+        differ: Differ | None = None,
     ) -> None:
         # Inputs
         self.idx = idx
@@ -105,7 +106,7 @@ class Formatter:
         self.match = match
         # Tags output
         self.tags: dict[int, list[str]] = defaultdict(list)
-        self.differ = Differ()
+        self.differ = differ or Differ()
         self.whitespace = whitespace
 
     def insert_before_opening_tags(self, position: int, tag: str) -> None:
@@ -670,7 +671,7 @@ def format_language_string(
     )
 
 
-def format_translation(  # ruff: ignore[too-many-arguments]
+def format_translation(  # ruff: ignore[too-many-parameters]
     plurals: list[str],
     language=None,
     *,
@@ -706,6 +707,7 @@ def format_translation(  # ruff: ignore[too-many-arguments]
     # We will collect part for each plural
     parts = []
     has_content = False
+    differ = Differ()
 
     for idx, text in enumerate(plurals):
         formatter = Formatter(
@@ -718,6 +720,7 @@ def format_translation(  # ruff: ignore[too-many-arguments]
             match,
             whitespace=whitespace,
             search_field=search_field,
+            differ=differ,
         )
         formatter.parse()
 

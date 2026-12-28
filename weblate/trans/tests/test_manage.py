@@ -828,6 +828,58 @@ class RenameTest(ViewTestCase):
         self.assertEqual(component.git_export, get_export_url(component))
         self.assertIsNotNone(component.repository.last_remote_revision)
 
+    def test_move_restricted_component_rejects_public_only_project(self) -> None:
+        self.make_manager()
+        self.component.restricted = True
+        self.component.save(update_fields=["restricted"])
+        destination = Project.objects.create(name="Public only", slug="public-only")
+
+        with patch(
+            "weblate.auth.permissions.billing_plan_allows_access_control",
+            return_value=False,
+        ):
+            response = self.client.post(
+                reverse("rename", kwargs=self.kw_component),
+                {
+                    "project": destination.pk,
+                    "slug": self.component.slug,
+                    "name": self.component.name,
+                },
+                follow=True,
+            )
+
+        self.assertContains(
+            response, "billing plan does not allow restricted components"
+        )
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project_id, self.project.pk)
+
+    def test_move_restricted_component_when_billing_allows_access_control(self) -> None:
+        self.make_manager()
+        self.component.restricted = True
+        self.component.save(update_fields=["restricted"])
+        destination = Project.objects.create(
+            name="Private permitted", slug="private-permitted"
+        )
+
+        with patch(
+            "weblate.auth.permissions.billing_plan_allows_access_control",
+            return_value=True,
+        ) as allows_access_control:
+            response = self.client.post(
+                reverse("rename", kwargs=self.kw_component),
+                {
+                    "project": destination.pk,
+                    "slug": self.component.slug,
+                    "name": self.component.name,
+                },
+            )
+
+        allows_access_control.assert_any_call(destination)
+        self.assertEqual(response.status_code, 302)
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project_id, destination.pk)
+
     def test_move_component_rejects_destination_language_alias_collision(self) -> None:
         self.make_manager()
         destination = Project.objects.create(

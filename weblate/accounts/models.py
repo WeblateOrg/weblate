@@ -1375,6 +1375,7 @@ class Profile(models.Model):
         self,
         subscriptions: Iterable[Subscription] | None = None,
         categories: dict[int, tuple[int | None, str]] | None = None,
+        watched: Iterable[Project] | None = None,
     ):
         def map_attr(attr):
             if attr.endswith("_id"):
@@ -1436,13 +1437,13 @@ class Profile(models.Model):
         result["profile"]["secondary_languages"] = [
             lang.code for lang in self.secondary_languages.iterator()
         ]
-        result["profile"]["watched"] = [
-            project.slug for project in self.watched.iterator()
-        ]
+        if watched is None:
+            watched = self.user.watched_projects
+        result["profile"]["watched"] = [project.slug for project in watched]
         if subscriptions is None:
-            subscriptions = self.user.subscription_set.select_related(
-                "project", "component", "component__project"
-            )
+            subscriptions = self.user.subscription_set.filter_access(
+                self.user
+            ).select_related("project", "component", "component__project")
         subscriptions = list(subscriptions)
         if categories is None:
             categories = load_subscription_categories(subscriptions)

@@ -1,6 +1,6 @@
 {% load i18n %}
 
-<p>
+<p class="link-prose">
   {% with url=object.get_absolute_url|add:"#organize" %}
     {% if type == "project" %}
       {% blocktranslate %}<a href="{{ url }}">Organize the project</a> to change its URL slug, move it, or remove it.{% endblocktranslate %}

@@ -9,6 +9,17 @@
     </tr>
   </thead>
   <tbody>
+    {% if excluded_paths %}
+      <tr>
+        <th colspan="3">{% translate "Excluded paths and matching expressions" %}</th>
+      </tr>
+      {% for path, expression in excluded_paths %}
+        <tr>
+          <td colspan="2"><code>{{ path }}</code></td>
+          <td><code>{{ expression }}</code></td>
+        </tr>
+      {% endfor %}
+    {% endif %}
     {% if matches_errors %}
       <tr>
         <th colspan="3" class="danger">{% translate "The following errors were found" %}</th>
@@ -69,8 +80,19 @@
             {% endif %}
             <strong>{% translate "File mask" %}:</strong> <code>{{ match.0.mask }}</code>
             <br />
+            {% if match.0.candidate_path %}
+              <button type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      data-exclude-path="{{ match.0.candidate_path }}">{% translate "Exclude path" %} <span class="visually-hidden">{{ match.0.candidate_path }}</span></button>
+              <br />
+            {% endif %}
             {% for file, lang in match.0.files_langs %}
               <code>{{ file }}</code> ({{ lang }})
+              {% if not match.0.candidate_path %}
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        data-exclude-path="{{ file }}">{% translate "Exclude path" %} <span class="visually-hidden">{{ file }}</span></button>
+              {% endif %}
               <br />
             {% endfor %}
           </td>
@@ -93,8 +115,19 @@
             {% endif %}
             <strong>{% translate "File mask" %}:</strong> <code>{{ match.0.mask }}</code>
             <br />
+            {% if match.0.candidate_path %}
+              <button type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      data-exclude-path="{{ match.0.candidate_path }}">{% translate "Exclude path" %} <span class="visually-hidden">{{ match.0.candidate_path }}</span></button>
+              <br />
+            {% endif %}
             {% for file, lang in match.0.files_langs %}
               <code>{{ file }}</code> ({{ lang }})
+              {% if not match.0.candidate_path %}
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        data-exclude-path="{{ file }}">{% translate "Exclude path" %} <span class="visually-hidden">{{ file }}</span></button>
+              {% endif %}
               <br />
             {% endfor %}
           </td>

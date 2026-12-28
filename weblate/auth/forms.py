@@ -18,7 +18,7 @@ from django.utils.translation import gettext, gettext_lazy, ngettext
 from weblate.accounts.forms import UniqueEmailMixin
 from weblate.accounts.models import VerifiedEmail
 from weblate.auth.data import SELECTION_ALL, SELECTION_COMPONENT_LIST, SELECTION_MANUAL
-from weblate.auth.invitations import create_team_invitation
+from weblate.auth.invitations import address_has_account, create_team_invitation
 from weblate.auth.models import (
     Group,
     Invitation,
@@ -179,6 +179,7 @@ def create_invitation(
     username: str = "",
     full_name: str = "",
     is_superuser: bool = False,
+    allow_local_password: bool = False,
     limit_languages=None,
     success_message: bool = True,
 ) -> Invitation:
@@ -186,7 +187,7 @@ def create_invitation(
     resolved_user = user
     resolved_email = email
 
-    if resolved_email and resolved_user is None:
+    if resolved_email and resolved_user is None and not allow_local_password:
         resolved_user = lookup_invited_user(resolved_email)
     if resolved_user is not None:
         resolved_email = ""
@@ -201,6 +202,7 @@ def create_invitation(
         username=username,
         full_name=full_name,
         is_superuser=is_superuser,
+        allow_local_password=allow_local_password,
         limit_languages=limit_languages,
     )
     if success_message:
@@ -287,6 +289,7 @@ class InviteUserForm(BaseInviteForm, forms.ModelForm):
             username=self.cleaned_data.get("username", ""),
             full_name=self.cleaned_data.get("full_name", ""),
             is_superuser=self.cleaned_data.get("is_superuser", False),
+            allow_local_password=self.cleaned_data.get("allow_local_password", False),
             limit_languages=self.get_limit_languages(),
         )
         return
@@ -301,7 +304,30 @@ class InviteEmailForm(InviteUserForm, UniqueEmailMixin):
 class AdminInviteUserForm(InviteUserForm):
     class Meta:
         model = Invitation
-        fields = ("email", "username", "full_name", "group", "is_superuser")
+        fields = (
+            "email",
+            "username",
+            "full_name",
+            "group",
+            "is_superuser",
+            "allow_local_password",
+        )
+
+    def clean(self):
+        super().clean()
+        data = self.cleaned_data
+        if data.get("allow_local_password"):
+            if not data.get("is_superuser"):
+                self.add_error(
+                    "allow_local_password",
+                    gettext("Local password setup requires superuser status."),
+                )
+            elif (email := data.get("email")) and address_has_account(email):
+                self.add_error(
+                    "allow_local_password",
+                    gettext("Local password setup is only available for new accounts."),
+                )
+        return data
 
 
 class BulkInviteForm(BaseInviteForm, forms.Form):

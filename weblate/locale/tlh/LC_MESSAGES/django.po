@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: 2026-10-30 05:04+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -101,6 +101,11 @@ msgstr ""
 #| msgid "New password (again)"
 msgid "The user data file is too large."
 msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
+#| msgid "Your name"
+msgid "The uploaded file contains too many saved searches."
+msgstr "ponglIj'e'"
 
 #, fuzzy, python-format
 #| msgid "Your name"
@@ -248,7 +253,7 @@ msgstr ""
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -1460,8 +1465,10 @@ msgstr[0] "qaSlaH vagh vuDmey'e' nI'."
 msgid "Can not reuse previously used password."
 msgstr "mu'wIj HIjmeH"
 
-msgid "Your password can't match a password you have used in the past."
-msgstr ""
+#, fuzzy
+#| msgid "At least five characters long."
+msgid "Your password can't match one of your recent passwords."
+msgstr "qaSlaH vagh vuDmey'e' nI'."
 
 msgid "The registration link has been invalidated."
 msgstr ""
@@ -1580,6 +1587,9 @@ msgstr ""
 msgid "User profile"
 msgstr ""
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr ""
 
@@ -1666,6 +1676,11 @@ msgstr "mu'wIj HIjmeH"
 
 msgid "Password reset has been already completed."
 msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Too many password reset attempts. Please try again later."
+msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid "Request the export again after verification."
 msgstr ""
@@ -2550,6 +2565,42 @@ msgstr ""
 
 #, fuzzy
 #| msgid "New password (again)"
+msgid "Discovery method"
+msgstr "mu'wIj chu' (jatlhqa')"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Last name"
+msgid "Included paths"
+msgstr "pong Qav"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Excluded paths"
+msgstr "ponglIj'e'"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
 msgid "Regular expression to match translation files against"
 msgstr "mu'wIj chu' (jatlhqa')"
 
@@ -2560,13 +2611,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2653,6 +2704,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "pong Qav"
 
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Automatically detect file masks and base files."
+msgstr "mu'wIj chu' (jatlhqa')"
+
 #, fuzzy, python-format
 #| msgid "New password (again)"
 msgid "monolingual base: %(base)s"
@@ -2718,6 +2774,34 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "New password (again)"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "mu'wIj chu' (jatlhqa')"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Your name"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "ponglIj'e'"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Automatically discover new components of this file format."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2858,6 +2942,12 @@ msgstr ""
 #| msgid "Last name"
 msgid "Text expansion"
 msgstr "pong Qav"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
 
 msgid "The source and target have to be different languages."
 msgstr ""
@@ -3093,6 +3183,21 @@ msgstr "ponglIj'e'"
 
 msgid "ITS XPath expression is too long."
 msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "ponglIj'e'"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "ITS rule namespace URI is too long."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
+#| msgid "Your name"
+msgid "ITS rule file contains too many attributes."
+msgstr "ponglIj'e'"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3602,11 +3707,6 @@ msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
-
-#, fuzzy
-#| msgid "New password (again)"
-msgid "Regular expression is too complex."
-msgstr "mu'wIj chu' (jatlhqa')"
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4318,6 +4418,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr ""
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Your e-mail"
 msgid "E-mail addresses"
@@ -4544,10 +4650,21 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
 msgid "Suggest full name for the user. It can be changed later."
+msgstr ""
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
 msgstr ""
 
 #, fuzzy
@@ -4681,6 +4798,11 @@ msgstr ""
 msgid "Adding strings is disabled in the component configuration."
 msgstr ""
 
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Only reviewers can change approved strings."
+msgstr "mu'wIj chu' (jatlhqa')"
+
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
 
@@ -4696,6 +4818,9 @@ msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
+msgstr ""
+
+msgid "Propose this source term for review before adding it."
 msgstr ""
 
 msgid "Adding new translations is turned off in the component configuration."
@@ -4777,6 +4902,11 @@ msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Create account"
+msgstr "ponglIj'e'"
 
 #, fuzzy, python-format
 #| msgid "New password (again)"
@@ -6043,6 +6173,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6405,6 +6538,11 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid "The reStructuredText is too long to check."
 msgstr "pong Qav"
 
+#, fuzzy
+#| msgid "Last name"
+msgid "The reStructuredText is too complex to check."
+msgstr "pong Qav"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6448,6 +6586,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "mu'wIj chu' (jatlhqa')"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6455,9 +6598,6 @@ msgstr ""
 #| msgid "New password (again)"
 msgid "Translation is missing some placeholders."
 msgstr "mu'wIj chu' (jatlhqa')"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "New password (again)"
@@ -6569,6 +6709,14 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid "The string has not been translated for a long time."
 msgstr "mu'wIj chu' (jatlhqa')"
 
+#, fuzzy
+#| msgid "Last name"
+msgid "Reported source issue"
+msgstr "pong Qav"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr ""
 
@@ -6589,6 +6737,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Last name"
+msgid "The selected font cannot be rendered."
+msgstr "pong Qav"
 
 msgid "Font style"
 msgstr ""
@@ -6617,6 +6770,9 @@ msgid "Font"
 msgstr ""
 
 msgid "Font has to be in the same project as the font group."
+msgstr ""
+
+msgid "Font rendering with negative spacing exceeded its work limit."
 msgstr ""
 
 msgid "Unsupported file format."
@@ -6926,6 +7082,14 @@ msgstr ""
 msgid "JSON file"
 msgstr ""
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ponglIj'e'"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr ""
@@ -7069,6 +7233,12 @@ msgstr ""
 msgid "Stringsdict file"
 msgstr "mu'wIj chu' (jatlhqa')"
 
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr ""
@@ -7149,10 +7319,73 @@ msgstr ""
 msgid "Glossary"
 msgstr ""
 
+#, fuzzy
+#| msgid "Your name"
+msgid "Source term"
+msgstr "ponglIj'e'"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translations"
+msgid "Explanation"
+msgstr "mughmeH"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Suggested translation"
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
+#| msgid "Last name"
+msgid "Select an existing term in this glossary."
+msgstr "pong Qav"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "A translation key is required."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+msgid "Permission denied."
+msgstr ""
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
+
+msgid "The component is busy. Please try again."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "This term is already awaiting review."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Glossary term approved."
+msgstr "ponglIj'e'"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -8965,6 +9198,11 @@ msgstr "bIQagh"
 msgid "Confirm"
 msgstr ""
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 #, fuzzy
 #| msgid "New password (again)"
 msgid "Contact server administrators"
@@ -10460,6 +10698,9 @@ msgstr ""
 msgid "Matched files"
 msgstr ""
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "New password (again)"
 msgid "The following errors were found"
@@ -10482,6 +10723,11 @@ msgstr "mu'wIj chu' (jatlhqa')"
 #| msgid "New password (again)"
 msgid "The following components would be created"
 msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Exclude path"
+msgstr "ponglIj'e'"
 
 #, fuzzy
 #| msgid "New password (again)"
@@ -10735,6 +10981,11 @@ msgid "Response content"
 msgstr "ponglIj'e'"
 
 #, fuzzy
+#| msgid "New password (again)"
+msgid "Response content was truncated for display."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
 #| msgid "Your name"
 msgid "Request payload"
 msgstr "ponglIj'e'"
@@ -10935,9 +11186,6 @@ msgid "Add new translation component"
 msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid "Start new translation"
-msgstr ""
-
-msgid "Try Weblate for free"
 msgstr ""
 
 msgid "Billing overview"
@@ -11177,6 +11425,14 @@ msgstr "ponglIj'e'"
 
 msgid "Current plan"
 msgstr ""
+
+msgid "Manage subscription on the Weblate website"
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Subscription management is temporarily unavailable."
+msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid "Extend trial"
 msgstr ""
@@ -11938,6 +12194,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "pong Qav"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Last name"
+msgid "Approve"
+msgstr "pong Qav"
+
+#, fuzzy
+#| msgid "Last name"
+msgid "Approve source term only"
+msgstr "pong Qav"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "jInmol"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Propose a glossary term"
+msgstr "ponglIj'e'"
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Add a glossary term"
+msgstr "ponglIj'e'"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Existing glossary terms"
+msgstr "ponglIj'e'"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Open translation"
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Add translation for this term"
+msgstr "mu'wIj chu' (jatlhqa')"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Add another meaning"
+msgstr "mu'wIj chu' (jatlhqa')"
+
 #, fuzzy
 #| msgid "New password (again)"
 msgid "Some repository operations require additional permissions"
@@ -12373,6 +12688,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr ""
+
+#, fuzzy
+#| msgid "Last name"
+msgid "Resolved source issue"
+msgstr "pong Qav"
 
 #, fuzzy
 #| msgid "Your name"
@@ -14256,7 +14576,7 @@ msgstr "mu'wIj chu' (jatlhqa')"
 
 #, fuzzy, python-format
 #| msgid "Your name"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "ponglIj'e'"
 
 #, fuzzy, python-format
@@ -14542,6 +14862,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "New password (again)"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -14697,12 +15021,6 @@ msgid "Screenshot search documentation"
 msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid "Sort By"
-msgstr ""
-
-msgid "Ascending"
-msgstr ""
-
-msgid "Descending"
 msgstr ""
 
 #, fuzzy, python-format
@@ -14862,6 +15180,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "You can start another Libre project in a new workspace."
+msgstr "mu'wIj chu' (jatlhqa')"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15014,6 +15340,11 @@ msgstr "pong Qav"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "New password (again)"
+msgid "Translate “%(source)s”"
+msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -15810,6 +16141,10 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid "Report history pagination"
 msgstr "mu'wIj chu' (jatlhqa')"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Your name"
 msgid "Reviews are enabled for this language."
@@ -15896,6 +16231,17 @@ msgstr ""
 msgid "Status widgets"
 msgstr ""
 
+#, fuzzy
+#| msgid "Last name"
+msgid "Sort descending"
+msgstr "pong Qav"
+
+msgid "Ascending"
+msgstr ""
+
+msgid "Descending"
+msgstr ""
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr ""
@@ -15960,6 +16306,11 @@ msgstr "pong Qav"
 #| msgid "Your name"
 msgctxt "String state"
 msgid "Failing checks:"
+msgstr "ponglIj'e'"
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Some suggestion checks could not be completed."
 msgstr "ponglIj'e'"
 
 msgid "Accept"
@@ -16173,11 +16524,6 @@ msgstr "mu'wIj chu' (jatlhqa')"
 #| msgid "New password (again)"
 msgid "Accept invitation"
 msgstr "mu'wIj chu' (jatlhqa')"
-
-#, fuzzy
-#| msgid "Your name"
-msgid "Create account"
-msgstr "ponglIj'e'"
 
 #, fuzzy, python-format
 #| msgid "Set password"
@@ -16591,6 +16937,17 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "mu'wIj chu' (jatlhqa')"
 
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Conflicting files"
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy, python-format
+#| msgid "New password (again)"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "mu'wIj chu' (jatlhqa')"
+
 msgid ""
 "Any publicly available project should have defined license to indicate what "
 "terms apply to contributions."
@@ -16704,6 +17061,15 @@ msgstr ""
 msgid "Push the repository"
 msgstr "mu'wIj chu' (jatlhqa')"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Last name"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "pong Qav"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16714,11 +17080,6 @@ msgid_plural ""
 msgstr[0] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -17241,6 +17602,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "ponglIj'e'"
 
+#, fuzzy
+#| msgid "Last name"
+msgid "The SSH host key for the repository has changed."
+msgstr "pong Qav"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Manage SSH keys"
+msgstr "ponglIj'e'"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -17279,11 +17671,6 @@ msgstr ""
 #| msgid "Your name"
 msgid "Intermediate language"
 msgstr "ponglIj'e'"
-
-#, fuzzy
-#| msgid "Translations"
-msgid "Explanation"
-msgstr "mughmeH"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17558,8 +17945,18 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid "Last approver"
 msgstr "mu'wIj chu' (jatlhqa')"
 
+#, fuzzy
+#| msgid "Translations"
+msgid "Edit explanation"
+msgstr "mughmeH"
+
 msgid "No explanation currently provided."
 msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Edit labels"
+msgstr "ponglIj'e'"
 
 msgid "No labels currently set."
 msgstr ""
@@ -17936,7 +18333,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Set password"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "mu'wIj HIjmeH"
 
 msgid ""
@@ -18341,6 +18738,15 @@ msgstr ""
 msgid "Invitation to %(project_name)s"
 msgstr "ponglIj'e'"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
+
 msgid "Widgets"
 msgstr ""
 
@@ -18415,8 +18821,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -19354,6 +19760,11 @@ msgstr ""
 msgid "Update quality checks"
 msgstr ""
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+
 msgid "Administrators"
 msgstr ""
 
@@ -19665,6 +20076,11 @@ msgid ""
 "components were available."
 msgstr "mu'wIj chu' (jatlhqa')"
 
+#, fuzzy
+#| msgid "Your name"
+msgid "The backup contains too many saved searches."
+msgstr "ponglIj'e'"
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
 
@@ -19907,6 +20323,14 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "ponglIj'e'"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -19947,6 +20371,12 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 
 #, fuzzy
@@ -20041,10 +20471,6 @@ msgid "%(count)d character edited"
 msgid_plural "%(count)d characters edited"
 msgstr[0] "mu'wIj chu' (jatlhqa')"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 msgid "Backup file"
 msgstr ""
 
@@ -20129,6 +20555,15 @@ msgstr ""
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "New password (again)"
+msgid "Line %(line)d: %(error)s"
+msgstr "mu'wIj chu' (jatlhqa')"
+
 #, fuzzy
 #| msgid "New password (again)"
 msgid "Discovery configuration"
@@ -20164,6 +20599,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "mu'wIj chu' (jatlhqa')"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Could not detect translation files in the repository."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Translation discovery reached a resource limit."
+msgstr "mu'wIj chu' (jatlhqa')"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21154,6 +21610,9 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid "You do not have permission to edit this project."
 msgstr "mu'wIj chu' (jatlhqa')"
 
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+
 #, fuzzy
 #| msgid "Your name"
 msgid "ZIP file containing translations"
@@ -21534,6 +21993,10 @@ msgstr "ponglIj'e'"
 msgid "A saved search with this name already exists."
 msgstr "mu'wIj chu' (jatlhqa')"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Your name"
 msgid "Limit languages for %(team)s"
@@ -21650,6 +22113,11 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Finish repository recovery before moving the repository."
+msgstr "mu'wIj chu' (jatlhqa')"
 
 #, fuzzy
 #| msgid "New password (again)"
@@ -21989,8 +22457,15 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr ""
+#, fuzzy
+#| msgid "Your name"
+msgid "General comment"
+msgstr "ponglIj'e'"
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Source issue"
+msgstr "ponglIj'e'"
 
 msgid "Merge"
 msgstr ""
@@ -22325,6 +22800,14 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Your name"
+msgid "Review new source terms"
+msgstr "ponglIj'e'"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
 msgid "Glossary color"
 msgstr "ponglIj'e'"
 
@@ -22352,14 +22835,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "mu'wIj chu' (jatlhqa')"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -22479,6 +22961,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Your name"
 msgid "Repository path for this component is not valid."
@@ -22546,6 +23033,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "New password (again)"
 msgid "Could not parse translation base file: %s"
+msgstr "mu'wIj chu' (jatlhqa')"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Could not validate the file mask against the base file."
 msgstr "mu'wIj chu' (jatlhqa')"
 
 #, python-brace-format
@@ -23009,6 +23501,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "ponglIj'e'"
 
 #, fuzzy, python-format
+#| msgid "Your name"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "ponglIj'e'"
+
+#, fuzzy, python-format
 #| msgid "New password (again)"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -23049,9 +23546,6 @@ msgstr ""
 #| msgid "New password (again)"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "mu'wIj chu' (jatlhqa')"
-
-msgid "Permission denied."
-msgstr ""
 
 #, fuzzy
 #| msgid "New password (again)"
@@ -23255,11 +23749,6 @@ msgstr ""
 
 #, fuzzy
 #| msgid "New password (again)"
-msgid "A translation key is required."
-msgstr "mu'wIj chu' (jatlhqa')"
-
-#, fuzzy
-#| msgid "New password (again)"
 msgid "Could not find the string in the translation file."
 msgstr "mu'wIj chu' (jatlhqa')"
 
@@ -23359,14 +23848,14 @@ msgstr[0] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "Last name"
 msgid "The target or permissions changed."
 msgstr "pong Qav"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23639,6 +24128,11 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid "Join the translation."
 msgstr "mu'wIj chu' (jatlhqa')"
 
+#, fuzzy
+#| msgid "New password (again)"
+msgid "You do not have permission to introduce source terms."
+msgstr "mu'wIj chu' (jatlhqa')"
+
 msgid "Source upload is only supported on the source language."
 msgstr ""
 
@@ -23648,6 +24142,11 @@ msgid ""
 msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
+msgstr ""
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
 msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
@@ -23970,15 +24469,12 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid "Comment has been resolved."
 msgstr "mu'wIj chu' (jatlhqa')"
 
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr ""
-
 msgid "New string has been added."
 msgstr ""
 
-msgid "The component is busy. Please try again."
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
 msgstr ""
 
 #, fuzzy
@@ -24014,11 +24510,6 @@ msgstr ""
 #| msgid "New password (again)"
 msgid "Another repository operation is already in progress."
 msgstr "mu'wIj chu' (jatlhqa')"
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
 
 #, fuzzy
 #| msgid "New password (again)"
@@ -24218,6 +24709,14 @@ msgstr "ponglIj'e'"
 msgid "A language in the category was removed."
 msgstr "ponglIj'e'"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "Open component settings"
+msgstr "ponglIj'e'"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24381,6 +24880,12 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25070,6 +25575,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Regular expression is too complex."
+msgstr "mu'wIj chu' (jatlhqa')"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -25382,6 +25892,11 @@ msgid "Component and priority"
 msgstr "ponglIj'e'"
 
 msgid "Customer care is currently unavailable."
+msgstr ""
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
 msgstr ""
 
 #, fuzzy, python-brace-format
@@ -26107,6 +26622,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr ""
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "New password (again)"
 msgid "Could not read stored host keys."
@@ -26126,6 +26644,11 @@ msgstr "mu'wIj chu' (jatlhqa')"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "mu'wIj chu' (jatlhqa')"
 
 #, fuzzy, python-format
 #| msgid "Last name"
@@ -26833,6 +27356,11 @@ msgid "Workspace created."
 msgstr "ponglIj'e'"
 
 #, fuzzy
+#| msgid "Your name"
+msgid "Workspace name"
+msgstr "ponglIj'e'"
+
+#, fuzzy
 #| msgid "New password (again)"
 msgid "Weblate workspaces"
 msgstr "mu'wIj chu' (jatlhqa')"
@@ -26849,12 +27377,20 @@ msgstr "mu'wIj chu' (jatlhqa')"
 
 #, fuzzy
 #| msgid "Your name"
-msgid "Inherited component defaults"
+msgid "Name workspace automatically"
 msgstr "ponglIj'e'"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
 
 #, fuzzy
 #| msgid "Your name"
-msgid "Workspace name"
+msgid "Inherited component defaults"
 msgstr "ponglIj'e'"
 
 #, fuzzy
@@ -27234,11 +27770,6 @@ msgstr "mu'wIj chu' (jatlhqa')"
 #~ msgstr "qaSlaH vagh vuDmey'e' nI'."
 
 #, fuzzy
-#~| msgid "At least five characters long."
-#~ msgid "Your password can't contain repeated words or characters."
-#~ msgstr "qaSlaH vagh vuDmey'e' nI'."
-
-#, fuzzy
 #~| msgid "New password (again)"
 #~ msgid "Could not find matching user!"
 #~ msgstr "mu'wIj chu' (jatlhqa')"
@@ -27375,11 +27906,6 @@ msgstr "mu'wIj chu' (jatlhqa')"
 #, fuzzy
 #~| msgid "Last name"
 #~ msgid "Edited string"
-#~ msgstr "pong Qav"
-
-#, fuzzy
-#~| msgid "Last name"
-#~ msgid "Approved string"
 #~ msgstr "pong Qav"
 
 #, fuzzy

@@ -192,7 +192,7 @@ class SelectOperation(AutomationOperation):
     @classmethod
     def settings_form(
         cls,
-        obj: Component | Project | None,  # ruff: ignore[unused-class-method-argument]
+        obj: Component | Project | None,  # ruff: ignore[unused-class-method-parameter]
     ) -> forms.Form:
         return build_settings_form(q=QueryField(required=True))
 
@@ -200,7 +200,7 @@ class SelectOperation(AutomationOperation):
     def normalize(
         cls,
         settings: dict[str, Any],
-        obj: Component | Project | None,  # ruff: ignore[unused-class-method-argument]
+        obj: Component | Project | None,  # ruff: ignore[unused-class-method-parameter]
         *,
         scope: str = "component",
     ) -> dict[str, Any]:
@@ -420,7 +420,7 @@ class AIQualityOperation(AutomationOperation):
         settings: dict[str, Any],
         obj: Component | Project | None,
         *,
-        scope: str = "component",  # ruff: ignore[unused-class-method-argument]
+        scope: str = "component",  # ruff: ignore[unused-class-method-parameter]
     ) -> dict[str, Any]:
         query = QueryField().clean(settings.get("q", ""))
         service = settings.get("service")
