@@ -28,6 +28,7 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy
 from lxml import etree
 from lxml.etree import XMLSyntaxError
+from translate.lang.data import DECIMAL_EXTRA_TAGS
 from translate.misc import quote
 from translate.misc.multistring import multistring
 from translate.misc.xml_helpers import (
@@ -3232,10 +3233,11 @@ class I18NextV4Unit(JSONUnit):
             super().untranslate(language)
             return
 
-        # The toolkit's integer plural tags can omit the i18next fallback.
-        tags = self.parent.store.get_plural_tags()
+        store = self.parent.store
+        tags = store.get_plural_tags()
+        decimal_tags = DECIMAL_EXTRA_TAGS.get(store.get_base_locale_code(), ())
         self._invalidate_target()
-        self.unit.plural_forms = dict.fromkeys([*tags, "other"], "")
+        self.unit.plural_forms = dict.fromkeys([*tags, *decimal_tags, "other"], "")
         self.set_state(STATE_EMPTY)
 
 

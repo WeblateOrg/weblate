@@ -2283,6 +2283,11 @@ class I18NextV4NewFileTest(SimpleTestCase):
             )
             for code, categories in (
                 ("uk", ("one", "few", "many", "other")),
+                ("cs", ("one", "few", "many", "other")),
+                ("sk", ("one", "few", "many", "other")),
+                ("lt", ("one", "few", "many", "other")),
+                ("gv", ("one", "two", "few", "many", "other")),
+                ("sgs", ("one", "two", "few", "many", "other")),
                 ("fr", ("one", "many", "other")),
                 ("ja", ("other",)),
             ):
