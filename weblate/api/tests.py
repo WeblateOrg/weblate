@@ -85,6 +85,7 @@ from weblate.api.docs import (
     VCS_ENUM_SCHEMA_NAME,
     document_all_static_vcs_choices,
 )
+from weblate.api.pagination import StandardPagination
 from weblate.api.parsers import TranslationFileMultiPartParser
 from weblate.api.renderers import AutoCSVRenderer
 from weblate.api.serializers import (
@@ -100,6 +101,7 @@ from weblate.api.serializers import (
     SelfUserSerializer,
 )
 from weblate.api.tasks import create_translation, remove_translation
+from weblate.api.test_utils import collect_paginated_results
 from weblate.api.views import (
     CategoryViewSet,
     MemoryFilter,
@@ -551,6 +553,53 @@ class FlagAuthorizationOrderTest(SimpleTestCase):
         self.assertEqual(list(raised.exception.detail), ["project"])
 
 
+class StandardPaginationTest(SimpleTestCase):
+    def setUp(self) -> None:
+        self.pagination = StandardPagination()
+        self.request = Request(APIRequestFactory().get("/api/"))
+
+    def test_get_ordering_defaults_without_view_hook(self) -> None:
+        self.assertEqual(
+            self.pagination.get_ordering(self.request, None, None),
+            ("id",),
+        )
+        self.assertEqual(
+            self.pagination.get_ordering(
+                self.request, None, SimpleNamespace(filter_backends=())
+            ),
+            ("id",),
+        )
+        self.assertEqual(
+            self.pagination.get_ordering(
+                self.request,
+                None,
+                SimpleNamespace(filter_backends=(), get_ordering=lambda: None),
+            ),
+            ("id",),
+        )
+
+    def test_get_ordering_accepts_view_string_and_sequence(self) -> None:
+        self.assertEqual(
+            self.pagination.get_ordering(
+                self.request,
+                None,
+                SimpleNamespace(filter_backends=(), get_ordering=lambda: "-timestamp"),
+            ),
+            ("-timestamp",),
+        )
+        self.assertEqual(
+            self.pagination.get_ordering(
+                self.request,
+                None,
+                SimpleNamespace(
+                    filter_backends=(),
+                    get_ordering=lambda: ("-timestamp", "-id"),
+                ),
+            ),
+            ("-timestamp", "-id"),
+        )
+
+
 class APIBaseTest(APITestCase, ReusableComponentTestCase):
     CREATE_GLOSSARIES: bool = True
 
@@ -657,15 +706,9 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
         return response
 
     def assert_paginated_count(self, response, expected: int) -> None:
-        payload = response.data if hasattr(response, "data") else response.json()
-        results = list(payload["results"])
-        next_url = payload["next"]
-        while next_url:
-            page = self.client.get(next_url)
-            self.assertEqual(page.status_code, 200)
-            results.extend(page.data["results"])
-            next_url = page.data["next"]
-        self.assertEqual(len(results), expected)
+        self.assertEqual(
+            len(collect_paginated_results(self.client, response)), expected
+        )
 
     def grant_perm_to_user(
         self,
@@ -1163,23 +1206,18 @@ class UserAPITest(APIBaseTest):
         self.grant_perm_to_user("user.view")
         url = reverse("api:user-list")
         params = {"username": "c", "unit": unit.pk, "page_size": 1}
-        usernames: list[str] = []
-        response = self.client.get(url, params)
-        for _ in range(20):
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(len(response.data["results"]), 1)
-            usernames.append(response.data["results"][0]["username"])
-            next_url = response.data["next"]
-            if next_url is None:
-                break
-            response = self.client.get(next_url)
-        else:
-            self.fail("ranked user listing did not finish paging")
+        first = self.client.get(url, params)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(len(first.data["results"]), 1)
+        self.assertIsNotNone(first.data["next"])
+        usernames = [
+            cast("dict[str, str]", user)["username"]
+            for user in collect_paginated_results(self.client, first)
+        ]
         self.assertGreater(len(usernames), 1)
         self.assertLess(usernames.index("contributor"), usernames.index("collaborator"))
         self.assertLess(usernames.index("collaborator"), usernames.index("curious"))
 
-        first = self.client.get(url, params)
         second = self.client.get(first.data["next"])
         previous = self.client.get(second.data["previous"])
         self.assertEqual(previous.status_code, 200)
@@ -24147,7 +24185,9 @@ class ChangeAPITest(APIBaseTest):
 
     def test_list_changes(self) -> None:
         url = reverse("api:change-list")
-        initial_count = len(self.client.get(url).data["results"])
+        initial_count = len(
+            collect_paginated_results(self.client, self.client.get(url))
+        )
         change = self.component.change_set.create(
             action=ActionEvents.HOOK, user=self.user
         )
