@@ -2193,13 +2193,6 @@ paths:
       summary: Delete a category.
       parameters:
       - in: query
-        name: background
-        schema:
-          type: boolean
-        description: Deletion always runs as a task. The default (false) returns 204
-          No Content even while deletion is pending. Set to true to receive 202 Accepted
-          and a task_url for queued work. Eager execution returns 204 No Content.
-      - in: query
         name: delete_memory
         schema:
           type: boolean
@@ -5668,13 +5661,6 @@ paths:
       operationId: api_components_destroy
       summary: Delete a component.
       parameters:
-      - in: query
-        name: background
-        schema:
-          type: boolean
-        description: Deletion always runs as a task. The default (false) returns 204
-          No Content even while deletion is pending. Set to true to receive 202 Accepted
-          and a task_url for queued work. Eager execution returns 204 No Content.
       - in: query
         name: delete_memory
         schema:
@@ -28554,13 +28540,6 @@ paths:
       operationId: api_translations_destroy
       summary: Delete a translation.
       parameters:
-      - in: query
-        name: background
-        schema:
-          type: boolean
-        description: By default (false), delete the translation before returning 204
-          No Content. Set to true to queue deletion and receive 202 Accepted and a
-          task_url. Eager execution returns 204 No Content.
       - in: path
         name: component__project__slug
         schema:
@@ -29802,10 +29781,10 @@ paths:
           description: The translation has not changed since the supplied date.
     post:
       operationId: api_translations_file_create
-      description: |-
-        Requires translation upload permission. For a raw file body, send `Content-Disposition` with a filename. Use multipart data to pass import settings alongside the file. The multipart `background` field takes precedence over the query parameter.
-
-        A synchronous upload returns import counts. For a queued upload, poll `task_url` and inspect its result for import counts or an error description.
+      description: Requires translation upload permission. For a raw file body, send
+        `Content-Disposition` with a filename. Use multipart data to pass import settings
+        alongside the file. Poll `task_url` and inspect its result for import counts
+        or an error description.
       summary: Upload a translation file
       parameters:
       - in: header
@@ -29814,13 +29793,6 @@ paths:
           type: string
         description: Required for a raw file body. Include the filename, for example
           `attachment; filename=messages.po`.
-      - in: query
-        name: background
-        schema:
-          type: boolean
-        description: Process a raw file upload in the background. The multipart background
-          field takes precedence. This temporary option will be removed in 2027.1,
-          when all uploads will run in the background.
       - in: path
         name: component__project__slug
         schema:
@@ -29974,19 +29946,6 @@ paths:
                       detail: A server error occurred.
                       attr: null
           description: An unexpected server error occurred.
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UploadResult'
-          description: Successful response.
-          headers:
-            X-RateLimit-Limit:
-              $ref: '#/components/headers/X-RateLimit-Limit'
-            X-RateLimit-Remaining:
-              $ref: '#/components/headers/X-RateLimit-Remaining'
-            X-RateLimit-Reset:
-              $ref: '#/components/headers/X-RateLimit-Reset'
         '202':
           content:
             application/json:
@@ -30001,10 +29960,10 @@ paths:
           description: The request was accepted for asynchronous processing.
     put:
       operationId: api_translations_file_update
-      description: |-
-        Requires translation upload permission. For a raw file body, send `Content-Disposition` with a filename. Use multipart data to pass import settings alongside the file. The multipart `background` field takes precedence over the query parameter.
-
-        A synchronous upload returns import counts. For a queued upload, poll `task_url` and inspect its result for import counts or an error description.
+      description: Requires translation upload permission. For a raw file body, send
+        `Content-Disposition` with a filename. Use multipart data to pass import settings
+        alongside the file. Poll `task_url` and inspect its result for import counts
+        or an error description.
       summary: Upload a translation file
       parameters:
       - in: header
@@ -30013,13 +29972,6 @@ paths:
           type: string
         description: Required for a raw file body. Include the filename, for example
           `attachment; filename=messages.po`.
-      - in: query
-        name: background
-        schema:
-          type: boolean
-        description: Process a raw file upload in the background. The multipart background
-          field takes precedence. This temporary option will be removed in 2027.1,
-          when all uploads will run in the background.
       - in: path
         name: component__project__slug
         schema:
@@ -30173,19 +30125,6 @@ paths:
                       detail: A server error occurred.
                       attr: null
           description: An unexpected server error occurred.
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UploadResult'
-          description: Successful response.
-          headers:
-            X-RateLimit-Limit:
-              $ref: '#/components/headers/X-RateLimit-Limit'
-            X-RateLimit-Remaining:
-              $ref: '#/components/headers/X-RateLimit-Remaining'
-            X-RateLimit-Reset:
-              $ref: '#/components/headers/X-RateLimit-Reset'
         '202':
           content:
             application/json:
@@ -36545,10 +36484,6 @@ components:
           maximum: 100
           minimum: 1
           title: Score threshold
-        background:
-          type: boolean
-          default: false
-          description: Schedule automatic translation as a background task.
       required:
       - auto_source
       - mode
@@ -43532,9 +43467,6 @@ components:
       properties:
         operation:
           $ref: '#/components/schemas/OperationEnum'
-        background:
-          type: boolean
-          default: false
       required:
       - operation
     Report:
@@ -44710,9 +44642,6 @@ components:
     TranslationCreate:
       type: object
       properties:
-        background:
-          type: boolean
-          default: false
         language_code:
           type: string
         from_component:
@@ -44948,12 +44877,6 @@ components:
     UploadRequest:
       type: object
       properties:
-        background:
-          type: boolean
-          default: false
-          description: 'Process the upload in the background. Temporary option: in
-            2027.1 this field will be removed and only background processing will
-            be supported.'
         ignore_language:
           type: boolean
           default: false
@@ -44995,28 +44918,6 @@ components:
           - $ref: '#/components/schemas/BlankEnum'
       required:
       - file
-    UploadResult:
-      type: object
-      properties:
-        result:
-          type: boolean
-        not_found:
-          type: integer
-        skipped:
-          type: integer
-        accepted:
-          type: integer
-        total:
-          type: integer
-        count:
-          type: integer
-      required:
-      - accepted
-      - count
-      - not_found
-      - result
-      - skipped
-      - total
     UploadTask:
       type: object
       properties:
