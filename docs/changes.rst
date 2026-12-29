@@ -30,6 +30,7 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
 * Bounded Fluent HTML check work on repeated nested elements.
 * Rejected HTTP responses with multiple content encodings before decoding.
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
