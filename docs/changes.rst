@@ -61,6 +61,7 @@ Weblate 2027.1.0
 
 .. rubric:: Compatibility
 
+* The REST API now queues repository operations, automatic translation, translation uploads and creation, and translation, component, and category deletion. Update clients to :ref:`follow task URLs <api-background-operations>` when receiving ``202 Accepted``.
 * Removed the undocumented ``AUTH_RESTRICT_ADMINS`` setting for the :ref:`Django admin interface <admin-interface>`.
 * Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading. The limit applies to each saved list separately, so combined inherited flags can exceed it.
 * :ref:`REST API <api>` list responses no longer include ``count``. Paginated responses include ``next`` and ``previous``; follow those URLs as returned. See :ref:`api-pagination`.
