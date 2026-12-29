@@ -295,12 +295,12 @@ class MachineryExclusion(models.Model):
         )
 
     def delete(
-        self, using: str | None = None, keep_parents: bool = False
+        self, using: object | None = None, keep_parents: bool = False
     ) -> tuple[int, dict[str, int]]:
         engine = self.engine or (
             self.installation.engine if self.installation is not None else ""
         )
-        with transaction.atomic(using=using):
+        with transaction.atomic(using=cast("str | None", using)):
             result = super().delete(using=using, keep_parents=keep_parents)
             _validate_unconfigured_engine(engine)
             return result
