@@ -61,7 +61,7 @@ jobs:
       run: |
         uv venv --python "$(brew --prefix python@3.14)/bin/python3.14" .venv
         source .venv/bin/activate
-        uv sync --frozen --all-extras --dev --no-binary-package lxml --no-binary-package xmlsec
+        uv sync --frozen --all-extras --dev
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 26
