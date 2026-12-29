@@ -727,6 +727,29 @@ class ModelTest(FixtureComponentTestCase):
             {"Guests", "Viewers"},
         )
 
+    def test_create_anonymous_no_update_classifies_existing_user(self) -> None:
+        self.addCleanup(get_anonymous.cache_clear)
+        previous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
+        previous.username = "previous-anonymous"
+        previous.save(update_fields=["username"])
+        reused = User.objects.create_user(
+            "reused-anonymous",
+            "reused-anonymous@example.org",
+            is_active=False,
+        )
+        self.assertEqual(reused.kind, REGULAR_USER)
+
+        with override_settings(ANONYMOUS_USER_NAME=reused.username):
+            create_anonymous(User, Group, update=False)
+
+        reused = User.objects.get(pk=reused.pk)
+        previous = User.objects.get(pk=previous.pk)
+        self.assertEqual(reused.kind, ANONYMOUS_USER)
+        self.assertTrue(reused.is_anonymous)
+        self.assertFalse(reused.is_authenticated)
+        # Privilege updates stay skipped, including leftover anonymous kinds.
+        self.assertEqual(previous.kind, ANONYMOUS_USER)
+
     def test_anonymous_user_is_not_shared(self) -> None:
         anonymous = get_anonymous()
         self.assertIsInstance(anonymous.cached_memberships, list)

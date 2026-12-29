@@ -36,6 +36,13 @@ for username, kind in expected.items():
         f"Unexpected kind for {username}: expected {kind!r}, got {user.kind!r}"
     )
 
+alerts = User.objects.filter(username="weblate:alerts").first()
+if alerts is not None:
+    assert alerts.kind == INTERNAL_BOT, (
+        f"Unexpected kind for weblate:alerts: expected {INTERNAL_BOT!r}, got {alerts.kind!r}"
+    )
+    assert alerts.is_internal
+
 if missing:
     present = list(User.objects.order_by("username").values_list("username", flat=True))
     msg = f"Missing users {missing!r}; present usernames: {present!r}"
