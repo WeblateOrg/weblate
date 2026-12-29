@@ -1653,6 +1653,7 @@ class ChangesTest(ReusableViewTestCase):
             for action in (
                 ActionEvents.ADD_USER,
                 ActionEvents.REMOVE_USER,
+                ActionEvents.INVITE_USER,
                 ActionEvents.USER_ACCESS_CHANGE,
             )
         )

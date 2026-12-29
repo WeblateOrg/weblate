@@ -97,6 +97,16 @@ urlpatterns = [
     path("reset/", weblate.accounts.views.reset_password, name="password_reset"),
     path("logout/", weblate.accounts.views.WeblateLogoutView.as_view(), name="logout"),
     path("profile/", weblate.accounts.views.user_profile, name="profile"),
+    path(
+        "sessions/<uuid:identifier>/end/",
+        weblate.accounts.views.terminate_sessions,
+        name="terminate-session",
+    ),
+    path(
+        "sessions/end-others/",
+        weblate.accounts.views.terminate_sessions,
+        name="terminate-other-sessions",
+    ),
     path("userdata/", weblate.accounts.views.userdata, name="userdata"),
     path(
         "userdata/import/",

@@ -778,6 +778,10 @@ async def _get_user_accessible_installation(
         )
         response.raise_for_status()
         for installation in response.json().get("installations", []):
+            # GitHub returns null entries for installations it cannot describe,
+            # such as those of a deleted GitHub App.
+            if not isinstance(installation, dict):
+                continue
             if str(installation.get("id")) == installation_id:
                 return installation
         url = response.links.get("next", {}).get("url")
@@ -813,6 +817,10 @@ async def user_can_administer_org_installation(
                 return False
             raise
         for installation in response.json().get("installations", []):
+            # GitHub returns null entries for installations it cannot describe,
+            # such as those of a deleted GitHub App.
+            if not isinstance(installation, dict):
+                continue
             if str(installation.get("id")) == installation_id:
                 return True
         url = response.links.get("next", {}).get("url")

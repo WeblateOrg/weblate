@@ -17,6 +17,7 @@ from django_otp.middleware import OTPMiddleware
 
 from weblate.accounts.inactivity import record_account_activity
 from weblate.accounts.models import set_lang_cookie
+from weblate.accounts.sessions import refresh_session, validate_session
 from weblate.accounts.utils import (
     SESSION_EXPIRY_SCOPE_2FA,
     adjust_session_expiry,
@@ -38,12 +39,16 @@ def get_user(request: AuthenticatedHttpRequest):
     Adds handling of anonymous user which is stored in database.
     """
     if not hasattr(request, "weblate_cached_user"):
-        user = getattr(request, "pow_authenticated_user", None)
+        early_user = getattr(request, "pow_authenticated_user", None)
+        user = early_user
         if user is None:
             user = auth.get_user(request)
         if isinstance(user, AnonymousUser):
             user = get_anonymous()
-        elif user.is_authenticated and not user.is_active:
+        elif user.is_authenticated and (
+            not user.is_active
+            or (early_user is None and not validate_session(request, user))
+        ):
             # Some backends return inactive users from existing sessions.
             auth.logout(request)
             user = get_anonymous()
@@ -129,6 +134,7 @@ class AuthenticationMiddleware(OTPMiddleware):
     def finalize_response(
         request: AuthenticatedHttpRequest, response: HttpResponse, user
     ) -> HttpResponse:
+        refresh_session(request)
         # Even public HTML includes user-specific navigation when authenticated.
         # Prevent restoring that content after the session ends.
         if user.is_authenticated and response.get("Content-Type", "").startswith(
