@@ -7,6 +7,8 @@ Weblate 2027.1.0
 
 * :ref:`addon-weblate.discovery.discovery` supports a ``category`` named group in the match expression to create categories for newly discovered components.
 * Added an optional :ref:`commercial billing policy <billing-policy>` for integrations that manage payments externally.
+* Added :ref:`active session management <active-sessions>` to the user profile.
+
 * Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
 * Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
 
@@ -40,10 +42,12 @@ Weblate 2027.1.0
 * Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
 * Prevent moving restricted components into projects with public-only billing plans.
 * Hide inaccessible project and component names from personal data exports.
+* Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 * Require recent identity verification to view or generate recovery codes.
 
 .. rubric:: Bug fixes
 
+* Fixed :ref:`connecting a GitHub account <code-hosting-github-app-connect>` from an organization that has an installation of a deleted GitHub App.
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
 * Fixed account removal when :ref:`e-mail authentication is disabled <disable-email-auth>` and hid the password field for users without a password.
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.

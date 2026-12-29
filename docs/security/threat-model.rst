@@ -897,8 +897,13 @@ Security properties Weblate provides
        alter site-wide tokens without recent credential verification.
      - Security-critical.
    * - Authentication and session controls protect browser sessions when HTTPS
-       and proxy settings are correct. Pending second-factor sessions are bound
-       to the current password authentication state, and repeated rejected
+       and proxy settings are correct. Browser authentication checks the
+       :ref:`active session <active-sessions>` record and account session
+       generation on each request. Disconnecting an identity invalidates other
+       browser sessions, including those created before tracking began.
+       Revocation takes effect on the next authentication check. Work already
+       authorized can finish. Pending second-factor sessions are bound
+       to the current password and session generation, and repeated rejected
        second-factor submissions lock password sign-in according to
        :setting:`AUTH_LOCK_ATTEMPTS`. Password and second-factor verification
        for the same account are serialized so concurrent requests cannot
